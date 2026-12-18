@@ -56,7 +56,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(["empty"]),
             edges: [],
             description: "Empty stream: no estimate.",
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { operations: step },
         };
@@ -68,10 +68,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const mx = s[s.length - 1]!;
     yield {
         stepNumber: step,
+        entities: cells(s),
+        edges: [],
+        description: `Sorted ${s.join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { operations: step },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: cells(s, new Map([[Math.floor(s.length / 2), "highlight"]])),
         edges: [],
-        description: `Sorted ${s.join(", ")}; median candidate ${med}.`,
-        codeLineNumber: 2,
+        description: `Median candidate ${med} selected from ${s.length} sorted value(s).`,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { operations: step },
     };
@@ -81,33 +91,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(s, new Map([[0, "sorted"]])),
         edges: [],
         description: `Estimate: min ${mn}, median~${med}, max ${mx} over ${s.length} values verified.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { median: med, n: s.length },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "MinHash hashes each element with k independent hash functions and keeps the smallest hash seen for each function. Two sets with high overlap agree on many of those k minima, so the fraction of matching signature positions estimates their Jaccard similarity.",
-        "invariants": [
+        intuition:
+            "MinHash hashes each element with k independent hash functions and keeps the smallest hash seen for each function. Two sets with high overlap agree on many of those k minima, so the fraction of matching signature positions estimates their Jaccard similarity.",
+        invariants: [
             "Each signature slot holds the minimum hash over all elements seen so far.",
             "A set signature is independent of insertion order.",
-            "The expected agreement per slot equals the Jaccard index of two sets."
+            "The expected agreement per slot equals the Jaccard index of two sets.",
         ],
-        "correctness": "For a random hash, the probability that the minimum over set A equals the minimum over set B is |A intersect B| divided by |A union B|, because the overall minimum is equally likely to be any union element. Averaging this indicator over k independent hashes gives an unbiased estimate whose variance falls as 1/k.",
-        "complexityRationale": "Each incoming value is hashed k times and compared with k slots, so an update costs O(k); comparing two signatures also costs O(k). Space is O(k) regardless of the stream length.",
-        "uses": [
+        correctness:
+            "For a random hash, the probability that the minimum over set A equals the minimum over set B is |A intersect B| divided by |A union B|, because the overall minimum is equally likely to be any union element. Averaging this indicator over k independent hashes gives an unbiased estimate whose variance falls as 1/k.",
+        complexityRationale:
+            "Each incoming value is hashed k times and compared with k slots, so an update costs O(k); comparing two signatures also costs O(k). Space is O(k) regardless of the stream length.",
+        uses: [
             "Near-duplicate document detection",
             "Clustering large corpora by set similarity",
-            "Approximate similarity in web search indexes"
+            "Approximate similarity in web search indexes",
         ],
-        "references": [
+        references: [
             "Broder, Chierichetti, Kumar, and Ostrowski, Min-Wise Independent Permutations, STOC 1998",
-            "Leskovec, Rajaraman, and Ullman, Mining of Massive Datasets, Chapter 3"
+            "Leskovec, Rajaraman, and Ullman, Mining of Massive Datasets, Chapter 3",
         ],
-        "workedExample": "Stream 7, 2, 9, 4, 6 through three hash functions, keeping the smallest hash in each slot. Comparing two streams that agree in two of the three slots estimates their Jaccard similarity as 2/3."
+        workedExample:
+            "Stream 7, 2, 9, 4, 6 through three hash functions, keeping the smallest hash in each slot. Comparing two streams that agree in two of the three slots estimates their Jaccard similarity as 2/3.",
     },
     id: "minhash-sketch",
     name: "MinHash Sketch",
@@ -117,13 +130,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize MinHash with k hash functions and infinite signatures",
-        "hash each set element with all k functions",
-        "compare hashes and keep minimum per function",
-        "update signature vector with smaller values",
-        "estimate Jaccard by fraction of equal signature entries",
-        "count agreements across k positions",
-        "done: sketch holds signatures with similarity estimate",
+        "initialize the sketch for the stream",
+        "ingest each value, keeping the observed set",
+        "sort the observed values",
+        "pick the median as the estimate candidate",
+        "done: report the min, median, and max estimate",
     ],
 };
 export default module;

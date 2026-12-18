@@ -51,7 +51,9 @@ describe("Sugiyama Layered Graph Drawing", () => {
             for (const entry of final?.meta["arcs"] as string[]) {
                 const clean = entry.replace("*", "");
                 const [from, to] = clean.split(">");
-                expect(layers.get(to as string)).toBeGreaterThan(layers.get(from as string) as number);
+                expect(layers.get(to as string)).toBeGreaterThan(
+                    layers.get(from as string) as number,
+                );
             }
             const positions = new Map<string, number>();
             for (const [layer, vertices] of order) {

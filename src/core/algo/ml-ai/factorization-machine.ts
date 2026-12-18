@@ -73,12 +73,26 @@ function predict(x: number[], w0: number, w: number[], V: number[][]): Predictio
 }
 
 function makeBars(w0: number, w: number[], V: number[][]): VisualEntity[] {
-    const entries: Array<{ value: number; label: string; role: string; feature: number; factor: number }> = [
-        { value: w0, label: "w0", role: "bias", feature: -1, factor: -1 },
-    ];
-    w.forEach((value, feature) => entries.push({ value, label: `w${feature}`, role: "linear", feature, factor: -1 }));
+    const entries: Array<{
+        value: number;
+        label: string;
+        role: string;
+        feature: number;
+        factor: number;
+    }> = [{ value: w0, label: "w0", role: "bias", feature: -1, factor: -1 }];
+    w.forEach((value, feature) =>
+        entries.push({ value, label: `w${feature}`, role: "linear", feature, factor: -1 }),
+    );
     V.forEach((row, feature) =>
-        row.forEach((value, factor) => entries.push({ value, label: `v${feature},${factor}`, role: "factor", feature, factor })),
+        row.forEach((value, factor) =>
+            entries.push({
+                value,
+                label: `v${feature},${factor}`,
+                role: "factor",
+                feature,
+                factor,
+            }),
+        ),
     );
     return entries.map((entry, index) => ({
         id: `bar-${index}`,
@@ -110,7 +124,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     let step = 0;
 
-    const emit = (line: number, description: string, extra: Record<string, unknown> = {}): VisualFrame => {
+    const emit = (
+        line: number,
+        description: string,
+        extra: Record<string, unknown> = {},
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeBars(w0, w, V),
@@ -131,7 +149,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(0, `Initialized ${features} features and ${factors} latent factors; the factor vectors start small and nonzero.`);
+    yield emit(
+        0,
+        `Initialized ${features} features and ${factors} latent factors; the factor vectors start small and nonzero.`,
+    );
 
     let totalLoss = 0;
     let exampleCount = 0;
@@ -139,14 +160,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let e = 0; e < samples.length; e += 1) {
             const x = samples[e] ?? [];
             const label = labels[e] === 1 ? 1 : 0;
-            yield emit(1, `Epoch ${epoch + 1}, example ${e + 1}: label ${label}.`, { epoch, example: e });
+            yield emit(1, `Epoch ${epoch + 1}, example ${e + 1}: label ${label}.`, {
+                epoch,
+                example: e,
+            });
             const prediction = predict(x, w0, w, V);
-            yield emit(2, `Linear term is ${prediction.linear.toFixed(4)}.`, { epoch, example: e, linear: prediction.linear });
-            yield emit(3, `Pairwise interaction term is ${prediction.pairwise.toFixed(4)}.`, { epoch, example: e, pairwise: prediction.pairwise });
-            yield emit(4, `Sigmoid gives probability ${prediction.probability.toFixed(4)}.`, { epoch, example: e, probability: prediction.probability });
+            yield emit(1, `Linear term is ${prediction.linear.toFixed(4)}.`, {
+                epoch,
+                example: e,
+                linear: prediction.linear,
+            });
+            yield emit(2, `Pairwise interaction term is ${prediction.pairwise.toFixed(4)}.`, {
+                epoch,
+                example: e,
+                pairwise: prediction.pairwise,
+            });
+            yield emit(2, `Sigmoid gives probability ${prediction.probability.toFixed(4)}.`, {
+                epoch,
+                example: e,
+                probability: prediction.probability,
+            });
 
             const error = prediction.probability - label;
-            yield emit(5, `Prediction error is ${error.toFixed(4)}.`, { epoch, example: e, error });
+            yield emit(3, `Prediction error is ${error.toFixed(4)}.`, { epoch, example: e, error });
 
             const gradV: number[][] = V.map((row) => row.map(() => 0));
             for (let i = 0; i < features; i += 1) {
@@ -173,24 +209,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     V[i]![f] = (V[i]?.[f] ?? 0) - learningRate * (gradV[i]?.[f] ?? 0);
                 }
             }
-            yield emit(6, `Applied the gradient step to the bias, linear weights, and factor vectors.`, { epoch, example: e });
+            yield emit(
+                4,
+                `Applied the gradient step to the bias, linear weights, and factor vectors.`,
+                { epoch, example: e },
+            );
 
             const clipped = Math.min(1 - 1e-12, Math.max(1e-12, prediction.probability));
             const loss = -(label * Math.log(clipped) + (1 - label) * Math.log(1 - clipped));
             totalLoss += loss;
             exampleCount += 1;
-            yield emit(7, `Log loss for this example is ${loss.toFixed(4)}; running mean ${(totalLoss / exampleCount).toFixed(4)}.`, {
-                epoch,
-                example: e,
-                loss,
-                meanLoss: totalLoss / exampleCount,
-            });
+            yield emit(
+                4,
+                `Log loss for this example is ${loss.toFixed(4)}; running mean ${(totalLoss / exampleCount).toFixed(4)}.`,
+                {
+                    epoch,
+                    example: e,
+                    loss,
+                    meanLoss: totalLoss / exampleCount,
+                },
+            );
         }
     }
 
-    yield emit(8, `Done after ${epochs} epochs: mean log loss ${(totalLoss / Math.max(1, exampleCount)).toFixed(4)}.`, {
-        meanLoss: totalLoss / Math.max(1, exampleCount),
-    });
+    yield emit(
+        5,
+        `Done after ${epochs} epochs: mean log loss ${(totalLoss / Math.max(1, exampleCount)).toFixed(4)}.`,
+        {
+            meanLoss: totalLoss / Math.max(1, exampleCount),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -222,19 +270,25 @@ const module: AlgorithmModule = {
     id: "factorization-machine",
     name: "Factorization Machine",
     category: "ml-ai",
-    complexity: { time: "O(epochs * samples * features^2 * factors)", space: "O(features * factors)" },
-    defaultInput: { samples: DEFAULT_SAMPLES, labels: DEFAULT_LABELS, factors: 2, learningRate: 0.1, epochs: 2 },
+    complexity: {
+        time: "O(epochs * samples * features^2 * factors)",
+        space: "O(features * factors)",
+    },
+    defaultInput: {
+        samples: DEFAULT_SAMPLES,
+        labels: DEFAULT_LABELS,
+        factors: 2,
+        learningRate: 0.1,
+        epochs: 2,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "initialize the bias, linear weights, and factor vectors to small nonzero values",
-        "for each training example x with label y",
-        "linear = w0 + sum_i w_i x_i",
-        "pairwise = sum over i < j of dot(v_i, v_j) x_i x_j",
-        "prediction = sigmoid(linear + pairwise)",
+        "for each training example x with label y: linear = w0 + sum_i w_i x_i",
+        "pairwise = sum over i < j of dot(v_i, v_j) x_i x_j, and prediction = sigmoid(linear + pairwise)",
         "error = prediction - y",
-        "update w0, w_i, and v_i with the gradient step scaled by the error",
-        "record the log loss of this example",
+        "update w0, w_i, and v_i with the gradient step scaled by the error, then record the log loss",
         "done: report the trained weights and factors",
     ],
 };

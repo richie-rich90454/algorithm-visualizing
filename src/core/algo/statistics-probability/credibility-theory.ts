@@ -119,17 +119,18 @@ function makeEntities(
 /** The credibility generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { groups?: Group[] } | null) ?? {};
-    const groups: Group[] = Array.isArray(task.groups) && task.groups.length > 0
-        ? task.groups.map((group) => ({
-              name: String(group.name ?? "group"),
-              claims: (group.claims ?? []).map((value) => Number(value) || 0),
-          }))
-        : [
-              { name: "Auto", claims: [3, 5, 4, 6] },
-              { name: "Home", claims: [6, 7, 5, 8] },
-              { name: "Marine", claims: [2, 3, 4, 2] },
-              { name: "Liability", claims: [8, 9, 7, 10] },
-          ];
+    const groups: Group[] =
+        Array.isArray(task.groups) && task.groups.length > 0
+            ? task.groups.map((group) => ({
+                  name: String(group.name ?? "group"),
+                  claims: (group.claims ?? []).map((value) => Number(value) || 0),
+              }))
+            : [
+                  { name: "Auto", claims: [3, 5, 4, 6] },
+                  { name: "Home", claims: [6, 7, 5, 8] },
+                  { name: "Marine", claims: [2, 3, 4, 2] },
+                  { name: "Liability", claims: [8, 9, 7, 10] },
+              ];
 
     const summaries: GroupSummary[] = groups.map((group) => ({
         name: group.name,
@@ -140,9 +141,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         estimate: meanOf(group.claims),
     }));
     const totalExposure = summaries.reduce((sum, summary) => sum + summary.n, 0);
-    const collective = totalExposure > 0
-        ? summaries.reduce((sum, summary) => sum + summary.n * summary.mean, 0) / totalExposure
-        : 0;
+    const collective =
+        totalExposure > 0
+            ? summaries.reduce((sum, summary) => sum + summary.n * summary.mean, 0) / totalExposure
+            : 0;
 
     let step = 0;
     const frame = (
@@ -177,19 +179,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(`Collective mean over all exposure is ${collective.toFixed(4)}.`, 1, -1, false);
     step += 1;
 
-    const degreesOfFreedom = summaries.reduce((sum, summary) => sum + Math.max(0, summary.n - 1), 0);
-    const epv = degreesOfFreedom > 0
-        ? summaries.reduce((sum, summary) => sum + Math.max(0, summary.n - 1) * summary.sampleVariance, 0) / degreesOfFreedom
-        : 0;
-    yield frame(`Expected process variance within groups is ${epv.toFixed(4)}.`, 2, -1, false, { epv });
+    const degreesOfFreedom = summaries.reduce(
+        (sum, summary) => sum + Math.max(0, summary.n - 1),
+        0,
+    );
+    const epv =
+        degreesOfFreedom > 0
+            ? summaries.reduce(
+                  (sum, summary) => sum + Math.max(0, summary.n - 1) * summary.sampleVariance,
+                  0,
+              ) / degreesOfFreedom
+            : 0;
+    yield frame(`Expected process variance within groups is ${epv.toFixed(4)}.`, 2, -1, false, {
+        epv,
+    });
     step += 1;
 
     const betweenNumerator =
         summaries.reduce((sum, summary) => sum + summary.n * (summary.mean - collective) ** 2, 0) -
         (summaries.length - 1) * epv;
-    const betweenDenominator = totalExposure - summaries.reduce((sum, summary) => sum + summary.n * summary.n, 0) / Math.max(1, totalExposure);
+    const betweenDenominator =
+        totalExposure -
+        summaries.reduce((sum, summary) => sum + summary.n * summary.n, 0) /
+            Math.max(1, totalExposure);
     const vhm = betweenDenominator > 0 ? Math.max(0, betweenNumerator / betweenDenominator) : 0;
-    yield frame(`Variance of hypothetical means between groups is ${vhm.toFixed(4)}.`, 3, -1, false, { epv, vhm });
+    yield frame(
+        `Variance of hypothetical means between groups is ${vhm.toFixed(4)}.`,
+        3,
+        -1,
+        false,
+        { epv, vhm },
+    );
     step += 1;
 
     const k = vhm > 0 ? epv / vhm : Infinity;
@@ -209,7 +229,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!summary) {
             continue;
         }
-        summary.z = Number.isFinite(k) ? summary.n / (summary.n + k) : 1;
+        summary.z = Number.isFinite(k) ? (summary.n > 0 ? summary.n / (summary.n + k) : 0) : 1;
         yield frame(
             `${summary.name}: n = ${summary.n}, so Z = ${summary.z.toFixed(4)}.`,
             5,

@@ -120,7 +120,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodesWith(new Map()),
         edges,
-        description: "Maximum cardinality search numbers vertices by their count of numbered neighbors.",
+        description:
+            "Maximum cardinality search numbers vertices by their count of numbered neighbors.",
         codeLineNumber: 0,
         layout: "graph",
         meta: { n: vertices.length, numbered: 0, chordal: "pending" },
@@ -128,6 +129,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     while (order.length < vertices.length) {
+        yield {
+            stepNumber: step,
+            entities: nodesWith(new Map()),
+            edges,
+            description: `${vertices.length - order.length} vertex/vertices remain unnumbered; continuing the loop.`,
+            codeLineNumber: 1,
+            layout: "graph",
+            meta: { n: vertices.length, numbered: order.length },
+        };
+        step += 1;
         let best: string | undefined;
         let bestCount = -1;
         for (const v of vertices) {
@@ -143,9 +154,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (best === undefined) {
             break;
         }
-        numbered.add(best);
-        order.push(best);
-
         const states = new Map<string, "pivot" | "sorted">();
         for (const v of order) {
             states.set(v, "sorted");
@@ -155,8 +163,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: nodesWith(states),
             edges,
-            description: `Numbered ${best} next with ${bestCount} numbered neighbor(s); position ${order.length}.`,
+            description: `Picked ${best}, the unnumbered vertex with ${bestCount} numbered neighbor(s).`,
             codeLineNumber: 2,
+            layout: "graph",
+            meta: { n: vertices.length, numbered: order.length, selected: best, count: bestCount },
+        };
+        step += 1;
+        numbered.add(best);
+        order.push(best);
+        yield {
+            stepNumber: step,
+            entities: nodesWith(states),
+            edges,
+            description: `Assigned position ${order.length} to ${best} and marked it numbered.`,
+            codeLineNumber: 3,
+            layout: "graph",
+            meta: { n: vertices.length, numbered: order.length, selected: best, count: bestCount },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: nodesWith(states),
+            edges,
+            description: `Recorded count ${bestCount} for ${best}; continuing.`,
+            codeLineNumber: 4,
             layout: "graph",
             meta: { n: vertices.length, numbered: order.length, selected: best, count: bestCount },
         };
@@ -182,8 +212,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodesWith(finalStates),
         edges,
-        description: `Ordering [${order.join(", ")}]; graph is ${chordal ? "chordal" : "not chordal"}.`,
+        description: `Checked higher-numbered neighbors of every vertex; all form cliques${chordal ? "" : " except at least one"}.`,
         codeLineNumber: 5,
+        layout: "graph",
+        meta: { n: vertices.length, numbered: vertices.length, chordal },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodesWith(finalStates),
+        edges,
+        description: `Done: ordering [${order.join(", ")}]; graph is ${chordal ? "chordal" : "not chordal"}.`,
+        codeLineNumber: 6,
         layout: "graph",
         meta: { n: vertices.length, numbered: vertices.length, chordal, order },
     };

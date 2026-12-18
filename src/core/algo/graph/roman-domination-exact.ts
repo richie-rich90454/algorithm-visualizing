@@ -41,6 +41,8 @@
 import type { AlgorithmModule, MetaValue, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
+const MAX_VERTICES = 12;
+
 function popcount(mask: number): number {
     let count = 0;
     for (let bits = mask; bits > 0; bits &= bits - 1) {
@@ -60,15 +62,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         F: ["D", "E"],
     };
 
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const known = new Set(vertices);
     const nodes = makeGraphNodes(vertices);
-    const neighborSets = new Map<string, Set<string>>();
-    for (const vertex of vertices) {
-        neighborSets.set(
-            vertex,
-            new Set((adjacency[vertex] ?? []).map(String).filter((other) => known.has(other))),
-        );
+    const neighborSets = new Map<string, Set<string>>(
+        vertices.map((vertex) => [vertex, new Set<string>()]),
+    );
+    for (const [u, targets] of Object.entries(adjacency)) {
+        for (const rawTarget of targets) {
+            const v = String(rawTarget);
+            if (u === v || !known.has(u) || !known.has(v)) continue;
+            neighborSets.get(u)?.add(v);
+            neighborSets.get(v)?.add(u);
+        }
     }
 
     const seen = new Set<string>();
@@ -147,6 +155,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snapshot(0, "Start: no legion chosen yet.", 0, []);
 
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            7,
+            `Input has ${n} vertices; the exact subset search is capped at ${MAX_VERTICES}, so the Roman domination number is undecided.`,
+            0,
+            [],
+            { romanNumber: "undecided", capped: true },
+        );
+        return;
+    }
+
     for (let mask = 0; mask < total; mask += 1) {
         const subset = vertices.filter((_v, index) => (mask & (1 << index)) !== 0);
         yield snapshot(1, `Consider legion S = {${subset.join(", ")}}.`, mask, []);
@@ -210,13 +229,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { function: romanFunction },
     );
 
-    yield snapshot(
-        7,
-        `Roman domination number is ${best}.`,
-        bestMask,
-        [],
-        { function: romanFunction },
-    );
+    yield snapshot(7, `Roman domination number is ${best}.`, bestMask, [], {
+        function: romanFunction,
+    });
 }
 
 const module: AlgorithmModule = {

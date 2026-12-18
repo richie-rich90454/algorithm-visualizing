@@ -59,7 +59,8 @@ function solveLinear(a: number[][], b: number[]): number[] {
         for (let row = 0; row < n; row += 1) {
             if (row === col) continue;
             const factor = m[row]?.[col] ?? 0;
-            for (let j = col; j <= n; j += 1) m[row]![j] = (m[row]?.[j] ?? 0) - factor * (m[col]?.[j] ?? 0);
+            for (let j = col; j <= n; j += 1)
+                m[row]![j] = (m[row]?.[j] ?? 0) - factor * (m[col]?.[j] ?? 0);
         }
     }
     return m.map((row) => row[n] ?? 0);
@@ -76,7 +77,8 @@ function makeEntities(
     highlight: number,
 ): VisualEntity[] {
     const entities: VisualEntity[] = points.map(([x, y], index) => {
-        const state: EntityState = index === highlight ? "comparing" : predictions ? "visited" : "idle";
+        const state: EntityState =
+            index === highlight ? "comparing" : predictions ? "visited" : "idle";
         return {
             id: `data-${index}`,
             type: "node",
@@ -143,12 +145,13 @@ function makeEdges(points: Point[], predictions: number[] | null): VisualEdge[] 
 /** The RBF network generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RbfInput | null) ?? {};
-    const points: Point[] = Array.isArray(task.points)
-        ? task.points.map((point) => [Number(point[0]), Number(point[1])] as Point)
-        : Array.from({ length: 11 }, (_unused, i) => {
-              const x = -3 + (6 * i) / 10;
-              return [x, Math.sin(x) + 0.05 * Math.cos(3 * x)] as Point;
-          });
+    const points: Point[] =
+        Array.isArray(task.points) && task.points.length > 0
+            ? task.points.map((point) => [Number(point[0]), Number(point[1])] as Point)
+            : Array.from({ length: 11 }, (_unused, i) => {
+                  const x = -3 + (6 * i) / 10;
+                  return [x, Math.sin(x) + 0.05 * Math.cos(3 * x)] as Point;
+              });
     const centerCount = Math.min(12, Math.max(2, Math.floor(Number(task.centers ?? 6)) || 6));
     const sigmaScale = Math.min(2, Math.max(0.1, Number(task.sigmaScale ?? 1) || 1));
     const ridge = Math.max(1e-9, Number(task.ridge ?? 1e-8) || 1e-8);
@@ -157,7 +160,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const minX = Math.min(...xs);
     const maxX = Math.max(...xs);
     const span = maxX - minX || 1;
-    const centers = Array.from({ length: centerCount }, (_unused, k) => minX + (span * k) / (centerCount - 1));
+    const centers = Array.from(
+        { length: centerCount },
+        (_unused, k) => minX + (span * k) / (centerCount - 1),
+    );
     const spacing = centerCount > 1 ? span / (centerCount - 1) : span;
     const sigma = Math.max(1e-6, spacing * sigmaScale);
 
@@ -168,7 +174,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const design = points.map(([x]) => [...centers.map((_c, k) => basis(x, k)), 1]);
     const dim = centerCount + 1;
 
-    const base = { n: points.length, centers: centerCount, centerPositions: centers.slice(), sigma, ridge, sigmaScale };
+    const base = {
+        n: points.length,
+        centers: centerCount,
+        centerPositions: centers.slice(),
+        sigma,
+        ridge,
+        sigmaScale,
+    };
 
     yield {
         stepNumber: 0,
@@ -226,7 +239,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const target = points[i]?.[1] ?? 0;
         for (let a = 0; a < dim; a += 1) {
             xty[a] = (xty[a] ?? 0) + (row[a] ?? 0) * target;
-            for (let b = 0; b < dim; b += 1) xtx[a]![b] = (xtx[a]?.[b] ?? 0) + (row[a] ?? 0) * (row[b] ?? 0);
+            for (let b = 0; b < dim; b += 1)
+                xtx[a]![b] = (xtx[a]?.[b] ?? 0) + (row[a] ?? 0) * (row[b] ?? 0);
         }
     }
     const regularized = xtx.map((row, a) => row.map((value, b) => value + (a === b ? ridge : 0)));
@@ -243,8 +257,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const predictions = design.map((row) => row.reduce((sum, value, a) => sum + value * (weights[a] ?? 0), 0));
-    const mse = predictions.reduce((sum, value, i) => sum + (value - (points[i]?.[1] ?? 0)) ** 2, 0) / (predictions.length || 1);
+    const predictions = design.map((row) =>
+        row.reduce((sum, value, a) => sum + value * (weights[a] ?? 0), 0),
+    );
+    const mse =
+        predictions.reduce((sum, value, i) => sum + (value - (points[i]?.[1] ?? 0)) ** 2, 0) /
+        (predictions.length || 1);
 
     yield {
         stepNumber: step,

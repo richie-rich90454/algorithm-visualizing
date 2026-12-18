@@ -75,12 +75,7 @@ const defaultProblem: RegularProblem = {
         { from: 0, symbol: "1", to: 1 },
         { from: 1, symbol: "0", to: 0 },
     ],
-    domains: [
-        ["0", "1"],
-        ["1"],
-        ["0", "1"],
-        ["0"],
-    ],
+    domains: [["0", "1"], ["1"], ["0", "1"], ["0"]],
 };
 
 /**
@@ -92,14 +87,17 @@ const defaultProblem: RegularProblem = {
 export function propagateRegular(problem: RegularProblem): RegularSolution {
     const domains = problem.domains.map((domain) => [...domain]);
     const n = domains.length;
-    const events: RegularEvent[] = [{ kind: "start", domains: domains.map((domain) => [...domain]) }];
+    const events: RegularEvent[] = [
+        { kind: "start", domains: domains.map((domain) => [...domain]) },
+    ];
     const snapshot = (): string[][] => domains.map((domain) => [...domain]);
 
-    const stateCount = Math.max(
-        problem.start,
-        ...problem.accept,
-        ...problem.transitions.map((transition) => Math.max(transition.from, transition.to)),
-    ) + 1;
+    const stateCount =
+        Math.max(
+            problem.start,
+            ...problem.accept,
+            ...problem.transitions.map((transition) => Math.max(transition.from, transition.to)),
+        ) + 1;
     const accept = new Set(problem.accept);
 
     const step = (from: number, symbol: string): number | null => {
@@ -110,7 +108,8 @@ export function propagateRegular(problem: RegularProblem): RegularSolution {
     };
 
     let pass = 0;
-    const maxPasses = 20;
+    // Each continuing pass removes at least one value, so this bound reaches a fixpoint.
+    const maxPasses = domains.reduce((sum, domain) => sum + domain.length, 0) + 1;
     while (pass < maxPasses) {
         pass += 1;
 
@@ -131,7 +130,9 @@ export function propagateRegular(problem: RegularProblem): RegularSolution {
             domains: snapshot(),
         });
 
-        const survivors = [...(forward[n] as Set<number>)].filter((state) => accept.has(state)).sort((a, b) => a - b);
+        const survivors = [...(forward[n] as Set<number>)]
+            .filter((state) => accept.has(state))
+            .sort((a, b) => a - b);
         events.push({ kind: "accept", survivors, domains: snapshot() });
         if (survivors.length === 0) {
             events.push({ kind: "inconsistent", position: -1, domains: snapshot() });
@@ -173,7 +174,9 @@ export function propagateRegular(problem: RegularProblem): RegularSolution {
                 if (!supported) removed.push(symbol);
             }
             if (removed.length === 0) continue;
-            domains[position] = (domains[position] as string[]).filter((symbol) => !removed.includes(symbol));
+            domains[position] = (domains[position] as string[]).filter(
+                (symbol) => !removed.includes(symbol),
+            );
             changed = true;
             events.push({ kind: "prune", position, removed, domains: snapshot() });
             if ((domains[position] as string[]).length === 0) {
@@ -190,7 +193,10 @@ export function propagateRegular(problem: RegularProblem): RegularSolution {
     return { consistent: true, domains, events };
 }
 
-function makeCells(domains: string[][], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    domains: string[][],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return domains.map((domain, index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -235,9 +241,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const event of solution.events) {
         if (event.kind === "start") {
-            yield emit(event.domains, new Map(), "Start with one domain per sequence position.", 0, {
-                positions: event.domains.length,
-            });
+            yield emit(
+                event.domains,
+                new Map(),
+                "Start with one domain per sequence position.",
+                0,
+                {
+                    positions: event.domains.length,
+                },
+            );
         } else if (event.kind === "forward") {
             yield emit(
                 event.domains,
@@ -283,11 +295,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else if (event.kind === "inconsistent") {
             const states = new Map<number, EntityState>();
             if (event.position >= 0) states.set(event.position, "error");
-            yield emit(event.domains, states, "The automaton accepts no combination of the remaining values.", 2, {
-                consistent: false,
-            });
+            yield emit(
+                event.domains,
+                states,
+                "The automaton accepts no combination of the remaining values.",
+                2,
+                {
+                    consistent: false,
+                },
+            );
         } else {
-            const states = new Map<number, EntityState>(event.domains.map((_, index) => [index, "sorted"]));
+            const states = new Map<number, EntityState>(
+                event.domains.map((_, index) => [index, "sorted"]),
+            );
             yield emit(
                 event.domains,
                 states,

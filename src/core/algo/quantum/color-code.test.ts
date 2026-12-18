@@ -6,7 +6,11 @@ import { describe, expect, it } from "vitest";
 import mod from "./color-code";
 import type { VisualFrame } from "@/types";
 
-const PLAQUETTES = [[0, 2, 4, 6], [1, 2, 5, 6], [3, 4, 5, 6]];
+const PLAQUETTES = [
+    [0, 2, 4, 6],
+    [1, 2, 5, 6],
+    [3, 4, 5, 6],
+];
 
 /** Independent syndrome computation on the plaquette incidence. */
 function refSyndrome(qubit: number): number {

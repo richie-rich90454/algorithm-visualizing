@@ -107,45 +107,53 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        queues?: number;
-        readTimeout?: number;
-        writeTimeout?: number;
-        requests?: Array<{ op?: string; sector?: number; arrival?: number; deadline?: number }>;
-    } | null) ?? {};
-    const queueCount = typeof task.queues === "number" && Number.isFinite(task.queues)
-        ? Math.max(1, Math.min(4, Math.floor(task.queues)))
-        : 3;
-    const readTimeout = typeof task.readTimeout === "number" && Number.isFinite(task.readTimeout)
-        ? Math.max(1, Math.floor(task.readTimeout))
-        : 3;
-    const writeTimeout = typeof task.writeTimeout === "number" && Number.isFinite(task.writeTimeout)
-        ? Math.max(readTimeout, Math.floor(task.writeTimeout))
-        : 12;
-    const rawRequests = Array.isArray(task.requests) && task.requests.length > 0
-        ? task.requests.slice(0, 32)
-        : [
-              { op: "read", sector: 4, arrival: 0 },
-              { op: "write", sector: 6, arrival: 0 },
-              { op: "read", sector: 10, arrival: 0 },
-              { op: "read", sector: 14, arrival: 0 },
-              { op: "read", sector: 22, arrival: 0 },
-              { op: "write", sector: 12, arrival: 1 },
-              { op: "read", sector: 18, arrival: 1 },
-              { op: "write", sector: 16, arrival: 2 },
-              { op: "read", sector: 20, arrival: 2 },
-          ];
+    const task =
+        (input as {
+            queues?: number;
+            readTimeout?: number;
+            writeTimeout?: number;
+            requests?: Array<{ op?: string; sector?: number; arrival?: number; deadline?: number }>;
+        } | null) ?? {};
+    const queueCount =
+        typeof task.queues === "number" && Number.isFinite(task.queues)
+            ? Math.max(1, Math.min(4, Math.floor(task.queues)))
+            : 3;
+    const readTimeout =
+        typeof task.readTimeout === "number" && Number.isFinite(task.readTimeout)
+            ? Math.max(1, Math.floor(task.readTimeout))
+            : 3;
+    const writeTimeout =
+        typeof task.writeTimeout === "number" && Number.isFinite(task.writeTimeout)
+            ? Math.max(readTimeout, Math.floor(task.writeTimeout))
+            : 12;
+    const rawRequests =
+        Array.isArray(task.requests) && task.requests.length > 0
+            ? task.requests.slice(0, 32)
+            : [
+                  { op: "read", sector: 4, arrival: 0 },
+                  { op: "write", sector: 6, arrival: 0 },
+                  { op: "read", sector: 10, arrival: 0 },
+                  { op: "read", sector: 14, arrival: 0 },
+                  { op: "read", sector: 22, arrival: 0 },
+                  { op: "write", sector: 12, arrival: 1 },
+                  { op: "read", sector: 18, arrival: 1 },
+                  { op: "write", sector: 16, arrival: 2 },
+                  { op: "read", sector: 20, arrival: 2 },
+              ];
     const requests: Request[] = rawRequests.map((item, index) => {
         const op: Op = item?.op === "write" ? "write" : "read";
-        const sector = typeof item?.sector === "number" && Number.isFinite(item.sector)
-            ? Math.max(0, Math.floor(item.sector))
-            : index * 4;
-        const arrival = typeof item?.arrival === "number" && Number.isFinite(item.arrival)
-            ? Math.max(0, Math.floor(item.arrival))
-            : 0;
-        const deadline = typeof item?.deadline === "number" && Number.isFinite(item.deadline)
-            ? Math.floor(item.deadline)
-            : arrival + (op === "read" ? readTimeout : writeTimeout);
+        const sector =
+            typeof item?.sector === "number" && Number.isFinite(item.sector)
+                ? Math.max(0, Math.floor(item.sector))
+                : index * 4;
+        const arrival =
+            typeof item?.arrival === "number" && Number.isFinite(item.arrival)
+                ? Math.max(0, Math.floor(item.arrival))
+                : 0;
+        const deadline =
+            typeof item?.deadline === "number" && Number.isFinite(item.deadline)
+                ? Math.floor(item.deadline)
+                : arrival + (op === "read" ? readTimeout : writeTimeout);
         return { index, op, sector, arrival, deadline, queue: sector % queueCount };
     });
 
@@ -157,7 +165,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const ordered = [...requests].sort((a, b) => a.arrival - b.arrival || a.index - b.index);
 
     let step = 0;
-    const meta = (chosen: number, expired: number[], extra: Record<string, number | string | boolean | number[]> = {}) => ({
+    const meta = (
+        chosen: number,
+        expired: number[],
+        extra: Record<string, number | string | boolean | number[]> = {},
+    ) => ({
         rows: queueCount + 1,
         cols: requests.length,
         queues: queueCount,
@@ -168,7 +180,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         served: [...served],
         chosen,
         expired,
-        completion: [...completion.entries()].sort((a, b) => a[1] - b[1]).map(([index, at]) => `${index}@${at}`),
+        completion: [...completion.entries()]
+            .sort((a, b) => a[1] - b[1])
+            .map(([index, at]) => `${index}@${at}`),
         ...extra,
     });
 
@@ -194,12 +208,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(snap(
-        `Start with ${queueCount} hardware queue(s); reads time out after ${readTimeout} and writes after ${writeTimeout} ticks.`,
-        0,
-        -1,
-        [],
-    ));
+    yield emit(
+        snap(
+            `Start with ${queueCount} hardware queue(s); reads time out after ${readTimeout} and writes after ${writeTimeout} ticks.`,
+            0,
+            -1,
+            [],
+        ),
+    );
 
     while (served.length < requests.length) {
         const arrivals: number[] = [];
@@ -210,17 +226,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             admitted += 1;
         }
         if (arrivals.length > 0) {
-            yield emit(snap(
-                `Insert ${arrivals.length} arriving request(s) into their sector queues: ${arrivals.join(", ")}.`,
-                1,
-                -1,
-                [],
-            ));
+            yield emit(
+                snap(
+                    `Insert ${arrivals.length} arriving request(s) into their sector queues: ${arrivals.join(", ")}.`,
+                    1,
+                    -1,
+                    [],
+                ),
+            );
         }
         if (pending.size === 0) {
             const next = ordered[admitted]?.arrival ?? time;
             time = Math.max(time, next);
-            yield emit(snap(`No pending request; idle until time ${time}.`, 7, -1, []));
+            yield emit(snap(`No pending request; idle until time ${time}.`, 4, -1, []));
             continue;
         }
 
@@ -228,67 +246,77 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const expired = pendingList
             .filter((request) => request.deadline <= time)
             .map((request) => request.index)
-            .sort((a, b) => compareKeys(priorityKey(requests[a]!, time), priorityKey(requests[b]!, time)));
-        yield emit(snap(
-            expired.length > 0
-                ? `${expired.length} request(s) have passed their deadline: ${expired.join(", ")}.`
-                : `No request has passed its deadline at time ${time}.`,
-            2,
-            -1,
-            expired,
-            { expiredCount: expired.length },
-        ));
+            .sort((a, b) =>
+                compareKeys(priorityKey(requests[a]!, time), priorityKey(requests[b]!, time)),
+            );
+        yield emit(
+            snap(
+                expired.length > 0
+                    ? `${expired.length} request(s) have passed their deadline: ${expired.join(", ")}.`
+                    : `No request has passed its deadline at time ${time}.`,
+                2,
+                -1,
+                expired,
+                { expiredCount: expired.length },
+            ),
+        );
 
         let chosen: Request;
         if (expired.length > 0) {
-            chosen = [...expired].map((index) => requests[index]!)
+            chosen = [...expired]
+                .map((index) => requests[index]!)
                 .sort((a, b) => compareKeys(priorityKey(a, time), priorityKey(b, time)))[0]!;
-            yield emit(snap(
-                `Serve expired request ${chosen.index} (${chosen.op} ${chosen.sector}) with the earliest deadline.`,
-                3,
-                chosen.index,
-                expired,
-            ));
+            yield emit(
+                snap(
+                    `Serve expired request ${chosen.index} (${chosen.op} ${chosen.sector}) with the earliest deadline.`,
+                    3,
+                    chosen.index,
+                    expired,
+                ),
+            );
         } else {
             const reads = pendingList.filter((request) => request.op === "read");
             const readPool = reads.length > 0 ? reads : pendingList;
-            yield emit(snap(
-                reads.length > 0
-                    ? `No deadline expired, so prefer one of the ${reads.length} pending read(s).`
-                    : `No deadline expired and no read is pending, so consider the writes.`,
-                4,
-                -1,
-                [],
-                { readPool: readPool.map((request) => request.index) },
-            ));
-            chosen = [...readPool].sort((a, b) => compareKeys(priorityKey(a, time), priorityKey(b, time)))[0]!;
-            yield emit(snap(
-                `Among the same operation, request ${chosen.index} has the earliest deadline ${chosen.deadline}.`,
-                5,
-                chosen.index,
-                [],
-            ));
+            yield emit(
+                snap(
+                    reads.length > 0
+                        ? `No deadline expired, so prefer one of the ${reads.length} pending read(s).`
+                        : `No deadline expired and no read is pending, so consider the writes.`,
+                    3,
+                    -1,
+                    [],
+                    { readPool: readPool.map((request) => request.index) },
+                ),
+            );
+            chosen = [...readPool].sort((a, b) =>
+                compareKeys(priorityKey(a, time), priorityKey(b, time)),
+            )[0]!;
+            yield emit(
+                snap(
+                    `Among the same operation, request ${chosen.index} has the earliest deadline ${chosen.deadline}.`,
+                    3,
+                    chosen.index,
+                    [],
+                ),
+            );
         }
 
         pending.delete(chosen.index);
         served.push(chosen.index);
         completion.set(chosen.index, time);
-        yield emit(snap(
-            `Dispatch ${chosen.index} from queue ${chosen.queue}; completed at time ${time}.`,
-            6,
-            chosen.index,
-            [],
-        ));
+        yield emit(
+            snap(
+                `Dispatch ${chosen.index} from queue ${chosen.queue}; completed at time ${time}.`,
+                4,
+                chosen.index,
+                [],
+            ),
+        );
         time += 1;
-        yield emit(snap(`Time advances to ${time}.`, 7, -1, []));
+        yield emit(snap(`Time advances to ${time}.`, 4, -1, []));
     }
 
-    yield emit(snap(
-        `Done: all ${requests.length} request(s) served exactly once.`,
-        8,
-        -1,
-        [],
-    ));
+    yield emit(snap(`Done: all ${requests.length} request(s) served exactly once.`, 5, -1, []));
 }
 
 const module: AlgorithmModule = {
@@ -343,11 +371,8 @@ const module: AlgorithmModule = {
         "initialize one deadline queue per hardware queue",
         "insert each arriving request into its queue by sector",
         "at each dispatch, mark requests whose deadline has passed",
-        "serve the expired request with the earliest deadline first",
-        "otherwise prefer a pending read over a pending write",
-        "among the same operation, serve the earliest deadline",
-        "remove the chosen request and record its completion",
-        "advance time and admit newly arrived requests",
+        "serve the expired request with the earliest deadline first; otherwise prefer a pending read over a pending write and, among the same operation, serve the earliest deadline",
+        "remove the chosen request, record its completion, and advance time to admit newly arrived requests",
         "done: every request is served exactly once",
     ],
 };

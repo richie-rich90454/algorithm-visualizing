@@ -57,8 +57,8 @@ function node(id: string, p: Pt, label: string, state: EntityState): VisualEntit
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { origin?: Pt; direction?: Pt; box?: { min: Pt; max: Pt } } | null) ?? {};
-    const origin = task.origin ?? DEFAULT_ORIGIN;
-    const direction = task.direction ?? DEFAULT_DIRECTION;
+    const origin: Pt = [task.origin?.[0] ?? 0, task.origin?.[1] ?? 0];
+    const direction: Pt = [task.direction?.[0] ?? 1, task.direction?.[1] ?? 0.6];
     const box = task.box ?? DEFAULT_BOX;
     const [ox, oy] = origin;
     const [dx, dy] = direction;
@@ -88,11 +88,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities.push(node("origin", origin, "o", "active"));
         entities.push(node("tip", [ox + dx * tDraw, oy + dy * tDraw], "t", "sorted"));
         const edges = [
-            { id: "ray", sourceId: "origin", targetId: "tip", label: "", state: "path" as EntityState, directed: true },
-            { id: "box-0", sourceId: "c-0", targetId: "c-1", label: "", state: "idle" as EntityState, directed: false },
-            { id: "box-1", sourceId: "c-1", targetId: "c-2", label: "", state: "idle" as EntityState, directed: false },
-            { id: "box-2", sourceId: "c-2", targetId: "c-3", label: "", state: "idle" as EntityState, directed: false },
-            { id: "box-3", sourceId: "c-3", targetId: "c-0", label: "", state: "idle" as EntityState, directed: false },
+            {
+                id: "ray",
+                sourceId: "origin",
+                targetId: "tip",
+                label: "",
+                state: "path" as EntityState,
+                directed: true,
+            },
+            {
+                id: "box-0",
+                sourceId: "c-0",
+                targetId: "c-1",
+                label: "",
+                state: "idle" as EntityState,
+                directed: false,
+            },
+            {
+                id: "box-1",
+                sourceId: "c-1",
+                targetId: "c-2",
+                label: "",
+                state: "idle" as EntityState,
+                directed: false,
+            },
+            {
+                id: "box-2",
+                sourceId: "c-2",
+                targetId: "c-3",
+                label: "",
+                state: "idle" as EntityState,
+                directed: false,
+            },
+            {
+                id: "box-3",
+                sourceId: "c-3",
+                targetId: "c-0",
+                label: "",
+                state: "idle" as EntityState,
+                directed: false,
+            },
         ];
         return {
             stepNumber: step,
@@ -149,16 +184,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         tMin = Math.max(tMin, near);
-        yield frame(3, `Shrank the lower bound to t_min = ${tMin.toFixed(3)}.`, axis, Math.max(0, Number.isFinite(tMin) ? tMin : 6));
+        yield frame(
+            3,
+            `Shrank the lower bound to t_min = ${tMin.toFixed(3)}.`,
+            axis,
+            Math.max(0, Number.isFinite(tMin) ? tMin : 6),
+        );
         step += 1;
 
         tMax = Math.min(tMax, far);
-        yield frame(4, `Shrank the upper bound to t_max = ${Number.isFinite(tMax) ? tMax.toFixed(3) : "infinity"}.`, axis, Math.max(0, Number.isFinite(tMax) ? tMax : 6));
+        yield frame(
+            4,
+            `Shrank the upper bound to t_max = ${Number.isFinite(tMax) ? tMax.toFixed(3) : "infinity"}.`,
+            axis,
+            Math.max(0, Number.isFinite(tMax) ? tMax : 6),
+        );
         step += 1;
     }
 
     const hit = tMax >= tMin && tMax >= 0;
-    yield frame(5, hit ? "t_max is at least t_min: the ray hits the box." : "t_max fell below t_min: the ray misses the box.", -1, hit ? Math.max(0, tMin) : 6, { hit });
+    yield frame(
+        5,
+        hit
+            ? "t_max is at least t_min: the ray hits the box."
+            : "t_max fell below t_min: the ray misses the box.",
+        -1,
+        hit ? Math.max(0, tMin) : 6,
+        { hit },
+    );
     step += 1;
 
     yield frame(
@@ -179,7 +232,7 @@ const module: AlgorithmModule = {
         invariants: [
             "The running interval [t_min, t_max] always contains the true intersection span.",
             "Each axis update only removes t values that are outside that axis's slab.",
-            "A parallel ray either lies inside its slab for all t or misses it entirely."
+            "A parallel ray either lies inside its slab for all t or misses it entirely.",
         ],
         correctness:
             "A point is in the box if and only if it is in every slab. Intersecting the slab intervals therefore yields exactly the set of t for which the ray is in the box. Taking maxima of the lower bounds and minima of the upper bounds computes that intersection. The final span is nonempty precisely when the intersection is nonempty, and its lower end is the entry distance.",
@@ -188,14 +241,14 @@ const module: AlgorithmModule = {
         uses: [
             "Ray casting against bounding boxes in a renderer",
             "Broad-phase collision queries in a physics engine",
-            "Picking objects with a mouse ray"
+            "Picking objects with a mouse ray",
         ],
         references: [
             "Kay and Kajiya, Ray Tracing Complex Scenes, SIGGRAPH 1986",
-            "Williams et al., An Efficient and Robust Ray–Box Intersection Algorithm, 2005"
+            "Williams et al., An Efficient and Robust Ray–Box Intersection Algorithm, 2005",
         ],
         workedExample:
-            "With origin (0,0), direction (1,0.6), and box [1,4]×[1,3], the x slab gives t in [1,4] and the y slab gives t in [1.667,5]. The overlap is [1.667,4], so the ray enters at t = 1.667, the point (1.667,1)."
+            "With origin (0,0), direction (1,0.6), and box [1,4]×[1,3], the x slab gives t in [1,4] and the y slab gives t in [1.667,5]. The overlap is [1.667,4], so the ray enters at t = 1.667, the point (1.667,1).",
     },
 
     id: "ray-aabb-slab-intersection",

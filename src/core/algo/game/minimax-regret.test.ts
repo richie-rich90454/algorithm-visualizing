@@ -44,10 +44,23 @@ function checkFrames(frames: VisualFrame[], rows: number, cols: number): void {
 describe("Minimax Regret", () => {
     it("matches an independent regret computation", () => {
         const cases: number[][][] = [
-            [[10, 2, -2], [6, 4, 0], [1, 5, 12]],
-            [[1, 4], [3, 2]],
-            [[0, 0, 0], [5, -1, 3]],
-            [[2, 2], [2, 2]],
+            [
+                [10, 2, -2],
+                [6, 4, 0],
+                [1, 5, 12],
+            ],
+            [
+                [1, 4],
+                [3, 2],
+            ],
+            [
+                [0, 0, 0],
+                [5, -1, 3],
+            ],
+            [
+                [2, 2],
+                [2, 2],
+            ],
         ];
         for (const payoffs of cases) {
             const frames = [...mod.run({ payoffs })];

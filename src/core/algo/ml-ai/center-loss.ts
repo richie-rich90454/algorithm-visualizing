@@ -32,20 +32,37 @@ interface CenterLossInput {
     learningRate?: number;
 }
 
-const SAMPLE_STATES: EntityState[] = ["active", "comparing", "path", "highlight", "sorted", "visited"];
+const SAMPLE_STATES: EntityState[] = [
+    "active",
+    "comparing",
+    "path",
+    "highlight",
+    "sorted",
+    "visited",
+];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CenterLossInput | null) ?? {};
-    const features: number[][] = Array.isArray(task.features) && task.features.length > 0
-        ? task.features
-        : [[0.2, 0.1], [0.1, -0.2], [3.1, 3], [2.8, 3.2]];
-    const labels: number[] = Array.isArray(task.labels) && task.labels.length > 0
-        ? task.labels
-        : [0, 0, 1, 1];
-    const centers: number[][] = Array.isArray(task.centers) && task.centers.length > 0
-        ? task.centers.map((center) => center.slice())
-        : [[0, 0], [3, 3]];
-    const learningRate = typeof task.learningRate === "number" && task.learningRate >= 0 ? task.learningRate : 0.3;
+    const features: number[][] =
+        Array.isArray(task.features) && task.features.length > 0
+            ? task.features
+            : [
+                  [0.2, 0.1],
+                  [0.1, -0.2],
+                  [3.1, 3],
+                  [2.8, 3.2],
+              ];
+    const labels: number[] =
+        Array.isArray(task.labels) && task.labels.length > 0 ? task.labels : [0, 0, 1, 1];
+    const centers: number[][] =
+        Array.isArray(task.centers) && task.centers.length > 0
+            ? task.centers.map((center) => center.slice())
+            : [
+                  [0, 0],
+                  [3, 3],
+              ];
+    const learningRate =
+        typeof task.learningRate === "number" && task.learningRate >= 0 ? task.learningRate : 0.3;
     const classCount = centers.length;
 
     const sampleNodes = (activeIndex: number): VisualEntity[] =>
@@ -54,7 +71,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "node" as const,
             label: `s${i}`,
             value: point,
-            state: i === activeIndex ? "active" : (SAMPLE_STATES[(labels[i] ?? 0) % SAMPLE_STATES.length] ?? "idle"),
+            state:
+                i === activeIndex
+                    ? "active"
+                    : (SAMPLE_STATES[(labels[i] ?? 0) % SAMPLE_STATES.length] ?? "idle"),
             x: point[0] ?? 0,
             y: point[1] ?? 0,
             width: 0,
@@ -79,14 +99,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edgesFor = (activeIndex: number): VisualEdge[] =>
         activeIndex < 0
             ? []
-            : [{
-                id: `pull-${activeIndex}`,
-                sourceId: `sample-${activeIndex}`,
-                targetId: `center-${Math.max(0, Math.min(classCount - 1, labels[activeIndex] ?? 0))}`,
-                label: "distance",
-                state: "active" as const,
-                directed: true,
-            }];
+            : [
+                  {
+                      id: `pull-${activeIndex}`,
+                      sourceId: `sample-${activeIndex}`,
+                      targetId: `center-${Math.max(0, Math.min(classCount - 1, labels[activeIndex] ?? 0))}`,
+                      label: "distance",
+                      state: "active" as const,
+                      directed: true,
+                  },
+              ];
 
     const squaredDistance = (point: number[], center: number[]): number => {
         const dim = Math.min(point.length, center.length);
@@ -106,7 +128,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Start with ${features.length} samples and ${classCount} class centers.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { phase: "setup", learningRate, features, labels, centers: centers.map((c) => c.slice()), distances: [], loss: 0 },
+        meta: {
+            phase: "setup",
+            learningRate,
+            features,
+            labels,
+            centers: centers.map((c) => c.slice()),
+            distances: [],
+            loss: 0,
+        },
     };
     step += 1;
 
@@ -122,7 +152,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Sample ${i} lies ${distance.toFixed(4)} squared units from center ${label}.`,
             codeLineNumber: 1,
             layout: "point",
-            meta: { phase: "distance", learningRate, features, labels, centers: centers.map((c) => c.slice()), distances: distances.slice(), loss: 0, activeSample: i },
+            meta: {
+                phase: "distance",
+                learningRate,
+                features,
+                labels,
+                centers: centers.map((c) => c.slice()),
+                distances: distances.slice(),
+                loss: 0,
+                activeSample: i,
+            },
         };
         step += 1;
     }
@@ -142,7 +181,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const updated = centers.map((center, j) => {
         const count = counts[j] ?? 0;
         if (count === 0) return center.slice();
-        return center.map((value, d) => value + learningRate * ((sums[j]?.[d] ?? 0) / count - value));
+        return center.map(
+            (value, d) => value + learningRate * ((sums[j]?.[d] ?? 0) / count - value),
+        );
     });
 
     yield {
@@ -150,9 +191,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [...sampleNodes(-1), ...centerNodes()],
         edges: [],
         description: `Total center loss is ${loss.toFixed(4)} before the center update.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "point",
-        meta: { phase: "loss", learningRate, features, labels, centers: centers.map((c) => c.slice()), distances, loss, counts },
+        meta: {
+            phase: "loss",
+            learningRate,
+            features,
+            labels,
+            centers: centers.map((c) => c.slice()),
+            distances,
+            loss,
+            counts,
+        },
     };
     step += 1;
 
@@ -161,10 +211,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: [...sampleNodes(-1), ...centerNodes()],
         edges: [],
-        description: `Done: moved each center by the learning rate times its mean sample offset.`,
-        codeLineNumber: 5,
+        description:
+            "Each center has averaged the offsets of its class samples and moved by learning rate times that mean offset.",
+        codeLineNumber: 3,
         layout: "point",
-        meta: { phase: "done", learningRate, features, labels, centers: centers.map((c) => c.slice()), distances, loss, updatedCenters: updated, counts },
+        meta: {
+            phase: "aggregate",
+            learningRate,
+            features,
+            labels,
+            centers: centers.map((c) => c.slice()),
+            distances,
+            loss,
+            updatedCenters: updated,
+            counts,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: [...sampleNodes(-1), ...centerNodes()],
+        edges: [],
+        description: `Done: moved each center by the learning rate times its mean sample offset.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: {
+            phase: "done",
+            learningRate,
+            features,
+            labels,
+            centers: centers.map((c) => c.slice()),
+            distances,
+            loss,
+            updatedCenters: updated,
+            counts,
+        },
     };
 }
 
@@ -198,9 +279,19 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n * d)", space: "O(n + C * d)" },
     defaultInput: {
-        features: [[0.2, 0.1], [0.1, -0.2], [3.1, 3], [2.8, 3.2], [-0.2, 0.3], [3.3, 2.9]],
+        features: [
+            [0.2, 0.1],
+            [0.1, -0.2],
+            [3.1, 3],
+            [2.8, 3.2],
+            [-0.2, 0.3],
+            [3.3, 2.9],
+        ],
         labels: [0, 0, 1, 1, 0, 1],
-        centers: [[0, 0], [3, 3]],
+        centers: [
+            [0, 0],
+            [3, 3],
+        ],
         learningRate: 0.3,
     },
     visualType: "point",
@@ -209,8 +300,7 @@ const module: AlgorithmModule = {
         "read the samples, labels, class centers and learning rate",
         "for each sample measure its squared distance to its center",
         "sum the distances and halve them to get the loss",
-        "for each class average the offsets from its center to its samples",
-        "move the center by the learning rate times that mean offset",
+        "for each class average the offsets and move the center by the learning rate times that mean offset",
         "leave empty classes unchanged; then report the loss and the updated centers",
     ],
 };

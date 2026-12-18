@@ -57,7 +57,9 @@ function normalize(raw: unknown): { elements: string[]; relations: Array<[string
             }
         }
     }
-    const supplied = Array.isArray(task.elements) ? task.elements.filter((x) => typeof x === "string") : [];
+    const supplied = Array.isArray(task.elements)
+        ? task.elements.filter((x) => typeof x === "string")
+        : [];
     const elements = [...new Set([...supplied, ...relations.flatMap(([a, b]) => [a, b])])].sort();
     const known = new Set(elements);
     return {

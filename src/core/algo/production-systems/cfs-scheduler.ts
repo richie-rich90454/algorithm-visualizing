@@ -59,8 +59,11 @@ function makeBars(tasks: Task[], running: string): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { tasks?: Array<{ name: string; nice: number }>; ticks?: number; quantum?: number } | null) ??
-        {};
+        (input as {
+            tasks?: Array<{ name: string; nice: number }>;
+            ticks?: number;
+            quantum?: number;
+        } | null) ?? {};
     const specs = task.tasks ?? [
         { name: "alpha", nice: 0 },
         { name: "beta", nice: 5 },
@@ -88,6 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let totalServed = 0;
+    let step = 1;
     for (let tick = 0; tick < ticks; tick += 1) {
         let chosen = 0;
         for (let i = 1; i < tasks.length; i += 1) {
@@ -106,11 +110,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const t of tasks) shares[`share_${t.name}`] = t.served / totalServed;
 
         yield {
-            stepNumber: tick + 1,
+            stepNumber: step,
             entities: makeBars(tasks, running.name),
             edges: [],
             description: `Tick ${tick + 1}: ran ${running.name} (nice ${running.nice}, weight ${running.weight.toFixed(0)}); its virtual runtime is now ${running.vruntime.toFixed(2)}.`,
-            codeLineNumber: 3,
+            codeLineNumber:
+                tick === 0 ? 1 : tick === 1 ? 2 : tick === 2 ? 4 : tick === ticks - 1 ? 5 : 3,
             layout: "array",
             meta: {
                 ticks: tick + 1,
@@ -119,14 +124,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ...shares,
             },
         };
+        step += 1;
     }
 
     yield {
-        stepNumber: ticks + 1,
+        stepNumber: step,
         entities: makeBars(tasks, ""),
         edges: [],
         description: `After ${ticks} ticks the virtual runtimes are ${tasks.map((t) => t.vruntime.toFixed(1)).join(", ")}; shares track task weights.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
         meta: {
             ticks,
@@ -160,7 +166,7 @@ const module: AlgorithmModule = {
             "Bleaching, Completely Fair Scheduler design notes, 2007",
         ],
         workedExample:
-            "With three tasks of weights 2048, 1024, and 512 and a quantum of four, the high-weight task's clock advances by two per tick, the middle by four, and the low by eight. The scheduler repeatedly picks whichever clock is lowest, so over many ticks they receive about half, a quarter, and an eighth of the CPU.",
+            "With three tasks of weights 2048, 1024, and 512 and a quantum of four, the high-weight task's clock advances by two per tick, the middle by four, and the low by eight. The scheduler repeatedly picks whichever clock is lowest, so over many ticks the three receive about four sevenths, two sevenths, and one seventh of the CPU.",
     },
     id: "cfs-scheduler",
     name: "Completely Fair Scheduler",

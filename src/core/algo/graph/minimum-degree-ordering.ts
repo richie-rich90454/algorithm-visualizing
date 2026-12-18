@@ -40,7 +40,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const labels = [
-        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map((v) => String(v))]),
+        ...new Set([
+            ...Object.keys(raw),
+            ...Object.values(raw)
+                .flat()
+                .map((v) => String(v)),
+        ]),
     ].sort();
     const adj = new Map<string, Set<string>>(labels.map((v) => [v, new Set<string>()]));
     for (const a of labels) {
@@ -127,8 +132,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     push("Minimum-degree ordering: fill connects each pivot's remaining neighbors.", 0, null, 0);
+    push("Every vertex starts remaining; the elimination order is empty.", 1, null, 0);
 
     while (remaining.size > 0) {
+        push(`Loop: ${remaining.size} vertex/vertices remain to eliminate.`, 2, null, 0);
         let chosen = "";
         let bestDegree = Infinity;
         for (const v of [...remaining].sort()) {
@@ -146,9 +153,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (chosen === "") {
             break;
         }
-        const neighbors = [...(adj.get(chosen) ?? [])]
-            .filter((v) => remaining.has(v))
-            .sort();
+        order.push(chosen);
+        push(
+            `Pivot ${chosen} has least degree ${bestDegree} among remaining vertices.`,
+            3,
+            chosen,
+            bestDegree,
+        );
+        remaining.delete(chosen);
+        const neighbors = [...(adj.get(chosen) ?? [])].filter((v) => remaining.has(v)).sort();
+        const fillsBefore = fillKeys.size;
         for (let i = 0; i < neighbors.length; i += 1) {
             for (let j = i + 1; j < neighbors.length; j += 1) {
                 const a = neighbors[i] as string;
@@ -161,22 +175,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 fillKeys.add(edgeKey(a, b));
             }
         }
-        order.push(chosen);
-        remaining.delete(chosen);
         push(
-            `Eliminate ${chosen} (degree ${bestDegree}); created ${fillKeys.size} fill edge(s) so far.`,
-            3,
+            `Made remaining neighbors of ${chosen} pairwise adjacent; ${fillKeys.size - fillsBefore} new fill edge(s).`,
+            4,
+            chosen,
+            bestDegree,
+        );
+        push(
+            `Eliminated ${chosen}; the order now has ${order.length} vertex/vertices.`,
+            5,
             chosen,
             bestDegree,
         );
     }
 
-    push(
-        `Order ${order.join(" -> ")} uses ${fillKeys.size} fill edge(s).`,
-        7,
-        null,
-        0,
-    );
+    push("No remaining vertex is left; the loop stops.", 6, null, 0);
+    push(`Order ${order.join(" -> ")} uses ${fillKeys.size} fill edge(s).`, 7, null, 0);
 
     for (const frame of frames) {
         yield frame;

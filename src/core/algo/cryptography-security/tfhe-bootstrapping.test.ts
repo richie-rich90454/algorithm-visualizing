@@ -30,7 +30,7 @@ function modq(v: number): number {
 }
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(2);
+    expect(frames.length).toBe(8);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -56,7 +56,9 @@ describe("TfheBootstrappingToy", () => {
                 const noise = smallNoise(seed, 0);
                 const phase = modq(as + inner(noise, [1, 1]) + bit * HALF);
                 const fresh = smallNoise(seed, 1000);
-                const refreshedPhase = modq(as + inner(fresh, [1, 1]) + (phase > HALF ? 1 : 0) * HALF);
+                const refreshedPhase = modq(
+                    as + inner(fresh, [1, 1]) + (phase > HALF ? 1 : 0) * HALF,
+                );
                 expect(Number(final?.meta["as"])).toBe(as);
                 expect(final?.meta["noise"]).toEqual(noise);
                 expect(Number(final?.meta["lwePhase"])).toBe(phase);

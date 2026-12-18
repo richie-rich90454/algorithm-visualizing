@@ -17,14 +17,20 @@ describe("RadixExchangeSort", () => {
             const arr = Array.from({ length: len }, () => rand() % 1024);
             const expected = [...arr].sort((a, b) => a - b);
             const frames = [...radixExchange.run(arr)];
-            expect(frames.at(-1)?.entities.map((e) => e.value), `failed on ${arr.join(",")}`).toEqual(
-                expected,
-            );
+            expect(
+                frames.at(-1)?.entities.map((e) => e.value),
+                `failed on ${arr.join(",")}`,
+            ).toEqual(expected);
         }
     });
 
     it("handles all-equal, zero and already sorted arrays", () => {
-        for (const arr of [[3, 3, 3, 3], [0, 0, 1], [1, 2, 3, 4], [7, 0, 0, 3]]) {
+        for (const arr of [
+            [3, 3, 3, 3],
+            [0, 0, 1],
+            [1, 2, 3, 4],
+            [7, 0, 0, 3],
+        ]) {
             const expected = [...arr].sort((a, b) => a - b);
             const frames = [...radixExchange.run(arr)];
             expect(frames.at(-1)?.entities.map((e) => e.value)).toEqual(expected);

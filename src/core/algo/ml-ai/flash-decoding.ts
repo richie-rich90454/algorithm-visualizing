@@ -28,11 +28,7 @@ function makeCells(matrix: Cell[][], revealed: number, current: number): VisualE
         for (let col = 0; col < cells.length; col += 1) {
             const value = cells[col] ?? null;
             const hidden = row >= revealed || value === null;
-            const state: EntityState = hidden
-                ? "unvisited"
-                : row === current
-                  ? "active"
-                  : "sorted";
+            const state: EntityState = hidden ? "unvisited" : row === current ? "active" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -55,12 +51,7 @@ function dot(a: number[], b: number[]): number {
 }
 
 /** Exact merge of per-block softmax summaries against a reference full softmax. */
-function compute(
-    query: number[],
-    keys: number[][],
-    values: number[][],
-    blockSize: number,
-) {
+function compute(query: number[], keys: number[][], values: number[][], blockSize: number) {
     const d = Math.max(1, query.length);
     const scale = Math.sqrt(d);
     const scores = keys.map((key) => dot(query, key) / scale);
@@ -107,14 +98,13 @@ function compute(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             query?: number[];
             keys?: number[][];
             values?: number[][];
             blockSize?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const query = task.query?.length ? task.query : [1, 0.5];
     const keys = task.keys?.length
         ? task.keys
@@ -136,7 +126,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [0.5, 0.5],
               [1, 1],
           ];
-    const blockSize = Math.max(1, Math.floor(task.blockSize ?? 3));
+    const blockSize = Math.max(
+        1,
+        typeof task.blockSize === "number" && Number.isFinite(task.blockSize)
+            ? Math.floor(task.blockSize)
+            : 3,
+    );
     const result = compute(query, keys, values, blockSize);
     const n = result.scores.length;
     const width = Math.max(n, 1);
@@ -145,15 +140,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const row0: Cell[] = result.scores.slice(0, width);
     const row1: Cell[] = result.scores.map((_, j) => Math.floor(j / blockSize));
-    const row2: Cell[] = result.scores.map((_, j) => result.blockMax[Math.floor(j / blockSize)] ?? 0);
-    const row3: Cell[] = result.scores.map((_, j) => result.blockSum[Math.floor(j / blockSize)] ?? 0);
+    const row2: Cell[] = result.scores.map(
+        (_, j) => result.blockMax[Math.floor(j / blockSize)] ?? 0,
+    );
+    const row3: Cell[] = result.scores.map(
+        (_, j) => result.blockSum[Math.floor(j / blockSize)] ?? 0,
+    );
     const totalWeight = result.scores.reduce((sum, score) => sum + Math.exp(score - M), 0) || 1;
     const row4: Cell[] = result.scores.map((score) => Math.exp(score - M) / totalWeight);
     const row5: Cell[] = Array.from({ length: width }, (_, j) =>
         j < result.dv ? (result.merged[j] ?? 0) : null,
     );
     const matrix: Cell[][] = [row0, row1, row2, row3, row4, row5];
-    const base = { rows: 6, cols: width, numKeys: n, blockSize, numBlocks: result.blockCount, keyDim: d, valueDim: result.dv };
+    const base = {
+        rows: 6,
+        cols: width,
+        numKeys: n,
+        blockSize,
+        numBlocks: result.blockCount,
+        keyDim: d,
+        valueDim: result.dv,
+    };
 
     const captions = [
         "Split the keys into contiguous blocks; each block gets its own local softmax.",

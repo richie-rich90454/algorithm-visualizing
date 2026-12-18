@@ -46,8 +46,10 @@ function parseOperations(value: unknown): Operation[] {
         if (typeof entry !== "string") continue;
         const [head, tail = ""] = entry.split(":");
         const amount = Math.floor(Number(tail));
-        if (head === "alloc" && Number.isFinite(amount) && amount > 0) operations.push({ kind: "alloc", amount });
-        else if (head === "free" && Number.isFinite(amount) && amount >= 0) operations.push({ kind: "free", amount });
+        if (head === "alloc" && Number.isFinite(amount) && amount > 0)
+            operations.push({ kind: "alloc", amount });
+        else if (head === "free" && Number.isFinite(amount) && amount >= 0)
+            operations.push({ kind: "free", amount });
     }
     return operations;
 }
@@ -77,7 +79,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const operations: Operation[] =
         parsed.length > 0
             ? parsed
-            : DEFAULT_OPERATIONS.map((entry) => parseOperations([entry])[0] as Operation).filter(Boolean);
+            : DEFAULT_OPERATIONS.map((entry) => parseOperations([entry])[0] as Operation).filter(
+                  Boolean,
+              );
 
     const disk = new Array<boolean>(blockCount).fill(false);
     const extents: Array<Extent | null> = [];
@@ -91,7 +95,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         extra: Record<string, MetaValue> = {},
     ): VisualFrame => {
         const entities: VisualEntity[] = disk.map((used, index) => {
-            const owner = extents.findIndex((extent) => extent && index >= extent.start && index < extent.start + extent.length);
+            const owner = extents.findIndex(
+                (extent) => extent && index >= extent.start && index < extent.start + extent.length,
+            );
             const scanning = index >= scanStart && index < scanStart + scanLength;
             let state: EntityState = used ? "sorted" : "idle";
             if (scanning) state = "comparing";
@@ -162,39 +168,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 found < 0
                     ? `No contiguous run of ${wanted} free block(s) exists.`
                     : `First fit found a run at blocks ${found}..${found + wanted - 1}.`,
-                2,
+                1,
                 { requested: wanted, foundAt: found },
             );
             if (found >= 0) {
                 for (let offset = 0; offset < wanted; offset += 1) disk[found + offset] = true;
                 extents.push({ start: found, length: wanted });
-                yield snap(`Record extent ${extents.length - 1} = (${found}, ${wanted}) and mark its blocks used.`, 3, {
-                    extent: extents.length - 1,
-                });
+                yield snap(
+                    `Record extent ${extents.length - 1} = (${found}, ${wanted}) and mark its blocks used.`,
+                    1,
+                    {
+                        extent: extents.length - 1,
+                    },
+                );
             } else {
-                yield snap(`The allocation of ${wanted} block(s) cannot be satisfied; the file is unchanged.`, 4, {
-                    failed: true,
-                });
+                yield snap(
+                    `The allocation of ${wanted} block(s) cannot be satisfied; the file is unchanged.`,
+                    1,
+                    {
+                        failed: true,
+                    },
+                );
             }
         } else {
             const target = operation.amount;
             const extent = extents[target];
             if (extent) {
-                for (let offset = 0; offset < extent.length; offset += 1) disk[extent.start + offset] = false;
+                for (let offset = 0; offset < extent.length; offset += 1)
+                    disk[extent.start + offset] = false;
                 extents[target] = null;
-                yield snap(`Clear extent ${target} = (${extent.start}, ${extent.length}) and release its blocks.`, 5, {
+                yield snap(
+                    `Clear extent ${target} = (${extent.start}, ${extent.length}) and release its blocks.`,
+                    2,
+                    {
+                        freed: target,
+                    },
+                );
+            } else {
+                yield snap(`Extent ${target} is already empty; nothing to release.`, 2, {
                     freed: target,
                 });
-            } else {
-                yield snap(`Extent ${target} is already empty; nothing to release.`, 5, { freed: target });
             }
         }
 
-        yield snap(`Merge adjacent free blocks: ${freeRuns(disk).join(", ") || "none"}.`, 6);
+        yield snap(`Merge adjacent free blocks: ${freeRuns(disk).join(", ") || "none"}.`, 3);
         const live = extents.filter((extent): extent is Extent => extent !== null);
         yield snap(
             `Extent table now holds ${live.length} run(s) over ${live.reduce((sum, extent) => sum + extent.length, 0)} block(s).`,
-            7,
+            4,
         );
     }
 
@@ -203,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     scanLength = 0;
     yield snap(
         `Done: ${live.length} extent(s), ${live.reduce((sum, extent) => sum + extent.length, 0)} used block(s), ${freeRuns(disk).length} free run(s).`,
-        8,
+        5,
         { fragmentation: freeRuns(disk).length },
     );
 }
@@ -244,10 +265,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the disk bitmap and the empty extent table",
-        "for each operation",
-        "if the operation allocates n blocks, scan for a run of n free blocks",
-        "if a run is found, record the extent and mark its blocks used",
-        "otherwise report that the request cannot be satisfied",
+        "for each operation; if the operation allocates n blocks, scan for a run of n free blocks; if a run is found, record the extent and mark its blocks used; otherwise report that the request cannot be satisfied",
         "if the operation frees extent e, clear its entry and release the blocks",
         "merge adjacent free blocks back into the free space",
         "update the extent table and the free-block count",

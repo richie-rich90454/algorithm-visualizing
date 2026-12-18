@@ -22,11 +22,13 @@ function checkFrames(frames: VisualFrame[]): void {
 /** Independent exhaustive enumeration of matching pairs. */
 function bruteClaws(f: number[], g: number[]): Array<[number, number]> {
     const out: Array<[number, number]> = [];
-    f.forEach((x, i) => g.forEach((y, j) => {
-        if (x === y) {
-            out.push([i, j]);
-        }
-    }));
+    f.forEach((x, i) =>
+        g.forEach((y, j) => {
+            if (x === y) {
+                out.push([i, j]);
+            }
+        }),
+    );
     return out;
 }
 

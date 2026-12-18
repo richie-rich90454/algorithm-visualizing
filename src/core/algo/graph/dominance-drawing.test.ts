@@ -73,7 +73,10 @@ describe("Dominance Drawing", () => {
         const final = frames[frames.length - 1] as VisualFrame;
         const coords = new Map<string, { x: number; y: number }>();
         for (const entity of final.entities) {
-            coords.set(entity.id, { x: entity.metadata["x"] as number, y: entity.metadata["y"] as number });
+            coords.set(entity.id, {
+                x: entity.metadata["x"] as number,
+                y: entity.metadata["y"] as number,
+            });
         }
         for (const edge of final.edges) {
             const source = coords.get(edge.sourceId) as { x: number; y: number };

@@ -38,7 +38,12 @@ interface HashJoinInput {
     capacity?: number;
 }
 
-function makeBars(build: number[], probe: number[], current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    build: number[],
+    probe: number[],
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return build.map((count, index) => {
         let state: EntityState = "idle";
         if (done) state = "sorted";
@@ -71,17 +76,35 @@ function bucketOf(key: number, level: number, mask: number): number {
 /** The grace hash join generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HashJoinInput | null) ?? {};
-    const toRows = (value: unknown): Row[] => Array.isArray(value)
-        ? value
-            .filter((row) => row && typeof row === "object")
-            .map((row) => ({ key: Math.floor(Number((row as Row).key) || 0), value: Math.floor(Number((row as Row).value) || 0) }))
-        : [];
-    const build = toRows(task.build).length > 0
-        ? toRows(task.build)
-        : [{ key: 1, value: 10 }, { key: 2, value: 20 }, { key: 2, value: 21 }, { key: 3, value: 30 }, { key: 3, value: 31 }, { key: 3, value: 32 }];
-    const probe = toRows(task.probe).length > 0
-        ? toRows(task.probe)
-        : [{ key: 2, value: 200 }, { key: 3, value: 300 }, { key: 4, value: 400 }, { key: 3, value: 301 }];
+    const toRows = (value: unknown): Row[] =>
+        Array.isArray(value)
+            ? value
+                  .filter((row) => row && typeof row === "object")
+                  .map((row) => ({
+                      key: Math.floor(Number((row as Row).key) || 0),
+                      value: Math.floor(Number((row as Row).value) || 0),
+                  }))
+            : [];
+    const build =
+        toRows(task.build).length > 0
+            ? toRows(task.build)
+            : [
+                  { key: 1, value: 10 },
+                  { key: 2, value: 20 },
+                  { key: 2, value: 21 },
+                  { key: 3, value: 30 },
+                  { key: 3, value: 31 },
+                  { key: 3, value: 32 },
+              ];
+    const probe =
+        toRows(task.probe).length > 0
+            ? toRows(task.probe)
+            : [
+                  { key: 2, value: 200 },
+                  { key: 3, value: 300 },
+                  { key: 4, value: 400 },
+                  { key: 3, value: 301 },
+              ];
     const rawPartitions = typeof task.partitions === "number" ? Math.floor(task.partitions) : 4;
     let partitions = 2;
     while (partitions < Math.min(16, Math.max(2, rawPartitions))) partitions *= 2;
@@ -95,12 +118,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(new Array<number>(partitions).fill(0), new Array<number>(partitions).fill(0), -1, false),
+        entities: makeBars(
+            new Array<number>(partitions).fill(0),
+            new Array<number>(partitions).fill(0),
+            -1,
+            false,
+        ),
         edges: [],
         description: `Grace hash join: partitioning ${build.length} build and ${probe.length} probe rows into ${partitions} buckets.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { partitions, capacity, buildCount: build.length, probeCount: probe.length, matches: [], matchLabels: [], bucketBuild: new Array<number>(partitions).fill(0), bucketProbe: new Array<number>(partitions).fill(0), currentBucket: -1, level: 0, complete: false },
+        meta: {
+            partitions,
+            capacity,
+            buildCount: build.length,
+            probeCount: probe.length,
+            matches: [],
+            matchLabels: [],
+            bucketBuild: new Array<number>(partitions).fill(0),
+            bucketProbe: new Array<number>(partitions).fill(0),
+            currentBucket: -1,
+            level: 0,
+            complete: false,
+        },
     };
     step += 1;
 
@@ -115,14 +155,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(buildSizes, probeSizes, -1, false),
         edges: [],
-        description: `Partitioned rows: build sizes [${buildSizes.join(", ")}], probe sizes [${probeSizes.join(", ")}].`,
-        codeLineNumber: 2,
+        description: `Hashed every row by key: build buckets [${buildSizes.join(", ")}], probe buckets [${probeSizes.join(", ")}].`,
+        codeLineNumber: 1,
         layout: "array",
-        meta: { partitions, capacity, buildCount: build.length, probeCount: probe.length, matches: [], matchLabels: [], bucketBuild: buildSizes, bucketProbe: probeSizes, currentBucket: -1, level: 0, complete: false },
+        meta: {
+            partitions,
+            capacity,
+            buildCount: build.length,
+            probeCount: probe.length,
+            matches: [],
+            matchLabels: [],
+            bucketBuild: buildSizes,
+            bucketProbe: probeSizes,
+            currentBucket: -1,
+            level: 0,
+            complete: false,
+        },
     };
     step += 1;
 
-    const joinBucket = function* (buildRows: Row[], probeRows: Row[], level: number): Generator<VisualFrame, void, unknown> {
+    yield {
+        stepNumber: step,
+        entities: makeBars(buildSizes, probeSizes, -1, false),
+        edges: [],
+        description: `Partitioned rows: build sizes [${buildSizes.join(", ")}], probe sizes [${probeSizes.join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            partitions,
+            capacity,
+            buildCount: build.length,
+            probeCount: probe.length,
+            matches: [],
+            matchLabels: [],
+            bucketBuild: buildSizes,
+            bucketProbe: probeSizes,
+            currentBucket: -1,
+            level: 0,
+            complete: false,
+        },
+    };
+    step += 1;
+
+    const joinBucket = function* (
+        buildRows: Row[],
+        probeRows: Row[],
+        level: number,
+    ): Generator<VisualFrame, void, unknown> {
         if (buildRows.length <= capacity || level >= maxDepth) {
             const table = new Map<number, number[]>();
             for (const row of buildRows) {
@@ -140,18 +219,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const subBuild: Row[][] = Array.from({ length: partitions }, () => []);
         const subProbe: Row[][] = Array.from({ length: partitions }, () => []);
-        for (const row of buildRows) (subBuild[bucketOf(row.key, level, mask)] as Row[]).push(row);
-        for (const row of probeRows) (subProbe[bucketOf(row.key, level, mask)] as Row[]).push(row);
+        for (const row of buildRows)
+            (subBuild[bucketOf(row.key, level + 1, mask)] as Row[]).push(row);
+        for (const row of probeRows)
+            (subProbe[bucketOf(row.key, level + 1, mask)] as Row[]).push(row);
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                subBuild.map((b) => b.length),
+                subProbe.map((b) => b.length),
+                -1,
+                false,
+            ),
+            edges: [],
+            description: `Build bucket holds ${buildRows.length} rows, over capacity ${capacity}; repartitioning with salt for level ${level}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                partitions,
+                capacity,
+                buildCount: build.length,
+                probeCount: probe.length,
+                matches: [...matches],
+                matchLabels: [...matchLabels],
+                bucketBuild: subBuild.map((b) => b.length),
+                bucketProbe: subProbe.map((b) => b.length),
+                currentBucket: -1,
+                level,
+                complete: false,
+            },
+        };
+        step += 1;
         for (let i = 0; i < partitions; i += 1) {
-            if ((subBuild[i] as Row[]).length === 0 && (subProbe[i] as Row[]).length === 0) continue;
+            if ((subBuild[i] as Row[]).length === 0 && (subProbe[i] as Row[]).length === 0)
+                continue;
             yield {
                 stepNumber: step,
-                entities: makeBars(subBuild.map((b) => b.length), subProbe.map((b) => b.length), i, false),
+                entities: makeBars(
+                    subBuild.map((b) => b.length),
+                    subProbe.map((b) => b.length),
+                    i,
+                    false,
+                ),
                 edges: [],
                 description: `Build bucket too large; repartitioning at level ${level} into ${partitions} sub-buckets, joining sub-bucket ${i}.`,
                 codeLineNumber: 4,
                 layout: "array",
-                meta: { partitions, capacity, buildCount: build.length, probeCount: probe.length, matches: [...matches], matchLabels: [...matchLabels], bucketBuild: subBuild.map((b) => b.length), bucketProbe: subProbe.map((b) => b.length), currentBucket: i, level, complete: false },
+                meta: {
+                    partitions,
+                    capacity,
+                    buildCount: build.length,
+                    probeCount: probe.length,
+                    matches: [...matches],
+                    matchLabels: [...matchLabels],
+                    bucketBuild: subBuild.map((b) => b.length),
+                    bucketProbe: subProbe.map((b) => b.length),
+                    currentBucket: i,
+                    level,
+                    complete: false,
+                },
             };
             step += 1;
             yield* joinBucket(subBuild[i] as Row[], subProbe[i] as Row[], level + 1);
@@ -162,15 +288,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const buildRows = buildBuckets[i] as Row[];
         const probeRows = probeBuckets[i] as Row[];
         const before = matchLabels.length;
+        if (i === 0 && buildRows.length <= capacity) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(buildSizes, probeSizes, i, false),
+                edges: [],
+                description: `Bucket ${i} fits capacity ${capacity} (${buildRows.length} build rows); indexing by key instead of repartitioning.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    partitions,
+                    capacity,
+                    buildCount: build.length,
+                    probeCount: probe.length,
+                    matches: [...matches],
+                    matchLabels: [...matchLabels],
+                    bucketBuild: buildSizes,
+                    bucketProbe: probeSizes,
+                    currentBucket: i,
+                    level: 0,
+                    complete: false,
+                },
+            };
+            step += 1;
+        }
         yield* joinBucket(buildRows, probeRows, 0);
         yield {
             stepNumber: step,
             entities: makeBars(buildSizes, probeSizes, i, false),
             edges: [],
             description: `Joined bucket ${i}: ${buildRows.length} build and ${probeRows.length} probe rows produced ${matchLabels.length - before} matches.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { partitions, capacity, buildCount: build.length, probeCount: probe.length, matches: [...matches], matchLabels: [...matchLabels], bucketBuild: buildSizes, bucketProbe: probeSizes, currentBucket: i, level: 0, complete: false },
+            meta: {
+                partitions,
+                capacity,
+                buildCount: build.length,
+                probeCount: probe.length,
+                matches: [...matches],
+                matchLabels: [...matchLabels],
+                bucketBuild: buildSizes,
+                bucketProbe: probeSizes,
+                currentBucket: i,
+                level: 0,
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -180,9 +342,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(buildSizes, probeSizes, -1, true),
         edges: [],
         description: `Hash join complete: ${matchLabels.length} matching row pair(s) across all buckets.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { partitions, capacity, buildCount: build.length, probeCount: probe.length, matches, matchLabels, bucketBuild: buildSizes, bucketProbe: probeSizes, currentBucket: -1, level: 0, complete: true },
+        meta: {
+            partitions,
+            capacity,
+            buildCount: build.length,
+            probeCount: probe.length,
+            matches,
+            matchLabels,
+            bucketBuild: buildSizes,
+            bucketProbe: probeSizes,
+            currentBucket: -1,
+            level: 0,
+            complete: true,
+        },
     };
 }
 
@@ -241,8 +415,7 @@ const module: AlgorithmModule = {
         "read the build and probe rows and the bucket count",
         "hash each row by key into build and probe buckets",
         "for each bucket pair run the join recursively",
-        "if the build bucket exceeds capacity repartition with a new salt",
-        "otherwise index build rows by key in a hash table",
+        "if the build bucket exceeds capacity repartition with a new salt, otherwise index its rows by key",
         "probe the table and emit every matching row pair",
         "done: report the total number of joined pairs",
     ],

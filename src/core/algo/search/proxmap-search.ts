@@ -55,7 +55,9 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { array?: number[]; target?: number } | null) ?? {};
-    const array = Array.isArray(task.array) ? [...(task.array as number[])] : [12, 4, 20, 7, 15, 3, 18, 9, 25, 11];
+    const array = Array.isArray(task.array)
+        ? [...(task.array as number[])]
+        : [12, 4, 20, 7, 15, 3, 18, 9, 25, 11];
     const target = typeof task.target === "number" ? task.target : 18;
     const n = array.length;
 
@@ -121,9 +123,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const min = Math.min(...array);
     const max = Math.max(...array);
     const span = max - min || 1;
-    const bucketOf = (key: number): number => Math.max(0, Math.min(n - 1, Math.floor(((n - 1) * (key - min)) / span)));
+    const bucketOf = (key: number): number =>
+        Math.max(0, Math.min(n - 1, Math.floor(((n - 1) * (key - min)) / span)));
 
-    yield emit(array, new Map(), `Indexing ${n} keys with min=${min} and max=${max}.`, 0, [], { min, max });
+    yield emit(array, new Map(), `Indexing ${n} keys with min=${min} and max=${max}.`, 0, [], {
+        min,
+        max,
+    });
 
     const originalBuckets = array.map(bucketOf);
     for (let index = 0; index < n; index += 1) {
@@ -139,7 +145,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield emit(
         counts,
-        new Map(counts.map((count, bucket) => [bucket, count > 0 ? "highlight" : "idle"] as [number, EntityState])),
+        new Map(
+            counts.map(
+                (count, bucket) =>
+                    [bucket, count > 0 ? "highlight" : "idle"] as [number, EntityState],
+            ),
+        ),
         `Bucket counts: [${counts.join(", ")}].`,
         2,
         counts.map((_, bucket) => bucket),
@@ -172,7 +183,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         proxmapBuckets[position] = bucket;
         cursor[bucket] = position + 1;
         const states = new Map<number, EntityState>([[position, "highlight"]]);
-        yield emit(proxmap, states, `Place ${key} at position ${position} inside bucket ${bucket}.`, 4, proxmapBuckets);
+        yield emit(
+            proxmap,
+            states,
+            `Place ${key} at position ${position} inside bucket ${bucket}.`,
+            4,
+            proxmapBuckets,
+        );
     }
 
     // Search phase.
@@ -181,7 +198,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const regionEnd = regionStart + (counts[targetBucket] ?? 0);
     const regionStates = new Map<number, EntityState>();
     for (let position = 0; position < n; position += 1) {
-        regionStates.set(position, position >= regionStart && position < regionEnd ? "highlight" : "unvisited");
+        regionStates.set(
+            position,
+            position >= regionStart && position < regionEnd ? "highlight" : "unvisited",
+        );
     }
     yield emit(
         proxmap,
@@ -197,37 +217,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const key = proxmap[position] ?? 0;
         const states = new Map(regionStates);
         states.set(position, "comparing");
-        yield emit(proxmap, states, `Compare proxmap[${position}] = ${key} with ${target}.`, 6, proxmapBuckets, { position });
+        yield emit(
+            proxmap,
+            states,
+            `Compare proxmap[${position}] = ${key} with ${target}.`,
+            6,
+            proxmapBuckets,
+            { position },
+        );
 
         if (key === target) {
             foundIndex = position;
             const hitStates = new Map(regionStates);
             hitStates.set(position, "sorted");
-            yield emit(proxmap, hitStates, `Match: ${target} sits at proxmap position ${position}.`, 7, proxmapBuckets, { position });
+            yield emit(
+                proxmap,
+                hitStates,
+                `Match: ${target} sits at proxmap position ${position}.`,
+                7,
+                proxmapBuckets,
+                { position },
+            );
             break;
         }
     }
 
     if (foundIndex >= 0) {
-        yield emit(proxmap, regionStates, `Bucket ${targetBucket} contains ${target} at position ${foundIndex}.`, 8, proxmapBuckets, {
-            found: true,
-            foundIndex,
-        });
+        yield emit(
+            proxmap,
+            regionStates,
+            `Bucket ${targetBucket} contains ${target} at position ${foundIndex}.`,
+            8,
+            proxmapBuckets,
+            {
+                found: true,
+                foundIndex,
+            },
+        );
     } else {
-        yield emit(proxmap, regionStates, `No match to remember: bucket ${targetBucket} does not contain ${target}.`, 7, proxmapBuckets, {
-            found: false,
-        });
-        yield emit(proxmap, regionStates, `Bucket ${targetBucket} is exhausted; ${target} is absent.`, 8, proxmapBuckets, {
-            found: false,
-            foundIndex: -1,
-            absent: true,
-        });
+        yield emit(
+            proxmap,
+            regionStates,
+            `No match to remember: bucket ${targetBucket} does not contain ${target}.`,
+            7,
+            proxmapBuckets,
+            {
+                found: false,
+            },
+        );
+        yield emit(
+            proxmap,
+            regionStates,
+            `Bucket ${targetBucket} is exhausted; ${target} is absent.`,
+            8,
+            proxmapBuckets,
+            {
+                found: false,
+                foundIndex: -1,
+                absent: true,
+            },
+        );
     }
 
     yield emit(
         proxmap,
         new Map(foundIndex >= 0 ? [[foundIndex, "sorted"] as [number, EntityState]] : []),
-        foundIndex >= 0 ? `Done: ${target} found at proxmap position ${foundIndex}.` : `Done: ${target} is absent.`,
+        foundIndex >= 0
+            ? `Done: ${target} found at proxmap position ${foundIndex}.`
+            : `Done: ${target} is absent.`,
         9,
         proxmapBuckets,
         { found: foundIndex >= 0, foundIndex },

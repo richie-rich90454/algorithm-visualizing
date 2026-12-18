@@ -88,7 +88,8 @@ function makeGraph(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { relations?: number[]; edges?: Array<[number, number]> } | null) ?? {};
-    const relations = task.relations ?? [10, 20, 30, 40];
+    // shortcut: subset enumeration is exponential, cap relations to keep it small
+    const relations = (task.relations ?? [10, 20, 30, 40]).slice(0, 10);
     const edges = task.edges ?? [
         [0, 1],
         [1, 2],
@@ -116,11 +117,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const bit = queue.pop() ?? 0;
             const u = Math.log2(bit);
             for (const [a, b] of edges) {
-                if (a === u && (mask & (1 << b)) && !(seen & (1 << b))) {
+                if (a === u && mask & (1 << b) && !(seen & (1 << b))) {
                     seen |= 1 << b;
                     queue.push(1 << b);
                 }
-                if (b === u && (mask & (1 << a)) && !(seen & (1 << a))) {
+                if (b === u && mask & (1 << a) && !(seen & (1 << a))) {
                     seen |= 1 << a;
                     queue.push(1 << a);
                 }
@@ -130,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const adjacent = (a: number, b: number): boolean =>
-        edges.some(([u, v]) => ((a & (1 << u)) && (b & (1 << v))) || ((a & (1 << v)) && (b & (1 << u))));
+        edges.some(([u, v]) => (a & (1 << u) && b & (1 << v)) || (a & (1 << v) && b & (1 << u)));
 
     const cardinality = (mask: number): number => {
         let product = 1;
@@ -168,7 +169,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (popcount(u) !== size || !connected(u)) continue;
             yield frame(
                 1,
-                new Map(Array.from({ length: n }, (_, i) => [i, u & (1 << i) ? "active" : "idle"] as [number, EntityState])),
+                new Map(
+                    Array.from(
+                        { length: n },
+                        (_, i) => [i, u & (1 << i) ? "active" : "idle"] as [number, EntityState],
+                    ),
+                ),
                 `Connected set ${u.toString(2).padStart(n, "0")} of ${size} relations: try every split.`,
                 { u, size },
             );
@@ -179,11 +185,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     2,
                     new Map(
-                        Array.from({ length: n }, (_, i) =>
-                            [i, s1 & (1 << i) ? "active" : s2 & (1 << i) ? "comparing" : "idle"] as [
-                                number,
-                                EntityState,
-                            ],
+                        Array.from(
+                            { length: n },
+                            (_, i) =>
+                                [
+                                    i,
+                                    s1 & (1 << i) ? "active" : s2 & (1 << i) ? "comparing" : "idle",
+                                ] as [number, EntityState],
                         ),
                     ),
                     `Split ${s1.toString(2).padStart(n, "0")} | ${s2.toString(2).padStart(n, "0")}.`,
@@ -194,11 +202,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     3,
                     new Map(
-                        Array.from({ length: n }, (_, i) =>
-                            [i, s1 & (1 << i) ? "highlight" : s2 & (1 << i) ? "highlight" : "idle"] as [
-                                number,
-                                EntityState,
-                            ],
+                        Array.from(
+                            { length: n },
+                            (_, i) =>
+                                [
+                                    i,
+                                    s1 & (1 << i)
+                                        ? "highlight"
+                                        : s2 & (1 << i)
+                                          ? "highlight"
+                                          : "idle",
+                                ] as [number, EntityState],
                         ),
                     ),
                     ok
@@ -208,12 +222,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 );
                 if (!ok) continue;
 
-                const candidate = (best[s1] ?? 0) + (best[s2] ?? 0) + cardinality(s1) * cardinality(s2);
+                const candidate =
+                    (best[s1] ?? 0) + (best[s2] ?? 0) + cardinality(s1) * cardinality(s2);
                 yield frame(
                     4,
                     new Map(
-                        Array.from({ length: n }, (_, i) =>
-                            [i, u & (1 << i) ? "comparing" : "idle"] as [number, EntityState],
+                        Array.from(
+                            { length: n },
+                            (_, i) =>
+                                [i, u & (1 << i) ? "comparing" : "idle"] as [number, EntityState],
                         ),
                     ),
                     `Candidate = ${best[s1]} + ${best[s2]} + ${cardinality(s1)}*${cardinality(s2)} = ${candidate}.`,
@@ -223,7 +240,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     best[u] = candidate;
                     yield frame(
                         5,
-                        new Map(Array.from({ length: n }, (_, i) => [i, u & (1 << i) ? "sorted" : "idle"] as [number, EntityState])),
+                        new Map(
+                            Array.from(
+                                { length: n },
+                                (_, i) =>
+                                    [i, u & (1 << i) ? "sorted" : "idle"] as [number, EntityState],
+                            ),
+                        ),
                         `New best plan for ${u.toString(2).padStart(n, "0")}: ${candidate}.`,
                         { u, s1, s2, best: candidate },
                     );

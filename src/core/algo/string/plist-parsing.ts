@@ -55,7 +55,8 @@ function tokenize(source: string): Token[] {
         }
         if (ch === "/" && source[index + 1] === "*") {
             index += 2;
-            while (index < source.length && !(source[index] === "*" && source[index + 1] === "/")) index += 1;
+            while (index < source.length && !(source[index] === "*" && source[index + 1] === "/"))
+                index += 1;
             index += 2;
             continue;
         }
@@ -101,7 +102,14 @@ function tokenize(source: string): Token[] {
         let word = "";
         while (index < source.length) {
             const current = source[index] as string;
-            if (/\s/.test(current) || PUNCTUATION[current] || current === '"' || current === "<" || current === ">") break;
+            if (
+                /\s/.test(current) ||
+                PUNCTUATION[current] ||
+                current === '"' ||
+                current === "<" ||
+                current === ">"
+            )
+                break;
             word += current;
             index += 1;
         }
@@ -114,7 +122,13 @@ function tokenize(source: string): Token[] {
     return tokens;
 }
 
-function cell(row: number, col: number, label: string, value: string, state: EntityState = "idle"): VisualEntity {
+function cell(
+    row: number,
+    col: number,
+    label: string,
+    value: string,
+    state: EntityState = "idle",
+): VisualEntity {
     return {
         id: `cell-${row}-${col}`,
         type: "cell" as const,
@@ -137,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : [
                   "{",
                   '  name = "Ada";',
-                  "  tags = ( math, \"first programmer\" );",
+                  '  tags = ( math, "first programmer" );',
                   "  data = <48656c6c6f>;",
                   "  nested = { ok = YES; count = 3; };",
                   "}",
@@ -158,20 +172,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return token;
     };
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"] = {}): VisualFrame => {
-        const entities: VisualEntity[] = tokens.slice(0, 80).map((token, index) =>
-            cell(
-                0,
-                index,
-                token.text.slice(0, 12),
-                token.value.slice(0, 12),
-                index < position ? "sorted" : index === position ? "active" : "idle",
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => {
+        const entities: VisualEntity[] = tokens
+            .slice(0, 80)
+            .map((token, index) =>
+                cell(
+                    0,
+                    index,
+                    token.text.slice(0, 12),
+                    token.value.slice(0, 12),
+                    index < position ? "sorted" : index === position ? "active" : "idle",
+                ),
+            );
+        stack.forEach((summary, depth) =>
+            entities.push(
+                cell(
+                    depth + 1,
+                    0,
+                    `${depth}: ${summary}`,
+                    summary,
+                    codeLineNumber === 5 ? "comparing" : "sorted",
+                ),
             ),
         );
-        stack.forEach((summary, depth) =>
-            entities.push(cell(depth + 1, 0, `${depth}: ${summary}`, summary, codeLineNumber === 5 ? "comparing" : "sorted")),
+        entities.push(
+            cell(
+                stack.length + 1,
+                0,
+                `last: ${latest.slice(0, 20)}`,
+                latest.slice(0, 20),
+                "highlight",
+            ),
         );
-        entities.push(cell(stack.length + 1, 0, `last: ${latest.slice(0, 20)}`, latest.slice(0, 20), "highlight"));
         return {
             stepNumber: step,
             entities,
@@ -179,19 +215,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "grid",
-            meta: { tokenIndex: position, tokenCount: tokens.length, stackDepth: stack.length, stack: stack.slice(), latest, error, ...meta },
+            meta: {
+                tokenIndex: position,
+                tokenCount: tokens.length,
+                stackDepth: stack.length,
+                stack: stack.slice(),
+                latest,
+                error,
+                ...meta,
+            },
         };
     };
 
     function* parseValue(depth: number): Generator<VisualFrame, PlistValue, unknown> {
         const token = peek();
         if (!token) return "";
-        if (token.type === "open-dict") return yield* parseDict(depth + 1);
-        if (token.type === "open-array") return yield* parseArray(depth + 1);
         if (depth > 100) {
             advance();
             return token.value;
         }
+        if (token.type === "open-dict") return yield* parseDict(depth + 1);
+        if (token.type === "open-array") return yield* parseArray(depth + 1);
         advance();
         const value: PlistValue = token.type === "data" ? { data: token.value } : token.value;
         latest = JSON.stringify(value);
@@ -256,7 +300,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: [cell(0, 0, `root: ${JSON.stringify(root).slice(0, 40)}`, JSON.stringify(root).slice(0, 40), "sorted")],
+        entities: [
+            cell(
+                0,
+                0,
+                `root: ${JSON.stringify(root).slice(0, 40)}`,
+                JSON.stringify(root).slice(0, 40),
+                "sorted",
+            ),
+        ],
         edges: [],
         description: error
             ? "Done with warnings: an unclosed container was closed at the end of the input."

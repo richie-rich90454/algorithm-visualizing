@@ -71,7 +71,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start = task.start ?? "A";
     const target = task.target ?? "F";
 
-    const vertices = Object.keys(graph);
+    const vertices = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph).flatMap((neighbors) => neighbors.map(([v]) => v)),
+        ]),
+    ];
     const nodes = makeGraphNodes(vertices);
     const edges = makeWeightedEdges(graph);
 
@@ -158,6 +163,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     if (count > vertices.length) {
                         hasNegativeCycle = true;
                     }
+                    yield buildFrame(
+                        `Enqueued ${neighbor} (${count} enqueue(s)); more than V would signal a negative cycle.`,
+                        3,
+                    );
+                    step += 1;
                 }
 
                 const edge = edges.find(
@@ -173,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 yield buildFrame(
                     `Relaxing edge ${current} → ${neighbor} (weight ${weight}), new distance ${alt}.`,
-                    3,
+                    2,
                 );
                 step += 1;
             }
@@ -218,7 +228,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : dist.get(target) === Infinity
               ? `${target} is unreachable from ${start}.`
               : `Shortest path ${start} → ${target}: ${path.join(" → ")} (cost ${dist.get(target)}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             settled: vertices.length,
@@ -232,26 +242,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The SPFA module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "SPFA is a queue-based optimization of Bellman-Ford. Instead of relaxing every edge in every round, it only relaxes edges out of vertices whose distance just improved. A vertex is enqueued when it changes, and if any vertex is enqueued V+1 times a negative cycle is detected.",
-        "invariants": [
+        intuition:
+            "SPFA is a queue-based optimization of Bellman-Ford. Instead of relaxing every edge in every round, it only relaxes edges out of vertices whose distance just improved. A vertex is enqueued when it changes, and if any vertex is enqueued V+1 times a negative cycle is detected.",
+        invariants: [
             "Only vertices with changed distances sit in the queue.",
             "Whenever a distance decreases, the vertex is re-enqueued.",
-            "A vertex enqueued V+1 times lies on or reaches a negative cycle."
+            "A vertex enqueued V+1 times lies on or reaches a negative cycle.",
         ],
-        "correctness": "Relaxing exactly the edges out of changed vertices is sufficient because only a changed distance can improve a neighbor. When the queue empties no edge can relax, giving the Bellman-Ford optimality condition. Repeated enqueues beyond V indicate endless improvement, which only a negative cycle can cause.",
-        "complexityRationale": "The worst case is O(V E) matching Bellman-Ford, though typical graphs are much faster; the queue, distance array, and in-queue flags use O(V) space.",
-        "uses": [
+        correctness:
+            "Relaxing exactly the edges out of changed vertices is sufficient because only a changed distance can improve a neighbor. When the queue empties no edge can relax, giving the Bellman-Ford optimality condition. Repeated enqueues beyond V indicate endless improvement, which only a negative cycle can cause.",
+        complexityRationale:
+            "The worst case is O(V E) matching Bellman-Ford, though typical graphs are much faster; the queue, distance array, and in-queue flags use O(V) space.",
+        uses: [
             "Shortest paths with negative edges in practice",
             "Difference constraint systems",
-            "A faster typical-case replacement for Bellman-Ford"
+            "A faster typical-case replacement for Bellman-Ford",
         ],
-        "references": [
+        references: [
             "Moore, A Fast Algorithm for Multipath Routing (1959)",
-            "Bellman, On a Routing Problem (1958)"
+            "Bellman, On a Routing Problem (1958)",
         ],
-        "workedExample": "From A, only A is queued; relaxing its edges queues B and C. When B's negative edge improves C, C is enqueued again. Processing continues until no distance changes, producing correct shortest distances to F; more than V enqueues would signal a negative cycle."
+        workedExample:
+            "From A, only A is queued; relaxing its edges queues B and C. When B's negative edge improves C, C is enqueued again. Processing continues until no distance changes, producing correct shortest distances to F; more than V enqueues would signal a negative cycle.",
     },
     id: "spfa",
     name: "SPFA",
@@ -285,13 +298,11 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "dist[s] ← 0, dist[v] ← ∞ for v ≠ s, queue ← [s]",
+        "dist[s] ← 0, others ∞, queue ← [s]; repeat until the queue is empty",
         "dequeue u with current distance dist[u]",
-        "for each edge u→v with weight w: relax edge",
-        "if dist[u]+w < dist[v]: update dist[v], enqueue v",
-        "if v enqueued V+1 times: negative cycle found",
-        "repeat until queue is empty",
-        "done: reconstruct path to t via predecessors",
+        "for each edge u→v with weight w: relax it",
+        "if dist[u]+w < dist[v]: update dist[v], enqueue v and count enqueues",
+        "done: V+1 enqueues mean a negative cycle; else reconstruct path to t",
     ],
 };
 

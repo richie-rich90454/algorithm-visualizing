@@ -12,9 +12,10 @@
  *   2. Position every entity (layouts mutate entities in place).
  *   3. Draw edges, entities, overflow labels, then the overlay.
  *
- * Mouse handling:
- *   - `mousemove` → hit-test → schedule a tooltip after 200ms of hovering.
+ * Pointer handling:
+ *   - `mousemove` → hit-test → show the tooltip for the hovered entity.
  *   - `click`     → select the entity (or clear the selection).
+ *   - keyboard    → +/- zoom, arrows pan, 0 resets, Enter cycles the selection.
  *
  * Everything is cleaned up on unmount: observers, timers, and the rAF loop.
  */
@@ -56,7 +57,9 @@ const { theme } = useTheme();
 const frameRef = computed(() => (props.frame === undefined ? store.currentFrame : props.frame));
 
 /** Total step count for the overlay, from the prop or the store. */
-const stepsRef = computed(() => (props.totalSteps === undefined ? store.totalSteps : props.totalSteps));
+const stepsRef = computed(() =>
+    props.totalSteps === undefined ? store.totalSteps : props.totalSteps,
+);
 
 /** The canvas element, reached through the template ref. */
 const canvasEl = ref<HTMLCanvasElement | null>(null);
@@ -81,9 +84,6 @@ const hoveredEntity = ref<VisualEntity | null>(null);
 
 /** Cursor position within the visible canvas, before zoom and pan. */
 const mousePos = ref({ x: 0, y: 0 });
-
-/** Timer handle for the 200ms hover delay before showing the tooltip. */
-let tooltipTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Local selection for compare canvases; the primary canvas uses the store. */
 const localSelected = ref<VisualEntity | null>(null);
@@ -124,9 +124,16 @@ function logicalPoint(event: MouseEvent | Touch): { x: number; y: number } {
 /** Gesture bookkeeping, kept out of reactivity. */
 let touchStart: { x: number; y: number; time: number } | null = null;
 let panStart: { x: number; y: number; originX: number; originY: number } | null = null;
-let pinchStart:
-    | { distance: number; scale: number; x: number; y: number; midX: number; midY: number }
-    | null = null;
+let pinchStart: {
+    distance: number;
+    scale: number;
+    x: number;
+    y: number;
+    midX: number;
+    midY: number;
+    originX: number;
+    originY: number;
+} | null = null;
 let lastTap = 0;
 
 /** Distance between the two active touches. */
@@ -146,13 +153,21 @@ function beginPinch(touches: TouchList): void {
     if (!a || !b) {
         return;
     }
+    // Pan lives in canvas space while touch midpoints are client-relative.
+    // The untransformed canvas origin reconciles them; with transform-origin
+    // 0 0 the rect's left edge is the layout origin plus the current pan.
+    const rect = canvasEl.value?.getBoundingClientRect();
+    const originX = rect ? rect.left - zoom.value.x : 0;
+    const originY = rect ? rect.top - zoom.value.y : 0;
     pinchStart = {
         distance: Math.max(1, touchDistance(a, b)),
         scale: zoom.value.scale,
         x: zoom.value.x,
         y: zoom.value.y,
-        midX: (a.clientX + b.clientX) / 2,
-        midY: (a.clientY + b.clientY) / 2,
+        midX: (a.clientX + b.clientX) / 2 - originX,
+        midY: (a.clientY + b.clientY) / 2 - originY,
+        originX,
+        originY,
     };
     touchStart = null;
 }
@@ -191,8 +206,8 @@ function handleTouchMove(event: TouchEvent): void {
         const { width, height } = canvasSize();
         zoom.value = pinchViewport(
             pinchStart,
-            (a.clientX + b.clientX) / 2,
-            (a.clientY + b.clientY) / 2,
+            (a.clientX + b.clientX) / 2 - pinchStart.originX,
+            (a.clientY + b.clientY) / 2 - pinchStart.originY,
             Math.max(1, touchDistance(a, b)),
             width,
             height,
@@ -273,9 +288,12 @@ function handleWheel(event: WheelEvent): void {
     const scale = Math.min(4, Math.max(1, zoom.value.scale * (event.deltaY < 0 ? 1.1 : 1 / 1.1)));
     const ratio = scale / zoom.value.scale;
     const { width, height } = canvasSize();
+    // cursorX is measured against the transformed element, so the logical
+    // point under the cursor is cursorX / scale. Keeping it fixed gives
+    // x' = x + cursorX * (1 - ratio) (same for y).
     const panned = clampPan(
-        cursorX - (cursorX - zoom.value.x) * ratio,
-        cursorY - (cursorY - zoom.value.y) * ratio,
+        zoom.value.x + cursorX * (1 - ratio),
+        zoom.value.y + cursorY * (1 - ratio),
         scale,
         width,
         height,
@@ -284,9 +302,14 @@ function handleWheel(event: WheelEvent): void {
 }
 
 // Mark the canvas dirty whenever a new frame arrives. Each frame is a distinct
-// object, so comparing by reference is enough.
+// object, so comparing by reference is enough. Hover and compare selection
+// point at entities of the previous frame, so they are dropped too.
 watch(frameRef, () => {
     dirty = true;
+    hoveredEntity.value = null;
+    if (props.frame !== undefined) {
+        localSelected.value = null;
+    }
 });
 
 // A redraw must also occur when the selected entity or the theme changes.
@@ -421,26 +444,13 @@ function handleMouseMove(event: MouseEvent): void {
         mousePos.value = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
     }
 
-    // Find what the cursor is over, then schedule the tooltip to appear once
-    // the user has hovered it for 200ms.
-    const hit = hitTest(frame.entities, x, y);
-    hoveredEntity.value = hit;
-
-    if (tooltipTimer) {
-        clearTimeout(tooltipTimer);
-    }
-    tooltipTimer = setTimeout(() => {
-        tooltipTimer = null;
-    }, 200);
+    // Find what the cursor is over; the tooltip follows the hovered entity.
+    hoveredEntity.value = hitTest(frame.entities, x, y);
 }
 
 /** Hide the tooltip when the cursor leaves the canvas entirely. */
 function handleMouseLeave(): void {
     hoveredEntity.value = null;
-    if (tooltipTimer) {
-        clearTimeout(tooltipTimer);
-        tooltipTimer = null;
-    }
 }
 
 /** Clicking an entity selects it (or deselects when clicking empty space). */
@@ -457,6 +467,95 @@ function handleClick(event: MouseEvent): void {
     } else {
         localSelected.value = hit;
     }
+}
+
+/** Zoom around the canvas centre, clamped to 1x–4x. */
+function zoomBy(factor: number): void {
+    const { width, height } = canvasSize();
+    const scale = Math.min(4, Math.max(1, zoom.value.scale * factor));
+    const ratio = scale / zoom.value.scale;
+    const cx = width / 2;
+    const cy = height / 2;
+    const panned = clampPan(
+        zoom.value.x + cx * (1 - ratio),
+        zoom.value.y + cy * (1 - ratio),
+        scale,
+        width,
+        height,
+    );
+    zoom.value = { scale, x: panned.x, y: panned.y };
+}
+
+/** Pan the viewport by a pixel offset, clamped to the content bounds. */
+function panBy(dx: number, dy: number): void {
+    const { width, height } = canvasSize();
+    const panned = clampPan(zoom.value.x + dx, zoom.value.y + dy, zoom.value.scale, width, height);
+    zoom.value = { ...zoom.value, ...panned };
+}
+
+/** Select the next entity, cycling through the frame, for keyboard users. */
+function cycleSelection(): void {
+    const frame = frameRef.value;
+    if (!frame || frame.entities.length === 0) {
+        return;
+    }
+    const current = entityRef.value;
+    const index = current ? frame.entities.indexOf(current) : -1;
+    const next = frame.entities[(index + 1) % frame.entities.length] ?? null;
+    if (props.frame === undefined) {
+        store.selectedEntity = next;
+    } else {
+        localSelected.value = next;
+    }
+}
+
+/** Clear the selection on the primary or compare canvas. */
+function clearSelection(): void {
+    if (props.frame === undefined) {
+        store.selectedEntity = null;
+    } else {
+        localSelected.value = null;
+    }
+}
+
+/** Keyboard parity for the pointer-only zoom, pan, and selection. */
+function handleKeydown(event: KeyboardEvent): void {
+    switch (event.key) {
+        case "+":
+        case "=":
+            zoomBy(1.2);
+            break;
+        case "-":
+        case "_":
+            zoomBy(1 / 1.2);
+            break;
+        case "ArrowLeft":
+            panBy(40, 0);
+            break;
+        case "ArrowRight":
+            panBy(-40, 0);
+            break;
+        case "ArrowUp":
+            panBy(0, 40);
+            break;
+        case "ArrowDown":
+            panBy(0, -40);
+            break;
+        case "0":
+            resetZoom();
+            break;
+        case "Enter":
+            cycleSelection();
+            break;
+        case "Escape":
+            clearSelection();
+            break;
+        default:
+            return;
+    }
+    // Keep the app-wide step shortcuts from firing while the canvas has focus.
+    event.preventDefault();
+    event.stopPropagation();
 }
 
 onMounted(() => {
@@ -480,9 +579,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
     cancelAnimationFrame(rafId);
     resizeObserver?.disconnect();
-    if (tooltipTimer) {
-        clearTimeout(tooltipTimer);
-    }
 });
 </script>
 
@@ -493,19 +589,22 @@ onBeforeUnmount(() => {
             class="visual-canvas"
             :style="canvasStyle"
             tabindex="0"
-            role="img"
-            :aria-label="`Visualization: ${frameRef?.description ?? 'No algorithm loaded'}. ${props.label ?? ''}`.trim()"
+            role="application"
+            :aria-label="
+                `Visualization: ${frameRef?.description ?? 'No algorithm loaded'}. Use plus and minus to zoom, arrow keys to pan, 0 to reset, Enter to select. ${props.label ?? ''}`.trim()
+            "
             @mousemove="handleMouseMove"
             @mouseleave="handleMouseLeave"
             @click="handleClick"
             @dblclick="resetZoom"
             @wheel="handleWheel"
+            @keydown="handleKeydown"
             @touchstart="handleTouchStart"
             @touchmove="handleTouchMove"
             @touchend="handleTouchEnd"
         ></canvas>
 
-        <!-- The floating info card follows the cursor after a 200ms hover. -->
+        <!-- The floating info card follows the cursor over the hovered entity. -->
         <TooltipOverlay :entity="hoveredEntity" :mouse-x="mousePos.x" :mouse-y="mousePos.y" />
     </div>
 </template>

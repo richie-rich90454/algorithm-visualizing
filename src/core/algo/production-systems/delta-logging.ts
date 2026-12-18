@@ -46,19 +46,43 @@ const DEFAULT_WRITES = [
     { page: "C", value: 33 },
 ];
 
-function cell(id: string, row: number, col: number, label: string, value: string | number, state: EntityState): VisualEntity {
-    return { id, type: "cell", label, value, state, x: 0, y: 0, width: 0, height: 0, metadata: { row, col } };
+function cell(
+    id: string,
+    row: number,
+    col: number,
+    label: string,
+    value: string | number,
+    state: EntityState,
+): VisualEntity {
+    return {
+        id,
+        type: "cell",
+        label,
+        value,
+        state,
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        metadata: { row, col },
+    };
 }
 
 const snapshot = (pages: Map<string, number>): string[] =>
-    [...pages.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => `${key}:${value}`);
+    [...pages.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, value]) => `${key}:${value}`);
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DeltaInput | null) ?? {};
     const base = new Map<string, number>(
-        Object.entries(task.pages && Object.keys(task.pages).length > 0 ? task.pages : DEFAULT_PAGES).map(([k, v]) => [k, Number(v)]),
+        Object.entries(
+            task.pages && Object.keys(task.pages).length > 0 ? task.pages : DEFAULT_PAGES,
+        ).map(([k, v]) => [k, Number(v)]),
     );
-    const writes: Delta[] = (Array.isArray(task.writes) && task.writes.length > 0 ? task.writes : DEFAULT_WRITES).map((w) => ({
+    const writes: Delta[] = (
+        Array.isArray(task.writes) && task.writes.length > 0 ? task.writes : DEFAULT_WRITES
+    ).map((w) => ({
         page: w.page,
         before: base.get(w.page) ?? 0,
         after: Number(w.value),
@@ -67,7 +91,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const log: Delta[] = [];
     let step = 0;
     const cols = Math.max(base.size, writes.length, 1);
-    const emit = (entities: VisualEntity[], description: string, line: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const emit = (
+        entities: VisualEntity[],
+        description: string,
+        line: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step++,
         entities,
         edges: [],
@@ -77,9 +106,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: 3, cols, ...meta },
     });
     const liveCells = (highlight: string | null): VisualEntity[] =>
-        snapshot(live).map((entry, i) => cell(`page-${i}`, 0, i, entry, entry, entry.startsWith(`${highlight}:`) ? "active" : "visited"));
+        snapshot(live).map((entry, i) =>
+            cell(
+                `page-${i}`,
+                0,
+                i,
+                entry,
+                entry,
+                entry.startsWith(`${highlight}:`) ? "active" : "visited",
+            ),
+        );
     const logCells = (active: number): VisualEntity[] =>
-        log.map((d, i) => cell(`log-${i}`, 1, i, `${d.page}:${d.before}->${d.after}`, `${d.page}:${d.before}->${d.after}`, i === active - 1 ? "active" : "idle"));
+        log.map((d, i) =>
+            cell(
+                `log-${i}`,
+                1,
+                i,
+                `${d.page}:${d.before}->${d.after}`,
+                `${d.page}:${d.before}->${d.after}`,
+                i === active - 1 ? "active" : "idle",
+            ),
+        );
 
     yield emit(liveCells(null), `Starting with ${base.size} page(s); an empty delta log.`, 0, {
         stage: "init",
@@ -92,11 +139,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         delta.before = live.get(delta.page) ?? 0;
         live.set(delta.page, delta.after);
         log.push(delta);
-        yield emit([...liveCells(delta.page), ...logCells(log.length)], `Wrote page ${delta.page}: ${delta.before} -> ${delta.after}; appended one delta record.`, 1, {
-            stage: "write",
-            live: snapshot(live),
-            log: log.map((d) => `${d.page}:${d.before}->${d.after}`),
-        });
+        yield emit(
+            [...liveCells(delta.page), ...logCells(log.length)],
+            `Wrote page ${delta.page}: ${delta.before} -> ${delta.after}; appended one delta record.`,
+            1,
+            {
+                stage: "write",
+                live: snapshot(live),
+                log: log.map((d) => `${d.page}:${d.before}->${d.after}`),
+            },
+        );
     }
 
     const redo = new Map(base);
@@ -104,7 +156,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const delta = log[i] as Delta;
         redo.set(delta.page, delta.after);
         yield emit(
-            [...snapshot(redo).map((entry, k) => cell(`redo-${k}`, 0, k, entry, entry, entry.startsWith(`${delta.page}:`) ? "active" : "idle")), ...logCells(i + 1)],
+            [
+                ...snapshot(redo).map((entry, k) =>
+                    cell(
+                        `redo-${k}`,
+                        0,
+                        k,
+                        entry,
+                        entry,
+                        entry.startsWith(`${delta.page}:`) ? "active" : "idle",
+                    ),
+                ),
+                ...logCells(i + 1),
+            ],
             `Redo ${i + 1}/${log.length}: applied new value ${delta.after} to page ${delta.page}.`,
             2,
             { stage: "redo", state: snapshot(redo) },
@@ -116,7 +180,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const delta = log[i] as Delta;
         undo.set(delta.page, delta.before);
         yield emit(
-            [...snapshot(undo).map((entry, k) => cell(`undo-${k}`, 0, k, entry, entry, entry.startsWith(`${delta.page}:`) ? "active" : "idle")), ...logCells(i + 1)],
+            [
+                ...snapshot(undo).map((entry, k) =>
+                    cell(
+                        `undo-${k}`,
+                        0,
+                        k,
+                        entry,
+                        entry,
+                        entry.startsWith(`${delta.page}:`) ? "active" : "idle",
+                    ),
+                ),
+                ...logCells(i + 1),
+            ],
             `Undo ${log.length - i}/${log.length}: restored old value ${delta.before} to page ${delta.page}.`,
             3,
             { stage: "undo", state: snapshot(undo) },
@@ -126,11 +202,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(
         [
             ...snapshot(redo).map((entry, k) => cell(`final-${k}`, 0, k, entry, entry, "sorted")),
-            ...snapshot(undo).map((entry, k) => cell(`restored-${k}`, 2, k, entry, entry, "sorted")),
+            ...snapshot(undo).map((entry, k) =>
+                cell(`restored-${k}`, 2, k, entry, entry, "sorted"),
+            ),
         ],
         `Done: ${log.length} delta record(s); redo matches committed state and undo matches the original.`,
         4,
-        { stage: "done", base: snapshot(base), committed: snapshot(redo), restored: snapshot(undo), log: log.map((d) => `${d.page}:${d.before}->${d.after}`) },
+        {
+            stage: "done",
+            base: snapshot(base),
+            committed: snapshot(redo),
+            restored: snapshot(undo),
+            log: log.map((d) => `${d.page}:${d.before}->${d.after}`),
+        },
     );
 }
 

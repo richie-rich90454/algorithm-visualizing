@@ -20,8 +20,8 @@ function referenceKharitonov(lower: number[], upper: number[]): number[][] {
         const picks = [
             pattern === 0 || pattern === 1 ? lo : hi,
             pattern === 0 || pattern === 1 ? hi : lo,
-            pattern === 0 || pattern === 2 ? hi : lo,
-            pattern === 0 || pattern === 2 ? lo : hi,
+            pattern === 0 || pattern === 3 ? hi : lo,
+            pattern === 1 || pattern === 2 ? hi : lo,
         ];
         picks.forEach((value, which) => (result[which] as number[]).push(value));
     });
@@ -86,8 +86,17 @@ describe("Kharitonov Stability", () => {
         for (const _frame of generator) count += 1;
         expect(count).toBeGreaterThan(2);
         expect(generator.next().done).toBe(true);
-        expect(JSON.stringify(frames(mod.defaultInput))).toBe(JSON.stringify(frames(mod.defaultInput)));
-        for (const odd of [null, undefined, {}, { lower: "x" }, { lower: [1], upper: [2] }, { lower: [5, 5], upper: [1, 1] }]) {
+        expect(JSON.stringify(frames(mod.defaultInput))).toBe(
+            JSON.stringify(frames(mod.defaultInput)),
+        );
+        for (const odd of [
+            null,
+            undefined,
+            {},
+            { lower: "x" },
+            { lower: [1], upper: [2] },
+            { lower: [5, 5], upper: [1, 1] },
+        ]) {
             expect(() => frames(odd)).not.toThrow();
         }
     });

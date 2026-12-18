@@ -53,13 +53,21 @@ const addC = (a: C, b: C): C => ({ re: a.re + b.re, im: a.im + b.im });
 const subC = (a: C, b: C): C => ({ re: a.re - b.re, im: a.im - b.im });
 const mulC = (a: C, b: C): C => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
 const scaleC = (a: C, s: number): C => ({ re: a.re * s, im: a.im * s });
-const dagger = (m: Matrix): Matrix => m.map((row, i) => row.map((_, j) => {
-    const value = m[j]?.[i] ?? c(0);
-    return c(value.re, -value.im);
-}));
-const zero = (): Matrix => [[c(0), c(0)], [c(0), c(0)]];
-const addM = (a: Matrix, b: Matrix): Matrix => a.map((row, i) => row.map((value, j) => addC(value, b[i]?.[j] ?? c(0))));
-const scaleM = (a: Matrix, s: number): Matrix => a.map((row) => row.map((value) => scaleC(value, s)));
+const dagger = (m: Matrix): Matrix =>
+    m.map((row, i) =>
+        row.map((_, j) => {
+            const value = m[j]?.[i] ?? c(0);
+            return c(value.re, -value.im);
+        }),
+    );
+const zero = (): Matrix => [
+    [c(0), c(0)],
+    [c(0), c(0)],
+];
+const addM = (a: Matrix, b: Matrix): Matrix =>
+    a.map((row, i) => row.map((value, j) => addC(value, b[i]?.[j] ?? c(0))));
+const scaleM = (a: Matrix, s: number): Matrix =>
+    a.map((row) => row.map((value) => scaleC(value, s)));
 const mulM = (a: Matrix, b: Matrix): Matrix => {
     const out = zero();
     for (let i = 0; i < 2; i += 1) {
@@ -80,15 +88,20 @@ function derivative(rho: Matrix, hamiltonian: Matrix, gamma: number): Matrix {
     // -i times a complex matrix swaps real and imaginary parts with a sign.
     const unitary = commutator.map((row) => row.map((value) => c(value.im, -value.re)));
 
-    const lower = [[c(0), c(1)], [c(0), c(0)]] as Matrix;
+    const lower = [
+        [c(0), c(1)],
+        [c(0), c(0)],
+    ] as Matrix;
     const lowerDagger = dagger(lower);
     const ldl = mulM(lowerDagger, lower);
     const lrl = mulM(mulM(lower, rho), lowerDagger);
     const anti = addM(mulM(ldl, rho), mulM(rho, ldl));
-    const dissipator = lrl.map((row, i) => row.map((value, j) => {
-        const half = scaleC(anti[i]?.[j] ?? c(0), 0.5);
-        return scaleC(subC(value, half), gamma);
-    }));
+    const dissipator = lrl.map((row, i) =>
+        row.map((value, j) => {
+            const half = scaleC(anti[i]?.[j] ?? c(0), 0.5);
+            return scaleC(subC(value, half), gamma);
+        }),
+    );
 
     return addM(unitary, dissipator);
 }
@@ -99,16 +112,15 @@ function rk4(rho: Matrix, hamiltonian: Matrix, gamma: number, dt: number): Matri
     const k2 = derivative(addM(rho, scaleM(k1, dt / 2)), hamiltonian, gamma);
     const k3 = derivative(addM(rho, scaleM(k2, dt / 2)), hamiltonian, gamma);
     const k4 = derivative(addM(rho, scaleM(k3, dt)), hamiltonian, gamma);
-    const weighted = addM(
-        addM(k1, scaleM(k2, 2)),
-        addM(scaleM(k3, 2), k4),
-    );
+    const weighted = addM(addM(k1, scaleM(k2, 2)), addM(scaleM(k3, 2), k4));
     return addM(rho, scaleM(weighted, dt / 6));
 }
 
 function hermitize(rho: Matrix): Matrix {
     const adjoint = dagger(rho);
-    return rho.map((row, i) => row.map((value, j) => scaleC(addC(value, adjoint[i]?.[j] ?? c(0)), 0.5)));
+    return rho.map((row, i) =>
+        row.map((value, j) => scaleC(addC(value, adjoint[i]?.[j] ?? c(0)), 0.5)),
+    );
 }
 
 function makeCells(rho: Matrix, active: boolean): VisualEntity[] {
@@ -138,8 +150,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LindbladInput | null) ?? {};
     const omega = typeof task.omega === "number" && Number.isFinite(task.omega) ? task.omega : 1;
     const drive = typeof task.drive === "number" && Number.isFinite(task.drive) ? task.drive : 2;
-    const gamma = typeof task.gamma === "number" && Number.isFinite(task.gamma) ? Math.max(0, task.gamma) : 0.4;
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.min(200, Math.floor(task.steps))) : 24;
+    const gamma =
+        typeof task.gamma === "number" && Number.isFinite(task.gamma)
+            ? Math.max(0, task.gamma)
+            : 0.4;
+    const steps =
+        typeof task.steps === "number" ? Math.max(1, Math.min(200, Math.floor(task.steps))) : 24;
     const dt = typeof task.dt === "number" && task.dt > 0 ? task.dt : 0.05;
 
     const hamiltonian: Matrix = [
@@ -148,9 +164,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
 
     let rho: Matrix;
-    if (task.initial === "ground") rho = [[c(1), c(0)], [c(0), c(0)]];
-    else if (task.initial === "plus") rho = [[c(0.5), c(0.5)], [c(0.5), c(0.5)]];
-    else rho = [[c(0), c(0)], [c(0), c(1)]];
+    if (task.initial === "ground")
+        rho = [
+            [c(1), c(0)],
+            [c(0), c(0)],
+        ];
+    else if (task.initial === "plus")
+        rho = [
+            [c(0.5), c(0.5)],
+            [c(0.5), c(0.5)],
+        ];
+    else
+        rho = [
+            [c(0), c(0)],
+            [c(0), c(1)],
+        ];
 
     const record = (step: number, value: Matrix) => {
         const trace = addC(value[0]?.[0] ?? c(0), value[1]?.[1] ?? c(0));
@@ -198,7 +226,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Step ${index + 1}: the commutator and the dissipator give the current derivative.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { ...record(index, rho), derivativeReal: k1.flatMap((row) => row.map((entry) => entry.re)) },
+            meta: {
+                ...record(index, rho),
+                derivativeReal: k1.flatMap((row) => row.map((entry) => entry.re)),
+            },
         };
         step += 1;
 
@@ -231,7 +262,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(rho, false),
         edges: [],
-        description: "Done: the final density matrix is reported with its populations and coherence.",
+        description:
+            "Done: the final density matrix is reported with its populations and coherence.",
         codeLineNumber: 5,
         layout: "grid",
         meta: { ...record(steps, rho), done: true },

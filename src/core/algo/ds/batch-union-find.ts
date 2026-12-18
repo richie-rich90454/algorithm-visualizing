@@ -40,16 +40,43 @@ function lca(nodes: MergeNode[], a: number, b: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; edges?: unknown[]; queries?: unknown[] } | null) ?? {};
     const n = typeof task.n === "number" ? Math.max(1, Math.floor(task.n)) : 6;
-    const edges: Array<[number, number]> = (Array.isArray(task.edges) ? task.edges : [[0, 1], [2, 3], [1, 2], [4, 5]])
-        .filter((e): e is [number, number] =>
-            Array.isArray(e) && typeof e[0] === "number" && typeof e[1] === "number" &&
-            e[0] >= 0 && e[0] < n && e[1] >= 0 && e[1] < n,
-        );
-    const queries: Array<[number, number]> = (Array.isArray(task.queries) ? task.queries : [[0, 3], [1, 4], [4, 5]])
-        .filter((q): q is [number, number] =>
-            Array.isArray(q) && typeof q[0] === "number" && typeof q[1] === "number" &&
-            q[0] >= 0 && q[0] < n && q[1] >= 0 && q[1] < n,
-        );
+    const edges: Array<[number, number]> = (
+        Array.isArray(task.edges)
+            ? task.edges
+            : [
+                  [0, 1],
+                  [2, 3],
+                  [1, 2],
+                  [4, 5],
+              ]
+    ).filter(
+        (e): e is [number, number] =>
+            Array.isArray(e) &&
+            typeof e[0] === "number" &&
+            typeof e[1] === "number" &&
+            e[0] >= 0 &&
+            e[0] < n &&
+            e[1] >= 0 &&
+            e[1] < n,
+    );
+    const queries: Array<[number, number]> = (
+        Array.isArray(task.queries)
+            ? task.queries
+            : [
+                  [0, 3],
+                  [1, 4],
+                  [4, 5],
+              ]
+    ).filter(
+        (q): q is [number, number] =>
+            Array.isArray(q) &&
+            typeof q[0] === "number" &&
+            typeof q[1] === "number" &&
+            q[0] >= 0 &&
+            q[0] < n &&
+            q[1] >= 0 &&
+            q[1] < n,
+    );
 
     const nodes: MergeNode[] = [];
     for (let i = 0; i < n; i += 1) {
@@ -85,7 +112,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             y: 0,
             width: 0,
             height: 0,
-            metadata: { parentId: node.parent >= 0 ? `bu-${node.parent}` : "root", time: node.time },
+            metadata: {
+                parentId: node.parent >= 0 ? `bu-${node.parent}` : "root",
+                time: node.time,
+            },
         }));
         const edgeList: VisualEdge[] = [];
         for (const node of nodes) {
@@ -126,7 +156,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const rb = find(edge[1]);
         if (ra === rb) {
             highlight = new Set([ra, rb]);
-            yield snapshot(`Edge ${i} (${edge[0]},${edge[1]}): already connected, no merge node.`, 2, []);
+            yield snapshot(
+                `Edge ${i} (${edge[0]},${edge[1]}): already connected, no merge node.`,
+                2,
+                [],
+            );
         } else {
             const merge = makeMerge(nodes, [ra, rb], i + 1);
             dsu.set(ra, merge);
@@ -152,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (ancestor >= 0) highlight.add(ancestor);
         yield snapshot(
             `Query ${i} (${q[0]},${q[1]}): LCA is ${ancestor < 0 ? "none" : `node ${ancestor}`} so answer is ${answer}.`,
-            4,
+            3,
             answers,
         );
         step += 1;
@@ -161,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     highlight = new Set();
     yield snapshot(
         `Done: ${edges.length} unions processed offline; ${answers.length} queries answered by merge-tree LCAs.`,
-        7,
+        4,
         answers,
     );
 }
@@ -200,7 +234,7 @@ const module: AlgorithmModule = {
             "Tarjan, 'Efficiency of a Good But Not Linear Set Union Algorithm', JACM 1975",
         ],
         workedExample:
-            "Elements 0 to 5 start alone. Unions (0,1), (2,3), (1,2), (4,5) create merge nodes at times 1, 2, 3, 4. Query (0,3) has LCA at time 3, query (1,4) has no common ancestor so it is -1, and query (4,5) has LCA at time 4.",
+            "Elements 0 to 5 start alone. Unions (0,1), (2,3), (1,2) create merge nodes at times 1, 2, 3, the redundant union (0,3) creates none, and (4,5) merges at time 5. Query (0,3) has LCA at time 3, query (1,4) has no common ancestor so it is -1, and query (4,5) has LCA at time 5.",
     },
     id: "batch-union-find",
     name: "Batch Union-Find",
@@ -208,21 +242,27 @@ const module: AlgorithmModule = {
     complexity: { time: "O((n + m + q) log n)", space: "O(n + m)" },
     defaultInput: {
         n: 6,
-        edges: [[0, 1], [2, 3], [1, 2], [4, 5]],
-        queries: [[0, 3], [1, 4], [4, 5]],
+        edges: [
+            [0, 1],
+            [2, 3],
+            [1, 2],
+            [0, 3],
+            [4, 5],
+        ],
+        queries: [
+            [0, 3],
+            [1, 4],
+            [4, 5],
+        ],
     },
     visualType: "tree",
     run,
     pseudocode: [
         "initialize each element as a leaf of its own merge tree",
-        "for each union in the batch find the two component roots",
-        "if the roots differ create a merge node with those two children",
-        "record the union index as the merge node timestamp",
+        "for each union find the roots and create a timestamped merge node if they differ",
         "if the roots already match skip creating a node",
-        "for each query climb from both leaves collecting ancestors",
-        "the first shared ancestor gives the earliest connection time",
-        "a query with no shared ancestor reports not connected",
-        "done: report merge times for the whole query batch",
+        "for each query find the first shared ancestor of both leaves",
+        "done: report merge times (or not connected) for the query batch",
     ],
 };
 

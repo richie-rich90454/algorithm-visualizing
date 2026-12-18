@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import mod, { ropeRotate, ropeScores } from "./rotary-position-embedding";
+import mod, { ropeRotate } from "./rotary-position-embedding";
 import type { VisualFrame } from "@/types";
 
 type Input = { vectors: number[][]; startPosition: number; base: number };
@@ -25,7 +25,11 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("RotaryPositionEmbedding", () => {
     it("preserves the norm of every rotated vector", () => {
-        const vectors = [[1, 0, 1, 0], [0.3, -1.2, 2, 0.5], [-1, 1, -1, 1]];
+        const vectors = [
+            [1, 0, 1, 0],
+            [0.3, -1.2, 2, 0.5],
+            [-1, 1, -1, 1],
+        ];
         for (const vec of vectors) {
             for (const position of [-3, 0, 1, 7, 100]) {
                 expect(norm(ropeRotate(vec, position))).toBeCloseTo(norm(vec), 9);
@@ -58,7 +62,22 @@ describe("RotaryPositionEmbedding", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const expected = ropeScores(input.vectors, input.vectors, input.startPosition, input.base).flat();
+        const rotateAt = (vec: number[], position: number): number[] => {
+            const out = vec.slice();
+            for (let i = 0; i < Math.floor(vec.length / 2); i += 1) {
+                const theta = position * Math.pow(input.base, (-2 * i) / vec.length);
+                const c = Math.cos(theta);
+                const s = Math.sin(theta);
+                const a = vec[2 * i] ?? 0;
+                const b = vec[2 * i + 1] ?? 0;
+                out[2 * i] = a * c - b * s;
+                out[2 * i + 1] = a * s + b * c;
+            }
+            return out;
+        };
+        const expected = input.vectors.flatMap((q, i) =>
+            input.vectors.map((k, j) => dot(q, rotateAt(k, j - i))),
+        );
         const metaScores = frames[frames.length - 1]?.meta["scores"] as number[];
         expect(metaScores).toHaveLength(expected.length);
         expected.forEach((v, i) => expect(metaScores[i] ?? 0).toBeCloseTo(v, 9));

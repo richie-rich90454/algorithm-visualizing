@@ -46,18 +46,21 @@ function solve(matrix: number[][], rhs: number[]): number[] {
     for (let col = 0; col < n; col += 1) {
         let pivot = col;
         for (let row = col + 1; row < n; row += 1) {
-            if (Math.abs(augmented[row]![col] ?? 0) > Math.abs(augmented[pivot]![col] ?? 0)) pivot = row;
+            if (Math.abs(augmented[row]![col] ?? 0) > Math.abs(augmented[pivot]![col] ?? 0))
+                pivot = row;
         }
         const temporary = augmented[col]!;
         augmented[col] = augmented[pivot]!;
         augmented[pivot] = temporary;
         const divisor = augmented[col]![col] ?? 1;
-        for (let cIndex = col; cIndex <= n; cIndex += 1) augmented[col]![cIndex] = (augmented[col]![cIndex] ?? 0) / divisor;
+        for (let cIndex = col; cIndex <= n; cIndex += 1)
+            augmented[col]![cIndex] = (augmented[col]![cIndex] ?? 0) / divisor;
         for (let row = 0; row < n; row += 1) {
             if (row === col) continue;
             const factor = augmented[row]![col] ?? 0;
             for (let cIndex = col; cIndex <= n; cIndex += 1) {
-                augmented[row]![cIndex] = (augmented[row]![cIndex] ?? 0) - factor * (augmented[col]![cIndex] ?? 0);
+                augmented[row]![cIndex] =
+                    (augmented[row]![cIndex] ?? 0) - factor * (augmented[col]![cIndex] ?? 0);
             }
         }
     }
@@ -81,9 +84,16 @@ function makeBars(vector: number[], state: EntityState): VisualEntity[] {
 
 /** Solve an equality-constrained quadratic by the augmented Lagrangian method. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { Q?: number[][]; c?: number[]; A?: number[][]; b?: number[]; rho?: number; iterations?: number; tolerance?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            Q?: number[][];
+            c?: number[];
+            A?: number[][];
+            b?: number[];
+            rho?: number;
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
     const Q: number[][] =
         Array.isArray(task.Q) && task.Q.length > 0
             ? task.Q.map((row) => [...row])
@@ -92,11 +102,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [1, 3],
               ];
     const c: number[] = Array.isArray(task.c) ? [...task.c] : [0, 0];
-    const A: number[][] = Array.isArray(task.A) && task.A.length > 0 ? task.A.map((row) => [...row]) : [[1, 1]];
+    const A: number[][] =
+        Array.isArray(task.A) && task.A.length > 0 ? task.A.map((row) => [...row]) : [[1, 1]];
     const b: number[] = Array.isArray(task.b) ? [...task.b] : [1];
     const rho = typeof task.rho === "number" && task.rho > 0 ? task.rho : 2;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 30;
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-11;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 30;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-11;
 
     const n = c.length;
     const AT = transpose(A);
@@ -108,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }),
     );
     const primalMatrix: number[][] = Array.from({ length: n }, (_, row) =>
-        Array.from({ length: n }, (_, col) => (Q[row]![col] ?? 0) + rho * (ATA[row]![col] ?? 0)),
+        Array.from({ length: n }, (_, col) => (Q[row]?.[col] ?? 0) + rho * (ATA[row]?.[col] ?? 0)),
     );
     const rhoATb = AT.map((row) => rho * dot(row, b));
 
@@ -117,8 +130,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let used = 0;
     let converged = false;
 
-    const objective = (vector: number[]): number => 0.5 * dot(vector, matVec(Q, vector)) - dot(c, vector);
-    let residual = Math.sqrt(dot(matVec(A, x).map((value, index) => value - (b[index] ?? 0)), matVec(A, x).map((value, index) => value - (b[index] ?? 0))));
+    const objective = (vector: number[]): number =>
+        0.5 * dot(vector, matVec(Q, vector)) - dot(c, vector);
+    let residual = Math.sqrt(
+        dot(
+            matVec(A, x).map((value, index) => value - (b[index] ?? 0)),
+            matVec(A, x).map((value, index) => value - (b[index] ?? 0)),
+        ),
+    );
 
     let step = 0;
     yield {
@@ -128,12 +147,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Solving an equality-constrained quadratic with ${n} variable(s) and ${A.length} constraint(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { iteration: 0, x: [...x], lambda: [...lambda], residual, objective: objective(x), converged: false },
+        meta: {
+            iteration: 0,
+            x: [...x],
+            lambda: [...lambda],
+            residual,
+            objective: objective(x),
+            converged: false,
+        },
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x, "idle"),
+        edges: [],
+        description: `Multiplier vector initialized to zero.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            iteration: 0,
+            x: [...x],
+            lambda: [...lambda],
+            residual,
+            objective: objective(x),
+            converged: false,
+        },
+    };
+
     for (let iteration = 0; iteration < iterations && !converged; iteration += 1) {
-        const rhs = c.map((value, index) => value - dot(AT[index] ?? [], lambda) + (rhoATb[index] ?? 0));
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Augmented Lagrangian iteration loop.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    x: [...x],
+                    lambda: [...lambda],
+                    residual,
+                    objective: objective(x),
+                    converged: false,
+                },
+            };
+        }
+        const rhs = c.map(
+            (value, index) => value - dot(AT[index] ?? [], lambda) + (rhoATb[index] ?? 0),
+        );
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Right-hand side c - A^T lambda + rho A^T b = [${rhs.map((v) => v.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    x: [...x],
+                    lambda: [...lambda],
+                    residual,
+                    objective: objective(x),
+                    converged: false,
+                },
+            };
+        }
         x = solve(primalMatrix, rhs);
         const constraint = matVec(A, x).map((value, index) => value - (b[index] ?? 0));
         lambda = lambda.map((value, index) => value + rho * (constraint[index] ?? 0));
@@ -147,11 +228,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Iteration ${used}: minimized the augmented Lagrangian, residual ${residual.toExponential(3)}.`,
             codeLineNumber: 4,
             layout: "array",
-            meta: { iteration: used, x: [...x], lambda: [...lambda], residual, objective: objective(x), converged },
+            meta: {
+                iteration: used,
+                x: [...x],
+                lambda: [...lambda],
+                residual,
+                objective: objective(x),
+                converged,
+            },
         };
         step += 1;
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, converged ? "sorted" : "comparing"),
+                edges: [],
+                description: `Constraint residual ||A x - b|| = ${residual.toExponential(3)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    iteration: used,
+                    x: [...x],
+                    lambda: [...lambda],
+                    residual,
+                    objective: objective(x),
+                    converged,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, converged ? "sorted" : "comparing"),
+                edges: [],
+                description: `Raised the multiplier by rho times the residual: lambda = [${lambda.map((v) => v.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: {
+                    iteration: used,
+                    x: [...x],
+                    lambda: [...lambda],
+                    residual,
+                    objective: objective(x),
+                    converged,
+                },
+            };
+        }
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x, "sorted"),
+        edges: [],
+        description: `Stop check: residual ${residual.toExponential(3)} against tolerance ${tolerance.toExponential(2)}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            iteration: used,
+            x: [...x],
+            lambda: [...lambda],
+            residual,
+            objective: objective(x),
+            converged,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(x, "sorted"),
@@ -161,7 +299,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Stopped after ${used} iteration(s); residual ${residual.toExponential(3)}.`,
         codeLineNumber: 8,
         layout: "array",
-        meta: { iteration: used, x: [...x], lambda: [...lambda], residual, objective: objective(x), converged },
+        meta: {
+            iteration: used,
+            x: [...x],
+            lambda: [...lambda],
+            residual,
+            objective: objective(x),
+            converged,
+        },
     };
 }
 

@@ -54,7 +54,12 @@ function makeBars(
         y: 0,
         width: 0,
         height: 0,
-        metadata: { name: model.name, k: model.k, logLikelihood: model.logLikelihood, aic: aics[index] ?? 0 },
+        metadata: {
+            name: model.name,
+            k: model.k,
+            logLikelihood: model.logLikelihood,
+            aic: aics[index] ?? 0,
+        },
     }));
 }
 
@@ -80,7 +85,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let bestAiccIndex = 0;
     for (let i = 1; i < aiccs.length; i += 1) {
-        if ((aiccs[i] ?? Number.POSITIVE_INFINITY) < (aiccs[bestAiccIndex] ?? Number.POSITIVE_INFINITY)) {
+        if (
+            (aiccs[i] ?? Number.POSITIVE_INFINITY) <
+            (aiccs[bestAiccIndex] ?? Number.POSITIVE_INFINITY)
+        ) {
             bestAiccIndex = i;
         }
     }
@@ -111,9 +119,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Model ${model.name}: k=${model.k}, log-likelihood=${model.logLikelihood.toFixed(3)}, AIC=${(aics[index] ?? 0).toFixed(3)}.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { name: model.name, k: model.k, logLikelihood: model.logLikelihood, aic: aics[index] ?? 0 },
+            meta: {
+                name: model.name,
+                k: model.k,
+                logLikelihood: model.logLikelihood,
+                aic: aics[index] ?? 0,
+            },
         };
         step += 1;
+        if (sampleSize !== undefined) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(models, aics, states),
+                edges: [],
+                description: `AICc for ${model.name}: ${(aiccs[index] ?? 0).toFixed(3)} after the small-sample correction with n=${sampleSize}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { name: model.name, k: model.k, aicc: aiccs[index] ?? 0 },
+            };
+            step += 1;
+        }
         states.set(index, "idle");
     }
 
@@ -134,6 +159,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             aiccs,
             bestAiccIndex,
             sampleSize: sampleSize ?? 0,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(models, aics, states),
+        edges: [],
+        description: `Done: selected ${winner?.name ?? "none"} with AIC ${(aics[bestIndex] ?? 0).toFixed(3)}${sampleSize === undefined ? "." : ` and AICc ${(aiccs[bestIndex] ?? 0).toFixed(3)}.`}`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            bestIndex,
+            bestName: winner?.name ?? "",
+            bestAic: aics[bestIndex] ?? 0,
+            aics,
+            aiccs,
+            bestAiccIndex,
+            sampleSize: sampleSize ?? 0,
+            done: true,
         },
     };
 }

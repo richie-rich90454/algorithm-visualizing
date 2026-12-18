@@ -114,7 +114,11 @@ function findAsteroidalTriple(labels: string[], adj: Neighbors): string[] | null
                 const avoidC = new Set([c, ...adj.get(c)!]);
                 const avoidB = new Set([b, ...adj.get(b)!]);
                 const avoidA = new Set([a, ...adj.get(a)!]);
-                if (pathExists(adj, a, b, avoidC) && pathExists(adj, a, c, avoidB) && pathExists(adj, b, c, avoidA)) {
+                if (
+                    pathExists(adj, a, b, avoidC) &&
+                    pathExists(adj, a, c, avoidB) &&
+                    pathExists(adj, b, c, avoidA)
+                ) {
                     return [a, b, c];
                 }
             }
@@ -126,32 +130,118 @@ function findAsteroidalTriple(labels: string[], adj: Neighbors): string[] | null
 function candidateIntervals(order: string[], adj: Neighbors): string[] {
     const rank = new Map(order.map((v, i) => [v, i]));
     const seenCliques = new Set<string>();
-    const cliques: string[][] = [];
+    const candidates: string[][] = [];
     for (const v of order) {
-        const clique = [v, ...[...adj.get(v)!].filter((u) => (rank.get(u) as number) > rank.get(v)!)];
+        const clique = [
+            v,
+            ...[...adj.get(v)!].filter((u) => (rank.get(u) as number) > rank.get(v)!),
+        ];
         const key = [...clique].sort().join("|");
         if (seenCliques.has(key)) continue;
         seenCliques.add(key);
-        cliques.push(clique);
+        candidates.push(clique);
     }
-    cliques.sort((a, b) => {
-        const ma = Math.min(...a.map((v) => rank.get(v) as number));
-        const mb = Math.min(...b.map((v) => rank.get(v) as number));
-        return ma - mb || b.length - a.length;
-    });
-    const out: string[] = [];
-    for (const v of order) {
-        let lo = Infinity;
-        let hi = -1;
-        cliques.forEach((c, i) => {
-            if (c.includes(v)) {
-                lo = Math.min(lo, i);
-                hi = Math.max(hi, i);
-            }
+    // The last vertex of a perfect elimination order yields a clique contained
+    // in an earlier one; keep only maximal cliques.
+    const cliques = candidates.filter(
+        (clique) =>
+            !candidates.some((other) => other !== clique && clique.every((v) => other.includes(v))),
+    );
+    const rankRange = (clique: string[]): { lo: number; hi: number } => {
+        const ranks = clique.map((v) => rank.get(v) as number);
+        return { lo: Math.min(...ranks), hi: Math.max(...ranks) };
+    };
+    // Several plausible left-to-right orders of the cliques; the first one that
+    // yields a genuine interval representation is displayed.
+    const comparators = [
+        (a: string[], b: string[]) =>
+            rankRange(a).hi - rankRange(b).hi ||
+            rankRange(a).lo - rankRange(b).lo ||
+            b.length - a.length,
+        (a: string[], b: string[]) =>
+            rankRange(a).lo - rankRange(b).lo ||
+            rankRange(a).hi - rankRange(b).hi ||
+            b.length - a.length,
+        (a: string[], b: string[]) =>
+            rankRange(b).hi - rankRange(a).hi ||
+            rankRange(b).lo - rankRange(a).lo ||
+            a.length - b.length,
+        (a: string[], b: string[]) => rankRange(a).lo - rankRange(b).lo || b.length - a.length,
+    ];
+    const layoutFor = (sorted: string[][]): string[] | null => {
+        const spans: Array<[string, number, number]> = order.map((v) => {
+            let lo = Infinity;
+            let hi = -1;
+            sorted.forEach((c, i) => {
+                if (c.includes(v)) {
+                    lo = Math.min(lo, i);
+                    hi = Math.max(hi, i);
+                }
+            });
+            return [v, lo, hi];
         });
-        out.push(`${v}:[${lo},${hi}]`);
+        let valid = spans.every(([, lo, hi]) => hi >= 0 && lo <= hi);
+        for (let i = 0; valid && i < spans.length; i += 1) {
+            for (let j = i + 1; valid && j < spans.length; j += 1) {
+                const [a, la, ha] = spans[i] as [string, number, number];
+                const [b, lb, hb] = spans[j] as [string, number, number];
+                if ((la <= hb && lb <= ha) !== adj.get(a)!.has(b)) valid = false;
+            }
+        }
+        return valid ? spans.map(([v, lo, hi]) => `${v}:[${lo},${hi}]`) : null;
+    };
+    for (const compare of comparators) {
+        const spans = layoutFor([...cliques].sort(compare));
+        if (spans) return spans;
     }
-    return out;
+    // Fallback: search for a clique ordering in which every vertex's cliques
+    // are consecutive (the defining property of an interval representation).
+    const m = cliques.length;
+    const masks = order.map((v) => {
+        let mask = 0;
+        cliques.forEach((c, i) => {
+            if (c.includes(v)) mask |= 1 << i;
+        });
+        return mask;
+    });
+    const sequence: number[] = [];
+    const used = new Array<boolean>(m).fill(false);
+    const closed = new Array<boolean>(order.length).fill(false);
+    const appeared = new Array<boolean>(order.length).fill(false);
+    let budget = 200000;
+    const search = (): boolean => {
+        if (sequence.length === m) return true;
+        if (budget <= 0) return false;
+        budget -= 1;
+        for (let c = 0; c < m; c += 1) {
+            if (used[c]) continue;
+            const changed: Array<[number, boolean, boolean]> = [];
+            let ok = true;
+            for (let k = 0; k < order.length && ok; k += 1) {
+                changed.push([k, closed[k] as boolean, appeared[k] as boolean]);
+                if (((masks[k] as number) >> c) & 1) {
+                    if (closed[k]) ok = false;
+                    else appeared[k] = true;
+                } else if (appeared[k]) {
+                    closed[k] = true;
+                }
+            }
+            if (ok) {
+                used[c] = true;
+                sequence.push(c);
+                if (search()) return true;
+                sequence.pop();
+                used[c] = false;
+            }
+            for (const [k, wasClosed, wasAppeared] of changed) {
+                closed[k] = wasClosed;
+                appeared[k] = wasAppeared;
+            }
+        }
+        return false;
+    };
+    if (search()) return layoutFor(sequence.map((c) => cliques[c] as string[])) ?? [];
+    return [];
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -164,7 +254,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const { labels, adj } = buildUndirected(graph);
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
-    const edges = makeGraphEdges(graph);
+    const edges = makeGraphEdges(
+        Object.fromEntries([...adj].map(([label, set]) => [label, [...set].sort()])),
+    );
+    for (const edge of edges) edge.directed = false;
     const byId = new Map(nodes.map((n) => [n.id, n]));
     let step = 0;
 
@@ -185,19 +278,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta,
         };
     };
-    const all = (state: EntityState): Map<string, EntityState> => new Map(labels.map((v) => [v, state]));
+    const all = (state: EntityState): Map<string, EntityState> =>
+        new Map(labels.map((v) => [v, state]));
 
-    yield snap("Graph loaded; test chordality and the asteroidal-triple condition.", 0, all("unvisited"), { vertices: labels.length, edges: edges.length });
+    yield snap(
+        "Graph loaded; test chordality and the asteroidal-triple condition.",
+        0,
+        all("unvisited"),
+        { vertices: labels.length, edges: edges.length },
+    );
     step += 1;
 
     if (labels.length === 0) {
-        yield snap("Empty graph - it is trivially an interval graph.", 7, all("sorted"), { interval: true, chordal: true, atFree: true });
+        yield snap("Empty graph - it is trivially an interval graph.", 6, all("sorted"), {
+            interval: true,
+            chordal: true,
+            atFree: true,
+        });
         return;
     }
 
     // MCS selects vertices in one order; reversed, it is a perfect elimination
     // order exactly when the graph is chordal.
     const order = [...maximumCardinalityOrder(labels, adj)].reverse();
+    yield snap(
+        `Maximum cardinality search order: [${[...order].reverse().join(", ")}].`,
+        1,
+        all("unvisited"),
+        { order: [...order].reverse() },
+    );
+    step += 1;
     const chordal = isPerfectOrder(order, adj);
     const orderedStates = new Map<string, EntityState>();
     for (const v of order) orderedStates.set(v, "sorted");
@@ -209,13 +319,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    yield snap(
+        chordal
+            ? "Graph is chordal; searching independent triples for an asteroidal triple."
+            : "Graph is not chordal; skipping the asteroidal-triple search.",
+        3,
+        all("unvisited"),
+        { chordal },
+    );
+    step += 1;
+
     let atTriple: string[] | null = null;
     if (chordal) {
         atTriple = findAsteroidalTriple(labels, adj);
         const probe = new Map<string, EntityState>(all("visited"));
         if (atTriple) for (const v of atTriple) probe.set(v, "error");
         for (const e of edges) {
-            if (atTriple && atTriple.includes(String(e.sourceId).replace("node-", "")) && atTriple.includes(String(e.targetId).replace("node-", ""))) {
+            if (
+                atTriple &&
+                atTriple.includes(String(e.sourceId).replace("node-", "")) &&
+                atTriple.includes(String(e.targetId).replace("node-", ""))
+            ) {
                 e.state = "active";
             }
         }
@@ -223,21 +347,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             atTriple
                 ? `Asteroidal triple {${atTriple.join(", ")}} found: the graph is not an interval graph.`
                 : "No asteroidal triple found among independent vertex triples.",
-            5,
+            4,
             probe,
             { chordal, atFree: atTriple === null, atTriple: atTriple ?? [] },
         );
         step += 1;
         for (const e of edges) e.state = "idle";
+    } else {
+        yield snap(
+            "No asteroidal-triple verdict is needed after the chordality rejection.",
+            4,
+            all("error"),
+            { chordal, atFree: false, atTriple: [] },
+        );
+        step += 1;
     }
 
     const interval = chordal && atTriple === null;
     const intervals = interval ? candidateIntervals(order, adj) : [];
     yield snap(
         interval
-            ? `Accepted: the graph is an interval graph. Candidate intervals ${intervals.join(" ")}.`
+            ? `Candidate intervals: ${intervals.join(" ")}.`
+            : "No interval representation is built for a rejected graph.",
+        5,
+        all(interval ? "sorted" : "error"),
+        { interval, intervals },
+    );
+    step += 1;
+    yield snap(
+        interval
+            ? "Accepted: the graph is an interval graph."
             : "Rejected: the graph is not an interval graph.",
-        7,
+        6,
         all(interval ? "sorted" : "error"),
         { interval, chordal, atFree: atTriple === null, peo: order, intervals },
     );
@@ -280,10 +421,9 @@ const module: AlgorithmModule = {
         "build the undirected version of the graph",
         "compute a maximum cardinality search elimination order",
         "check whether every later-neighbor set is a clique",
-        "if not, report a chordless cycle and reject",
-        "for each independent triple test three separating paths",
-        "if all three paths exist, report an asteroidal triple and reject",
-        "otherwise accept and build intervals from maximal cliques",
+        "if chordal, search independent triples for an asteroidal triple",
+        "report the asteroidal-triple verdict",
+        "build candidate intervals when the graph is accepted",
         "done: report interval graph verdict",
     ],
 };

@@ -60,17 +60,29 @@ describe("Assortativity Coefficient", () => {
         checkFrames(frames);
         const meta = frames[frames.length - 1]!.meta;
         expect(meta["assortativity"] as number).toBeCloseTo(newmanAssortativity(input.edges), 9);
-        expect((meta["assortativity"] as number)).toBeGreaterThanOrEqual(-1);
-        expect((meta["assortativity"] as number)).toBeLessThanOrEqual(1);
+        expect(meta["assortativity"] as number).toBeGreaterThanOrEqual(-1);
+        expect(meta["assortativity"] as number).toBeLessThanOrEqual(1);
     });
 
     it("reports minus one for a star and zero for a regular triangle", () => {
-        const star: Array<[string, string]> = [["A", "C"], ["B", "C"], ["D", "C"], ["E", "C"]];
+        const star: Array<[string, string]> = [
+            ["A", "C"],
+            ["B", "C"],
+            ["D", "C"],
+            ["E", "C"],
+        ];
         const starFrames = [...mod.run({ edges: star })];
-        expect(starFrames[starFrames.length - 1]!.meta["assortativity"] as number).toBeCloseTo(-1, 9);
+        expect(starFrames[starFrames.length - 1]!.meta["assortativity"] as number).toBeCloseTo(
+            -1,
+            9,
+        );
         expect(newmanAssortativity(star)).toBeCloseTo(-1, 9);
 
-        const triangle: Array<[string, string]> = [["A", "B"], ["B", "C"], ["A", "C"]];
+        const triangle: Array<[string, string]> = [
+            ["A", "B"],
+            ["B", "C"],
+            ["A", "C"],
+        ];
         const triFrames = [...mod.run({ edges: triangle })];
         expect(triFrames[triFrames.length - 1]!.meta["assortativity"] as number).toBeCloseTo(0, 9);
     });

@@ -72,7 +72,8 @@ function collectConstants(term: T, into: Set<string> = new Set()): Set<string> {
 }
 
 function substitute(term: T, env: Map<string, T>): T {
-    if (term.a.length === 0 && /^[A-Z]/.test(term.n) && env.has(term.n)) return env.get(term.n) as T;
+    if (term.a.length === 0 && /^[A-Z]/.test(term.n) && env.has(term.n))
+        return env.get(term.n) as T;
     return { n: term.n, a: term.a.map((arg) => substitute(arg, env)) };
 }
 
@@ -187,6 +188,8 @@ describe("SLD Resolution", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 });

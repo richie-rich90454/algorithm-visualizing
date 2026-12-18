@@ -53,8 +53,8 @@ describe("Fletcher's Checksum", () => {
             expect(Number(final?.meta["checksum"])).toBeGreaterThanOrEqual(0);
             expect(Number(final?.meta["checksum"])).toBeLessThanOrEqual(0xffff);
             for (let i = 0; i < bytes.length; i += 1) {
-                const s1 = Number(frames[i + 1]?.meta["sum1"]);
-                const s2 = Number(frames[i + 1]?.meta["sum2"]);
+                const s1 = Number(frames[2 * i + 1]?.meta["sum1"]);
+                const s2 = Number(frames[2 * i + 2]?.meta["sum2"]);
                 let r1 = 0;
                 let r2 = 0;
                 for (let k = 0; k <= i; k += 1) {

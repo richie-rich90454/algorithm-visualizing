@@ -51,7 +51,15 @@ export function quickpropHistory(options: QuickpropOptions = {}): QuickpropStep[
     let deltaPrev = 0;
     let gPrev: number | null = null;
     const history: QuickpropStep[] = [
-        { step: 0, w, gradient: w - target, delta: 0, loss: 0.5 * (w - target) ** 2, branch: "momentum", clamped: false },
+        {
+            step: 0,
+            w,
+            gradient: w - target,
+            delta: 0,
+            loss: 0.5 * (w - target) ** 2,
+            branch: "momentum",
+            clamped: false,
+        },
     ];
 
     for (let s = 1; s <= steps; s += 1) {
@@ -73,7 +81,15 @@ export function quickpropHistory(options: QuickpropOptions = {}): QuickpropStep[
             }
         }
         w += delta;
-        history.push({ step: s, w, gradient: g, delta, loss: 0.5 * (w - target) ** 2, branch, clamped });
+        history.push({
+            step: s,
+            w,
+            gradient: g,
+            delta,
+            loss: 0.5 * (w - target) ** 2,
+            branch,
+            clamped,
+        });
         deltaPrev = delta;
         gPrev = g;
         if (Math.abs(w - target) < 1e-9) break;
@@ -141,10 +157,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(history, i + 1, 2),
             edges: [],
-            description: row.branch === "secant"
-                ? `Slope changed sign: secant step ${row.delta.toFixed(4)} = g / (gPrev - g) * deltaPrev.`
-                : `Same slope direction: momentum step ${row.delta.toFixed(4)} = mu * deltaPrev - eta * g.`,
-            codeLineNumber: row.branch === "secant" ? 2 : 3,
+            description:
+                row.branch === "secant"
+                    ? `Slope changed sign: secant step ${row.delta.toFixed(4)} = g / (gPrev - g) * deltaPrev.`
+                    : `Same slope direction: momentum step ${row.delta.toFixed(4)} = mu * deltaPrev - eta * g.`,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { target, step: row.step, delta: row.delta, branch: row.branch },
         };
@@ -157,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: row.clamped
                 ? `Step capped at maxGrowth times the previous magnitude, now ${row.delta.toFixed(4)}.`
                 : `Step ${row.delta.toFixed(4)} is within maxGrowth times the previous magnitude.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { target, step: row.step, delta: row.delta, clamped: row.clamped },
         };
@@ -168,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(history, i + 1, 0),
             edges: [],
             description: `Update w = ${row.w.toFixed(4)}, loss ${row.loss.toFixed(6)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { target, step: row.step, w: row.w, loss: row.loss },
         };
@@ -180,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(history, history.length, -1),
         edges: [],
         description: `Done: final w = ${last.w.toFixed(6)}, loss ${last.loss.toExponential(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { target, finalW: last.w, finalLoss: last.loss, steps: history.length - 1 },
     };
@@ -221,8 +238,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize w, the previous gradient gPrev, and the previous step deltaPrev",
         "compute the gradient g of the loss at w",
-        "if g and gPrev have opposite signs take the secant step g / (gPrev - g) * deltaPrev",
-        "otherwise take the momentum step mu * deltaPrev - eta * g",
+        "take the secant step g / (gPrev - g) * deltaPrev if the sign flipped, otherwise the momentum step mu * deltaPrev - eta * g",
         "clamp the step to maxGrowth times the previous magnitude",
         "update w = w + delta and record the loss",
         "done: report the final parameter and loss",

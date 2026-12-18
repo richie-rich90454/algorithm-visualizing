@@ -38,7 +38,12 @@ function difference(series: number[]): number[] {
     return out;
 }
 
-function makeBars(values: number[], active: number, done: boolean, forecastFrom: number): VisualEntity[] {
+function makeBars(
+    values: number[],
+    active: number,
+    done: boolean,
+    forecastFrom: number,
+): VisualEntity[] {
     return values.map((value, index) => {
         let state: EntityState = "idle";
         if (index >= forecastFrom) {
@@ -53,7 +58,10 @@ function makeBars(values: number[], active: number, done: boolean, forecastFrom:
         return {
             id: `bar-${index}`,
             type: "bar" as const,
-            label: index >= forecastFrom ? `f${index - forecastFrom}:${value.toFixed(2)}` : `t${index}:${value.toFixed(2)}`,
+            label:
+                index >= forecastFrom
+                    ? `f${index - forecastFrom}:${value.toFixed(2)}`
+                    : `t${index}:${value.toFixed(2)}`,
             value,
             state,
             x: 0,
@@ -66,22 +74,29 @@ function makeBars(values: number[], active: number, done: boolean, forecastFrom:
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        series?: number[];
-        d?: number;
-        phi?: number[];
-        theta?: number[];
-        eps?: number[];
-        steps?: number;
-    } | null) ?? {};
-    const series = (Array.isArray(task.series) ? task.series : [10, 12, 13, 15, 14, 17, 16, 19, 21, 20])
-        .map((v) => Number(v)).filter((v) => Number.isFinite(v));
+    const task =
+        (input as {
+            series?: number[];
+            d?: number;
+            phi?: number[];
+            theta?: number[];
+            eps?: number[];
+            steps?: number;
+        } | null) ?? {};
+    const series = (
+        Array.isArray(task.series) ? task.series : [10, 12, 13, 15, 14, 17, 16, 19, 21, 20]
+    )
+        .map((v) => Number(v))
+        .filter((v) => Number.isFinite(v))
+        .slice(0, 500);
     const safeSeries = series.length >= 3 ? series : [10, 12, 13, 15, 14, 17, 16, 19, 21, 20];
     const d = Math.min(2, Math.max(0, Math.floor(Number(task.d ?? 1)) || 0));
-    const p = Math.max(0, (Array.isArray(task.phi) ? task.phi : [0.6]).length);
-    const q = Math.max(0, (Array.isArray(task.theta) ? task.theta : [0.4]).length);
-    const phi = Array.isArray(task.phi) ? task.phi.map((v) => Number(v)) : [0.6];
-    const theta = Array.isArray(task.theta) ? task.theta.map((v) => Number(v)) : [0.4];
+    const phiInput = Array.isArray(task.phi) ? task.phi.slice(0, 20) : [0.6];
+    const thetaInput = Array.isArray(task.theta) ? task.theta.slice(0, 20) : [0.4];
+    const p = phiInput.length;
+    const q = thetaInput.length;
+    const phi = phiInput.map((v) => Number(v));
+    const theta = thetaInput.map((v) => Number(v));
     const steps = Math.min(10, Math.max(0, Math.floor(Number(task.steps ?? 3)) || 0));
 
     // Differencing levels: levels[j] is the series differenced j times.
@@ -91,9 +106,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const w = levels[d] ?? [];
     const m = w.length;
-    const eps = Array.isArray(task.eps) && task.eps.length >= m
-        ? task.eps.slice(0, m).map((v) => Number(v))
-        : Array.from({ length: m }, (_, i) => Math.round(Math.sin((i + 1) * 1.7) * 100) / 100);
+    const eps =
+        Array.isArray(task.eps) && task.eps.length >= m
+            ? task.eps.slice(0, m).map((v) => Number(v))
+            : Array.from({ length: m }, (_, i) => Math.round(Math.sin((i + 1) * 1.7) * 100) / 100);
     const start = Math.max(p, q);
 
     const fitted = new Array<number>(m).fill(0);
@@ -177,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(levels[level] ?? [], -1, false, levels[level]?.length ?? 0),
             edges: [],
             description: `Difference pass ${level}: ${(levels[level] ?? []).length} value(s) remain after removing trend.`,
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "array",
             meta: meta("difference", -1),
         };
@@ -190,7 +206,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(w, t, false, m),
             edges: [],
             description: `Time ${t}: fitted ${(fitted[t] ?? 0).toFixed(3)}, residual ${(residuals[t] ?? 0).toFixed(3)} against innovation ${(eps[t] ?? 0).toFixed(3)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "array",
             meta: meta("fit", t),
         };
@@ -203,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(reconstructed, -1, false, safeSeries.length + h),
             edges: [],
             description: `Forecast step ${h + 1}: ${(forecast[h] ?? 0).toFixed(3)} on the original scale.`,
-            codeLineNumber: 5,
+            codeLineNumber: 2 + (h % 2),
             layout: "array",
             meta: meta("forecast", h),
         };
@@ -215,7 +231,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(reconstructed, -1, true, safeSeries.length),
         edges: [],
         description: `ARIMA forecast: ${forecast.map((v) => v.toFixed(2)).join(", ")}; inverse differencing rebuilt the original series exactly.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...meta("done", -1), phase: "done" },
     };
@@ -261,9 +277,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "difference the series d times to remove trend",
-        "initialize fitted values and residuals to zero",
-        "for each time step form the ARMA fit from p past values and q past innovations",
-        "record the residual as the observed minus fitted value",
+        "for each time step form the ARMA fit, recording the residual as observed minus fitted",
         "forecast future differenced values with zero future innovations",
         "apply d inverse differences to the forecasts",
         "done: report fitted values, residuals and original-scale forecasts",

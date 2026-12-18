@@ -41,7 +41,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
     const edges = makeGraphEdges(adjacency);
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.min(200, task.iterations)) : 40;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.min(200, task.iterations)) : 40;
     const byId = new Map(nodes.map((n) => [n.id, n]));
     let step = 0;
 
@@ -87,7 +88,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let lambda = 0;
+    yield snap(`Run up to ${iterations} power iteration(s).`, 1, x);
+    step += 1;
+    let ran = 0;
     for (let k = 1; k <= iterations; k += 1) {
+        ran = k;
         const next = new Array<number>(n).fill(0);
         for (const [source, targets] of Object.entries(adjacency)) {
             const si = index.get(source);
@@ -97,13 +102,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (ti !== undefined) next[ti] = (next[ti] as number) + (x[si] as number);
             }
         }
-        const norm = Math.sqrt(next.reduce((s, v) => s + v * v, 0));
+        const unshiftedNorm = Math.sqrt(next.reduce((s, v) => s + v * v, 0));
+        // Shift by the identity (same eigenvectors) so bipartite graphs converge too.
+        const shifted = next.map((v, i) => v + (x[i] as number));
+        const norm = Math.sqrt(shifted.reduce((s, v) => s + v * v, 0));
         if (norm === 0) {
             lambda = 0;
             break;
         }
-        x = next.map((v) => v / norm);
-        lambda = norm;
+        x = shifted.map((v) => v / norm);
+        lambda = unshiftedNorm;
 
         let leader = 0;
         for (let i = 1; i < n; i += 1) if ((x[i] as number) > (x[leader] as number)) leader = i;
@@ -118,14 +126,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    const norm = Math.sqrt(x.reduce((s, v) => s + v * v, 0));
+    let leader = 0;
+    for (let i = 1; i < n; i += 1) if ((x[i] as number) > (x[leader] as number)) leader = i;
+    yield snap(
+        `Rescaled the vector to unit Euclidean length ${norm.toFixed(6)}.`,
+        3,
+        x,
+        new Map(),
+        { iteration: ran, lambda },
+    );
+    step += 1;
+    yield snap(
+        `Scaling factor is the eigenvalue estimate lambda = ${lambda.toFixed(6)}.`,
+        4,
+        x,
+        new Map(),
+        { iteration: ran, lambda },
+    );
+    step += 1;
+    yield snap(
+        `Highest scoring node is ${labels[leader]} with ${(x[leader] as number).toFixed(6)}.`,
+        5,
+        x,
+        new Map<string, EntityState>([[labels[leader] as string, "comparing"]]),
+        { iteration: ran, lambda },
+    );
+    step += 1;
+    yield snap(`Repeated the power iteration for ${ran} round(s).`, 6, x, new Map(), {
+        iteration: ran,
+        lambda,
+    });
+    step += 1;
     const states = new Map<string, EntityState>();
     for (const v of labels) states.set(v, "sorted");
     yield snap(
-        `Converged after ${iterations} iteration(s) with eigenvalue ${lambda.toFixed(4)}.`,
-        4,
+        `Converged after ${ran} iteration(s) with eigenvalue ${lambda.toFixed(4)}.`,
+        7,
         x,
         states,
-        { iteration: iterations, lambda, ranking: [...labels].sort((a, b) => (x[index.get(b) as number] as number) - (x[index.get(a) as number] as number)) },
+        {
+            iteration: ran,
+            lambda,
+            ranking: [...labels].sort(
+                (a, b) =>
+                    (x[index.get(b) as number] as number) - (x[index.get(a) as number] as number),
+            ),
+        },
     );
 }
 
@@ -139,7 +186,7 @@ const module: AlgorithmModule = {
             "The scaling factor approaches the largest eigenvalue of the adjacency matrix.",
         ],
         correctness:
-            "Write the initial vector as a combination of the eigenvectors of the adjacency matrix A. One iteration multiplies the coefficient of each eigenvector by its eigenvalue, so the component belonging to the largest eigenvalue grows fastest relative to the rest. Normalization keeps the vector bounded, and because that eigenvalue is simple and strictly dominant for a connected aperiodic graph, the iterates converge to the associated eigenvector. At the limit A x equals lambda times x, which is exactly the eigenvector-centrality definition: each node's score is proportional to the sum of its neighbors' scores.",
+            "Write the initial vector as a combination of the eigenvectors of the adjacency matrix A. One iteration multiplies the coefficient of each eigenvector by its eigenvalue, so the component belonging to the largest eigenvalue grows fastest relative to the rest. Iterating on A + I instead (the identity has the same eigenvectors and shifts every eigenvalue by one) makes the largest eigenvalue strictly dominant in modulus even for bipartite graphs, where A alone would oscillate between two vectors. Normalization keeps the vector bounded, so the iterates converge to the principal eigenvector. At the limit A x equals lambda times x, which is exactly the eigenvector-centrality definition: each node's score is proportional to the sum of its neighbors' scores.",
         complexityRationale:
             "Each iteration visits every directed edge once to gather incoming scores and touches every vertex to normalize, giving O(kE + kV) time, or O(kE) for graphs with at least one edge. Only one score per vertex beyond the graph is stored, so space is O(V).",
         uses: [

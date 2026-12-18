@@ -6,8 +6,15 @@ import { describe, expect, it } from "vitest";
 import mod from "./least-connections-load-balancing";
 import type { VisualFrame } from "@/types";
 
-interface Backend { id: string; weight?: number }
-interface Event { type: "request" | "complete"; backend?: string; count?: number }
+interface Backend {
+    id: string;
+    weight?: number;
+}
+interface Event {
+    type: "request" | "complete";
+    backend?: string;
+    count?: number;
+}
 
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(2);
@@ -29,7 +36,11 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 /** Independent greedy reference for the chosen sequence and final active counts. */
-function reference(backends: Backend[], events: Event[], initial: Record<string, number> = {}): { chosen: string[]; active: number[] } {
+function reference(
+    backends: Backend[],
+    events: Event[],
+    initial: Record<string, number> = {},
+): { chosen: string[]; active: number[] } {
     const ids = backends.map((b) => b.id);
     const weights = backends.map((b) => b.weight ?? 1);
     const active = ids.map((id) => Math.max(0, Math.floor(initial[id] ?? 0)));
@@ -42,7 +53,11 @@ function reference(backends: Backend[], events: Event[], initial: Record<string,
             for (let i = 1; i < ids.length; i += 1) {
                 const score = active[i] / weights[i];
                 const bestScore = active[best] / weights[best];
-                if (score < bestScore - 1e-12 || (Math.abs(score - bestScore) <= 1e-12 && lastChosen[i] < lastChosen[best])) best = i;
+                if (
+                    score < bestScore - 1e-12 ||
+                    (Math.abs(score - bestScore) <= 1e-12 && lastChosen[i] < lastChosen[best])
+                )
+                    best = i;
             }
             active[best] += 1;
             lastChosen[best] = ++sequence;
@@ -76,7 +91,10 @@ describe("LeastConnectionsLoadBalancing", () => {
     });
 
     it("uses active connections divided by weight when backends are weighted", () => {
-        const backends = [{ id: "small", weight: 1 }, { id: "large", weight: 2 }];
+        const backends = [
+            { id: "small", weight: 1 },
+            { id: "large", weight: 2 },
+        ];
         const events: Event[] = [{ type: "request" }, { type: "request" }];
         const initial = { small: 2, large: 2 };
         const frames = [...mod.run({ backends, events, initialActive: initial })];
@@ -90,10 +108,12 @@ describe("LeastConnectionsLoadBalancing", () => {
     });
 
     it("never lets a completion drive a count below zero", () => {
-        const frames = [...mod.run({
-            backends: [{ id: "a" }],
-            events: [{ type: "complete", backend: "a", count: 5 } as Event],
-        })];
+        const frames = [
+            ...mod.run({
+                backends: [{ id: "a" }],
+                events: [{ type: "complete", backend: "a", count: 5 } as Event],
+            }),
+        ];
         checkFrames(frames);
         expect(frames[frames.length - 1]?.meta["active"]).toEqual([0]);
     });

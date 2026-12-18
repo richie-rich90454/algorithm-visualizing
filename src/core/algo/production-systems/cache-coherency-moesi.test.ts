@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import mod from "./cache-coherency-moesi";
 import type { VisualFrame } from "@/types";
 
-interface Operation { cache: number; action: "read" | "write" }
+interface Operation {
+    cache: number;
+    action: "read" | "write";
+}
 
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(2);
@@ -28,7 +31,11 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 /** Independent MOESI transition function written from the protocol rules. */
-function refStep(states: string[], cache: number, action: "read" | "write"): { states: string[]; bus: string } {
+function refStep(
+    states: string[],
+    cache: number,
+    action: "read" | "write",
+): { states: string[]; bus: string } {
     const out = states.slice();
     const self = out[cache]!;
     const otherIdx = states.map((s, i) => ({ s, i })).filter((x) => x.i !== cache);
@@ -42,12 +49,14 @@ function refStep(states: string[], cache: number, action: "read" | "write"): { s
         }
     } else {
         if (self === "M" || self === "E") bus = "None";
-        else if (self === "O") bus = otherIdx.some((x) => x.s === "S" || x.s === "O") ? "BusUpgr" : "None";
+        else if (self === "O")
+            bus = otherIdx.some((x) => x.s === "S" || x.s === "O") ? "BusUpgr" : "None";
         else bus = self === "S" ? "BusUpgr" : "BusRdX";
         out[cache] = "M";
         for (const o of otherIdx) {
             if (bus === "BusRdX") out[o.i] = "I";
-            else if (bus === "BusUpgr" && (states[o.i] === "S" || states[o.i] === "O")) out[o.i] = "I";
+            else if (bus === "BusUpgr" && (states[o.i] === "S" || states[o.i] === "O"))
+                out[o.i] = "I";
         }
     }
     return { states: out, bus };

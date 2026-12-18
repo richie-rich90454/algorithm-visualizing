@@ -98,6 +98,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let active: string | null = null;
     let conflictEdge: [string, string] | null = null;
     let finalColors: Map<string, number> | null = null;
+    // shortcut: backtracking is exponential, so cap the number of assignments.
+    const MAX_WORK = 20000;
+    let work = 0;
+    let exhausted = false;
 
     const sumOf = (vertex: string): number | null => {
         let total = 0;
@@ -123,8 +127,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((node) => {
                 let state: EntityState;
                 if (final) state = "sorted";
-                else if (node.label === active) state = conflictEdge !== null ? "error" : "comparing";
-                else if (color.has(node.label)) state = PALETTE[(color.get(node.label) ?? 0) % PALETTE.length]!;
+                else if (node.label === active)
+                    state = conflictEdge !== null ? "error" : "comparing";
+                else if (color.has(node.label))
+                    state = PALETTE[(color.get(node.label) ?? 0) % PALETTE.length]!;
                 else state = "unvisited";
                 return { ...node, state };
             }),
@@ -165,6 +171,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     function* assign(position: number, k: number): Generator<VisualFrame, boolean, unknown> {
+        if (work >= MAX_WORK) {
+            exhausted = true;
+            return false;
+        }
+        work += 1;
         if (position === n) return true;
         const vertex = order[position] ?? "";
         active = vertex;
@@ -183,7 +194,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 continue;
             }
             conflictEdge = null;
-            yield snap(`Color ${value} on ${vertex}; current sums ${safeLabels.map((label) => `${label}:${sumOf(label) ?? "-"}`).join(" ")}.`, 2, { color: value });
+            yield snap(
+                `Color ${value} on ${vertex}; current sums ${safeLabels.map((label) => `${label}:${sumOf(label) ?? "-"}`).join(" ")}.`,
+                2,
+                { color: value },
+            );
             if (yield* assign(position + 1, k)) return true;
             color.delete(vertex);
             active = vertex;
@@ -204,6 +219,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap(`${k} color(s) suffice; no smaller k survived.`, 5, { k });
             break;
         }
+        if (exhausted) {
+            yield snap(`Search budget exhausted while trying k = ${k}.`, 1, { k });
+            break;
+        }
         yield snap(`Every coloring with ${k} color(s) fails.`, 1, { k, exhausted: true });
     }
 
@@ -216,9 +235,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         finalColors !== null
             ? `Sigma coloring uses ${currentK} color(s).`
-            : `No sigma coloring found within ${n} color(s).`,
+            : exhausted
+              ? `Search budget exhausted; no sigma coloring found up to k = ${currentK}.`
+              : `No sigma coloring found within ${n} color(s).`,
         6,
-        { chromaticNumber: finalColors !== null ? currentK : n },
+        {
+            chromaticNumber: finalColors !== null ? currentK : exhausted ? -1 : n,
+            exhausted,
+        },
         true,
     );
 }

@@ -49,16 +49,22 @@ function measurement(k: number, theta: number, noise: number, spamScale: number)
 }
 
 /** Build the two-column measured versus predicted probability grid. */
-function makeCells(measured: number[], predicted: number[], filled: number, active: number): VisualEntity[] {
+function makeCells(
+    measured: number[],
+    predicted: number[],
+    filled: number,
+    active: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let r = 0; r < measured.length; r += 1) {
         for (let c = 0; c < 2; c += 1) {
             const value = c === 0 ? (measured[r] ?? 0) : (predicted[r] ?? 0);
-            const state: EntityState = r === active && r >= filled
-                ? "comparing"
-                : r < filled || r === filled - 1
-                    ? "sorted"
-                    : "idle";
+            const state: EntityState =
+                r === active && r >= filled
+                    ? "comparing"
+                    : r < filled || r === filled - 1
+                      ? "sorted"
+                      : "idle";
             entities.push({
                 id: `cell-${r}-${c}`,
                 type: "cell" as const,
@@ -92,23 +98,30 @@ function invert(p0: number, p1: number, p2: number): { spam: number; noise: numb
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const theta = typeof task.theta === "number" && Number.isFinite(task.theta)
-        ? Math.max(-Math.PI, Math.min(Math.PI, task.theta))
-        : DEFAULTS.theta;
-    const noise = typeof task.noise === "number" && Number.isFinite(task.noise)
-        ? Math.max(0.05, Math.min(1, task.noise))
-        : DEFAULTS.noise;
-    const spamScale = typeof task.spamScale === "number" && Number.isFinite(task.spamScale)
-        ? Math.max(0.05, Math.min(1, task.spamScale))
-        : DEFAULTS.spamScale;
-    const count = typeof task.sequences === "number" && Number.isFinite(task.sequences)
-        ? Math.max(3, Math.min(10, Math.round(task.sequences)))
-        : DEFAULTS.sequences;
+    const theta =
+        typeof task.theta === "number" && Number.isFinite(task.theta)
+            ? Math.max(-Math.PI, Math.min(Math.PI, task.theta))
+            : DEFAULTS.theta;
+    const noise =
+        typeof task.noise === "number" && Number.isFinite(task.noise)
+            ? Math.max(0.05, Math.min(1, task.noise))
+            : DEFAULTS.noise;
+    const spamScale =
+        typeof task.spamScale === "number" && Number.isFinite(task.spamScale)
+            ? Math.max(0.05, Math.min(1, task.spamScale))
+            : DEFAULTS.spamScale;
+    const count =
+        typeof task.sequences === "number" && Number.isFinite(task.sequences)
+            ? Math.max(3, Math.min(10, Math.round(task.sequences)))
+            : DEFAULTS.sequences;
 
-    const measured = Array.from({ length: count }, (_, k) => measurement(k, theta, noise, spamScale));
+    const measured = Array.from({ length: count }, (_, k) =>
+        measurement(k, theta, noise, spamScale),
+    );
     const fit = invert(measured[0] ?? 0.5, measured[1] ?? 0.5, measured[2] ?? 0.5);
-    const predicted = measured.map((_, k) =>
-        0.5 + 0.5 * fit.spam * Math.pow(fit.noise, k) * Math.cos(k * Math.acos(fit.cos)));
+    const predicted = measured.map(
+        (_, k) => 0.5 + 0.5 * fit.spam * Math.pow(fit.noise, k) * Math.cos(k * Math.acos(fit.cos)),
+    );
     const maxError = Math.max(...measured.map((value, k) => Math.abs(value - (predicted[k] ?? 0))));
 
     const meta = (filled: number, active: number, done: boolean) => ({
@@ -159,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(measured, predicted, count, -1),
         edges: [],
         description: `Reconstructed contraction ${fit.noise.toFixed(6)} and angle ${Math.acos(fit.cos).toFixed(6)}; largest prediction error ${maxError.toExponential(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: meta(count, -1, true),
     };
@@ -202,10 +215,8 @@ const module: AlgorithmModule = {
         "for k from 0 to K-1 prepare the state and apply the gate k times",
         "record the plus-outcome probability for each sequence",
         "set the SPAM scale from the k = 0 probability",
-        "set q1 and q2 from the k = 1 and k = 2 probabilities",
-        "recover contraction as sqrt(2*q1^2 - q2) and cos(angle) as q1/contraction",
-        "predict all sequence probabilities from the recovered gate",
-        "done: report the reconstructed parameters and prediction error",
+        "set q1 and q2 from k = 1, 2 and recover contraction and cos(angle)",
+        "predict all sequence probabilities; done: report parameters and error",
     ],
 };
 

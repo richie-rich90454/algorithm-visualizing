@@ -75,9 +75,10 @@ function makeBars(values: number[], highlight: number, done: boolean): VisualEnt
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BornInput | null) ?? {};
     const grid = angles(Number(task.gridPoints ?? 9));
-    const rawTarget = Array.isArray(task.target) && task.target.length === 4
-        ? task.target.map((value) => Math.max(0, Number(value ?? 0)))
-        : [0.1, 0.2, 0.3, 0.4];
+    const rawTarget =
+        Array.isArray(task.target) && task.target.length === 4
+            ? task.target.map((value) => Math.max(0, Number(value ?? 0)))
+            : [0.1, 0.2, 0.3, 0.4];
     const targetSum = rawTarget.reduce((sum, value) => sum + value, 0) || 1;
     const target = rawTarget.map((value) => value / targetSum);
 
@@ -85,7 +86,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestTheta1 = 0;
     let bestLoss = Number.POSITIVE_INFINITY;
     let bestDistribution = distribution(0, 0);
-    const snapshots: Array<{ theta0: number; theta1: number; loss: number; distribution: number[] }> = [];
+    const snapshots: Array<{
+        theta0: number;
+        theta1: number;
+        loss: number;
+        distribution: number[];
+    }> = [];
 
     for (const theta0 of grid) {
         for (const theta1 of grid) {
@@ -101,10 +107,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     // Show a readable subset of candidates spanning the search grid.
-    const sampleIndices = [0, Math.floor(grid.length / 3), Math.floor((2 * grid.length) / 3), grid.length - 1];
+    const sampleIndices = [
+        0,
+        Math.floor(grid.length / 3),
+        Math.floor((2 * grid.length) / 3),
+        grid.length - 1,
+    ];
     for (const index of sampleIndices) {
         const theta = grid[index] ?? 0;
-        snapshots.push({ theta0: theta, theta1: theta, loss: totalVariation(distribution(theta, theta), target), distribution: distribution(theta, theta) });
+        snapshots.push({
+            theta0: theta,
+            theta1: theta,
+            loss: totalVariation(distribution(theta, theta), target),
+            distribution: distribution(theta, theta),
+        });
     }
 
     yield {
@@ -117,25 +133,85 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { target, bestTheta0, bestTheta1, bestLoss, gridPoints: grid.length, loss: 0 },
     };
 
+    yield {
+        stepNumber: 1,
+        entities: makeBars(target, -1, false),
+        edges: [],
+        description: `Built the grid of ${grid.length} rotation angles from ${grid[0]?.toFixed(3)} to ${grid[grid.length - 1]?.toFixed(3)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { target, bestTheta0, bestTheta1, bestLoss, gridPoints: grid.length, loss: 0 },
+    };
+
+    let step = 2;
+    let runningBest = Number.POSITIVE_INFINITY;
+    let runningTheta: [number, number] = [0, 0];
     for (let i = 0; i < snapshots.length; i += 1) {
         const snapshot = snapshots[i];
+        if (!snapshot) continue;
         yield {
-            stepNumber: i + 1,
-            entities: makeBars(snapshot?.distribution ?? target, -1, false),
+            stepNumber: step,
+            entities: makeBars(snapshot.distribution, -1, false),
             edges: [],
-            description: `Candidate angles (${(snapshot?.theta0 ?? 0).toFixed(3)}, ${(snapshot?.theta1 ?? 0).toFixed(3)}) give total variation ${(snapshot?.loss ?? 0).toFixed(4)}.`,
-            codeLineNumber: 1,
+            description: `Candidate angles (${snapshot.theta0.toFixed(3)}, ${snapshot.theta1.toFixed(3)}) give Born probabilities ${snapshot.distribution.map((p) => p.toFixed(3)).join(", ")}.`,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { target, bestTheta0, bestTheta1, bestLoss, gridPoints: grid.length, loss: snapshot?.loss ?? 0 },
+            meta: {
+                target,
+                bestTheta0,
+                bestTheta1,
+                bestLoss,
+                gridPoints: grid.length,
+                loss: snapshot.loss,
+            },
         };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(snapshot.distribution, -1, false),
+            edges: [],
+            description: `Scored the candidate with total variation distance ${snapshot.loss.toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                target,
+                bestTheta0,
+                bestTheta1,
+                bestLoss,
+                gridPoints: grid.length,
+                loss: snapshot.loss,
+            },
+        };
+        step += 1;
+        if (snapshot.loss < runningBest) {
+            runningBest = snapshot.loss;
+            runningTheta = [snapshot.theta0, snapshot.theta1];
+        }
+        yield {
+            stepNumber: step,
+            entities: makeBars(snapshot.distribution, -1, false),
+            edges: [],
+            description: `Smallest loss so far ${runningBest.toFixed(4)} at angles (${runningTheta[0].toFixed(3)}, ${runningTheta[1].toFixed(3)}).`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                target,
+                bestTheta0: runningTheta[0],
+                bestTheta1: runningTheta[1],
+                bestLoss: runningBest,
+                gridPoints: grid.length,
+                loss: snapshot.loss,
+            },
+        };
+        step += 1;
     }
 
     yield {
-        stepNumber: snapshots.length + 1,
+        stepNumber: step,
         entities: makeBars(bestDistribution, -1, true),
         edges: [],
         description: `Best angles (${bestTheta0.toFixed(3)}, ${bestTheta1.toFixed(3)}) fit the target with total variation ${bestLoss.toFixed(4)}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             target,
@@ -184,8 +260,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "normalize the target distribution",
         "build the grid of rotation angles",
-        "for each pair of angles prepare the circuit",
-        "compute the four Born probabilities",
+        "for each pair of angles prepare the circuit and compute the four Born probabilities",
         "score with total variation distance",
         "keep the angles with the smallest loss",
         "done: report the learned distribution",

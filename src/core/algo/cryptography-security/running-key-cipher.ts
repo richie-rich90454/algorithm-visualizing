@@ -39,9 +39,7 @@ function toValue(ch: string): number {
 
 /** Build the letter-only key stream. */
 function keyStream(key: string): string[] {
-    return [...key]
-        .map((ch) => ch.toUpperCase())
-        .filter((ch) => toValue(ch) >= 0);
+    return [...key].map((ch) => ch.toUpperCase()).filter((ch) => toValue(ch) >= 0);
 }
 
 /** Run the Vigenere-style transform over a message with a running key. */
@@ -58,14 +56,19 @@ function transform(text: string, key: string, mode: Mode): string {
         }
         const k = toValue(stream[keyIndex % stream.length] as string);
         keyIndex += 1;
-        const shifted = mode === "encrypt" ? (p + k) % LENGTH : ((p - k) % LENGTH + LENGTH) % LENGTH;
+        const shifted =
+            mode === "encrypt" ? (p + k) % LENGTH : (((p - k) % LENGTH) + LENGTH) % LENGTH;
         out.push(String.fromCharCode(A + shifted));
     }
     return out.join("");
 }
 
 /** Build one character entity per input symbol. */
-function buildEntities(chars: string[], states: Map<number, EntityState>, output: string): VisualEntity[] {
+function buildEntities(
+    chars: string[],
+    states: Map<number, EntityState>,
+    output: string,
+): VisualEntity[] {
     return chars.map((ch, index) => ({
         id: `char-${index}`,
         type: "character" as const,
@@ -106,6 +109,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { mode, keyLength: stream.length, output: "", input: text, phase: "start" },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(chars, states, output),
+        edges: [],
+        description: `Extract the letters of the key into a ${stream.length}-letter stream.`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: { mode, keyLength: stream.length, output: "", input: text, phase: "key" },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(chars, states, output),
+        edges: [],
+        description: `For each of ${chars.length} character(s) of the message:`,
+        codeLineNumber: 2,
+        layout: "text",
+        meta: { mode, keyLength: stream.length, output: "", input: text, phase: "loop" },
+    };
+
     for (let i = 0; i < chars.length; i += 1) {
         const ch = chars[i] as string;
         let mapped = ch;
@@ -115,7 +138,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             keyLetter = stream[keyIndex % stream.length] as string;
             keyIndex += 1;
             const k = toValue(keyLetter);
-            const shifted = mode === "encrypt" ? (p + k) % LENGTH : ((p - k) % LENGTH + LENGTH) % LENGTH;
+            const shifted =
+                mode === "encrypt" ? (p + k) % LENGTH : (((p - k) % LENGTH) + LENGTH) % LENGTH;
             mapped = String.fromCharCode(A + shifted);
         }
         built.push(mapped);
@@ -126,10 +150,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: buildEntities(chars, states, output),
             edges: [],
-            description: `Letter ${ch} with running key ${keyLetter}: ${mode === "encrypt" ? "add" : "subtract"} the shift gives ${mapped}.`,
+            description: `Letter ${ch} with running key ${keyLetter}: ${mode === "encrypt" ? "add" : "subtract"} the shift.`,
+            codeLineNumber: 3,
+            layout: "text",
+            meta: {
+                mode,
+                keyLength: stream.length,
+                output,
+                input: text,
+                phase: "step",
+                index: i,
+                keyLetter,
+            },
+        };
+        yield {
+            stepNumber: step++,
+            entities: buildEntities(chars, states, output),
+            edges: [],
+            description: `Wrap into the 26-letter alphabet: ${mapped}.`,
             codeLineNumber: 4,
             layout: "text",
-            meta: { mode, keyLength: stream.length, output, input: text, phase: "step", index: i, keyLetter },
+            meta: {
+                mode,
+                keyLength: stream.length,
+                output,
+                input: text,
+                phase: "wrap",
+                index: i,
+                keyLetter,
+            },
         };
     }
 
@@ -138,8 +187,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: buildEntities(chars, states, output),
         edges: [],
-        description: `Running key ${mode} complete: "${output}".`,
-        codeLineNumber: 6,
+        description: `Done: running key ${mode} returns "${output}".`,
+        codeLineNumber: 5,
         layout: "text",
         meta: { mode, keyLength: stream.length, output, input: text, phase: "done" },
     };
@@ -149,40 +198,40 @@ const module: AlgorithmModule = {
     education: {
         intuition:
             "A running key cipher shifts each letter by the next letter of a long text instead of a short keyword. Because the key is as long as the message, the repeating pattern that makes ordinary Vigenere easy to attack is gone. Both sides must possess the same key text and start at the same place.",
-    invariants: [
-        "The key stream contains only letters from the key text.",
-        "A non-letter in the message is copied and does not advance the key.",
-        "Encryption adds a key shift and decryption subtracts the identical shift.",
-    ],
-    correctness:
-        "For message letter p and key letter k, encryption emits (p + k) mod 26. Decryption computes ((p + k) - k) mod 26 = p mod 26, restoring the original letter. Since both directions skip non-letters and advance the key pointer in lockstep, the key letters align identically, so the round trip succeeds for the whole message.",
-    complexityRationale:
-        "Building the key stream scans the key once and each message character needs one modular operation, so time is O(n + keyLength). The output and character display use O(n) space.",
-    uses: [
-        "Historical manual encryption with book or passage keys",
-        "Teaching why key length and non-repetition resist frequency analysis",
-        "A conceptual bridge to one-time pads",
-    ],
-    references: [
-        "Kahn, The Codebreakers",
-        "Wikipedia, Running key cipher",
-    ],
-    workedExample:
-        "With key text START, the letter A shifted by S (18) becomes S; decrypting S subtracts 18 and returns A. A space in the message is copied and does not consume a key letter.",
+        invariants: [
+            "The key stream contains only letters from the key text.",
+            "A non-letter in the message is copied and does not advance the key.",
+            "Encryption adds a key shift and decryption subtracts the identical shift.",
+        ],
+        correctness:
+            "For message letter p and key letter k, encryption emits (p + k) mod 26. Decryption computes ((p + k) - k) mod 26 = p mod 26, restoring the original letter. Since both directions skip non-letters and advance the key pointer in lockstep, the key letters align identically, so the round trip succeeds for the whole message.",
+        complexityRationale:
+            "Building the key stream scans the key once and each message character needs one modular operation, so time is O(n + keyLength). The output and character display use O(n) space.",
+        uses: [
+            "Historical manual encryption with book or passage keys",
+            "Teaching why key length and non-repetition resist frequency analysis",
+            "A conceptual bridge to one-time pads",
+        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Running key cipher"],
+        workedExample:
+            "With key text START, the letter A shifted by S (18) becomes S; decrypting S subtracts 18 and returns A. A space in the message is copied and does not consume a key letter.",
     },
     id: "running-key-cipher",
     name: "Running Key Cipher",
     category: "cryptography-security",
     complexity: { time: "O(n + keyLength)", space: "O(n)" },
-    defaultInput: { text: "ATTACKATDAWN", key: "THESECRETPASSAGEKNOWNONLYTOBOTHPARTIES", mode: "encrypt" },
+    defaultInput: {
+        text: "ATTACKATDAWN",
+        key: "THESECRETPASSAGEKNOWNONLYTOBOTHPARTIES",
+        mode: "encrypt",
+    },
     visualType: "text",
     run,
     pseudocode: [
         "read the message, the running key text and the direction",
         "extract the letters of the key into a key stream",
         "for each character of the message",
-        "copy non-letters unchanged without advancing the key",
-        "add the next key letter when encrypting, subtract when decrypting",
+        "copy non-letters unchanged (no key advance), else add/subtract the next key letter",
         "wrap the result into the 26-letter alphabet",
         "done: return the transformed message",
     ],

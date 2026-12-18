@@ -43,6 +43,8 @@ type Term =
 
 /** Maximum number of contractions before the run stops. */
 const STEP_LIMIT = 200;
+/** Maximum term size (in nodes) before the run stops growing. */
+const TERM_LIMIT = 2000;
 
 /** Tokenize the surface syntax. */
 function tokenize(source: string): string[] {
@@ -111,7 +113,10 @@ function parse(source: string): Term {
     const parseTerm = (): Term => {
         if (peek() === "lambda") return parseLambda();
         let term = parseAtom();
-        while (peek() === "(" || (peek() !== undefined && /^[A-Za-z0-9_']+$/.test(peek() as string))) {
+        while (
+            peek() === "(" ||
+            (peek() !== undefined && /^[A-Za-z0-9_']+$/.test(peek() as string))
+        ) {
             term = { kind: "app", fn: term, arg: parseAtom() };
         }
         return term;
@@ -148,6 +153,26 @@ function freeVars(term: Term, into = new Set<string>()): Set<string> {
     return into;
 }
 
+/** Every variable name occurring in a term, free or bound. */
+function allNames(term: Term, into = new Set<string>()): Set<string> {
+    if (term.kind === "var") into.add(term.name);
+    else if (term.kind === "app") {
+        allNames(term.fn, into);
+        allNames(term.arg, into);
+    } else {
+        into.add(term.param);
+        allNames(term.body, into);
+    }
+    return into;
+}
+
+/** Number of nodes in a term. */
+function size(term: Term): number {
+    if (term.kind === "var") return 1;
+    if (term.kind === "app") return 1 + size(term.fn) + size(term.arg);
+    return 1 + size(term.body);
+}
+
 /** Pick a binder name that is not in `used`. */
 function freshName(base: string, used: Set<string>): string {
     let candidate = `${base}'`;
@@ -156,7 +181,12 @@ function freshName(base: string, used: Set<string>): string {
 }
 
 /** Capture-avoiding substitution, recording whether a rename was needed. */
-function substitute(term: Term, name: string, replacement: Term, flags: { renamed: boolean }): Term {
+function substitute(
+    term: Term,
+    name: string,
+    replacement: Term,
+    flags: { renamed: boolean },
+): Term {
     if (term.kind === "var") {
         return term.name === name ? replacement : term;
     }
@@ -169,13 +199,26 @@ function substitute(term: Term, name: string, replacement: Term, flags: { rename
     }
     if (term.param === name) return term;
     if (freeVars(replacement).has(term.param)) {
-        const used = new Set<string>([...freeVars(term.body), ...freeVars(replacement), name]);
+        const used = new Set<string>([...allNames(term.body), ...freeVars(replacement), name]);
         const fresh = freshName(term.param, used);
-        const renamedBody = substitute(term.body, term.param, { kind: "var", name: fresh }, { renamed: false });
+        const renamedBody = substitute(
+            term.body,
+            term.param,
+            { kind: "var", name: fresh },
+            { renamed: false },
+        );
         flags.renamed = true;
-        return { kind: "lam", param: fresh, body: substitute(renamedBody, name, replacement, flags) };
+        return {
+            kind: "lam",
+            param: fresh,
+            body: substitute(renamedBody, name, replacement, flags),
+        };
     }
-    return { kind: "lam", param: term.param, body: substitute(term.body, name, replacement, flags) };
+    return {
+        kind: "lam",
+        param: term.param,
+        body: substitute(term.body, name, replacement, flags),
+    };
 }
 
 /** Contract the leftmost-outermost redex, if one exists. */
@@ -187,14 +230,29 @@ function contract(term: Term): { term: Term; redex: string; renamed: boolean } |
     }
     if (term.kind === "app") {
         const left = contract(term.fn);
-        if (left) return { term: { kind: "app", fn: left.term, arg: term.arg }, redex: left.redex, renamed: left.renamed };
+        if (left)
+            return {
+                term: { kind: "app", fn: left.term, arg: term.arg },
+                redex: left.redex,
+                renamed: left.renamed,
+            };
         const right = contract(term.arg);
-        if (right) return { term: { kind: "app", fn: term.fn, arg: right.term }, redex: right.redex, renamed: right.renamed };
+        if (right)
+            return {
+                term: { kind: "app", fn: term.fn, arg: right.term },
+                redex: right.redex,
+                renamed: right.renamed,
+            };
         return null;
     }
     if (term.kind === "lam") {
         const inner = contract(term.body);
-        if (inner) return { term: { kind: "lam", param: term.param, body: inner.term }, redex: inner.redex, renamed: inner.renamed };
+        if (inner)
+            return {
+                term: { kind: "lam", param: term.param, body: inner.term },
+                redex: inner.redex,
+                renamed: inner.renamed,
+            };
     }
     return null;
 }
@@ -217,7 +275,7 @@ function makeTermEntities(text: string, redex: string | null, final: boolean): V
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { term?: string } | null) ?? {};
-    const source = typeof task.term === "string" ? task.term : "(\\x. \\y. x) y z";
+    const source = (typeof task.term === "string" ? task.term : "(\\x. \\y. x) y z").slice(0, 400);
 
     let current: Term;
     try {
@@ -229,13 +287,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let reductions = 0;
 
-    const frame = (term: Term, line: number, redex: string | null, final: boolean, extra: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const frame = (
+        term: Term,
+        line: number,
+        redex: string | null,
+        final: boolean,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         const text = pretty(term);
         return {
             stepNumber: step,
             entities: makeTermEntities(text, redex, final),
             edges: [],
-            description: final ? `Normal form: ${text}` : `Current term: ${text}${redex ? ` – contract ${redex}` : ""}`,
+            description: final
+                ? `Normal form: ${text}`
+                : `Current term: ${text}${redex ? ` – contract ${redex}` : ""}`,
             codeLineNumber: line,
             layout: "text",
             meta: {
@@ -261,9 +327,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return;
         }
 
+        if (size(next.term) > TERM_LIMIT) {
+            yield frame(next.term, 7, null, false, { complete: false, sizeLimitReached: true });
+            return;
+        }
+
         yield frame(current, 1, next.redex, false);
         step += 1;
-        yield frame(current, 3, next.redex, false, { freeVariables: [...freeVars(current)].join(" ") });
+        yield frame(current, 3, next.redex, false, {
+            freeVariables: [...freeVars(current)].join(" "),
+        });
         step += 1;
         yield frame(current, 4, next.redex, false, { renamed: next.renamed });
         step += 1;
@@ -277,7 +350,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const limited = frame(current, 7, null, false, { complete: false, stepLimitReached: true });
-    yield { ...limited, description: `Step limit reached after ${reductions} reduction(s): ${pretty(current)}` };
+    yield {
+        ...limited,
+        description: `Step limit reached after ${reductions} reduction(s): ${pretty(current)}`,
+    };
 }
 
 /** The Lambda Calculus module. */

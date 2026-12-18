@@ -58,7 +58,9 @@ function oracle(bytes: number[]): Fields {
         if ((byte & 0x80) === 0) break;
     }
     const topicLength = ((bytes[cursor] as number) << 8) | (bytes[cursor + 1] as number);
-    const topic = new TextDecoder().decode(new Uint8Array(bytes.slice(cursor + 2, cursor + 2 + topicLength)));
+    const topic = new TextDecoder().decode(
+        new Uint8Array(bytes.slice(cursor + 2, cursor + 2 + topicLength)),
+    );
     const payload = new TextDecoder().decode(new Uint8Array(bytes.slice(cursor + 2 + topicLength)));
     return { type, flags, remainingLength, lengthBytes, topic, payload };
 }

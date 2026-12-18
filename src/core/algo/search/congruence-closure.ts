@@ -114,7 +114,9 @@ class UnionFind {
         const rootB = this.find(b);
         if (rootA === rootB) return false;
         const [big, small] =
-            (this.size[rootA] as number) >= (this.size[rootB] as number) ? [rootA, rootB] : [rootB, rootA];
+            (this.size[rootA] as number) >= (this.size[rootB] as number)
+                ? [rootA, rootB]
+                : [rootB, rootA];
         this.parent[small] = big;
         this.size[big] = (this.size[big] as number) + (this.size[small] as number);
         return true;
@@ -156,7 +158,12 @@ export function solveCongruence(problem: CongruenceProblem): CongruenceSolution 
         const leftKey = termKey(left);
         const rightKey = termKey(right);
         uf.union(indexOf.get(leftKey) as number, indexOf.get(rightKey) as number);
-        events.push({ kind: "merge-equality", left: leftKey, right: rightKey, classes: classesNow() });
+        events.push({
+            kind: "merge-equality",
+            left: leftKey,
+            right: rightKey,
+            classes: classesNow(),
+        });
     }
 
     let changed = true;
@@ -180,10 +187,21 @@ export function solveCongruence(problem: CongruenceProblem): CongruenceSolution 
                     const congruent = leftTerm.args.every(
                         (argument, position) =>
                             uf.find(indexOf.get(termKey(argument)) as number) ===
-                            uf.find(indexOf.get(termKey(rightTerm.args[position] as Term)) as number),
+                            uf.find(
+                                indexOf.get(termKey(rightTerm.args[position] as Term)) as number,
+                            ),
                     );
-                    events.push({ kind: "compare", left: leftKey, right: rightKey, congruent, classes: classesNow() });
-                    if (congruent && uf.union(indexOf.get(leftKey) as number, indexOf.get(rightKey) as number)) {
+                    events.push({
+                        kind: "compare",
+                        left: leftKey,
+                        right: rightKey,
+                        congruent,
+                        classes: classesNow(),
+                    });
+                    if (
+                        congruent &&
+                        uf.union(indexOf.get(leftKey) as number, indexOf.get(rightKey) as number)
+                    ) {
                         changed = true;
                         events.push({
                             kind: "merge-congruence",
@@ -204,20 +222,36 @@ export function solveCongruence(problem: CongruenceProblem): CongruenceSolution 
         const rightKey = termKey(right);
         if (uf.find(indexOf.get(leftKey) as number) === uf.find(indexOf.get(rightKey) as number)) {
             satisfiable = false;
-            events.push({ kind: "violated", left: leftKey, right: rightKey, classes: classesNow() });
+            events.push({
+                kind: "violated",
+                left: leftKey,
+                right: rightKey,
+                classes: classesNow(),
+            });
         }
     }
 
     const queryLeft = termKey(problem.query[0]);
     const queryRight = termKey(problem.query[1]);
-    const queryEqual = uf.find(indexOf.get(queryLeft) as number) === uf.find(indexOf.get(queryRight) as number);
-    events.push({ kind: "query", left: queryLeft, right: queryRight, equal: queryEqual, classes: classesNow() });
+    const queryEqual =
+        uf.find(indexOf.get(queryLeft) as number) === uf.find(indexOf.get(queryRight) as number);
+    events.push({
+        kind: "query",
+        left: queryLeft,
+        right: queryRight,
+        equal: queryEqual,
+        classes: classesNow(),
+    });
     const classes = classesNow();
     events.push({ kind: "done", equal: queryEqual, satisfiable, classes });
     return { satisfiable, queryEqual, classes, events };
 }
 
-function renderTerms(classes: string[][], table: Map<string, Term>, states: Map<string, EntityState>): {
+function renderTerms(
+    classes: string[][],
+    table: Map<string, Term>,
+    states: Map<string, EntityState>,
+): {
     entities: VisualEntity[];
     edges: VisualEdge[];
 } {
@@ -293,9 +327,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const event of solution.events) {
         if (event.kind === "start") {
-            yield emit(event.classes, new Map(), "Start with every ground subterm in its own class.", 0, {
-                terms: event.classes.length,
-            });
+            yield emit(
+                event.classes,
+                new Map(),
+                "Start with every ground subterm in its own class.",
+                0,
+                {
+                    terms: event.classes.length,
+                },
+            );
         } else if (event.kind === "merge-equality") {
             yield emit(
                 event.classes,
@@ -330,9 +370,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 { reason: "congruence" },
             );
         } else if (event.kind === "fixpoint") {
-            yield emit(event.classes, new Map(), "No congruent pair remains: the closure is at a fixpoint.", 4, {
-                classes: event.classes.length,
-            });
+            yield emit(
+                event.classes,
+                new Map(),
+                "No congruent pair remains: the closure is at a fixpoint.",
+                4,
+                {
+                    classes: event.classes.length,
+                },
+            );
         } else if (event.kind === "violated") {
             yield emit(
                 event.classes,

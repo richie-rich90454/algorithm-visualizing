@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [],
             edges: [],
             description: "Empty graph has an empty decomposition of width zero.",
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "graph",
             meta: { vertices: 0, edges: 0, treewidth: 0, order: [] as string[], bags: [] as string[], width: -1 },
         };
@@ -201,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: frameGraph.entities,
             edges: frameGraph.edges,
             description: `Eliminate ${current.vertex}: bag [${current.bag.join(", ")}], width so far ${current.width}.`,
-            codeLineNumber: i + 1 === bestSteps.length ? 4 : 2,
+            codeLineNumber: i === 0 ? 1 : i === 1 ? 3 : i + 1 === bestSteps.length ? 4 : 2,
             layout: "graph",
             meta: {
                 vertices: vertices.length,
@@ -249,7 +249,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bagEntities,
         edges: bagEdges,
         description: `Exact treewidth ${bestWidth}; ${bagEntities.length} bags connected as a decomposition tree.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "graph",
         meta: {
             vertices: vertices.length,
@@ -304,8 +304,7 @@ const module: AlgorithmModule = {
         "for every ordering of the vertices",
         "eliminate each vertex into a bag with its neighbors",
         "add fill-in edges among those neighbors",
-        "track the largest bag size along the way",
-        "keep the ordering with the smallest width",
+        "track the largest bag while keeping the ordering of smallest width",
         "done: output the treewidth and the bag tree",
     ],
 };

@@ -96,7 +96,12 @@ function splitsOf(adj: Adj, leaves: Set<string>): string[] {
 }
 
 /** Fitch parsimony score of one tree over all characters. */
-function fitchScore(adj: Adj, taxa: string[], states: Record<string, number[]>, count: number): number {
+function fitchScore(
+    adj: Adj,
+    taxa: string[],
+    states: Record<string, number[]>,
+    count: number,
+): number {
     const root = taxa[0] as string;
     const parent = new Map<string, string | null>([[root, null]]);
     const order: string[] = [];
@@ -146,9 +151,11 @@ function fitchScore(adj: Adj, taxa: string[], states: Record<string, number[]>, 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BremerInput | null) ?? {};
-    const taxa = Array.isArray(task.taxa) && task.taxa.length >= 3
-        ? task.taxa.filter((t): t is string => typeof t === "string")
-        : DEFAULT_TAXA;
+    // shortcut: taxa capped at 7 because all-tree enumeration is super-exponential; raise the cap if needed.
+    const taxa =
+        Array.isArray(task.taxa) && task.taxa.length >= 3
+            ? task.taxa.filter((t): t is string => typeof t === "string").slice(0, 7)
+            : DEFAULT_TAXA;
     const states = task.states ?? DEFAULT_STATES;
     const clade = Array.isArray(task.clade) && task.clade.length > 0 ? task.clade : DEFAULT_CLADE;
     const cladeKey = [...clade].sort().join(",");
@@ -203,9 +210,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Read ${taxa.length} taxa, ${characters} character(s), target clade {${clade.join(",")}}.`, 0, new Map(), {
-        clade: cladeKey,
-    });
+    yield emit(
+        `Read ${taxa.length} taxa, ${characters} character(s), target clade {${clade.join(",")}}.`,
+        0,
+        new Map(),
+        {
+            clade: cladeKey,
+        },
+    );
 
     let adj: Adj = new Map();
     const [a, b, c] = taxa;
@@ -235,29 +247,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 removeEdge(candidate, u, v);
                 addEdge(candidate, u, middle);
                 addEdge(candidate, v, middle);
-                yield emit(`Subdivide edge ${u}-${v} to make room for ${leaf}.`, 2, candidate, {
-                    edge: `${u}-${v}`,
-                }, leaf);
+                yield emit(
+                    `Subdivide edge ${u}-${v} to make room for ${leaf}.`,
+                    2,
+                    candidate,
+                    {
+                        edge: `${u}-${v}`,
+                    },
+                    leaf,
+                );
 
                 addEdge(candidate, middle, leaf);
                 const key = splitsOf(candidate, leafSet).join("|");
                 const fresh = !nextSeen.has(key);
-                yield emit(`Attach ${leaf} to the new node ${middle}.`, 3, candidate, {
-                    edge: `${u}-${v}`,
+                yield emit(
+                    `Attach ${leaf} to the new node ${middle}.`,
+                    3,
+                    candidate,
+                    {
+                        edge: `${u}-${v}`,
+                        leaf,
+                    },
                     leaf,
-                }, leaf);
+                );
                 if (fresh) {
                     nextSeen.add(key);
                     next.push(candidate);
-                    yield emit(`The split set is new, so keep this tree.`, 4, candidate, {
-                        kept: true,
-                        trees: next.length,
-                    }, leaf);
+                    yield emit(
+                        `The split set is new, so keep this tree.`,
+                        4,
+                        candidate,
+                        {
+                            kept: true,
+                            trees: next.length,
+                        },
+                        leaf,
+                    );
                 } else {
-                    yield emit(`The split set already exists, so discard this tree.`, 4, candidate, {
-                        kept: false,
-                        trees: next.length,
-                    }, leaf);
+                    yield emit(
+                        `The split set already exists, so discard this tree.`,
+                        4,
+                        candidate,
+                        {
+                            kept: false,
+                            trees: next.length,
+                        },
+                        leaf,
+                    );
                 }
             }
         }
@@ -271,8 +307,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const tree = trees[index] as Adj;
         const score = fitchScore(tree, taxa, states, characters);
         const splits = splitsOf(tree, leafSet);
-        const hasClade = splits.includes(cladeKey) ||
-            splits.includes([...leafSet].filter((l) => !clade.includes(l)).sort().join(","));
+        const hasClade =
+            splits.includes(cladeKey) ||
+            splits.includes(
+                [...leafSet]
+                    .filter((l) => !clade.includes(l))
+                    .sort()
+                    .join(","),
+            );
         yield emit(`Tree ${index + 1} (${splits.join(" | ")}) scores ${score}.`, 5, tree, {
             tree: index + 1,
             score,

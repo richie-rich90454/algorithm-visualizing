@@ -39,7 +39,7 @@ function checkFrames(frames: VisualFrame[], source: number[]): void {
         for (const run of runs) {
             expect(run[0]).toBe(cursor);
             expect(run[1]).toBeGreaterThan(run[0]);
-            if ((frame.codeLineNumber ?? -1) >= 3) {
+            if ((frame.codeLineNumber ?? -1) >= 2) {
                 expect(isSorted(values.slice(run[0], run[1]))).toBe(true);
             }
             cursor = run[1];
@@ -82,7 +82,7 @@ describe("ParallelMergeSort", () => {
     it("each merge frame's active run equals the run it just combined", () => {
         const frames = [...mod.run({ array: [8, 3, 5, 1, 9, 2, 7, 4], workers: 4 })];
         checkFrames(frames, [8, 3, 5, 1, 9, 2, 7, 4]);
-        const mergeFrames = frames.filter((frame) => frame.codeLineNumber === 3);
+        const mergeFrames = frames.filter((frame) => frame.codeLineNumber === 2);
         expect(mergeFrames.length).toBeGreaterThan(0);
         for (const frame of mergeFrames) {
             const runs = runsOf(frame);

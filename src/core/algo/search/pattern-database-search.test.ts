@@ -26,10 +26,10 @@ function swap(puzzle: number[], a: number, b: number): number[] {
     return next;
 }
 
-function trueDistances(): Map<string, number> {
-    const goalKey = GOAL.join(",");
+function trueDistances(goal: number[] = GOAL): Map<string, number> {
+    const goalKey = goal.join(",");
     const distances = new Map<string, number>([[goalKey, 0]]);
-    const queue: number[][] = [[...GOAL]];
+    const queue: number[][] = [[...goal]];
     for (let head = 0; head < queue.length; head += 1) {
         const current = queue[head];
         if (!current) continue;
@@ -47,12 +47,25 @@ function trueDistances(): Map<string, number> {
     return distances;
 }
 
+function mulberry32(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+const random = mulberry32(0x51de);
+
 function randomStart(steps: number): number[] {
     let state = [...GOAL];
     for (let i = 0; i < steps; i += 1) {
         const blank = state.indexOf(0);
         const options = neighborIndices(blank);
-        state = swap(state, blank, options[Math.floor(Math.random() * options.length)] ?? 0);
+        state = swap(state, blank, options[Math.floor(random() * options.length)] ?? 0);
     }
     return state;
 }
@@ -99,6 +112,14 @@ describe("Pattern Database Search", () => {
             expect(expected).toBeDefined();
             expect(final?.meta.solutionLength).toBe(expected);
         }
+    });
+
+    it("finds an optimal-length solution for a custom goal", () => {
+        const goal = [4, 5, 0, 1, 2, 3];
+        const customDistances = trueDistances(goal);
+        const start = [4, 5, 3, 1, 2, 0];
+        const final = [...module.run({ start, goal })].at(-1)!;
+        expect(final.meta.solutionLength).toBe(customDistances.get(start.join(",")));
     });
 
     it("terminates with sequential step numbers", () => {

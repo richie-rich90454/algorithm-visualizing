@@ -79,6 +79,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges = makeTreeEdges(parentMap, ids);
 
     let step = 0;
+    const zValues = new Map<string, number>();
 
     // Frame 0: the untouched tree.
     yield {
@@ -128,9 +129,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    yield buildFrame(
+        `Computed the root-to-node label path of all ${ids.length} nodes.`,
+        new Map(),
+        1,
+    );
+    step += 1;
+
+    yield buildFrame(`Using the longest path "${reference}" as the reference.`, new Map(), 2);
+    step += 1;
+
     // For each node, compute the Z-value: the LCP of its path string with the
     // reference string.
-    const zValues = new Map<string, number>();
     for (const id of ids) {
         const s = pathString.get(id) ?? "";
         let z = 0;
@@ -160,6 +170,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         ...buildFrame(
             `Z-values: ${ids.map((id) => `${id}=${zValues.get(id) ?? 0}`).join(", ")} (reference "${reference}").`,
+            new Map(),
+            4,
         ),
         meta: {
             comparisons: zValues.size,
@@ -173,25 +185,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Z-Algorithm on Tree module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "This generalizes the string Z-algorithm to a tree: for each node it computes a Z-value, the length of the longest prefix of the root-to-node label path that matches a reference path. The string idea of reusing a matched window becomes reusing matched prefixes along downward paths.",
-        "invariants": [
+        intuition:
+            "This generalizes the string Z-algorithm to a tree: for each node it computes a Z-value, the length of the longest prefix of the root-to-node label path that matches a reference path. The string idea of reusing a matched window becomes reusing matched prefixes along downward paths.",
+        invariants: [
             "Each node's path string is the sequence of labels from the root to it.",
-            "A node's Z-value is the length of the common prefix of its path string with the reference string."
+            "A node's Z-value is the length of the common prefix of its path string with the reference string.",
         ],
-        "correctness": "By computing each path string exactly and comparing it character by character with the reference, the Z-value is the longest matching prefix by definition. Highlighting the top z nodes of the path marks exactly the matched portion, so the visualization faithfully represents the generalized Z-values.",
-        "complexityRationale": "Building path strings and comparing each to the reference costs O(depth) per node, giving O(V·depth) time for V nodes; storing paths and values uses O(V) space in this educational form.",
-        "uses": [
+        correctness:
+            "By computing each path string exactly and comparing it character by character with the reference, the Z-value is the longest matching prefix by definition. Highlighting the top z nodes of the path marks exactly the matched portion, so the visualization faithfully represents the generalized Z-values.",
+        complexityRationale:
+            "Building path strings and comparing each to the reference costs O(depth) per node, giving O(V·depth) time for V nodes; storing paths and values uses O(V) space in this educational form.",
+        uses: [
             "Teaching how string algorithms generalize to trees",
             "Matching root-to-node label paths",
-            "Prefix-sharing queries in labeled trees"
+            "Prefix-sharing queries in labeled trees",
         ],
-        "references": [
+        references: [
             "Main and Lorentz, An O(n) Algorithm for Finding All Repetitions in a String, 1984",
-            "Gusfield, Algorithms on Strings, Trees, and Sequences, Z-algorithm chapter"
+            "Gusfield, Algorithms on Strings, Trees, and Sequences, Z-algorithm chapter",
         ],
-        "workedExample": "In the default 8-node tree, root-to-node paths spell strings such as \"a\", \"ab\", and \"aba\"; comparing each with the longest path's label string yields Z-values that count shared leading labels, for example Z=2 for a node whose path begins \"ab\" when the reference also begins \"ab\"."
+        workedExample:
+            'In the default 8-node tree, root-to-node paths spell strings such as "a", "ab", and "aba"; comparing each with the longest path\'s label string yields Z-values that count shared leading labels, for example Z=2 for a node whose path begins "ab" when the reference also begins "ab".',
     },
     id: "z-algorithm-on-tree",
     name: "Z-Algorithm on Tree",
@@ -206,12 +221,12 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "initialize stack with root and empty path",
-        "extend downward path with node labels",
-        "reuse Z-box from ancestor when inside window",
-        "compare labels directly beyond cached box; record Z-value for current tree node; report Z-values for all nodes",
-        "update Z-box boundaries on longer match",
-        ],
+        "initialize the tree and an empty reference",
+        "compute the label path from the root to each node",
+        "choose the longest path string as the reference",
+        "for each node, compare its path with the reference and record the Z-value",
+        "report the Z-values",
+    ],
 };
 
 export default module;

@@ -44,22 +44,26 @@ function segmentHitsCircle(a: Pt, b: Pt, circle: Circle): boolean {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        start?: Pt;
-        goal?: Pt;
-        bounds?: [number, number, number, number];
-        obstacles?: Circle[];
-        step?: number;
-        iterations?: number;
-        goalRadius?: number;
-        seed?: number;
-    } | null) ?? {};
-    const start: Pt = task.start ?? [0, 0];
-    const goal: Pt = task.goal ?? [10, 10];
+    const task =
+        (input as {
+            start?: Pt;
+            goal?: Pt;
+            bounds?: [number, number, number, number];
+            obstacles?: Circle[];
+            step?: number;
+            iterations?: number;
+            goalRadius?: number;
+            seed?: number;
+        } | null) ?? {};
+    const start: Pt = [task.start?.[0] ?? 0, task.start?.[1] ?? 0];
+    const goal: Pt = [task.goal?.[0] ?? 10, task.goal?.[1] ?? 10];
     const bounds: [number, number, number, number] = task.bounds ?? [0, 0, 12, 12];
-    const obstacles: Circle[] = task.obstacles ?? [[5, 4, 1.7], [7, 7, 1.7]];
-    const step = task.step ?? 1.0;
-    const iterations = task.iterations ?? 400;
+    const obstacles: Circle[] = task.obstacles ?? [
+        [5, 4, 1.7],
+        [7, 7, 1.7],
+    ];
+    const step = typeof task.step === "number" && task.step > 0 ? task.step : 1.0;
+    const iterations = Math.min(5000, Math.max(1, Math.floor(task.iterations ?? 400)));
     const goalRadius = task.goalRadius ?? 0.8;
     let seed = (task.seed ?? 7) >>> 0;
     const rand = (): number => {
@@ -77,7 +81,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => ({
         stepNumber: nodeStep,
         entities: points.map((p, i) =>
-            node(`n-${i}`, p, i === 0 ? "highlight" : i === points.length - 1 ? "comparing" : "sorted", `n${i}`),
+            node(
+                `n-${i}`,
+                p,
+                i === 0 ? "highlight" : i === points.length - 1 ? "comparing" : "sorted",
+                `n${i}`,
+            ),
         ),
         edges,
         description,
@@ -98,21 +107,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             directed: false,
         }));
 
-    yield frame(points, makeEdges(), `RRT from (${start}) to (${goal}) with ${obstacles.length} obstacle(s).`, 0);
+    yield frame(
+        points,
+        makeEdges(),
+        `RRT from (${start}) to (${goal}) with ${obstacles.length} obstacle(s).`,
+        0,
+    );
     nodeStep += 1;
 
     const free = (a: Pt, b: Pt): boolean =>
         obstacles.every((c) => !segmentHitsCircle(a, b, c)) &&
-        b[0] >= bounds[0] && b[0] <= bounds[2] && b[1] >= bounds[1] && b[1] <= bounds[3];
+        b[0] >= bounds[0] &&
+        b[0] <= bounds[2] &&
+        b[1] >= bounds[1] &&
+        b[1] <= bounds[3];
 
     let goalNode = -1;
     yield frame(points, makeEdges(), `Repeat for up to ${iterations} iterations.`, 1);
     nodeStep += 1;
     const chunk = 1;
     for (let i = 0; i < iterations; i += 1) {
-        const sample: Pt = rand() < 0.12
-            ? goal
-            : [bounds[0] + rand() * (bounds[2] - bounds[0]), bounds[1] + rand() * (bounds[3] - bounds[1])];
+        const sample: Pt =
+            rand() < 0.12
+                ? goal
+                : [
+                      bounds[0] + rand() * (bounds[2] - bounds[0]),
+                      bounds[1] + rand() * (bounds[3] - bounds[1]),
+                  ];
         let nearest = 0;
         let best = Infinity;
         for (let k = 0; k < points.length; k += 1) {
@@ -139,33 +160,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         if ((i + 1) % chunk === 0 && nodeStep < 12) {
-            yield frame(points, makeEdges(), `Sample (${sample[0].toFixed(2)}, ${sample[1].toFixed(2)}) with occasional goal bias.`, 2, {
-                iteration: i + 1,
-                nodes: points.length,
-            });
+            yield frame(
+                points,
+                makeEdges(),
+                `Sample (${sample[0].toFixed(2)}, ${sample[1].toFixed(2)}) with occasional goal bias.`,
+                2,
+                {
+                    iteration: i + 1,
+                    nodes: points.length,
+                },
+            );
             nodeStep += 1;
             yield frame(points, makeEdges(), `Nearest tree node is ${nearest}.`, 3, {
                 iteration: i + 1,
                 nodes: points.length,
             });
             nodeStep += 1;
-            yield frame(points, makeEdges(), `Step toward the sample by at most ${step.toFixed(2)} to (${next[0].toFixed(2)}, ${next[1].toFixed(2)}).`, 4, {
-                iteration: i + 1,
-                nodes: points.length,
-            });
+            yield frame(
+                points,
+                makeEdges(),
+                `Step toward the sample by at most ${step.toFixed(2)} to (${next[0].toFixed(2)}, ${next[1].toFixed(2)}).`,
+                4,
+                {
+                    iteration: i + 1,
+                    nodes: points.length,
+                },
+            );
             nodeStep += 1;
-            yield frame(points, makeEdges(), `Iteration ${i + 1}: added the free segment; tree has ${points.length} node(s).`, 5, {
-                iteration: i + 1,
-                nodes: points.length,
-            });
+            yield frame(
+                points,
+                makeEdges(),
+                `Iteration ${i + 1}: added the free segment; tree has ${points.length} node(s).`,
+                5,
+                {
+                    iteration: i + 1,
+                    nodes: points.length,
+                },
+            );
             nodeStep += 1;
         }
     }
 
-    yield frame(points, makeEdges(), goalNode >= 0 ? `Goal region reached with a clear segment: stop.` : `No goal within ${iterations} iteration(s): stop.`, 6, {
-        nodes: points.length,
-        found: goalNode >= 0,
-    });
+    yield frame(
+        points,
+        makeEdges(),
+        goalNode >= 0
+            ? `Goal region reached with a clear segment: stop.`
+            : `No goal within ${iterations} iteration(s): stop.`,
+        6,
+        {
+            nodes: points.length,
+            found: goalNode >= 0,
+        },
+    );
     nodeStep += 1;
     yield frame(points, makeEdges(), `Trace parent links from the goal back to the start.`, 7, {
         nodes: points.length,
@@ -231,7 +278,7 @@ const module: AlgorithmModule = {
             "LaValle, Planning Algorithms, Chapter 5",
         ],
         workedExample:
-            'With a start at (0,0), a goal at (10,10), two circular obstacles, and a step size of 1, the seeded samples grow a branching tree around the obstacles. One of the goal-biased samples eventually extends to within 0.8 of the target with a clear final segment, and the parent chain traces a feasible path.',
+            "With a start at (0,0), a goal at (10,10), two circular obstacles, and a step size of 1, the seeded samples grow a branching tree around the obstacles. One of the goal-biased samples eventually extends to within 0.8 of the target with a clear final segment, and the parent chain traces a feasible path.",
     },
     id: "rrt-rapidly-exploring-random-tree",
     name: "RRT Rapidly Exploring Random Tree",
@@ -241,7 +288,10 @@ const module: AlgorithmModule = {
         start: [0, 0],
         goal: [10, 10],
         bounds: [0, 0, 12, 12],
-        obstacles: [[5, 4, 1.7], [7, 7, 1.7]],
+        obstacles: [
+            [5, 4, 1.7],
+            [7, 7, 1.7],
+        ],
         step: 1,
         iterations: 400,
         goalRadius: 0.8,

@@ -86,7 +86,13 @@ describe("Kabsch Alignment", () => {
     });
 
     it("returns the identity when both sets already match", () => {
-        const points = [[0, 0, 0], [1, 2, 3], [3, 1, 2], [2, 3, 1], [4, 4, 4]] as Vec3[];
+        const points = [
+            [0, 0, 0],
+            [1, 2, 3],
+            [3, 1, 2],
+            [2, 3, 1],
+            [4, 4, 4],
+        ] as Vec3[];
         const final = framesFor({ pointsP: points, pointsQ: points }).slice(-1)[0]!;
         const rot = final.meta.rotation as number[];
         const translation = final.meta.translation as number[];
@@ -96,6 +102,30 @@ describe("Kabsch Alignment", () => {
         expect(translation[0]!).toBeCloseTo(0, 8);
         expect(translation[1]!).toBeCloseTo(0, 8);
         expect(translation[2]!).toBeCloseTo(0, 8);
+    });
+
+    it("returns a proper rotation for planar point sets", () => {
+        const pointsP: Vec3[] = [
+            [0, 0, 0],
+            [2, 0, 0],
+            [2, 2, 0],
+            [0, 2, 0],
+        ];
+        const angle = 0.5;
+        const pointsQ: Vec3[] = pointsP.map(([x, y]) => [
+            Math.cos(angle) * x - Math.sin(angle) * y + 1,
+            Math.sin(angle) * x + Math.cos(angle) * y + 2,
+            0,
+        ]);
+        const final = framesFor({ pointsP, pointsQ }).slice(-1)[0]!;
+        const r = final.meta.rotation as number[];
+        const det =
+            r[0]! * (r[4]! * r[8]! - r[5]! * r[7]!) -
+            r[1]! * (r[3]! * r[8]! - r[5]! * r[6]!) +
+            r[2]! * (r[3]! * r[7]! - r[4]! * r[6]!);
+        expect(det).toBeCloseTo(1, 8);
+        expect(r[8]!).toBeCloseTo(1, 8);
+        expect(final.meta.rmsd as number).toBeLessThan(1e-8);
     });
 
     it("emits well-formed frames and terminates", () => {

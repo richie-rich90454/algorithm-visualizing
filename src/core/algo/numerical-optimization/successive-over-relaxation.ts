@@ -96,17 +96,20 @@ function residual(matrix: number[][], rhs: number[], x: number[]): number {
 
 /** The successive over-relaxation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { a?: number[][]; b?: number[]; omega?: number; iterations?: number } | null
-    ) ?? {};
-    const matrix = Array.isArray(task.a) ? task.a.map((row) => [...row]) : [[4, 1], [1, 3]];
+    const task =
+        (input as { a?: number[][]; b?: number[]; omega?: number; iterations?: number } | null) ??
+        {};
+    const matrix = Array.isArray(task.a)
+        ? task.a.map((row) => [...row])
+        : [
+              [4, 1],
+              [1, 3],
+          ];
     const rhs = Array.isArray(task.b) ? [...task.b] : [1, 2];
-    const omega = typeof task.omega === "number" && task.omega > 0 && task.omega < 2
-        ? task.omega
-        : 1.5;
-    const iterations = typeof task.iterations === "number"
-        ? Math.max(1, Math.floor(task.iterations))
-        : 50;
+    const omega =
+        typeof task.omega === "number" && task.omega > 0 && task.omega < 2 ? task.omega : 1.5;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 50;
     const n = matrix.length;
     const cols = n + 2;
     let x = new Array<number>(n).fill(0);
@@ -133,6 +136,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let used = 0;
     let converged = false;
     for (let iteration = 0; iteration < iterations; iteration += 1) {
+        const detailed = iteration === 0;
+        if (detailed) {
+            yield {
+                stepNumber: frame,
+                entities: makeCells(matrix, rhs, x, "comparing"),
+                edges: [],
+                description: `Starting sweep 1 of up to ${iterations}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    rows: n,
+                    cols,
+                    omega,
+                    iteration: 0,
+                    residual: residual(matrix, rhs, x),
+                    solution: [...x],
+                },
+            };
+            frame += 1;
+        }
         const next = [...x];
         let valid = true;
         for (let i = 0; i < n; i += 1) {
@@ -149,6 +172,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const gaussSeidel = sum / diagonal;
             next[i] = (1 - omega) * (x[i] ?? 0) + omega * gaussSeidel;
+            if (detailed && i === 0) {
+                yield {
+                    stepNumber: frame,
+                    entities: makeCells(matrix, rhs, x, "comparing"),
+                    edges: [],
+                    description: `Row 0 Gauss-Seidel value is ${gaussSeidel.toFixed(6)} from sum ${sum.toFixed(6)} over diagonal ${diagonal}.`,
+                    codeLineNumber: 2,
+                    layout: "grid",
+                    meta: { rows: n, cols, omega, row: 0, gaussSeidel, sum, diagonal },
+                };
+                frame += 1;
+                yield {
+                    stepNumber: frame,
+                    entities: makeCells(matrix, rhs, x, "comparing"),
+                    edges: [],
+                    description:
+                        "Earlier unknowns in this sweep use new values; later ones use the previous iterate.",
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { rows: n, cols, omega, row: 0, gaussSeidel },
+                };
+                frame += 1;
+                yield {
+                    stepNumber: frame,
+                    entities: makeCells(matrix, rhs, x, "comparing"),
+                    edges: [],
+                    description: `Blended old ${(x[0] ?? 0).toFixed(6)} with the new value using w = ${omega}: ${(next[0] ?? 0).toFixed(6)}.`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: {
+                        rows: n,
+                        cols,
+                        omega,
+                        row: 0,
+                        oldValue: x[0] ?? 0,
+                        newValue: next[0] ?? 0,
+                    },
+                };
+                frame += 1;
+            }
         }
         if (!valid || next.some((value) => !Number.isFinite(value))) {
             break;
@@ -160,8 +223,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: frame,
             entities: makeCells(matrix, rhs, x, "comparing"),
             edges: [],
-            description: `Sweep ${used}: each unknown is extrapolated from its Gauss-Seidel update.`,
-            codeLineNumber: 2,
+            description: `Sweep ${used}: replaced the iterate and measured residual ${residual(matrix, rhs, x).toExponential(2)}.`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 rows: n,
@@ -184,6 +247,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Solution ${x.map((v) => v.toFixed(6)).join(", ")} with residual ${residual(matrix, rhs, x).toExponential(2)} after ${used} sweep(s).`,
         codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols,
+            omega,
+            iteration: used,
+            residual: residual(matrix, rhs, x),
+            solution: [...x],
+            converged,
+        },
+    };
+    frame += 1;
+    yield {
+        stepNumber: frame,
+        entities: makeCells(matrix, rhs, x, "sorted"),
+        edges: [],
+        description: `Done after ${used} sweep(s) with residual ${residual(matrix, rhs, x).toExponential(2)}.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: n,
@@ -227,7 +308,15 @@ const module: AlgorithmModule = {
     name: "Successive Over-Relaxation",
     category: "numerical-optimization",
     complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
-    defaultInput: { a: [[4, 1], [1, 3]], b: [1, 2], omega: 1.5, iterations: 50 },
+    defaultInput: {
+        a: [
+            [4, 1],
+            [1, 3],
+        ],
+        b: [1, 2],
+        omega: 1.5,
+        iterations: 50,
+    },
     visualType: "grid",
     run,
     pseudocode: [

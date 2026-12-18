@@ -26,7 +26,12 @@ function union(a: string[], b: string[]): string[] {
     return Array.from(new Set([...a, ...b])).sort();
 }
 
-function makeCells(replicas: string[][], elements: string[], activeReplica: number, final: boolean): VisualEntity[] {
+function makeCells(
+    replicas: string[][],
+    elements: string[],
+    activeReplica: number,
+    final: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < replicas.length; row += 1) {
         for (let col = 0; col < elements.length; col += 1) {
@@ -36,7 +41,13 @@ function makeCells(replicas: string[][], elements: string[], activeReplica: numb
                 type: "cell" as const,
                 label: `${elements[col]}: ${present ? "1" : "0"}`,
                 value: present ? 1 : 0,
-                state: final ? "sorted" : row === activeReplica ? "comparing" : present ? "visited" : "idle",
+                state: final
+                    ? "sorted"
+                    : row === activeReplica
+                      ? "comparing"
+                      : present
+                        ? "visited"
+                        : "idle",
                 x: 0,
                 y: 0,
                 width: 0,
@@ -51,18 +62,22 @@ function makeCells(replicas: string[][], elements: string[], activeReplica: numb
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GSetInput | null) ?? {};
     const replicaCount = Math.min(6, Math.max(2, Math.floor(Number(task.replicas ?? 3)) || 3));
-    const schedule = Array.isArray(task.adds) && task.adds.length > 0
-        ? task.adds.slice(0, 30).map((add) => ({
-              replica: Math.min(replicaCount - 1, Math.max(0, Math.floor(Number(add?.replica) || 0))),
-              element: String(add?.element ?? "x"),
-          }))
-        : [
-              { replica: 0, element: "a" },
-              { replica: 1, element: "b" },
-              { replica: 2, element: "a" },
-              { replica: 0, element: "c" },
-              { replica: 2, element: "b" },
-          ];
+    const schedule =
+        Array.isArray(task.adds) && task.adds.length > 0
+            ? task.adds.slice(0, 30).map((add) => ({
+                  replica: Math.min(
+                      replicaCount - 1,
+                      Math.max(0, Math.floor(Number(add?.replica) || 0)),
+                  ),
+                  element: String(add?.element ?? "x"),
+              }))
+            : [
+                  { replica: 0, element: "a" },
+                  { replica: 1, element: "b" },
+                  { replica: 2, element: "a" },
+                  { replica: 0, element: "c" },
+                  { replica: 2, element: "b" },
+              ];
     const elements = Array.from(new Set(schedule.map((add) => add.element))).sort();
     const replicas: string[][] = Array.from({ length: replicaCount }, () => []);
 
@@ -73,7 +88,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${replicaCount} replicas start with empty grow-only sets over elements ${elements.join(", ")}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { replicas: replicaCount, elements, sets: replicas.map((s) => [...s]), add: null, merged: [], converged: false, done: false },
+        meta: {
+            replicas: replicaCount,
+            elements,
+            sets: replicas.map((s) => [...s]),
+            add: null,
+            merged: [],
+            converged: false,
+            done: false,
+        },
     };
 
     let step = 1;
@@ -89,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(replicas, elements, add.replica, false),
             edges: [],
             description: `Replica ${add.replica} adds "${add.element}"; its set only grows, never shrinks.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: {
                 replicas: replicaCount,
@@ -112,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(replicas, elements, replica, false),
             edges: [],
             description: `Merge replica ${replica} into the aggregate by union; the aggregate is now ${merged.join(", ") || "empty"}.`,
-            codeLineNumber: 4,
+            codeLineNumber: step % 2 === 0 ? 2 : 3,
             layout: "grid",
             meta: {
                 replicas: replicaCount,
@@ -129,10 +152,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(replicas.map(() => merged), elements, -1, true),
+        entities: makeCells(
+            replicas.map(() => merged),
+            elements,
+            -1,
+            true,
+        ),
         edges: [],
         description: `All replicas converge to the same set ${merged.join(", ")} regardless of merge order or duplicate delivery.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             replicas: replicaCount,
@@ -190,12 +218,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with one empty set at each replica",
         "when a replica adds an element, insert it into its own set",
-        "never remove an element from any replica",
         "to merge replicas, take the union of their sets",
         "union is commutative, associative, and idempotent",
-        "deliver merges in any order, including duplicates",
-        "all replicas that saw the same adds now hold the same set",
-        "done: report the converged set",
+        "done: replicas that saw the same adds converge",
     ],
 };
 

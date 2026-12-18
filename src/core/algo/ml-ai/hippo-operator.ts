@@ -55,7 +55,14 @@ export function hippoB(N: number): number[] {
  * `s` is 1 / (2 * t_mid). The solve uses forward substitution because
  * I + sH is lower triangular.
  */
-export function hippoStep(H: number[][], B: number[], c: number[], uPrev: number, u: number, s: number): number[] {
+export function hippoStep(
+    H: number[][],
+    B: number[],
+    c: number[],
+    uPrev: number,
+    u: number,
+    s: number,
+): number[] {
     const N = c.length;
     const rhs = c.map((ci, n) => {
         let hc = 0;
@@ -75,7 +82,13 @@ export function hippoStep(H: number[][], B: number[], c: number[], uPrev: number
     return next;
 }
 
-function makeCells(H: number[][], B: number[], c: number[], signal: number[], t: number): VisualEntity[] {
+function makeCells(
+    H: number[][],
+    B: number[],
+    c: number[],
+    signal: number[],
+    t: number,
+): VisualEntity[] {
     const N = c.length;
     const entities: VisualEntity[] = [];
     for (let row = 0; row < N; row += 1) {
@@ -128,9 +141,10 @@ function makeCells(H: number[][], B: number[], c: number[], signal: number[], t:
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HippoInput | null) ?? {};
-    const signal = Array.isArray(task.signal) && task.signal.length > 0
-        ? task.signal.map(Number)
-        : [1, 1, 1, 1, 1, 1];
+    const signal =
+        Array.isArray(task.signal) && task.signal.length > 0
+            ? task.signal.map(Number)
+            : [1, 1, 1, 1, 1, 1];
     const N = Math.max(1, Math.min(6, Math.floor(task.stateSize ?? 4)));
     const dt = typeof task.dt === "number" && task.dt > 0 ? task.dt : 1;
     const H = hippoH(N);
@@ -149,19 +163,105 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(H, B, c, signal, -1),
+        edges: [],
+        description: "Initialize the coefficient vector c to zero.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: N + 2, cols: N, N, t: -1, dt, matrix: H.flat(), state: c, basis: B },
+    };
+    step += 1;
+
     for (let k = 0; k < signal.length; k += 1) {
-        const uPrev = k === 0 ? 0 : signal[k - 1] ?? 0;
+        const uPrev = k === 0 ? 0 : (signal[k - 1] ?? 0);
         const u = signal[k] ?? 0;
         const tMid = dt * (k + 0.5);
-        c = hippoStep(H, B, c, uPrev, u, 1 / (2 * tMid));
+        const s = 1 / (2 * tMid);
+        if (k === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(H, B, c, signal, k),
+                edges: [],
+                description: `Sample ${k} at midpoint time ${tMid.toFixed(2)}: s = 1 / (2 t) = ${s.toFixed(3)}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: N + 2,
+                    cols: N,
+                    N,
+                    t: k,
+                    dt,
+                    matrix: H.flat(),
+                    state: c,
+                    basis: B,
+                    input: u,
+                },
+            };
+            step += 1;
+        }
+        c = hippoStep(H, B, c, uPrev, u, s);
         yield {
             stepNumber: step,
             entities: makeCells(H, B, c, signal, k),
             edges: [],
-            description: `Sample ${k}: u=${u.toFixed(2)}; coefficient c0=${(c[0] ?? 0).toFixed(3)} tracks the running mean.`,
-            codeLineNumber: k === 0 ? 2 : 4,
+            description: `Sample ${k}: u=${u.toFixed(2)}; solve (I + sH) c' = (I - sH) c + sB u.`,
+            codeLineNumber: 2,
             layout: "grid",
-            meta: { rows: N + 2, cols: N, N, t: k, dt, matrix: H.flat(), state: c, basis: B, input: u },
+            meta: {
+                rows: N + 2,
+                cols: N,
+                N,
+                t: k,
+                dt,
+                matrix: H.flat(),
+                state: c,
+                basis: B,
+                input: u,
+            },
+        };
+        step += 1;
+        if (k === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(H, B, c, signal, k),
+                edges: [],
+                description: "I plus sH is triangular, so solve by forward substitution.",
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: {
+                    rows: N + 2,
+                    cols: N,
+                    N,
+                    t: k,
+                    dt,
+                    matrix: H.flat(),
+                    state: c,
+                    basis: B,
+                    input: u,
+                },
+            };
+            step += 1;
+        }
+        yield {
+            stepNumber: step,
+            entities: makeCells(H, B, c, signal, k),
+            edges: [],
+            description: `Sample ${k}: record the updated memory; c0=${(c[0] ?? 0).toFixed(3)} tracks the running mean.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows: N + 2,
+                cols: N,
+                N,
+                t: k,
+                dt,
+                matrix: H.flat(),
+                state: c,
+                basis: B,
+                input: u,
+            },
         };
         step += 1;
     }
@@ -173,7 +273,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Encoded ${signal.length} samples into ${N} coefficients; c0=${(c[0] ?? 0).toFixed(3)}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: N + 2, cols: N, N, t: signal.length - 1, dt, matrix: H.flat(), state: c, basis: B },
+        meta: {
+            rows: N + 2,
+            cols: N,
+            N,
+            t: signal.length - 1,
+            dt,
+            matrix: H.flat(),
+            state: c,
+            basis: B,
+        },
     };
 }
 

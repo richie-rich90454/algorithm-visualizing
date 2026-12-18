@@ -107,7 +107,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: [["E", 2]],
         E: [],
     };
-    const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat().map((p) => p[0])])].sort();
+    const labels = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph)
+                .flat()
+                .map((p) => p[0]),
+        ]),
+    ].sort();
     const n = labels.length;
     const steps = Math.max(0, Math.floor(task.steps ?? 3));
 
@@ -163,13 +170,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: matrixEntities(weight, []),
         edges: [],
         description: `Weighted adjacency matrix for ${n} vertices; computing walks of exactly ${steps} edge(s).`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "matrix",
         meta: { rows: n, cols: n, matrix: flatten(weight), steps, power: 1 },
     };
     let step = 1;
 
     for (let t = 2; t <= steps; t += 1) {
+        yield {
+            stepNumber: step,
+            entities: matrixEntities(powers[t - 1] as number[][], []),
+            edges: [],
+            description: `Compute P${t} = P${t - 1} ⊗ M: one more edge per walk, maximized over the intermediate vertex.`,
+            codeLineNumber: 1,
+            layout: "matrix",
+            meta: {
+                rows: n,
+                cols: n,
+                matrix: flatten(powers[t - 1] as number[][]),
+                steps,
+                power: t - 1,
+            },
+        };
+        step += 1;
         powers.push(maxPlusMultiply(powers[t - 1] as number[][], weight));
         const matrix = powers[t] as number[][];
         yield {
@@ -177,7 +200,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: matrixEntities(matrix, []),
             edges: [],
             description: `Power ${t}: entry (i, j) is the heaviest walk of exactly ${t} edges from i to j.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "matrix",
             meta: { rows: n, cols: n, matrix: flatten(matrix), steps, power: t },
         };
@@ -233,11 +256,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: matrixEntities(last, [[bestI, bestJ]]),
         edges: [],
+        description: `Largest entry is (${labels[bestI]}, ${labels[bestJ]}) = ${bestWeight}; backtracking through the stored powers recovers the walk ${walk.join(" → ")}.`,
+        codeLineNumber: 3,
+        layout: "matrix",
+        meta: { rows: n, cols: n, matrix: flatten(last), bestWeight, walk, steps },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: matrixEntities(last, [[bestI, bestJ]]),
+        edges: [],
         description:
             bestWeight === NEG
                 ? `No walk of exactly ${steps} edge(s) exists in this graph.`
                 : `Heaviest ${steps}-edge walk has weight ${bestWeight}: ${walk.join(" -> ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "matrix",
         meta: {
             rows: n,
@@ -304,12 +338,10 @@ const module: AlgorithmModule = {
     visualType: "matrix",
     run,
     pseudocode: [
-        "let P0 be the max-plus identity: zero on the diagonal, minus infinity elsewhere",
-        "let M hold each edge weight and minus infinity where no edge exists",
-        "for t from 1 up to L compute Pt as the max-plus product of Pt-1 and M",
-        "entry Pt[i][j] is then the heaviest walk of exactly t edges from i to j",
-        "after L steps select the largest entry and note its endpoints",
-        "backtrack through the stored powers to recover an optimal walk",
+        "let P0 be the max-plus identity and M the edge weights",
+        "for t from 1 to L compute Pt as the max-plus product of Pt-1 and M",
+        "entry Pt[i][j] is the heaviest walk of exactly t edges from i to j",
+        "after L steps select the largest entry and backtrack to recover the walk",
         "done: report the maximum walk weight and the walk itself",
     ],
 };

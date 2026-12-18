@@ -157,7 +157,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Step ${track}: predict with z ← z − Δt·(p − q)/H_z at t = ${nextT.toFixed(2)}.`,
             codeLineNumber: 2,
             layout: "point",
-            meta: { t: nextT, step: track, roots: roots.map((z) => [z.re, z.im]), residuals: residuals(roots) },
+            meta: {
+                t: nextT,
+                step: track,
+                roots: roots.map((z) => [z.re, z.im]),
+                residuals: residuals(roots),
+            },
         };
         step += 1;
 
@@ -182,10 +187,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeNodes(roots, "sorted", residuals(roots)),
             edges: [],
-            description: `Correct with Newton: iterations ${iterations.join(", ")} and residuals [${residuals(roots).map((value) => value.toExponential(1)).join(", ")}].`,
+            description: `Correct with Newton: iterations ${iterations.join(", ")} and residuals [${residuals(
+                roots,
+            )
+                .map((value) => value.toExponential(1))
+                .join(", ")}].`,
             codeLineNumber: 3,
             layout: "point",
-            meta: { t, step: track, roots: roots.map((z) => [z.re, z.im]), residuals: residuals(roots), iterations },
+            meta: {
+                t,
+                step: track,
+                roots: roots.map((z) => [z.re, z.im]),
+                residuals: residuals(roots),
+                iterations,
+            },
         };
         step += 1;
     }

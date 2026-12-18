@@ -151,7 +151,7 @@ function sortSimplex(s: Simplex): Simplex {
 
 interface MeshResult {
     simplices: Simplex[];
-    history: Array<{ point: number; added: Simplex[]; bad: number }>;
+    history: Array<{ point: number; added: Simplex[]; removed: Simplex[]; bad: number }>;
 }
 
 /** Incremental Bowyer-Watson Delaunay triangulation in dimension d. */
@@ -170,7 +170,7 @@ function triangulate(points: Vec[], d: number): MeshResult {
             }
         }
         if (badIndices.length === 0) {
-            history.push({ point: i, added: [], bad: 0 });
+            history.push({ point: i, added: [], removed: [], bad: 0 });
             continue;
         }
 
@@ -190,6 +190,7 @@ function triangulate(points: Vec[], d: number): MeshResult {
         }
 
         const badSet = new Set(badIndices);
+        const removed = badIndices.map((s) => simplices[s] as Simplex);
         simplices = simplices.filter((_, s) => !badSet.has(s));
 
         const added: Simplex[] = [];
@@ -207,7 +208,7 @@ function triangulate(points: Vec[], d: number): MeshResult {
             simplices.push(next);
             added.push(next);
         }
-        history.push({ point: i, added, bad: badIndices.length });
+        history.push({ point: i, added, removed, bad: badIndices.length });
     }
 
     const seen = new Set<string>();
@@ -226,10 +227,14 @@ function triangulate(points: Vec[], d: number): MeshResult {
 }
 
 /** Point nodes positioned by their first two coordinates. */
-function makeNodes(points: Vec[], dimension: number, inserted: number, current: number): VisualEntity[] {
+function makeNodes(
+    points: Vec[],
+    dimension: number,
+    inserted: number,
+    current: number,
+): VisualEntity[] {
     return points.map((p, i) => {
-        const state: EntityState =
-            i === current ? "active" : i < inserted ? "sorted" : "unvisited";
+        const state: EntityState = i === current ? "active" : i < inserted ? "sorted" : "unvisited";
         return {
             id: `point-${i}`,
             type: "node" as const,
@@ -312,7 +317,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(points, dimension, n, -1),
             edges: [],
             description: `Need at least ${dimension + 1} points to form a ${dimension}-simplex.`,
-            codeLineNumber: 8,
+            codeLineNumber: 7,
             layout: "point",
             meta: { dimension, pointCount: n, simplexCount: 0, simplexKeys: [] },
         };
@@ -344,11 +349,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let mesh: Simplex[] = [];
     for (const event of history) {
         const highlight = new Set(event.added.map((s) => s.join(",")));
-        mesh = [...mesh.filter((s) => !event.added.some((a) => sameSimplex(a, s))), ...event.added];
+        mesh = [
+            ...mesh.filter((s) => !event.removed.some((a) => sameSimplex(a, s))),
+            ...event.added,
+        ];
         yield {
             stepNumber: step,
             entities: makeNodes(points, dimension, event.point + 1, event.point),
-            edges: makeEdges(mesh.filter((s) => s.every((idx) => idx < n)), highlight),
+            edges: makeEdges(
+                mesh.filter((s) => s.every((idx) => idx < n)),
+                highlight,
+            ),
             description: `Insert point ${event.point} in order.`,
             codeLineNumber: 3,
             layout: "point",
@@ -358,41 +369,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield {
             stepNumber: step,
             entities: makeNodes(points, dimension, event.point + 1, event.point),
-            edges: makeEdges(mesh.filter((s) => s.every((idx) => idx < n)), highlight),
+            edges: makeEdges(
+                mesh.filter((s) => s.every((idx) => idx < n)),
+                highlight,
+            ),
             description: `Insert point ${event.point}: collect the ${event.bad} simplex(es) whose circumsphere contains it.`,
             codeLineNumber: 4,
             layout: "point",
-            meta: { dimension, pointCount: n, simplexCount: mesh.length, current: event.point, removed: event.bad, added: event.added.length },
+            meta: {
+                dimension,
+                pointCount: n,
+                simplexCount: mesh.length,
+                current: event.point,
+                removed: event.bad,
+                added: event.added.length,
+            },
         };
         step += 1;
         yield {
             stepNumber: step,
             entities: makeNodes(points, dimension, event.point + 1, event.point),
-            edges: makeEdges(mesh.filter((s) => s.every((idx) => idx < n)), highlight),
+            edges: makeEdges(
+                mesh.filter((s) => s.every((idx) => idx < n)),
+                highlight,
+            ),
             description: `Find the cavity boundary facets owned by exactly one bad simplex.`,
             codeLineNumber: 5,
             layout: "point",
-            meta: { dimension, pointCount: n, simplexCount: mesh.length, current: event.point, removed: event.bad, added: event.added.length },
+            meta: {
+                dimension,
+                pointCount: n,
+                simplexCount: mesh.length,
+                current: event.point,
+                removed: event.bad,
+                added: event.added.length,
+            },
         };
         step += 1;
         yield {
             stepNumber: step,
             entities: makeNodes(points, dimension, event.point + 1, event.point),
-            edges: makeEdges(mesh.filter((s) => s.every((idx) => idx < n)), highlight),
+            edges: makeEdges(
+                mesh.filter((s) => s.every((idx) => idx < n)),
+                highlight,
+            ),
             description: `Delete the bad simplices from the mesh.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "point",
-            meta: { dimension, pointCount: n, simplexCount: mesh.length, current: event.point, removed: event.bad, added: event.added.length },
+            meta: {
+                dimension,
+                pointCount: n,
+                simplexCount: mesh.length,
+                current: event.point,
+                removed: event.bad,
+                added: event.added.length,
+            },
         };
         step += 1;
         yield {
             stepNumber: step,
             entities: makeNodes(points, dimension, event.point + 1, event.point),
-            edges: makeEdges(mesh.filter((s) => s.every((idx) => idx < n)), highlight),
+            edges: makeEdges(
+                mesh.filter((s) => s.every((idx) => idx < n)),
+                highlight,
+            ),
             description: `Insert point ${event.point}: ${event.bad} simplex(es) failed the circumsphere test; sealed the cavity with ${event.added.length} new simplex(es).`,
-            codeLineNumber: event.bad === 0 ? 3 : 7,
+            codeLineNumber: event.bad === 0 ? 3 : 6,
             layout: "point",
-            meta: { dimension, pointCount: n, simplexCount: mesh.length, current: event.point, removed: event.bad, added: event.added.length },
+            meta: {
+                dimension,
+                pointCount: n,
+                simplexCount: mesh.length,
+                current: event.point,
+                removed: event.bad,
+                added: event.added.length,
+            },
         };
         step += 1;
     }
@@ -406,7 +457,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(points, dimension, n, -1),
         edges: finalEdges,
         description: `Delaunay mesh complete: ${simplices.length} simplex(es), each with an empty circumsphere.`,
-        codeLineNumber: 8,
+        codeLineNumber: 7,
         layout: "point",
         meta: {
             dimension,
@@ -469,8 +520,7 @@ const module: AlgorithmModule = {
         "initialize the mesh with that single super-simplex",
         "for each input point p in insertion order",
         "collect all simplices whose circumsphere contains p",
-        "find cavity boundary facets owned by exactly one bad simplex",
-        "delete the bad simplices from the mesh",
+        "find cavity boundary facets owned by exactly one bad simplex and delete the bad ones",
         "join p to each boundary facet to create new simplices",
         "drop simplices touching the super-simplex and report the mesh",
     ],

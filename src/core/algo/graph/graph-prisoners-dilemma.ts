@@ -64,7 +64,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         G: ["F", "H"],
         H: ["G", "A"],
     };
-    const ids = Object.keys(graph).sort();
+    const ids = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
     const source = task.strategies ?? {
         A: "C",
         B: "C",
@@ -77,7 +77,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const strategy: Record<string, Strategy> = {};
     for (const id of ids) strategy[id] = source[id] === "D" ? "D" : "C";
-    const rounds = task.rounds ?? 8;
+    const rounds = Math.max(0, Math.min(100, Math.floor(task.rounds ?? 8)));
     const temptation = task.temptation ?? 5;
     const reward = task.reward ?? 3;
     const punishment = task.punishment ?? 1;
@@ -207,10 +207,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
 
         let switches = 0;
+        const snapshot = { ...strategy };
         for (const id of ids) {
             const target = best[id] as string;
             if (target !== id && (scores[target] ?? 0) > (scores[id] ?? 0)) {
-                strategy[id] = strategy[target] as Strategy;
+                strategy[id] = snapshot[target] as Strategy;
                 switches += 1;
                 const node = nodeById.get(`node-${id}`);
                 if (node) {

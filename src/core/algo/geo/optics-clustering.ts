@@ -32,8 +32,13 @@ function nodes(pts: Pt[], states: Map<number, EntityState> = new Map()): VisualE
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Pt[]; eps?: number; minPts?: number } | null) ?? {};
     const pts: Pt[] = task.points ?? [
-        [0, 0], [1, 0], [1, 1], [0, 1],
-        [6, 6], [7, 6], [7, 7],
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+        [6, 6],
+        [7, 6],
+        [7, 7],
         [12, 0],
     ];
     const eps = task.eps ?? 1.6;
@@ -63,14 +68,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pts.map((q, j) => ({ j, d: dist(p, q) })).filter((e) => e.d <= eps + 1e-9 && e.j !== i),
     );
     const core = neighbors.map((list) => {
+        if (minPts <= 1) return 0;
         if (list.length + 1 < minPts) return Infinity;
         const sorted = list.map((e) => e.d).sort((x, y) => x - y);
         return sorted[minPts - 2] ?? Infinity;
     });
 
-    yield frame(nodes(pts), `OPTICS with eps=${eps} and minPts=${minPts} on ${pts.length} points.`, 0, {
-        core: core.map((c) => (Number.isFinite(c) ? c : "inf")),
-    });
+    yield frame(
+        nodes(pts),
+        `OPTICS with eps=${eps} and minPts=${minPts} on ${pts.length} points.`,
+        0,
+        {
+            core: core.map((c) => (Number.isFinite(c) ? c : "inf")),
+        },
+    );
     step += 1;
     yield frame(nodes(pts), `Every point starts unprocessed with infinite reachability.`, 1, {});
     step += 1;
@@ -99,7 +110,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         };
         propagate(start);
-        yield frame(nodes(pts), `Updated neighbors of ${start} when a shorter reachability was found.`, 4, { reach: reach.map((r) => (Number.isFinite(r) ? r : "inf")) });
+        yield frame(
+            nodes(pts),
+            `Updated neighbors of ${start} when a shorter reachability was found.`,
+            4,
+            { reach: reach.map((r) => (Number.isFinite(r) ? r : "inf")) },
+        );
         step += 1;
         while (seeds.size > 0 && guard++ < 100000) {
             let best = -1;
@@ -124,7 +140,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     nodes(pts, st),
                     `Reachability order so far: [${order.join(", ")}].`,
                     3,
-                    { order: [...order], reachability: reachability.map((r) => (Number.isFinite(r) ? r : "inf")) },
+                    {
+                        order: [...order],
+                        reachability: reachability.map((r) => (Number.isFinite(r) ? r : "inf")),
+                    },
                 );
                 step += 1;
             }
@@ -134,17 +153,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     let cluster = -1;
     const palette: EntityState[] = ["sorted", "active", "highlight", "comparing"];
-    let previousReach = Infinity;
     const labels = new Array<number>(pts.length).fill(-1);
     for (let k = 0; k < order.length; k += 1) {
+        const idx = order[k]!;
         const r = reachability[k] ?? Infinity;
-        if (r > eps + 1e-9 || !Number.isFinite(r)) cluster += 1;
-        else if (k > 0 && r > eps + 1e-9 && previousReach <= eps + 1e-9) cluster += 1;
-        labels[order[k]!] = cluster;
-        previousReach = r;
+        const isCore = Number.isFinite(core[idx] ?? Infinity);
+        if (r > eps + 1e-9 || !Number.isFinite(r)) {
+            if (isCore) cluster += 1;
+            labels[idx] = isCore ? cluster : -1;
+        } else {
+            labels[idx] = cluster;
+        }
     }
     const finalStates = new Map<number, EntityState>();
-    labels.forEach((c, i) => finalStates.set(i, c < 0 ? "unvisited" : (palette[c % palette.length] as EntityState)));
+    labels.forEach((c, i) =>
+        finalStates.set(i, c < 0 ? "unvisited" : (palette[c % palette.length] as EntityState)),
+    );
     yield frame(
         nodes(pts, finalStates),
         `OPTICS order [${order.join(", ")}] yields ${cluster + 1} cluster(s) at eps=${eps}.`,
@@ -189,8 +213,13 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n^2)", space: "O(n)" },
     defaultInput: {
         points: [
-            [0, 0], [1, 0], [1, 1], [0, 1],
-            [6, 6], [7, 6], [7, 7],
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+            [6, 6],
+            [7, 6],
+            [7, 7],
             [12, 0],
         ],
         eps: 1.6,

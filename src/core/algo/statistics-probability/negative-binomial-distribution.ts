@@ -96,14 +96,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let k = 0; k <= kMax; k += 1) {
         const mass = masses[k] ?? 0;
+        const cumulativeValue = cumulative[k] ?? 0;
         yield {
             stepNumber: step,
             entities: makeBars(kMax, masses, k, true),
             edges: [],
-            description: `P(${k} failure(s) before ${r} success(es)) = ${mass.toFixed(5)}; cumulative probability ${(cumulative[k] ?? 0).toFixed(5)}.`,
+            description: `Term ${k}: C(${k + r - 1}, ${k}) times ${p}^${r} times ${(1 - p).toFixed(2)}^${k} = ${mass.toFixed(5)}.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { r, p, kMax, mean, variance, cdf: cumulative, k, mass, cumulative: cumulative[k] ?? 0 },
+            meta: { r, p, kMax, mean, variance, cdf: cumulative, k, mass },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(kMax, masses, k, true),
+            edges: [],
+            description: `Accumulate the running cumulative probability at k = ${k}: ${cumulativeValue.toFixed(5)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                r,
+                p,
+                kMax,
+                mean,
+                variance,
+                cdf: cumulative,
+                k,
+                mass,
+                cumulative: cumulativeValue,
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(kMax, masses, k, true),
+            edges: [],
+            description: `Report P(${k} failure(s) before ${r} success(es)) = ${mass.toFixed(5)} with cumulative ${cumulativeValue.toFixed(5)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                r,
+                p,
+                kMax,
+                mean,
+                variance,
+                cdf: cumulative,
+                k,
+                mass,
+                cumulative: cumulativeValue,
+            },
         };
         step += 1;
     }

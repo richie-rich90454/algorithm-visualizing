@@ -59,11 +59,11 @@ function countTokens(tokens: string[]): Map<string, number> {
  * @param input `{ documents?: string[], query?: string, mu?: number }`.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { documents?: string[]; query?: string; mu?: number } | null) ?? {};
-    const rawDocs = Array.isArray(task.documents) && task.documents.length > 0
-        ? (task.documents as string[]).map(String)
-        : ["the quick brown fox", "quick quick fox", "brown fox jumps", "the lazy dog"];
+    const task = (input as { documents?: string[]; query?: string; mu?: number } | null) ?? {};
+    const rawDocs =
+        Array.isArray(task.documents) && task.documents.length > 0
+            ? (task.documents as string[]).map(String)
+            : ["the quick brown fox", "quick quick fox", "brown fox jumps", "the lazy dog"];
     const query = typeof task.query === "string" ? task.query : "quick fox";
     const mu = typeof task.mu === "number" && task.mu >= 0 ? task.mu : 5;
 
@@ -225,7 +225,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const order = ranking();
     const rankStates = new Map<string, EntityState>();
-    order.forEach((d, rank) => rankStates.set(`${d}-${queryTerms.length}`, rank === 0 ? "sorted" : "highlight"));
+    order.forEach((d, rank) =>
+        rankStates.set(`${d}-${queryTerms.length}`, rank === 0 ? "sorted" : "highlight"),
+    );
     yield frame(
         rankStates,
         `Rank documents by total score: ${order.map((d) => `${d}(${(scores[d] ?? 0).toFixed(3)})`).join(" > ")}.`,
@@ -238,12 +240,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             finalStates.set(`${d}-${c}`, c === queryTerms.length ? "sorted" : "idle");
         }
     }
-    yield frame(
-        finalStates,
-        `Done: ranked order is ${order.join(", ")}.`,
-        7,
-        { final: true },
-    );
+    yield frame(finalStates, `Done: ranked order is ${order.join(", ")}.`, 7, { final: true });
 }
 
 /** The Query Likelihood Retrieval module, registered with the engine. */
@@ -270,7 +267,7 @@ const module: AlgorithmModule = {
             "Zhai and Lafferty, A Study of Smoothing Methods for Language Models Applied to Information Retrieval, ACM TOIS 2004",
         ],
         workedExample:
-            "For document 1 = \"quick quick fox\" with |d| = 3 and query \"quick fox\", suppose the collection has 13 tokens and 8 distinct terms, so P_C(quick) = 4/21 and P_C(fox) = 4/21 with one pseudo-count each. With μ = 5, P(quick|d1) = (2 + 5·4/21)/(3 + 5) ≈ 0.369 and P(fox|d1) = (1 + 5·4/21)/8 ≈ 0.244, so the score is log 0.369 + log 0.244 ≈ −2.41, ahead of a document that contains each term once in a longer text.",
+            'For document 1 = "quick quick fox" with |d| = 3 and query "quick fox", suppose the collection has 13 tokens and 8 distinct terms, so P_C(quick) = 4/21 and P_C(fox) = 4/21 with one pseudo-count each. With μ = 5, P(quick|d1) = (2 + 5·4/21)/(3 + 5) ≈ 0.369 and P(fox|d1) = (1 + 5·4/21)/8 ≈ 0.244, so the score is log 0.369 + log 0.244 ≈ −2.41, ahead of a document that contains each term once in a longer text.',
     },
     id: "query-likelihood-retrieval",
     name: "Query Likelihood Retrieval",

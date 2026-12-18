@@ -48,12 +48,17 @@ describe("Correspondence Analysis", () => {
         const inertia = final?.meta["inertia"] as number[];
         const grand = table.flat().reduce((a, b) => a + b, 0);
         const r = table.map((row) => row.reduce((a, b) => a + b, 0) / grand);
-        const c = Array.from({ length: 4 }, (_, j) => table.reduce((a, row) => a + row[j] as number, 0) / grand);
+        const c = Array.from(
+            { length: 4 },
+            (_, j) => table.reduce((a, row) => (a + row[j]) as number, 0) / grand,
+        );
         let expected = 0;
         for (let i = 0; i < 4; i += 1) {
             for (let j = 0; j < 4; j += 1) {
                 const observed = (table[i]?.[j] as number) / grand;
-                expected += grand * Math.pow(observed - (r[i] as number) * (c[j] as number), 2) / ((r[i] as number) * (c[j] as number));
+                expected +=
+                    (grand * Math.pow(observed - (r[i] as number) * (c[j] as number), 2)) /
+                    ((r[i] as number) * (c[j] as number));
             }
         }
         expect(final?.meta["chiSquare"] as number).toBeCloseTo(expected, 8);
@@ -62,7 +67,8 @@ describe("Correspondence Analysis", () => {
         const rowCoords = final?.meta["rowCoords"] as number[][];
         for (let d = 0; d < 4; d += 1) {
             let weighted = 0;
-            for (let i = 0; i < 4; i += 1) weighted += (r[i] as number) * (rowCoords[i]?.[d] as number);
+            for (let i = 0; i < 4; i += 1)
+                weighted += (r[i] as number) * (rowCoords[i]?.[d] as number);
             expect(weighted).toBeCloseTo(0, 6);
         }
     });

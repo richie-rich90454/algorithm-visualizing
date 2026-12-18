@@ -2164,7 +2164,7 @@ export const ENTRIES: CatalogEntry[] = [
         id: "mardia-test",
         name: "Mardia's Multivariate Normality Test",
         category: "statistics-probability" as const,
-        complexity: { time: "O(n * p^2 + p^3)", space: "O(n * p)" },
+        complexity: { time: "O(n^2 * p + n * p^2)", space: "O(n * p)" },
         visualType: "point" as const,
         load: () => import("../algo/statistics-probability/mardia-test"),
     },

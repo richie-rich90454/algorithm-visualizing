@@ -66,10 +66,19 @@ function makeBars(values: number[], prefix: string, state: EntityState): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CpInput | null) ?? {};
-    const a = Array.isArray(task.a) && task.a.length > 0 ? task.a.map((value) => Number(value) || 0) : [1, 2, 0.5, 3];
-    const b = Array.isArray(task.b) && task.b.length === a.length ? task.b.map((value) => Number(value) || 0) : [2, -1, 4, 1];
+    const a =
+        Array.isArray(task.a) && task.a.length > 0
+            ? task.a.map((value) => Number(value) || 0)
+            : [1, 2, 0.5, 3];
+    const b =
+        Array.isArray(task.b) && task.b.length === a.length
+            ? task.b.map((value) => Number(value) || 0)
+            : [2, -1, 4, 1];
     const lambda = Math.max(0, Number(task.lambda ?? 0.8) || 0);
-    const iterations = Math.max(1, Math.min(2000, Math.floor(Number(task.iterations ?? 200)) || 200));
+    const iterations = Math.max(
+        1,
+        Math.min(2000, Math.floor(Number(task.iterations ?? 200)) || 200),
+    );
     const normK = Math.max(...a.map((value) => Math.abs(value)), 1e-6);
     const tau = 0.9 / normK;
     const sigma = 0.9 / normK;
@@ -86,26 +95,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Solving a ${a.length}-variable penalized least-squares problem with lambda ${lambda.toFixed(2)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { iteration: 0, objective: objective(a, b, lambda, x), primal: [...x], dual: [...y], exact, tau, sigma },
+        meta: {
+            iteration: 0,
+            objective: objective(a, b, lambda, x),
+            primal: [...x],
+            dual: [...y],
+            exact,
+            tau,
+            sigma,
+        },
     };
     step += 1;
 
+    let walk = 0;
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         y = y.map((value, index) => {
             const ai = a[index] ?? 0;
-            return (value + sigma * ai * (xbar[index] ?? 0) - sigma * (b[index] ?? 0)) / (1 + sigma);
+            return (
+                (value + sigma * ai * (xbar[index] ?? 0) - sigma * (b[index] ?? 0)) / (1 + sigma)
+            );
         });
-        const next = x.map((value, index) => soft(value - tau * (a[index] ?? 0) * (y[index] ?? 0), tau * lambda));
+        const next = x.map((value, index) =>
+            soft(value - tau * (a[index] ?? 0) * (y[index] ?? 0), tau * lambda),
+        );
         xbar = next.map((value, index) => 2 * value - (x[index] ?? 0));
         x = next;
 
-        if (iteration <= 3 || iteration % Math.max(10, Math.floor(iterations / 8)) === 0 || iteration === iterations) {
+        if (
+            iteration <= 3 ||
+            iteration % Math.max(10, Math.floor(iterations / 8)) === 0 ||
+            iteration === iterations
+        ) {
             yield {
                 stepNumber: step,
-                entities: [...makeBars(x, "x", iteration === iterations ? "sorted" : "idle"), ...makeBars(y, "y", "comparing")],
+                entities: [
+                    ...makeBars(x, "x", iteration === iterations ? "sorted" : "idle"),
+                    ...makeBars(y, "y", "comparing"),
+                ],
                 edges: [],
                 description: `Iteration ${iteration}: objective ${objective(a, b, lambda, x).toFixed(5)}, primal norm ${Math.hypot(...x).toFixed(3)}.`,
-                codeLineNumber: iteration === iterations ? 7 : 3,
+                codeLineNumber:
+                    iteration === iterations ? 7 : walk < 6 ? [1, 2, 4, 5, 6, 3][walk]! : 3,
                 layout: "array",
                 meta: {
                     iteration,
@@ -119,6 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 },
             };
             step += 1;
+            walk += 1;
         }
     }
 }

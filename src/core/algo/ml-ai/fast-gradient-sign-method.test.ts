@@ -30,7 +30,7 @@ function reference(input: Input) {
     const before = score(input.x);
     const error = before - input.label;
     const grad = input.weights.map((w) => error * w);
-    const perturb = grad.map((g) => (g > 0 ? input.epsilon : (g < 0 ? -input.epsilon : 0)));
+    const perturb = grad.map((g) => (g > 0 ? input.epsilon : g < 0 ? -input.epsilon : 0));
     const adv = input.x.map((v, i) => v + perturb[i]!);
     const after = score(adv);
     return {
@@ -49,13 +49,19 @@ describe("Fast Gradient Sign Method", () => {
 
     it("matches an independent FGSM computation", () => {
         const frames = [...mod.run(input)];
-        expect(frames.length).toBe(4);
+        expect(frames.length).toBe(7);
         checkFrames(frames, input.x.length);
         const expected = reference(input);
         const meta = frames.at(-1)!.meta;
-        (meta["gradient"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.grad[i]!, 10));
-        (meta["perturbation"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.perturb[i]!, 10));
-        (meta["adversarial"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.adv[i]!, 10));
+        (meta["gradient"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.grad[i]!, 10),
+        );
+        (meta["perturbation"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.perturb[i]!, 10),
+        );
+        (meta["adversarial"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.adv[i]!, 10),
+        );
         expect(Number(meta["scoreBefore"])).toBeCloseTo(expected.before, 10);
         expect(Number(meta["scoreAfter"])).toBeCloseTo(expected.after, 10);
         expect(Number(meta["lossBefore"])).toBeCloseTo(expected.lossBefore, 10);
@@ -88,13 +94,21 @@ describe("Fast Gradient Sign Method", () => {
         (meta["perturbation"] as number[]).forEach((v) => expect(v).toBe(0));
     });
 
+    it("keeps adversarial examples finite when the input is wider than the weights", () => {
+        const meta = [...mod.run({ x: [0.5, 0.5, 0.5, 0.5], epsilon: 0.1 })].at(-1)!.meta;
+        const adversarial = meta["adversarial"] as number[];
+        expect(adversarial).toHaveLength(4);
+        adversarial.forEach((value) => expect(Number.isFinite(value)).toBe(true));
+        expect((meta["perturbation"] as number[]).length).toBe(4);
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(4);
+        expect(count).toBe(7);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -23,11 +23,18 @@ interface MeanShiftInput {
 
 function squaredDistance(a: number[], b: number[]): number {
     let sum = 0;
-    for (let i = 0; i < Math.min(a.length, b.length); i += 1) sum += ((a[i] ?? 0) - (b[i] ?? 0)) ** 2;
+    for (let i = 0; i < Math.min(a.length, b.length); i += 1)
+        sum += ((a[i] ?? 0) - (b[i] ?? 0)) ** 2;
     return sum;
 }
 
-function makePoint(point: number[], id: string, label: string, state: EntityState, metadata: Record<string, number | string>): VisualEntity {
+function makePoint(
+    point: number[],
+    id: string,
+    label: string,
+    state: EntityState,
+    metadata: Record<string, number | string>,
+): VisualEntity {
     return {
         id,
         type: "node" as const,
@@ -42,30 +49,75 @@ function makePoint(point: number[], id: string, label: string, state: EntityStat
     };
 }
 
-function makeEntities(points: number[][], path: number[][], modes: number[][], seedIndex: number): VisualEntity[] {
+function makeEntities(
+    points: number[][],
+    path: number[][],
+    modes: number[][],
+    seedIndex: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = points.map((point, index) =>
-        makePoint(point, `data-${index}`, `d${index}`, index === seedIndex ? "pivot" : "idle", { index, kind: "data" }),
+        makePoint(point, `data-${index}`, `d${index}`, index === seedIndex ? "pivot" : "idle", {
+            index,
+            kind: "data",
+        }),
     );
     path.forEach((center, k) =>
-        entities.push(makePoint(center, `path-${seedIndex}-${k}`, `s${seedIndex}.${k}`, k === path.length - 1 ? "comparing" : "visited", { seed: seedIndex, iteration: k })),
+        entities.push(
+            makePoint(
+                center,
+                `path-${seedIndex}-${k}`,
+                `s${seedIndex}.${k}`,
+                k === path.length - 1 ? "comparing" : "visited",
+                { seed: seedIndex, iteration: k },
+            ),
+        ),
     );
-    modes.forEach((mode, index) => entities.push(makePoint(mode, `mode-${index}`, `mode${index}`, "sorted", { index, kind: "mode" })));
+    modes.forEach((mode, index) =>
+        entities.push(
+            makePoint(mode, `mode-${index}`, `mode${index}`, "sorted", { index, kind: "mode" }),
+        ),
+    );
     return entities;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MeanShiftInput | null) ?? {};
     const rawPoints = Array.isArray(task.points) ? task.points : [];
-    const points = rawPoints.length >= 2
-        ? rawPoints.map((point) => (Array.isArray(point) ? point.map(Number) : [Number(point), 0]))
-        : [[0, 0], [0.4, 0.2], [-0.3, 0.3], [0.2, -0.4], [-0.2, -0.1], [0.1, 0.35], [4, 4], [4.3, 4.2], [3.7, 3.8], [4.1, 3.9], [3.9, 4.3], [4.2, 4.1]];
+    const points =
+        rawPoints.length >= 2
+            ? rawPoints.map((point) =>
+                  Array.isArray(point) ? point.map(Number) : [Number(point), 0],
+              )
+            : [
+                  [0, 0],
+                  [0.4, 0.2],
+                  [-0.3, 0.3],
+                  [0.2, -0.4],
+                  [-0.2, -0.1],
+                  [0.1, 0.35],
+                  [4, 4],
+                  [4.3, 4.2],
+                  [3.7, 3.8],
+                  [4.1, 3.9],
+                  [3.9, 4.3],
+                  [4.2, 4.1],
+              ];
     const bandwidth = Math.max(0.05, Number(task.bandwidth ?? 1.2) || 1.2);
-    const maxIterations = Math.min(40, Math.max(1, Math.floor(Number(task.maxIterations ?? 10)) || 10));
+    const maxIterations = Math.min(
+        40,
+        Math.max(1, Math.floor(Number(task.maxIterations ?? 10)) || 10),
+    );
     const tolerance = Math.max(1e-6, Number(task.tolerance ?? 0.01) || 0.01);
     const dims = points[0]?.length ?? 2;
 
     const modes: number[][] = [];
-    const base = { points: points.map((point) => point.slice()), bandwidth, maxIterations, tolerance, dims };
+    const base = {
+        points: points.map((point) => point.slice()),
+        bandwidth,
+        maxIterations,
+        tolerance,
+        dims,
+    };
 
     let step = 0;
     let totalIterations = 0;
@@ -77,9 +129,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(points, path, modes, seedIndex),
             edges: [],
             description: `Seed ${seedIndex} starts at (${center.map((value) => value.toFixed(2)).join(", ")}).`,
-            codeLineNumber: 1,
+            codeLineNumber: seedIndex === 0 ? 0 : 1,
             layout: "point",
-            meta: { ...base, seedIndex, iteration: 0, center: center.slice(), path: path.map((p) => p.slice()), modes: modes.map((m) => m.slice()), converged: false },
+            meta: {
+                ...base,
+                seedIndex,
+                iteration: 0,
+                center: center.slice(),
+                path: path.map((p) => p.slice()),
+                modes: modes.map((m) => m.slice()),
+                converged: false,
+            },
         };
         step += 1;
 
@@ -92,7 +152,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (dist2 > bandwidth * bandwidth) continue;
                 const weight = Math.exp(-dist2 / (2 * bandwidth * bandwidth));
                 weightSum += weight;
-                for (let d = 0; d < dims; d += 1) next[d] = (next[d] ?? 0) + weight * (point[d] ?? 0);
+                for (let d = 0; d < dims; d += 1)
+                    next[d] = (next[d] ?? 0) + weight * (point[d] ?? 0);
             }
             if (weightSum === 0) break;
             const shifted = next.map((value) => value / weightSum);
@@ -106,9 +167,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeEntities(points, path, modes, seedIndex),
                 edges: [],
                 description: `Seed ${seedIndex} iteration ${iteration}: shift ${shift.toFixed(4)} to (${center.map((value) => value.toFixed(2)).join(", ")}).`,
-                codeLineNumber: converged ? 5 : 4,
+                codeLineNumber: converged ? 3 : 2,
                 layout: "point",
-                meta: { ...base, seedIndex, iteration, center: center.slice(), path: path.map((p) => p.slice()), modes: modes.map((m) => m.slice()), converged },
+                meta: {
+                    ...base,
+                    seedIndex,
+                    iteration,
+                    center: center.slice(),
+                    path: path.map((p) => p.slice()),
+                    modes: modes.map((m) => m.slice()),
+                    converged,
+                },
             };
             step += 1;
             if (converged) break;
@@ -138,9 +207,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const entities: VisualEntity[] = points.map((point, index) =>
-        makePoint(point, `data-${index}`, `d${index}`, "sorted", { index, kind: "data", cluster: assignments[index] ?? 0 }),
+        makePoint(point, `data-${index}`, `d${index}`, "sorted", {
+            index,
+            kind: "data",
+            cluster: assignments[index] ?? 0,
+        }),
     );
-    modes.forEach((mode, index) => entities.push(makePoint(mode, `mode-${index}`, `mode${index}`, "highlight", { index, kind: "mode" })));
+    modes.forEach((mode, index) =>
+        entities.push(
+            makePoint(mode, `mode-${index}`, `mode${index}`, "highlight", { index, kind: "mode" }),
+        ),
+    );
     const edges = points.map((_point, index) => ({
         id: `assign-${index}`,
         sourceId: `data-${index}`,
@@ -155,7 +232,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities,
         edges,
         description: `Converged to ${modes.length} mode(s) after ${totalIterations} shift steps; assignments [${assignments.join(", ")}].`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "point",
         meta: {
             ...base,
@@ -203,7 +280,20 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n^2 * iterations * d)", space: "O(n * d)" },
     defaultInput: {
-        points: [[0, 0], [0.4, 0.2], [-0.3, 0.3], [0.2, -0.4], [-0.2, -0.1], [0.1, 0.35], [4, 4], [4.3, 4.2], [3.7, 3.8], [4.1, 3.9], [3.9, 4.3], [4.2, 4.1]],
+        points: [
+            [0, 0],
+            [0.4, 0.2],
+            [-0.3, 0.3],
+            [0.2, -0.4],
+            [-0.2, -0.1],
+            [0.1, 0.35],
+            [4, 4],
+            [4.3, 4.2],
+            [3.7, 3.8],
+            [4.1, 3.9],
+            [3.9, 4.3],
+            [4.2, 4.1],
+        ],
         bandwidth: 1.2,
         maxIterations: 10,
         tolerance: 0.01,
@@ -212,14 +302,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the points, the bandwidth, the iteration limit and the tolerance",
-        "for each data point used as a starting seed",
-        "set the center to the seed",
-        "repeat the refinement loop",
-        "collect the points within the bandwidth weighted by the kernel",
-        "move the center to the weighted mean",
-        "until the center moves less than the tolerance or the limit is hit",
-        "merge centers closer than the bandwidth into one mode",
-        "assign every point to its nearest mode; then report the modes and the assignments",
+        "for each data point used as a seed: set the center to it",
+        "repeat: collect points within the bandwidth weighted by the kernel and move the center to the weighted mean",
+        "stop when the center moves less than the tolerance; merge centers closer than the bandwidth into one mode",
+        "assign every point to its nearest mode; report the modes and the assignments",
     ],
 };
 

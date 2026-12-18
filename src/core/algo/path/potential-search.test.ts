@@ -36,7 +36,12 @@ function dijkstra(graph: Graph, start: string, target: string): number {
 }
 
 describe("Potential Search", () => {
-    const input = mod.defaultInput as { graph: Graph; start: string; target: string; bound: number };
+    const input = mod.defaultInput as {
+        graph: Graph;
+        start: string;
+        target: string;
+        bound: number;
+    };
     const optimal = dijkstra(input.graph, input.start, input.target);
 
     it("returns the optimum when the bound equals the optimum", () => {
@@ -61,6 +66,21 @@ describe("Potential Search", () => {
         const cost = last?.meta["cost"] as number;
         expect(cost).toBeGreaterThanOrEqual(optimal);
         expect(cost).toBeLessThanOrEqual(bound);
+    });
+
+    it("keeps the bound search exact with fractional edge weights", () => {
+        const graph: Graph = {
+            A: [
+                ["B", 0.5],
+                ["F", 5],
+            ],
+            B: [["F", 0.5]],
+            F: [],
+        };
+        const frames = [...mod.run({ graph, start: "A", target: "F", bound: 1 })];
+        const last = frames[frames.length - 1];
+        expect(last?.meta["found"]).toBe(true);
+        expect(last?.meta["cost"]).toBe(1);
     });
 
     it("emits well-formed frames and uses every pseudocode line", () => {

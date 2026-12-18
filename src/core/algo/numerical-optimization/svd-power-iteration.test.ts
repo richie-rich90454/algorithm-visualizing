@@ -34,9 +34,18 @@ function topEigenvalueOfNormal(a: number[][]): number {
 describe("SvdPowerIteration", () => {
     it("finds the dominant singular value on several matrices", () => {
         const matrices = [
-            [[3, 1], [1, 2]],
-            [[4, 0], [0, 2]],
-            [[2, 1], [1, 3]],
+            [
+                [3, 1],
+                [1, 2],
+            ],
+            [
+                [4, 0],
+                [0, 2],
+            ],
+            [
+                [2, 1],
+                [1, 3],
+            ],
         ];
         for (const a of matrices) {
             const frames = [...mod.run({ a, iterations: 200 })];

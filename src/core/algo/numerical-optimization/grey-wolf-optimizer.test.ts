@@ -34,7 +34,9 @@ function referenceGeneration(p: Params): number[][] {
         Array.from({ length: p.dimension }, () => p.lower + random() * (p.upper - p.lower)),
     );
     const values = positions.map(objective);
-    const order = values.map((value, index) => ({ value, index })).sort((a, b) => a.value - b.value);
+    const order = values
+        .map((value, index) => ({ value, index }))
+        .sort((a, b) => a.value - b.value);
     const alpha = positions[order[0]!.index]!;
     const beta = positions[order[1]!.index]!;
     const delta = positions[order[2]!.index]!;
@@ -78,7 +80,9 @@ describe("grey wolf optimizer", () => {
     it("replicates one generation exactly", () => {
         const frames = [...mod.run({ ...input, generations: 1 })];
         checkFrames(frames, input.dimension);
-        const actual = frames[1]!.meta["populationFlat"] as number[];
+        const actual = frames.find((frame) => frame.meta["generation"] === 1)!.meta[
+            "populationFlat"
+        ] as number[];
         const expected = referenceGeneration(input).flat();
         expect(actual.length).toBe(expected.length);
         for (let i = 0; i < expected.length; i += 1) {
@@ -108,7 +112,10 @@ describe("grey wolf optimizer", () => {
         const random = makeRandom(999);
         let sampled = Infinity;
         for (let i = 0; i < 20000; i += 1) {
-            const point = Array.from({ length: input.dimension }, () => input.lower + random() * (input.upper - input.lower));
+            const point = Array.from(
+                { length: input.dimension },
+                () => input.lower + random() * (input.upper - input.lower),
+            );
             sampled = Math.min(sampled, objective(point));
         }
         expect(bestValue).toBeLessThanOrEqual(sampled + 1e-12);

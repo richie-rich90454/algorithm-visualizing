@@ -39,7 +39,11 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
  * @param values The value stored at each node.
  * @param states Optional node -> state overrides.
  */
-function makeBars(order: number[], values: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    order: number[],
+    values: number[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return order.map((node, position) => ({
         id: `bar-${node}`,
         type: "bar" as const,
@@ -165,10 +169,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let mergedTail = -1;
             const mergedNodes = new Set<number>();
 
-            while ((leftTaken < leftLength && leftNode !== -1) || (rightTaken < rightLength && rightNode !== -1)) {
-                const leftValue = leftTaken < leftLength && leftNode !== -1 ? (values[leftNode] as number) : Number.POSITIVE_INFINITY;
+            while (
+                (leftTaken < leftLength && leftNode !== -1) ||
+                (rightTaken < rightLength && rightNode !== -1)
+            ) {
+                const leftValue =
+                    leftTaken < leftLength && leftNode !== -1
+                        ? (values[leftNode] as number)
+                        : Number.POSITIVE_INFINITY;
                 const rightValue =
-                    rightTaken < rightLength && rightNode !== -1 ? (values[rightNode] as number) : Number.POSITIVE_INFINITY;
+                    rightTaken < rightLength && rightNode !== -1
+                        ? (values[rightNode] as number)
+                        : Number.POSITIVE_INFINITY;
                 comparisons += 1;
 
                 let taken: number;
@@ -205,16 +217,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const node of mergedNodes) {
                 mergedStates.set(node, "highlight");
             }
-            yield frame([...chain(newHead), ...chain(nextPair)], mergedStates, `Merged chain of ${mergedNodes.size} node(s).`, 3, {
-                merged: mergedNodes.size,
-            });
+            yield frame(
+                [...chain(newHead), ...chain(nextPair)],
+                mergedStates,
+                `Merged chain of ${mergedNodes.size} node(s).`,
+                3,
+                {
+                    merged: mergedNodes.size,
+                },
+            );
             step += 1;
 
             current = nextPair;
         }
 
         head = newHead;
-        yield frame(chain(head), new Map(), `Width ${width} pass complete - ${merges} merge(s) so far.`, 4, { width });
+        yield frame(
+            chain(head),
+            new Map(),
+            `Width ${width} pass complete - ${merges} merge(s) so far.`,
+            4,
+            { width },
+        );
         step += 1;
 
         width *= 2;

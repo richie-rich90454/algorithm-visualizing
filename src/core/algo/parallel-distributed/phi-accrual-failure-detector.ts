@@ -37,7 +37,11 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 export function erfc(x: number): number {
     const a = Math.abs(x);
     const t = 1 / (1 + 0.3275911 * a);
-    const y = (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a);
+    const y =
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+            0.254829592) *
+        t *
+        Math.exp(-a * a);
     return x < 0 ? 2 - y : y;
 }
 
@@ -61,7 +65,8 @@ export function computePhi(elapsed: number, window: number[]): number {
         return 0;
     }
     const mean = window.reduce((sum, value) => sum + value, 0) / window.length;
-    const variance = window.reduce((sum, value) => sum + (value - mean) * (value - mean), 0) / window.length;
+    const variance =
+        window.reduce((sum, value) => sum + (value - mean) * (value - mean), 0) / window.length;
     const sd = Math.sqrt(variance);
     const probability = tailProbability(elapsed, mean, sd);
     if (probability <= 0) {
@@ -113,8 +118,13 @@ export function simulatePhi(
             lastHeartbeat = tick;
             elapsed = 0;
         }
-        const mean = window.length > 0 ? window.reduce((sum, value) => sum + value, 0) / window.length : 0;
-        const variance = window.length > 0 ? window.reduce((sum, value) => sum + (value - mean) * (value - mean), 0) / window.length : 0;
+        const mean =
+            window.length > 0 ? window.reduce((sum, value) => sum + value, 0) / window.length : 0;
+        const variance =
+            window.length > 0
+                ? window.reduce((sum, value) => sum + (value - mean) * (value - mean), 0) /
+                  window.length
+                : 0;
         const phi = computePhi(elapsed, window);
         samples.push({
             tick,
@@ -164,21 +174,25 @@ function makeCells(samples: PhiSample[], visible: number): VisualEntity[] {
 
 /** The phi-accrual generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        ticks?: number;
-        interval?: number;
-        jitter?: number;
-        threshold?: number;
-        windowSize?: number;
-        crashAt?: number;
-        seed?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            ticks?: number;
+            interval?: number;
+            jitter?: number;
+            threshold?: number;
+            windowSize?: number;
+            crashAt?: number;
+            seed?: number;
+        } | null) ?? {};
     const ticks = Math.min(80, Math.max(2, Math.floor(Number(task.ticks ?? 20)) || 20));
     const interval = Math.max(1, Math.floor(Number(task.interval ?? 5)) || 5);
     const jitter = Math.max(0, Math.min(interval - 1, Math.floor(Number(task.jitter ?? 1)) || 1));
     const threshold = Math.max(1, Number(task.threshold ?? 8));
     const windowSize = Math.max(2, Math.floor(Number(task.windowSize ?? 10)) || 10);
-    const crashAt = Math.max(1, Math.min(ticks + 1, Math.floor(Number(task.crashAt ?? ticks + 1)) || ticks + 1));
+    const crashAt = Math.max(
+        1,
+        Math.min(ticks + 1, Math.floor(Number(task.crashAt ?? ticks + 1)) || ticks + 1),
+    );
     const seed = Math.floor(Number(task.seed ?? 42)) || 42;
     const samples = simulatePhi(ticks, interval, jitter, threshold, windowSize, crashAt, seed);
 
@@ -190,7 +204,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Phi-accrual detector: ${ticks} probe ticks, threshold phi ${threshold}, window ${windowSize}, crash at tick ${crashAt >= ticks + 1 ? "none" : crashAt}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: ticks, ticks, threshold, windowSize, interval, phi: 0, suspected: false, verdict: "monitoring" },
+        meta: {
+            rows: 1,
+            cols: ticks,
+            ticks,
+            threshold,
+            windowSize,
+            interval,
+            phi: 0,
+            suspected: false,
+            verdict: "monitoring",
+        },
     };
 
     for (const sample of samples) {
@@ -199,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(samples, sample.tick),
             edges: [],
             description: `Tick ${sample.tick}: ${sample.heartbeat ? "heartbeat arrived; window mean ${sample.mean.toFixed(2)}" : "no heartbeat; elapsed ${sample.elapsed}"}; phi ${Number.isFinite(sample.phi) ? sample.phi.toFixed(2) : "MAX"}${sample.suspected ? " - SUSPECT" : " - trust"}.`,
-            codeLineNumber: sample.heartbeat ? 2 : sample.suspected ? 6 : 4,
+            codeLineNumber: sample.heartbeat ? 1 : sample.suspected ? 3 : 2,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -228,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: firstSuspect
             ? `First suspicion at tick ${firstSuspect.tick}, ${firstSuspect.tick - crashAt} tick(s) after the last heartbeat; threshold phi ${threshold}.`
             : `No suspicion: phi stayed below ${threshold} over ${ticks} ticks.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -277,18 +301,22 @@ const module: AlgorithmModule = {
     name: "Phi-Accrual Failure Detector",
     category: "parallel-distributed",
     complexity: { time: "O(w) per tick", space: "O(w)" },
-    defaultInput: { ticks: 20, interval: 5, jitter: 1, threshold: 8, windowSize: 10, crashAt: 8, seed: 42 },
+    defaultInput: {
+        ticks: 20,
+        interval: 5,
+        jitter: 1,
+        threshold: 8,
+        windowSize: 10,
+        crashAt: 8,
+        seed: 42,
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "seed the window with recent heartbeat inter-arrival times",
-        "on each tick record whether a heartbeat arrived",
         "if it did, append the gap and evict the oldest sample",
-        "otherwise increase the time since the last heartbeat",
         "estimate the mean and variance of the window",
-        "compute the normal tail probability of the current pause",
         "set phi to minus log base ten of that probability",
-        "suspect when phi reaches the application threshold",
         "done: report the first suspicion tick and latency",
     ],
 };

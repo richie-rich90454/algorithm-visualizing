@@ -107,7 +107,11 @@ describe("Tournament Score Sequence (Landau)", () => {
     });
 
     it("references every pseudocode line", () => {
-        const used = new Set(collect((mod.defaultInput as { scores: number[] }).scores).map((frame) => frame.codeLineNumber));
+        const used = new Set(
+            collect((mod.defaultInput as { scores: number[] }).scores).map(
+                (frame) => frame.codeLineNumber,
+            ),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(used.has(line)).toBe(true);
         }

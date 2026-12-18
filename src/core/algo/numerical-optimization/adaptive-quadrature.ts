@@ -139,7 +139,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         done,
     });
 
-    function* adapt(lo: number, hi: number, flo: number, fmid: number, fhi: number, whole: number, localTol: number, depth: number): Generator<VisualFrame, number, unknown> {
+    function* adapt(
+        lo: number,
+        hi: number,
+        flo: number,
+        fmid: number,
+        fhi: number,
+        whole: number,
+        localTol: number,
+        depth: number,
+    ): Generator<VisualFrame, number, unknown> {
         const mid = (lo + hi) / 2;
         const flm = evaluate(fn, (lo + mid) / 2);
         const frm = evaluate(fn, (mid + hi) / 2);
@@ -153,11 +162,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(intervals),
             edges: [],
             description: `Testing [${lo.toFixed(3)}, ${hi.toFixed(3)}] at depth ${depth}: Simpson error estimate ${error.toExponential(2)} versus tolerance ${localTol.toExponential(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: depth === 0 ? 1 : 2,
             layout: "grid",
             meta: meta(left + right, false),
         };
-        if (error <= localTol || depth >= maxDepth) {
+        if (error <= localTol || depth >= maxDepth || intervals.length >= 150) {
             entry.accepted = true;
             const refined = left + right + (left + right - whole) / 15;
             yield {
@@ -171,6 +180,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
             return refined;
         }
+        yield {
+            stepNumber: step++,
+            entities: makeCells(intervals),
+            edges: [],
+            description: `Split [${lo.toFixed(3)}, ${hi.toFixed(3)}] and recurse on each half with half the tolerance.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: meta(left + right, false),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(intervals),
+            edges: [],
+            description: `Recurse on the left half first, then the right half of [${lo.toFixed(3)}, ${hi.toFixed(3)}].`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: meta(left + right, false),
+        };
         const l = yield* adapt(lo, mid, flo, flm, fmid, left, localTol / 2, depth + 1);
         const r = yield* adapt(mid, hi, fmid, frm, fhi, right, localTol / 2, depth + 1);
         return l + r;
@@ -241,9 +268,8 @@ const module: AlgorithmModule = {
         "estimate each half with its own Simpson panel",
         "set the error to the difference divided by fifteen",
         "if the error is within tolerance accept the extrapolated sum",
-        "otherwise split the interval and halve the tolerance",
+        "otherwise split the interval and halve the tolerance, stopping at the depth limit",
         "recurse on the left half and then the right half",
-        "stop at the depth limit even if the error is large",
         "done: report the summed integral and its error",
     ],
 };

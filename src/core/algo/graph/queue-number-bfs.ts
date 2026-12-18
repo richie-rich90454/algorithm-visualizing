@@ -43,10 +43,7 @@ interface QueueEdge {
 
 /** True when one edge's endpoints strictly contain the other's. */
 function nests(edge: QueueEdge, other: QueueEdge): boolean {
-    return (
-        (edge.pa < other.pa && other.pb < edge.pb) ||
-        (other.pa < edge.pa && edge.pb < other.pb)
-    );
+    return (edge.pa < other.pa && other.pb < edge.pb) || (other.pa < edge.pa && edge.pb < other.pb);
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -59,15 +56,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["A"],
     };
 
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const known = new Set(vertices);
     const nodes = makeGraphNodes(vertices);
+    const neighborSets = new Map<string, Set<string>>(
+        vertices.map((vertex) => [vertex, new Set<string>()]),
+    );
+    for (const [u, targets] of Object.entries(adjacency)) {
+        for (const rawTarget of targets) {
+            const v = String(rawTarget);
+            if (u === v || !known.has(u) || !known.has(v)) continue;
+            neighborSets.get(u)?.add(v);
+            neighborSets.get(v)?.add(u);
+        }
+    }
     const neighbors = new Map<string, string[]>();
     for (const vertex of vertices) {
-        neighbors.set(
-            vertex,
-            [...new Set((adjacency[vertex] ?? []).map(String).filter((other) => known.has(other)))].sort(),
-        );
+        neighbors.set(vertex, [...(neighborSets.get(vertex) ?? [])].sort());
     }
 
     const start = task.start && known.has(task.start) ? task.start : (vertices[0] ?? "");
@@ -243,11 +250,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     currentEdge = "";
     currentEndpoints.clear();
     conflictEdge = "";
-    yield snapshot(
-        7,
-        `Greedy BFS queue layout uses ${queues.length} queue(s).`,
-        { queues: queues.map((queue) => queue.map((edge) => edge.id)) },
-    );
+    yield snapshot(7, `Greedy BFS queue layout uses ${queues.length} queue(s).`, {
+        queues: queues.map((queue) => queue.map((edge) => edge.id)),
+    });
 }
 
 const module: AlgorithmModule = {

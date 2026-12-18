@@ -55,7 +55,7 @@ describe("Clonal Selection Algorithm", () => {
         const frames = collect({ generations: 8 });
         const bests = frames.map((frame) => frame.meta["best"] as number);
         for (let index = 1; index < bests.length; index += 1) {
-            expect(bests[index]).toBeLessThanOrEqual(bests[index - 1] as number + 1e-12);
+            expect(bests[index]).toBeLessThanOrEqual((bests[index - 1] as number) + 1e-12);
         }
         const final = bests[bests.length - 1] as number;
         expect(final).toBeLessThanOrEqual(bests[0] as number);

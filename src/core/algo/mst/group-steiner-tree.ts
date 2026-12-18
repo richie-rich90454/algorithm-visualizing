@@ -216,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 { mask, vertex: vertices[u], distance: row[u] },
             );
             for (const [v, edgeIndex] of adj[u] ?? []) {
-                const w = edgeList[edgeIndex]?.[2] ?? 0;
+                const w = Math.max(0, edgeList[edgeIndex]?.[2] ?? 0);
                 const nd = (row[u] as number) + w;
                 if (nd < (row[v] as number)) {
                     row[v] = nd;

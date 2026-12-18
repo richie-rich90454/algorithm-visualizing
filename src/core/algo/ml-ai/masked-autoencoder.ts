@@ -86,7 +86,12 @@ function makeCells(
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, row: Math.floor(index / side), col: index % side, masked: masked.has(index) },
+            metadata: {
+                index,
+                row: Math.floor(index / side),
+                col: index % side,
+                masked: masked.has(index),
+            },
         };
     });
 }
@@ -95,12 +100,20 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MaeInput | null) ?? {};
     const grid: number[] = Array.isArray(task.grid)
-        ? task.grid.filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+        ? task.grid.filter(
+              (value): value is number => typeof value === "number" && Number.isFinite(value),
+          )
         : [0.1, 0.8, 0.3, 0.6, 0.9, 0.2, 0.5, 0.4, 0.7, 0.1, 0.8, 0.3, 0.2, 0.9, 0.6, 0.4];
     const n = grid.length;
     const side = Math.max(1, Math.ceil(Math.sqrt(n)));
-    const ratio = Math.min(0.9, Math.max(0.1, typeof task.maskRatio === "number" ? task.maskRatio : 0.5));
-    const steps = Math.max(1, Math.min(20, typeof task.steps === "number" ? Math.floor(task.steps) : 6));
+    const ratio = Math.min(
+        0.9,
+        Math.max(0.1, typeof task.maskRatio === "number" ? task.maskRatio : 0.5),
+    );
+    const steps = Math.max(
+        1,
+        Math.min(20, typeof task.steps === "number" ? Math.floor(task.steps) : 6),
+    );
     const lr = typeof task.lr === "number" && task.lr > 0 ? task.lr : 0.2;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 11;
 
@@ -178,7 +191,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
-        const z = visible.length > 0 ? visible.reduce((sum, index) => sum + (embeddings.get(index) ?? 0), 0) / visible.length : 0;
+        const z =
+            visible.length > 0
+                ? visible.reduce((sum, index) => sum + (embeddings.get(index) ?? 0), 0) /
+                  visible.length
+                : 0;
         yield {
             stepNumber: step,
             entities: makeCells(grid, side, masked, encodeLabels, new Set()),
@@ -250,7 +267,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(grid, side, masked, new Map([...preds].map(([index, value]) => [index, `x^=${value.toFixed(3)}`])), new Set()),
+        entities: makeCells(
+            grid,
+            side,
+            masked,
+            new Map([...preds].map(([index, value]) => [index, `x^=${value.toFixed(3)}`])),
+            new Set(),
+        ),
         edges: [],
         description: `Done after ${steps} steps: final loss ${lastLoss.toFixed(8)}, w = ${w.toFixed(4)}, b = ${b.toFixed(4)}.`,
         codeLineNumber: 8,
@@ -258,8 +281,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { steps, loss: lastLoss, w, b, mask: [...masked].sort((a, b) => a - b) },
     };
 }
-
-let lastLoss: number | null = null;
 
 /** Masked autoencoder module. */
 const module: AlgorithmModule = {
@@ -291,7 +312,13 @@ const module: AlgorithmModule = {
     name: "Masked Autoencoder",
     category: "ml-ai",
     complexity: { time: "O(steps * n)", space: "O(n)" },
-    defaultInput: { grid: [0.1, 0.8, 0.3, 0.6, 0.9, 0.2, 0.5, 0.4, 0.7, 0.1, 0.8, 0.3, 0.2, 0.9, 0.6, 0.4], maskRatio: 0.5, steps: 6, lr: 0.2, seed: 11 },
+    defaultInput: {
+        grid: [0.1, 0.8, 0.3, 0.6, 0.9, 0.2, 0.5, 0.4, 0.7, 0.1, 0.8, 0.3, 0.2, 0.9, 0.6, 0.4],
+        maskRatio: 0.5,
+        steps: 6,
+        lr: 0.2,
+        seed: 11,
+    },
     visualType: "grid",
     run,
     pseudocode: [

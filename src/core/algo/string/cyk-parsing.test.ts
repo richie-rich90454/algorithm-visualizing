@@ -22,4 +22,12 @@ describe("CYK Parsing", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("accepts exactly the derivable strings of S -> AB, A -> a, B -> b", () => {
+        for (const input of ["", "a", "b", "ab", "ba", "aab", "abb", "abab"]) {
+            const frames = [...mod.run({ input })];
+            const meta = frames[frames.length - 1]?.meta as Record<string, unknown>;
+            expect(meta["accept"], JSON.stringify(input)).toBe(input === "ab");
+        }
+    });
 });

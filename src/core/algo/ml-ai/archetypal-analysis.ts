@@ -81,7 +81,10 @@ function simplexFit(y: number[], basis: number[][]): number[] {
     const yNorm = dot(y, y);
     let best: number[] | null = null;
     let bestResidual = Infinity;
-    for (let mask = 1; mask < 1 << k; mask += 1) {
+    // Enumerating every active set is exponential in k; cap it so a wide basis
+    // degrades to the nearest-vertex fallback instead of hanging.
+    const limit = k <= 16 ? 1 << k : 0;
+    for (let mask = 1; mask < limit; mask += 1) {
         const idx: number[] = [];
         for (let j = 0; j < k; j += 1) {
             if ((mask & (1 << j)) !== 0) idx.push(j);
@@ -123,7 +126,13 @@ function simplexFit(y: number[], basis: number[][]): number[] {
     }
     if (best) return best;
     const nearest = basis
-        .map((bi, j) => ({ j, distance: dot(y.map((v, d) => v - (bi[d] ?? 0)), y.map((v, d) => v - (bi[d] ?? 0))) }))
+        .map((bi, j) => ({
+            j,
+            distance: dot(
+                y.map((v, d) => v - (bi[d] ?? 0)),
+                y.map((v, d) => v - (bi[d] ?? 0)),
+            ),
+        }))
         .sort((a, b) => a.distance - b.distance)[0];
     const fallback = new Array<number>(k).fill(0);
     if (nearest) fallback[nearest.j] = 1;
@@ -176,20 +185,21 @@ function entities(points: Point[], archetypes: Point[], dominant: number[]): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ArchetypeInput | null) ?? {};
-    const points: Point[] = Array.isArray(task.points) && task.points.length >= 3
-        ? task.points.map((p) => [p[0], p[1]] as Point)
-        : [
-              [0, 0],
-              [0.5, 1.2],
-              [1.0, 2.0],
-              [1.8, 2.6],
-              [2.6, 2.8],
-              [3.4, 2.6],
-              [4.1, 2.0],
-              [4.6, 1.1],
-              [4.9, 0],
-              [2.4, 1.4],
-          ];
+    const points: Point[] =
+        Array.isArray(task.points) && task.points.length >= 3
+            ? task.points.map((p) => [p[0], p[1]] as Point)
+            : [
+                  [0, 0],
+                  [0.5, 1.2],
+                  [1.0, 2.0],
+                  [1.8, 2.6],
+                  [2.6, 2.8],
+                  [3.4, 2.6],
+                  [4.1, 2.0],
+                  [4.6, 1.1],
+                  [4.9, 0],
+                  [2.4, 1.4],
+              ];
     const n = points.length;
     const k = Math.max(2, Math.min(5, Math.floor(Number(task.archetypes ?? 3)) || 3, n));
     const iterations = Math.max(1, Math.min(30, Math.floor(Number(task.iterations ?? 8)) || 8));
@@ -200,7 +210,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let bestPoint = points[0] ?? [0, 0];
         let bestDistance = -1;
         for (const point of points) {
-            const nearest = Math.min(...archetypes.map((a) => (point[0] - a[0]) ** 2 + (point[1] - a[1]) ** 2));
+            const nearest = Math.min(
+                ...archetypes.map((a) => (point[0] - a[0]) ** 2 + (point[1] - a[1]) ** 2),
+            );
             if (nearest > bestDistance) {
                 bestDistance = nearest;
                 bestPoint = point;
@@ -215,7 +227,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: entities(points, archetypes, points.map(() => -1)),
+        entities: entities(
+            points,
+            archetypes,
+            points.map(() => -1),
+        ),
         edges: [],
         description: `Placed ${k} initial archetypes at spread-out data points; residual sum of squares ${rss.toFixed(4)}.`,
         codeLineNumber: 0,
@@ -227,19 +243,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let iteration = 0; iteration < iterations; iteration += 1) {
         yield {
             stepNumber: step,
-            entities: entities(points, archetypes, points.map(() => -1)),
+            entities: entities(
+                points,
+                archetypes,
+                points.map(() => -1),
+            ),
             edges: [],
             description: `Outer iteration ${iteration + 1} of ${iterations}: update archetypes, then reassign points.`,
             codeLineNumber: 1,
             layout: "point",
-            meta: { archetypes: archetypes.map((a) => [...a]), rss, n, k, iteration: iteration + 1 },
+            meta: {
+                archetypes: archetypes.map((a) => [...a]),
+                rss,
+                n,
+                k,
+                iteration: iteration + 1,
+            },
         };
         step += 1;
 
         const archetypeWeights = archetypes.map((archetype) => simplexFit(archetype, points));
         yield {
             stepNumber: step,
-            entities: entities(points, archetypes, points.map(() => -1)),
+            entities: entities(
+                points,
+                archetypes,
+                points.map(() => -1),
+            ),
             edges: [],
             description: `Expressed each archetype as a convex combination of data points: ${archetypeWeights
                 .map((row) => `A${row.indexOf(Math.max(...row))}`)
@@ -262,6 +292,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const y = row.reduce((acc, w, i) => acc + w * (points[i]?.[1] ?? 0), 0);
             archetypes[j] = [x, y];
         });
+        rss = residual(points, archetypes, assignments);
         const edges: VisualEdge[] = archetypeWeights.map((row, j) => {
             const heaviest = row.indexOf(Math.max(...row));
             return {
@@ -275,10 +306,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         yield {
             stepNumber: step,
-            entities: entities(points, archetypes, points.map(() => -1)),
+            entities: entities(
+                points,
+                archetypes,
+                points.map(() => -1),
+            ),
             edges,
             description: `Moved the archetypes to their reconstructed positions inside the data hull.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "point",
             meta: {
                 archetypes: archetypes.map((a) => [...a]),
@@ -293,12 +328,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         assignments = points.map((point) => simplexFit(point, archetypes));
         const dominant = assignments.map((row) => row.indexOf(Math.max(...row)));
+        rss = residual(points, archetypes, assignments);
         yield {
             stepNumber: step,
             entities: entities(points, archetypes, dominant),
             edges: [],
             description: `Assigned every point to its best convex combination of the archetypes; point ${dominant[0] ?? 0} is dominated by A${dominant[0] ?? 0}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "point",
             meta: {
                 archetypes: archetypes.map((a) => [...a]),
@@ -318,7 +354,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entities(points, archetypes, dominant),
             edges: [],
             description: `Recomputed the reconstruction error: residual sum of squares ${rss.toFixed(4)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "point",
             meta: {
                 archetypes: archetypes.map((a) => [...a]),
@@ -338,7 +374,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Recorded iteration ${iteration + 1}: RSS ${rss.toFixed(4)} with archetypes ${archetypes
                 .map((a) => `(${a[0].toFixed(2)}, ${a[1].toFixed(2)})`)
                 .join(" ")}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "point",
             meta: {
                 archetypes: archetypes.map((a) => [...a]),
@@ -354,10 +390,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: entities(points, archetypes, assignments.map((row) => row.indexOf(Math.max(...row)))),
+        entities: entities(
+            points,
+            archetypes,
+            assignments.map((row) => row.indexOf(Math.max(...row))),
+        ),
         edges: [],
         description: `Done after ${iterations} iterations: final residual sum of squares ${rss.toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "point",
         meta: {
             archetypes: archetypes.map((a) => [...a]),
@@ -420,12 +460,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "place k initial archetypes at spread-out data points",
         "for each outer iteration",
-        "for each archetype, find the nonnegative weights that best reconstruct it from the data",
-        "move each archetype to its reconstructed position",
-        "for each data point, find the nonnegative weights that best reconstruct it from the archetypes",
-        "recompute the reconstruction error for that point",
-        "record the total residual sum of squares",
-        "done: report the archetypes and the final error",
+        "express each archetype as nonnegative data weights and move it to that position",
+        "assign each point to its best archetype mixture and recompute the error",
+        "record the total residual sum of squares; done: report archetypes and final error",
     ],
 };
 

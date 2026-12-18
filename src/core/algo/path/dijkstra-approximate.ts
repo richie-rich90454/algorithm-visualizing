@@ -100,7 +100,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const epsilon = typeof task.epsilon === "number" && task.epsilon > 0 ? task.epsilon : 0.5;
     const base = 1 + epsilon;
-    const start = task.start && graph[task.start] !== undefined ? task.start : (labels[0] as string);
+    const start =
+        task.start && graph[task.start] !== undefined ? task.start : (labels[0] as string);
     const target = task.target ?? labels[labels.length - 1];
     const weights = Object.values(graph).flatMap((pairs) => pairs.map(([, w]) => w));
     const maxWeight = weights.length > 0 ? Math.max(1, ...weights) : 1;
@@ -130,6 +131,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i <= bucketCount; i += 1) {
         const bucket = buckets[i];
         if (!bucket) continue;
+        if (bucket.length > 0) {
+            yield snap(`Bucket ${i}: ${bucket.length} candidate vertex(es) to settle.`, 1, {
+                epsilon,
+                base,
+                bucketCount,
+                settled: settled.size,
+                currentBucket: i,
+                targetDistance: Number.isFinite(dist.get(target))
+                    ? (dist.get(target) as number)
+                    : -1,
+            });
+            step += 1;
+        }
         while (bucket.length > 0) {
             guard += 1;
             if (guard > guardLimit) break;
@@ -137,7 +151,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let k = 1; k < bucket.length; k += 1) {
                 const a = bucket[k];
                 const b = bucket[pickAt];
-                if (a !== undefined && b !== undefined && (dist.get(a) as number) < (dist.get(b) as number))
+                if (
+                    a !== undefined &&
+                    b !== undefined &&
+                    (dist.get(a) as number) < (dist.get(b) as number)
+                )
                     pickAt = k;
             }
             const u = bucket.splice(pickAt, 1)[0];
@@ -150,6 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (settled.has(v)) continue;
                 setN(v, "highlight");
             }
+            const moved: string[] = [];
             for (const [v, w] of graph[u] ?? []) {
                 const nd = (dist.get(u) as number) + w;
                 if (nd < (dist.get(v) as number)) {
@@ -161,21 +180,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const dest = buckets[t];
                     if (dest) dest.push(v);
                     setE(u, v, "swapped");
+                    moved.push(v);
                 }
             }
             yield snap(
                 `Bucket ${i}: settle ${u} at estimate ${dist.get(u)}; ${settled.size} vertex(es) finalized.`,
-                3,
+                2,
                 {
                     epsilon,
                     base,
                     bucketCount,
                     settled: settled.size,
                     currentBucket: i,
-                    targetDistance: Number.isFinite(dist.get(target)) ? (dist.get(target) as number) : -1,
+                    targetDistance: Number.isFinite(dist.get(target))
+                        ? (dist.get(target) as number)
+                        : -1,
                 },
             );
             step += 1;
+            if (moved.length > 0) {
+                yield snap(
+                    `Relaxed ${moved.join(", ")} – improved estimates moved to later buckets.`,
+                    3,
+                    {
+                        epsilon,
+                        base,
+                        bucketCount,
+                        settled: settled.size,
+                        currentBucket: i,
+                        targetDistance: Number.isFinite(dist.get(target))
+                            ? (dist.get(target) as number)
+                            : -1,
+                    },
+                );
+                step += 1;
+            }
         }
     }
 
@@ -191,14 +230,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const reachable = path.length > 0 && path[0] === start;
     if (reachable) {
         for (const v of path) setN(v, "path");
-        for (let k = 0; k + 1 < path.length; k += 1) setE(path[k] as string, path[k + 1] as string, "path");
+        for (let k = 0; k + 1 < path.length; k += 1)
+            setE(path[k] as string, path[k + 1] as string, "path");
     }
     const answer = Number.isFinite(dist.get(target)) ? (dist.get(target) as number) : -1;
     yield snap(
         reachable
             ? `Target ${target} estimate ${answer}; every estimate is a real path length within factor ${base.toFixed(2)} of optimal.`
             : `Target ${target} is unreachable from ${start}.`,
-        7,
+        4,
         {
             epsilon,
             base,
@@ -207,7 +247,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             targetDistance: answer,
             path: reachable ? path.join(">") : "",
             labels: labels,
-            estimates: labels.map((v) => (Number.isFinite(dist.get(v)) ? (dist.get(v) as number) : -1)),
+            estimates: labels.map((v) =>
+                Number.isFinite(dist.get(v)) ? (dist.get(v) as number) : -1,
+            ),
         },
     );
 }
@@ -264,14 +306,10 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "choose bucket base 1 + epsilon and bucket count from max weight",
-        "distance[start] = 0; place start in bucket 0",
+        "choose bucket base 1 + epsilon; put start in bucket 0 with distance 0",
         "for each bucket in increasing order",
         "take the closest vertex still placed in this bucket",
-        "for each edge to a neighbor compute a candidate distance",
-        "if the candidate improves, update distance and parent",
-        "put the neighbor in its own bucket or the current one",
-        "stop when every bucket is empty",
+        "for each edge: if the candidate improves, update distance, parent and bucket",
         "done: report the target estimate and its path",
     ],
 };

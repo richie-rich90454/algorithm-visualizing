@@ -65,7 +65,8 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = Number.isInteger(task.n) && (task.n ?? 0) > 0 ? (task.n as number) : 6;
+    const requested = Number.isInteger(task.n) && (task.n ?? 0) > 0 ? (task.n as number) : 6;
+    const n = Math.min(32, requested);
     let step = 0;
     const zero: number[] = new Array<number>(n).fill(0);
     const one: number[] = new Array<number>(n).fill(0);
@@ -74,7 +75,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const show = () => [zero.slice(), one.slice()];
     yield {
         stepNumber: step,
-        entities: makeCells(show(), new Map<string, EntityState>([["0,0", "sorted"], ["1,0", "sorted"]])),
+        entities: makeCells(
+            show(),
+            new Map<string, EntityState>([
+                ["0,0", "sorted"],
+                ["1,0", "sorted"],
+            ]),
+        ),
         edges: [],
         description: "Length 1: the strings 0 and 1, one ending in each bit.",
         codeLineNumber: 0,

@@ -51,16 +51,38 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Contrastive search", () => {
     it("matches an independent reference on several inputs", () => {
         const cases: Input[] = [
-            { context: [[1, 0]], candidates: [[1, 0], [0, 1]], logits: [3, 2], alpha: 0.5 },
             {
-                context: [[1, 0], [0, 1]],
-                candidates: [[1, 0], [0.7, 0.7], [-1, 0]],
+                context: [[1, 0]],
+                candidates: [
+                    [1, 0],
+                    [0, 1],
+                ],
+                logits: [3, 2],
+                alpha: 0.5,
+            },
+            {
+                context: [
+                    [1, 0],
+                    [0, 1],
+                ],
+                candidates: [
+                    [1, 0],
+                    [0.7, 0.7],
+                    [-1, 0],
+                ],
                 logits: [1, 4, 2],
                 alpha: 0.3,
             },
             {
-                context: [[2, 1], [1, 2]],
-                candidates: [[2, 1], [1, 2], [0, 0]],
+                context: [
+                    [2, 1],
+                    [1, 2],
+                ],
+                candidates: [
+                    [2, 1],
+                    [1, 2],
+                    [0, 0],
+                ],
                 logits: [0.5, 0.5, 0.5],
                 alpha: 1,
             },
@@ -83,7 +105,10 @@ describe("Contrastive search", () => {
 
     it("scores are a convex blend with alpha at the extremes", () => {
         const ctx = [[1, 0]];
-        const cand = [[1, 0], [0, 1]];
+        const cand = [
+            [1, 0],
+            [0, 1],
+        ];
         const logits = [2, 1];
         const pureProb = contrastiveScores(ctx, cand, logits, 1);
         const probs = reference(ctx, cand, logits, 1).probs;
@@ -108,7 +133,7 @@ describe("Contrastive search", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(5);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -199,7 +199,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const entities: VisualEntity[] = [];
         target.forEach((point, index) => entities.push(node(`target-${index}`, point, "idle", "")));
-        for (const [key, cell] of grid.cells) entities.push(node(`mean-${key}`, cell.mean, "highlight", `${cell.count}`));
+        for (const [key, cell] of grid.cells)
+            entities.push(node(`mean-${key}`, cell.mean, "highlight", `${cell.count}`));
         const edges: VisualEdge[] = [];
         source.forEach((point, index) => {
             const moved = transform(point, pose);
@@ -252,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (stepScale > 1e-3 && iteration < 200) {
         yield snap(`Transform every source point by the current pose.`, 4);
-        yield snap(`Score the pose: ${score.toFixed(6)}.`, 5);
+        yield snap(`Score the pose: ${score.toFixed(6)}.`, 4);
 
         let bestPose = pose;
         let bestScore = score;
@@ -275,27 +276,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
-        yield snap(`Tried six moves around the pose; best trial score ${bestScore.toFixed(6)}.`, 6, {
-            bestScore: Number(bestScore.toFixed(9)),
-        });
+        yield snap(
+            `Tried six moves around the pose; best trial score ${bestScore.toFixed(6)}.`,
+            5,
+            {
+                bestScore: Number(bestScore.toFixed(9)),
+            },
+        );
 
         if (bestScore > score) {
             pose = bestPose;
             score = bestScore;
             yield snap(
                 `Accept the move to (${pose.x.toFixed(3)}, ${pose.y.toFixed(3)}, ${pose.theta.toFixed(3)}).`,
-                7,
+                6,
             );
         } else {
             stepScale /= 2;
-            yield snap(`No move helped; halve the step scale to ${stepScale.toFixed(4)}.`, 8);
+            yield snap(`No move helped; halve the step scale to ${stepScale.toFixed(4)}.`, 7);
         }
         iteration += 1;
     }
 
     yield snap(
         `Done: pose (${pose.x.toFixed(3)}, ${pose.y.toFixed(3)}, ${pose.theta.toFixed(3)}) with score ${score.toFixed(6)}.`,
-        9,
+        8,
         { finalPose: [pose.x, pose.y, pose.theta], finalScore: Number(score.toFixed(9)) },
     );
 }
@@ -343,8 +348,7 @@ const module: AlgorithmModule = {
         "build the NDT grid cells over the target points",
         "for each occupied cell, compute the mean of its points",
         "regularize the covariance and invert it",
-        "transform every source point by the current pose",
-        "score <- sum over source points of the Gaussian likelihood at its cell",
+        "transform every source point by the current pose; score <- sum over source points of the Gaussian likelihood at its cell",
         "for each pose dimension, try a step in both directions",
         "keep the step that increases the score the most",
         "halve the step size when no direction improves the score",

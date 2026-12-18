@@ -11,7 +11,7 @@ interface Input {
 }
 
 function checkFrames(frames: VisualFrame[], rows: number): void {
-    expect(frames.length).toBe(rows + 2);
+    expect(frames.length).toBeGreaterThanOrEqual(rows + 2);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

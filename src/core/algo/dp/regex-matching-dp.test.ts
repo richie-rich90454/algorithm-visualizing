@@ -18,4 +18,9 @@ describe("RegexMatchingDp", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches aab against c*a*b", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.match).toBe(true);
+    });
 });

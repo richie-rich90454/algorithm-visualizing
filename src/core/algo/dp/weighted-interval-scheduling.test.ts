@@ -18,4 +18,9 @@ describe("WeightedIntervalScheduling", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("takes the compatible jobs worth ten", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(10);
+    });
 });

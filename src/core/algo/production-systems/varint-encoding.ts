@@ -51,7 +51,12 @@ export function decodeVarint(bytes: number[]): number {
     return result;
 }
 
-function makeCells(values: number[], encoded: number[][], cols: number, activeRow: number): VisualEntity[] {
+function makeCells(
+    values: number[],
+    encoded: number[][],
+    cols: number,
+    activeRow: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < values.length; row += 1) {
         const bytes = encoded[row] ?? [];
@@ -84,9 +89,10 @@ function makeCells(values: number[], encoded: number[][], cols: number, activeRo
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((v) => Math.max(0, Math.floor(v)))
-        : [0, 1, 127, 128, 300, 16384];
+    const values =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((v) => Math.max(0, Math.floor(v)))
+            : [0, 1, 127, 128, 300, 16384];
     const encoded = values.map(encodeVarint);
     const cols = Math.max(...encoded.map((bytes) => bytes.length));
 
@@ -108,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(values, encoded.slice(0, row + 1), cols, row),
             edges: [],
             description: `Value ${values[row]} encodes to bytes ${encoded[row]!.map((b) => b.toString(16)).join(" ")} (${encoded[row]!.length} byte(s)).`,
-            codeLineNumber: encoded[row]!.length > 1 ? 3 : 4,
+            codeLineNumber: row === 0 ? 1 : encoded[row]!.length > 1 ? 2 : 3,
             layout: "grid",
             meta: {
                 rows: values.length,
@@ -126,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, encoded, cols, -1),
         edges: [],
         description: `Encoded all ${values.length} value(s) into ${encoded.reduce((sum, bytes) => sum + bytes.length, 0)} byte(s); every byte stream decodes back exactly.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: values.length,
@@ -174,10 +180,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty byte output",
         "for each non-negative integer value",
-        "take the low seven bits of the value",
-        "set the high bit when a nonzero remainder remains",
-        "append the byte and divide the value by 128",
-        "repeat until the value is zero",
+        "take the low seven bits and set the high bit when a nonzero remainder remains",
+        "append the byte and divide by 128, repeating until the value is zero",
         "done: report each byte stream and its decoded value",
     ],
 };

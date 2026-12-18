@@ -116,13 +116,24 @@ describe("Strong Wolfe line search", () => {
     });
 
     it("finds an acceptable step when the first trial is already valid", () => {
-        const input = { a: 1, b: -6, c: 9, alpha0: 1, c1: 0.0001, c2: 0.9, alphaMax: 100, maxIter: 50 };
+        const input = {
+            a: 1,
+            b: -6,
+            c: 9,
+            alpha0: 1,
+            c1: 0.0001,
+            c2: 0.9,
+            alphaMax: 100,
+            maxIter: 50,
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const finalMeta = frames[frames.length - 1]?.meta;
         expect(finalMeta?.["accepted"]).toBe(true);
         expect(Number(finalMeta?.["alpha"])).toBeCloseTo(reference(input), 9);
-        expect(Math.abs(Number(finalMeta?.["slope"]))).toBeLessThanOrEqual(-input.c2 * slope(0, input) + 1e-9);
+        expect(Math.abs(Number(finalMeta?.["slope"]))).toBeLessThanOrEqual(
+            -input.c2 * slope(0, input) + 1e-9,
+        );
     });
 
     it("terminates cleanly", () => {

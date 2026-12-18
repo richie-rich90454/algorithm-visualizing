@@ -26,7 +26,11 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function buildEntities(matrix: number[][], rhs: number[], pivot: [number, number] | null): VisualEntity[] {
+function buildEntities(
+    matrix: number[][],
+    rhs: number[],
+    pivot: [number, number] | null,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     const n = matrix.length;
     for (let i = 0; i < n; i += 1) {
@@ -107,6 +111,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
 
+        yield {
+            stepNumber: step++,
+            entities: buildEntities(a, rhs, [pivotRow, pivotCol]),
+            edges: [],
+            description: `Largest entry ${max.toFixed(4)} sits at row ${pivotRow}, column ${pivotCol}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                matrix: a.map((r) => [...r]),
+                rhs: [...rhs],
+                phase: "search",
+                k,
+                pivotRow,
+                pivotCol,
+                pivotValue: max,
+            },
+        };
+
         if (pivotRow !== k) {
             [a[k], a[pivotRow]] = [a[pivotRow] as number[], a[k] as number[]];
             [rhs[k], rhs[pivotRow]] = [rhs[pivotRow] as number, rhs[k] as number];
@@ -127,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: buildEntities(a, rhs, [k, k]),
             edges: [],
             description: `Pivot ${max} found at original row ${rowPerm[k]}, column ${colPerm[k]}; swapped into position ${k}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 matrix: a.map((r) => [...r]),
@@ -156,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: buildEntities(a, rhs, [k, k]),
             edges: [],
             description: `Eliminated below pivot ${k}; multipliers now occupy the lower triangle.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { matrix: a.map((r) => [...r]), rhs: [...rhs], phase: "eliminate", k },
         };
@@ -182,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: singular
             ? "A zero pivot was found; the matrix is singular."
             : `Solution x = [${x.map((v) => Number(v.toFixed(4))).join(", ")}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             matrix: a.map((r) => [...r]),
@@ -238,12 +260,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "copy the matrix and right side into working arrays",
-        "for each diagonal position k up to n minus one",
-        "find the largest entry in the remaining submatrix and record its indices",
+        "for each diagonal position k find the largest entry in the remaining submatrix",
         "swap that row and column into position k and flip the determinant sign",
         "subtract a multiple of row k from every row below it",
-        "back-substitute to obtain y in the permuted variable order",
-        "set x at each original column index and return x",
+        "back-substitute for y, then set x at each original column index and return x",
     ],
 };
 

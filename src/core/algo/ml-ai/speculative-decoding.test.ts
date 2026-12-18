@@ -34,9 +34,21 @@ function checkFrames(frames: VisualFrame[], draftLength: number): void {
 
 describe("SpeculativeDecoding", () => {
     it("emits exactly the target model's greedy sequence on many cases", () => {
-        const cases: Array<{ start: number; draft: number[]; transitions: Record<string, number> }> = [
-            { start: 0, draft: [3, 5, 2, 7], transitions: { "0": 3, "3": 5, "5": 6, "6": 8, "8": 1 } },
-            { start: 0, draft: [3, 5, 6, 8], transitions: { "0": 3, "3": 5, "5": 6, "6": 8, "8": 1 } },
+        const cases: Array<{
+            start: number;
+            draft: number[];
+            transitions: Record<string, number>;
+        }> = [
+            {
+                start: 0,
+                draft: [3, 5, 2, 7],
+                transitions: { "0": 3, "3": 5, "5": 6, "6": 8, "8": 1 },
+            },
+            {
+                start: 0,
+                draft: [3, 5, 6, 8],
+                transitions: { "0": 3, "3": 5, "5": 6, "6": 8, "8": 1 },
+            },
             { start: 4, draft: [1, 9, 2], transitions: { "4": 1, "1": 9, "9": 2, "2": 7 } },
             { start: 2, draft: [5, 5, 5, 5], transitions: { "2": 5, "5": 6 } },
         ];

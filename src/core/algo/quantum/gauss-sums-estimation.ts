@@ -70,6 +70,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(0, 0, 0, 0),
+        edges: [],
+        description: `Initialize the accumulators: real = 0, imaginary = 0 before summing ${n} terms.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { a, n, real: 0, imag: 0, magnitude: 0, phase: 0, term: 0, coprime },
+    };
+    step += 1;
     for (let x = 0; x < n; x += 1) {
         const angle = (2 * Math.PI * a * x * x) / n;
         real += Math.cos(angle);
@@ -95,10 +105,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(real, imag, magnitude, phase),
         edges: [],
-        description: `Gauss sum for a=${a}, n=${n} is ${real.toFixed(6)} + ${imag.toFixed(6)}i with magnitude ${magnitude.toFixed(6)} and phase ${phase.toFixed(6)} radians.`,
+        description: `After the last term: magnitude |sum| = ${magnitude.toFixed(6)} and principal phase ${phase.toFixed(6)} radians.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { a, n, real, imag, magnitude, phase, term: n, coprime },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(real, imag, magnitude, phase),
+        edges: [],
+        description: `Expected magnitude from n modulo four: ${coprime ? expected.toFixed(6) : "undefined for non-coprime a and n"}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { a, n, real, imag, magnitude, phase, term: n, coprime, expectedMagnitude: coprime ? expected : null },
+        meta: {
+            a,
+            n,
+            real,
+            imag,
+            magnitude,
+            phase,
+            term: n,
+            coprime,
+            expectedMagnitude: coprime ? expected : null,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(real, imag, magnitude, phase),
+        edges: [],
+        description: `Gauss sum for a=${a}, n=${n} is ${real.toFixed(6)} + ${imag.toFixed(6)}i with magnitude ${magnitude.toFixed(6)} and phase ${phase.toFixed(6)} radians.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            a,
+            n,
+            real,
+            imag,
+            magnitude,
+            phase,
+            term: n,
+            coprime,
+            expectedMagnitude: coprime ? expected : null,
+        },
     };
 }
 

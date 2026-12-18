@@ -50,9 +50,11 @@ describe("Genome Block Interchange Sort", () => {
             const frames = framesFor(input);
             expect(frames.at(-1)?.entities.map((e) => e.value)).toEqual(expected);
             for (const frame of frames) {
-                expect(frame.entities.map((e) => e.value).sort((a, b) => (a as number) - (b as number))).toEqual(
-                    [...input].sort((a, b) => a - b),
-                );
+                expect(
+                    frame.entities
+                        .map((e) => e.value)
+                        .sort((a, b) => (a as number) - (b as number)),
+                ).toEqual([...input].sort((a, b) => a - b));
             }
         }
     });

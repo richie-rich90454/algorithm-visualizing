@@ -40,7 +40,9 @@ function applyExcitation(
     q: number,
     theta: number,
 ): number[] {
-    const generator = Array.from({ length: dimension }, () => Array.from({ length: dimension }, () => 0));
+    const generator = Array.from({ length: dimension }, () =>
+        Array.from({ length: dimension }, () => 0),
+    );
     for (let index = 0; index < dimension; index += 1) {
         const bitP = ((index >> p) & 1) === 1;
         const bitQ = ((index >> q) & 1) === 1;
@@ -57,7 +59,8 @@ function applyExcitation(
         const next = Array.from({ length: dimension }, () => 0);
         for (let row = 0; row < dimension; row += 1) {
             for (let col = 0; col < dimension; col += 1) {
-                next[row] = (next[row] ?? 0) + theta * (generator[row]![col] ?? 0) * (term[col] ?? 0);
+                next[row] =
+                    (next[row] ?? 0) + theta * (generator[row]![col] ?? 0) * (term[col] ?? 0);
             }
         }
         term = next.map((value) => value / order);
@@ -68,23 +71,44 @@ function applyExcitation(
 }
 
 /** Independent replay: exponentiates each excitation generator in sequence. */
-function bruteForceState(qubits: number, reference: string, excitations: number[][], thetas: number[]): number[] {
+function bruteForceState(
+    qubits: number,
+    reference: string,
+    excitations: number[][],
+    thetas: number[],
+): number[] {
     const dimension = 1 << qubits;
     let vector = referenceVector(qubits, reference);
     for (let e = 0; e < excitations.length; e += 1) {
-        vector = applyExcitation(vector, dimension, excitations[e]![0] ?? 0, excitations[e]![1] ?? 0, thetas[e] ?? 0);
+        vector = applyExcitation(
+            vector,
+            dimension,
+            excitations[e]![0] ?? 0,
+            excitations[e]![1] ?? 0,
+            thetas[e] ?? 0,
+        );
     }
     return vector;
 }
 
 describe("Unitary Coupled Cluster State Preparation", () => {
     it("matches an independent matrix exponential", () => {
-        const input = mod.defaultInput as { qubits: number; reference: string; excitations: number[][]; thetas: number[] };
+        const input = mod.defaultInput as {
+            qubits: number;
+            reference: string;
+            excitations: number[][];
+            thetas: number[];
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const final = frames[frames.length - 1]!.meta;
         const amplitudes = final["amplitudes"] as number[];
-        const expected = bruteForceState(input.qubits, input.reference, input.excitations, input.thetas);
+        const expected = bruteForceState(
+            input.qubits,
+            input.reference,
+            input.excitations,
+            input.thetas,
+        );
         amplitudes.forEach((value, index) => expect(value).toBeCloseTo(expected[index] ?? 0, 8));
         expect(Number(final["norm"])).toBeCloseTo(1, 10);
     });
@@ -93,19 +117,34 @@ describe("Unitary Coupled Cluster State Preparation", () => {
         const input = {
             qubits: 4,
             reference: "1010",
-            excitations: [[0, 1], [2, 3]],
+            excitations: [
+                [0, 1],
+                [2, 3],
+            ],
             thetas: [0.6, -0.3],
         };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const amplitudes = (frames[frames.length - 1]!.meta["amplitudes"]) as number[];
-        const expected = bruteForceState(input.qubits, input.reference, input.excitations, input.thetas);
+        const amplitudes = frames[frames.length - 1]!.meta["amplitudes"] as number[];
+        const expected = bruteForceState(
+            input.qubits,
+            input.reference,
+            input.excitations,
+            input.thetas,
+        );
         amplitudes.forEach((value, index) => expect(value).toBeCloseTo(expected[index] ?? 0, 8));
     });
 
     it("fully swaps the occupation at amplitude pi over two", () => {
-        const frames = [...mod.run({ qubits: 2, reference: "10", excitations: [[0, 1]], thetas: [Math.PI / 2] })];
-        const amplitudes = (frames[frames.length - 1]!.meta["amplitudes"]) as number[];
+        const frames = [
+            ...mod.run({
+                qubits: 2,
+                reference: "10",
+                excitations: [[0, 1]],
+                thetas: [Math.PI / 2],
+            }),
+        ];
+        const amplitudes = frames[frames.length - 1]!.meta["amplitudes"] as number[];
         expect(amplitudes[2]!).toBeCloseTo(-1, 9);
         expect(amplitudes[1]!).toBeCloseTo(0, 9);
     });

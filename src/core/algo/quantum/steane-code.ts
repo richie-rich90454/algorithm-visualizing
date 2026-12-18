@@ -107,10 +107,14 @@ function makeBars(word: number, error: number, repaired: boolean): VisualEntity[
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { codeword?: number; errorQubit?: number } | null) ?? {};
     const codewords = hammingCodewords();
-    const codeword = typeof task.codeword === "number" && hammingSyndrome(task.codeword) === 0
-        ? task.codeword
-        : codewords[3] ?? 0;
-    const errorQubit = typeof task.errorQubit === "number" ? Math.max(0, Math.min(6, Math.floor(task.errorQubit))) : 4;
+    const codeword =
+        typeof task.codeword === "number" && hammingSyndrome(task.codeword) === 0
+            ? task.codeword
+            : (codewords[3] ?? 0);
+    const errorQubit =
+        typeof task.errorQubit === "number"
+            ? Math.max(0, Math.min(6, Math.floor(task.errorQubit)))
+            : 4;
     const correction = correctBitFlip(codeword, errorQubit);
 
     let step = 0;
@@ -121,7 +125,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Encoding a valid Steane codeword ${codeword.toString(2).padStart(7, "0")} from the Hamming [7,4,3] code.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { codeword, syndrome: 0, codewordCount: codewords.length, errorQubit: -1, valid: true },
+        meta: {
+            codeword,
+            syndrome: 0,
+            codewordCount: codewords.length,
+            errorQubit: -1,
+            valid: true,
+        },
     };
 
     yield {

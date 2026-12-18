@@ -57,7 +57,9 @@ function makeBars(samples: number[], current: number, done: boolean): VisualEnti
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GoertzelInput | null) ?? {};
     const samples = Array.isArray(task.samples)
-        ? task.samples.filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+        ? task.samples.filter(
+              (value): value is number => typeof value === "number" && Number.isFinite(value),
+          )
         : [1, 2, 3, 4, 3, 2, 1, 0, -1, -2, -3, -4];
     const data = samples.length >= 2 ? samples : [1, 0];
     const n = data.length;

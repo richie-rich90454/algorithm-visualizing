@@ -83,12 +83,20 @@ function makeCells(
  * @param input `{ robots, factories }` where each factory is `[position, limit]`.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { robots?: number[]; factories?: [number, number][] } | null) ?? {};
-    const robots = [...(task.robots ?? [0, 4, 6])].sort((x, y) => x - y);
-    const factories = [...(task.factories ?? [[2, 2], [6, 2]])].sort(
-        (x, y) => x[0] - y[0],
-    );
+    const task = (input as { robots?: number[]; factories?: [number, number][] } | null) ?? {};
+    const robots = [...(Array.isArray(task.robots) ? task.robots : [0, 4, 6])]
+        .sort((x, y) => x - y)
+        .slice(0, 30);
+    const factories = [
+        ...(Array.isArray(task.factories)
+            ? task.factories
+            : [
+                  [2, 2],
+                  [6, 2],
+              ]),
+    ]
+        .sort((x, y) => x[0] - y[0])
+        .slice(0, 10);
     const n = robots.length;
     const f = factories.length;
     let step = 0;
@@ -106,9 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    const dp: number[][] = Array.from({ length: n + 1 }, () =>
-        new Array<number>(f + 1).fill(INF),
-    );
+    const dp: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(f + 1).fill(INF));
     for (let j = 0; j <= f; j += 1) {
         dp[0][j] = 0;
     }
@@ -144,10 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 1; i <= n; i += 1) {
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    dp,
-                    new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
-                ),
+                entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
                 edges: [],
                 description: `dp[${i}][${j}]: place the first ${i} robots using the first ${j} factories.`,
                 codeLineNumber: 2,
@@ -175,7 +178,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Repair the last ${t} robot(s): ${dp[i - t]?.[j - 1]} + ${cost} = ${candidate}.`,
                     codeLineNumber: 3,
                     layout: "grid",
-                    meta: { robots: n, factories: f, i, j, t, candidate: candidate === INF ? "inf" : candidate },
+                    meta: {
+                        robots: n,
+                        factories: f,
+                        i,
+                        j,
+                        t,
+                        candidate: candidate === INF ? "inf" : candidate,
+                    },
                 };
                 step += 1;
                 if (candidate < best) {
@@ -187,10 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dp[i][j] = best;
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    dp,
-                    new Map<string, EntityState>([[`${i},${j}`, "sorted"]]),
-                ),
+                entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "sorted"]])),
                 edges: [],
                 description: `dp[${i}][${j}] = ${best === INF ? "inf" : best} repairing ${bestT} robot(s) here.`,
                 codeLineNumber: 4,
@@ -204,10 +211,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = dp[n]?.[f] ?? INF;
     yield {
         stepNumber: step,
-        entities: makeCells(
-            dp,
-            new Map<string, EntityState>([[`${n},${f}`, "sorted"]]),
-        ),
+        entities: makeCells(dp, new Map<string, EntityState>([[`${n},${f}`, "sorted"]])),
         edges: [],
         description: `Answer: the minimum total distance is ${answer === INF ? "inf" : answer}.`,
         codeLineNumber: 5,
@@ -218,32 +222,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Minimum Total Distance Traveled module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        intuition: "Sort the robots and the factories. In an optimal plan no two robots assigned to different factories cross, so each factory repairs a consecutive block of robots. The table tries, for every factory, how many of the last robots it repairs, and adds their distances to the best earlier prefix.",
+        intuition:
+            "Sort the robots and the factories. In an optimal plan no two robots assigned to different factories cross, so each factory repairs a consecutive block of robots. The table tries, for every factory, how many of the last robots it repairs, and adds their distances to the best earlier prefix.",
         invariants: [
             "dp[i][j] is the minimum distance to repair the first i robots with the first j factories.",
             "dp[0][j] = 0 because no robots cost nothing.",
-            "Each factory repairs at most its limit and only a consecutive block."
+            "Each factory repairs at most its limit and only a consecutive block.",
         ],
-        correctness: "After sorting, an exchange argument shows an optimal assignment has no crossings, so factory j repairs a suffix of the robots handled so far. Conditioning on that suffix size t gives the recurrence. Every feasible plan is represented by some t, so the minimum is optimal, and induction over i and j proves correctness.",
-        complexityRationale: "There are R*F cells and each tries at most limit block sizes, for O(R*F*limit) time. The table uses O(R*F) space.",
+        correctness:
+            "After sorting, an exchange argument shows an optimal assignment has no crossings, so factory j repairs a suffix of the robots handled so far. Conditioning on that suffix size t gives the recurrence. Every feasible plan is represented by some t, so the minimum is optimal, and induction over i and j proves correctness.",
+        complexityRationale:
+            "There are R*F cells and each tries at most limit block sizes, for O(R*F*limit) time. The table uses O(R*F) space.",
         uses: [
             "Assigning service vehicles to customers",
             "Scheduling repair crews with capacity",
-            "Facility location with ordered demand"
+            "Facility location with ordered demand",
         ],
         references: [
             "LeetCode problem 2463, Minimum Total Distance Traveled",
-            "Kleinberg and Tardos, Algorithm Design, Chapter 6"
+            "Kleinberg and Tardos, Algorithm Design, Chapter 6",
         ],
-        workedExample: "For robots [0,4,6] and factories [2,2] and [6,2], send 0 and 4 to factory 2 for distances 2 and 2, and send 6 to factory 6 for distance 0. The total is 4, which is optimal."
+        workedExample:
+            "For robots [0,4,6] and factories [2,2] and [6,2], send 0 and 4 to factory 2 for distances 2 and 2, and send 6 to factory 6 for distance 0. The total is 4, which is optimal.",
     },
     id: "minimum-total-distance-robots-factories",
     name: "Minimum Total Distance Traveled",
     category: "dynamic-programming",
     complexity: { time: "O(R·F·limit)", space: "O(R·F)" },
-    defaultInput: { robots: [0, 4, 6], factories: [[2, 2], [6, 2]] },
+    defaultInput: {
+        robots: [0, 4, 6],
+        factories: [
+            [2, 2],
+            [6, 2],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

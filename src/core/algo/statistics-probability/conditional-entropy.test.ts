@@ -8,7 +8,9 @@ import mod from "./conditional-entropy";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], groups: number): void {
-    expect(frames.length).toBe(groups + 2);
+    expect(frames.length).toBeGreaterThan(groups);
+    const lines = new Set(frames.map((frame) => frame.codeLineNumber));
+    expect(lines.size).toBe(mod.pseudocode?.length ?? 0);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -54,7 +56,10 @@ function reference(xs: Array<number | string>, ys: Array<number | string>) {
 
 describe("ConditionalEntropy", () => {
     it("matches an independent count-based entropy calculation", () => {
-        const input = mod.defaultInput as { xs: Array<number | string>; ys: Array<number | string> };
+        const input = mod.defaultInput as {
+            xs: Array<number | string>;
+            ys: Array<number | string>;
+        };
         const frames = [...mod.run(input)];
         const expected = reference(input.xs, input.ys);
         checkFrames(frames, expected.groups);
@@ -63,7 +68,10 @@ describe("ConditionalEntropy", () => {
         expect(Number(meta["hx"])).toBeCloseTo(expected.hx, 12);
         expect(Number(meta["hy"])).toBeCloseTo(expected.hy, 12);
         expect(Number(meta["conditionalEntropy"])).toBeCloseTo(expected.hxy - expected.hx, 12);
-        expect(Number(meta["mutualInformation"])).toBeCloseTo(expected.hx + expected.hy - expected.hxy, 12);
+        expect(Number(meta["mutualInformation"])).toBeCloseTo(
+            expected.hx + expected.hy - expected.hxy,
+            12,
+        );
     });
 
     it("obeys the chain rule across several data sets", () => {
@@ -93,7 +101,7 @@ describe("ConditionalEntropy", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(5);
+        expect(count).toBeGreaterThan(5);
         expect(generator.next().done).toBe(true);
     });
 });

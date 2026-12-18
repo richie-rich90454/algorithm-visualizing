@@ -61,11 +61,15 @@ function makeBars(cars: Car[], states: Map<number, EntityState> = new Map()): Vi
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { target?: number; positions?: number[]; speeds?: number[] } | null) ?? {};
+    const task =
+        (input as { target?: number; positions?: number[]; speeds?: number[] } | null) ?? {};
     const target =
-        typeof task.target === "number" && Number.isFinite(task.target) ? task.target : DEFAULT_INPUT.target;
+        typeof task.target === "number" && Number.isFinite(task.target)
+            ? task.target
+            : DEFAULT_INPUT.target;
     const positions =
-        Array.isArray(task.positions) && task.positions.every((v) => typeof v === "number" && Number.isFinite(v))
+        Array.isArray(task.positions) &&
+        task.positions.every((v) => typeof v === "number" && Number.isFinite(v))
             ? [...task.positions]
             : [...DEFAULT_INPUT.positions];
     const speeds =
@@ -184,7 +188,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(
             cars,
-            new Map<number, EntityState>(cars.map((_, index) => [index, "sorted"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                cars.map((_, index) => [index, "sorted"] as [number, EntityState]),
+            ),
         ),
         edges: [],
         description: `Done: ${fleets} fleet${fleets === 1 ? "" : "s"} reach the target.`,

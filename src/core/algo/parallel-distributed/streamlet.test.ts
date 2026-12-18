@@ -25,7 +25,8 @@ function checkFrames(frames: VisualFrame[], epochs: number): void {
 function reference(schedule: StreamletEpoch[]) {
     const notarized = schedule.map(() => false);
     schedule.forEach((epoch, k) => {
-        notarized[k] = epoch.parent === 0 ||
+        notarized[k] =
+            epoch.parent === 0 ||
             (epoch.parent >= 1 && epoch.parent <= k && notarized[epoch.parent - 1] === true);
     });
     const finalized = schedule.map(() => false);
@@ -58,7 +59,10 @@ describe("Streamlet", () => {
     });
 
     it("finalizes a straight chain but never the last unextended block", () => {
-        const schedule: StreamletEpoch[] = Array.from({ length: 6 }, (_, i) => ({ leader: i, parent: i }));
+        const schedule: StreamletEpoch[] = Array.from({ length: 6 }, (_, i) => ({
+            leader: i,
+            parent: i,
+        }));
         const data = simulateStreamlet(schedule);
         expect(data.notarized).toEqual([true, true, true, true, true, true]);
         expect(data.finalized).toEqual([true, true, true, true, true, false]);

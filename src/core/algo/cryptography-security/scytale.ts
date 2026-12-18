@@ -78,7 +78,11 @@ function decrypt(text: string, width: number): string {
 }
 
 /** Build one character entity per input symbol. */
-function buildEntities(chars: string[], states: Map<number, EntityState>, output: string): VisualEntity[] {
+function buildEntities(
+    chars: string[],
+    states: Map<number, EntityState>,
+    output: string,
+): VisualEntity[] {
     return chars.map((ch, index) => ({
         id: `char-${index}`,
         type: "character" as const,
@@ -114,18 +118,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rails: width, mode, output: "", input: text, phase: "start" },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(chars, states, output),
+        edges: [],
+        description: `A width of ${width} needs ${Math.ceil(chars.length / width)} row(s) for ${chars.length} character(s).`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: {
+            rails: width,
+            mode,
+            rows: Math.ceil(chars.length / width),
+            input: text,
+            phase: "grid",
+        },
+    };
+
     for (let i = 0; i < chars.length; i += 1) {
         states.clear();
         states.set(i, "active");
         output = transform(text.slice(0, i + 1), width);
         yield {
             stepNumber: step++,
-        entities: buildEntities(chars, states, output),
-        edges: [],
-        description: `Placed character ${i + 1} (${chars[i]}); partial result so far: "${output}".`,
-        codeLineNumber: mode === "encrypt" ? 3 : 5,
-        layout: "text",
-        meta: { rails: width, mode, output, input: text, phase: "step", index: i },
+            entities: buildEntities(chars, states, output),
+            edges: [],
+            description: `Placed character ${i + 1} (${chars[i]}); partial result so far: "${output}".`,
+            codeLineNumber: 2,
+            layout: "text",
+            meta: { rails: width, mode, output, input: text, phase: "step", index: i },
         };
     }
 
@@ -134,8 +154,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: buildEntities(chars, states, output),
         edges: [],
+        description: `Transposed text assembled: "${output}".`,
+        codeLineNumber: 3,
+        layout: "text",
+        meta: { rails: width, mode, output, input: text, phase: "assemble" },
+    };
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(chars, states, output),
+        edges: [],
         description: `Scytale ${mode} complete: "${output}".`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "text",
         meta: { rails: width, mode, output, input: text, phase: "done" },
     };
@@ -159,10 +188,7 @@ const module: AlgorithmModule = {
             "Historical study of classical cryptography",
             "A simple check that a permutation cipher is invertible",
         ],
-        references: [
-            "Kahn, The Codebreakers",
-            "Wikipedia, Scytale",
-        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Scytale"],
         workedExample:
             "Writing ATTACKATDAWN across a grid of width 4 and reading down the columns gives A A A A T T K N C D T A A D (with the short final column), and reading the grid back recovers the original message.",
     },
@@ -176,10 +202,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the message, the key width and the direction",
         "compute the number of rows needed for the grid",
-        "for encryption, write letters across the rows",
-        "then read the grid down each column to form the ciphertext",
-        "for decryption, fill the grid down the columns",
-        "then read the grid across each row to recover the plaintext",
+        "transpose the grid in the chosen direction, one character at a time",
+        "assemble the output text",
         "done: return the transformed message",
     ],
 };

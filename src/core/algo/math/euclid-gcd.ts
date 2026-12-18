@@ -69,8 +69,8 @@ function makeBars(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number; b?: number } | null) ?? {};
-    let a = typeof task.a === "number" ? task.a : 48;
-    let b = typeof task.b === "number" ? task.b : 36;
+    let a = typeof task.a === "number" && Number.isFinite(task.a) ? Math.trunc(task.a) : 48;
+    let b = typeof task.b === "number" && Number.isFinite(task.b) ? Math.trunc(task.b) : 36;
 
     let step = 0;
     let iterations = 0;
@@ -97,6 +97,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(a, b, states),
             edges: [],
+            description: `b = ${b} is not zero, so reduce the pair (${a}, ${b}).`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { iterations },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(a, b, states),
+            edges: [],
             description: `gcd(${a}, ${b}) – remainder ${a} mod ${b} = ${a % b}.`,
             codeLineNumber: 2,
             layout: "array",
@@ -109,6 +119,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         a = b;
         b = r;
         iterations += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(a, b),
+            edges: [],
+            description: `Replace the pair with (${a}, ${b}).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { iterations },
+        };
+        step += 1;
     }
 
     // The final GCD is a.
@@ -129,26 +149,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Euclid GCD module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Replace the larger of two numbers by its remainder modulo the smaller, and repeat. The pair shrinks quickly until the remainder is zero, at which point the other number is the greatest common divisor.",
-        "invariants": [
+        intuition:
+            "Replace the larger of two numbers by its remainder modulo the smaller, and repeat. The pair shrinks quickly until the remainder is zero, at which point the other number is the greatest common divisor.",
+        invariants: [
             "gcd(a, b) equals gcd(b, a mod b) at every step.",
-            "The second argument strictly decreases, so the loop terminates."
+            "The second argument strictly decreases, so the loop terminates.",
         ],
-        "correctness": "Any common divisor of a and b also divides a mod b, and any divisor of b and a mod b also divides a, so the sets of common divisors are identical. When the remainder is zero, b divides a and is therefore the greatest common divisor.",
-        "complexityRationale": "Lamé's theorem bounds the number of divisions by five times the number of decimal digits of the smaller input, so time is O(log min(a, b)) and space is O(1).",
-        "uses": [
+        correctness:
+            "Any common divisor of a and b also divides a mod b, and any divisor of b and a mod b also divides a, so the sets of common divisors are identical. When the remainder is zero, b divides a and is therefore the greatest common divisor.",
+        complexityRationale:
+            "Lamé's theorem bounds the number of divisions by five times the number of decimal digits of the smaller input, so time is O(log min(a, b)) and space is O(1).",
+        uses: [
             "Reducing fractions to lowest terms",
             "Computing modular inverses with the extended version",
-            "Cryptographic key generation and RSA"
+            "Cryptographic key generation and RSA",
         ],
-        "references": [
+        references: [
             "Euclid, Elements, Book X",
             "Knuth, The Art of Computer Programming, Vol. 2, Section 4.5.2",
-            "CLRS, Introduction to Algorithms, Chapter 31"
+            "CLRS, Introduction to Algorithms, Chapter 31",
         ],
-        "workedExample": "gcd(48, 18): 48 mod 18 = 12, gcd(18, 12); 18 mod 12 = 6, gcd(12, 6); 12 mod 6 = 0, so the answer is 6."
+        workedExample:
+            "gcd(48, 18): 48 mod 18 = 12, gcd(18, 12); 18 mod 12 = 6, gcd(12, 6); 12 mod 6 = 0, so the answer is 6.",
     },
     id: "euclid-gcd",
     name: "Euclid's GCD",

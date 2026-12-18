@@ -14,7 +14,7 @@ function referenceEncrypt(block: number, key: number): number {
     let L = (block >>> 4) & 0xf;
     let R = block & 0xf;
     for (let i = 0; i < 4; i += 1) {
-        const k = ((((key << i) | (key >>> (8 - i))) & 0xff) & 0xf);
+        const k = ((key << i) | (key >>> (8 - i))) & 0xff & 0xf;
         const nextL = R;
         const nextR = L ^ rot((R ^ k) & 0xf);
         L = nextL;
@@ -24,7 +24,7 @@ function referenceEncrypt(block: number, key: number): number {
 }
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(6);
+    expect(frames.length).toBe(13);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -54,7 +54,12 @@ describe("DES-structure toy Feistel cipher", () => {
             }
             expect(seen.size).toBe(256);
         }
-        const vectors: Array<[number, number]> = [[0x5a, 0x2d], [0, 0], [0xff, 0xa5], [0x13, 0x7e]];
+        const vectors: Array<[number, number]> = [
+            [0x5a, 0x2d],
+            [0, 0],
+            [0xff, 0xa5],
+            [0x13, 0x7e],
+        ];
         for (const [block, key] of vectors) {
             expect(feistelEncrypt(block, key)).toBe(referenceEncrypt(block, key));
         }
@@ -69,14 +74,16 @@ describe("DES-structure toy Feistel cipher", () => {
         const final = frames[frames.length - 1]?.meta ?? {};
         expect(final["roundTrip"]).toBe(true);
         expect(Number(final["recovered"])).toBe(input.block);
-        expect(String(final["cipher"])).toBe(referenceEncrypt(input.block, input.key).toString(2).padStart(8, "0"));
+        expect(String(final["cipher"])).toBe(
+            referenceEncrypt(input.block, input.key).toString(2).padStart(8, "0"),
+        );
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(6);
+        expect(count).toBe(13);
         expect(generator.next().done).toBe(true);
     });
 });

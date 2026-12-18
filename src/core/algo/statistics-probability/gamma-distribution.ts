@@ -35,8 +35,8 @@ interface GammaInput {
 }
 
 const LANCZOS = [
-    76.18009172947146, -86.50532032941677, 24.01409824083091,
-    -1.231739572450155, 0.001208650973866179, -0.000005395239384953,
+    76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,
+    0.001208650973866179, -0.000005395239384953,
 ];
 
 /** Log of the gamma function via the Lanczos approximation. */
@@ -137,12 +137,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const xs = Array.from({ length: samples }, (_, i) => i * stepSize);
     const densities = xs.map((x) => gammaPdf(x, k, theta));
     const meanIndex = Math.min(samples - 1, Math.max(0, Math.round(mean / stepSize)));
-    const cdfSamples = [mean, mean / 2, mean * 2].map((x) => Number(gammaCdf(k, x / theta).toFixed(9)));
+    const cdfSamples = [mean, mean / 2, mean * 2].map((x) =>
+        Number(gammaCdf(k, x / theta).toFixed(9)),
+    );
 
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeBars(densities.map(() => 0), -1, false),
+        entities: makeBars(
+            densities.map(() => 0),
+            -1,
+            false,
+        ),
         edges: [],
         description: `Gamma distribution with shape ${k.toFixed(3)} and scale ${theta.toFixed(3)}; about to sample ${samples} points on [0, ${xMax.toFixed(2)}].`,
         codeLineNumber: 0,
@@ -161,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(revealed, i, false),
             edges: [],
             description: `Evaluating density at x = ${xs[i]!.toFixed(3)}: f(x) = ${densities[i]!.toExponential(3)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { shape: k, scale: theta, mean, variance, xMax, samples, evaluatedThrough: i },
         };
@@ -169,11 +175,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(densities, meanIndex, false),
+        edges: [],
+        description: `CDF at x = mean uses ${mean / theta < k + 1 ? "the power series" : "the continued fraction"} since x = ${(mean / theta).toFixed(3)} versus k+1 = ${(k + 1).toFixed(3)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { shape: k, scale: theta, mean, variance, xMax, samples, cdfAtMean: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(densities, meanIndex, false),
+        edges: [],
+        description: `Terms accumulate until they fall below tolerance, giving P(X <= mean) = ${cdfSamples[0]}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { shape: k, scale: theta, mean, variance, xMax, samples, cdfAtMean: cdfSamples[0] },
+    };
+
+    yield {
         stepNumber: step,
         entities: makeBars(densities, meanIndex, false),
         edges: [],
         description: `Mean is k*theta = ${mean.toFixed(4)}, variance k*theta^2 = ${variance.toFixed(4)}; the highlight marks the bin nearest the mean.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { shape: k, scale: theta, mean, variance, xMax, samples, cdfAtMean: cdfSamples[0] },
     };
@@ -184,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(densities, meanIndex, true),
         edges: [],
         description: `CDF samples: P(X <= mean/2) = ${cdfSamples[1]}, P(X <= mean) = ${cdfSamples[0]}, P(X <= 2*mean) = ${cdfSamples[2]}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             shape: k,
@@ -236,8 +261,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the shape k and scale theta",
-        "compute the log-gamma normalizing constant",
-        "evaluate the density in log space on a grid",
+        "compute the log-gamma normalizing constant and evaluate the density on a grid in log space",
         "choose series or continued fraction for the CDF by x versus k+1",
         "accumulate terms until they fall below tolerance",
         "report the mean, variance, and CDF samples",

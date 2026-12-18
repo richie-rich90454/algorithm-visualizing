@@ -71,7 +71,8 @@ function largestInHistogram(heights: number[]): HistResult {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { polygon?: Pt[] } | null) ?? {};
-    const polygon = Array.isArray(task.polygon) && task.polygon.length >= 3 ? task.polygon : DEFAULT_POLYGON;
+    const polygon =
+        Array.isArray(task.polygon) && task.polygon.length >= 3 ? task.polygon : DEFAULT_POLYGON;
 
     let minX = Infinity;
     let minY = Infinity;
@@ -288,7 +289,7 @@ const module: AlgorithmModule = {
             "van Leeuwen, The largest rectangle in a histogram, a classic stack exercise",
         ],
         workedExample:
-            "The U-shaped polygon has a 6 by 2 base, so the bottom two rows give a histogram of width 6 and the best rectangle has area 12; the 2 by 6 arms tie it but cannot beat it.",
+            "The U-shaped polygon has a 6 by 2 base, so the bottom two rows give a histogram of width 6 and the best rectangle has area 12; the 2 by 4 arms reach only 8 and cannot beat it.",
     },
 };
 

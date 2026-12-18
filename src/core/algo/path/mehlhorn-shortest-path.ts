@@ -43,16 +43,22 @@ const defaultGraph: Record<string, Array<[string, number]>> = {
 };
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { graph?: Record<string, Array<[string, number]>>; start?: string } | null) ?? {};
+    const task =
+        (input as { graph?: Record<string, Array<[string, number]>>; start?: string } | null) ?? {};
     const graph = task.graph && typeof task.graph === "object" ? task.graph : defaultGraph;
-    const labels = [...new Set([
-        ...Object.keys(graph),
-        ...Object.values(graph).flatMap((list) => (Array.isArray(list) ? list.map(([v]) => String(v)) : [])),
-    ])];
+    const labels = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph).flatMap((list) =>
+                Array.isArray(list) ? list.map(([v]) => String(v)) : [],
+            ),
+        ]),
+    ];
     const clean = Object.fromEntries(
         Object.entries(graph).map(([u, list]) => [
             u,
-            (Array.isArray(list) ? list : []).filter(([v, w]) => v !== undefined && Number.isFinite(w) && Number(w) >= 0)
+            (Array.isArray(list) ? list : [])
+                .filter(([v, w]) => v !== undefined && Number.isFinite(w) && Number(w) >= 0)
                 .map(([v, w]) => [String(v), Number(w)] as [string, number]),
         ]),
     );
@@ -65,7 +71,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const start = task.start && clean[task.start] !== undefined ? task.start : (labels[0] ?? "A");
 
-    const maxWeight = Math.max(1, ...Object.values(clean).flatMap((list) => list.map(([, w]) => w)));
+    const maxWeight = Math.max(
+        1,
+        ...Object.values(clean).flatMap((list) => list.map(([, w]) => w)),
+    );
     const bound = Math.max(2, (labels.length + 1) * (maxWeight + 1));
     let bits = 0;
     while (2 ** bits <= bound) {
@@ -74,8 +83,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lowBits = Math.max(1, Math.floor(bits / 2));
     const blockSize = 2 ** lowBits;
     const blockCount = Math.ceil((bound + 1) / blockSize) + 2;
-    const blocks: Array<Array<Array<string>>> = Array.from({ length: blockCount }, () =>
-        Array.from({ length: blockSize }, () => []),
+    const blocks: Array<Array<Array<{ vertex: string; distance: number }>>> = Array.from(
+        { length: blockCount },
+        () => Array.from({ length: blockSize }, () => []),
     );
 
     const dist = new Map<string, number>(labels.map((v) => [v, Infinity]));
@@ -87,11 +97,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const push = (vertex: string, distance: number): void => {
         const block = Math.floor(distance / blockSize);
-        const offset = distance % blockSize;
+        const offset = Math.min(blockSize - 1, Math.floor(distance - block * blockSize));
         while (blocks.length <= block) {
             blocks.push(Array.from({ length: blockSize }, () => []));
         }
-        blocks[block]![offset]!.push(vertex);
+        blocks[block]![offset]!.push({ vertex, distance });
         if (block < minBlock) {
             minBlock = block;
         }
@@ -101,9 +111,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let o = 0; o < blockSize; o += 1) {
                 const bucket = blocks[b]![o]!;
                 if (bucket.length > 0) {
-                    const vertex = bucket.pop()!;
                     minBlock = b;
-                    return { vertex, distance: b * blockSize + o };
+                    return bucket.pop()!;
                 }
             }
         }
@@ -136,7 +145,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             settled: settled.size,
             relaxations,
             blockSize,
-            distances: labels.map((v) => (Number.isFinite(dist.get(v) ?? Infinity) ? dist.get(v)! : -1)),
+            distances: labels.map((v) =>
+                Number.isFinite(dist.get(v) ?? Infinity) ? dist.get(v)! : -1,
+            ),
         },
     });
 
@@ -147,7 +158,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     dist.set(start, 0);
     push(start, 0);
-    yield frame(`Two-level bucket SSSP from ${start}; blocks hold ${blockSize} distance buckets each.`, 0, "");
+    yield frame(
+        `Two-level bucket SSSP from ${start}; blocks hold ${blockSize} distance buckets each.`,
+        0,
+        "",
+    );
+    yield frame(`${start} placed in bucket 0 with distance 0.`, 1, start);
 
     let guard = 0;
     for (;;) {
@@ -169,7 +185,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (current) {
             current.state = "active";
         }
-        yield frame(`Settle ${vertex} at distance ${distance} using the smallest non-empty bucket.`, 2, vertex);
+        yield frame(
+            `Settle ${vertex} at distance ${distance} using the smallest non-empty bucket.`,
+            2,
+            vertex,
+        );
 
         for (const edge of edges) {
             edge.state = "idle";
@@ -187,7 +207,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (edge) {
                     edge.state = "active";
                 }
-                yield frame(`Relax ${vertex} to ${next}: tentative distance becomes ${candidate}.`, 4, vertex);
+                yield frame(
+                    `Relax ${vertex} to ${next}: tentative distance becomes ${candidate}.`,
+                    3,
+                    vertex,
+                );
             }
         }
     }
@@ -195,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const reachable = labels.filter((v) => Number.isFinite(dist.get(v) ?? Infinity)).length;
     yield frame(
         `Shortest paths from ${start} settled for ${reachable} reachable vertex(s) after ${relaxations} relaxation(s).`,
-        7,
+        4,
         "",
     );
 }
@@ -233,13 +257,10 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "compute the maximum integer edge weight C",
-        "size coarse blocks of sqrt(C) fine distance buckets",
+        "compute the maximum integer edge weight C and size sqrt(C) buckets",
         "put the source in bucket zero with distance zero",
-        "while some bucket is non-empty",
-        "extract the nearest vertex from the lowest non-empty bucket",
-        "skip stale entries whose distance has since improved",
-        "relax each outgoing edge and insert improved neighbors",
+        "while some bucket is non-empty, extract the nearest vertex from the lowest one",
+        "skip stale entries and relax each outgoing edge, inserting improved neighbors",
         "done: report the settled distance of every reachable vertex",
     ],
 };

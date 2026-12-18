@@ -46,7 +46,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
-    const edges = makeGraphEdges(adjacency);
+    const symmetric: Record<string, string[]> = {};
+    for (const label of labels) symmetric[label] = [];
+    for (const [u, targets] of Object.entries(adjacency)) {
+        for (const v of targets) {
+            if (u === v || !symmetric[u] || !symmetric[v]) continue;
+            if (!symmetric[u].includes(v)) symmetric[u].push(v);
+            if (!symmetric[v].includes(u)) symmetric[v].push(u);
+        }
+    }
+    const edges = makeGraphEdges(symmetric);
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const setN = (v: string, s: EntityState): void => {
         const n = byId.get(`node-${v}`);
@@ -88,7 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         round += 1;
         for (const v of labels) {
             const freq = new Map<number, number>();
-            for (const nb of adjacency[v] ?? [])
+            for (const nb of symmetric[v] ?? [])
                 freq.set(label.get(nb) as number, (freq.get(label.get(nb) as number) ?? 0) + 1);
             if (freq.size === 0) continue;
             const top = Math.max(...freq.values());
@@ -99,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 changed = true;
                 clr();
                 setN(v, "comparing");
-                for (const nb of adjacency[v] ?? [])
+                for (const nb of symmetric[v] ?? [])
                     if (label.get(nb) === pick) {
                         setN(nb, "sorted");
                         setE(v, nb, "active");
@@ -112,7 +121,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    yield snap(`Stable after ${round} round(s): reading community labels.`, 2, { rounds: round });
+    yield snap(
+        changed
+            ? `Stopped after ${round} round(s) at the round cap; the labels are the current state, not a fixed point.`
+            : `Stable after ${round} round(s): reading community labels.`,
+        2,
+        { rounds: round, converged: !changed },
+    );
     step += 1;
     const groups = new Map<number, string[]>();
     for (const v of labels) {
@@ -139,26 +154,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Label propagation is a strikingly simple community detector. Every vertex starts with a unique label, then each sweep updates every vertex to the most frequent label among its neighbors. Dense groups quickly agree on one label while sparse bridges fail to convert either side.",
-        "invariants": [
+        intuition:
+            "Label propagation is a strikingly simple community detector. Every vertex starts with a unique label, then each sweep updates every vertex to the most frequent label among its neighbors. Dense groups quickly agree on one label while sparse bridges fail to convert either side.",
+        invariants: [
             "A vertex's label is always one that appeared among its neighbors or its own previous label.",
             "Labels never split a dense group once it has converged.",
-            "The process stops when a full sweep changes no label."
+            "The process stops when a full sweep changes no label.",
         ],
-        "correctness": "The update is a local majority rule that increases agreement along dense internal edges and is resisted across sparse bridges. When a fixed point is reached, every vertex's label matches the local majority, so the resulting groups are stable communities under the method's definition, even though the algorithm is heuristic rather than optimizing a global objective.",
-        "complexityRationale": "Each sweep scans all edges once, O(V + E), and the number of sweeps k is usually small, giving O(k(V + E)); labels and adjacency use O(V + E) space.",
-        "uses": [
+        correctness:
+            "The update is a local majority rule that increases agreement along dense internal edges and is resisted across sparse bridges. When a fixed point is reached, every vertex's label matches the local majority, so the resulting groups are stable communities under the method's definition, even though the algorithm is heuristic rather than optimizing a global objective.",
+        complexityRationale:
+            "Each sweep scans all edges once, O(V + E), and the number of sweeps k is usually small, giving O(k(V + E)); labels and adjacency use O(V + E) space.",
+        uses: [
             "Fast community detection in very large networks",
             "A baseline for comparing modularity-based methods",
-            "Clustering users in social and citation graphs"
+            "Clustering users in social and citation graphs",
         ],
-        "references": [
+        references: [
             "Raghavan, Albert, and Kumara, Near Linear Time Algorithm to Detect Community Structures in Large-Scale Networks (2007)",
-            "Newman, Networks: An Introduction, community detection chapter"
+            "Newman, Networks: An Introduction, community detection chapter",
         ],
-        "workedExample": "The barbell graph has two triangles joined by one edge. Starting from unique labels, the left triangle quickly settles on one shared label and the right on another; the bridge edge is too sparse to flip either side, yielding communities {A,B,C} and {D,E,F}."
+        workedExample:
+            "The barbell graph has two triangles joined by one edge. Starting from unique labels, the left triangle quickly settles on one shared label and the right on another; the bridge edge is too sparse to flip either side, yielding communities {A,B,C} and {D,E,F}.",
     },
     id: "label-propagation-communities",
     name: "Label Propagation Communities",

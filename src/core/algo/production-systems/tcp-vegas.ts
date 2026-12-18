@@ -32,7 +32,14 @@ export interface VegasStep {
 }
 
 /** Simulate TCP Vegas over observed round-trip times. */
-export function vegasSteps(rtts: number[], baseRtt: number, cwnd0: number, alpha: number, beta: number, gamma: number): VegasStep[] {
+export function vegasSteps(
+    rtts: number[],
+    baseRtt: number,
+    cwnd0: number,
+    alpha: number,
+    beta: number,
+    gamma: number,
+): VegasStep[] {
     let cwnd = cwnd0;
     let slowStart = true;
     return rtts.map((rtt, round) => {
@@ -86,9 +93,10 @@ function makeBars(steps: VegasStep[], current: number, done: boolean): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as VegasInput | null) ?? {};
-    const rtts: number[] = Array.isArray(task.rtts) && task.rtts.length > 0
-        ? task.rtts
-        : [10, 10, 11, 13, 16, 18, 20, 19, 16, 14, 12, 11, 10, 10];
+    const rtts: number[] =
+        Array.isArray(task.rtts) && task.rtts.length > 0
+            ? task.rtts.slice(0, 100)
+            : [10, 10, 11, 13, 16, 18, 20, 19, 16, 14, 12, 11, 10, 10];
     const baseRtt = Math.max(1e-6, Number(task.baseRtt ?? Math.min(...rtts)));
     const cwnd0 = Math.max(1, Math.floor(Number(task.cwnd ?? 2)) || 2);
     const alpha = Math.max(0, Number(task.alpha ?? 1));
@@ -116,7 +124,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(steps, i, false),
             edges: [],
             description: `Round ${i}: RTT ${s.rtt.toFixed(1)}, expected ${s.expected.toFixed(2)}, actual ${s.actual.toFixed(2)}, diff ${s.diff.toFixed(2)}; ${s.phase}, cwnd ${s.cwnd.toFixed(1)}.`,
-            codeLineNumber: s.phase === "slow-start" ? 2 : s.phase === "increase" ? 4 : s.phase === "decrease" ? 5 : 6,
+            codeLineNumber:
+                s.phase === "slow-start"
+                    ? 1
+                    : s.phase === "increase"
+                      ? 2
+                      : s.phase === "decrease"
+                        ? 3
+                        : 4,
             layout: "array",
             meta: {
                 ...base,
@@ -134,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(steps, -1, true),
         edges: [],
         description: `Done: final window ${steps[steps.length - 1]?.cwnd.toFixed(1) ?? cwnd0} after ${steps.length} round(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             ...base,
@@ -176,19 +191,23 @@ const module: AlgorithmModule = {
     name: "TCP Vegas",
     category: "production-systems",
     complexity: { time: "O(rounds)", space: "O(rounds)" },
-    defaultInput: { rtts: [10, 10, 11, 13, 16, 18, 20, 19, 16, 14, 12, 11, 10, 10], baseRtt: 10, cwnd: 2, alpha: 1, beta: 3, gamma: 4 },
+    defaultInput: {
+        rtts: [10, 10, 11, 13, 16, 18, 20, 19, 16, 14, 12, 11, 10, 10],
+        baseRtt: 10,
+        cwnd: 2,
+        alpha: 1,
+        beta: 3,
+        gamma: 4,
+    },
     visualType: "array",
     run,
     pseudocode: [
-        "set the congestion window to its initial value and stay in slow start",
-        "for each observed round-trip time",
-        "compute expected throughput as window over base RTT",
-        "compute actual throughput as window over current RTT",
+        "set the congestion window to its initial value and stay in slow start; for each observed round-trip time",
+        "compute expected throughput as window over base RTT; compute actual throughput as window over current RTT",
         "multiply expected minus actual by the base RTT to get a packet difference",
         "leave slow start when the difference exceeds gamma",
         "in slow start double the window, otherwise add one when below alpha",
-        "subtract one when the difference exceeds beta, else hold",
-        "done: report the window and difference series",
+        "subtract one when the difference exceeds beta, else hold; done: report the window and difference series",
     ],
 };
 

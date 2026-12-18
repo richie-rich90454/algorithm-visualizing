@@ -70,7 +70,13 @@ function hasHamiltonianCycle(graph: Record<string, string[]>): boolean {
         for (const v of remaining) {
             if (!adj.get(current)?.has(v)) continue;
             used.add(v);
-            if (rec(v, remaining.filter((x) => x !== v))) return true;
+            if (
+                rec(
+                    v,
+                    remaining.filter((x) => x !== v),
+                )
+            )
+                return true;
             used.delete(v);
         }
         return false;

@@ -23,7 +23,9 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 function closure(elements: string[], relations: Relation[]): Map<string, Set<string>> {
-    const less = new Map<string, Set<string>>(elements.map((element) => [element, new Set<string>()]));
+    const less = new Map<string, Set<string>>(
+        elements.map((element) => [element, new Set<string>()]),
+    );
     for (const [a, b] of relations) less.get(a)?.add(b);
     for (const k of elements) {
         for (const i of elements) {
@@ -62,11 +64,38 @@ const POSETS: Array<{ elements: string[]; relations: Relation[] }> = [
         elements: (mod.defaultInput as { elements: string[] }).elements,
         relations: (mod.defaultInput as { relations: Relation[] }).relations,
     },
-    { elements: ["A", "B", "C"], relations: [["A", "B"], ["B", "C"]] },
-    { elements: ["A", "B", "C"], relations: [["A", "B"], ["A", "C"]] },
-    { elements: ["A", "B", "C", "D"], relations: [["A", "B"], ["A", "C"], ["B", "D"], ["C", "D"]] },
+    {
+        elements: ["A", "B", "C"],
+        relations: [
+            ["A", "B"],
+            ["B", "C"],
+        ],
+    },
+    {
+        elements: ["A", "B", "C"],
+        relations: [
+            ["A", "B"],
+            ["A", "C"],
+        ],
+    },
+    {
+        elements: ["A", "B", "C", "D"],
+        relations: [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "D"],
+            ["C", "D"],
+        ],
+    },
     { elements: ["A", "B", "C", "D"], relations: [] },
-    { elements: ["A", "B", "C", "D"], relations: [["A", "B"], ["C", "B"], ["C", "D"]] },
+    {
+        elements: ["A", "B", "C", "D"],
+        relations: [
+            ["A", "B"],
+            ["C", "B"],
+            ["C", "D"],
+        ],
+    },
 ];
 
 describe("Dilworth Maximum Antichain", () => {

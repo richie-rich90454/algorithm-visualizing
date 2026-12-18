@@ -40,6 +40,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const inserts = task.inserts ?? [7, 3, 18, 10, 22, 8, 11];
 
     let step = 0;
+    let rotations = 0;
+    let recolorings = 0;
 
     // Educational simplified RB tree: we build a standard RB insert with
     // coloring (red children of black parents alternate; root is black).
@@ -59,6 +61,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         x.right = y;
         x.red = y.red;
         y.red = true;
+        rotations += 1;
         return x;
     };
 
@@ -68,6 +71,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         y.left = x;
         y.red = x.red;
         x.red = true;
+        rotations += 1;
         return y;
     };
 
@@ -99,11 +103,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (root !== node) {
                 node.red = true;
             }
+            recolorings += 1;
         }
         return node;
     };
 
-    const buildFrame = (message: string): VisualFrame => {
+    const buildFrame = (message: string, codeLine: number): VisualFrame => {
         const nodes: VisualEntity[] = [];
         const edges: VisualEdge[] = [];
         let idCounter = 0;
@@ -149,13 +154,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             walk(root, null);
         }
         return {
-            stepNumber: step,
+            stepNumber: step++,
             entities: nodes,
             edges,
             description: message,
-            codeLineNumber: 2,
+            codeLineNumber: codeLine,
             layout: "tree",
-            meta: { size: nodes.length },
+            meta: {
+                size: nodes.length,
+                red: nodes.filter((node) => node.state === "swapped").length,
+            },
         };
     };
 
@@ -185,41 +193,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (const value of inserts) {
+        rotations = 0;
+        recolorings = 0;
         root = insertNode(root, value);
+        yield buildFrame(`Insert ${value} as a red node using plain BST placement.`, 1);
+        if (rotations + recolorings > 0) {
+            yield buildFrame(
+                `Fix red-red violations: ${rotations} rotation(s) and ${recolorings} recoloring(s).`,
+                2,
+            );
+        }
         if (root) {
             root.red = false; // the root is always black
         }
-        yield buildFrame(
-            `Inserted ${value} – rotations and recolorings preserve the RB invariants.`,
-        );
-        step += 1;
+        yield buildFrame(`Recolor the root black – every path keeps the same black height.`, 3);
     }
 
-    yield buildFrame(`Red-black tree complete with ${inserts.length} values.`);
+    yield buildFrame(`Done: red-black invariants hold after ${inserts.length} inserts.`, 4);
 }
 
 /** The Red-Black Tree module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A red-black tree is a BST with one color bit per node. Its rules, no two adjacent red nodes and equal black height on every root-to-leaf path, force logarithmic height; insertion fixes violations with recolorings and a few rotations.",
-        "invariants": [
+        intuition:
+            "A red-black tree is a BST with one color bit per node. Its rules, no two adjacent red nodes and equal black height on every root-to-leaf path, force logarithmic height; insertion fixes violations with recolorings and a few rotations.",
+        invariants: [
             "The root is black.",
             "Every red node has black children.",
-            "All paths from a node to its leaves have the same number of black nodes."
+            "All paths from a node to its leaves have the same number of black nodes.",
         ],
-        "correctness": "Equal black height bounds the longest path to at most twice the shortest, so height is O(log n). Insertion adds a red leaf that can only violate the red-red rule, and recoloring plus rotations restore the invariants without breaking BST order across all uncle cases.",
-        "complexityRationale": "Search follows one path of O(log n) nodes; insert and delete do O(log n) work plus a constant number of rotations. One color bit per node keeps space O(n).",
-        "uses": [
+        correctness:
+            "Equal black height bounds the longest path to at most twice the shortest, so height is O(log n). Insertion adds a red leaf that can only violate the red-red rule, and recoloring plus rotations restore the invariants without breaking BST order across all uncle cases.",
+        complexityRationale:
+            "Search follows one path of O(log n) nodes; insert and delete do O(log n) work plus a constant number of rotations. One color bit per node keeps space O(n).",
+        uses: [
             "Ordered maps and sets in language libraries such as TreeMap and std::map",
             "Scheduler and virtual memory structures",
-            "Balanced ordered database indexes"
+            "Balanced ordered database indexes",
         ],
-        "references": [
+        references: [
             "Guibas and Sedgewick, A Dichromatic Framework for Balanced Trees, FOCS 1978",
-            "CLRS, Introduction to Algorithms, Chapter 13"
+            "CLRS, Introduction to Algorithms, Chapter 13",
         ],
-        "workedExample": "Insert 7, 3, 18, 10, 22, 8, 11 into an empty tree. Red-red conflicts are fixed by recoloring 3 and 18 black and rotating where needed; the final tree has equal black height on every path and searching 10 is quick."
+        workedExample:
+            "Insert 7, 3, 18, 10, 22, 8, 11 into an empty tree. Red-red conflicts are fixed by recoloring 3 and 18 black and rotating where needed; the final tree has equal black height on every path and searching 10 is quick.",
     },
     id: "red-black-tree",
     name: "Red-Black Tree",
@@ -229,12 +246,10 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "start with an empty red-black tree with black leaves",
-        "insert key as a red node using plain BST placement",
-        "while a red parent has a red child: recolor or rotate",
-        "rotations are left, right, plus left-right and right-left cases",
+        "start with an empty red-black tree",
+        "insert the key as a red node using plain BST placement",
+        "fix red-red violations with rotations and recolorings",
         "recolor the root black to restore the black-height rule",
-        "search follows BST comparisons down to the key or a leaf",
         "done: red-black invariants hold and the tree state is reported",
     ],
 };

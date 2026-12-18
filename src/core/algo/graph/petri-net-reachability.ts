@@ -68,7 +68,11 @@ const DEFAULT_TRANSITIONS: PetriTransition[] = [
     { name: "exit2", inputs: ["crit2"], outputs: ["wait2", "sem"] },
 ];
 const DEFAULT_INITIAL: Record<string, number> = {
-    wait1: 1, crit1: 0, wait2: 1, crit2: 0, sem: 1,
+    wait1: 1,
+    crit1: 0,
+    wait2: 1,
+    crit2: 0,
+    sem: 1,
 };
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -96,10 +100,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const keyOf = (marking: Map<string, number>): string =>
         places.map((place) => `${place}=${marking.get(place) ?? 0}`).join(",");
 
-    const copy = (marking: Map<string, number>): Map<string, number> =>
-        new Map(marking);
+    const copy = (marking: Map<string, number>): Map<string, number> => new Map(marking);
 
-    const initialMarking = new Map<string, number>(places.map((place) => [place, initial[place] ?? 0]));
+    const initialMarking = new Map<string, number>(
+        places.map((place) => [place, initial[place] ?? 0]),
+    );
     const initialKey = keyOf(initialMarking);
 
     const nodeState = new Map<string, EntityState>();
@@ -159,7 +164,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const paint = (current: string | null, newest: string | null): void => {
         for (const key of order) {
-            nodeState.set(key, key === current ? "comparing" : key === newest ? "highlight" : "visited");
+            nodeState.set(
+                key,
+                key === current ? "comparing" : key === newest ? "highlight" : "visited",
+            );
         }
         if (current !== null) {
             nodeState.set(current, "comparing");
@@ -169,7 +177,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const enabled = (marking: Map<string, number>, transition: PetriTransition): boolean =>
         transition.inputs.every((place) => (marking.get(place) ?? 0) >= 1);
 
-    const fire = (marking: Map<string, number>, transition: PetriTransition): Map<string, number> => {
+    const fire = (
+        marking: Map<string, number>,
+        transition: PetriTransition,
+    ): Map<string, number> => {
         const next = copy(marking);
         for (const place of transition.inputs) {
             next.set(place, (next.get(place) ?? 0) - 1);
@@ -226,11 +237,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const next = fire(current, transition);
             const nextKey = keyOf(next);
             fired += 1;
-            yield snapshot(
-                `Fire ${transition.name}: ${currentKey} becomes ${nextKey}.`,
-                4,
-                { from: currentKey, to: nextKey, transition: transition.name, fired },
-            );
+            yield snapshot(`Fire ${transition.name}: ${currentKey} becomes ${nextKey}.`, 4, {
+                from: currentKey,
+                to: nextKey,
+                transition: transition.name,
+                fired,
+            });
 
             const isNew = !markings.has(nextKey);
             if (isNew && order.length >= limit) {

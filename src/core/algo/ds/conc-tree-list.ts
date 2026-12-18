@@ -33,10 +33,15 @@ function size(node: CNode | null): number {
     return node ? node.weight : 0;
 }
 
+/** Counters describing the work done by the last merge, for the frame narrative. */
+const mergeStats = { compares: 0, recursions: 0 };
+
 /** Concatenate two conc-trees, preserving the in-order sequence a then b. */
 function merge(a: CNode | null, b: CNode | null): CNode | null {
     if (!a) return b;
     if (!b) return a;
+    mergeStats.compares += 1;
+    mergeStats.recursions += 1;
     if (a.level >= b.level) {
         a.right = merge(a.right, b);
         a.weight = 1 + size(a.left) + size(a.right);
@@ -112,20 +117,38 @@ function snapshot(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values = Array.isArray(task.values) && task.values.length > 0 ? [...task.values] : [5, 1, 8, 3, 7, 2];
+    const values =
+        Array.isArray(task.values) && task.values.length > 0
+            ? [...task.values]
+            : [5, 1, 8, 3, 7, 2];
     let root: CNode | null = null;
     let step = 0;
-    const first = snapshot(root, "", false);
-    yield {
-        stepNumber: step,
-        entities: first.entities,
-        edges: first.edges,
-        description: "Start with an empty conc-tree list ready for concatenation.",
-        codeLineNumber: 0,
-        layout: "tree",
-        meta: { size: 0, merges: 0 },
+
+    const emit = (
+        message: string,
+        codeLine: number,
+        hot: string,
+        meta: Record<string, number | string | boolean | Array<number | string>>,
+        done = false,
+    ): VisualFrame => {
+        const snap = snapshot(root, hot, done);
+        const frame: VisualFrame = {
+            stepNumber: step,
+            entities: snap.entities,
+            edges: snap.edges,
+            description: message,
+            codeLineNumber: codeLine,
+            layout: "tree",
+            meta,
+        };
+        step += 1;
+        return frame;
     };
-    step += 1;
+
+    yield emit("Start with an empty conc-tree list ready for concatenation.", 0, "", {
+        size: 0,
+        merges: 0,
+    });
 
     for (let i = 0; i < values.length; i += 1) {
         const value = values[i] ?? 0;
@@ -137,35 +160,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             left: null,
             right: null,
         };
+        mergeStats.compares = 0;
+        mergeStats.recursions = 0;
         root = merge(root, node);
-        const snap = snapshot(root, node.id, false);
-        yield {
-            stepNumber: step,
-            entities: snap.entities,
-            edges: snap.edges,
-            description: `Concatenated value ${value} as a singleton; the list now holds ${i + 1} item(s).`,
-            codeLineNumber: node.level >= (root?.level ?? 0) ? 3 : 5,
-            layout: "tree",
-            meta: { size: i + 1, merges: i + 1, lastLevel: node.level },
-        };
-        step += 1;
+        yield emit(
+            `Concatenate value ${value} as a singleton; the list now holds ${i + 1} item(s).`,
+            1,
+            node.id,
+            { size: i + 1, merges: i + 1, lastLevel: node.level },
+        );
+        if (mergeStats.compares > 0) {
+            yield emit(
+                `Merge compared root priorities and recursed ${mergeStats.recursions} time(s).`,
+                2,
+                node.id,
+                { size: i + 1, merges: i + 1, compares: mergeStats.compares },
+            );
+        }
+        yield emit(`Recomputed the weight of every root touched by the merge.`, 3, node.id, {
+            size: i + 1,
+            merges: i + 1,
+            weight: size(root),
+        });
     }
 
     const final = snapshot(root, "", true);
-    yield {
-        stepNumber: step,
-        entities: final.entities,
-        edges: final.edges,
-        description: `In-order walk yields the sequence [${toArray(root).join(", ")}] in insertion order.`,
-        codeLineNumber: 8,
-        layout: "tree",
-        meta: {
+    yield emit(
+        `Done: in-order walk yields the sequence [${toArray(root).join(", ")}] in insertion order.`,
+        4,
+        "",
+        {
             result: toArray(root),
             size: size(root),
             merges: values.length,
             edges: final.edges.length,
         },
-    };
+        true,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -202,14 +233,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty conc-tree list",
-        "for each incoming value create a singleton node with a fixed priority",
-        "merge the new node with the current list",
-        "if the current root priority is at least the new node priority",
-        "recursively merge the new node into the current right spine",
-        "otherwise recursively merge the current list into the new left spine",
+        "for each value create a singleton node and merge it into the list",
+        "merge compares root priorities and recurses down the winning root's spine",
         "recompute the weight of every root touched by the merge",
-        "repeat until every value has been concatenated",
-        "read the list with an in-order walk and report the sequence",
+        "done: read the list with an in-order walk",
     ],
 };
 

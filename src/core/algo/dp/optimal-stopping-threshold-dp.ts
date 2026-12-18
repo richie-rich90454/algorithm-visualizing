@@ -75,9 +75,13 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { offers?: number; periods?: number } | null) ?? {};
     const maxOffer =
-        typeof task.offers === "number" ? Math.max(1, Math.floor(task.offers)) : 6;
+        typeof task.offers === "number" && Number.isFinite(task.offers)
+            ? Math.max(1, Math.min(20, Math.floor(task.offers)))
+            : 6;
     const periods =
-        typeof task.periods === "number" ? Math.max(1, Math.floor(task.periods)) : 4;
+        typeof task.periods === "number" && Number.isFinite(task.periods)
+            ? Math.max(1, Math.min(20, Math.floor(task.periods)))
+            : 4;
 
     const table: number[][] = Array.from({ length: periods }, () =>
         new Array<number>(maxOffer).fill(0),
@@ -105,7 +109,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let t = periods; t >= 1; t -= 1) {
         const continuation = value[t + 1] ?? 0;
-        yield emit(1, `Solve period ${t} backward, given continuation value ${continuation.toFixed(3)}.`);
+        yield emit(
+            1,
+            `Solve period ${t} backward, given continuation value ${continuation.toFixed(3)}.`,
+        );
         yield emit(2, `Sweep every offer x from 1 to ${maxOffer}.`);
 
         for (let x = 1; x <= maxOffer; x += 1) {
@@ -117,28 +124,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 accept
                     ? `Offer ${x} ≥ ${continuation.toFixed(3)}: accept it now.`
                     : `Offer ${x} < ${continuation.toFixed(3)}: continue and keep the continuation value.`,
-                new Map<string, EntityState>([
-                    [`${row},${col}`, "comparing"],
-                ]),
+                new Map<string, EntityState>([[`${row},${col}`, "comparing"]]),
             );
             table[row]![col] = Math.max(x, continuation);
             yield emit(
                 5,
                 `dp[${t}][${x}] = max(${x}, ${continuation.toFixed(3)}) = ${(table[row]![col] ?? 0).toFixed(3)}.`,
-                new Map<string, EntityState>([
-                    [`${row},${col}`, accept ? "sorted" : "active"],
-                ]),
+                new Map<string, EntityState>([[`${row},${col}`, accept ? "sorted" : "active"]]),
             );
         }
 
         const rowValues = table[t - 1] ?? [];
-        value[t] =
-            rowValues.reduce((sum, entry) => sum + entry, 0) / Math.max(1, rowValues.length);
+        value[t] = rowValues.reduce((sum, entry) => sum + entry, 0) / Math.max(1, rowValues.length);
         yield emit(
             6,
             `Average row ${t}: value[${t}] = ${value[t]?.toFixed(3)}.`,
             new Map<string, EntityState>([
-                ...rowValues.map((_, col) => [`${t - 1},${col}`, "sorted"] as [string, EntityState]),
+                ...rowValues.map(
+                    (_, col) => [`${t - 1},${col}`, "sorted"] as [string, EntityState],
+                ),
             ]),
             { value: value[t] ?? 0 },
         );
@@ -199,11 +203,11 @@ const module: AlgorithmModule = {
         uses: [
             "Selling an asset with one offer per period",
             "Job search with a finite deadline",
-            "Deciding when to exercise a time-limited option"
+            "Deciding when to exercise a time-limited option",
         ],
         references: [
             "Bertsekas, Dynamic Programming and Optimal Control, Volume 1",
-            "Ferguson, Optimal Stopping and Applications, UCLA lecture notes"
+            "Ferguson, Optimal Stopping and Applications, UCLA lecture notes",
         ],
         workedExample:
             "With M = 6 and T = 4, the last period has value 3.5 because every offer is accepted. The threshold in period 3 is 4, and the average of max(x, 3.5) is 4.25. Continuing backward gives thresholds 5, 5, 1 and a first-period value of about 4.944.",

@@ -66,7 +66,8 @@ function subkeys(key: number[], rounds: number) {
         (((key[i % key.length] ?? 0) << 24) |
             ((key[(i + 1) % key.length] ?? 0) << 16) |
             ((key[(i + 2) % key.length] ?? 0) << 8) |
-            (key[(i + 3) % key.length] ?? 0)) >>> 0;
+            (key[(i + 3) % key.length] ?? 0)) >>>
+        0;
     return {
         whitening: [word(0), word(4), word(8), word(12)],
         round: Array.from({ length: rounds }, (_, i) => word(i + 1)),
@@ -135,31 +136,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (mode === "encrypt") {
         left = (left ^ (keys.whitening[0] ?? 0)) >>> 0;
         right = (right ^ (keys.whitening[1] ?? 0)) >>> 0;
+        yield {
+            stepNumber: step,
+            entities: makeBars(fromWords(left, right), "visited"),
+            edges: [],
+            description: `Whiten the halves at the start with the first two whitening keys.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { step, mode, rounds, round: 0, left, right },
+        };
+        step += 1;
         for (let i = 0; i < rounds; i += 1) {
             left = (left ^ fFunction(right, keys.round[i] ?? 0)) >>> 0;
             const temp = left;
             left = right;
             right = temp;
-            if (i === middle) {
-                left = fl(left, keys.fl[0] ?? 0);
-                right = fl(right, keys.fl[1] ?? 0);
-            }
             yield {
                 stepNumber: step,
                 entities: makeBars(fromWords(left, right), "active"),
                 edges: [],
-                description: `Round ${i + 1}: Feistel mix${i === middle ? " followed by the FL diffusion layer" : ""}.`,
+                description: `Round ${i + 1}: L = L xor F(R, key[${i}]), then swap halves.`,
                 codeLineNumber: 2,
                 layout: "array",
                 meta: { step: step, round: i + 1, left, right },
             };
             step += 1;
+            if (i === middle) {
+                left = fl(left, keys.fl[0] ?? 0);
+                right = fl(right, keys.fl[1] ?? 0);
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(fromWords(left, right), "active"),
+                    edges: [],
+                    description: `Midpoint: apply the invertible FL layer to both halves.`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: { step: step, round: i + 1, left, right, fl: true },
+                };
+                step += 1;
+            }
         }
         const temp = left;
         left = right;
         right = temp;
         left = (left ^ (keys.whitening[2] ?? 0)) >>> 0;
         right = (right ^ (keys.whitening[3] ?? 0)) >>> 0;
+        yield {
+            stepNumber: step,
+            entities: makeBars(fromWords(left, right), "visited"),
+            edges: [],
+            description: `Undo the final swap and whiten the halves again.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { step, mode, rounds, left, right },
+        };
+        step += 1;
     } else {
         left = (left ^ (keys.whitening[2] ?? 0)) >>> 0;
         right = (right ^ (keys.whitening[3] ?? 0)) >>> 0;
@@ -195,7 +226,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(output, "sorted"),
         edges: [],
-        description: `Finished Camellia-style ${mode}; output ${output.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
+        description: `Reassemble the halves into eight bytes: ${output.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { step, mode, output, rounds },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(output, "sorted"),
+        edges: [],
+        description: `Emit the ${mode === "encrypt" ? "ciphertext" : "recovered plaintext"} ${output.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: { step, mode, output, rounds },
@@ -244,8 +286,7 @@ const module: AlgorithmModule = {
         "whiten the left and right halves at the start",
         "encryption round: L = L xor F(R, key[i]), then swap halves",
         "at the midpoint apply the invertible FL layer to both halves",
-        "undo the final swap and whiten the halves again",
-        "decryption reverses the rounds, inverting FL at the midpoint",
+        "undo the final swap and whiten again (decryption reverses the rounds, inverting FL)",
         "reassemble the halves into eight bytes",
         "emit the ciphertext or the recovered plaintext",
     ],

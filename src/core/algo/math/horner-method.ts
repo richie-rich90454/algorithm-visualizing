@@ -47,14 +47,16 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { coefficients?: number[]; x?: number } | null) ?? {};
-    const coefficients = task.coefficients ?? [2, -3, 0, 4, 1];
-    const x = typeof task.x === "number" ? task.x : 2;
+    const coefficients = (Array.isArray(task.coefficients) ? task.coefficients : [2, -3, 0, 4, 1])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 64);
+    const x = typeof task.x === "number" && Number.isFinite(task.x) ? task.x : 2;
     const n = coefficients.length;
 
     if (n === 0) {
         yield {
             stepNumber: 0,
-            entities: [],
+            entities: makeBars([0], new Map(), -1),
             edges: [],
             description: "An empty coefficient list represents the zero polynomial.",
             codeLineNumber: 0,
@@ -81,11 +83,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = n - 2; i >= 0; i -= 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(coefficients, states, i),
+            edges: [],
+            description: `Fold coefficient ${coefficients[i]} at degree ${i}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { value: acc, x, multiplications, additions, degree: i },
+        };
+        step += 1;
         const before = acc;
         acc = acc * x + (coefficients[i] ?? 0);
         multiplications += 1;
         additions += 1;
-        states.set(i, "sorted" as EntityState);
         yield {
             stepNumber: step,
             entities: makeBars(coefficients, states, i),
@@ -103,11 +114,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        states.set(i, "sorted" as EntityState);
+        yield {
+            stepNumber: step,
+            entities: makeBars(coefficients, states, -1),
+            edges: [],
+            description: `Record the new accumulator value ${acc}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { value: acc, x, multiplications, additions, degree: i },
+        };
+        step += 1;
     }
 
     yield {
         stepNumber: step,
-        entities: makeBars(coefficients, new Map(coefficients.map((_, i) => [i, "sorted" as EntityState])), -1),
+        entities: makeBars(
+            coefficients,
+            new Map(coefficients.map((_, i) => [i, "sorted" as EntityState])),
+            -1,
+        ),
         edges: [],
         description: `Horner's method gives p(${x}) = ${acc} using ${multiplications} multiplications.`,
         codeLineNumber: 4,

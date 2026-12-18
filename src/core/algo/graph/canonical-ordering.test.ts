@@ -38,14 +38,31 @@ function validOrder(task: Task): boolean {
             return false;
         }
         const indices = onCycle.map((id) => cycle.indexOf(id)).sort((a, b) => a - b);
-        if (!indices.every((value, i) => i === 0 || value === (indices[i - 1] as number) + 1)) {
+        const size = indices.length;
+        const gaps: number[] = [];
+        for (let i = 0; i < size; i += 1) {
+            const from = indices[i] as number;
+            const to = indices[(i + 1) % size] as number;
+            const distance = i === size - 1 ? to + cycle.length - from : to - from;
+            if (distance > 1) gaps.push(i);
+        }
+        if (!(size === cycle.length || gaps.length === 1)) {
             return false;
         }
-        cycle.splice(
-            (indices[0] as number) + 1,
-            (indices.at(-1) as number) - (indices[0] as number) - 1,
-            vertex,
-        );
+        if (size === cycle.length) {
+            cycle.splice(1, cycle.length - 2, vertex);
+        } else {
+            const gapAt = gaps[0] as number;
+            const start = indices[(gapAt + 1) % size] as number;
+            const end = indices[gapAt] as number;
+            if (start > 0) {
+                const rotated = [...cycle.slice(start), ...cycle.slice(0, start)];
+                cycle.length = 0;
+                cycle.push(...rotated);
+            }
+            const last = (end - start + cycle.length) % cycle.length;
+            cycle.splice(1, last - 1, vertex);
+        }
         placed.add(vertex);
     }
     return true;
@@ -82,6 +99,21 @@ describe("Canonical Ordering", () => {
         for (const task of [k4, stacked]) {
             expect(validOrder(task)).toBe(true);
         }
+    });
+
+    it("splices a vertex whose neighbors wrap around the cycle", () => {
+        const wrap: Task = {
+            graph: {
+                a: ["b", "c", "x"],
+                b: ["a", "c"],
+                c: ["a", "b", "x"],
+                x: ["a", "c"],
+            },
+            outer: ["a", "b", "c"],
+        };
+        expect(validOrder(wrap)).toBe(true);
+        const last = collect(wrap).at(-1) as VisualFrame;
+        expect(last.meta.complete).toBe(true);
     });
 
     it("reports failure without throwing when no canonical ordering exists", () => {

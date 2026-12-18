@@ -90,8 +90,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, target, block },
     };
     step += 1;
+    const frameBudget = 400;
+    let capped = false;
     let candidate = 0;
-    for (let b = 0; b * block < arr.length && step < 9; b += 1) {
+    for (let b = 0; b * block < arr.length; b += 1) {
+        if (step >= frameBudget) {
+            capped = true;
+            break;
+        }
         const last = Math.min((b + 1) * block - 1, arr.length - 1);
         const lastVal = arr[last] as number;
         comparisons += 1;
@@ -135,34 +141,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
-    const start = candidate * block;
-    const end = Math.min(start + block - 1, arr.length - 1);
-    for (let i = start; i <= end && step < 13; i += 1) {
-        const v = arr[i] as number;
-        comparisons += 1;
-        const hit = v === target;
-        yield {
-            stepNumber: step,
-            entities: makeBars(arr, new Map([[i, "comparing"]])),
-            edges: [],
-            description: `Scanning block ${candidate} [${start}..${end}]: ${v} at index ${i} ${hit ? "equals" : "is not"} ${target}.`,
-            codeLineNumber: 4,
-            layout: "array",
-            meta: { comparisons, target },
-        };
-        step += 1;
-        if (hit) break;
+    let foundIndex = -1;
+    if (!capped) {
+        const start = candidate * block;
+        const end = Math.min(start + block - 1, arr.length - 1);
+        for (let i = start; i <= end; i += 1) {
+            if (step >= frameBudget) {
+                capped = true;
+                break;
+            }
+            const v = arr[i] as number;
+            comparisons += 1;
+            const hit = v === target;
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr, new Map([[i, "comparing"]])),
+                edges: [],
+                description: `Scanning block ${candidate} [${start}..${end}]: ${v} at index ${i} ${hit ? "equals" : "is not"} ${target}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { comparisons, target },
+            };
+            step += 1;
+            if (hit) {
+                foundIndex = i;
+                break;
+            }
+        }
     }
-    const verified = arr.indexOf(target);
-    if (verified >= 0) {
+    if (foundIndex >= 0) {
         yield {
             stepNumber: step,
-            entities: makeBars(arr, new Map([[verified, "sorted"]])),
+            entities: makeBars(arr, new Map([[foundIndex, "sorted"]])),
             edges: [],
-            description: `Found ${target} at index ${verified} after ${comparisons} comparisons.`,
+            description: `Found ${target} at index ${foundIndex} after ${comparisons} comparisons.`,
             codeLineNumber: 5,
             layout: "array",
-            meta: { comparisons, target, foundIndex: verified },
+            meta: { comparisons, target, foundIndex },
+        };
+    } else if (capped) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr),
+            edges: [],
+            description: "Stopped at the frame cap before the search finished: undecided.",
+            codeLineNumber: 5,
+            layout: "array",
+            meta: { comparisons, target, undecided: true },
         };
     } else {
         yield {
@@ -178,25 +203,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Sqrt decomposition splits a sorted array into blocks of about sqrt(n). It compares the target with each block's last element to skip entire blocks, then linear-scans the one block that could contain it.",
-        "invariants": [
+        intuition:
+            "Sqrt decomposition splits a sorted array into blocks of about sqrt(n). It compares the target with each block's last element to skip entire blocks, then linear-scans the one block that could contain it.",
+        invariants: [
             "Blocks are ordered, so a block ending below the target cannot contain it.",
-            "The target, if present, lies in the first block whose end is at least the target."
+            "The target, if present, lies in the first block whose end is at least the target.",
         ],
-        "correctness": "Skipping blocks whose maximum is below the target is safe by sortedness; scanning the first viable block finds the target or proves absence because earlier blocks were too low and later ones start higher.",
-        "complexityRationale": "There are about sqrt(n) blocks and each holds about sqrt(n) elements, so O(sqrt n) time checking block ends plus scanning one block; only a block size and index are stored, O(1) space.",
-        "uses": [
+        correctness:
+            "Skipping blocks whose maximum is below the target is safe by sortedness; scanning the first viable block finds the target or proves absence because earlier blocks were too low and later ones start higher.",
+        complexityRationale:
+            "There are about sqrt(n) blocks and each holds about sqrt(n) elements, so O(sqrt n) time checking block ends plus scanning one block; only a block size and index are stored, O(1) space.",
+        uses: [
             "Searching sorted arrays with cheap block indexing",
             "Range-query preprocessing",
-            "Teaching block decomposition trade-offs"
+            "Teaching block decomposition trade-offs",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 3, Section 6.2.1",
-            "Sedgewick and Wayne, Algorithms, Section 1.1 exercises"
+            "Sedgewick and Wayne, Algorithms, Section 1.1 exercises",
         ],
-        "workedExample": "For [2,4,6,8,10,12,14,16,18] with target 14 and blocks of three, block ends 6 and 12 are skipped; the third block [14,16,18] is scanned and 14 found at index 6."
+        workedExample:
+            "For [2,4,6,8,10,12,14,16,18] with target 14 and blocks of three, block ends 6 and 12 are skipped; the third block [14,16,18] is scanned and 14 found at index 6.",
     },
     id: "sqrt-decomposition-search",
     name: "Sqrt Decomposition Search",

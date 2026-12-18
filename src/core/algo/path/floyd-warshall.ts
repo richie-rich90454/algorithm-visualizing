@@ -100,7 +100,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         D: [["C", 5]],
     };
-    const vertices = task.vertices ?? ["A", "B", "C", "D"];
+    const vertices = task.vertices ?? [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph).flatMap((neighbors) => neighbors.map(([v]) => v)),
+        ]),
+    ];
 
     const n = vertices.length;
 
@@ -115,7 +120,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const [to, weight] of neighbors) {
             const toIndex = vertices.indexOf(to);
             if (fromIndex >= 0 && toIndex >= 0) {
-                dist[fromIndex][toIndex] = weight;
+                dist[fromIndex]![toIndex] = Math.min(
+                    dist[fromIndex]?.[toIndex] ?? Infinity,
+                    weight,
+                );
             }
         }
     }
@@ -137,6 +145,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // The triple-nested Floyd-Warshall loop.
     for (let k = 0; k < n; k += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(dist),
+            edges: [],
+            description: `${vertices[k]} is now the intermediate vertex – relax every pair through it.`,
+            codeLineNumber: 1,
+            layout: "matrix",
+            meta: { rows: n, cols: n, k, settled: k, visits: k * n * n },
+        };
+        step += 1;
         for (let i = 0; i < n; i += 1) {
             for (let j = 0; j < n; j += 1) {
                 const direct = dist[i]?.[j];
@@ -146,7 +164,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
 
                 // If a better route through k exists, update the cell.
-                if (viaK < direct) {
+                const improved = viaK < direct;
+                if (improved) {
                     dist[i][j] = viaK;
                 }
 
@@ -158,8 +177,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     stepNumber: step,
                     entities: makeCells(dist, states),
                     edges: [],
-                    description: `Checking ${vertices[i]} → ${vertices[k]} → ${vertices[j]}: direct ${direct === Infinity ? "∞" : direct} versus via ${vertices[k]} ${viaK === Infinity ? "∞" : viaK}.`,
-                    codeLineNumber: 2,
+                    description: improved
+                        ? `Improved ${vertices[i]} → ${vertices[j]}: via ${vertices[k]} is ${viaK === Infinity ? "∞" : viaK}, was ${direct === Infinity ? "∞" : direct}.`
+                        : `Checking ${vertices[i]} → ${vertices[k]} → ${vertices[j]}: direct ${direct === Infinity ? "∞" : direct} versus via ${vertices[k]} ${viaK === Infinity ? "∞" : viaK}.`,
+                    codeLineNumber: improved ? 3 : 2,
                     layout: "matrix",
                     meta: { rows: n, cols: n, k, settled: k, visits: i * n + j },
                 };
@@ -202,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: hasNegativeCycle
             ? "Negative cycle detected – distances are not well-defined."
             : `All-pairs shortest paths computed over ${n} vertices – matrix holds every optimal distance.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "matrix",
         meta: { rows: n, cols: n, settled: n, visits: n * n * n, negativeCycle: hasNegativeCycle },
     };
@@ -210,25 +231,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Floyd-Warshall module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Allow intermediate vertices one at a time. For each candidate intermediate k, update every pair distance with the possibility of going through k. After all k, every possible intermediate has been considered.",
-        "invariants": [
-            "After iteration k, d[i][j] is the shortest path from i to j using only intermediates from the first k vertices."
+        intuition:
+            "Allow intermediate vertices one at a time. For each candidate intermediate k, update every pair distance with the possibility of going through k. After all k, every possible intermediate has been considered.",
+        invariants: [
+            "After iteration k, d[i][j] is the shortest path from i to j using only intermediates from the first k vertices.",
         ],
-        "correctness": "A shortest path whose intermediate set is within the first k vertices either avoids k, giving d[i][j], or passes through k, giving d[i][k] + d[k][j]. Taking the minimum covers both cases, so the induction holds and the final matrix is correct.",
-        "complexityRationale": "Three nested loops over vertices give O(V^3) time. The distance matrix uses O(V^2) space, and a predecessor matrix can be kept in the same order to reconstruct paths.",
-        "uses": [
+        correctness:
+            "A shortest path whose intermediate set is within the first k vertices either avoids k, giving d[i][j], or passes through k, giving d[i][k] + d[k][j]. Taking the minimum covers both cases, so the induction holds and the final matrix is correct.",
+        complexityRationale:
+            "Three nested loops over vertices give O(V^3) time. The distance matrix uses O(V^2) space, and a predecessor matrix can be kept in the same order to reconstruct paths.",
+        uses: [
             "All-pairs shortest paths in dense graphs",
             "Transitive closure and reachability",
-            "Computing graph centrality measures"
+            "Computing graph centrality measures",
         ],
-        "references": [
+        references: [
             "Floyd, Algorithm 97: Shortest Path, 1962",
             "Warshall, A Theorem on Boolean Matrices, 1962",
-            "CLRS, Introduction to Algorithms, Chapter 25"
+            "CLRS, Introduction to Algorithms, Chapter 25",
         ],
-        "workedExample": "Vertices A, B, C with A->B=4, B->C=1, A->C=10. Direct distance A to C is 10. Considering B as an intermediate gives 4+1=5, so d[A][C] becomes 5."
+        workedExample:
+            "Vertices A, B, C with A->B=4, B->C=1, A->C=10. Direct distance A to C is 10. Considering B as an intermediate gives 4+1=5, so d[A][C] becomes 5.",
     },
     id: "floyd-warshall",
     name: "Floyd-Warshall",
@@ -261,8 +285,7 @@ const module: AlgorithmModule = {
         "for each pair (u,v): compare direct versus via k",
         "if dist[u][k]+dist[k][v] < dist[u][v] then update",
         "end of k pass: routes through k are optimal",
-        "check diagonal: dist[v][v] < 0 means cycle",
-        "done: matrix holds all-pairs shortest distances",
+        "check diagonal: dist[v][v] < 0 means cycle; done with all-pairs distances",
     ],
 };
 

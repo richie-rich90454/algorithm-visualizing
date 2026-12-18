@@ -46,7 +46,7 @@ export function modPow(base: number, exponent: number, modulus: number): number 
 
 /** Map an item to a deterministic nonzero exponent below the group order. */
 export function hashExponent(item: number, prime = PRIME): number {
-    return ((item % (prime - 2)) + prime - 2) % (prime - 2) + 1;
+    return (((item % (prime - 2)) + prime - 2) % (prime - 2)) + 1;
 }
 
 /** Reduce a secret to an exponent coprime to the group order. */
@@ -74,18 +74,32 @@ export interface DhPsiTranscript {
 }
 
 /** Run the DH-based PSI protocol and return every transmitted set. */
-export function dhPsi(clientItems: number[], serverItems: number[], a: number, b: number): DhPsiTranscript {
+export function dhPsi(
+    clientItems: number[],
+    serverItems: number[],
+    a: number,
+    b: number,
+): DhPsiTranscript {
     const clientSecret = coprimeExponent(a);
     const serverSecret = coprimeExponent(b);
-    const clientBlinded = clientItems.map((x) => modPow(GENERATOR, (clientSecret * hashExponent(x)) % (PRIME - 1), PRIME));
-    const serverBlinded = serverItems.map((y) => modPow(GENERATOR, (serverSecret * hashExponent(y)) % (PRIME - 1), PRIME));
+    const clientBlinded = clientItems.map((x) =>
+        modPow(GENERATOR, (clientSecret * hashExponent(x)) % (PRIME - 1), PRIME),
+    );
+    const serverBlinded = serverItems.map((y) =>
+        modPow(GENERATOR, (serverSecret * hashExponent(y)) % (PRIME - 1), PRIME),
+    );
     const serverAnswer = clientBlinded.map((value) => modPow(value, serverSecret, PRIME));
     const clientCheck = serverBlinded.map((value) => modPow(value, clientSecret, PRIME));
     const intersection = clientItems.filter((_, i) => clientCheck.includes(serverAnswer[i] ?? -1));
     return { clientBlinded, serverBlinded, serverAnswer, clientCheck, intersection };
 }
 
-function rowCells(row: number, values: number[], state: EntityState, matched: boolean[] = []): VisualEntity[] {
+function rowCells(
+    row: number,
+    values: number[],
+    state: EntityState,
+    matched: boolean[] = [],
+): VisualEntity[] {
     return Array.from({ length: 8 }, (_, col) => {
         const present = col < values.length;
         const value = values[col] ?? 0;
@@ -105,7 +119,13 @@ function rowCells(row: number, values: number[], state: EntityState, matched: bo
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { clientItems?: number[]; serverItems?: number[]; clientSecret?: number; serverSecret?: number } | null) ?? {};
+    const task =
+        (input as {
+            clientItems?: number[];
+            serverItems?: number[];
+            clientSecret?: number;
+            serverSecret?: number;
+        } | null) ?? {};
     const clientItems = Array.isArray(task.clientItems) ? task.clientItems : [11, 22, 33, 44];
     const serverItems = Array.isArray(task.serverItems) ? task.serverItems : [22, 44, 66];
     const a = typeof task.clientSecret === "number" ? task.clientSecret : 13;
@@ -118,9 +138,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const frame = (phase: number, description: string, line: number): VisualFrame => ({
         stepNumber: step++,
         entities: [
-            ...rowCells(0, phase >= 1 ? clientItems : [], phase >= 1 ? "active" : "unvisited", phase >= 2 ? matched : []),
+            ...rowCells(
+                0,
+                phase >= 1 ? clientItems : [],
+                phase >= 1 ? "active" : "unvisited",
+                phase >= 2 ? matched : [],
+            ),
             ...rowCells(1, phase >= 2 ? serverItems : [], phase >= 2 ? "pivot" : "unvisited"),
-            ...rowCells(2, phase >= 3 ? transcript.intersection : [], phase >= 3 ? "sorted" : "unvisited"),
+            ...rowCells(
+                2,
+                phase >= 3 ? transcript.intersection : [],
+                phase >= 3 ? "sorted" : "unvisited",
+            ),
         ],
         edges: [],
         description,
@@ -141,7 +170,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(0, "Agree on a prime field and a deterministic item-to-exponent hash.", 0);
     yield frame(1, "Client blinds each item with secret exponent a.", 1);
     yield frame(2, "Server raises the client values to b and blinds its own items with b.", 2);
-    yield frame(3, `Client raises the server values to a and finds ${transcript.intersection.length} match(es).`, 3);
+    yield frame(2, "Server sends both blinded sets back to the client.", 3);
+    yield frame(
+        3,
+        `Client raises the server values to a and finds ${transcript.intersection.length} match(es).`,
+        4,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -149,17 +183,20 @@ const module: AlgorithmModule = {
     name: "Diffie-Hellman Private Set Intersection (Toy Field)",
     category: "cryptography-security",
     complexity: { time: "O((n + m) log p)", space: "O(n + m)" },
-    defaultInput: { clientItems: [11, 22, 33, 44], serverItems: [22, 44, 66], clientSecret: 13, serverSecret: 17 },
+    defaultInput: {
+        clientItems: [11, 22, 33, 44],
+        serverItems: [22, 44, 66],
+        clientSecret: 13,
+        serverSecret: 17,
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "agree on a prime p, generator g, and a hash from items to exponents",
         "client picks secret a and sends g raised to a times hash(x) for each item x",
         "server picks secret b and raises each client value to b",
-        "server blinds its own items as g raised to b times hash(y)",
-        "server sends both shuffled sets back to the client",
-        "client raises the server-blinded items to a",
-        "equal values are the intersection; other items stay hidden",
+        "server blinds its own items as g raised to b times hash(y) and sends both sets back",
+        "client raises the server-blinded items to a; equal values are the intersection",
     ],
     education: {
         intuition:

@@ -119,7 +119,9 @@ function lcm(a: number, b: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { permutation?: number[] } | null) ?? {};
     const fallback = [3, 0, 4, 1, 2];
-    const raw = Array.isArray(task.permutation) ? task.permutation.map((v) => Math.trunc(Number(v))) : fallback;
+    const raw = Array.isArray(task.permutation)
+        ? task.permutation.map((v) => Math.trunc(Number(v)))
+        : fallback;
     const n = raw.length;
     const valid =
         n >= 1 &&
@@ -134,10 +136,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let order = 1;
     let step = 0;
 
-    const nodeStates = (current: number, cycle: Set<number>): Map<number, EntityState> => {
+    const nodeStates = (
+        current: number,
+        cycle: Set<number>,
+        finished = false,
+    ): Map<number, EntityState> => {
         const states = new Map<number, EntityState>();
         for (let i = 0; i < size; i += 1) {
-            if (i === current) {
+            if (finished) {
+                states.set(i, "sorted");
+            } else if (i === current) {
                 states.set(i, "comparing");
             } else if (cycle.has(i)) {
                 states.set(i, "active");
@@ -168,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         extra: Record<string, number | string | boolean> = {},
     ): VisualFrame => ({
         stepNumber: step,
-        entities: makeNodes(permutation, nodeStates(current, cycle)),
+        entities: makeNodes(permutation, nodeStates(current, cycle, extra["done"] === true)),
         edges: makeEdges(permutation, edgeStates(current, cycle)),
         description,
         codeLineNumber: line,
@@ -187,7 +195,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(-1, new Set(), `Decompose the permutation of ${size} elements into disjoint cycles.`, 0);
+    yield frame(
+        -1,
+        new Set(),
+        `Decompose the permutation of ${size} elements into disjoint cycles.`,
+        0,
+    );
     step += 1;
 
     for (let i = 0; i < size; i += 1) {
@@ -195,7 +208,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         if (visited[i]) {
-            yield frame(-1, new Set(), `${i} already belongs to an earlier cycle; skip it.`, 2, { index: i });
+            yield frame(-1, new Set(), `${i} already belongs to an earlier cycle; skip it.`, 2, {
+                index: i,
+            });
             step += 1;
             continue;
         }
@@ -209,7 +224,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             visited[j] = true;
             cycle.add(j);
             const next = permutation[j] as number;
-            yield frame(j, cycle, `Visit ${j} and follow ${j} -> ${next}.`, 4, { current: j, next });
+            yield frame(j, cycle, `Visit ${j} and follow ${j} -> ${next}.`, 4, {
+                current: j,
+                next,
+            });
             step += 1;
             j = next;
         }
@@ -227,17 +245,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield frame(-1, new Set(), `The order is the least common multiple of the lengths: ${order}.`, 6);
+    yield frame(
+        -1,
+        new Set(),
+        `The order is the least common multiple of the lengths: ${order}.`,
+        6,
+    );
     step += 1;
 
     const sign = (size - cycles.length) % 2 === 0 ? 1 : -1;
-    yield frame(-1, new Set(), `The sign is (-1)^(${size} - ${cycles.length}) = ${sign === 1 ? "+" : "-"}.`, 7);
+    yield frame(
+        -1,
+        new Set(),
+        `The sign is (-1)^(${size} - ${cycles.length}) = ${sign === 1 ? "+" : "-"}.`,
+        7,
+    );
     step += 1;
 
-    const finalStates = new Map<number, EntityState>();
-    for (let i = 0; i < size; i += 1) {
-        finalStates.set(i, "sorted");
-    }
     yield frame(
         -1,
         new Set(),

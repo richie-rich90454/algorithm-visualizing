@@ -44,8 +44,8 @@ export function fedProxRound(
         }
         return local;
     });
-    return globalWeights.map((_w, d) =>
-        updates.reduce((sum, u) => sum + (u[d] ?? 0), 0) / updates.length,
+    return globalWeights.map(
+        (_w, d) => updates.reduce((sum, u) => sum + (u[d] ?? 0), 0) / updates.length,
     );
 }
 
@@ -79,16 +79,15 @@ function makeBars(weights: number[], states: EntityState[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             globalWeights?: number[];
             clientTargets?: number[][];
             learningRate?: number;
             mu?: number;
             rounds?: number;
             localSteps?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const globalWeights: number[] = task.globalWeights ?? [0, 0, 0];
     const clientTargets: number[][] = task.clientTargets ?? [
         [1, 1, 1],
@@ -98,14 +97,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
     const mu = typeof task.mu === "number" && task.mu >= 0 ? task.mu : 0.05;
-    const rounds = typeof task.rounds === "number" ? Math.max(1, Math.floor(task.rounds)) : 6;
-    const localSteps = typeof task.localSteps === "number" ? Math.max(1, Math.floor(task.localSteps)) : 2;
+    const rounds =
+        typeof task.rounds === "number" ? Math.min(50, Math.max(1, Math.floor(task.rounds))) : 6;
+    const localSteps =
+        typeof task.localSteps === "number"
+            ? Math.min(50, Math.max(1, Math.floor(task.localSteps)))
+            : 2;
 
     let weights = [...globalWeights];
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeBars(weights, weights.map(() => "idle")),
+        entities: makeBars(
+            weights,
+            weights.map(() => "idle"),
+        ),
         edges: [],
         description: `FedProx with ${clientTargets.length} clients, proximal coefficient ${mu}; global model starts at the initial weights.`,
         codeLineNumber: 0,
@@ -114,15 +120,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            weights,
+            weights.map(() => "idle"),
+        ),
+        edges: [],
+        description: `For each of ${rounds} communication round(s): broadcast, run local steps, aggregate.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { round: 0, mu, loss: meanLoss(weights, clientTargets), weights: [...weights] },
+    };
+    step += 1;
+
     for (let round = 1; round <= rounds; round += 1) {
+        const before = [...weights];
         weights = fedProxRound(weights, clientTargets, learningRate, mu, localSteps);
         const loss = meanLoss(weights, clientTargets);
         yield {
             stepNumber: step,
-            entities: makeBars(weights, weights.map(() => "comparing")),
+            entities: makeBars(
+                before,
+                before.map(() => "comparing"),
+            ),
+            edges: [],
+            description: `Round ${round}: send the global weights [${before.map((w) => w.toFixed(3)).join(", ")}] to every selected client.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { round, mu, loss: meanLoss(before, clientTargets), weights: before },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                weights,
+                weights.map(() => "comparing"),
+            ),
             edges: [],
             description: `Round ${round}: proximal local steps keep clients near the server, mean squared distance ${loss.toFixed(4)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "array",
             meta: { round, mu, loss, weights: [...weights] },
         };
@@ -131,12 +168,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(weights, weights.map(() => "sorted")),
+        entities: makeBars(
+            weights,
+            weights.map(() => "sorted"),
+        ),
         edges: [],
         description: `After ${rounds} rounds the global weights are [${weights.map((w) => w.toFixed(3)).join(", ")}] with mean squared distance ${meanLoss(weights, clientTargets).toFixed(4)}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { converged: true, round: rounds, mu, loss: meanLoss(weights, clientTargets), weights: [...weights] },
+        meta: {
+            converged: true,
+            round: rounds,
+            mu,
+            loss: meanLoss(weights, clientTargets),
+            weights: [...weights],
+        },
     };
 }
 

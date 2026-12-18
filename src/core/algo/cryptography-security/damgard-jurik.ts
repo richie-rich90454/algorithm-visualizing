@@ -128,12 +128,20 @@ function makeCells(values: string[], activeRow: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { p?: number; q?: number; scale?: number; m1?: number; m2?: number; r1?: number; r2?: number } | null
-    ) ?? {};
-    const p = BigInt(typeof task.p === "number" ? task.p : 11);
-    const q = BigInt(typeof task.q === "number" ? task.q : 13);
-    const scale = typeof task.scale === "number" ? Math.max(1, Math.min(4, Math.floor(task.scale))) : 2;
+    const task =
+        (input as {
+            p?: number;
+            q?: number;
+            scale?: number;
+            m1?: number;
+            m2?: number;
+            r1?: number;
+            r2?: number;
+        } | null) ?? {};
+    const p = BigInt(typeof task.p === "number" && task.p >= 2 ? Math.floor(task.p) : 11);
+    const q = BigInt(typeof task.q === "number" && task.q >= 2 ? Math.floor(task.q) : 13);
+    const scale =
+        typeof task.scale === "number" ? Math.max(1, Math.min(4, Math.floor(task.scale))) : 2;
     const m1 = BigInt(typeof task.m1 === "number" ? Math.max(0, task.m1) : 7);
     const m2 = BigInt(typeof task.m2 === "number" ? Math.max(0, task.m2) : 5);
     const r1 = BigInt(typeof task.r1 === "number" ? task.r1 : 3);
@@ -169,7 +177,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    set(0, p); set(1, q); set(2, key.n); set(3, key.phi); set(4, scale); set(5, key.modulus);
+    set(0, p);
+    set(1, q);
+    set(2, key.n);
+    set(3, key.phi);
+    set(4, scale);
+    set(5, key.modulus);
     yield {
         stepNumber: step,
         entities: makeCells(values, 5),
@@ -181,25 +194,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    set(6, m1); set(7, r1); set(8, c1);
     yield {
         stepNumber: step,
-        entities: makeCells(values, 8),
+        entities: makeCells(values, 5),
         edges: [],
-        description: `Encrypted m1=${m1} with r1=${r1} into ciphertext ${c1}.`,
+        description: `Set n = p * q = ${key.n} and working modulus n^(s+1) = ${key.modulus}.`,
         codeLineNumber: 1,
         layout: "grid",
         meta: metaBase,
     };
     step += 1;
 
-    set(9, m2); set(10, r2); set(11, c2);
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 2),
+        edges: [],
+        description: `Publish n = ${key.n} and s = ${scale}; keep phi(n) = ${key.phi} private.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 7),
+        edges: [],
+        description: `Choose random r coprime to n for each message: r1 = ${r1}, r2 = ${r2}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
+    set(6, m1);
+    set(7, r1);
+    set(8, c1);
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 8),
+        edges: [],
+        description: `Encrypted m1=${m1} with r1=${r1} into ciphertext ${c1}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
+    set(9, m2);
+    set(10, r2);
+    set(11, c2);
     yield {
         stepNumber: step,
         entities: makeCells(values, 11),
         edges: [],
         description: `Encrypted m2=${m2} with r2=${r2} into ciphertext ${c2}.`,
-        codeLineNumber: 1,
+        codeLineNumber: 4,
         layout: "grid",
         meta: metaBase,
     };
@@ -211,7 +261,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 12),
         edges: [],
         description: `Multiplying the ciphertexts modulo ${key.modulus} gives an encryption of m1 + m2.`,
-        codeLineNumber: 2,
+        codeLineNumber: 5,
         layout: "grid",
         meta: metaBase,
     };
@@ -223,7 +273,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, 13),
         edges: [],
         description: `Decryption recovered ${decrypted} = m1 + m2 modulo ${key.n}, without decrypting either input alone.`,
-        codeLineNumber: 3,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: metaBase,
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, 13),
+        edges: [],
+        description: `Done: ciphertexts ${c1} and ${c2} combine to ${combined}, decrypting to the sum ${decrypted}.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: metaBase,
     };

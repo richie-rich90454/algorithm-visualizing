@@ -63,8 +63,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const left: number[] = task.left ?? [10, 20, 30, 40];
     const right: number[] = task.right ?? [20, 99, 30, 7, 40, 13];
-    const bits = Math.max(4, task.bits ?? 32);
-    const hashes = Math.max(1, task.hashes ?? 3);
+    // Bit counts must be whole numbers: a fractional size would break the bit array.
+    const rawBits = Math.floor(Number(task.bits ?? 32));
+    const bits = Number.isFinite(rawBits) ? Math.max(4, rawBits) : 32;
+    const rawHashes = Math.floor(Number(task.hashes ?? 3));
+    const hashes = Number.isFinite(rawHashes) ? Math.max(1, rawHashes) : 3;
     const filter = new Array<number>(bits).fill(0);
     const buildSet = new Set<number>();
     const matched: string[] = [];
@@ -107,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             filter[pos] = 1;
             yield snap(
                 `Build key ${key}: set bit ${pos} (hash ${i + 1} of ${hashes}).`,
-                2,
+                1,
                 pos,
                 "active",
             );
@@ -129,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             skipped += 1;
             yield snap(
                 `Probe key ${key}: a required bit is 0, so it is definitely absent; skip the lookup.`,
-                5,
+                2,
                 (h1 + hash2(key, bits)) % bits,
                 "error",
             );
@@ -141,14 +144,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             matched.push(...pairs);
             yield snap(
                 `Probe key ${key}: filter says maybe and the lookup found ${pairs.length} match(es).`,
-                6,
+                3,
                 h1,
                 "sorted",
             );
         } else {
             yield snap(
                 `Probe key ${key}: filter says maybe but the lookup found no match (false positive).`,
-                6,
+                3,
                 h1,
                 "comparing",
             );
@@ -158,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Bloom join done: ${matched.length} matched pair(s), ${skipped} probe(s) skipped without a lookup.`,
-        7,
+        4,
         null,
         "sorted",
     );
@@ -198,11 +201,8 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "start with an empty bit array of m zeros",
-        "for each build-side key",
-        "set the k hash positions for that key to one",
-        "for each probe-side key",
-        "if any hash position is zero then skip the lookup",
+        "start with an empty bit array of m zeros; for each build-side key",
+        "set the k hash positions for that key to one; for each probe-side key; if any hash position is zero then skip the lookup",
         "otherwise look up the key in the build set",
         "emit a pair for every matching build key",
         "done: report matched pairs and skipped probes",

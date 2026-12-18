@@ -130,9 +130,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : [1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0];
     const original = rawLabels.map((value) => (value > 0 ? 1 : value < 0 ? -1 : 0));
     const labels: number[] = original.slice();
-    const threshold = typeof task.threshold === "number" && task.threshold >= 0 ? task.threshold : 0.2;
+    const threshold =
+        typeof task.threshold === "number" && task.threshold >= 0 ? task.threshold : 0.2;
     const perRound = typeof task.perRound === "number" ? Math.max(1, Math.floor(task.perRound)) : 3;
-    const maxRounds = typeof task.maxRounds === "number" ? Math.max(1, Math.floor(task.maxRounds)) : 5;
+    const maxRounds =
+        typeof task.maxRounds === "number"
+            ? Math.min(100, Math.max(1, Math.floor(task.maxRounds)))
+            : 5;
 
     let step = 0;
     yield {
@@ -142,7 +146,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${points.length} points with ${original.filter((value) => value !== 0).length} labels and the rest unlabeled.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { round: 0, labeled: original.filter((value) => value !== 0).length, threshold, perRound },
+        meta: {
+            round: 0,
+            labeled: original.filter((value) => value !== 0).length,
+            threshold,
+            perRound,
+        },
     };
     step += 1;
 
@@ -167,9 +176,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 const dPositive = distance(point, positive);
                 const dNegative = distance(point, negative);
-                return { index, confidence: Math.abs(dPositive - dNegative), assigned: dPositive < dNegative ? 1 : -1 };
+                return {
+                    index,
+                    confidence: Math.abs(dPositive - dNegative),
+                    assigned: dPositive < dNegative ? 1 : -1,
+                };
             })
-            .filter((entry): entry is { index: number; confidence: number; assigned: number } => entry !== null)
+            .filter(
+                (entry): entry is { index: number; confidence: number; assigned: number } =>
+                    entry !== null,
+            )
             .sort((a, b) => b.confidence - a.confidence || a.index - b.index);
 
         yield {
@@ -225,7 +241,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Add ${chosen.length} pseudo-labeled points to the labeled set.`,
             codeLineNumber: 4,
             layout: "point",
-            meta: { round, labeled: labels.filter((value) => value !== 0).length, added: chosen.length },
+            meta: {
+                round,
+                labeled: labels.filter((value) => value !== 0).length,
+                added: chosen.length,
+            },
         };
         step += 1;
 

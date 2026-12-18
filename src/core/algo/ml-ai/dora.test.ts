@@ -19,15 +19,18 @@ function reference(weight: number[][], rank: number, seed: number) {
     const dOut = weight.length;
     const dIn = weight[0]?.length ?? 0;
     const next = weightStream(seed);
-    const magnitude = Array.from({ length: dIn }, (_u, c) =>
-        Math.sqrt(weight.reduce((s, row) => s + (row[c] ?? 0) ** 2, 0)) || 1,
+    const magnitude = Array.from(
+        { length: dIn },
+        (_u, c) => Math.sqrt(weight.reduce((s, row) => s + (row[c] ?? 0) ** 2, 0)) || 1,
     );
     const direction = weight.map((row) => row.map((v, c) => v / (magnitude[c] ?? 1)));
     const A = Array.from({ length: rank }, () => Array.from({ length: dIn }, next));
     const B = Array.from({ length: dOut }, () => Array.from({ length: rank }, next));
     const deltaM = Array.from({ length: dIn }, next);
     const deltaV = Array.from({ length: dOut }, (_u, r) =>
-        Array.from({ length: dIn }, (_v, c) => (B[r] ?? []).reduce((s, b, k) => s + b * (A[k]?.[c] ?? 0), 0)),
+        Array.from({ length: dIn }, (_v, c) =>
+            (B[r] ?? []).reduce((s, b, k) => s + b * (A[k]?.[c] ?? 0), 0),
+        ),
     );
     const updated = direction.map((row, r) => row.map((v, c) => v + (deltaV[r]?.[c] ?? 0)));
     const finalWeight = updated.map((row) =>
@@ -43,7 +46,7 @@ function reference(weight: number[][], rank: number, seed: number) {
 }
 
 function checkFrames(frames: VisualFrame[], rows: number, cols: number): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -96,7 +99,9 @@ describe("DoRA", () => {
                 const expectedNew = reference(weight, rank, seed).finalWeight;
                 norms.forEach((norm, c) => {
                     expect(norm).toBeCloseTo((magnitude[c] ?? 0) + (deltaM[c] ?? 0), 9);
-                    const recomputed = Math.sqrt(expectedNew.reduce((s, row) => s + (row[c] ?? 0) ** 2, 0));
+                    const recomputed = Math.sqrt(
+                        expectedNew.reduce((s, row) => s + (row[c] ?? 0) ** 2, 0),
+                    );
                     expect(recomputed).toBeCloseTo(norm, 9);
                 });
             }
@@ -107,7 +112,8 @@ describe("DoRA", () => {
         const referenceResult = reference(weight, 1, 5);
         weight.forEach((row, r) => {
             row.forEach((value, c) => {
-                const rebuilt = (referenceResult.magnitude[c] ?? 0) * (referenceResult.direction[r]?.[c] ?? 0);
+                const rebuilt =
+                    (referenceResult.magnitude[c] ?? 0) * (referenceResult.direction[r]?.[c] ?? 0);
                 expect(rebuilt).toBeCloseTo(value, 9);
             });
         });

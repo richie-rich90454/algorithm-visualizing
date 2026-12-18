@@ -32,12 +32,7 @@
  *     from something.
  */
 
-import type {
-    AlgorithmModule,
-    VisualEdge,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 import { makeGraphNodes } from "../graph/graph-util";
 
 interface Task {
@@ -140,16 +135,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
-    for (const target of vertices) {
-        if (target === pivot) {
-            continue;
-        }
+    // Every global cut has the pivot on one side or the other, so examine both
+    // orientations of each pivot-target pair.
+    const directions: Array<[string, string]> = [];
+    for (const vertex of vertices) {
+        if (vertex === pivot) continue;
+        directions.push([pivot, vertex], [vertex, pivot]);
+    }
+
+    for (const [from, to] of directions) {
+        const pivot = from;
+        const target = to;
 
         for (const edge of edges) {
             edge.state = "idle";
         }
 
-        yield buildFrame(`Target ${target}: find a minimum ${pivot}-${target} cut.`, 2, {
+        yield buildFrame(`Target ${target}: find a minimum ${pivot}-${target} cut.`, 1, {
             pivot,
             target,
         });
@@ -170,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield buildFrame(
             `Residual graph reset for ${pivot}-${target}; reverse arcs start at zero.`,
-            3,
+            2,
             { pivot, target },
         );
         step += 1;
@@ -200,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 seen.has(target)
                     ? `BFS found an augmenting path from ${pivot} to ${target}.`
                     : `BFS cannot reach ${target}: the flow is maximum.`,
-                4,
+                2,
                 { pivot, target, flow },
             );
             step += 1;
@@ -249,7 +251,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             yield buildFrame(
                 `Push ${bottleneck} along ${path.join(" → ")}; flow is now ${flow}.`,
-                5,
+                2,
                 { pivot, target, flow },
             );
             step += 1;
@@ -280,7 +282,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield buildFrame(
             `Residual reachability gives cut {${[...reachable].join(", ")}} of capacity ${cutCapacity}.`,
-            6,
+            3,
             { pivot, target, reachable, flow, cut: cutCapacity },
         );
         step += 1;
@@ -302,7 +304,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             improved
                 ? `New best cut: capacity ${cutCapacity} with S = {${bestCut.join(", ")}}.`
                 : `Cut capacity ${cutCapacity} is not better than the best ${best}.`,
-            7,
+            4,
             { pivot, target, reachable, flow, cut: cutCapacity },
         );
         step += 1;
@@ -310,7 +312,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield buildFrame(
         `Done: the global minimum directed cut has capacity ${best} with S = {${bestCut.join(", ")}}.`,
-        8,
+        5,
         {},
     );
 }
@@ -364,13 +366,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize best cut capacity to infinity",
-        "choose one pivot vertex s",
-        "for each target vertex t different from s:",
-        "  build the residual network from the directed capacities",
-        "  while BFS finds an augmenting path from s to t:",
-        "    push the bottleneck along that path",
-        "  reachable set from s in the residual graph defines an s-t cut",
-        "  if its capacity is smaller, remember it as the best cut",
+        "for each target t: pivot s is fixed on one side",
+        "build the residual network and augment along BFS paths",
+        "reachable set from s in the residual graph defines an s-t cut",
+        "if its capacity is smaller, remember it as the best cut",
         "done: the best s-t cut over all t is a global minimum cut",
     ],
 };

@@ -31,19 +31,30 @@ const inputEl = ref<HTMLInputElement | null>(null);
 /** The results list, used to scroll the active row into view. */
 const listEl = ref<HTMLUListElement | null>(null);
 
+/** The dialog itself, used to keep Tab focus inside it. */
+const paletteEl = ref<HTMLElement | null>(null);
+
+/** The element focused before the palette opened, refocused on close. */
+let previousFocus: HTMLElement | null = null;
+
 /** All algorithms, filtered and capped for the current query. */
 const matches = computed(() => filterAlgorithms(algorithms.value, query.value, 50, categoryLabel));
 
-// Reset and focus on open; keep the active row valid as results change.
+// Reset and focus on open; restore the previous focus on close.
 watch(
     () => props.open,
     async (open) => {
         if (open) {
+            previousFocus =
+                document.activeElement instanceof HTMLElement ? document.activeElement : null;
             void ensureAll();
             query.value = "";
             activeIndex.value = 0;
             await nextTick();
             inputEl.value?.focus();
+        } else {
+            previousFocus?.focus();
+            previousFocus = null;
         }
     },
 );
@@ -77,6 +88,24 @@ function onKeydown(event: KeyboardEvent): void {
         emit("close");
         return;
     }
+    if (event.key === "Tab") {
+        // The palette is modal: keep focus inside it.
+        const focusable = paletteEl.value?.querySelectorAll<HTMLElement>(
+            'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        );
+        const first = focusable?.[0];
+        const last = focusable?.[focusable.length - 1];
+        if (!first || !last) {
+            event.preventDefault();
+        } else if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+        return;
+    }
     const next = moveActiveResult(activeIndex.value, matches.value.length, event.key);
     if (next !== undefined) {
         event.preventDefault();
@@ -94,7 +123,13 @@ function onKeydown(event: KeyboardEvent): void {
 
 <template>
     <div v-if="open" class="palette-backdrop" @click.self="emit('close')">
-        <div class="palette panel" role="dialog" aria-modal="true" aria-label="Search algorithms">
+        <div
+            ref="paletteEl"
+            class="palette panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search algorithms"
+        >
             <input
                 ref="inputEl"
                 v-model="query"
@@ -104,7 +139,9 @@ function onKeydown(event: KeyboardEvent): void {
                 aria-expanded="true"
                 aria-controls="palette-results"
                 aria-autocomplete="list"
-                :aria-activedescendant="matches[activeIndex] ? `palette-${matches[activeIndex]!.id}` : undefined"
+                :aria-activedescendant="
+                    matches[activeIndex] ? `palette-${matches[activeIndex]!.id}` : undefined
+                "
                 placeholder="Jump to an algorithm, category, or id…"
                 @keydown="onKeydown"
             />
@@ -127,7 +164,13 @@ function onKeydown(event: KeyboardEvent): void {
                 <li v-if="matches.length === 0" class="palette-empty">No matching algorithms.</li>
             </ul>
             <p class="palette-hint">
-                <kbd>↑</kbd> <kbd>↓</kbd> to move, <kbd>Enter</kbd> to open, <kbd>Esc</kbd> to close
+                <kbd>↑</kbd>
+                <kbd>↓</kbd>
+                to move,
+                <kbd>Enter</kbd>
+                to open,
+                <kbd>Esc</kbd>
+                to close
             </p>
         </div>
     </div>

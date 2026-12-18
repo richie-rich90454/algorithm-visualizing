@@ -133,7 +133,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield* sortSegment(0, n);
 
-    const allSorted = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted" as EntityState]));
+    const allSorted = new Map<number, EntityState>(
+        arr.map((_, index) => [index, "sorted" as EntityState]),
+    );
     yield {
         stepNumber: step,
         entities: makeBars(arr, allSorted),

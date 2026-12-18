@@ -97,7 +97,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const start = task.start && wadj[task.start] !== undefined ? task.start : (labels[0] as string);
-    const target = task.target ?? "D";
+    const target =
+        task.target && labels.includes(task.target)
+            ? task.target
+            : (labels[labels.length - 1] as string);
     const seenE = new Set<string>();
     const allE: Array<{ u: string; v: string; w: number }> = [];
     for (const [u, vs] of Object.entries(wadj))
@@ -136,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             setE(e.v, e.u, "path");
             yield snap(
                 `MST takes edge ${e.u} to ${e.v} with weight ${e.w} joining two components.`,
-                2,
+                1,
                 { mstEdges: mst.length, settled: mst.length, visits: mst.length },
             );
             step += 1;
@@ -144,6 +147,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (mst.length === labels.length - 1) break;
     }
     const mstAdj = new Map(labels.map((v) => [v, [] as Array<[string, number]>]));
+    yield snap(
+        `MST complete: ${mst.length} edge(s) span every vertex; the s–t tree path is unique.`,
+        2,
+        {
+            mstEdges: mst.length,
+            settled: mst.length,
+            visits: mst.length,
+        },
+    );
+    step += 1;
     for (const e of mst) {
         (mstAdj.get(e.u) as Array<[string, number]>).push([e.v, e.w]);
         (mstAdj.get(e.v) as Array<[string, number]>).push([e.u, e.w]);
@@ -167,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let cur: string | null = target;
     while (cur !== null) {
         path.unshift(cur);
-        cur = prev.get(cur) as string | null;
+        cur = prev.get(cur) ?? null;
     }
     let mm = 0;
     for (let i = 1; i < path.length; i += 1)
@@ -177,10 +190,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         setE(e.u, e.v, "sorted");
         setE(e.v, e.u, "sorted");
     }
+    if (!seen.has(target)) {
+        yield snap(`Target ${target} is unreachable from ${start} – no minimax path exists.`, 3, {
+            minimax: -1,
+            distance: -1,
+            path: "",
+            settled: labels.length,
+            visits: labels.length,
+        });
+        return;
+    }
     for (const v of path) setN(v, "path");
     yield snap(
+        `Walk the MST from ${start} to ${target}: ${path.join(" → ")} with bottleneck ${mm}.`,
+        3,
+        {
+            minimax: mm,
+            distance: mm,
+            path: path.join("→"),
+            settled: labels.length,
+            visits: labels.length,
+        },
+    );
+    step += 1;
+    yield snap(
         `Minimax path ${start} to ${target} on the MST: ${path.join(" → ")} with bottleneck max edge ${mm}.`,
-        6,
+        4,
         {
             minimax: mm,
             distance: mm,
@@ -192,26 +227,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The minimax path between two vertices minimizes the largest edge along the route, modeling a best bottleneck connection. A minimum spanning tree preserves minimax distances: the minimax edge on the best path equals the maximum edge on the unique tree path. Kruskal builds the MST, and a tree walk answers the query.",
-        "invariants": [
+        intuition:
+            "The minimax path between two vertices minimizes the largest edge along the route, modeling a best bottleneck connection. A minimum spanning tree preserves minimax distances: the minimax edge on the best path equals the maximum edge on the unique tree path. Kruskal builds the MST, and a tree walk answers the query.",
+        invariants: [
             "The MST connects all vertices with V-1 edges.",
             "For any two vertices, the tree path's maximum edge is the minimum possible bottleneck.",
-            "Kruskal adds edges in nondecreasing weight order."
+            "Kruskal adds edges in nondecreasing weight order.",
         ],
-        "correctness": "By the MST minimax property, the maximum edge on the MST path between u and v is the smallest bottleneck over all u-v paths. Adding edges in sorted order connects u and v as soon as possible at the lowest possible threshold, which is exactly when Kruskal's tree path forms, so the tree walk gives the correct answer.",
-        "complexityRationale": "Sorting edges costs O(E log E) and a tree walk costs O(V), with O(V + E) space for the tree and union-find.",
-        "uses": [
+        correctness:
+            "By the MST minimax property, the maximum edge on the MST path between u and v is the smallest bottleneck over all u-v paths. Adding edges in sorted order connects u and v as soon as possible at the lowest possible threshold, which is exactly when Kruskal's tree path forms, so the tree walk gives the correct answer.",
+        complexityRationale:
+            "Sorting edges costs O(E log E) and a tree walk costs O(V), with O(V + E) space for the tree and union-find.",
+        uses: [
             "Finding the widest reliable route between two points",
             "Network design focused on worst-link quality",
-            "A fast alternative to repeated bottleneck queries"
+            "A fast alternative to repeated bottleneck queries",
         ],
-        "references": [
+        references: [
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, minimum spanning trees",
-            "Harary, Graph Theory"
+            "Harary, Graph Theory",
         ],
-        "workedExample": "For the sample graph Kruskal adds B-C of 1, C-D of 2, and A-C of 3. The tree path from A to D is A-C-D with edge weights 3 and 2, so the minimax edge is 3, the smallest bottleneck achievable."
+        workedExample:
+            "For the sample graph Kruskal adds B-C of 1, C-D of 2, and A-C of 3. The tree path from A to D is A-C-D with edge weights 3 and 2, so the minimax edge is 3, the smallest bottleneck achievable.",
     },
     id: "minimax-path-mst",
     name: "Minimax Path via MST",
@@ -241,12 +279,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "sort all undirected edges by weight ascending",
-        "make single-vertex sets for each vertex",
-        "take next lightest edge u-v joining components",
-        "add u-v to MST and union their two sets",
-        "repeat until MST holds V-1 edges total",
-        "walk MST from s to t tracking maximum edge",
-        "done: tree path minimizes the largest edge",
+        "make single-vertex sets and take the next lightest edge joining two components",
+        "add it to the MST and union the two sets; repeat until V-1 edges",
+        "walk the MST from s to t tracking the maximum edge",
+        "done: the tree path minimizes the largest edge",
     ],
 };
 

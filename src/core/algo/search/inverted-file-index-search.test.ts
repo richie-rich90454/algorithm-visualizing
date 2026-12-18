@@ -52,8 +52,9 @@ describe("InvertedFileIndexSearch", () => {
     it("returns the exact nearest neighbor when every list is probed", () => {
         const random = seeded(808);
         for (let trial = 0; trial < 40; trial += 1) {
-            const points = Array.from({ length: 1 + Math.floor(random() * 12) }, () =>
-                Math.floor(random() * 40) - 20,
+            const points = Array.from(
+                { length: 1 + Math.floor(random() * 12) },
+                () => Math.floor(random() * 40) - 20,
             );
             const query = Math.floor(random() * 40) - 20;
             const lists = 1 + Math.floor(random() * 4);
@@ -66,8 +67,9 @@ describe("InvertedFileIndexSearch", () => {
     it("never beats brute force when probing a single list", () => {
         const random = seeded(909);
         for (let trial = 0; trial < 40; trial += 1) {
-            const points = Array.from({ length: 2 + Math.floor(random() * 12) }, () =>
-                Math.floor(random() * 40) - 20,
+            const points = Array.from(
+                { length: 2 + Math.floor(random() * 12) },
+                () => Math.floor(random() * 40) - 20,
             );
             const query = Math.floor(random() * 40) - 20;
             const frames = collect({ points, query, lists: 3, probes: 1 });
@@ -83,18 +85,33 @@ describe("InvertedFileIndexSearch", () => {
     it("is deterministic for the same input", () => {
         const first = collect(mod.defaultInput);
         const second = collect(mod.defaultInput);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
-        expect(first.map((frame) => frame.meta.centroids)).toEqual(second.map((frame) => frame.meta.centroids));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
+        expect(first.map((frame) => frame.meta.centroids)).toEqual(
+            second.map((frame) => frame.meta.centroids),
+        );
     });
 
     it("references every pseudocode line on the default input", () => {
         const used = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber));
-        expect([...used].sort((a, b) => (a as number) - (b as number))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+        expect([...used].sort((a, b) => (a as number) - (b as number))).toEqual([
+            0, 1, 2, 3, 4, 5, 6, 7,
+        ]);
     });
 
     it("handles an empty point set", () => {
         const frames = collect({ points: [], query: 3 });
         expect(frames[frames.length - 1]!.meta.found).toBe(-1);
         expect(frames[frames.length - 1]!.entities).toHaveLength(0);
+    });
+
+    it("marks exactly the points whose assignment changed in each Lloyd iteration", () => {
+        const frames = collect(mod.defaultInput);
+        for (const frame of frames) {
+            if (typeof frame.meta.changed !== "number") continue;
+            const swapped = frame.entities.filter((entity) => entity.state === "swapped").length;
+            expect(swapped).toBe(frame.meta.changed);
+        }
     });
 });

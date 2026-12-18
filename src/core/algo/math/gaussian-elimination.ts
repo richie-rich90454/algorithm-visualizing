@@ -79,12 +79,21 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { matrix?: number[][]; b?: number[] } | null) ?? {};
-    const A: number[][] = task.matrix ?? [
-        [2, 1, -1],
-        [-3, -1, 2],
-        [-2, 1, 2],
-    ];
-    const b: number[] = task.b ?? [8, -11, -3];
+    const rawA =
+        Array.isArray(task.matrix) && task.matrix.length > 0
+            ? task.matrix
+            : [
+                  [2, 1, -1],
+                  [-3, -1, 2],
+                  [-2, 1, 2],
+              ];
+    const rawB = Array.isArray(task.b) ? task.b : [8, -11, -3];
+    const toNumber = (value: unknown): number =>
+        typeof value === "number" && Number.isFinite(value) ? value : 0;
+    const A: number[][] = rawA
+        .slice(0, 12)
+        .map((row) => (Array.isArray(row) ? row.slice(0, 12).map(toNumber) : []));
+    const b: number[] = A.map((_, i) => toNumber(rawB[i]));
 
     const n = A.length;
 
@@ -115,6 +124,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(M),
+            edges: [],
+            description:
+                pivotRow < 0
+                    ? `No nonzero pivot in column ${col}; skip it.`
+                    : `Pivot for column ${col} is row ${pivotRow}.`,
+            codeLineNumber: 1,
+            layout: "matrix",
+            meta: { rows: n, cols: n + 1, column: col, pivotRow },
+        };
+        step += 1;
         if (pivotRow < 0) {
             continue; // No pivot in this column (underdetermined or singular).
         }
@@ -220,26 +242,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Gaussian Elimination module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Gaussian elimination solves a linear system by reducing its augmented matrix to row-echelon form. For each column it swaps in a nonzero pivot, normalizes that row, and eliminates the variable from rows below. Back-substitution then reads off the unknowns from the triangular system.",
-        "invariants": [
+        intuition:
+            "Gaussian elimination solves a linear system by reducing its augmented matrix to row-echelon form. For each column it swaps in a nonzero pivot, normalizes that row, and eliminates the variable from rows below. Back-substitution then reads off the unknowns from the triangular system.",
+        invariants: [
             "Each row operation preserves the solution set of the system.",
             "After k columns the first k columns are zero below the diagonal.",
-            "A nonzero pivot on the diagonal means the leading variables are independent."
+            "A nonzero pivot on the diagonal means the leading variables are independent.",
         ],
-        "correctness": "Swapping rows, scaling a row, and adding a multiple of one row to another all produce equivalent systems. Driving the matrix to row-echelon form therefore keeps the same solutions, and a triangular system is solved uniquely by back-substitution when every pivot is nonzero. A zero pivot reveals a free variable or inconsistency.",
-        "complexityRationale": "For each of n columns the algorithm updates O(n) rows of length O(n), so elimination costs O(n^3) arithmetic operations. Storing the augmented matrix takes O(n^2) space.",
-        "uses": [
+        correctness:
+            "Swapping rows, scaling a row, and adding a multiple of one row to another all produce equivalent systems. Driving the matrix to row-echelon form therefore keeps the same solutions, and a triangular system is solved uniquely by back-substitution when every pivot is nonzero. A zero pivot reveals a free variable or inconsistency.",
+        complexityRationale:
+            "For each of n columns the algorithm updates O(n) rows of length O(n), so elimination costs O(n^3) arithmetic operations. Storing the augmented matrix takes O(n^2) space.",
+        uses: [
             "Solving systems of linear equations throughout engineering",
             "Computing matrix rank and inverses",
-            "Foundation for LU and Gauss-Jordan variants"
+            "Foundation for LU and Gauss-Jordan variants",
         ],
-        "references": [
+        references: [
             "Strang, Linear Algebra and Its Applications, Chapter 2",
-            "Golub and Van Loan, Matrix Computations, Chapter 3"
+            "Golub and Van Loan, Matrix Computations, Chapter 3",
         ],
-        "workedExample": "For the system with matrix [[2,1,-1],[-3,-1,2],[-2,1,2]] and b = [8,-11,-3], eliminating below the first pivot of 2 produces a triangular system. Back-substitution gives x = 2, y = 0, z = -4."
+        workedExample:
+            "For the system with matrix [[2,1,-1],[-3,-1,2],[-2,1,2]] and b = [8,-11,-3], eliminating below the first pivot of 2 produces a triangular system. Back-substitution gives x = 2, y = 0, z = -4.",
     },
     id: "gaussian-elimination",
     name: "Gaussian Elimination",
@@ -258,11 +283,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "load the augmented matrix [A | b]",
-        "swap the pivot row into place",
-        "scan the column for the best pivot row; normalize the pivot row to leading 1",
+        "for each column, scan for a nonzero pivot row and swap it into place",
+        "normalize the pivot row to leading one",
         "eliminate x_col from every other row",
         "done: row-echelon form gives solution x",
-        ],
+    ],
 };
 
 export default module;

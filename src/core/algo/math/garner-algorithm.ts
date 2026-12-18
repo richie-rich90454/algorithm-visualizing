@@ -58,15 +58,32 @@ function makeDigits(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { residues?: number[]; moduli?: number[] } | null) ?? {};
-    const residues = task.residues ?? [2, 3, 2];
-    const moduli = task.moduli ?? [3, 5, 7];
-    const k = Math.min(residues.length, moduli.length);
+    const rawResidues = Array.isArray(task.residues) ? task.residues : [2, 3, 2];
+    const rawModuli = Array.isArray(task.moduli) ? task.moduli : [3, 5, 7];
+    const pairs: Array<[number, number]> = [];
+    for (
+        let i = 0;
+        i < Math.min(rawResidues.length, rawModuli.length) && pairs.length < 8;
+        i += 1
+    ) {
+        const m = rawModuli[i];
+        const r = rawResidues[i];
+        if (typeof m === "number" && Number.isFinite(m) && Math.trunc(m) > 0) {
+            pairs.push([
+                typeof r === "number" && Number.isFinite(r) ? Math.trunc(r) : 0,
+                Math.trunc(m),
+            ]);
+        }
+    }
+    const residues = pairs.map((pair) => pair[0]);
+    const moduli = pairs.map((pair) => pair[1]);
+    const k = pairs.length;
     if (k === 0) {
         yield {
             stepNumber: 0,
-            entities: [],
+            entities: makeDigits([0], new Map(), -1),
             edges: [],
-            description: "No congruences provided, so the reconstructed value is zero.",
+            description: "No valid congruences provided, so the reconstructed value is zero.",
             codeLineNumber: 0,
             layout: "grid",
             meta: { value: 0, digits: [] },
@@ -90,13 +107,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeDigits(digits, new Map(), -1),
+        edges: [],
+        description: `Running products P = [${product.join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { value: 0, digits: [...digits], totalModulus: product[k - 1]! * moduli[k - 1]! },
+    };
+    step += 1;
+
     for (let i = 0; i < k; i += 1) {
         let acc = residues[i]!;
         for (let j = 0; j < i; j += 1) {
             acc -= digits[j]! * product[j]!;
         }
         const factor = invMod(product[i]! % moduli[i]!, moduli[i]!);
-        digits[i] = (((acc % moduli[i]!) * factor) % moduli[i]! + moduli[i]!) % moduli[i]!;
+        digits[i] = ((((acc % moduli[i]!) * factor) % moduli[i]!) + moduli[i]!) % moduli[i]!;
         let value = 0;
         for (let j = k - 1; j >= 0; j -= 1) value = value * moduli[j]! + digits[j]!;
         yield {
@@ -104,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeDigits(digits, new Map([[i, "sorted" as EntityState]]), i),
             edges: [],
             description: `Digit ${i}: a_${i} = ${digits[i]} modulo ${moduli[i]!}; partial x = ${value}.`,
-            codeLineNumber: i === 0 ? 2 : 3,
+            codeLineNumber: i === 0 ? 2 : i === 1 ? 3 : 4,
             layout: "grid",
             meta: {
                 value,
@@ -119,12 +147,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let value = 0;
     for (let j = k - 1; j >= 0; j -= 1) value = value * moduli[j]! + digits[j]!;
-    const checks = residues.map((r, i) => ((value % moduli[i]!) + moduli[i]!) % moduli[i]! === ((r % moduli[i]!) + moduli[i]!) % moduli[i]!);
     yield {
         stepNumber: step,
-        entities: makeDigits(digits, new Map(digits.map((_, i) => [i, "sorted" as EntityState])), -1),
+        entities: makeDigits(
+            digits,
+            new Map(digits.map((_, i) => [i, "sorted" as EntityState])),
+            -1,
+        ),
         edges: [],
-        description: `Garner reconstruction gives x = ${value}, verified against all ${k} residues.`,
+        description: `Evaluate mixed-radix digits [${digits.join(", ")}]: x = ${value}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { value, digits: [...digits], totalModulus: product[k - 1]! * moduli[k - 1]! },
+    };
+    step += 1;
+
+    const checks = residues.map(
+        (r, i) =>
+            ((value % moduli[i]!) + moduli[i]!) % moduli[i]! ===
+            ((r % moduli[i]!) + moduli[i]!) % moduli[i]!,
+    );
+    yield {
+        stepNumber: step,
+        entities: makeDigits(
+            digits,
+            new Map(digits.map((_, i) => [i, "sorted" as EntityState])),
+            -1,
+        ),
+        edges: [],
+        description: checks.every(Boolean)
+            ? `Garner reconstruction gives x = ${value}, verified against all ${k} residues.`
+            : `Garner reconstruction gives x = ${value}, but not every residue matches (moduli must be pairwise coprime).`,
         codeLineNumber: 6,
         layout: "grid",
         meta: {

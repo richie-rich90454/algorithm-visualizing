@@ -54,11 +54,21 @@ function squaredDistance(a: Point, b: Point): number {
 }
 
 /** One-nearest-neighbor prediction over an ordered training set. */
-function predict(set: number[], labels: Map<number, number>, points: Point[], index: number): number {
+function predict(
+    set: number[],
+    labels: Map<number, number>,
+    points: Point[],
+    index: number,
+): number {
     let best = -1;
     let bestDistance = Infinity;
     for (const member of set) {
-        const distance = squaredDistance(points[member]!, points[index]!);
+        const from = points[member];
+        const to = points[index];
+        if (!from || !to) {
+            continue;
+        }
+        const distance = squaredDistance(from, to);
         if (distance < bestDistance) {
             bestDistance = distance;
             best = member;
@@ -102,23 +112,39 @@ function makeEntities(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TriInput | null) ?? {};
     const points: Point[] = task.points ?? [
-        [0, 0], [1, 0], [0, 1], [1, 1],
-        [0.2, 0.1], [0.8, 0.9], [0.1, 0.9], [0.9, 0.2], [2, 2], [-1, 0.5],
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1],
+        [0.2, 0.1],
+        [0.8, 0.9],
+        [0.1, 0.9],
+        [0.9, 0.2],
+        [2, 2],
+        [-1, 0.5],
     ];
     const labels: number[] = task.labels ?? [0, 0, 1, 1, -1, -1, -1, -1, -1, -1];
     const unlabeled: number[] = task.unlabeled ?? [4, 5, 6, 7, 8, 9];
-    const rounds = Math.max(1, typeof task.rounds === "number" ? Math.floor(task.rounds) : 3);
+    const rounds = Math.min(
+        50,
+        Math.max(1, typeof task.rounds === "number" ? Math.floor(task.rounds) : 3),
+    );
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 5;
     const random = mulberry32(seed);
 
-    const labeledIndices = points.map((_point, index) => index).filter((index) => (labels[index] ?? -1) >= 0);
+    const labeledIndices = points
+        .map((_point, index) => index)
+        .filter((index) => (labels[index] ?? -1) >= 0);
     const modelSets: number[][] = [];
     const modelLabels: Array<Map<number, number>> = [];
     for (let model = 0; model < 3; model += 1) {
         const set: number[] = [];
         const map = new Map<number, number>();
         for (let draw = 0; draw < labeledIndices.length; draw += 1) {
-            const picked = labeledIndices[Math.floor(random() * labeledIndices.length) % labeledIndices.length]!;
+            const picked =
+                labeledIndices[
+                    Math.floor(random() * labeledIndices.length) % labeledIndices.length
+                ]!;
             set.push(picked);
             map.set(picked, labels[picked] ?? 0);
         }
@@ -284,11 +310,22 @@ const module: AlgorithmModule = {
     id: "tri-training",
     name: "Tri-Training",
     category: "ml-ai",
-    complexity: { time: "O(rounds * unlabeled * models * trainingSetSize)", space: "O(labeled + unlabeled)" },
+    complexity: {
+        time: "O(rounds * unlabeled * models * trainingSetSize)",
+        space: "O(labeled + unlabeled)",
+    },
     defaultInput: {
         points: [
-            [0, 0], [1, 0], [0, 1], [1, 1],
-            [0.2, 0.1], [0.8, 0.9], [0.1, 0.9], [0.9, 0.2], [2, 2], [-1, 0.5],
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0.2, 0.1],
+            [0.8, 0.9],
+            [0.1, 0.9],
+            [0.9, 0.2],
+            [2, 2],
+            [-1, 0.5],
         ],
         labels: [0, 0, 1, 1, -1, -1, -1, -1, -1, -1],
         unlabeled: [4, 5, 6, 7, 8, 9],

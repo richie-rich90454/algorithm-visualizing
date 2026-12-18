@@ -32,12 +32,21 @@ describe("Cross-entropy method", () => {
     });
 
     it("converges to the known sphere minimum with monotone best values", () => {
-        const result = crossEntropy(sphere, 2, { samples: 60, elite: 0.2, iterations: 60, seed: 7, mean: [0, 0], sigma: [3, 3] });
+        const result = crossEntropy(sphere, 2, {
+            samples: 60,
+            elite: 0.2,
+            iterations: 60,
+            seed: 7,
+            mean: [0, 0],
+            sigma: [3, 3],
+        });
         expect(result.best[0]).toBeCloseTo(2, 1);
         expect(result.best[1]).toBeCloseTo(-1, 1);
         expect(result.bestValue).toBeLessThan(0.5);
         for (let i = 1; i < result.history.length; i += 1) {
-            expect(result.history[i]?.bestValue ?? 0).toBeLessThanOrEqual(result.history[i - 1]?.bestValue ?? 0);
+            expect(result.history[i]?.bestValue ?? 0).toBeLessThanOrEqual(
+                result.history[i - 1]?.bestValue ?? 0,
+            );
         }
     });
 
@@ -48,12 +57,26 @@ describe("Cross-entropy method", () => {
                 gridBest = Math.min(gridBest, sphere([x, y]));
             }
         }
-        const result = crossEntropy(sphere, 2, { samples: 60, elite: 0.2, iterations: 60, seed: 7, mean: [0, 0], sigma: [3, 3] });
+        const result = crossEntropy(sphere, 2, {
+            samples: 60,
+            elite: 0.2,
+            iterations: 60,
+            seed: 7,
+            mean: [0, 0],
+            sigma: [3, 3],
+        });
         expect(result.bestValue).toBeLessThanOrEqual(gridBest + 1e-8);
     });
 
     it("gives identical results for the same seed", () => {
-        const options = { samples: 30, elite: 0.2, iterations: 15, seed: 42, mean: [0, 0], sigma: [3, 3] };
+        const options = {
+            samples: 30,
+            elite: 0.2,
+            iterations: 15,
+            seed: 42,
+            mean: [0, 0],
+            sigma: [3, 3],
+        };
         const first = crossEntropy(sphere, 2, options);
         const second = crossEntropy(sphere, 2, options);
         expect(first.best).toEqual(second.best);
@@ -63,7 +86,9 @@ describe("Cross-entropy method", () => {
     it("emits well-formed frames and terminates", () => {
         const generator = mod.run(mod.defaultInput);
         const frames: VisualFrame[] = [];
-        for (const frame of generator) { frames.push(frame); }
+        for (const frame of generator) {
+            frames.push(frame);
+        }
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["bestValue"] as number).toBeLessThan(1);

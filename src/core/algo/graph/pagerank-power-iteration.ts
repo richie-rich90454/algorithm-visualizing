@@ -80,14 +80,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(`PageRank d=${d}: every node starts at ${(1 / n).toFixed(3)}.`, 0, {});
     step += 1;
     for (let k = 1; k <= iters; k += 1) {
-        const next = new Map<string, number>();
-        for (const v of labels) {
-            let s = 0;
-            for (const u of labels) {
-                const out = adjacency[u] ?? [];
-                if (out.includes(v)) s += (rank.get(u) as number) / out.length;
+        const next = new Map<string, number>(labels.map((v) => [v, (1 - d) / n]));
+        for (const u of labels) {
+            const out = adjacency[u] ?? [];
+            for (const v of out) {
+                next.set(v, (next.get(v) as number) + (d * (rank.get(u) as number)) / out.length);
             }
-            next.set(v, (1 - d) / n + d * s);
         }
         rank = next;
         clr();
@@ -103,34 +101,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     yield snap(
-        `PageRank converged: ${labels.map((v) => `${v}≈${(rank.get(v) as number).toFixed(3)}`).join(", ")} (uniform on a symmetric cycle).`,
+        `Ranks after ${iters} iteration(s): ${labels.map((v) => `${v}≈${(rank.get(v) as number).toFixed(3)}`).join(", ")}.`,
         3,
         { ranks: labels.map((v) => `${v}:${(rank.get(v) as number).toFixed(3)}`) },
     );
-    yield snap(`Done: ranks settled after ${iters} iteration(s).`, 4, {});
+    step += 1;
+    yield snap(`Done: reporting the ranks after ${iters} iteration(s).`, 4, {});
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "PageRank models a random surfer who follows a random out-link with probability d and teleports to a random page otherwise. Each round recomputes a page's rank as the teleport contribution plus the discounted rank flowing in from in-neighbors split by their out-degree. Repeating converges to the long-run visit probabilities.",
-        "invariants": [
-            "Ranks are nonnegative and sum to one after normalization.",
+        intuition:
+            "PageRank models a random surfer who follows a random out-link with probability d and teleports to a random page otherwise. Each round recomputes a page's rank as the teleport contribution plus the discounted rank flowing in from in-neighbors split by their out-degree. Repeating converges to the long-run visit probabilities.",
+        invariants: [
+            "Ranks stay nonnegative; they sum to one when no page is dangling, otherwise dangling mass is lost.",
             "Damping guarantees a positive teleport contribution to every page.",
-            "Power iteration converges to the dominant eigenvector of the Google matrix."
+            "Power iteration converges to the dominant eigenvector of the Google matrix.",
         ],
-        "correctness": "The update is multiplication by a stochastic, irreducible matrix, so Perron-Frobenius theory gives a unique stationary distribution that power iteration converges to. That distribution is exactly the probability of visiting each page under the random surfer model, which is the PageRank definition.",
-        "complexityRationale": "Each of k iterations touches every edge once, O(k(V + E)) time, and the rank vector uses O(V) space.",
-        "uses": [
+        correctness:
+            "The update is multiplication by a stochastic, irreducible matrix, so Perron-Frobenius theory gives a unique stationary distribution that power iteration converges to. That distribution is exactly the probability of visiting each page under the random surfer model, which is the PageRank definition.",
+        complexityRationale:
+            "Each of k iterations touches every edge once, O(k(V + E)) time, and the rank vector uses O(V) space.",
+        uses: [
             "Web search result ranking",
             "Influence scoring in social and citation networks",
-            "Personalized ranking with a biased teleport vector"
+            "Personalized ranking with a biased teleport vector",
         ],
-        "references": [
+        references: [
             "Page et al., The PageRank Citation Ranking: Bringing Order to the Web (1999)",
-            "Langville and Meyer, Google's PageRank and Beyond"
+            "Langville and Meyer, Google's PageRank and Beyond",
         ],
-        "workedExample": "On the symmetric 3-cycle with damping 0.85, every page has one in-link and one out-link. Starting from 1/3 each, repeated rounds leave the ranks unchanged at about 0.333 because the incoming flow exactly balances the teleport contribution."
+        workedExample:
+            "On the symmetric 3-cycle with damping 0.85, every page has one in-link and one out-link. Starting from 1/3 each, repeated rounds leave the ranks unchanged at about 0.333 because the incoming flow exactly balances the teleport contribution.",
     },
     id: "pagerank-power-iteration",
     name: "PageRank (Power Iteration)",

@@ -58,7 +58,8 @@ function lcg(seed: number): () => number {
 }
 
 function clampInt(value: unknown, fallback: number, low: number, high: number): number {
-    const number = typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
+    const number =
+        typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
     return Math.max(low, Math.min(high, number));
 }
 
@@ -178,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 improved
                     ? `Keep ${clamped.toFixed(2)}: f improves to ${objective(clamped).toFixed(3)}.`
                     : `Discard ${clamped.toFixed(2)} and keep ${before.toFixed(2)}.`,
-                6,
+                5,
                 { agent: i, improved },
             );
             step += 1;
@@ -192,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             new Map<number, EntityState>([[roundBest, "sorted"]]),
             `Refresh the best: x = ${best.toFixed(2)}, f = ${bestValue.toFixed(3)}.`,
-            7,
+            5,
         );
         step += 1;
     }
@@ -200,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         new Map<number, EntityState>(positions.map((_, index) => [index, "sorted"])),
         `Done after ${evaluations} evaluations: best = ${best.toFixed(2)}, f = ${bestValue.toFixed(3)}.`,
-        8,
+        6,
     );
 }
 
@@ -242,9 +243,7 @@ const module: AlgorithmModule = {
         "for each iteration: a ← 2 - 2·t/T",
         "for each agent: r1 ← a·rand(); draw r2, r3, r4",
         "if r4 < 0.5: x ← x + r1·sin(r2)·|r3·best - x|",
-        "else: x ← x + r1·cos(r2)·|r3·best - x|",
-        "clamp to [lo, hi] and keep the move when f improves",
-        "refresh best; repeat until the budget is spent",
+        "else: x ← x + r1·cos(r2)·|r3·best - x|; clamp to [lo, hi], keep the move when f improves, and refresh best",
         "done: return the best position",
     ],
 };

@@ -109,10 +109,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.from({ length: n }, (_, j) => j),
     );
     for (const e of list) {
-        const a = idx.get(e.a) as number;
-        const b = idx.get(e.b) as number;
-        D[a][b] = Math.min(D[a][b], e.w);
-        D[b][a] = Math.min(D[b][a], e.w);
+        const a = idx.get(e.a);
+        const b = idx.get(e.b);
+        if (a === undefined || b === undefined) continue;
+        const w = e.w >= 0 ? e.w : 0;
+        D[a]![b] = Math.min(D[a]![b] as number, w);
+        D[b]![a] = Math.min(D[b]![a] as number, w);
     }
     for (let k = 0; k < n; k += 1)
         for (let i = 0; i < n; i += 1)
@@ -123,8 +125,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     NX[i][j] = NX[i][k] as number;
                 }
             }
-    const a = idx.get(T[0]) as number;
-    const b = idx.get(T[1]) as number;
+    const a = idx.get(T[0]);
+    const b = idx.get(T[1]);
+    if (a === undefined || b === undefined) {
+        yield {
+            ...FR(step++, N(verts), ME(list), "Not enough terminals to connect.", 1),
+            meta: { accepted: 0, totalWeight: 0 },
+        };
+        return;
+    }
     yield {
         ...FR(
             step++,
@@ -138,8 +147,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const path: string[] = [];
     let c = a;
     path.push(verts[c] as string);
-    while (c !== b) {
-        c = NX[c][b] as number;
+    let guard = 0;
+    while (c !== b && guard++ < n) {
+        c = NX[c]?.[b] as number;
         path.push(verts[c] as string);
     }
     yield {
@@ -183,26 +193,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The Steiner tree problem connects a chosen set of terminals as cheaply as possible, possibly using other vertices. The Kou-Markowsky-Berman approximation builds the metric closure over terminals using shortest-path distances, takes its minimum spanning tree, expands each closure edge back into a path, and prunes leaves that are not terminals.",
-        "invariants": [
+        intuition:
+            "The Steiner tree problem connects a chosen set of terminals as cheaply as possible, possibly using other vertices. The Kou-Markowsky-Berman approximation builds the metric closure over terminals using shortest-path distances, takes its minimum spanning tree, expands each closure edge back into a path, and prunes leaves that are not terminals.",
+        invariants: [
             "The metric closure satisfies the triangle inequality on terminal distances.",
             "Expanding closure edges yields a connected subgraph spanning all terminals.",
-            "Pruning non-terminal leaves never disconnects two terminals."
+            "Pruning non-terminal leaves never disconnects two terminals.",
         ],
-        "correctness": "The MST of the metric closure is at most twice the optimal Steiner tree because doubling an optimal tree gives a Eulerian walk that visits all terminals, which can be shortcut into a closure cycle. Expanding and pruning therefore yields a tree whose cost is within 2 minus 2/t of optimal for t terminals.",
-        "complexityRationale": "All-pairs shortest paths among terminals costs O(T V^2) with a dense method, and the MST and expansion add less, with O(V^2) space for the distance and next-hop tables.",
-        "uses": [
+        correctness:
+            "The MST of the metric closure is at most twice the optimal Steiner tree because doubling an optimal tree gives a Eulerian walk that visits all terminals, which can be shortcut into a closure cycle. Expanding and pruning therefore yields a tree whose cost is within 2 minus 2/t of optimal for t terminals.",
+        complexityRationale:
+            "All-pairs shortest paths among terminals costs O(T V^2) with a dense method, and the MST and expansion add less, with O(V^2) space for the distance and next-hop tables.",
+        uses: [
             "Network design connecting a subset of sites",
             "VLSI routing and multicast tree construction",
-            "A practical approximation with a guaranteed ratio"
+            "A practical approximation with a guaranteed ratio",
         ],
-        "references": [
+        references: [
             "Kou, Markowsky, and Berman, A Fast Algorithm for Steiner Trees (1981)",
-            "Vazirani, Approximation Algorithms, Steiner tree chapter"
+            "Vazirani, Approximation Algorithms, Steiner tree chapter",
         ],
-        "workedExample": "Terminals 0 and 3 are connected directly by an expensive edge of cost 10 but through a path 0-1-2-3 of cost 3. The metric closure uses the short distance, its MST selects that closure edge, and expansion restores the cheap path, giving a Steiner tree of cost 3."
+        workedExample:
+            "Terminals 0 and 3 are connected directly by an expensive edge of cost 10 but through a path 0-1-2-3 of cost 3. The metric closure uses the short distance, its MST selects that closure edge, and expansion restores the cheap path, giving a Steiner tree of cost 3.",
     },
     id: "kmb-steiner-tree-approximation",
     name: "KMB Steiner Tree Approximation",

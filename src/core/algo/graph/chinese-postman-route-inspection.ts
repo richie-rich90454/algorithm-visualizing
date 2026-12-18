@@ -54,15 +54,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["A", 1],
         ],
     };
-    const plain: Record<string, string[]> = {};
+    const neighborSets = new Map<string, Set<string>>();
     const weight = new Map<string, number>();
     for (const [u, vs] of Object.entries(wadj)) {
-        plain[u] = vs.map(([v, w]) => {
+        if (!neighborSets.has(u)) neighborSets.set(u, new Set());
+        for (const [v, w] of vs) {
+            if (u === v) continue;
+            if (!neighborSets.has(v)) neighborSets.set(v, new Set());
+            neighborSets.get(u)?.add(v);
+            neighborSets.get(v)?.add(u);
             weight.set([u, v].sort().join("|"), w);
-            return v;
-        });
+        }
     }
-    const adjacency = plain;
+    const adjacency: Record<string, string[]> = {};
+    for (const [v, set] of neighborSets) adjacency[v] = [...set].sort();
 
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
@@ -112,35 +117,146 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("All degrees even: an Euler circuit exists – no edge repeated.", 1, {});
         step += 1;
     } else {
-        yield snap(`${odd.length} odd vertices need pairing (not the case here).`, 1, {
-            odd: odd.length,
-        });
+        yield snap(
+            `${odd.length} odd vertices: pair them along shortest paths and repeat those edges.`,
+            1,
+            { odd: odd.length },
+        );
         step += 1;
     }
     const ekey = (a: string, b: string): string => [a, b].sort().join("|");
+
+    // Edge multiplicities: odd-degree vertices are paired along shortest paths
+    // and the edges of those paths are traversed twice.
+    const counts = new Map<string, number>();
+    for (const [u, vs] of Object.entries(wadj)) {
+        for (const [v] of vs) counts.set(ekey(u, v), Math.max(1, counts.get(ekey(u, v)) ?? 1));
+    }
+    const multigraph = (): Record<string, string[]> => {
+        const out: Record<string, string[]> = {};
+        for (const label of labels) out[label] = [];
+        for (const [key, count] of counts) {
+            const [a, b] = key.split("|") as [string, string];
+            for (let i = 0; i < count; i += 1) {
+                out[a]?.push(b);
+                out[b]?.push(a);
+            }
+        }
+        return out;
+    };
+
+    let pairedCost = 0;
+    let pairingNote = "no odd vertices to pair";
+    if (odd.length > 0) {
+        // Dijkstra from every odd vertex (nonnegative weights).
+        const shortest = (
+            source: string,
+        ): { dist: Map<string, number>; prev: Map<string, string | null> } => {
+            const dist = new Map<string, number>(labels.map((v) => [v, Infinity]));
+            const prev = new Map<string, string | null>(labels.map((v) => [v, null]));
+            dist.set(source, 0);
+            const done = new Set<string>();
+            while (done.size < labels.length) {
+                let pick: string | null = null;
+                let pickDist = Infinity;
+                for (const v of labels) {
+                    if (!done.has(v) && (dist.get(v) as number) < pickDist) {
+                        pick = v;
+                        pickDist = dist.get(v) as number;
+                    }
+                }
+                if (pick === null) break;
+                done.add(pick);
+                for (const [w, wt] of wadj[pick] ?? []) {
+                    const candidate = pickDist + wt;
+                    if (candidate < (dist.get(w) as number)) {
+                        dist.set(w, candidate);
+                        prev.set(w, pick);
+                    }
+                }
+            }
+            return { dist, prev };
+        };
+        const m = odd.length;
+        const tables = odd.map((v) => shortest(v));
+        // Exact minimum-weight perfect matching by bitmask DP (capped size).
+        const dp = new Array<number>(1 << m).fill(Infinity);
+        const choice = new Array<number>(1 << m).fill(-1);
+        dp[0] = 0;
+        for (let mask = 0; mask < 1 << m; mask += 1) {
+            if (!Number.isFinite(dp[mask] as number)) continue;
+            let first = -1;
+            for (let i = 0; i < m; i += 1) {
+                if (((mask >> i) & 1) === 0) {
+                    first = i;
+                    break;
+                }
+            }
+            if (first < 0) continue;
+            for (let j = first + 1; j < m; j += 1) {
+                if (((mask >> j) & 1) === 1) continue;
+                const d = (tables[first] as { dist: Map<string, number> }).dist.get(
+                    odd[j] as string,
+                ) as number;
+                if (!Number.isFinite(d)) continue;
+                const next = mask | (1 << first) | (1 << j);
+                if ((dp[mask] as number) + d < (dp[next] as number)) {
+                    dp[next] = (dp[mask] as number) + d;
+                    choice[next] = first * m + j;
+                }
+            }
+        }
+        if (Number.isFinite(dp[(1 << m) - 1] as number)) {
+            pairedCost = dp[(1 << m) - 1] as number;
+            pairingNote = `paired ${m} odd vertices at extra cost ${pairedCost}`;
+            let mask = (1 << m) - 1;
+            while (mask !== 0) {
+                const code = choice[mask] as number;
+                const i = Math.floor(code / m);
+                const j = code % m;
+                let cursor = odd[j] as string;
+                const prev = (tables[i] as { prev: Map<string, string | null> }).prev;
+                while (prev.get(cursor) !== null && prev.get(cursor) !== undefined) {
+                    const parent = prev.get(cursor) as string;
+                    const key = ekey(parent, cursor);
+                    counts.set(key, (counts.get(key) ?? 1) + 1);
+                    cursor = parent;
+                }
+                mask &= ~((1 << i) | (1 << j));
+            }
+        } else {
+            pairingNote = "odd vertices cannot be paired (graph disconnected)";
+        }
+    }
+    const walkAdjacency = multigraph();
+
     // Iterative Hierholzer: follow unused edges, backtrack into the circuit.
+    const remaining = new Map<string, number>(counts);
     const stackH = [start];
-    const usedH = new Set<string>();
     const circ: string[] = [];
     let cost = 0;
     while (stackH.length > 0) {
         const u = stackH[stackH.length - 1] as string;
-        const nxt = (adjacency[u] ?? []).find(
-            (v) => !usedH.has(`${ekey(u, v)}@${u}-${v}`) && !usedH.has(`${ekey(u, v)}@${v}-${u}`),
-        );
+        const nxt = (walkAdjacency[u] ?? []).find((v) => (remaining.get(ekey(u, v)) ?? 0) > 0);
         if (nxt === undefined) {
             circ.push(u);
             stackH.pop();
         } else {
-            usedH.add(`${ekey(u, nxt)}@${u}-${nxt}`);
-            cost += weight.get(ekey(u, nxt)) ?? 1;
+            const key = ekey(u, nxt);
+            remaining.set(key, (remaining.get(key) ?? 0) - 1);
+            cost += weight.get(key) ?? 1;
             stackH.push(nxt);
         }
     }
     circ.reverse();
-    yield snap(`Backtracking complete – every edge appears exactly once in the circuit.`, 3, {
-        cost,
-    });
+    const coveredAll = [...remaining.values()].every((count) => count === 0);
+    yield snap(
+        coveredAll
+            ? `Backtracking complete – every edge instance is used once (${pairingNote}).`
+            : `Backtracking complete – some edges were unreachable from ${start}.`,
+        3,
+        { cost },
+    );
     step += 1;
     clr();
     for (let i = 0; i + 1 < circ.length && i < 6; i += 1) {
@@ -154,32 +270,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         setN(b, "visited");
     }
     for (const v of circ) setN(v, "sorted");
-    yield snap(`Euler circuit ${circ.join("→")} covers every edge: postman cost ${cost}.`, 4, {
-        cost,
-    });
+    yield snap(
+        coveredAll
+            ? `Euler circuit ${circ.join("→")} covers every edge: postman cost ${cost} (${pairingNote}).`
+            : `Walk from ${start} stopped after ${circ.length - 1} edge(s): the graph is disconnected, so no closed route covers every edge.`,
+        4,
+        { cost, coveredAll },
+    );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The Chinese Postman Problem asks for the cheapest closed walk that traverses every edge at least once. When every vertex has even degree an Euler circuit already covers each edge exactly once, so Hierholzer's walk gives an optimal tour. With odd-degree vertices the general fix is to pair them along shortest paths and duplicate those edges.",
-        "invariants": [
+        intuition:
+            "The Chinese Postman Problem asks for the cheapest closed walk that traverses every edge at least once. When every vertex has even degree an Euler circuit already covers each edge exactly once, so Hierholzer's walk gives an optimal tour. With odd-degree vertices the general fix is to pair them along shortest paths and duplicate those edges.",
+        invariants: [
             "An Euler circuit exists exactly when all vertices have even degree and the graph is connected.",
             "Hierholzer's splicing uses each edge exactly once.",
-            "The tour cost is the sum of traversed edge weights, with no repeats in the even case."
+            "The tour cost is the sum of traversed edge weights, with no repeats in the even case.",
         ],
-        "correctness": "A closed walk using every edge exactly once must be an Euler circuit, which exists precisely under the even-degree condition. Hierholzer's algorithm builds one by splicing subtours at vertices with unused edges, consuming every edge once. For the even-degree input shown, the resulting tour is therefore optimal because nothing needs repeating.",
-        "complexityRationale": "The even-degree case is one Hierholzer walk over V and E, giving O(V + E) time and O(V + E) space for the walk stack and edge bookkeeping.",
-        "uses": [
+        correctness:
+            "A closed walk using every edge exactly once must be an Euler circuit, which exists precisely under the even-degree condition. Hierholzer's algorithm builds one by splicing subtours at vertices with unused edges, consuming every edge once. For the even-degree input shown, the resulting tour is therefore optimal because nothing needs repeating.",
+        complexityRationale:
+            "The even-degree case is one Hierholzer walk over V and E, giving O(V + E) time and O(V + E) space for the walk stack and edge bookkeeping.",
+        uses: [
             "Mail delivery and street-sweeping route planning",
             "Inspection and maintenance route optimization",
-            "A classic Eulerian graph application"
+            "A classic Eulerian graph application",
         ],
-        "references": [
+        references: [
             "Edmonds and Johnson, Chinese Postman Problem (1973)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, Eulerian circuits"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, Eulerian circuits",
         ],
-        "workedExample": "The even square A-B-C-D-A with unit edges has all degrees equal to two. Hierholzer walks A-B-C-D-A and consumes each of the four edges exactly once, giving a postman tour of cost 4 with no repeats, which is optimal."
+        workedExample:
+            "The even square A-B-C-D-A with unit edges has all degrees equal to two. Hierholzer walks A-B-C-D-A and consumes each of the four edges exactly once, giving a postman tour of cost 4 with no repeats, which is optimal.",
     },
     id: "chinese-postman-route-inspection",
     name: "Chinese Postman (Route Inspection)",

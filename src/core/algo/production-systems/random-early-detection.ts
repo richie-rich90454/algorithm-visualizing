@@ -64,9 +64,10 @@ function makeBars(lengths: number[], decisions: number[], current: number): Visu
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RedInput | null) ?? {};
-    const lengths = Array.isArray(task.queueLengths) && task.queueLengths.length > 0
-        ? task.queueLengths.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
-        : [2, 4, 6, 8, 10, 9, 7, 5, 3, 12, 14];
+    const lengths =
+        Array.isArray(task.queueLengths) && task.queueLengths.length > 0
+            ? task.queueLengths.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
+            : [2, 4, 6, 8, 10, 9, 7, 5, 3, 12, 14];
     const minTh = Math.max(1, Math.floor(Number(task.minTh) || 5));
     const maxTh = Math.max(minTh + 1, Math.floor(Number(task.maxTh) || 12));
     const maxP = Math.min(1, Math.max(0, Number(task.maxP) || 0.2));
@@ -103,14 +104,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < lengths.length; i += 1) {
         const queue = lengths[i] ?? 0;
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(lengths, decisions, i),
+                edges: [],
+                description: `Entering the observation loop over ${lengths.length} queue length(s).`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    minTh,
+                    maxTh,
+                    maxP,
+                    weight,
+                    seed,
+                    averages: [...averages],
+                    probabilities: [...probabilities],
+                    decisions: [...decisions],
+                    drops,
+                },
+            };
+            step += 1;
+        }
         average = (1 - weight) * average + weight * queue;
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(lengths, decisions, i),
+                edges: [],
+                description: `Updated the EWMA average to ${average.toFixed(3)} from queue ${queue}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    minTh,
+                    maxTh,
+                    maxP,
+                    weight,
+                    seed,
+                    averages: [average],
+                    probabilities: [...probabilities],
+                    decisions: [...decisions],
+                    drops,
+                },
+            };
+            step += 1;
+        }
         let probability: number;
+        let band: number;
         if (average < minTh) {
             probability = 0;
+            band = 3;
         } else if (average >= maxTh) {
             probability = 1;
+            band = 4;
         } else {
             probability = (maxP * (average - minTh)) / (maxTh - minTh);
+            band = 5;
         }
         rng = (Math.imul(1103515245, rng) + 12345) >>> 1;
         const draw = rng / 2147483648;
@@ -123,8 +172,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(lengths, decisions, i),
             edges: [],
-            description: `Observation ${i}: queue ${queue}, average ${average.toFixed(2)}, drop probability ${probability.toFixed(3)}, ${drop ? "dropped" : "admitted"}.`,
-            codeLineNumber: drop ? 6 : 3,
+            description:
+                band === 3
+                    ? `Average ${average.toFixed(2)} is below the minimum threshold, so the packet is admitted with probability 0.`
+                    : band === 4
+                      ? `Average ${average.toFixed(2)} is at or above the maximum threshold, so the packet is dropped with probability 1.`
+                      : `Average ${average.toFixed(2)} is between thresholds: linear drop probability ${probability.toFixed(3)} up to maxP ${maxP}.`,
+            codeLineNumber: band,
+            layout: "array",
+            meta: {
+                minTh,
+                maxTh,
+                maxP,
+                weight,
+                seed,
+                averages: [...averages],
+                probabilities: [...probabilities],
+                decisions: [...decisions],
+                drops,
+                queue,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(lengths, decisions, i),
+            edges: [],
+            description: `Draw ${draw.toFixed(3)} versus probability ${probability.toFixed(3)}: ${drop ? "dropped" : "admitted"}.`,
+            codeLineNumber: 6,
             layout: "array",
             meta: {
                 minTh,

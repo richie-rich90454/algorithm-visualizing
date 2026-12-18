@@ -33,7 +33,11 @@ interface Input {
 }
 
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["C", "B"], ["B", "D"], ["D", "E"], ["C", "E"],
+    ["A", "B"],
+    ["C", "B"],
+    ["B", "D"],
+    ["D", "E"],
+    ["C", "E"],
 ];
 
 const NONE = 0;
@@ -47,7 +51,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const dagPairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = `${a}|${b}`;
@@ -89,10 +94,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodes = makeGraphNodes(labels);
     const edges = makeGraphEdges(simpleAdjacency);
     for (const edge of edges) edge.directed = false;
-    const edgeByKey = new Map(edges.map((edge) => [
-        `${edge.sourceId.replace("node-", "")}|${edge.targetId.replace("node-", "")}`,
-        edge,
-    ]));
+    const edgeByKey = new Map(
+        edges.map((edge) => [
+            `${edge.sourceId.replace("node-", "")}|${edge.targetId.replace("node-", "")}`,
+            edge,
+        ]),
+    );
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
 
     let step = 0;
@@ -143,12 +150,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snap(
-        `CPDAG of a DAG on ${n} vertex(s): start from the undirected skeleton.`,
-        0,
-        [],
-        { vertices: n, edges: skeleton.length },
-    );
+    yield snap(`CPDAG of a DAG on ${n} vertex(s): start from the undirected skeleton.`, 0, [], {
+        vertices: n,
+        edges: skeleton.length,
+    });
 
     const vstructures = new Set<string>();
     for (let b = 0; b < n; b += 1) {
@@ -167,7 +172,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield snap(
                     `V-structure ${labels[a]} -> ${labels[b]} <- ${labels[c]}: orient both edges into ${labels[b]}.`,
                     1,
-                    [[a, b], [c, b]],
+                    [
+                        [a, b],
+                        [c, b],
+                    ],
                     { vstructures: vstructures.size },
                 );
             }
@@ -193,9 +201,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ): VisualFrame => {
             const oriented = action();
             if (oriented.length > 0) changed = true;
-            const detail = oriented.length > 0
-                ? oriented.map(([a, b]) => `${labels[a]} -> ${labels[b]}`).join(", ")
-                : "no new orientation";
+            const detail =
+                oriented.length > 0
+                    ? oriented.map(([a, b]) => `${labels[a]} -> ${labels[b]}`).join(", ")
+                    : "no new orientation";
             return snap(`${name}: ${detail}.`, line, oriented, {
                 rule: name,
                 oriented: oriented.length,
@@ -236,7 +245,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (let b = 0; b < n; b += 1) {
                     if (state[a]![b] !== UNDIRECTED) continue;
                     for (let c = 0; c < n; c += 1) {
-                        if (c === a || c === b || state[a]![c] === NONE || state[c]![b] !== FORWARD) continue;
+                        if (c === a || c === b || state[a]![c] === NONE || state[c]![b] !== FORWARD)
+                            continue;
                         for (let d = 0; d < n; d += 1) {
                             if (d === a || d === b || d === c) continue;
                             if (state[a]![d] === NONE || state[d]![b] !== FORWARD) continue;

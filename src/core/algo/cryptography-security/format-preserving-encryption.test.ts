@@ -39,7 +39,7 @@ function reference(text: string, key: number, rounds: number) {
 }
 
 function checkFrames(frames: VisualFrame[], rounds: number): void {
-    expect(frames.length).toBe(rounds + 2);
+    expect(frames.length).toBe(3 * rounds + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -91,7 +91,7 @@ describe("FormatPreservingEncryption", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(6);
+        expect(count).toBe(16);
         expect(generator.next().done).toBe(true);
     });
 });

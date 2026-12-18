@@ -71,7 +71,12 @@ function build(
         const lane = laneKeys(keys, level);
         for (const key of lane) {
             let state: EntityState = "idle";
-            if (focus && phase === "lock" && key < focus.value && towerLevel(focus.value) >= level) {
+            if (
+                focus &&
+                phase === "lock" &&
+                key < focus.value &&
+                towerLevel(focus.value) >= level
+            ) {
                 state = predecessorByLevel.get(level) === key ? "comparing" : "active";
             }
             if (focus && phase === "splice" && key === focus.value) {
@@ -167,17 +172,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         null,
     );
 
+    yield emit(
+        `Tower heights: ${keys.map((key) => `${key} to lane ${towerLevel(key)}`).join(", ")}.`,
+        1,
+        "initial",
+        null,
+    );
+
     // Phase one: every thread acquires its hand-over-hand path concurrently.
     for (const thread of threads) {
+        yield emit(
+            `Thread ${thread.id} searches the lanes for ${thread.value}, locking each predecessor before advancing.`,
+            2,
+            "lock",
+            thread,
+        );
         const built = build(keys, thread, "lock");
         yield emit(
-            `Thread ${thread.id} acquires hand-over-hand locks while searching for ${thread.value}; locked predecessors: ${built.locked.join(", ") || "none"}.`,
+            `Thread ${thread.id} advances hand over hand, releasing earlier locks; locked predecessors: ${built.locked.join(", ") || "none"}.`,
             3,
             "lock",
             thread,
         );
         thread.stage = 1;
     }
+    yield emit(
+        `All ${threads.length} thread(s) hold their paths at once – no global lock serializes them.`,
+        4,
+        "lock",
+        null,
+    );
 
     // Phase two: each thread splices under its locks, then releases them.
     for (const thread of threads) {
@@ -186,17 +210,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             keys.sort((a, b) => a - b);
         }
         yield emit(
-            `Thread ${thread.id} splices ${thread.value} into its lanes under lock and releases the locks.`,
+            `Thread ${thread.id} splices ${thread.value} into every lane up to its tower height.`,
             5,
             "splice",
             thread,
         );
         thread.stage = 2;
     }
+    yield emit(
+        `All held locks are released; readers can traverse the lanes lock-free.`,
+        6,
+        "done",
+        null,
+    );
 
     yield emit(
         `Done: all threads committed; the skip list holds ${keys.length} keys in sorted, lock-safe lanes.`,
-        8,
+        7,
         "done",
         null,
     );
@@ -238,12 +268,11 @@ const module: AlgorithmModule = {
     pseudocode: [
         "seed the bottom lane with the initial keys",
         "give each key a tower height for the express lanes",
-        "each thread searches its path holding a lock on the current node",
+        "each thread searches its path, locking the current node",
         "advance hand over hand, releasing earlier locks as it moves",
         "threads acquire their paths concurrently before committing",
         "splice the new key into each lane up to its tower height",
-        "release all held locks so other threads can proceed",
-        "reads traverse lanes without acquiring any locks",
+        "release all held locks so other threads and readers can proceed",
         "done: every inserted key is present exactly once",
     ],
 };

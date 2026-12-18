@@ -39,7 +39,14 @@ function grid(rows: Row[], length: number, activeRow: number): VisualEntity[] {
     rows.forEach((row, r) => {
         for (let c = 0; c < length; c += 1) {
             const ch = row.sequence[c] ?? "-";
-            const state: EntityState = r === activeRow ? (c === row.sequence.length - 1 ? "active" : "comparing") : row.annotation ? "highlight" : "visited";
+            const state: EntityState =
+                r === activeRow
+                    ? c === row.sequence.length - 1
+                        ? "active"
+                        : "comparing"
+                    : row.annotation
+                      ? "highlight"
+                      : "visited";
             entities.push(cell(r, c, ch, state));
         }
     });
@@ -48,9 +55,17 @@ function grid(rows: Row[], length: number, activeRow: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { stockholm?: string } | null) ?? {};
-    const text = typeof task.stockholm === "string" && task.stockholm.length > 0
-        ? task.stockholm
-        : ["# STOCKHOLM 1.0", "#=GF ID demo", "seq1  ACGT-", "seq2  AC-T", "#=GC SS_cons  <<.<>", "//"].join("\n");
+    const text =
+        typeof task.stockholm === "string" && task.stockholm.length > 0
+            ? task.stockholm
+            : [
+                  "# STOCKHOLM 1.0",
+                  "#=GF ID demo",
+                  "seq1  ACGT-",
+                  "seq2  AC-T",
+                  "#=GC SS_cons  <<.<>",
+                  "//",
+              ].join("\n");
 
     const lines = text.split(/\r?\n/);
     const rows: Row[] = [];
@@ -59,24 +74,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let length = 0;
     let step = 0;
 
-    const frame = (entities: VisualEntity[], description: string, line: number, activeRow: number, meta: Record<string, number | string | boolean>): VisualFrame => ({
+    const frame = (
+        entities: VisualEntity[],
+        description: string,
+        line: number,
+        activeRow: number,
+        meta: Record<string, number | string | boolean>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities,
         edges: [],
         description,
         codeLineNumber: line,
         layout: "grid",
-        meta: { sequences: rows.filter((r) => !r.annotation).length, annotations: annotations.length, length, ...meta },
+        meta: {
+            sequences: rows.filter((r) => !r.annotation).length,
+            annotations: annotations.length,
+            length,
+            ...meta,
+        },
     });
 
-    yield frame([cell(0, 0, "STOCKHOLM", "idle")], "Read the magic header # STOCKHOLM 1.0.", 0, -1, {});
+    yield frame(
+        [cell(0, 0, "STOCKHOLM", "idle")],
+        "Read the magic header # STOCKHOLM 1.0.",
+        0,
+        -1,
+        {},
+    );
     step += 1;
 
     for (const line of lines) {
         if (line.trim().length === 0) continue;
         if (line.startsWith("#") && !line.startsWith("#=GC")) {
             if (line.startsWith("#=GF")) annotations.push(line.slice(4).trim());
-            yield frame(grid(rows, Math.max(length, 1), -1), `Comment or metadata line: ${line}.`, 1, -1, { comment: line });
+            yield frame(
+                grid(rows, Math.max(length, 1), -1),
+                `Comment or metadata line: ${line}.`,
+                1,
+                -1,
+                { comment: line },
+            );
             step += 1;
             continue;
         }
@@ -90,20 +128,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rows.push(row);
             annotations.push(name);
             length = Math.max(length, sequence.length);
-            yield frame(grid(rows, length, rows.length - 1), `Per-column annotation ${name}: ${sequence}.`, 4, rows.length - 1, { annotation: name });
+            yield frame(
+                grid(rows, length, rows.length - 1),
+                `Per-column annotation ${name}: ${sequence}.`,
+                4,
+                rows.length - 1,
+                { annotation: name },
+            );
             step += 1;
             continue;
         }
         if (line.startsWith("//")) {
-            yield frame(grid(rows, length, -1), "Terminator // reached; stop reading.", 6, -1, { done: true });
+            yield frame(grid(rows, length, -1), "Terminator // reached; stop reading.", 6, -1, {
+                done: true,
+            });
             step += 1;
-            continue;
+            break;
         }
 
         const parts = line.trim().split(/\s+/);
         const name = parts[0] ?? "";
         const sequence = parts.slice(1).join("");
-        yield frame(grid(rows, Math.max(length, 1), -1), `Split "${line.trim()}" into name ${name} and row ${sequence}.`, 2, -1, { name, rowLength: sequence.length });
+        yield frame(
+            grid(rows, Math.max(length, 1), -1),
+            `Split "${line.trim()}" into name ${name} and row ${sequence}.`,
+            2,
+            -1,
+            { name, rowLength: sequence.length },
+        );
         step += 1;
 
         const existing = byName.get(name);
@@ -115,7 +167,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rows.push(row);
         }
         length = Math.max(length, ...rows.map((r) => r.sequence.length));
-        yield frame(grid(rows, length, rows.findIndex((r) => r.name === name)), `Append to ${name}; alignment length is now ${length}.`, 3, rows.findIndex((r) => r.name === name), { name });
+        yield frame(
+            grid(
+                rows,
+                length,
+                rows.findIndex((r) => r.name === name),
+            ),
+            `Append to ${name}; alignment length is now ${length}.`,
+            3,
+            rows.findIndex((r) => r.name === name),
+            { name },
+        );
         step += 1;
     }
 
@@ -126,10 +188,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             padded = true;
         }
     }
-    yield frame(grid(rows, length, -1), padded ? `Pad short rows with gaps to length ${length}.` : "Every row already has the full alignment length.", 5, -1, { padded });
+    yield frame(
+        grid(rows, length, -1),
+        padded
+            ? `Pad short rows with gaps to length ${length}.`
+            : "Every row already has the full alignment length.",
+        5,
+        -1,
+        { padded },
+    );
     step += 1;
 
-    yield frame(grid(rows, length, -1), `Done: ${rows.length} rows over ${length} columns.`, 6, -1, { rows: rows.length });
+    yield frame(
+        grid(rows, length, -1),
+        `Done: ${rows.length} rows over ${length} columns.`,
+        6,
+        -1,
+        { rows: rows.length },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -137,7 +213,16 @@ const module: AlgorithmModule = {
     name: "Stockholm Alignment Parsing",
     category: "string",
     complexity: { time: "O(total characters)", space: "O(alignment)" },
-    defaultInput: { stockholm: ["# STOCKHOLM 1.0", "#=GF ID demo", "seq1  ACGT-", "seq2  AC-T", "#=GC SS_cons  <<.<>", "//"].join("\n") },
+    defaultInput: {
+        stockholm: [
+            "# STOCKHOLM 1.0",
+            "#=GF ID demo",
+            "seq1  ACGT-",
+            "seq2  AC-T",
+            "#=GC SS_cons  <<.<>",
+            "//",
+        ].join("\n"),
+    },
     visualType: "grid",
     run,
     pseudocode: [

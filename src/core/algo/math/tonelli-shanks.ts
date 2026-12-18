@@ -33,17 +33,18 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 /** A tiny modular exponentiation helper. */
 function modPow(a: number, e: number, m: number): number {
-    let result = 1;
-    let base = a % m;
-    let exp = e;
-    while (exp > 0) {
-        if (exp % 2 === 1) {
-            result = (result * base) % m;
+    const mod = BigInt(m);
+    let result = 1n;
+    let base = BigInt(((a % m) + m) % m);
+    let exp = BigInt(e);
+    while (exp > 0n) {
+        if (exp % 2n === 1n) {
+            result = (result * base) % mod;
         }
-        base = (base * base) % m;
-        exp = Math.floor(exp / 2);
+        base = (base * base) % mod;
+        exp /= 2n;
     }
-    return result;
+    return Number(result);
 }
 
 /**
@@ -68,6 +69,13 @@ function makeCells(values: number[], activeIndex = -1): VisualEntity[] {
     }));
 }
 
+/** Trial-division primality test for the modulus. */
+function isPrime(value: number): boolean {
+    if (value < 2) return false;
+    for (let d = 2; d * d <= value; d += 1) if (value % d === 0) return false;
+    return true;
+}
+
 /**
  * The Tonelli-Shanks generator.
  *
@@ -75,8 +83,9 @@ function makeCells(values: number[], activeIndex = -1): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; p?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? task.n : 5;
-    const p = typeof task.p === "number" ? task.p : 41;
+    const requestedP = typeof task.p === "number" ? Math.min(1e9, Math.trunc(task.p)) : 41;
+    const p = isPrime(requestedP) ? requestedP : 41;
+    const n = typeof task.n === "number" ? ((Math.trunc(task.n) % p) + p) % p : 5;
 
     let step = 0;
 
@@ -111,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([n]),
             edges: [],
             description: `mod 2: √${n} = ${n}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 0,
             layout: "grid",
             meta: { root: n },
         };
@@ -158,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(working, 0),
         edges: [],
         description: `p−1 = 2^${s}·${q}; found non-residue z = ${z}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step },
     };
@@ -185,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(working, working.length - 1),
             edges: [],
             description: `t^(2^${i}) ≡ 1 → updated x = ${x}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2 + (i % 2),
             layout: "grid",
             meta: { step },
         };
@@ -205,26 +214,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Tonelli-Shanks module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Tonelli-Shanks finds a square root of n modulo an odd prime p, handling the difficult case when p-1 has a large power of two factor. It splits p-1 into 2^s times an odd q, finds a quadratic non-residue to seed a subgroup, and iteratively adjusts the candidate until its square equals n. It generalizes the simple exponent formula that works only when p is 3 mod 4.",
-        "invariants": [
+        intuition:
+            "Tonelli-Shanks finds a square root of n modulo an odd prime p, handling the difficult case when p-1 has a large power of two factor. It splits p-1 into 2^s times an odd q, finds a quadratic non-residue to seed a subgroup, and iteratively adjusts the candidate until its square equals n. It generalizes the simple exponent formula that works only when p is 3 mod 4.",
+        invariants: [
             "The target n is a quadratic residue modulo p.",
             "The non-residue z generates the needed two-power subgroup.",
-            "Each iteration reduces the order of the error term until it becomes one."
+            "Each iteration reduces the order of the error term until it becomes one.",
         ],
-        "correctness": "Euler's criterion first guarantees a solution exists. The algorithm writes the current root and an error term in the two-power subgroup; multiplying by a suitable power of z shrinks the error's order each step until it is one, at which point the candidate squares to n. The returned value is therefore a true square root, and its negation is the other.",
-        "complexityRationale": "Each iteration performs modular multiplications and one exponentiation, costing O(log p) each, and there are O(log p) iterations, giving O(log^2 p) time. Only a few residues are stored, so space is O(1).",
-        "uses": [
+        correctness:
+            "Euler's criterion first guarantees a solution exists. The algorithm writes the current root and an error term in the two-power subgroup; multiplying by a suitable power of z shrinks the error's order each step until it is one, at which point the candidate squares to n. The returned value is therefore a true square root, and its negation is the other.",
+        complexityRationale:
+            "Each iteration performs modular multiplications and one exponentiation, costing O(log p) each, and there are O(log p) iterations, giving O(log^2 p) time. Only a few residues are stored, so space is O(1).",
+        uses: [
             "Decoding quadratic-residue codes",
             "Point decompression in elliptic-curve cryptography",
-            "Solving quadratic congruences modulo primes"
+            "Solving quadratic congruences modulo primes",
         ],
-        "references": [
+        references: [
             "Tonelli, Bit quadratiche Reste (1891)",
-            "Shanks, Five mathematical problems (1971)"
+            "Shanks, Five mathematical problems (1971)",
         ],
-        "workedExample": "Solve x^2 = 5 mod 41. Here 41 is 1 mod 4 so the simple formula fails; Tonelli-Shanks splits 40 = 2^3 * 5, finds a non-residue, and converges to x = 13, since 13^2 = 169 = 4*41 + 5."
+        workedExample:
+            "Solve x^2 = 5 mod 41. Here 41 is 1 mod 4 so the simple formula fails; Tonelli-Shanks splits 40 = 2^3 * 5, finds a non-residue, and converges to x = 13, since 13^2 = 169 = 4*41 + 5.",
     },
     id: "tonelli-shanks",
     name: "Tonelli-Shanks",
@@ -235,12 +247,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "state √n mod p with inputs n, p; zero has root zero",
-        "mod 2 the answer is n itself",
-        "a non-residue has no square root: stop; split p−1 = 2^s·q and find a non-residue z",
-        "lift x while t^(2^i) disagrees with 1",
+        "state √n mod p with inputs n, p; zero (and mod 2) have trivial roots",
+        "split p−1 = 2^s·q and find a non-residue z",
+        "find the smallest i with t^(2^i) ≡ 1",
+        "update x and t",
         "done: roots ±x with x² ≡ n",
-        ],
+    ],
 };
 
 export default module;

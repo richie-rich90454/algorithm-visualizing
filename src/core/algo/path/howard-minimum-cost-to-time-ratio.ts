@@ -35,9 +35,18 @@ interface Arc {
 }
 
 const DEFAULT_GRAPH: Record<string, Array<[string, number, number]>> = {
-    A: [["B", 1, 2], ["C", 4, 1]],
-    B: [["C", -3, 2], ["A", 2, 1]],
-    C: [["A", 1, 1], ["B", 2, 3]],
+    A: [
+        ["B", 1, 2],
+        ["C", 4, 1],
+    ],
+    B: [
+        ["C", -3, 2],
+        ["A", 2, 1],
+    ],
+    C: [
+        ["A", 1, 1],
+        ["B", 2, 3],
+    ],
 };
 
 function parseGraph(input: Record<string, Array<[string, number, number]>>): Arc[] {
@@ -81,7 +90,13 @@ function bestCycle(arcs: Arc[], vertices: string[]): { ratio: number; cycle: str
     let best = Number.POSITIVE_INFINITY;
     let bestPath: string[] = [];
     for (const start of vertices) {
-        const visit = (vertex: string, seen: Set<string>, cost: number, time: number, path: string[]): void => {
+        const visit = (
+            vertex: string,
+            seen: Set<string>,
+            cost: number,
+            time: number,
+            path: string[],
+        ): void => {
             for (const arc of outgoing.get(vertex) ?? []) {
                 if (arc.to === start) {
                     const ratio = (cost + arc.cost) / (time + arc.time);
@@ -134,12 +149,22 @@ function buildEntities(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { graph?: Record<string, Array<[string, number, number]>> } | null) ?? {};
+    const task =
+        (input as { graph?: Record<string, Array<[string, number, number]>> } | null) ?? {};
     const arcs = parseGraph(task.graph ?? DEFAULT_GRAPH);
-    const vertices = [...new Set([...Object.keys(task.graph ?? DEFAULT_GRAPH), ...arcs.map((a) => a.to)])];
+    const vertices = [
+        ...new Set([...Object.keys(task.graph ?? DEFAULT_GRAPH), ...arcs.map((a) => a.to)]),
+    ];
     let step = 0;
 
-    const emit = (description: string, line: number, cycle: string[], low: number, high: number, ratio: number): VisualFrame => {
+    const emit = (
+        description: string,
+        line: number,
+        cycle: string[],
+        low: number,
+        high: number,
+        ratio: number,
+    ): VisualFrame => {
         const built = buildEntities(vertices, arcs, cycle);
         return {
             stepNumber: step,
@@ -159,18 +184,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let low = Math.min(...arcs.map((arc) => arc.cost / arc.time));
     let high = Math.max(...arcs.map((arc) => arc.cost / arc.time));
-    yield emit(`Search ratios between ${low.toFixed(3)} and ${high.toFixed(3)} using reduced weights.`, 0, [], low, high, low);
+    yield emit(
+        `Search ratios between ${low.toFixed(3)} and ${high.toFixed(3)} using reduced weights.`,
+        0,
+        [],
+        low,
+        high,
+        low,
+    );
     step += 1;
 
     for (let iteration = 0; iteration < 60; iteration += 1) {
         const mid = (low + high) / 2;
+        yield emit(
+            `Trial lambda ${mid.toFixed(4)}: replace each arc weight by cost minus lambda times time.`,
+            1,
+            [],
+            low,
+            high,
+            mid,
+        );
+        step += 1;
         const better = hasBetterCycle(arcs, vertices, mid);
+        yield emit(
+            `Bellman-Ford on the reduced weights: ${better ? "a negative closed walk exists" : "no negative closed walk"}.`,
+            2,
+            bestCycle(arcs, vertices).cycle,
+            low,
+            high,
+            mid,
+        );
+        step += 1;
         if (better) high = mid;
         else low = mid;
         if (step < 200) {
             yield emit(
                 `Trial lambda ${mid.toFixed(4)}: ${better ? "a negative reduced-cost cycle exists, so the optimum is lower" : "no cycle beats lambda, so the optimum is higher"}.`,
-                better ? 3 : 4,
+                3,
                 bestCycle(arcs, vertices).cycle,
                 low,
                 high,
@@ -183,8 +233,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const optimum = bestCycle(arcs, vertices);
     yield emit(
-        `Done: minimum cost-to-time ratio ${optimum.ratio.toFixed(4)} on cycle ${optimum.cycle.join(" -> ") || "none"}.`,
-        7,
+        `Done: repeat until the bracket is below tolerance – minimum cost-to-time ratio ${optimum.ratio.toFixed(4)} on cycle ${optimum.cycle.join(" -> ") || "none"}.`,
+        4,
         optimum.cycle,
         low,
         high,
@@ -226,13 +276,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set the search bracket from the smallest and largest arc ratios",
-        "pick the midpoint lambda of the bracket",
-        "replace each arc weight by cost minus lambda times time",
+        "pick the midpoint lambda and replace each arc weight by cost minus lambda times time",
         "test for a negative-weight closed walk with Bellman-Ford",
-        "if one exists, move the upper bound down to lambda",
-        "otherwise move the lower bound up to lambda",
-        "repeat until the bracket is smaller than the tolerance",
-        "done: scan cycles and report the optimum and its witness",
+        "if one exists, lower the upper bound; otherwise raise the lower bound",
+        "done: repeat until the bracket is below tolerance, then report the optimum and witness",
     ],
 };
 

@@ -29,7 +29,9 @@ function checkFrames(frames: VisualFrame[]): void {
 
 /** Enumerate all cliques by subset, then solve exact edge cover by DP over masks. */
 function bruteEdgeCliqueCover(raw: Adj): number {
-    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)])].sort();
+    const labels = [
+        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)]),
+    ].sort();
     const n = labels.length;
     const idx = new Map(labels.map((label, i) => [label, i] as [string, number]));
     const adj = Array.from({ length: n }, () => Array<boolean>(n).fill(false));
@@ -113,7 +115,8 @@ describe("Minimum Edge Clique Decomposition", () => {
         const cover = frames[frames.length - 1]!.meta["cover"] as string[];
         const labels = Object.keys(graph);
         const adj = new Set<string>();
-        for (const a of labels) for (const b of graph[a] ?? []) adj.add([a, String(b)].sort().join("|"));
+        for (const a of labels)
+            for (const b of graph[a] ?? []) adj.add([a, String(b)].sort().join("|"));
         const covered = new Set<string>();
         for (const group of cover) {
             const members = group.split("+");

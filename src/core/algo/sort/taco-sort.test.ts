@@ -10,7 +10,7 @@ function framesFor(input: unknown) {
 }
 
 function lcg(seed: number) {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         return state / 4294967296;
@@ -22,7 +22,12 @@ function sorted(arr: number[]): boolean {
 }
 
 /** Independent replay of the algorithm's random choices. */
-function simulate(values: number[], seed: number, maxMutations: number, maxDelta: number): number[] {
+function simulate(
+    values: number[],
+    seed: number,
+    maxMutations: number,
+    maxDelta: number,
+): number[] {
     const a = [...values];
     const random = lcg(seed);
     let mutations = 0;
@@ -62,7 +67,12 @@ function checkFrameShape(frames: ReturnType<typeof framesFor>, n: number) {
 describe("Taco Sort", () => {
     it("replays exactly the same mutations as an independent simulation", () => {
         const rand = lcg(98765);
-        const cases: Array<{ values: number[]; seed: number; maxMutations: number; maxDelta: number }> = [
+        const cases: Array<{
+            values: number[];
+            seed: number;
+            maxMutations: number;
+            maxDelta: number;
+        }> = [
             { values: [2, 1, 4, 3, 5], seed: 12345, maxMutations: 40, maxDelta: 2 },
             { values: [3, 1, 2], seed: 7, maxMutations: 25, maxDelta: 1 },
             { values: [5, 4, 3, 2, 1], seed: 99, maxMutations: 60, maxDelta: 3 },
@@ -95,7 +105,10 @@ describe("Taco Sort", () => {
             if (!frame || !previous) continue;
             if (frame.codeLineNumber !== 2) continue;
             const changed = frame.entities
-                .map((entity, index) => [entity.value as number, (previous.entities[index]?.value ?? 0) as number])
+                .map((entity, index) => [
+                    entity.value as number,
+                    (previous.entities[index]?.value ?? 0) as number,
+                ])
                 .filter(([now, before]) => now !== before);
             expect(changed).toHaveLength(1);
             const [now, before] = changed[0] as [number, number];

@@ -53,7 +53,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fallback: number[] = [38, 12, 5, 27, 3, 19, 8, 44];
     const original: number[] = Array.isArray(input) ? [...(input as number[])] : [...fallback];
     const n = original.length;
-    const values = original.map((v) => (typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : 0));
+    const values = original.map((v) =>
+        typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : 0,
+    );
     const offset = Math.min(...values, 0);
     let work = values.map((v) => v - offset);
     const display = (): number[] => work.map((v) => v + offset);
@@ -117,21 +119,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             counts[digit] = (counts[digit] ?? 0) + 1;
         }
         const usedDigits = counts.reduce((acc, count) => acc + (count > 0 ? 1 : 0), 0);
-        yield frame(`Counted ${usedDigits} distinct digit value(s) in this block.`, 3, new Map([[0, "comparing"]]), {
-            digitWidth,
-            pass: pass + 1,
-            usedDigits,
-        });
+        yield frame(
+            `Counted ${usedDigits} distinct digit value(s) in this block.`,
+            3,
+            new Map([[0, "comparing"]]),
+            {
+                digitWidth,
+                pass: pass + 1,
+                usedDigits,
+            },
+        );
         step += 1;
 
         const starts = new Array<number>(digitCount).fill(0);
         for (let d = 1; d < digitCount; d += 1) {
             starts[d] = (starts[d - 1] ?? 0) + (counts[d - 1] ?? 0);
         }
-        yield frame(`Prefix sums give the first free slot for every digit.`, 4, new Map([[0, "highlight"]]), {
-            digitWidth,
-            pass: pass + 1,
-        });
+        yield frame(
+            `Prefix sums give the first free slot for every digit.`,
+            4,
+            new Map([[0, "highlight"]]),
+            {
+                digitWidth,
+                pass: pass + 1,
+            },
+        );
         step += 1;
 
         const output = new Array<number>(n).fill(0);
@@ -145,11 +157,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         work = output;
 
         const placedStates = new Map<number, EntityState>();
-        for (let i = 0; i < n; i += 1) placedStates.set(i, pass === passes - 1 ? "sorted" : "highlight");
-        yield frame(`Stable-placed every key by its digit; pass ${pass + 1} is complete.`, 5, placedStates, {
-            digitWidth,
-            pass: pass + 1,
-        });
+        for (let i = 0; i < n; i += 1)
+            placedStates.set(i, pass === passes - 1 ? "sorted" : "highlight");
+        yield frame(
+            `Stable-placed every key by its digit; pass ${pass + 1} is complete.`,
+            5,
+            placedStates,
+            {
+                digitWidth,
+                pass: pass + 1,
+            },
+        );
         step += 1;
 
         if (pass < passes - 1) {
@@ -161,9 +179,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield frame(`Done: ${n} key(s) sorted in ${passes} pass(es) and ${comparisons} digit reads.`, 7, new Map(work.map((_, i) => [i, "sorted"] as [number, EntityState])), {
-        sorted: true,
-    });
+    yield frame(
+        `Done: ${n} key(s) sorted in ${passes} pass(es) and ${comparisons} digit reads.`,
+        7,
+        new Map(work.map((_, i) => [i, "sorted"] as [number, EntityState])),
+        {
+            sorted: true,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

@@ -45,7 +45,14 @@ export function independentCascadeRounds(
     seed = 1,
 ): string[][] {
     const rand = mulberry32(seed);
-    const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat().map((e) => e[0])])];
+    const labels = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph)
+                .flat()
+                .map((e) => e[0]),
+        ]),
+    ];
     const active = new Set(seeds.filter((s) => labels.includes(s)));
     const rounds: string[][] = [[...active].sort()];
     let frontier = [...active];
@@ -72,7 +79,11 @@ function makeEntities(labels: string[], active: Set<string>, fresh: Set<string>)
         type: "node" as const,
         label,
         value: label,
-        state: (fresh.has(label) ? "active" : active.has(label) ? "sorted" : "unvisited") as EntityState,
+        state: (fresh.has(label)
+            ? "active"
+            : active.has(label)
+              ? "sorted"
+              : "unvisited") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -84,14 +95,24 @@ function makeEntities(labels: string[], active: Set<string>, fresh: Set<string>)
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: WeightedGraph; seeds?: string[]; seed?: number } | null) ?? {};
     const graph: WeightedGraph = task.graph ?? {
-        A: [["B", 1], ["C", 1]],
+        A: [
+            ["B", 1],
+            ["C", 1],
+        ],
         B: [["D", 1]],
         C: [["D", 0]],
         D: [["E", 1]],
         E: [],
         F: [["A", 1]],
     };
-    const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat().map((e) => e[0])])].sort();
+    const labels = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph)
+                .flat()
+                .map((e) => e[0]),
+        ]),
+    ].sort();
     const seeds = Array.isArray(task.seeds) && task.seeds.length > 0 ? task.seeds : ["A"];
     const rand = mulberry32(Math.floor(task.seed ?? 1));
     const active = new Set(seeds.filter((s) => labels.includes(s)));
@@ -106,8 +127,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: Record<string, number | string | boolean | Array<number | string>> = {},
     ): VisualFrame => {
         const edges: VisualEdge[] = [];
+        const seen = new Set<string>();
         for (const [u, pairs] of Object.entries(graph)) {
             for (const [v, p] of pairs) {
+                if (seen.has(`${u}-${v}`)) continue;
+                seen.add(`${u}-${v}`);
                 edges.push({
                     id: `edge-${u}-${v}`,
                     sourceId: `node-${u}`,
@@ -127,41 +151,92 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "graph",
-            meta: { seeds: [...seeds].sort(), activeList: [...active].sort(), round: meta["round"] ?? 0, ...meta },
+            meta: {
+                seeds: [...seeds].sort(),
+                activeList: [...active].sort(),
+                round: meta["round"] ?? 0,
+                ...meta,
+            },
         };
     };
 
-    yield emit(`Independent cascade from seeds [${seeds.join(", ")}].`, 0, new Set(active), new Map(), { round: 0 });
+    yield emit(
+        `Independent cascade from seeds [${seeds.join(", ")}].`,
+        0,
+        new Set(active),
+        new Map(),
+        { round: 0 },
+    );
     let round = 0;
+    yield emit(
+        `Frontier holds ${frontier.length} seed(s); entering the diffusion loop.`,
+        1,
+        new Set(frontier),
+        new Map(),
+        { round },
+    );
     while (frontier.length > 0) {
         round += 1;
         const next: string[] = [];
         const fresh = new Set<string>();
         const edgeStates = new Map<string, EntityState>();
+        yield emit(
+            `Round ${round}: examining edges from frontier [${[...frontier].sort().join(", ")}].`,
+            2,
+            new Set(frontier),
+            edgeStates,
+            { round, frontier: [...frontier].sort() },
+        );
         for (const u of frontier) {
             for (const [v, p] of graph[u] ?? []) {
                 if (active.has(v)) continue;
                 edgeStates.set(`${u}-${v}`, "comparing");
-                if (rand() < p) {
+                const draw = rand();
+                yield emit(
+                    `Edge ${u}->${v}: drew ${draw.toFixed(3)} against probability ${p}.`,
+                    3,
+                    new Set(),
+                    edgeStates,
+                    {
+                        round,
+                        edge: `${u}-${v}`,
+                        draw: Math.round(draw * 1000) / 1000,
+                        probability: p,
+                    },
+                );
+                if (draw < p) {
                     active.add(v);
                     next.push(v);
                     fresh.add(v);
                     edgeStates.set(`${u}-${v}`, "path");
+                    yield emit(
+                        `Activated ${v} from ${u}; adding it to the next frontier.`,
+                        4,
+                        new Set(fresh),
+                        edgeStates,
+                        { round, activated: v },
+                    );
                 } else {
                     edgeStates.set(`${u}-${v}`, "error");
                 }
             }
         }
         yield emit(
-            `Round ${round}: ${next.length} new activation(s) [${[...fresh].sort().join(", ")}].`,
-            2,
+            `Round ${round}: ${next.length} new activation(s) [${[...fresh].sort().join(", ")}]; frontier advances.`,
+            5,
             fresh,
             edgeStates,
-            { round, newlyActive: [...fresh].sort(), frontier: [...frontier].sort() },
+            { round, newlyActive: [...fresh].sort(), activeCount: active.size },
         );
         frontier = next;
     }
-    yield emit(`Diffusion complete: ${active.size} node(s) active [${[...active].sort().join(", ")}].`, 4, new Set(), new Map(), { round, final: true, activeCount: active.size });
+    yield emit(
+        `Diffusion complete: ${active.size} node(s) active [${[...active].sort().join(", ")}].`,
+        6,
+        new Set(),
+        new Map(),
+        { round, final: true, activeCount: active.size },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -195,7 +270,10 @@ const module: AlgorithmModule = {
     complexity: { time: "O(E)", space: "O(V)" },
     defaultInput: {
         graph: {
-            A: [["B", 1], ["C", 1]],
+            A: [
+                ["B", 1],
+                ["C", 1],
+            ],
             B: [["D", 1]],
             C: [["D", 0]],
             D: [["E", 1]],
@@ -210,11 +288,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "mark the seed vertices active and place them in the frontier",
         "while the frontier is not empty",
-        "for each newly active vertex and each inactive neighbor",
+        "for each frontier vertex and each inactive neighbor",
         "draw a random number and compare it with the edge probability",
         "on success activate the neighbor and add it to the next frontier",
-        "replace the frontier with the next frontier",
-        "report the active set after each round",
+        "replace the frontier and report the active set for the round",
         "done: no frontier remains and diffusion has stopped",
     ],
 };

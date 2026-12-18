@@ -70,7 +70,7 @@ describe("Cyclic String Matching", () => {
     it("every frame is well formed and the generator terminates", () => {
         const input = mod.defaultInput as { text: string; pattern: string };
         const frames = [...mod.run(input)];
-        expect(frames).toHaveLength(input.text.length + 2);
+        expect(frames).toHaveLength(2 * input.text.length + 2);
         frames.forEach((frame, index) => {
             expect(frame.stepNumber).toBe(index);
             expect(typeof frame.description).toBe("string");

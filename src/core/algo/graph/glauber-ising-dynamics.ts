@@ -38,13 +38,7 @@
  *   - At zero temperature a spin always aligns with the sign of its local field.
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    MetaValue,
-    VisualEdge,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface IsingInput {
@@ -97,15 +91,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels = [
         ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
     ].sort();
-    const safeLabels = labels.length > 0 ? labels : ["A"];
-    const neighbors = new Map<string, string[]>(safeLabels.map((label) => [label, []]));
+    const safeLabels = labels;
+    const neighborSets = new Map<string, Set<string>>(
+        safeLabels.map((label) => [label, new Set()]),
+    );
     const pairKeys = new Set<string>();
     const edgePairs: Array<[string, string]> = [];
     for (const [u, raw] of Object.entries(adjacency)) {
-        if (!neighbors.has(u)) continue;
+        if (!neighborSets.has(u)) continue;
         for (const v of raw) {
-            if (!neighbors.has(v) || u === v) continue;
-            neighbors.get(u)?.push(v);
+            if (!neighborSets.has(v) || u === v) continue;
+            neighborSets.get(u)?.add(v);
+            neighborSets.get(v)?.add(u);
             const key = u < v ? `${u}|${v}` : `${v}|${u}`;
             if (!pairKeys.has(key)) {
                 pairKeys.add(key);
@@ -113,7 +110,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    for (const list of neighbors.values()) list.sort();
+    const neighbors = new Map<string, string[]>(
+        [...neighborSets].map(([label, set]) => [label, [...set].sort()]),
+    );
     edgePairs.sort((a, b) => `${a[0]}${a[1]}`.localeCompare(`${b[0]}${b[1]}`));
 
     const spins = new Map<string, number>();
@@ -155,7 +154,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let state: EntityState;
             if (final) state = "sorted";
             else if (node.label === active) state = "comparing";
-            else if (active !== null && (neighbors.get(active) ?? []).includes(node.label)) state = "highlight";
+            else if (active !== null && (neighbors.get(active) ?? []).includes(node.label))
+                state = "highlight";
             else state = (spins.get(node.label) ?? 1) > 0 ? "visited" : "unvisited";
             return { ...node, state };
         }),
@@ -193,7 +193,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let index = 0; index < steps && safeLabels.length > 0; index += 1) {
         const vertex = safeLabels[Math.floor(random() * safeLabels.length)] ?? safeLabels[0] ?? "A";
         const localField =
-            (neighbors.get(vertex) ?? []).reduce((sum, nb) => sum + (spins.get(nb) ?? 0), 0) + field;
+            (neighbors.get(vertex) ?? []).reduce((sum, nb) => sum + (spins.get(nb) ?? 0), 0) +
+            field;
         yield snap(
             `Step ${index + 1}: pick ${vertex}; local field ${localField.toFixed(3)}.`,
             3,
@@ -229,12 +230,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         );
 
-        yield snap(
-            `Energy ${energy().toFixed(3)}, magnetization ${magnetization()}.`,
-            5,
-            vertex,
-            { step: index + 1 },
-        );
+        yield snap(`Energy ${energy().toFixed(3)}, magnetization ${magnetization()}.`, 5, vertex, {
+            step: index + 1,
+        });
     }
 
     yield snap(

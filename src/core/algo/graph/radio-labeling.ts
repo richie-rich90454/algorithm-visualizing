@@ -90,8 +90,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const row of distance.values()) {
         for (const value of row.values()) diameter = Math.max(diameter, value);
     }
-    const dist = (u: string, v: string): number =>
-        distance.get(u)?.get(v) ?? diameter + 1;
+    const dist = (u: string, v: string): number => distance.get(u)?.get(v) ?? diameter + 1;
     const need = (u: string, v: string): number => diameter + 1 - dist(u, v);
 
     const degree = new Map(labels.map((label) => [label, (adjacency[label] ?? []).length]));
@@ -107,6 +106,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let tries = 0;
     let rejections = 0;
+    // shortcut: the span search is exponential, so cap the label trials.
+    const MAX_TRIES = 20000;
+    let exhausted = false;
 
     const nodes: VisualEntity[] = labels.map((label) => ({
         id: `node-${label}`,
@@ -190,9 +192,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snapshot("Read the graph and compute every pairwise shortest-path distance.", 0, {
         vertices: labels.length,
     });
-    yield snapshot(`The graph diameter is ${diameter}, so adjacent vertices need a gap of ${diameter}.`, 1, {
-        order: order.join(","),
-    });
+    yield snapshot(
+        `The graph diameter is ${diameter}, so adjacent vertices need a gap of ${diameter}.`,
+        1,
+        {
+            order: order.join(","),
+        },
+    );
     yield snapshot(`Order the vertices for labeling: ${order.join(", ")}.`, 2);
 
     for (const vertex of order) {
@@ -217,15 +223,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     best = new Map(assigned);
     bestSpan = Math.max(-1, ...assigned.values());
-    yield snapshot(
-        `Greedy labeling has span ${bestSpan}; now search only for a smaller span.`,
-        5,
-        { greedySpan: bestSpan },
-    );
+    yield snapshot(`Greedy labeling has span ${bestSpan}; now search only for a smaller span.`, 5, {
+        greedySpan: bestSpan,
+    });
     assigned.clear();
     used.clear();
 
     function* search(index: number): Generator<VisualFrame, void, unknown> {
+        if (exhausted) return;
         if (index === order.length) {
             let span = -1;
             for (const value of assigned.values()) span = Math.max(span, value);
@@ -241,6 +246,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const limit = bestSpan - 1;
         for (let label = 0; label <= limit; label += 1) {
             if (used.has(label)) continue;
+            if (tries >= MAX_TRIES) {
+                exhausted = true;
+                return;
+            }
             tries += 1;
             let fits = true;
             for (const [other, otherLabel] of assigned) {
@@ -275,9 +284,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         used.add(label);
     }
     current = null;
-    yield snapshot(`Done: minimum-span radio labeling with span ${bestSpan}: ${labelsText(best)}.`, 6, {
-        optimal: true,
-    });
+    yield snapshot(
+        `Done: ${exhausted ? "best" : "minimum-span"} radio labeling with span ${bestSpan}: ${labelsText(best)}${exhausted ? " (search capped)" : ""}.`,
+        6,
+        {
+            optimal: !exhausted,
+            exhausted,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

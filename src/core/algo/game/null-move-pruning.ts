@@ -23,9 +23,15 @@ function depthOf(size: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { leaves?: number[]; r?: number } | null) ?? {};
-    const supplied = Array.isArray(task.leaves) && task.leaves.length >= 2 ? task.leaves : [3, 5, 2, 6, 1, 4, 7, 2, 9, 1];
-    const depth = depthOf(supplied.length);
-    const leaves = supplied.slice(0, 2 ** depth).map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
+    const supplied =
+        Array.isArray(task.leaves) && task.leaves.length >= 2
+            ? task.leaves
+            : [3, 5, 2, 6, 1, 4, 7, 2, 9, 1];
+    // The tree has 2^(depth+1) - 1 nodes, so cap the depth for long inputs.
+    const depth = Math.min(8, depthOf(supplied.length));
+    const leaves = supplied
+        .slice(0, 2 ** depth)
+        .map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
     const firstLeaf = 2 ** depth;
     const total = 2 ** (depth + 1) - 1;
     const r = typeof task.r === "number" ? Math.max(1, Math.floor(task.r)) : 1;
@@ -36,20 +42,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const edges = Array.from({ length: total }, (_, i) => i + 1)
         .filter((i) => i * 2 <= total)
-        .flatMap((i) => [i * 2, i * 2 + 1].filter((c) => c <= total).map((c) => ({
-            id: `edge-${i}-${c}`, sourceId: `node-${i}`, targetId: `node-${c}`,
-            label: "", state: "idle" as EntityState, directed: false,
-        })));
+        .flatMap((i) =>
+            [i * 2, i * 2 + 1]
+                .filter((c) => c <= total)
+                .map((c) => ({
+                    id: `edge-${i}-${c}`,
+                    sourceId: `node-${i}`,
+                    targetId: `node-${c}`,
+                    label: "",
+                    state: "idle" as EntityState,
+                    directed: false,
+                })),
+        );
 
     const view = (): VisualEntity[] =>
         Array.from({ length: total }, (_, i) => i + 1).map((i) => {
             const level = Math.floor(Math.log2(i));
             return {
-                id: `node-${i}`, type: "node" as const,
+                id: `node-${i}`,
+                type: "node" as const,
                 label: level === depth ? String(leaves[i - firstLeaf] ?? 0) : String(values[i]),
-                value: values[i] ?? 0, state: states[i] ?? "unvisited",
-                x: 0, y: 0, width: 0, height: 0,
-                metadata: { parentId: i === 1 ? "root" : `node-${Math.floor(i / 2)}`, level, index: i },
+                value: values[i] ?? 0,
+                state: states[i] ?? "unvisited",
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: {
+                    parentId: i === 1 ? "root" : `node-${Math.floor(i / 2)}`,
+                    level,
+                    index: i,
+                },
             };
         });
 
@@ -59,17 +82,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return leaves[node - firstLeaf] ?? 0;
     };
 
-    const cutoffInfo: { value: { node: number; nullValue: number; isMax: boolean } | null } = { value: null };
+    const cutoffInfo: { value: { node: number; nullValue: number; isMax: boolean } | null } = {
+        value: null,
+    };
     let step = 0;
     yield {
-        stepNumber: step, entities: view(), edges,
+        stepNumber: step,
+        entities: view(),
+        edges,
         description: `Null move pruning on a depth-${depth} tree with reduction R=${r}; a pass that still reaches beta skips the real moves.`,
-        codeLineNumber: 0, layout: "tree",
+        codeLineNumber: 0,
+        layout: "tree",
         meta: { depth, leaves: [...leaves], r, cutoffs: 0, nullSearches: 0 },
     };
     step += 1;
 
-    const search = (i: number, isMax: boolean, alpha: number, beta: number, depthLeft: number, allowNull: boolean): number => {
+    const search = (
+        i: number,
+        isMax: boolean,
+        alpha: number,
+        beta: number,
+        depthLeft: number,
+        allowNull: boolean,
+    ): number => {
         if (i >= firstLeaf) return leaves[i - firstLeaf] ?? 0;
         if (depthLeft <= 0) return staticEval(i);
         if (allowNull && depthLeft >= r + 1) {
@@ -102,19 +137,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     states[1] = "sorted";
 
     const lastCutoff = cutoffInfo.value;
-    if (lastCutoff) {
-        yield {
-            stepNumber: step, entities: view(), edges,
-            description: `Node ${lastCutoff.node}: passing at reduced depth scored ${lastCutoff.nullValue}, so its real moves were pruned.`,
-            codeLineNumber: 3, layout: "tree",
-            meta: { node: lastCutoff.node, nullValue: lastCutoff.nullValue, isMax: lastCutoff.isMax, cutoffs, depth },
-        };
-        step += 1;
-    }
     yield {
-        stepNumber: step, entities: view(), edges,
+        stepNumber: step,
+        entities: view(),
+        edges,
+        description: `Tried a null move at ${nullSearches} node(s), each at reduced depth R-1 = ${r - 1} ply.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { nullSearches, cutoffs, depth, r },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: view(),
+        edges,
+        description: lastCutoff
+            ? `Node ${lastCutoff.node}: passing at reduced depth scored ${lastCutoff.nullValue} and reached the bound, so the real moves were pruned.`
+            : "No null-move bound reached beta or alpha, so no node was pruned.",
+        codeLineNumber: 2,
+        layout: "tree",
+        meta: lastCutoff
+            ? {
+                  node: lastCutoff.node,
+                  nullValue: lastCutoff.nullValue,
+                  isMax: lastCutoff.isMax,
+                  cutoffs,
+                  depth,
+              }
+            : { cutoffs, depth },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: view(),
+        edges,
+        description: `Searched every remaining real child with alpha-beta and backed the best value ${rootValue} up to the root.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { value: rootValue, cutoffs, nullSearches, depth },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: view(),
+        edges,
         description: `Root value ${rootValue} after ${cutoffs} null-move cutoff(s); pruning never changed the minimax answer.`,
-        codeLineNumber: 6, layout: "tree",
+        codeLineNumber: 4,
+        layout: "tree",
         meta: { value: rootValue, optimal: rootValue, cutoffs, nullSearches, depth },
     };
 }
@@ -153,11 +222,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build a binary game tree with fixed leaf scores",
-        "at an internal node with enough depth, try a null move (pass)",
-        "search the passed position at reduced depth R - 1 plies",
+        "at an internal node with enough depth, try a null move at reduced depth R-1",
         "if the null-move bound reaches beta or alpha, cut off",
-        "otherwise search every real child with alpha-beta",
-        "back up the best real child value to the parent",
+        "otherwise search every real child with alpha-beta and back up the best value",
         "report the root value with the null-move cutoff count",
     ],
 };

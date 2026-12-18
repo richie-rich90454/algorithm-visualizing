@@ -85,7 +85,14 @@ function straightHigh(ranks: number[]): number {
     const unique = [...new Set(ranks)].sort((a, b) => b - a);
     if (unique.length !== 5) return 0;
     if ((unique[0] ?? 0) - (unique[4] ?? 0) === 4) return unique[0] ?? 0;
-    if (unique[0] === 14 && unique[1] === 5 && unique[2] === 4 && unique[3] === 3 && unique[4] === 2) return 5;
+    if (
+        unique[0] === 14 &&
+        unique[1] === 5 &&
+        unique[2] === 4 &&
+        unique[3] === 3 &&
+        unique[4] === 2
+    )
+        return 5;
     return 0;
 }
 
@@ -134,7 +141,14 @@ function evaluate(cards: Card[]): Evaluation {
         tiebreak = [first?.rank ?? 0, ...groups.slice(1).map((group) => group.rank)];
     }
 
-    return { category, categoryName: CATEGORY_NAMES[category] ?? "High Card", tiebreak, flush, straight, groups };
+    return {
+        category,
+        categoryName: CATEGORY_NAMES[category] ?? "High Card",
+        tiebreak,
+        flush,
+        straight,
+        groups,
+    };
 }
 
 /** Card cells for a frame. */
@@ -175,7 +189,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const supplied = Array.isArray(task.cards)
         ? task.cards.map(parseCard).filter((card): card is Card => card !== null)
         : [];
-    const cards = supplied.length === 5 ? supplied : DEFAULT_CARDS.map(parseCard).filter((card): card is Card => card !== null);
+    const cards =
+        supplied.length === 5
+            ? supplied
+            : DEFAULT_CARDS.map(parseCard).filter((card): card is Card => card !== null);
     const evaluation = evaluate(cards);
     const sorted = [...cards].sort((a, b) => b.rank - a.rank);
     const sortedEvaluation = evaluate(sorted);
@@ -233,16 +250,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ...base, phase: "flush" },
     };
 
-    const straightCards = new Set(
-        evaluation.straight > 0 ? sorted.map((card) => card.label) : [],
-    );
+    const straightCards = new Set(evaluation.straight > 0 ? sorted.map((card) => card.label) : []);
     yield {
         stepNumber: 4,
         entities: makeCells(sorted, sortedEvaluation, straightCards, false),
         edges: [],
-        description: evaluation.straight > 0
-            ? `Five consecutive ranks ending at ${evaluation.straight}, so this is a straight.`
-            : "The ranks are not five consecutive values, so there is no straight.",
+        description:
+            evaluation.straight > 0
+                ? `Five consecutive ranks ending at ${evaluation.straight}, so this is a straight.`
+                : "The ranks are not five consecutive values, so there is no straight.",
         codeLineNumber: 4,
         layout: "grid",
         meta: { ...base, phase: "straight" },
@@ -250,7 +266,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 5,
-        entities: makeCells(sorted, sortedEvaluation, new Set(sorted.map((card) => card.label)), false),
+        entities: makeCells(
+            sorted,
+            sortedEvaluation,
+            new Set(sorted.map((card) => card.label)),
+            false,
+        ),
         edges: [],
         description: `Category: ${evaluation.categoryName}.`,
         codeLineNumber: 5,
@@ -260,7 +281,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 6,
-        entities: makeCells(sorted, sortedEvaluation, new Set(sorted.map((card) => card.label)), false),
+        entities: makeCells(
+            sorted,
+            sortedEvaluation,
+            new Set(sorted.map((card) => card.label)),
+            false,
+        ),
         edges: [],
         description: `Tiebreak key: [${evaluation.tiebreak.join(", ")}].`,
         codeLineNumber: 6,
@@ -271,11 +297,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const winning = new Set(
         evaluation.groups
             .filter((group) => group.count > 1)
-            .flatMap((group) => sorted.filter((card) => card.rank === group.rank).map((card) => card.label)),
+            .flatMap((group) =>
+                sorted.filter((card) => card.rank === group.rank).map((card) => card.label),
+            ),
     );
     yield {
         stepNumber: 7,
-        entities: makeCells(sorted, sortedEvaluation, winning.size > 0 ? winning : new Set(sorted.map((card) => card.label)), true),
+        entities: makeCells(
+            sorted,
+            sortedEvaluation,
+            winning.size > 0 ? winning : new Set(sorted.map((card) => card.label)),
+            true,
+        ),
         edges: [],
         description: `Done: ${evaluation.categoryName} with key [${evaluation.tiebreak.join(", ")}].`,
         codeLineNumber: 7,
@@ -303,10 +336,7 @@ const module: AlgorithmModule = {
             "Equity and odds calculators",
             "Teaching lexicographic tiebreaking",
         ],
-        references: [
-            "Sklansky, The Theory of Poker",
-            "Wikipedia, Ranking of poker hands",
-        ],
+        references: ["Sklansky, The Theory of Poker", "Wikipedia, Ranking of poker hands"],
         workedExample:
             "K-S, K-D, K-C, 4-H, 4-S is a full house: three kings and two fours, category six with key [13, 4]. Against K-H, K-C, K-D, 9-S, 9-H the second hand is also a full house, but its key [13, 9] is larger because the pair rank is compared before kickers, so it wins.",
     },

@@ -272,7 +272,7 @@ function coefficientEntities(rows: number[][], highlightRow: number): VisualEnti
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { polynomial?: number[]; modulus?: number } | null) ?? {};
     const p = typeof task.modulus === "number" && task.modulus > 2 ? task.modulus : 2;
-    const polynomial = task.polynomial ?? [1, 0, 1, 1, 0, 0, 1]; // x^6 + x^3 + x + 1
+    const polynomial = task.polynomial ?? [1, 1, 0, 1, 0, 1]; // (x+1)(x^2+x+1)(x^3+x+1)
     let step = 0;
 
     yield {
@@ -285,6 +285,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { step, modulus: p, degree: degree(polynomial) },
     };
     step += 1;
+
+    const monic = makeMonic(polynomial, p);
+    const derivative = monic.slice(1).map((value, index) => (value * ((index + 1) % p)) % p);
+    const repeated = polyGcd(monic, derivative.length > 0 ? derivative : [0], p);
+    if (degree(repeated) > 0) {
+        yield {
+            stepNumber: step,
+            entities: coefficientEntities([monic, repeated], 1),
+            edges: [],
+            description: `The input is not square-free: gcd(f, f') has degree ${degree(repeated)}. Berlekamp splitting assumes distinct irreducible factors, so it is not applied.`,
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { step, modulus: p, degree: degree(monic), squareFree: false },
+        };
+        return;
+    }
 
     const steps: FactorStep[] = [];
     const factors = factorize(polynomial, p, steps);
@@ -346,7 +362,7 @@ const module: AlgorithmModule = {
     name: "Berlekamp Polynomial Factorization",
     category: "math",
     complexity: { time: "O(n^3 + p n^2)", space: "O(n^2)" },
-    defaultInput: { polynomial: [1, 0, 1, 1, 0, 0, 1], modulus: 2 },
+    defaultInput: { polynomial: [1, 1, 0, 1, 0, 1], modulus: 2 },
     visualType: "grid",
     run,
     pseudocode: [

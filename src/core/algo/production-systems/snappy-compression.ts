@@ -109,7 +109,12 @@ function emitCopy(out: number[], length: number, offset: number): void {
     } else {
         for (let k = 0; k < length; k += 1) {
             out.push(0x03);
-            out.push(offset & 0xff, (offset >> 8) & 0xff, (offset >> 16) & 0xff, (offset >> 24) & 0xff);
+            out.push(
+                offset & 0xff,
+                (offset >> 8) & 0xff,
+                (offset >> 16) & 0xff,
+                (offset >> 24) & 0xff,
+            );
         }
     }
 }
@@ -233,12 +238,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Compressing ${originalLength} byte(s) into a Snappy raw block.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: bytes.length, originalLength, compressedLength: 0, compressed: [] as number[], tokens: [] as string[], ratio: 0 },
+        meta: {
+            rows: 1,
+            cols: bytes.length,
+            originalLength,
+            compressedLength: 0,
+            compressed: [] as number[],
+            tokens: [] as string[],
+            ratio: 0,
+        },
     };
     let step = 1;
     let absorbed = 0;
     const emitted: number[] = [];
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(bytes, 0, false),
+        edges: [],
+        description: `Scanning ${bytes.length} byte(s) for the longest earlier match within a ${WINDOW}-byte window.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: bytes.length,
+            originalLength,
+            compressedLength: 0,
+            compressed: [] as number[],
+            tokens: [] as string[],
+            ratio: 0,
+        },
+    };
+    step += 1;
+
+    let seenCopy = false;
+    let seenLiteral = false;
     for (let t = 0; t < tokens.length; t += 1) {
         const token = tokens[t]!;
         absorbed += token.length;
@@ -251,15 +285,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             emitCopy(emitted, token.length, token.offset ?? 0);
         }
+        if (token.type === "copy" && !seenCopy) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(bytes, absorbed, false),
+                edges: [],
+                description: `Found a match; emitted a copy tag of ${token.length} byte(s) at offset ${token.offset}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: bytes.length,
+                    originalLength,
+                    compressedLength: emitted.length,
+                    compressed: [...emitted],
+                    tokens: tokenStrings(tokens.slice(0, t + 1)),
+                    ratio: emitted.length / Math.max(1, originalLength),
+                },
+            };
+            step += 1;
+            seenCopy = true;
+        }
+        if (token.type === "literal" && !seenLiteral) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(bytes, absorbed, false),
+                edges: [],
+                description: `No match at position ${startByte}; emitted a literal tag of ${token.length} byte(s).`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: bytes.length,
+                    originalLength,
+                    compressedLength: emitted.length,
+                    compressed: [...emitted],
+                    tokens: tokenStrings(tokens.slice(0, t + 1)),
+                    ratio: emitted.length / Math.max(1, originalLength),
+                },
+            };
+            step += 1;
+            seenLiteral = true;
+        }
         const visible = t === tokens.length - 1 ? output : emitted;
         yield {
             stepNumber: step,
             entities: makeCells(bytes, absorbed, false),
             edges: [],
-            description: `Token ${t}: ${token.type} of ${token.length} byte(s)${token.offset !== undefined ? ` at offset ${token.offset}` : ""}.`,
-            codeLineNumber: 1,
+            description: `Advanced past ${absorbed} consumed byte(s); token ${t} was a ${token.type}.`,
+            codeLineNumber: 4,
             layout: "grid",
-            meta: { rows: 1, cols: bytes.length, originalLength, compressedLength: visible.length, compressed: [...visible], tokens: tokenStrings(tokens.slice(0, t + 1)), ratio: originalLength === 0 ? 0 : visible.length / originalLength },
+            meta: {
+                rows: 1,
+                cols: bytes.length,
+                originalLength,
+                compressedLength: visible.length,
+                compressed: [...visible],
+                tokens: tokenStrings(tokens.slice(0, t + 1)),
+                ratio: originalLength === 0 ? 0 : visible.length / originalLength,
+            },
         };
         step += 1;
     }
@@ -271,7 +355,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Compressed ${originalLength} byte(s) to ${compressedLength} byte(s), ratio ${(compressedLength / Math.max(1, originalLength)).toFixed(3)}.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: 1, cols: bytes.length, originalLength, compressedLength, compressed: output, tokens: tokenStrings(tokens), decompressed: decompress(output), ratio: originalLength === 0 ? 0 : compressedLength / originalLength, done: true },
+        meta: {
+            rows: 1,
+            cols: bytes.length,
+            originalLength,
+            compressedLength,
+            compressed: output,
+            tokens: tokenStrings(tokens),
+            decompressed: decompress(output),
+            ratio: originalLength === 0 ? 0 : compressedLength / originalLength,
+            done: true,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(bytes, absorbed, true),
+        edges: [],
+        description: `Done: round trip ${JSON.stringify(decompress(output)) === JSON.stringify(bytes) ? "matched" : "failed"} the original ${originalLength} byte(s).`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: bytes.length,
+            originalLength,
+            compressedLength,
+            compressed: output,
+            tokens: tokenStrings(tokens),
+            decompressed: decompress(output),
+            ratio: originalLength === 0 ? 0 : compressedLength / originalLength,
+            done: true,
+        },
     };
 }
 

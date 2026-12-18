@@ -87,18 +87,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const verts = [...d.vertices];
     const list: E3[] = d.edges.map((e) => ({ a: e[0], b: e[1], w: e[2] }));
     let step = 0;
+    const tree: number[] = [];
+    {
+        const parent = new Map<string, string>(verts.map((v) => [v, v]));
+        const find = (x: string): string => {
+            let r = x;
+            while ((parent.get(r) ?? r) !== r) r = parent.get(r) as string;
+            return r;
+        };
+        const byWeight = list
+            .map((_, i) => i)
+            .sort((x, y) => (list[x] as E3).w - (list[y] as E3).w || x - y);
+        for (const i of byWeight) {
+            const edge = list[i] as E3;
+            const ra = find(edge.a);
+            const rb = find(edge.b);
+            if (ra === rb) continue;
+            parent.set(ra, rb);
+            tree.push(i);
+            if (tree.length === verts.length - 1) break;
+        }
+    }
+    const inTree = new Set<number>(tree);
+    const treeWeight = tree.reduce((sum, i) => sum + ((list[i] as E3)?.w ?? 0), 0);
     yield {
         ...FR(
             step++,
             N(verts),
             ME(list),
-            `Sensitivity of the MST on ${verts.length} vertices, ${list.length} edges: reference tree A–B(1), B–C(2), C–D(3), weight 6.`,
+            `Sensitivity of the MST on ${verts.length} vertices, ${list.length} edges: reference tree [${tree.join(", ")}], weight ${treeWeight}.`,
             0,
         ),
-        meta: { accepted: 3, totalWeight: 6 },
+        meta: { accepted: tree.length, totalWeight: treeWeight },
     };
-    const tree = [0, 1, 2];
-    const inTree = new Set<number>(tree);
     const adj = new Map<string, Array<{ to: string; i: number }>>();
     for (const v of verts) adj.set(v, []);
     for (const i of tree) {
@@ -143,6 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         return m;
     };
+    let treeFrame = 0;
     for (const i of tree) {
         const e = list[i] as E3;
         const side = sideOf(e.a, i);
@@ -158,9 +180,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 N(verts),
                 ME(list, new Map([[i, "comparing"]])),
                 `Tree edge ${e.a}–${e.b} (weight ${e.w}) can rise by ${best - e.w} (up to ${best}) before leaving the MST.`,
-                1,
+                treeFrame++ === 0 ? 1 : 2,
             ),
-            meta: { accepted: 3, totalWeight: 6 },
+            meta: { accepted: tree.length, totalWeight: treeWeight },
         };
     }
     for (let j = 0; j < list.length; j += 1) {
@@ -175,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Non-tree edge ${e.a}–${e.b} (weight ${e.w}) can drop by ${e.w - m} (down to ${m}) before entering the MST.`,
                 3,
             ),
-            meta: { accepted: 3, totalWeight: 6 },
+            meta: { accepted: tree.length, totalWeight: treeWeight },
         };
     }
     yield {
@@ -183,34 +205,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step++,
             N(verts),
             ME(list, new Map(tree.map((i) => [i, "sorted"] as [number, EntityState]))),
-            `Tolerances: A–B +3, B–C +2, C–D +5; A–C -2, A–D -5. MST weight stays 6 inside these ranges.`,
-            5,
+            `Tolerances: a tree edge can rise to the cheapest edge crossing its cut; a non-tree edge can drop to the heaviest edge on its tree path. MST weight ${treeWeight} stays inside these ranges.`,
+            4,
         ),
-        meta: { weight: 6, totalWeight: 6, accepted: tree.length },
+        meta: { weight: treeWeight, totalWeight: treeWeight, accepted: tree.length },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Sensitivity analysis asks how far an edge weight can change before the minimum spanning tree changes. For a tree edge the limit is determined by the cheapest non-tree edge crossing its cut; for a non-tree edge it is the heaviest tree edge on the path it would form. These tolerances bracket how stable the MST is.",
-        "invariants": [
+        intuition:
+            "Sensitivity analysis asks how far an edge weight can change before the minimum spanning tree changes. For a tree edge the limit is determined by the cheapest non-tree edge crossing its cut; for a non-tree edge it is the heaviest tree edge on the path it would form. These tolerances bracket how stable the MST is.",
+        invariants: [
             "Removing a tree edge defines a cut that some non-tree edge must cross.",
             "Adding a non-tree edge creates a unique cycle with the tree.",
-            "A weight change within tolerance leaves the MST unchanged."
+            "A weight change within tolerance leaves the MST unchanged.",
         ],
-        "correctness": "A tree edge stays in the MST as long as it is no heavier than the cheapest edge crossing its cut, giving its upward tolerance. A non-tree edge can enter only when it becomes lighter than the heaviest edge on its tree path, giving its downward tolerance. These cycle and cut properties are exactly the MST optimality conditions.",
-        "complexityRationale": "Each of the E edges triggers a small cut or path search costing O(V + E), giving O(V E) time and O(V + E) space for the tree and adjacency.",
-        "uses": [
+        correctness:
+            "A tree edge stays in the MST as long as it is no heavier than the cheapest edge crossing its cut, giving its upward tolerance. A non-tree edge can enter only when it becomes lighter than the heaviest edge on its tree path, giving its downward tolerance. These cycle and cut properties are exactly the MST optimality conditions.",
+        complexityRationale:
+            "Each of the E edges triggers a small cut or path search costing O(V + E), giving O(V E) time and O(V + E) space for the tree and adjacency.",
+        uses: [
             "Robustness analysis of network designs under changing costs",
             "Reoptimization after a single edge weight update",
-            "Teaching the cut and cycle properties of MSTs"
+            "Teaching the cut and cycle properties of MSTs",
         ],
-        "references": [
+        references: [
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, MST chapter",
-            "Ahuja, Magnanti, and Orlin, Network Flows, sensitivity analysis"
+            "Ahuja, Magnanti, and Orlin, Network Flows, sensitivity analysis",
         ],
-        "workedExample": "If tree edge B-C of weight 2 has a crossing non-tree edge of weight 4, B-C can rise by 2 before it should be swapped out. Conversely a non-tree edge of weight 8 whose tree path contains an edge of weight 3 cannot enter unless its weight drops below 3."
+        workedExample:
+            "If tree edge B-C of weight 2 has a crossing non-tree edge of weight 4, B-C can rise by 2 before it should be swapped out. Conversely a non-tree edge of weight 8 whose tree path contains an edge of weight 3 cannot enter unless its weight drops below 3.",
     },
     id: "mst-sensitivity-analysis",
     name: "MST Sensitivity Analysis",
@@ -232,8 +257,7 @@ const module: AlgorithmModule = {
         "compute the MST and record its total weight",
         "for each tree edge: find the cheapest crossing cut edge",
         "record how far the tree edge can rise before swapping",
-        "for each non-tree edge: find the max edge on its path",
-        "record how far the non-tree edge can drop before swapping",
+        "for each non-tree edge: find the max edge on its path and how far it can drop",
         "done: tolerances bracket the MST total weight stability",
     ],
 };

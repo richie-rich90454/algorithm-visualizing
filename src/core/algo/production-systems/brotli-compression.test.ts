@@ -7,13 +7,27 @@ import mod, { brotliCompress } from "./brotli-compression";
 import type { VisualFrame } from "@/types";
 
 const DICTIONARY = [
-    " the ", " and ", " that ", " of ", " to ", " with ",
-    "quick", "brown", " fox", " over ", " lazy ", " dog",
-    " is ", " for ", "ing", "tion", ".com", "http",
+    " the ",
+    " and ",
+    " that ",
+    " of ",
+    " to ",
+    " with ",
+    "quick",
+    "brown",
+    " fox",
+    " over ",
+    " lazy ",
+    " dog",
+    " is ",
+    " for ",
+    "ing",
+    "tion",
+    ".com",
+    "http",
 ];
 
-const bytesOf = (text: string): number[] =>
-    [...text].map((ch) => ch.charCodeAt(0) & 0xff);
+const bytesOf = (text: string): number[] => [...text].map((ch) => ch.charCodeAt(0) & 0xff);
 
 /** Independent decoder that replays tokens from scratch. */
 function independentDecode(text: string): { out: number[]; bytes: number[] } {

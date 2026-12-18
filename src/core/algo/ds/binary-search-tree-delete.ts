@@ -35,7 +35,13 @@ interface Node {
 }
 
 /** Build a frame from the current tree, with optional per-value state overrides. */
-function render(root: Node | null, step: number, message: string, line: number, states: Map<number, EntityState> = new Map()): VisualFrame {
+function render(
+    root: Node | null,
+    step: number,
+    message: string,
+    line: number,
+    states: Map<number, EntityState> = new Map(),
+): VisualFrame {
     const entities: VisualEntity[] = [];
     const edges: VisualEdge[] = [];
     const walk = (node: Node, parentId: string | null): void => {
@@ -163,7 +169,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const value of values) {
         root = insert(root, value);
     }
-    yield render(root, step, `Built the tree from ${values.length} values; inorder is ${inorder(root).join(", ")}.`, 0);
+    yield render(
+        root,
+        step,
+        `Built the tree from ${values.length} values; inorder is ${inorder(root).join(", ")}.`,
+        0,
+    );
     step += 1;
 
     for (const target of deletions) {
@@ -171,18 +182,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield render(
             root,
             step,
-            present ? `Searching for ${target} to delete.` : `Value ${target} is not in the tree - nothing to remove.`,
-            1,
+            present
+                ? `Searching for ${target} to delete.`
+                : `Value ${target} is not in the tree - nothing to remove.`,
+            present ? 1 : 2,
             new Map([[target, "comparing" as EntityState]]),
         );
         step += 1;
 
         const result = remove(root, target);
         root = result.root;
-        const note = result.successor !== undefined
-            ? `Deleted ${target} using inorder successor ${result.successor}; inorder is now ${inorder(root).join(", ")}.`
-            : `Deleted ${target}; inorder is now ${inorder(root).join(", ")}.`;
-        yield render(root, step, note, result.successor !== undefined ? 5 : 3);
+        const note = !present
+            ? `Value ${target} was absent; inorder unchanged: ${inorder(root).join(", ")}.`
+            : result.successor !== undefined
+              ? `Deleted ${target} using inorder successor ${result.successor}; inorder is now ${inorder(root).join(", ")}.`
+              : `Deleted ${target}; inorder is now ${inorder(root).join(", ")}.`;
+        yield render(root, step, note, !present ? 2 : result.successor !== undefined ? 4 : 3);
         step += 1;
     }
 
@@ -190,7 +205,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const value of inorder(root)) {
         finalStates.set(value, "sorted");
     }
-    yield render(root, step, `Done - final inorder traversal is ${inorder(root).join(", ")}.`, 7, finalStates);
+    yield render(
+        root,
+        step,
+        `Done - final inorder traversal is ${inorder(root).join(", ")}.`,
+        5,
+        finalStates,
+    );
 }
 
 /** The Binary Search Tree Deletion module. */
@@ -223,7 +244,7 @@ const module: AlgorithmModule = {
     name: "Binary Search Tree Delete",
     category: "data-structures",
     complexity: { time: "O(h) per deletion", space: "O(n)" },
-    defaultInput: { values: [8, 3, 10, 1, 6, 14, 4, 7], deletions: [1, 10, 8] },
+    defaultInput: { values: [8, 3, 10, 1, 6, 14, 4, 7], deletions: [1, 10, 99, 8] },
     visualType: "tree",
     run,
     pseudocode: [
@@ -231,9 +252,7 @@ const module: AlgorithmModule = {
         "for each value to delete search down from the root",
         "a missing value leaves the tree unchanged",
         "a leaf or one-child node is spliced out directly",
-        "with two children find the inorder successor",
-        "copy the successor value into the current node",
-        "delete the successor which has at most one child",
+        "with two children copy the inorder successor and delete it",
         "done: inorder order reflects all successful deletions",
     ],
 };

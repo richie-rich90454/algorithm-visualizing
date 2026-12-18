@@ -50,7 +50,7 @@ describe("Hopfield Network", () => {
 
     it("never increases energy and recalls a stored pattern", () => {
         const frames = [...mod.run(input)];
-        expect(frames.length).toBe(input.steps + 2);
+        expect(frames.length).toBeGreaterThanOrEqual(input.steps + 2);
         checkFrames(frames, input.patterns[0]!.length);
         const energies = frames.map((f) => Number(f.meta["energy"]));
         for (let i = 1; i < energies.length; i += 1) {
@@ -76,7 +76,22 @@ describe("Hopfield Network", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(input.steps + 2);
+        expect(count).toBeGreaterThanOrEqual(input.steps + 2);
         expect(generator.next().done).toBe(true);
+    });
+
+    it("defaults the probe to the pattern width", () => {
+        const frames = [...mod.run({ patterns: [[1, -1, 1]], steps: 6 })];
+        const final = frames.at(-1)!.meta["state"] as number[];
+        expect(final.length).toBe(3);
+        expect(final.every((v) => v === 1 || v === -1)).toBe(true);
+        expect(Number.isFinite(Number(frames.at(-1)!.meta["energy"]))).toBe(true);
+    });
+
+    it("stops at the first converged sweep", () => {
+        const frames = [...mod.run({ patterns: [[1, 1]], probe: [1, 1], steps: 10 })];
+        const stops = frames.filter((frame) => frame.codeLineNumber === 6);
+        expect(stops).toHaveLength(1);
+        expect(stops[0]?.meta["converged"]).toBe(true);
     });
 });

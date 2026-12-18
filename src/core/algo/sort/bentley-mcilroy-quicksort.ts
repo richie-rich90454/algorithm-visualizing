@@ -69,7 +69,9 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Work on a copy - the generator must never mutate its caller's input.
-    const arr = Array.isArray(input) ? [...(input as number[])] : [5, 3, 8, 3, 1, 9, 3, 7, 2, 8, 4, 6];
+    const arr = Array.isArray(input)
+        ? [...(input as number[])]
+        : [5, 3, 8, 3, 1, 9, 3, 7, 2, 8, 4, 6];
 
     let step = 0;
     let comparisons = 0;
@@ -100,7 +102,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     /** Paint a set of indices in one state, plus the pivot. */
-    const mark = (indices: number[], state: EntityState, pivotIndex: number): Map<number, EntityState> => {
+    const mark = (
+        indices: number[],
+        state: EntityState,
+        pivotIndex: number,
+    ): Map<number, EntityState> => {
         const states = new Map<number, EntityState>();
         for (const index of indices) {
             states.set(index, state);
@@ -110,7 +116,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     // Frame 0: untouched input.
-    yield frame(new Map(), "Initial array - duplicates will be pulled to the ends during each partition.", 0);
+    yield frame(
+        new Map(),
+        "Initial array - duplicates will be pulled to the ends during each partition.",
+        0,
+    );
     step += 1;
 
     /**
@@ -161,7 +171,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             if (i > j) {
                 yield frame(
-                    mark([i, j].filter((k) => k >= lo && k <= hi), "comparing", mid),
+                    mark(
+                        [i, j].filter((k) => k >= lo && k <= hi),
+                        "comparing",
+                        mid,
+                    ),
                     `Scan complete inside [${lo}..${hi}] - pointers crossed at i=${i}, j=${j}.`,
                     3,
                     { lo, hi, i, j },
@@ -203,7 +217,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
 
             yield frame(
-                mark([i, j, p - 1, q + 1].filter((k) => k >= lo && k <= hi), "swapped", mid),
+                mark(
+                    [i, j, p - 1, q + 1].filter((k) => k >= lo && k <= hi),
+                    "swapped",
+                    mid,
+                ),
                 `Swapped the out-of-order pair; equal keys now sit at the ends (p=${p}, q=${q}).`,
                 4,
                 { lo, hi, i, j, p, q },
@@ -226,7 +244,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield frame(
             new Map<number, EntityState>(
-                Array.from({ length: Math.max(0, i - j - 1) }, (_, offset) => [j + 1 + offset, "sorted"] as [number, EntityState]),
+                Array.from(
+                    { length: Math.max(0, i - j - 1) },
+                    (_, offset) => [j + 1 + offset, "sorted"] as [number, EntityState],
+                ),
             ),
             `Equal keys compacted into [${j + 1}..${i - 1}] - that block is final and skipped by recursion.`,
             5,
@@ -234,12 +255,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
 
-        yield frame(new Map(), `Recursing on the strictly-smaller [${lo}..${j}] and strictly-larger [${i}..${hi}] regions.`, 6, {
-            lo,
-            hi,
-            i,
-            j,
-        });
+        yield frame(
+            new Map(),
+            `Recursing on the strictly-smaller [${lo}..${j}] and strictly-larger [${i}..${hi}] regions.`,
+            6,
+            {
+                lo,
+                hi,
+                i,
+                j,
+            },
+        );
         step += 1;
 
         // Recurse only on the strictly-smaller and strictly-larger regions.

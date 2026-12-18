@@ -44,7 +44,11 @@ function bars(values: number[], current: number): VisualEntity[] {
         label: value.toFixed(3),
         value: Number(value.toFixed(6)),
         state:
-            index === current ? ("active" as const) : index < current ? ("sorted" as const) : ("idle" as const),
+            index === current
+                ? ("active" as const)
+                : index < current
+                  ? ("sorted" as const)
+                  : ("idle" as const),
         x: 0,
         y: 0,
         width: 0,
@@ -81,9 +85,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let iteration = 0; iteration < iterations; iteration += 1) {
+        const first = iteration === 0;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: bars(history, history.length - 1),
+                edges: [],
+                description: `Iteration 1: repeat the accelerated update ${iterations} times.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { theta, velocity, iteration: 0, objective: theta * theta },
+            };
+            step += 1;
+        }
         const lookahead = theta + mu * velocity;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: bars(history, history.length - 1),
+                edges: [],
+                description: `Lookahead point x + momentum * velocity = ${lookahead.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { theta, velocity, lookahead, iteration: 0, objective: theta * theta },
+            };
+            step += 1;
+        }
         const gradient = 2 * lookahead;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: bars(history, history.length - 1),
+                edges: [],
+                description: `Gradient of f(x) = x^2 at the lookahead point is ${gradient.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    theta,
+                    velocity,
+                    lookahead,
+                    gradient,
+                    iteration: 0,
+                    objective: theta * theta,
+                },
+            };
+            step += 1;
+        }
         velocity = mu * velocity - lr * gradient;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: bars(history, history.length - 1),
+                edges: [],
+                description: `Velocity = momentum * velocity - learning rate * gradient = ${velocity.toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    theta,
+                    velocity,
+                    lookahead,
+                    gradient,
+                    iteration: 0,
+                    objective: theta * theta,
+                },
+            };
+            step += 1;
+        }
         theta = theta + velocity;
         history.push(theta);
         const last = iteration === iterations - 1;
@@ -92,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(history, history.length - 1),
             edges: [],
             description: `Update ${iteration + 1}: lookahead ${lookahead.toFixed(3)}, gradient ${gradient.toFixed(3)}, new x ${theta.toFixed(3)}.`,
-            codeLineNumber: last ? 6 : 4,
+            codeLineNumber: last ? 6 : 5,
             layout: "array",
             meta: {
                 theta: Number(theta.toFixed(8)),

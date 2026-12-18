@@ -56,13 +56,14 @@ function readDomains(input: unknown): Map<string, number[]> {
     for (const name of Object.keys(source)) {
         const raw = source[name];
         if (!Array.isArray(raw)) continue;
-        const values = [...new Set(raw.filter((value) => typeof value === "number" && Number.isInteger(value)))].sort(
-            (a, b) => a - b,
-        );
+        const values = [
+            ...new Set(raw.filter((value) => typeof value === "number" && Number.isInteger(value))),
+        ].sort((a, b) => a - b);
         domains.set(name, values);
     }
     if (domains.size === 0) {
-        for (const [name, values] of Object.entries(DEFAULT_DOMAINS)) domains.set(name, [...values]);
+        for (const [name, values] of Object.entries(DEFAULT_DOMAINS))
+            domains.set(name, [...values]);
     }
     return domains;
 }
@@ -135,7 +136,9 @@ function makeEdges(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const domains = readDomains(input);
     const variables = [...domains.keys()];
-    const values = [...new Set(variables.flatMap((name) => domains.get(name) ?? []))].sort((a, b) => a - b);
+    const values = [...new Set(variables.flatMap((name) => domains.get(name) ?? []))].sort(
+        (a, b) => a - b,
+    );
 
     const matchVar = new Map<string, number>();
     const matchVal = new Map<number, string>();
@@ -204,9 +207,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Map(),
             { consistent: false },
         );
-        yield frame(7, "Done: an emptied domain proves there is no solution.", new Map(), new Map(), {
-            consistent: false,
-        });
+        yield frame(
+            7,
+            "Done: an emptied domain proves there is no solution.",
+            new Map(),
+            new Map(),
+            {
+                consistent: false,
+            },
+        );
         return;
     }
 
@@ -270,7 +279,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const inNontrivialScc = new Set<string>();
     for (const a of nodes) {
         for (const b of nodes) {
-            if (a !== b && reach[nodeIndex.get(a)!]![nodeIndex.get(b)!] && reach[nodeIndex.get(b)!]![nodeIndex.get(a)!]) {
+            if (
+                a !== b &&
+                reach[nodeIndex.get(a)!]![nodeIndex.get(b)!] &&
+                reach[nodeIndex.get(b)!]![nodeIndex.get(a)!]
+            ) {
                 inNontrivialScc.add(a);
                 inNontrivialScc.add(b);
             }

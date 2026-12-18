@@ -86,7 +86,12 @@ export interface InverseIterationData {
 }
 
 /** Run inverse iteration and record the eigenpair estimate at each step. */
-export function inverseIteration(a: number[][], mu: number, iterations: number, initial: number[]): InverseIterationData {
+export function inverseIteration(
+    a: number[][],
+    mu: number,
+    iterations: number,
+    initial: number[],
+): InverseIterationData {
     const n = initial.length;
     let x = [...initial];
     const initialNorm = norm(x);
@@ -123,10 +128,17 @@ function makeBars(vector: number[], active: boolean, state: EntityState = "idle"
 
 /** The inverse iteration generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { matrix?: number[][]; shift?: number; iterations?: number } | null) ?? {};
-    const matrix = Array.isArray(task.matrix) ? task.matrix : [[2, 1], [1, 2]];
+    const task =
+        (input as { matrix?: number[][]; shift?: number; iterations?: number } | null) ?? {};
+    const matrix = Array.isArray(task.matrix)
+        ? task.matrix
+        : [
+              [2, 1],
+              [1, 2],
+          ];
     const shift = typeof task.shift === "number" ? task.shift : 3.2;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 8;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 8;
     const n = matrix.length;
     const initial = Array.from({ length: n }, (_, i) => (i % 2 === 0 ? 1 : 0.7));
     const data = inverseIteration(matrix, shift, iterations, initial);
@@ -138,6 +150,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Inverse iteration with shift ${shift} to find the eigenpair nearest that value.`,
         codeLineNumber: 0,
+        layout: "array",
+        meta: { iteration: 0, shift, eigenvalue: 0, residual: 0, vector: [...initial] },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(initial, false),
+        edges: [],
+        description: `Chose the shift ${shift} near the eigenvalue of interest.`,
+        codeLineNumber: 1,
         layout: "array",
         meta: { iteration: 0, shift, eigenvalue: 0, residual: 0, vector: [...initial] },
     };
@@ -158,11 +180,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 vector: [...entry.vector],
             },
         };
+        if (entry.iter === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(entry.vector, true),
+                edges: [],
+                description: `Renormalized the solve and set x to it (norm 1).`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    iteration: entry.iter,
+                    shift,
+                    eigenvalue: entry.eigenvalue,
+                    residual: entry.residual,
+                    vector: [...entry.vector],
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(entry.vector, true),
+                edges: [],
+                description: `Rayleigh quotient x^T A x = ${entry.eigenvalue.toFixed(6)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    iteration: entry.iter,
+                    shift,
+                    eigenvalue: entry.eigenvalue,
+                    residual: entry.residual,
+                    vector: [...entry.vector],
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(entry.vector, true),
+                edges: [],
+                description: `Eigenvector residual norm ${entry.residual.toExponential(2)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    iteration: entry.iter,
+                    shift,
+                    eigenvalue: entry.eigenvalue,
+                    residual: entry.residual,
+                    vector: [...entry.vector],
+                },
+            };
+        }
     }
 
     const final = data.history[data.history.length - 1];
     yield {
-        stepNumber: step,
+        stepNumber: step++,
         entities: makeBars(final?.vector ?? initial, false, "sorted"),
         edges: [],
         description: `Converged to eigenvalue ${(final?.eigenvalue ?? 0).toFixed(6)} with eigenvector residual ${(final?.residual ?? 0).toExponential(2)}.`,
@@ -174,6 +243,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             eigenvalue: final?.eigenvalue ?? 0,
             residual: final?.residual ?? 0,
             vector: final?.vector ?? initial,
+        },
+    };
+    yield {
+        stepNumber: step,
+        entities: makeBars(final?.vector ?? initial, false, "sorted"),
+        edges: [],
+        description: `Done: reported the eigenpair nearest the shift ${shift}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            iteration: final?.iter ?? 0,
+            shift,
+            eigenvalue: final?.eigenvalue ?? 0,
+            residual: final?.residual ?? 0,
+            vector: final?.vector ?? initial,
+            done: true,
         },
     };
 }
@@ -208,7 +293,14 @@ const module: AlgorithmModule = {
     name: "Inverse Iteration",
     category: "numerical-optimization",
     complexity: { time: "O(k*n^3)", space: "O(n^2)" },
-    defaultInput: { matrix: [[2, 1], [1, 2]], shift: 3.2, iterations: 8 },
+    defaultInput: {
+        matrix: [
+            [2, 1],
+            [1, 2],
+        ],
+        shift: 3.2,
+        iterations: 8,
+    },
     visualType: "array",
     run,
     pseudocode: [

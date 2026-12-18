@@ -23,7 +23,7 @@ function rateAt(t: number, cfg: Config): number {
 }
 
 function checkFrames(frames: VisualFrame[], steps: number): void {
-    expect(frames.length).toBe(steps + 2);
+    expect(frames.length).toBe(3 * steps + 2);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -46,7 +46,7 @@ describe("LearningRateWarmupCosine", () => {
         expect(Number(final?.meta["lr"])).toBeCloseTo(rateAt(cfg.steps - 1, cfg), 8);
 
         for (let t = 0; t < cfg.steps; t += 1) {
-            const frame = frames[t + 1];
+            const frame = frames[3 * t + 2];
             expect(Number(frame?.meta["lr"])).toBeCloseTo(rateAt(t, cfg), 6);
         }
         for (let t = 1; t < cfg.warmup; t += 1) {

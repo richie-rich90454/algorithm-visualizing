@@ -89,7 +89,12 @@ describe("whale optimization algorithm", () => {
     it("replicates one generation exactly", () => {
         const frames = [...mod.run({ ...input, generations: 1 })];
         checkFrames(frames, input.dimension);
-        const actual = frames[1]!.meta["populationFlat"] as number[];
+        const generationFrames = frames.filter(
+            (frame) => frame.meta["done"] === false && frame.meta["generation"] === 1,
+        );
+        const actual = generationFrames[generationFrames.length - 1]!.meta[
+            "populationFlat"
+        ] as number[];
         const expected = referenceGeneration(input).flat();
         expect(actual.length).toBe(expected.length);
         for (let i = 0; i < expected.length; i += 1) {
@@ -119,7 +124,10 @@ describe("whale optimization algorithm", () => {
         const random = makeRandom(999);
         let sampled = Infinity;
         for (let i = 0; i < 20000; i += 1) {
-            const point = Array.from({ length: input.dimension }, () => input.lower + random() * (input.upper - input.lower));
+            const point = Array.from(
+                { length: input.dimension },
+                () => input.lower + random() * (input.upper - input.lower),
+            );
             sampled = Math.min(sampled, objective(point));
         }
         expect(bestValue).toBeLessThanOrEqual(sampled + 1e-12);

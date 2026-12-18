@@ -33,9 +33,14 @@ function makeCells(results: LogCoshResult[], revealed: number, current: number):
         columns.forEach((column, col) => {
             const shown = row <= revealed;
             const state: EntityState = row === current ? "comparing" : shown ? "sorted" : "idle";
-            const text = column === "smooth"
-                ? (shown ? "yes" : "?")
-                : (shown ? `${column} ${(values[col] ?? 0).toFixed(4)}` : "?");
+            const text =
+                column === "smooth"
+                    ? shown
+                        ? "yes"
+                        : "?"
+                    : shown
+                      ? `${column} ${(values[col] ?? 0).toFixed(4)}`
+                      : "?";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -55,12 +60,14 @@ function makeCells(results: LogCoshResult[], revealed: number, current: number):
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { predictions?: number[]; targets?: number[] } | null) ?? {};
-    const predictions: number[] = Array.isArray(task.predictions) && task.predictions.length > 0
-        ? task.predictions
-        : [1.05, 0.6, -0.9, 2.8, 0.1, -2.1];
-    const targets: number[] = Array.isArray(task.targets) && task.targets.length === predictions.length
-        ? task.targets
-        : [1, 0, -1, 2, 0, -1];
+    const predictions: number[] =
+        Array.isArray(task.predictions) && task.predictions.length > 0
+            ? task.predictions
+            : [1.05, 0.6, -0.9, 2.8, 0.1, -2.1];
+    const targets: number[] =
+        Array.isArray(task.targets) && task.targets.length === predictions.length
+            ? task.targets
+            : [1, 0, -1, 2, 0, -1];
     const residuals = predictions.map((prediction, i) => prediction - (targets[i] ?? 0));
     const results = residuals.map((r) => logCoshFor(r));
     const losses = results.map((r) => r.loss);
@@ -85,8 +92,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(results, i, i),
             edges: [],
+            description: `Example ${i}: absolute residual ${Math.abs(r?.residual ?? 0).toFixed(3)}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...metaBase, current: i, losses },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
             description: `Example ${i}: residual ${(r?.residual ?? 0).toFixed(3)}, loss ${(r?.loss ?? 0).toFixed(4)}.`,
-            codeLineNumber: Math.abs(r?.residual ?? 0) < 2 ? 2 : 3,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...metaBase, current: i, losses },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
+            description: `Example ${i}: log cosh of the residual is ${(r?.loss ?? 0).toFixed(4)}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { ...metaBase, current: i, losses },
         };
@@ -98,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(results, results.length - 1, -1),
         edges: [],
         description: `Done: mean log-cosh loss over the batch is ${mean.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...metaBase, losses, done: true },
     };
@@ -142,10 +169,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "for each example compute the residual as prediction minus target",
         "take the absolute value of the residual",
-        "compute log of one plus exp of minus twice that magnitude",
-        "add the magnitude and subtract log of two",
+        "compute log of one plus exp of minus twice that magnitude, then add the magnitude minus log two",
         "the result is log cosh of the residual",
-        "accumulate the losses over the batch; then report the mean log cosh loss",
+        "accumulate the losses over the batch and report the mean",
     ],
 };
 

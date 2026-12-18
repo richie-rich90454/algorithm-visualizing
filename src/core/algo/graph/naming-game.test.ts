@@ -30,8 +30,14 @@ interface Event {
 
 function oracle(): { events: Event[]; inventories: Map<string, string[]>; consensus: boolean } {
     const labels = Object.keys(WORDS).sort();
-    const inventories = new Map<string, string[]>(labels.map((label) => [label, [...WORDS[label]!]]));
-    const pairs: Array<[string, string]> = [["A", "B"], ["B", "C"], ["C", "D"]];
+    const inventories = new Map<string, string[]>(
+        labels.map((label) => [label, [...WORDS[label]!]]),
+    );
+    const pairs: Array<[string, string]> = [
+        ["A", "B"],
+        ["B", "C"],
+        ["C", "D"],
+    ];
     const max = 24;
     const isConsensus = (): boolean => {
         const first = inventories.get(labels[0]!)!;
@@ -131,13 +137,21 @@ describe("Naming Game", () => {
                 current.set(label, words);
             }
             if ("success" in frame.meta && before !== null) {
-                const beforeTotal = [...before.values()].reduce((sum, words) => sum + words.length, 0);
-                const afterTotal = [...current.values()].reduce((sum, words) => sum + words.length, 0);
+                const beforeTotal = [...before.values()].reduce(
+                    (sum, words) => sum + words.length,
+                    0,
+                );
+                const afterTotal = [...current.values()].reduce(
+                    (sum, words) => sum + words.length,
+                    0,
+                );
                 if (frame.meta["success"] as boolean) {
                     const speaker = frame.meta["speaker"] as string;
                     const listener = frame.meta["listener"] as string;
                     const expected =
-                        beforeTotal - (before.get(speaker)!.length - 1) - (before.get(listener)!.length - 1);
+                        beforeTotal -
+                        (before.get(speaker)!.length - 1) -
+                        (before.get(listener)!.length - 1);
                     expect(afterTotal).toBe(expected);
                     expect(current.get(speaker)).toEqual([frame.meta["word"]]);
                     expect(current.get(listener)).toEqual([frame.meta["word"]]);

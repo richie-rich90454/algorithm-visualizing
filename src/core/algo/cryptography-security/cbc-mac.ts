@@ -44,7 +44,12 @@ function toyEncrypt(key: number, block: number): number {
     return (MULTIPLIER * (((block ^ (key & 0xff)) + 256) & 0xff) + ADDEND) & 0xff;
 }
 
-function makeBars(blocks: number[], states: number[], current: number, final: boolean): VisualEntity[] {
+function makeBars(
+    blocks: number[],
+    states: number[],
+    current: number,
+    final: boolean,
+): VisualEntity[] {
     return blocks.map((block, index) => {
         let state: EntityState = "idle";
         if (final) {
@@ -71,9 +76,10 @@ function makeBars(blocks: number[], states: number[], current: number, final: bo
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MacInput | null) ?? {};
-    const blocks = Array.isArray(task.blocks) && task.blocks.length > 0
-        ? task.blocks.map((value) => ((Math.floor(Number(value)) % 256) + 256) % 256)
-        : [0x01, 0x02, 0x03, 0x04];
+    const blocks =
+        Array.isArray(task.blocks) && task.blocks.length > 0
+            ? task.blocks.map((value) => ((Math.floor(Number(value)) % 256) + 256) % 256)
+            : [0x01, 0x02, 0x03, 0x04];
     const key = Math.floor(Number(task.key)) & 0xff || 0x2a;
     let chain = 0;
     const states: number[] = [];
@@ -89,14 +95,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(blocks, states, -1, false),
+        edges: [],
+        description: `For each of ${blocks.length} message blocks in order:`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { blocks: blocks.length, key, chain, states, tag: -1 },
+    };
+    step += 1;
+
     for (let i = 0; i < blocks.length; i += 1) {
-        chain = toyEncrypt(key, chain ^ (blocks[i] ?? 0));
+        const xored = chain ^ (blocks[i] ?? 0);
+        yield {
+            stepNumber: step,
+            entities: makeBars(blocks, states, i, false),
+            edges: [],
+            description: `Block ${i}: xor 0x${(blocks[i] ?? 0).toString(16)} into the chain: 0x${chain.toString(16)} xor 0x${(blocks[i] ?? 0).toString(16)} = 0x${xored.toString(16)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { blocks: blocks.length, key, chain: xored, states: [...states], tag: -1 },
+        };
+        step += 1;
+
+        chain = toyEncrypt(key, xored);
         states.push(chain);
         yield {
             stepNumber: step,
             entities: makeBars(blocks, states, i, false),
             edges: [],
-            description: `Block ${i}: xor 0x${(blocks[i] ?? 0).toString(16)} into the chain and encrypt; chain is now 0x${chain.toString(16).padStart(2, "0")}.`,
+            description: `Encrypt 0x${xored.toString(16)} with the toy block cipher; the ciphertext 0x${chain.toString(16).padStart(2, "0")} becomes the new chain.`,
             codeLineNumber: 3,
             layout: "array",
             meta: { blocks: blocks.length, key, chain, states: [...states], tag: -1 },
@@ -108,8 +137,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(blocks, states, -1, true),
         edges: [],
-        description: `The final chain 0x${chain.toString(16).padStart(2, "0")} is the authentication tag.`,
-        codeLineNumber: 6,
+        description: `After the final block the chaining state 0x${chain.toString(16).padStart(2, "0")} is the tag.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { blocks: blocks.length, key, chain, states, tag: chain },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(blocks, states, -1, true),
+        edges: [],
+        description: `Done: tag 0x${chain.toString(16).padStart(2, "0")} over ${blocks.length} block(s); state history ${states.map((v) => v.toString(16)).join(", ")}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: { blocks: blocks.length, key, chain, states, tag: chain, toy: true, done: true },
     };
@@ -149,10 +189,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set the chaining state to zero",
-        "for each message block in order do",
+        "for each message block in order",
         "xor the block into the current chaining state",
-        "encrypt the result with the toy block cipher",
-        "use the ciphertext as the new chaining state",
+        "encrypt with the toy block cipher and use the ciphertext as the new chain",
         "after the final block the chaining state is the tag",
         "done: report the authentication tag and state history",
     ],

@@ -50,7 +50,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const exact = (t: number): number => y0 * Math.exp(lambda * t);
 
     let y = y0;
-    const trajectory: Array<{ step: number; t: number; y: number; err: number; exact: number }> = [];
+    const trajectory: Array<{ step: number; t: number; y: number; err: number; exact: number }> =
+        [];
 
     yield {
         stepNumber: 0,
@@ -59,7 +60,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Integrate y' = ${lambda} y with the Dormand-Prince 5(4) pair, step ${h}, for ${steps} steps.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, t: 0, y, h, lambda, localError: 0, exact: exact(0), globalError: 0, trajectory: [] },
+        meta: {
+            step: 0,
+            t: 0,
+            y,
+            h,
+            lambda,
+            localError: 0,
+            exact: exact(0),
+            globalError: 0,
+            trajectory: [],
+        },
     };
 
     for (let step = 1; step <= steps; step += 1) {
@@ -67,11 +78,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const k2 = f(y + h * ((1 / 5) * k1));
         const k3 = f(y + h * ((3 / 40) * k1 + (9 / 40) * k2));
         const k4 = f(y + h * ((44 / 45) * k1 - (56 / 15) * k2 + (32 / 9) * k3));
-        const k5 = f(y + h * ((19372 / 6561) * k1 - (25360 / 2187) * k2 + (64448 / 6561) * k3 - (212 / 729) * k4));
-        const k6 = f(y + h * ((9017 / 3168) * k1 - (355 / 33) * k2 + (46732 / 5247) * k3 + (49 / 176) * k4 - (5103 / 18656) * k5));
-        const yHigh = y + h * ((35 / 384) * k1 + (500 / 1113) * k3 + (125 / 192) * k4 - (2187 / 6784) * k5 + (11 / 84) * k6);
+        const k5 = f(
+            y +
+                h *
+                    ((19372 / 6561) * k1 -
+                        (25360 / 2187) * k2 +
+                        (64448 / 6561) * k3 -
+                        (212 / 729) * k4),
+        );
+        const k6 = f(
+            y +
+                h *
+                    ((9017 / 3168) * k1 -
+                        (355 / 33) * k2 +
+                        (46732 / 5247) * k3 +
+                        (49 / 176) * k4 -
+                        (5103 / 18656) * k5),
+        );
+        const yHigh =
+            y +
+            h *
+                ((35 / 384) * k1 +
+                    (500 / 1113) * k3 +
+                    (125 / 192) * k4 -
+                    (2187 / 6784) * k5 +
+                    (11 / 84) * k6);
         const k7 = f(yHigh);
-        const yLow = y + h * ((5179 / 57600) * k1 + (7571 / 16695) * k3 + (393 / 640) * k4 - (92097 / 339200) * k5 + (187 / 2100) * k6 + (1 / 40) * k7);
+        const yLow =
+            y +
+            h *
+                ((5179 / 57600) * k1 +
+                    (7571 / 16695) * k3 +
+                    (393 / 640) * k4 -
+                    (92097 / 339200) * k5 +
+                    (187 / 2100) * k6 +
+                    (1 / 40) * k7);
         const localError = Math.abs(yHigh - yLow);
 
         y = yHigh;
@@ -84,7 +125,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(t, y, localError, exactValue),
             edges: [],
             description: `Step ${step}: t=${t.toFixed(3)}, y=${y.toFixed(9)}, embedded error ${localError.toExponential(2)}, exact ${exactValue.toFixed(9)}.`,
-            codeLineNumber: step === 1 ? 2 : 6,
+            codeLineNumber:
+                step === 1
+                    ? 2
+                    : step === 2
+                      ? 3
+                      : step === 3
+                        ? 4
+                        : step === 4
+                          ? 5
+                          : step === 5
+                            ? 1
+                            : step === steps
+                              ? 7
+                              : 6,
             layout: "array",
             meta: {
                 step,
@@ -105,8 +159,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: steps + 1,
         entities: makeBars(steps * h, y, trajectory[trajectory.length - 1]?.err ?? 0, finalExact),
         edges: [],
-        description: `After ${steps} steps y(${ (steps * h).toFixed(3) }) = ${y.toFixed(10)} versus exact ${finalExact.toFixed(10)}; error ${Math.abs(y - finalExact).toExponential(2)}.`,
-        codeLineNumber: 7,
+        description: `After ${steps} steps y(${(steps * h).toFixed(3)}) = ${y.toFixed(10)} versus exact ${finalExact.toFixed(10)}; error ${Math.abs(y - finalExact).toExponential(2)}.`,
+        codeLineNumber: 8,
         layout: "array",
         meta: {
             step: steps,

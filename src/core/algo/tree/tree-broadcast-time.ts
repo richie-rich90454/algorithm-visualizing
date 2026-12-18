@@ -83,8 +83,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Post-order: children before parents.
     const order: string[] = [];
     const stack: string[] = [root];
+    const seen = new Set<string>();
     while (stack.length > 0) {
         const current = stack.pop() as string;
+        if (seen.has(current)) continue;
+        seen.add(current);
         order.push(current);
         for (const child of children.get(current) ?? []) {
             stack.push(child);

@@ -43,7 +43,12 @@ interface BradleyTerryInput {
 }
 
 /** Circular node positions with one node per player. */
-function makeEntities(players: string[], strengths: number[], active: number, done: boolean): VisualEntity[] {
+function makeEntities(
+    players: string[],
+    strengths: number[],
+    active: number,
+    done: boolean,
+): VisualEntity[] {
     return players.map((name, index) => {
         const angle = (2 * Math.PI * index) / (players.length || 1) - Math.PI / 2;
         let state: EntityState = "idle";
@@ -92,27 +97,36 @@ function makeEdges(wins: number[][]): VisualEdge[] {
 /** The Bradley-Terry generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BradleyTerryInput | null) ?? {};
-    const players = Array.isArray(task.players) && task.players.length > 0
-        ? task.players.map(String)
-        : ["A", "B", "C", "D"];
+    const players =
+        Array.isArray(task.players) && task.players.length > 0
+            ? task.players.slice(0, 30).map(String)
+            : ["A", "B", "C", "D"];
     const n = players.length;
-    const wins: number[][] = Array.isArray(task.wins) && task.wins.length === n
-        ? task.wins.map((row, i) =>
-              Array.from({ length: n }, (_unused, j) => (i === j ? 0 : Math.max(0, Number(row[j] ?? 0)))),
-          )
-        : [
-              [0, 3, 2, 5],
-              [0, 0, 4, 1],
-              [0, 0, 0, 3],
-              [1, 0, 0, 0],
-          ];
-    const maxIterations = Math.min(300, Math.max(1, Math.floor(Number(task.iterations ?? 200)) || 200));
+    const wins: number[][] =
+        Array.isArray(task.wins) && task.wins.length === n
+            ? task.wins.map((row, i) =>
+                  Array.from({ length: n }, (_unused, j) =>
+                      i === j ? 0 : Math.max(0, Number(row[j] ?? 0)),
+                  ),
+              )
+            : [
+                  [0, 3, 2, 5],
+                  [0, 0, 4, 1],
+                  [0, 0, 0, 3],
+                  [1, 0, 0, 0],
+              ];
+    const maxIterations = Math.min(
+        300,
+        Math.max(1, Math.floor(Number(task.iterations ?? 200)) || 200),
+    );
     const tolerance = Math.max(1e-14, Number(task.tolerance ?? 1e-8) || 1e-8);
 
     const matches: number[][] = wins.map((row, i) =>
         row.map((value, j) => (i === j ? 0 : value + (wins[j]?.[i] ?? 0))),
     );
-    const totalWins = wins.map((row, i) => row.reduce((sum, value, j) => sum + (i === j ? 0 : value), 0));
+    const totalWins = wins.map((row, i) =>
+        row.reduce((sum, value, j) => sum + (i === j ? 0 : value), 0),
+    );
 
     let strengths = new Array(n).fill(1 / n) as number[];
     const base = { n, maxIterations, tolerance, players: players.slice() };
@@ -158,7 +172,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Player ${players[i]} wins ${totalWins[i]} matches; updated strength to ${(strengths[i] ?? 0).toFixed(4)}.`,
                 codeLineNumber: 2,
                 layout: "graph",
-                meta: { ...base, phase: "update", iteration, current: i, strengths: strengths.slice() },
+                meta: {
+                    ...base,
+                    phase: "update",
+                    iteration,
+                    current: i,
+                    strengths: strengths.slice(),
+                },
             };
             step += 1;
         }
@@ -187,7 +207,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : `Largest relative change ${maxChange.toExponential(2)} is above the tolerance; continuing.`,
             codeLineNumber: 4,
             layout: "graph",
-            meta: { ...base, phase: "check", iteration, strengths: strengths.slice(), maxChange, converged },
+            meta: {
+                ...base,
+                phase: "check",
+                iteration,
+                strengths: strengths.slice(),
+                maxChange,
+                converged,
+            },
         };
         step += 1;
         if (converged) break;

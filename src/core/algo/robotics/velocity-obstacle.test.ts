@@ -53,7 +53,9 @@ function shapes(frames: VisualFrame[]): Set<number> {
         expect(frame.layout).toBe(mod.visualType);
         expect(frame.description.length).toBeGreaterThan(5);
         expect(frame.entities.length).toBeGreaterThan(0);
-        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(true);
+        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(
+            true,
+        );
         expect(frame.codeLineNumber).toBeTypeOf("number");
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(code.length);
@@ -65,7 +67,7 @@ function shapes(frames: VisualFrame[]): Set<number> {
 describe("Velocity Obstacle Avoidance", () => {
     it("matches the independent closest-approach clearance", () => {
         const frames = collect();
-        const evaluations = frames.filter((f) => f.codeLineNumber === 4);
+        const evaluations = frames.filter((f) => String(f.description).startsWith("Score"));
         expect(evaluations.length).toBeGreaterThan(10);
         for (const frame of evaluations) {
             const pose = frame.meta["pose"] as number[];
@@ -93,12 +95,14 @@ describe("Velocity Obstacle Avoidance", () => {
 
     it("chooses the best safe candidate, or the largest clearance if none", () => {
         const frames = collect();
-        const selections = frames.filter((f) => f.codeLineNumber === 5);
+        const selections = frames.filter((f) => f.meta["chosen"] !== undefined);
         expect(selections.length).toBeGreaterThan(10);
         for (const frame of selections) {
             const candidates = frame.meta["candidates"] as number[][];
             const chosen = frame.meta["chosen"] as number;
-            const safe = candidates.map((c, i) => ({ i, safe: c[3] === 1, cost: c[4]!, gap: c[2]! })).filter((c) => c.safe);
+            const safe = candidates
+                .map((c, i) => ({ i, safe: c[3] === 1, cost: c[4]!, gap: c[2]! }))
+                .filter((c) => c.safe);
             if (safe.length > 0) {
                 const best = safe.reduce((b, c) => (c.cost < b.cost ? c : b));
                 expect(chosen).toBe(best.i);
@@ -122,13 +126,14 @@ describe("Velocity Obstacle Avoidance", () => {
         let checked = 0;
         for (const frame of frames) {
             const pose = frame.meta["pose"] as number[];
-            if (frame.codeLineNumber === 5 && previous) {
+            if (frame.meta["chosen"] !== undefined && previous) {
                 const velocity = frame.meta["chosenVelocity"] as number[];
                 expect(pose[0]! - previous[0]!).toBeCloseTo(velocity[0]! * dt, 9);
                 expect(pose[1]! - previous[1]!).toBeCloseTo(velocity[1]! * dt, 9);
                 checked += 1;
             }
-            if (frame.codeLineNumber === 4) previous = pose;
+            if (frame.meta["candidates"] !== undefined && frame.meta["chosen"] === undefined)
+                previous = pose;
         }
         expect(checked).toBeGreaterThan(10);
     });
@@ -137,7 +142,9 @@ describe("Velocity Obstacle Avoidance", () => {
         const frames = collect();
         const last = frames[frames.length - 1]!;
         const first = frames[0]!;
-        expect(last.meta["distanceToGoal"] as number).toBeLessThan(first.meta["distanceToGoal"] as number);
+        expect(last.meta["distanceToGoal"] as number).toBeLessThan(
+            first.meta["distanceToGoal"] as number,
+        );
     });
 
     it("emits well-formed frames that reference every pseudocode line", () => {

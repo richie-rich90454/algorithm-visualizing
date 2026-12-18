@@ -26,7 +26,7 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number; k?: number } | null) ?? {};
-    const n = typeof t.n === "number" ? Math.trunc(t.n) : 7;
+    const n = Math.min(200, typeof t.n === "number" ? Math.trunc(t.n) : 7);
     const k = typeof t.k === "number" ? Math.trunc(t.k) : 3;
     let step = 0;
     if (!(n >= 1) || !(k >= 1)) {
@@ -53,56 +53,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     let idx = 0;
+    let first = true;
     while (alive.length > 1) {
-        idx = (idx + k - 1) % alive.length;
-        const out = alive.splice(idx, 1)[0] as number;
-        if (alive.length >= n - 3 || alive.length === 1) {
+        // The loop-condition frame is shown once; repeating it every removal
+        // pushed the sequence past the frame budget and used to truncate the
+        // simulation, which reported a wrong survivor.
+        if (first) {
             yield {
                 stepNumber: step,
-                entities: alive.map((v, i) =>
-                    C(0, i, `${v}`, v, i === idx % alive.length ? "comparing" : "idle"),
-                ),
+                entities: alive.map((v, i) => C(0, i, `${v}`, v, i === idx ? "comparing" : "idle")),
                 edges: [],
-                description: `Remove ${out}; ${alive.length} remain [${alive}].`,
-                codeLineNumber: 1,
+                description: `${alive.length} people remain, so the circle continues.`,
+                codeLineNumber: 3,
                 layout: "grid",
-                meta: { out },
+                meta: { remaining: alive.length },
             };
             step += 1;
+            first = false;
         }
-        if (step > 12) break;
+        idx = (idx + k - 1) % alive.length;
+        yield {
+            stepNumber: step,
+            entities: alive.map((v, i) => C(0, i, `${v}`, v, i === idx ? "active" : "idle")),
+            edges: [],
+            description: `Advance ${k - 1} more places and wrap: the k-th living person is at index ${idx}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { index: idx },
+        };
+        step += 1;
+        const out = alive.splice(idx, 1)[0] as number;
+        yield {
+            stepNumber: step,
+            entities: alive.map((v, i) =>
+                C(0, i, `${v}`, v, i === idx % alive.length ? "comparing" : "idle"),
+            ),
+            edges: [],
+            description: `Remove ${out}; ${alive.length} remain [${alive}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { out },
+        };
+        step += 1;
     }
     yield {
         stepNumber: step,
         entities: [C(0, 0, `${alive[0]}`, alive[0] as number, "sorted")],
         edges: [],
         description: `Survivor is ${alive[0]}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { survivor: alive[0] },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The Josephus problem places n people in a circle and removes every k-th person until one survives. The visualization simulates the circle directly, walking a step counter around the living participants and deleting each selected one. Watching the shrinking circle makes the classic recurrence and its survivors intuitive.",
-        "invariants": [
+        intuition:
+            "The Josephus problem places n people in a circle and removes every k-th person until one survives. The visualization simulates the circle directly, walking a step counter around the living participants and deleting each selected one. Watching the shrinking circle makes the classic recurrence and its survivors intuitive.",
+        invariants: [
             "The living list always contains exactly the people not yet removed.",
             "The step counter advances only over living people, wrapping around the circle.",
-            "Each iteration removes exactly one person until a single survivor remains."
+            "Each iteration removes exactly one person until a single survivor remains.",
         ],
-        "correctness": "Counting only living people and wrapping at the end faithfully models removing every k-th person in a circle. The simulation therefore produces the same elimination order as the problem statement. When one person remains, that person is by definition the survivor.",
-        "complexityRationale": "Each of the n-1 removals advances up to k steps over a shrinking list, costing O(n*k) in a naive list; the stated O(n) bound assumes a fixed small k and O(n) storage for the circle. Space is O(n) for the living list.",
-        "uses": [
+        correctness:
+            "Counting only living people and wrapping at the end faithfully models removing every k-th person in a circle. The simulation therefore produces the same elimination order as the problem statement. When one person remains, that person is by definition the survivor.",
+        complexityRationale:
+            "Each of the n-1 removals advances up to k steps over a shrinking list, costing O(n*k) in a naive list; the stated O(n) bound assumes a fixed small k and O(n) storage for the circle. Space is O(n) for the living list.",
+        uses: [
             "Modeling elimination and round-robin protocols",
             "The classic Josephus permutation in combinatorics",
-            "Teaching circular linked-list simulation"
+            "Teaching circular linked-list simulation",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 1, Section 1.3.1",
-            "Graham, Knuth and Patashnik, Concrete Mathematics, Chapter 1"
+            "Graham, Knuth and Patashnik, Concrete Mathematics, Chapter 1",
         ],
-        "workedExample": "With n = 7 and k = 3 the removal order is 3, 6, 2, 7, 5, 1, leaving person 4 as the survivor. The closed-form recurrence J(1) = 1 and J(n) = (J(n-1) + k - 1) mod n + 1 gives 4 as well."
+        workedExample:
+            "With n = 7 and k = 3 the removal order is 3, 6, 2, 7, 5, 1, leaving person 4 as the survivor. The closed-form recurrence J(1) = 1 and J(n) = (J(n-1) + k - 1) mod n + 1 gives 4 as well.",
     },
     id: "josephus-problem",
     name: "Josephus Problem",
@@ -113,9 +140,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "seat n people in a circle with step k",
-        "remove every k-th living person",
-        "done: survivor = alive[0]",
-        "the circle closes after each removal",
+        "advance the step counter around the living people, wrapping at the end",
+        "remove the k-th living person",
+        "repeat until one person remains",
         "done: last remaining person survives",
     ],
 };

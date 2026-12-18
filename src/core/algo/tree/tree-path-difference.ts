@@ -97,6 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < bfs.length; i += 1) {
         const u = bfs[i] as string;
         for (const v of children.get(u) ?? []) {
+            if (depth.has(v)) continue;
             depth.set(v, (depth.get(u) ?? 0) + 1);
             bfs.push(v);
         }
@@ -156,19 +157,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const lca = (a: string, b: string): string => {
-        let x = a;
-        let y = b;
-        while ((depth.get(x) ?? 0) > (depth.get(y) ?? 0)) {
-            x = parentOf.get(x) ?? x;
+        const ancestors = new Set<string>();
+        let x: string | null = a;
+        while (x !== null && !ancestors.has(x)) {
+            ancestors.add(x);
+            x = parentOf.get(x) ?? null;
         }
-        while ((depth.get(y) ?? 0) > (depth.get(x) ?? 0)) {
-            y = parentOf.get(y) ?? y;
+        let y: string | null = b;
+        while (y !== null && !ancestors.has(y)) {
+            y = parentOf.get(y) ?? null;
         }
-        while (x !== y) {
-            x = parentOf.get(x) ?? x;
-            y = parentOf.get(y) ?? y;
-        }
-        return x;
+        return y ?? a;
     };
 
     const pathVertices = (a: string, b: string): string[] => {
@@ -229,11 +228,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             diff.set(id, (diff.get(id) ?? 0) + (diff.get(child) ?? 0));
         }
         highlight = [id];
-        yield snap(
-            `Accumulate children into ${id}: running count ${diff.get(id) ?? 0}.`,
-            6,
-            { vertex: id, count: diff.get(id) ?? 0 },
-        );
+        yield snap(`Accumulate children into ${id}: running count ${diff.get(id) ?? 0}.`, 6, {
+            vertex: id,
+            count: diff.get(id) ?? 0,
+        });
     }
 
     highlight = [];

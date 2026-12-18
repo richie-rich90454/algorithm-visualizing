@@ -48,14 +48,23 @@ const DEFAULT_DISTANCES: number[][] = [
 
 function readInput(input: unknown): { cities: string[]; distances: number[][] } {
     const task = (input as { cities?: unknown; distances?: unknown } | null) ?? {};
-    const cities = Array.isArray(task.cities) && task.cities.length >= 2 ? task.cities.map(String) : DEFAULT_CITIES;
+    const cities =
+        Array.isArray(task.cities) && task.cities.length >= 2
+            ? task.cities.map(String)
+            : DEFAULT_CITIES;
     const n = cities.length;
     const raw = task.distances;
     const valid =
         Array.isArray(raw) &&
         raw.length === n &&
-        raw.every((row) => Array.isArray(row) && row.length === n && row.every((x) => Number.isFinite(Number(x))));
-    if (!valid) return { cities: [...DEFAULT_CITIES], distances: DEFAULT_DISTANCES.map((row) => [...row]) };
+        raw.every(
+            (row) =>
+                Array.isArray(row) &&
+                row.length === n &&
+                row.every((x) => Number.isFinite(Number(x))),
+        );
+    if (!valid)
+        return { cities: [...DEFAULT_CITIES], distances: DEFAULT_DISTANCES.map((row) => [...row]) };
     const distances = (raw as unknown[][]).map((row) => row.map((x) => Math.max(0, Number(x))));
     for (let i = 0; i < n; i += 1) {
         distances[i]![i] = 0;
@@ -130,7 +139,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const length = (() => {
             let total = 0;
-            for (let i = 0; i + 1 < tour.length; i += 1) total += distances[tour[i]!]![tour[i + 1]!]!;
+            for (let i = 0; i + 1 < tour.length; i += 1)
+                total += distances[tour[i]!]![tour[i + 1]!]!;
             return total;
         })();
         return {
@@ -160,14 +170,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const u of [...inTree].sort((a, b) => a - b)) {
             for (let v = 0; v < n; v += 1) {
                 if (inTree.has(v)) continue;
-                if (best === null || distances[u]![v]! < distances[best[0]]![best[1]]!) best = [u, v];
+                if (best === null || distances[u]![v]! < distances[best[0]]![best[1]]!)
+                    best = [u, v];
             }
         }
         if (!best) break;
         mst.push(best);
         mstSet.add(edgeId(best[0], best[1]));
         inTree.add(best[1]);
-        yield snap(`Add MST edge ${cities[best[0]]}-${cities[best[1]]} (weight ${distances[best[0]]![best[1]]}).`, 0, {}, edgeId(best[0], best[1]));
+        yield snap(
+            `Add MST edge ${cities[best[0]]}-${cities[best[1]]} (weight ${distances[best[0]]![best[1]]}).`,
+            0,
+            {},
+            edgeId(best[0], best[1]),
+        );
         step += 1;
     }
 
@@ -176,7 +192,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         children.set(a, [...(children.get(a) ?? []), b]);
         children.set(b, [...(children.get(b) ?? []), a]);
     }
-    for (const [key, list] of children) children.set(key, list.sort((x, y) => x - y));
+    for (const [key, list] of children)
+        children.set(
+            key,
+            list.sort((x, y) => x - y),
+        );
 
     const walkSequence: number[] = [];
     const visit = (vertex: number, parent: number): void => {
@@ -195,7 +215,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 1; i < walkSequence.length; i += 1) {
         const from = walkSequence[i - 1]!;
         const to = walkSequence[i]!;
-        yield snap(`Walk ${cities[from]} -> ${cities[to]} (tree edge, second direction allowed).`, 1, {}, edgeId(from, to), to);
+        yield snap(
+            `Walk ${cities[from]} -> ${cities[to]} (tree edge, second direction allowed).`,
+            1,
+            {},
+            edgeId(from, to),
+            to,
+        );
         step += 1;
         if (!inTour.has(to)) {
             inTour.add(to);
@@ -209,20 +235,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const vertex = walkSequence[i]!;
         const first = walkSequence.indexOf(vertex);
         if (first !== i) {
-            yield snap(`Shortcut: ${cities[vertex]} already appears earlier, skip this repeat.`, 3, {}, null, vertex);
+            yield snap(
+                `Shortcut: ${cities[vertex]} already appears earlier, skip this repeat.`,
+                3,
+                {},
+                null,
+                vertex,
+            );
             step += 1;
         }
     }
 
     if (tour[0] !== undefined) {
         const closeEdge = edgeId(tour[tour.length - 1]!, tour[0]);
-        yield snap(`Close the tour from ${cities[tour[tour.length - 1]!]} back to ${cities[tour[0]]}.`, 4, {}, closeEdge, tour[0]);
+        yield snap(
+            `Close the tour from ${cities[tour[tour.length - 1]!]} back to ${cities[tour[0]]}.`,
+            4,
+            {},
+            closeEdge,
+            tour[0],
+        );
         step += 1;
     }
 
     let finalLength = 0;
-    for (let i = 0; i < tour.length; i += 1) finalLength += distances[tour[i]!]![tour[(i + 1) % tour.length]!]!;
-    yield snap(`Double-tree tour complete: ${tour.map((v) => cities[v]).join(" -> ")} (length ${finalLength}).`, 5, { tourLength: finalLength, optimalBound: 2 * mst.reduce((sum, [a, b]) => sum + distances[a]![b]!, 0) });
+    for (let i = 0; i < tour.length; i += 1)
+        finalLength += distances[tour[i]!]![tour[(i + 1) % tour.length]!]!;
+    yield snap(
+        `Double-tree tour complete: ${tour.map((v) => cities[v]).join(" -> ")} (length ${finalLength}).`,
+        5,
+        {
+            tourLength: finalLength,
+            optimalBound: 2 * mst.reduce((sum, [a, b]) => sum + distances[a]![b]!, 0),
+        },
+    );
 }
 
 const module: AlgorithmModule = {

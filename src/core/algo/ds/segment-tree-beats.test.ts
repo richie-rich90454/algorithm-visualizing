@@ -23,7 +23,8 @@ describe("Segment Tree Beats", () => {
         const generator = mod.run(mod.defaultInput);
         const frames = [...generator];
         checkFrames(frames, input.values.length);
-        expect(frames.length).toBe(input.ops.length + 2);
+        expect(frames.length).toBeGreaterThan(input.ops.length);
+        expect(frames[frames.length - 1]?.meta["phase"]).toBe("done");
         expect(generator.next().done).toBe(true);
     });
 

@@ -126,10 +126,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(gate.rows, -1),
+        edges: [],
+        description: `Choose two random labels per wire with a color bit each.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { seed, firstBit, secondBit, row: 0, output: -1 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(gate.rows, -1),
+        edges: [],
+        description: `For every input pair, encrypt the output label under the input labels.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { seed, firstBit, secondBit, row: 0, output: -1 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(gate.rows, -1),
+        edges: [],
+        description: `The evaluator obtains labels for its input bits: A=${labelA.value}, B=${labelB.value}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { seed, firstBit, secondBit, row: 0, output: -1 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(gate.rows, row),
         edges: [],
         description: `Input bits ${firstBit} and ${secondBit} select garbled row ${row} via the label colors.`,
-        codeLineNumber: 1,
+        codeLineNumber: 4,
         layout: "array",
         meta: { seed, firstBit, secondBit, row, output: -1 },
     };
@@ -138,10 +169,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const output = evaluate(gate, labelA, labelB);
     yield {
         stepNumber: step,
-        entities: makeBars([gate.rows[row]!, hashLabels(labelA.value, labelB.value), labelA.value, labelB.value], 0),
+        entities: makeBars(
+            [gate.rows[row]!, hashLabels(labelA.value, labelB.value), labelA.value, labelB.value],
+            0,
+        ),
         edges: [],
         description: `Xor row ${row} with the hash of the two labels to recover the output label.`,
-        codeLineNumber: 2,
+        codeLineNumber: 5,
         layout: "array",
         meta: { seed, firstBit, secondBit, row, output: -1 },
     };
@@ -149,10 +183,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars([output, firstBit & secondBit, gate.output[0]!.value, gate.output[1]!.value], 0),
+        entities: makeBars(
+            [output, firstBit & secondBit, gate.output[0]!.value, gate.output[1]!.value],
+            0,
+        ),
         edges: [],
         description: `Decoded output ${output}, expected AND value ${firstBit & secondBit}. Toy labels, not a secure protocol.`,
-        codeLineNumber: 3,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { seed, firstBit, secondBit, row, output, expected: firstBit & secondBit },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            [output, firstBit & secondBit, gate.output[0]!.value, gate.output[1]!.value],
+            0,
+        ),
+        edges: [],
+        description: `Done: garbled gate output ${output}.`,
+        codeLineNumber: 7,
         layout: "array",
         meta: { seed, firstBit, secondBit, row, output, expected: firstBit & secondBit },
     };

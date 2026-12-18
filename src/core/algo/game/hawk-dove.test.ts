@@ -61,8 +61,10 @@ describe("Hawk-Dove Game", () => {
         expect(final?.["pureNE"]).toEqual(referencePure(input.v, input.c).flat());
         const p = mixedFrame?.meta["mixedP"] as number;
         expect(p).toBeCloseTo(input.v / input.c, 10);
-        const hawk = p * payoff(input.v, input.c, 0, 0)[0] + (1 - p) * payoff(input.v, input.c, 0, 1)[0];
-        const dove = p * payoff(input.v, input.c, 1, 0)[0] + (1 - p) * payoff(input.v, input.c, 1, 1)[0];
+        const hawk =
+            p * payoff(input.v, input.c, 0, 0)[0] + (1 - p) * payoff(input.v, input.c, 0, 1)[0];
+        const dove =
+            p * payoff(input.v, input.c, 1, 0)[0] + (1 - p) * payoff(input.v, input.c, 1, 1)[0];
         expect(hawk).toBeCloseTo(dove, 10);
         expect(mixedFrame?.meta["mixedPayoff"]).toBeCloseTo(dove, 10);
     });
@@ -77,7 +79,9 @@ describe("Hawk-Dove Game", () => {
             checkFrames(frames);
             const final = frames[frames.length - 1]?.meta;
             expect(final?.["pureNE"]).toEqual(referencePure(testCase.v, testCase.c).flat());
-            const p = frames.find((f) => typeof f.meta["mixedP"] === "number")?.meta["mixedP"] as number;
+            const p = frames.find((f) => typeof f.meta["mixedP"] === "number")?.meta[
+                "mixedP"
+            ] as number;
             expect(p).toBeGreaterThanOrEqual(0);
             expect(p).toBeLessThanOrEqual(1);
         }

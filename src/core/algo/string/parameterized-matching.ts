@@ -127,9 +127,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description:
                 `Window ${start} "${window}" encodes [${windowEncoding.join(", ")}]` +
                 `${matched ? " - p-matches the pattern" : " - no p-match"}.`,
-            codeLineNumber: matched ? 4 : 2,
+            codeLineNumber: start === 0 ? 1 : matched ? 3 : 2,
             layout: "text",
-            meta: { matches: [...matches], comparisons, patternEncoding, windowEncoding, start, pattern },
+            meta: {
+                matches: [...matches],
+                comparisons,
+                patternEncoding,
+                windowEncoding,
+                start,
+                pattern,
+            },
         };
         step += 1;
     }
@@ -142,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             matches.length === 0
                 ? `No substring of "${text}" p-matches "${pattern}".`
                 : `"${pattern}" p-matches at ${matches.join(", ")}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "text",
         meta: { matches, comparisons, patternEncoding, windowEncoding: [], start: -1, pattern },
     };
@@ -183,12 +190,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "encode the pattern with predecessor distances",
-        "slide a window of pattern length across the text",
-        "build the predecessor encoding of the current window",
+        "slide a window of pattern length across the text, building its predecessor encoding",
         "compare the window encoding with the pattern encoding",
         "record a match when every encoded value agrees",
         "advance the window by one position; done: report all parameterized match positions",
-        ],
+    ],
 };
 
 export default module;

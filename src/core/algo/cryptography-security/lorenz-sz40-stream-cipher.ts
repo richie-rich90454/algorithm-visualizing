@@ -65,7 +65,9 @@ export const ITA2_CODES: Record<string, number> = {
     Z: 0b10001,
 };
 
-const ITA2_REVERSE = new Map<number, string>(Object.entries(ITA2_CODES).map(([letter, code]) => [code, letter]));
+const ITA2_REVERSE = new Map<number, string>(
+    Object.entries(ITA2_CODES).map(([letter, code]) => [code, letter]),
+);
 
 /** Five bits of a code, most significant first. */
 export function codeBits(code: number): number[] {
@@ -87,7 +89,7 @@ export function fromIta2(codes: number[]): string {
 }
 
 function pinPattern(length: number, seed: number): number[] {
-    return Array.from({ length }, (_unused, i) => (((i * 13 + seed * 7) % 5) < 2 ? 1 : 0));
+    return Array.from({ length }, (_unused, i) => ((i * 13 + seed * 7) % 5 < 2 ? 1 : 0));
 }
 
 export interface LorenzState {
@@ -113,9 +115,15 @@ export function lorenzInit(): LorenzState {
 
 export function readPins(state: LorenzState): { chi: number[]; psi: number[]; motor: number[] } {
     return {
-        chi: state.chiPositions.map((position, wheel) => state.chiPins[wheel]![position % CHI_LENGTHS[wheel]!]!),
-        psi: state.psiPositions.map((position, wheel) => state.psiPins[wheel]![position % PSI_LENGTHS[wheel]!]!),
-        motor: state.motorPositions.map((position, wheel) => state.motorPins[wheel]![position % MOTOR_LENGTHS[wheel]!]!),
+        chi: state.chiPositions.map(
+            (position, wheel) => state.chiPins[wheel]![position % CHI_LENGTHS[wheel]!]!,
+        ),
+        psi: state.psiPositions.map(
+            (position, wheel) => state.psiPins[wheel]![position % PSI_LENGTHS[wheel]!]!,
+        ),
+        motor: state.motorPositions.map(
+            (position, wheel) => state.motorPins[wheel]![position % MOTOR_LENGTHS[wheel]!]!,
+        ),
     };
 }
 
@@ -152,7 +160,11 @@ export function lorenzAdvance(state: LorenzState): LorenzAdvance {
 }
 
 /** Encrypt or decrypt a string; Lorenz XOR is its own inverse. */
-export function lorenzCipher(text: string): { output: string; keyCodes: number[]; outputCodes: number[] } {
+export function lorenzCipher(text: string): {
+    output: string;
+    keyCodes: number[];
+    outputCodes: number[];
+} {
     const state = lorenzInit();
     const codes = toIta2(text);
     const keyCodes: number[] = [];
@@ -170,7 +182,14 @@ export function lorenzCipher(text: string): { output: string; keyCodes: number[]
 const COLS = 5;
 
 function makeCells(
-    rows: { chi: number[]; psi: number[]; key: number[]; plain: number[]; cipher: number[]; motor: number[] },
+    rows: {
+        chi: number[];
+        psi: number[];
+        key: number[];
+        plain: number[];
+        cipher: number[];
+        motor: number[];
+    },
     activeRow: number,
 ): VisualEntity[] {
     const cells: VisualEntity[] = [];
@@ -180,7 +199,9 @@ function makeCells(
         rows.key.map((bit, i) => `k${i + 1}=${bit}`),
         rows.plain.map((bit, i) => `p${i + 1}=${bit}`),
         rows.cipher.map((bit, i) => `c${i + 1}=${bit}`),
-        [0, 1, 2, 3, 4].map((col) => (col < rows.motor.length ? `mu${col + 1}=${rows.motor[col]}` : "-")),
+        [0, 1, 2, 3, 4].map((col) =>
+            col < rows.motor.length ? `mu${col + 1}=${rows.motor[col]}` : "-",
+        ),
     ];
     for (let row = 0; row < rowValues.length; row += 1) {
         for (let col = 0; col < COLS; col += 1) {
@@ -217,7 +238,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const outputCodes: number[] = [];
     let step = 0;
 
-    const empty = { chi: [0, 0, 0, 0, 0], psi: [0, 0, 0, 0, 0], key: [0, 0, 0, 0, 0], plain: [0, 0, 0, 0, 0], cipher: [0, 0, 0, 0, 0], motor: [0, 0] };
+    const empty = {
+        chi: [0, 0, 0, 0, 0],
+        psi: [0, 0, 0, 0, 0],
+        key: [0, 0, 0, 0, 0],
+        plain: [0, 0, 0, 0, 0],
+        cipher: [0, 0, 0, 0, 0],
+        motor: [0, 0],
+    };
     const emit = (
         description: string,
         codeLine: number,
@@ -229,7 +257,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
-            entities: makeCells({ chi: pins.chi, psi: pins.psi, key, plain, cipher, motor: pins.motor }, activeRow),
+            entities: makeCells(
+                { chi: pins.chi, psi: pins.psi, key, plain, cipher, motor: pins.motor },
+                activeRow,
+            ),
             edges: [],
             description,
             codeLineNumber: codeLine,
@@ -257,23 +288,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${mode === "encrypt" ? "Encrypting" : "Decrypting"} ${codes.length} letter(s) with the Lorenz SZ40 wheel model.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 6, cols: COLS, mode, chiPositions: [...state.chiPositions], psiPositions: [...state.psiPositions], motorPositions: [...state.motorPositions], outputCodes: [] },
+        meta: {
+            rows: 6,
+            cols: COLS,
+            mode,
+            chiPositions: [...state.chiPositions],
+            psiPositions: [...state.psiPositions],
+            motorPositions: [...state.motorPositions],
+            outputCodes: [],
+        },
     };
     step += 1;
 
     for (let index = 0; index < codes.length; index += 1) {
         const plain = codeBits(codes[index]!);
         let pins = readPins(state);
-        yield emit(`Character ${index + 1}: read the chi and psi pins under the current wheel positions.`, 1, 0, pins, [0, 0, 0, 0, 0], plain, [0, 0, 0, 0, 0]);
+        yield emit(
+            `Character ${index + 1}: read the chi and psi pins under the current wheel positions.`,
+            1,
+            0,
+            pins,
+            [0, 0, 0, 0, 0],
+            plain,
+            [0, 0, 0, 0, 0],
+        );
         const key = keystreamWord(pins.chi, pins.psi);
-        yield emit(`XOR each chi pin with its psi partner to get the five-bit keystream ${key.join("")}.`, 2, 2, pins, key, plain, [0, 0, 0, 0, 0]);
+        yield emit(
+            `XOR each chi pin with its psi partner to get the five-bit keystream ${key.join("")}.`,
+            2,
+            2,
+            pins,
+            key,
+            plain,
+            [0, 0, 0, 0, 0],
+        );
         const cipher = plain.map((bit, i) => bit ^ (key[i] ?? 0));
         outputCodes.push(bitsToCode(cipher));
-        yield emit(`XOR plaintext ${plain.join("")} with keystream ${key.join("")} to emit ciphertext ${cipher.join("")} (${fromIta2([bitsToCode(cipher)])}).`, 6, 4, pins, key, plain, cipher);
+        yield emit(
+            `XOR plaintext ${plain.join("")} with keystream ${key.join("")} to emit ciphertext ${cipher.join("")} (${fromIta2([bitsToCode(cipher)])}).`,
+            3,
+            4,
+            pins,
+            key,
+            plain,
+            cipher,
+        );
 
         const advance = lorenzAdvance(state);
         pins = readPins(state);
-        yield emit(`Step all five chi wheels and the 61-tooth motor wheel; the 61-tooth cam is now ${advance.m61Cam ? 1 : 0}.`, 3, 0, pins, key, plain, cipher);
+        yield emit(
+            `Step all five chi wheels and the 61-tooth motor wheel; the 61-tooth cam is now ${advance.m61Cam ? 1 : 0}.`,
+            4,
+            0,
+            pins,
+            key,
+            plain,
+            cipher,
+        );
         yield emit(
             advance.m61Cam
                 ? `The 61-tooth cam is set, so the 37-tooth motor wheel steps to position ${state.motorPositions[0]}.`
@@ -289,7 +360,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             advance.m37Cam
                 ? `The 37-tooth cam is set, so all five psi wheels step forward.`
                 : `The 37-tooth cam is clear, so the psi wheels hold their positions.`,
-            5,
+            4,
             1,
             pins,
             key,
@@ -307,13 +378,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 key: [0, 0, 0, 0, 0],
                 plain: [0, 0, 0, 0, 0],
                 cipher: codeBits(outputCodes[outputCodes.length - 1] ?? 0),
-                motor: state.motorPositions.map((position, wheel) => state.motorPins[wheel]![position]!),
+                motor: state.motorPositions.map(
+                    (position, wheel) => state.motorPins[wheel]![position]!,
+                ),
             },
             4,
         ),
         edges: [],
         description: `Done: ${mode === "encrypt" ? "ciphertext" : "plaintext"} is ${fromIta2(outputCodes)}; final chi positions ${state.chiPositions.join(", ")}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: 6,
@@ -364,12 +437,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the five chi, five psi, and two motor wheel positions",
-        "for each plaintext character, read the five chi and five psi pins",
+        "for each character, read the five chi and five psi pins",
         "XOR each chi pin with its psi partner to form a five-bit keystream",
-        "step every chi wheel and the 61-tooth motor wheel",
-        "if the 61-tooth cam is set, step the 37-tooth motor wheel",
-        "if the 37-tooth cam is set, step all psi wheels",
         "XOR the keystream with the plaintext and emit the ciphertext character",
+        "step chi and the motor wheels by their cams; psi steps when the 37-tooth cam is set",
         "done: report the ciphertext and the final wheel positions",
     ],
 };

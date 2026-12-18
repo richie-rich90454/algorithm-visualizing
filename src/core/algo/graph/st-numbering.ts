@@ -246,12 +246,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             node = earParent.get(node) ?? null;
         }
         earPath.reverse();
-        yield snap(
-            `Ear found: ${earPath.join(" → ")}.`,
-            3,
-            baseStates(),
-            earPath,
-        );
+        yield snap(`Ear found: ${earPath.join(" → ")}.`, 3, baseStates(), earPath);
         step += 1;
 
         const earlier = earPath[0] as string;

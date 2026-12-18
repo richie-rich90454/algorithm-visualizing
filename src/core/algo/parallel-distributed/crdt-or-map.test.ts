@@ -92,7 +92,10 @@ function checkFrames(frames: VisualFrame[], keys: number): void {
 function finalVisible(opsA: Op[], opsB: Op[], keys: string[]): Record<string, string | null> {
     const frames = [...mod.run({ opsA, opsB, keys })];
     checkFrames(frames, keys.length);
-    return JSON.parse(String(frames[frames.length - 1]?.meta["visibleJson"])) as Record<string, string | null>;
+    return JSON.parse(String(frames[frames.length - 1]?.meta["visibleJson"])) as Record<
+        string,
+        string | null
+    >;
 }
 
 describe("OR-map CRDT", () => {

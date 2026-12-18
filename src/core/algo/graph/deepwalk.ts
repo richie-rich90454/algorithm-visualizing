@@ -57,13 +57,14 @@ function makeNodes(labels: string[], visits: Map<string, number>): VisualEntity[
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: Record<string, string[]>;
-        walkLength?: number;
-        walksPerNode?: number;
-        window?: number;
-        seed?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: Record<string, string[]>;
+            walkLength?: number;
+            walksPerNode?: number;
+            window?: number;
+            seed?: number;
+        } | null) ?? {};
     const graph: Record<string, string[]> = task.graph ?? {
         A: ["B", "C"],
         B: ["A", "C", "D"],
@@ -84,12 +85,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const adjacency = (label: string): string[] => (graph[label] ?? []).filter((n) => index.has(n));
 
-    const emit = (description: string, codeLineNumber: number, path: string[] = [], meta: Record<string, number | string | boolean | Array<number | string>> = {}): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        path: string[] = [],
+        meta: Record<string, number | string | boolean | Array<number | string>> = {},
+    ): VisualFrame => {
         const edges: VisualEdge[] = [];
         for (const [u, vs] of Object.entries(graph)) {
             for (const v of vs) {
                 if (!index.has(u) || !index.has(v)) continue;
-                const onWalk = path.some((p, i) => i + 1 < path.length && p === u && path[i + 1] === v);
+                const onWalk = path.some(
+                    (p, i) => i + 1 < path.length && p === u && path[i + 1] === v,
+                );
                 edges.push({
                     id: `edge-${u}-${v}`,
                     sourceId: `node-${u}`,
@@ -135,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     cooc[b][a] += 1;
                 }
             }
-            yield emit(`Walk ${w + 1} from ${start}: ${path.join(" -> ")}.`, 2, path, { path });
+            yield emit(`Walk ${w + 1} from ${start}: ${path.join(" -> ")}.`, 1, path, { path });
         }
     }
 
@@ -143,22 +151,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const power = (matrix: number[][]): number[] => {
         let v = labels.map((_, i) => 1 / Math.sqrt(n) + i * 1e-4);
         for (let it = 0; it < 100; it += 1) {
-            const out = matrix.map((row) => row.reduce((acc, val, j) => acc + val * (v[j] as number), 0));
+            const out = matrix.map((row) =>
+                row.reduce((acc, val, j) => acc + val * (v[j] as number), 0),
+            );
             const norm = Math.sqrt(out.reduce((acc, x) => acc + x * x, 0)) || 1;
             v = out.map((x) => x / norm);
         }
         return v;
     };
     const first = power(cooc);
-    const deflated = cooc.map((row, i) => row.map((val, j) => val - (first[i] as number) * (first[j] as number) * n));
+    const deflated = cooc.map((row, i) =>
+        row.map((val, j) => val - (first[i] as number) * (first[j] as number) * n),
+    );
     const second = power(deflated);
     const coocPairs = labels
         .flatMap((a, i) => labels.slice(i + 1).map((b, k) => `${a},${b},${cooc[i][i + 1 + k]}`))
         .filter((s) => Number((s as string).split(",")[2]) > 0);
-    const embedding = labels.map((label, i) => `${label},${(first[i] as number).toFixed(4)},${(second[i] as number).toFixed(4)}`);
+    const embedding = labels.map(
+        (label, i) =>
+            `${label},${(first[i] as number).toFixed(4)},${(second[i] as number).toFixed(4)}`,
+    );
 
-    yield emit(`Co-occurrence edges: ${coocPairs.join(" | ") || "none"}.`, 4, [], { cooc: coocPairs, walks: paths.length });
-    yield emit(`Embedding ready for ${labels.length} vertices from ${paths.length} walk(s).`, 5, [], { embedding, walks: paths.length, final: true });
+    yield emit(`Co-occurrence edges: ${coocPairs.join(" | ") || "none"}.`, 2, [], {
+        cooc: coocPairs,
+        walks: paths.length,
+    });
+    yield emit(`Factorized the co-occurrence matrix into its leading eigenvectors.`, 3, [], {
+        walks: paths.length,
+    });
+    yield emit(
+        `Embedding ready for ${labels.length} vertices from ${paths.length} walk(s).`,
+        4,
+        [],
+        { embedding, walks: paths.length, final: true },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -207,13 +233,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build the adjacency list and an empty co-occurrence matrix",
-        "for each vertex and for a fixed number of walks",
-        "sample a truncated random walk along graph edges",
+        "for each vertex and walk, sample a truncated walk along graph edges",
         "for every pair inside the window, increment their co-occurrence",
-        "after all walks, factorize the co-occurrence matrix",
-        "use the top two eigenvectors as vertex coordinates",
-        "report walks, co-occurrence counts, and coordinates",
-        "done: structurally similar vertices lie close together",
+        "after all walks, factorize the co-occurrence matrix into eigenvectors",
+        "report the walks, co-occurrence counts, and vertex coordinates",
     ],
 };
 

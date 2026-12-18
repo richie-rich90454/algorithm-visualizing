@@ -95,8 +95,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [],
           ];
     const start = Number.isInteger(task.start) ? (task.start as number) : 0;
-    const horizon = Number.isInteger(task.horizon) && (task.horizon as number) > 0 ? (task.horizon as number) : 3;
-    const branching = Number.isInteger(task.branching) && (task.branching as number) > 0 ? (task.branching as number) : 1;
+    const horizon =
+        Number.isInteger(task.horizon) && (task.horizon as number) > 0
+            ? (task.horizon as number)
+            : 3;
+    const branching =
+        Number.isInteger(task.branching) && (task.branching as number) > 0
+            ? (task.branching as number)
+            : 1;
     const actionSamples =
         Number.isInteger(task.actionSamples) && (task.actionSamples as number) > 0
             ? (task.actionSamples as number)
@@ -105,6 +111,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     let leaves = 0;
+    // shortcut: fixed sample budget bounds the exponential lookahead; raise it for deeper planning.
+    const SAMPLE_BUDGET = 4000;
+    let capped = false;
 
     const frame = (
         marks: Map<number, EntityState>,
@@ -121,15 +130,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { horizon, branching, actionSamples, leaves, ...extra },
     });
 
-    yield frame(new Map(), `Sparse sampling from state ${stateNames[start] ?? start} with horizon ${horizon}.`, 0);
+    yield frame(
+        new Map(),
+        `Sparse sampling from state ${stateNames[start] ?? start} with horizon ${horizon}.`,
+        0,
+    );
 
-    function* sample(state: number, depth: number): Generator<VisualFrame, { value: number; action: number }, unknown> {
+    function* sample(
+        state: number,
+        depth: number,
+    ): Generator<VisualFrame, { value: number; action: number }, unknown> {
+        if (leaves >= SAMPLE_BUDGET) {
+            capped = true;
+            yield frame(
+                new Map([[state, "error"]]),
+                `Sample budget exhausted at ${stateNames[state] ?? state}: this branch is undecided and returns 0.`,
+                1,
+                { depth, state, value: 0, capped: true },
+            );
+            return { value: 0, action: -1 };
+        }
         const options = actions[state] ?? [];
         if (depth === 0 || options.length === 0) {
             leaves += 1;
             yield frame(
                 new Map([[state, "highlight"]]),
-                depth === 0 ? `Depth 0: return 0 from ${stateNames[state] ?? state}.` : `${stateNames[state] ?? state} is terminal: return 0.`,
+                depth === 0
+                    ? `Depth 0: return 0 from ${stateNames[state] ?? state}.`
+                    : `${stateNames[state] ?? state} is terminal: return 0.`,
                 1,
                 { depth, state, value: 0 },
             );
@@ -192,18 +220,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Map([[state, bestAction >= 0 ? "sorted" : "idle"]]),
             `Choose ${bestAction >= 0 ? `"${(options[bestAction] as MdpAction).name}"` : "no action"} with value ${bestValue.toFixed(3)}.`,
             5,
-            { depth, state, bestValue, bestAction: bestAction >= 0 ? (options[bestAction] as MdpAction).name : "none" },
+            {
+                depth,
+                state,
+                bestValue,
+                bestAction: bestAction >= 0 ? (options[bestAction] as MdpAction).name : "none",
+            },
         );
         return { value: bestValue, action: bestAction };
     }
 
     const result = yield* sample(start, horizon);
-    const actionName = result.action >= 0 ? ((actions[start] ?? [])[result.action] as MdpAction).name : "none";
+    const actionName =
+        result.action >= 0 ? ((actions[start] ?? [])[result.action] as MdpAction).name : "none";
     yield frame(
-        new Map([[start, "sorted"]]),
-        `Done: root action "${actionName}" has estimated value ${result.value.toFixed(3)}.`,
+        new Map([[start, capped ? "error" : "sorted"]]),
+        capped
+            ? `Done: sample budget exhausted after ${leaves} leaf/leaves, so the root action "${actionName}" (value ${result.value.toFixed(3)}) is undecided.`
+            : `Done: root action "${actionName}" has estimated value ${result.value.toFixed(3)}.`,
         6,
-        { bestAction: actionName, bestValue: result.value, leaves },
+        { bestAction: actionName, bestValue: result.value, leaves, undecided: capped },
     );
 }
 

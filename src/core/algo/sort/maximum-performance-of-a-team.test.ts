@@ -46,7 +46,9 @@ describe("MaximumPerformanceOfATeam", () => {
             const speed = Array.from({ length: n }, () => 1 + Math.floor(rnd() * 10));
             const efficiency = Array.from({ length: n }, () => 1 + Math.floor(rnd() * 10));
             const k = Math.floor(rnd() * 5);
-            expect(finalResult(collect({ k, speed, efficiency }))).toBe(oracle(k, speed, efficiency));
+            expect(finalResult(collect({ k, speed, efficiency }))).toBe(
+                oracle(k, speed, efficiency),
+            );
         }
     });
 
@@ -65,7 +67,8 @@ describe("MaximumPerformanceOfATeam", () => {
             const k = 1 + Math.floor(rnd() * 3);
             for (const f of collect({ k, speed, efficiency })) {
                 // The push frame deliberately shows the temporary overflow before eviction.
-                if ((f.codeLineNumber ?? 0) >= 3) expect(Number(f.meta.teamSize)).toBeLessThanOrEqual(k);
+                if ((f.codeLineNumber ?? 0) >= 3)
+                    expect(Number(f.meta.teamSize)).toBeLessThanOrEqual(k);
             }
         }
     });

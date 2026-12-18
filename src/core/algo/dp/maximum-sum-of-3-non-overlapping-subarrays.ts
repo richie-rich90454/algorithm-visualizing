@@ -98,6 +98,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const left: Array<number | undefined> = new Array<number | undefined>(n).fill(undefined);
     const right: Array<number | undefined> = new Array<number | undefined>(n).fill(undefined);
+    const leftStart: number[] = new Array<number>(n).fill(0);
+    const rightStart: number[] = new Array<number>(n).fill(0);
     let best = Number.NEGATIVE_INFINITY;
     let bestStarts: number[] = [];
     let step = 0;
@@ -129,16 +131,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(0, new Map(), `Set up prefix sums and ${windowSum.length} window sums of length ${k}.`, {
-        n,
-        k,
-    });
+    yield frame(
+        0,
+        new Map(),
+        `Set up prefix sums and ${windowSum.length} window sums of length ${k}.`,
+        {
+            n,
+            k,
+        },
+    );
 
     let running = Number.NEGATIVE_INFINITY;
+    let runningStart = 0;
     for (let i = k - 1; i < n; i += 1) {
         const s = i - k + 1;
-        running = Math.max(running, windowSum[s] ?? Number.NEGATIVE_INFINITY);
+        if ((windowSum[s] ?? Number.NEGATIVE_INFINITY) > running) {
+            running = windowSum[s] ?? Number.NEGATIVE_INFINITY;
+            runningStart = s;
+        }
         left[i] = running;
+        leftStart[i] = runningStart;
         const states = new Map<string, EntityState>([[`2,${i}`, "comparing"]]);
         markWindow(states, s, "active");
         yield frame(1, states, `left[${i}] = best window ending at or before ${i} = ${running}.`, {
@@ -149,14 +161,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     running = Number.NEGATIVE_INFINITY;
     for (let i = n - k; i >= 0; i -= 1) {
-        running = Math.max(running, windowSum[i] ?? Number.NEGATIVE_INFINITY);
+        if ((windowSum[i] ?? Number.NEGATIVE_INFINITY) >= running) {
+            running = windowSum[i] ?? Number.NEGATIVE_INFINITY;
+            runningStart = i;
+        }
         right[i] = running;
+        rightStart[i] = runningStart;
         const states = new Map<string, EntityState>([[`3,${i}`, "comparing"]]);
         markWindow(states, i, "active");
-        yield frame(2, states, `right[${i}] = best window starting at or after ${i} = ${running}.`, {
-            i,
-            best: running,
-        });
+        yield frame(
+            2,
+            states,
+            `right[${i}] = best window starting at or after ${i} = ${running}.`,
+            {
+                i,
+                best: running,
+            },
+        );
     }
 
     for (let s = k; s + 2 * k <= n; s += 1) {
@@ -166,23 +187,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const total = (left[s - 1] ?? 0) + (windowSum[s] ?? 0) + (right[s + k] ?? 0);
         const all = new Map<string, EntityState>();
-        markWindow(all, s - k, "active");
+        markWindow(all, leftStart[s - 1] ?? s - k, "active");
         markWindow(all, s, "comparing");
-        markWindow(all, s + k, "active");
-        yield frame(
-            4,
-            all,
-            `total = left[${s - 1}] + window[${s}] + right[${s + k}] = ${total}.`,
-            { s, total },
-        );
+        markWindow(all, rightStart[s + k] ?? s + k, "active");
+        yield frame(4, all, `total = left[${s - 1}] + window[${s}] + right[${s + k}] = ${total}.`, {
+            s,
+            total,
+        });
 
         if (total > best) {
             best = total;
-            bestStarts = [s - k, s, s + k];
+            bestStarts = [leftStart[s - 1] ?? s - k, s, rightStart[s + k] ?? s + k];
             const better = new Map<string, EntityState>();
-            markWindow(better, s - k, "sorted");
+            markWindow(better, bestStarts[0] ?? s - k, "sorted");
             markWindow(better, s, "sorted");
-            markWindow(better, s + k, "sorted");
+            markWindow(better, bestStarts[2] ?? s + k, "sorted");
             yield frame(5, better, `New best total ${best} with starts ${bestStarts.join(", ")}.`, {
                 best,
             });

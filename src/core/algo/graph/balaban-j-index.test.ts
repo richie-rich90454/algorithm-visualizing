@@ -2,13 +2,28 @@ import { describe, expect, it } from "vitest";
 import balaban from "./balaban-j-index";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const VERTICES = [0, 1, 2, 3, 4, 5];
 const EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [3, 4], [4, 5],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 0],
+    [0, 2],
+    [3, 4],
+    [4, 5],
 ];
 
 /** Independent oracle: Floyd-Warshall distances, then the Balaban formula. */

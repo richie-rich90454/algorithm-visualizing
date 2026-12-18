@@ -59,7 +59,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(values, new Array<EntityState>(n).fill("idle"), values.map((v) => v.toFixed(3))),
+        entities: bars(
+            values,
+            new Array<EntityState>(n).fill("idle"),
+            values.map((v) => v.toFixed(3)),
+        ),
         edges: [],
         description: `Straight-through estimator on ${n} values with threshold ${threshold}.`,
         codeLineNumber: 0,
@@ -70,7 +74,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(hard, states, hard.map((h) => String(h))),
+        entities: bars(
+            hard,
+            states,
+            hard.map((h) => String(h)),
+        ),
         edges: [],
         description: "Forward pass: a value at or above the threshold becomes one, otherwise zero.",
         codeLineNumber: 1,
@@ -81,7 +89,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(upstream, new Array<EntityState>(n).fill("comparing"), upstream.map((v) => v.toFixed(3))),
+        entities: bars(
+            upstream,
+            new Array<EntityState>(n).fill("comparing"),
+            upstream.map((v) => v.toFixed(3)),
+        ),
         edges: [],
         description: "The upstream gradient arrives at the nondifferentiable threshold operation.",
         codeLineNumber: 2,
@@ -92,12 +104,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(surrogate, states, surrogate.map((v) => v.toFixed(3))),
+        entities: bars(
+            surrogate,
+            states,
+            surrogate.map((v) => v.toFixed(3)),
+        ),
         edges: [],
-        description: "Backward pass: pass the upstream gradient through unchanged as if the threshold were the identity.",
+        description:
+            "Backward pass: pass the upstream gradient through unchanged as if the threshold were the identity.",
         codeLineNumber: 3,
         layout: "array",
-        meta: { n, threshold, hard, upstream, surrogate, trueGradient: new Array<number>(n).fill(0) },
+        meta: {
+            n,
+            threshold,
+            hard,
+            upstream,
+            surrogate,
+            trueGradient: new Array<number>(n).fill(0),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            new Array<number>(n).fill(0),
+            new Array<EntityState>(n).fill("idle"),
+            new Array<string>(n).fill("0"),
+        ),
+        edges: [],
+        description:
+            "The true derivative of the hard step is zero away from the threshold; the estimator deliberately ignores it.",
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            n,
+            threshold,
+            hard,
+            upstream,
+            surrogate,
+            trueGradient: new Array<number>(n).fill(0),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            surrogate,
+            states,
+            surrogate.map((v) => v.toFixed(3)),
+        ),
+        edges: [],
+        description: `Done: hard values [${hard.join(", ")}] with surrogate gradients [${surrogate.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            n,
+            threshold,
+            hard,
+            upstream,
+            surrogate,
+            trueGradient: new Array<number>(n).fill(0),
+            done: true,
+        },
     };
 }
 

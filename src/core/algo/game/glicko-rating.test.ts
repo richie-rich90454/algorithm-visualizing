@@ -14,12 +14,17 @@ interface Opponent {
 }
 
 /** Reference Glicko update written directly from the formulas. */
-function reference(rating: number, rd: number, opponents: Opponent[]): { rating: number; rd: number } {
+function reference(
+    rating: number,
+    rd: number,
+    opponents: Opponent[],
+): { rating: number; rd: number } {
     if (opponents.length === 0) {
         return { rating, rd };
     }
     const q = Math.log(10) / 400;
-    const g = (deviation: number): number => 1 / Math.sqrt(1 + (3 * q * q * deviation * deviation) / (Math.PI * Math.PI));
+    const g = (deviation: number): number =>
+        1 / Math.sqrt(1 + (3 * q * q * deviation * deviation) / (Math.PI * Math.PI));
     let information = 0;
     let surprise = 0;
     for (const opponent of opponents) {
@@ -83,7 +88,9 @@ describe("Glicko rating update", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(JSON.stringify([...mod.run(mod.defaultInput)]));
+        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(
+            JSON.stringify([...mod.run(mod.defaultInput)]),
+        );
     });
 
     it("terminates cleanly", () => {

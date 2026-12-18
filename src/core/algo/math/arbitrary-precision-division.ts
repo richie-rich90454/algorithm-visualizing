@@ -151,6 +151,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let quotient = "";
     for (let index = 0; index < dividend.length; index += 1) {
         const brought = normalize(remainder + dividend[index]);
+
+        yield {
+            stepNumber: step,
+            entities: table(brought, 0, "0", remainder, divisor, index + 1, false),
+            edges: [],
+            description: `Bring down ${dividend[index]}: ${remainder} becomes ${brought}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: 6, cols: 1, dividend, divisor, position: index + 1, brought },
+        };
+        step += 1;
+
         let digit = 0;
         for (let candidate = 9; candidate >= 1; candidate -= 1) {
             if (compare(multiplyByDigit(divisor, candidate), brought) <= 0) {
@@ -159,6 +171,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         const product = multiplyByDigit(divisor, digit);
+
+        yield {
+            stepNumber: step,
+            entities: table(brought, digit, product, remainder, divisor, index + 1, false),
+            edges: [],
+            description: `Choose ${digit}: ${product} is the largest multiple of ${divisor} not exceeding ${brought}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: 6,
+                cols: 1,
+                dividend,
+                divisor,
+                position: index + 1,
+                brought,
+                digit,
+                product,
+            },
+        };
+        step += 1;
+
         remainder = digit === 0 ? brought : subtract(brought, product);
         quotient += String(digit);
 
@@ -167,9 +200,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: table(brought, digit, product, remainder, divisor, index + 1, false),
             edges: [],
             description: `Digit ${index + 1}: bring down ${dividend[index]} to get ${brought}; choose ${digit}, subtract ${product}, remainder ${remainder}.`,
-            codeLineNumber: digit === 0 ? 3 : 4,
+            codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: 6, cols: 1, dividend, divisor, position: index + 1, brought, digit, product, remainder },
+            meta: {
+                rows: 6,
+                cols: 1,
+                dividend,
+                divisor,
+                position: index + 1,
+                brought,
+                digit,
+                product,
+                remainder,
+            },
         };
         step += 1;
     }
@@ -180,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: table("0", 0, "0", remainder, divisor, dividend.length, true),
         edges: [],
         description: `Done: ${dividend} divided by ${divisor} gives quotient ${result} and remainder ${remainder}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 6, cols: 1, dividend, divisor, quotient: result, remainder },
     };
@@ -195,11 +238,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "set remainder to zero and empty the quotient",
-        "for each dividend digit from left to right",
-        "append it to the remainder to form the brought-down value",
-        "choose the largest digit d so that d times the divisor fits",
-        "subtract that product and append d to the quotient",
+        "set remainder to zero and empty the quotient (error if divisor is zero)",
+        "for each dividend digit, bring it down onto the remainder",
+        "choose the largest digit d with d times divisor at most the value",
+        "subtract d times divisor and append d to the quotient",
         "return the quotient and the final remainder",
     ],
     education: {

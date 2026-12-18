@@ -45,14 +45,23 @@ function makeBars(values: number[], states: Map<number, EntityState> = new Map()
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const values: number[] = Array.isArray(input)
-        ? (input as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value)).slice()
+        ? (input as unknown[])
+              .filter(
+                  (value): value is number => typeof value === "number" && Number.isFinite(value),
+              )
+              .slice()
         : [...DEFAULT_INPUT];
     const n = values.length;
 
     let step = 0;
     let chunks = 0;
 
-    const frame = (states: Map<number, EntityState>, description: string, codeLineNumber: number, extra: Record<string, number> = {}): VisualFrame => ({
+    const frame = (
+        states: Map<number, EntityState>,
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(values, states),
         edges: [],
@@ -118,14 +127,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const closed = new Map<number, EntityState>();
             for (let k = 0; k <= i; k += 1) closed.set(k, "sorted");
             closed.set(i, "swapped");
-            yield frame(closed, `Close chunk ${chunks} over indices ${chunkStart} through ${i}.`, 5, { index: i });
+            yield frame(
+                closed,
+                `Close chunk ${chunks} over indices ${chunkStart} through ${i}.`,
+                5,
+                { index: i },
+            );
             step += 1;
             chunkStart = i + 1;
         }
     }
 
     yield frame(
-        new Map<number, EntityState>(values.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            values.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Done: the array splits into ${chunks} independently sortable chunks.`,
         6,
     );

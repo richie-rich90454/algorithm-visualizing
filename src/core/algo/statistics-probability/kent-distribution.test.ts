@@ -36,7 +36,9 @@ function checkFrames(frames: VisualFrame[], expectedNodes: number): void {
         expect(frame.layout).toBe("point");
         expect(frame.entities.length).toBe(expectedNodes);
         expect(frame.entities.every((e) => e.type === "node")).toBe(true);
-        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(true);
+        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(
+            true,
+        );
         expect(frame.entities.every((e) => Number.isFinite(e.value as number))).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
@@ -68,13 +70,25 @@ describe("Kent distribution", () => {
     it("is rotationally symmetric about the mean when beta is zero", () => {
         const basis = kentBasis(0.6, 0.3);
         const a: Vec3 = [basis[0][0], basis[0][1], basis[0][2]];
-        const b: Vec3 = [basis[1][0] * 0.6 + basis[2][0] * 0.8, basis[1][1] * 0.6 + basis[2][1] * 0.8, basis[1][2] * 0.6 + basis[2][2] * 0.8];
+        const b: Vec3 = [
+            basis[1][0] * 0.6 + basis[2][0] * 0.8,
+            basis[1][1] * 0.6 + basis[2][1] * 0.8,
+            basis[1][2] * 0.6 + basis[2][2] * 0.8,
+        ];
         expect(dot(b, b)).toBeCloseTo(1, 10);
         expect(kentLogDensity(a, 3, 0, basis)).toBeCloseTo(3, 10);
         expect(kentLogDensity(b, 3, 0, basis)).toBeCloseTo(0, 10);
         // Equal alignment means equal log density regardless of the azimuth.
-        const c: Vec3 = [basis[0][0] * 0.5 + basis[1][0] * Math.sqrt(0.75), basis[0][1] * 0.5 + basis[1][1] * Math.sqrt(0.75), basis[0][2] * 0.5 + basis[1][2] * Math.sqrt(0.75)];
-        const d: Vec3 = [basis[0][0] * 0.5 + basis[2][0] * Math.sqrt(0.75), basis[0][1] * 0.5 + basis[2][1] * Math.sqrt(0.75), basis[0][2] * 0.5 + basis[2][2] * Math.sqrt(0.75)];
+        const c: Vec3 = [
+            basis[0][0] * 0.5 + basis[1][0] * Math.sqrt(0.75),
+            basis[0][1] * 0.5 + basis[1][1] * Math.sqrt(0.75),
+            basis[0][2] * 0.5 + basis[1][2] * Math.sqrt(0.75),
+        ];
+        const d: Vec3 = [
+            basis[0][0] * 0.5 + basis[2][0] * Math.sqrt(0.75),
+            basis[0][1] * 0.5 + basis[2][1] * Math.sqrt(0.75),
+            basis[0][2] * 0.5 + basis[2][2] * Math.sqrt(0.75),
+        ];
         expect(kentLogDensity(c, 3, 0, basis)).toBeCloseTo(kentLogDensity(d, 3, 0, basis), 10);
     });
 

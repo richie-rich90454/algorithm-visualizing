@@ -68,12 +68,18 @@ function exactQuantile(sorted: number[], q: number): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { values?: number[]; quantiles?: number[]; alpha?: number } | null) ?? {};
-    const values = Array.isArray(task.values) && task.values.length > 0
-        ? [...task.values]
-        : [1.1, 1.5, 2.2, 3.1, 4.7, 6.3, 8.8, 12.4, 18.1, 26.7, 40.2, 61.5];
-    const qs = Array.isArray(task.quantiles) && task.quantiles.length > 0 ? task.quantiles : [0.5, 0.9, 0.99];
-    const alpha = typeof task.alpha === "number" && task.alpha > 0 && task.alpha < 1 ? task.alpha : 0.01;
+    const task =
+        (input as { values?: number[]; quantiles?: number[]; alpha?: number } | null) ?? {};
+    const values =
+        Array.isArray(task.values) && task.values.length > 0
+            ? [...task.values]
+            : [1.1, 1.5, 2.2, 3.1, 4.7, 6.3, 8.8, 12.4, 18.1, 26.7, 40.2, 61.5];
+    const qs =
+        Array.isArray(task.quantiles) && task.quantiles.length > 0
+            ? task.quantiles
+            : [0.5, 0.9, 0.99];
+    const alpha =
+        typeof task.alpha === "number" && task.alpha > 0 && task.alpha < 1 ? task.alpha : 0.01;
     const gamma = (1 + alpha) / (1 - alpha);
     const logGamma = Math.log(gamma);
     const sketch = emptySketch();
@@ -142,6 +148,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const sorted = [...values].sort((a, b) => a - b);
+    const bucketKeys = sortedKeys(sketch.positive, false);
+    const cumulative: number[] = [];
+    let running = 0;
+    for (const bucketKey of bucketKeys) {
+        running += sketch.positive.get(bucketKey) ?? 0;
+        cumulative.push(running);
+    }
+    yield {
+        stepNumber: step,
+        entities: cells(null),
+        edges: [],
+        description: `To answer quantiles, rank ${bucketKeys.length} bucket(s) by cumulative count: ${cumulative.join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { values: sketch.count, buckets: sketch.positive.size, alpha, cumulative },
+    };
+    step += 1;
+
+    const ranks = qs.map((q) => Math.ceil(q * sketch.count));
+    yield {
+        stepNumber: step,
+        entities: cells(null),
+        edges: [],
+        description: `Find the bucket whose cumulative count passes each rank: ranks ${ranks.join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { values: sketch.count, buckets: sketch.positive.size, alpha, ranks },
+    };
+    step += 1;
+
     const approx = qs.map((q) => quantile(sketch, gamma, q));
     const exact = qs.map((q) => exactQuantile(sorted, q));
     let maxRel = 0;
@@ -153,8 +189,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(null).map((entity) => ({ ...entity, state: "sorted" as EntityState })),
         edges: [],
-        description: `Estimated ${qs.length} quantile(s) with maximum relative error ${maxRel.toFixed(4)}.`,
-        codeLineNumber: 7,
+        description: `Estimate each quantile as the geometric center of its bucket: ${approx.map((v) => v.toFixed(2)).join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { values: sketch.count, buckets: sketch.positive.size, alpha, approx },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(null).map((entity) => ({ ...entity, state: "sorted" as EntityState })),
+        edges: [],
+        description: `Done: estimated ${qs.length} quantile(s) with maximum relative error ${maxRel.toFixed(4)}.`,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             quantiles: qs,
@@ -205,9 +252,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose relative accuracy alpha and compute gamma",
-        "for each value map it to a logarithmic bucket index",
-        "increment the count stored in that bucket",
-        "route zero and negative values to their own stores",
+        "for each value map it to a logarithmic bucket (zero/negative to their own stores) and increment its count",
         "to answer a quantile rank buckets by cumulative count",
         "find the bucket whose cumulative count passes the rank",
         "estimate its value as the geometric center of the bucket",

@@ -50,7 +50,7 @@ export function glaForward(
         const query = queries[t] ?? [];
         const gate = forgetGates[t] ?? [];
         state = state.map((row, i) =>
-            row.map((cell, j) => cell * (gate[i] ?? 0) + (key[i] ?? 0) * (value[j] ?? 0)),
+            row.map((cell, j) => cell * (gate[i] ?? 1) + (key[i] ?? 0) * (value[j] ?? 0)),
         );
         const output = Array.from({ length: dv }, (_, j) =>
             state.reduce((sum, row, i) => sum + row[j]! * (query[i] ?? 0), 0),
@@ -85,26 +85,34 @@ function makeCells(state: number[][], dk: number, dv: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GLAInput | null) ?? {};
-    const keys = (task.keys ?? [
-        [1, 0],
-        [0, 1],
-        [1, 1],
-    ]).map((row) => [...row]);
-    const values = (task.values ?? [
-        [0.5, 0],
-        [0, 0.7],
-        [0.3, -0.2],
-    ]).map((row) => [...row]);
-    const queries = (task.queries ?? [
-        [1, 0],
-        [0, 1],
-        [1, 1],
-    ]).map((row) => [...row]);
-    const forgetGates = (task.forgetGates ?? [
-        [0.8, 0.9],
-        [0.8, 0.9],
-        [0.8, 0.9],
-    ]).map((row) => [...row]);
+    const keys = (
+        task.keys ?? [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+        ]
+    ).map((row) => [...row]);
+    const values = (
+        task.values ?? [
+            [0.5, 0],
+            [0, 0.7],
+            [0.3, -0.2],
+        ]
+    ).map((row) => [...row]);
+    const queries = (
+        task.queries ?? [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+        ]
+    ).map((row) => [...row]);
+    const forgetGates = (
+        task.forgetGates ?? [
+            [0.8, 0.9],
+            [0.8, 0.9],
+            [0.8, 0.9],
+        ]
+    ).map((row) => [...row]);
     const dk = keys[0]?.length ?? 1;
     const dv = values[0]?.length ?? 1;
     const T = keys.length;
@@ -123,14 +131,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(zero, dk, dv),
+        edges: [],
+        description: `For each of ${T} token(s): decay, write, then read.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: dk, cols: dv, dk, dv, T, t: -1, state: zero.flat(), outputs, forgetGates },
+    };
+    step += 1;
+
     for (let t = 0; t < T; t += 1) {
         const state = states[t] ?? zero;
+        const before = states[t - 1] ?? zero;
+        yield {
+            stepNumber: step,
+            entities: makeCells(before, dk, dv),
+            edges: [],
+            description: `Token ${t}: multiply every state row by its forget gate [${(forgetGates[t] ?? []).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows: dk, cols: dv, dk, dv, T, t, state: before.flat(), outputs, forgetGates },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: makeCells(state, dk, dv),
             edges: [],
-            description: `Token ${t}: decay by the forget gate, write key ${(keys[t] ?? []).join(",")} with value ${(values[t] ?? []).join(",")}, read output ${(outputs[t] ?? []).join(",")}.`,
-            codeLineNumber: t === 0 ? 2 : 4,
+            description: `Token ${t}: add the outer product of key ${(keys[t] ?? []).join(",")} and value ${(values[t] ?? []).join(",")}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: dk, cols: dv, dk, dv, T, t, state: state.flat(), outputs, forgetGates },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(state, dk, dv),
+            edges: [],
+            description: `Token ${t}: read output ${(outputs[t] ?? []).join(",")} = state times query.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { rows: dk, cols: dv, dk, dv, T, t, state: state.flat(), outputs, forgetGates },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(state, dk, dv),
+            edges: [],
+            description: `Token ${t}: store the state and output.`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: { rows: dk, cols: dv, dk, dv, T, t, state: state.flat(), outputs, forgetGates },
         };
@@ -144,7 +194,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Processed ${T} tokens; the recurrent state now summarizes the whole prefix.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: dk, cols: dv, dk, dv, T, t: T - 1, state: (states[T - 1] ?? zero).flat(), outputs, forgetGates },
+        meta: {
+            rows: dk,
+            cols: dv,
+            dk,
+            dv,
+            T,
+            t: T - 1,
+            state: (states[T - 1] ?? zero).flat(),
+            outputs,
+            forgetGates,
+        },
     };
 }
 
@@ -178,10 +238,26 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(T * dk * dv)", space: "O(dk * dv)" },
     defaultInput: {
-        keys: [[1, 0], [0, 1], [1, 1]],
-        values: [[0.5, 0], [0, 0.7], [0.3, -0.2]],
-        queries: [[1, 0], [0, 1], [1, 1]],
-        forgetGates: [[0.8, 0.9], [0.8, 0.9], [0.8, 0.9]],
+        keys: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+        ],
+        values: [
+            [0.5, 0],
+            [0, 0.7],
+            [0.3, -0.2],
+        ],
+        queries: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+        ],
+        forgetGates: [
+            [0.8, 0.9],
+            [0.8, 0.9],
+            [0.8, 0.9],
+        ],
     },
     visualType: "grid",
     run,

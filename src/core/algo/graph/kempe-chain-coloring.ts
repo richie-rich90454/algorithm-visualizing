@@ -49,7 +49,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             colorA?: number;
             colorB?: number;
         } | null) ?? {};
-    const raw: Record<string, string[]> = task.graph ?? {
+    const rawInput: Record<string, string[]> = task.graph ?? {
         A: ["B", "E"],
         B: ["A", "C"],
         C: ["B", "D"],
@@ -57,8 +57,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["D", "A"],
     };
     const labels = [
-        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map((v) => String(v))]),
+        ...new Set([
+            ...Object.keys(rawInput),
+            ...Object.values(rawInput)
+                .flat()
+                .map((v) => String(v)),
+        ]),
     ].sort();
+    const raw: Record<string, string[]> = {};
+    for (const label of labels) raw[label] = [];
+    for (const [u, targets] of Object.entries(rawInput)) {
+        for (const rawTarget of targets) {
+            const v = String(rawTarget);
+            if (u === v || !raw[u] || !raw[v]) continue;
+            if (!raw[u].includes(v)) raw[u].push(v);
+            if (!raw[v].includes(u)) raw[v].push(u);
+        }
+    }
     const index = new Map(labels.map((v, i) => [v, i] as const));
     const defaults: Record<string, number> = { A: 0, B: 1, C: 0, D: 1, E: 2 };
     const colors = new Map<string, number>();
@@ -78,11 +93,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         nodes.forEach((node) => {
             const v = String(node.value);
             const rawColor = colors.get(v) ?? 0;
-            const finalColor = swapped && chain.has(v)
-                ? rawColor === colorA
-                    ? colorB
-                    : colorA
-                : rawColor;
+            const finalColor =
+                swapped && chain.has(v) ? (rawColor === colorA ? colorB : colorA) : rawColor;
             node.state = chain.has(v)
                 ? "highlight"
                 : (COLOR_STATES[Math.abs(finalColor) % COLOR_STATES.length] as EntityState);
@@ -139,8 +151,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (colors.get(start) === colorA || colors.get(start) === colorB) {
         chain.add(start);
         queue.push(start);
+        push(`Pivot ${start} uses one of the two colors; it starts the chain.`, 1, false);
+        push(`Queued ${start} for breadth-first expansion.`, 2, false);
         while (queue.length > 0) {
             const v = queue.shift() as string;
+            push(`Popped ${v} from the queue.`, 3, false);
             for (const rawNeighbor of raw[v] ?? []) {
                 const u = String(rawNeighbor);
                 const uColor = colors.get(u);
@@ -152,13 +167,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 chain.add(u);
                 queue.push(u);
-                push(`Reached ${u}; the two-color component now has ${chain.size} vertex(es).`, 4, false);
+                push(
+                    `Reached ${u}; the two-color component now has ${chain.size} vertex(es).`,
+                    4,
+                    false,
+                );
             }
         }
+    } else {
+        push(`Pivot ${start} uses neither color; the chain stays empty.`, 1, false);
+        push("The queue is empty, so no breadth-first expansion happens.", 2, false);
+        push("No chain vertex can be popped.", 3, false);
+        push("No neighbor can join the chain.", 4, false);
     }
 
+    push(`Swap ${colorA} and ${colorB} on the chain {${[...chain].sort().join(", ")}}.`, 5, true);
+
+    const swappedColor = (v: string): number => {
+        const c = colors.get(v) ?? 0;
+        return chain.has(v) ? (c === colorA ? colorB : c === colorB ? colorA : c) : c;
+    };
+    let proper = true;
+    for (const a of labels) {
+        for (const rawNeighbor of raw[a] ?? []) {
+            const b = String(rawNeighbor);
+            if (!index.has(b) || a >= b) continue;
+            if (swappedColor(a) === swappedColor(b)) proper = false;
+        }
+    }
+    push(`Verified the swapped coloring is ${proper ? "proper" : "not proper"}.`, 6, true);
     push(
-        `Swap ${colorA} and ${colorB} on the chain {${[...chain].sort().join(", ")}}; proper coloring is preserved.`,
+        `Reported chain {${[...chain].sort().join(", ")}} with colors [${labels.map((v) => `${v}:${swappedColor(v)}`).join(", ")}].`,
         7,
         true,
     );

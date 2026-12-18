@@ -57,7 +57,8 @@ function makeCells(
             const version = versions[col];
             let state: EntityState = "idle";
             if (key === conflictKey) state = "error";
-            else if (highlight && highlight.key === key && highlight.index === col) state = highlight.state;
+            else if (highlight && highlight.key === key && highlight.index === col)
+                state = highlight.state;
             else if (version) state = "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
@@ -79,20 +80,23 @@ function makeCells(
 /** The MVCC generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MVCCInput | null) ?? {};
-    const transactions: TxSpec[] = Array.isArray(task.transactions) && task.transactions.length > 0
-        ? task.transactions.map((tx) => ({
-            id: typeof tx?.id === "number" ? tx.id : 0,
-            readTs: typeof tx?.readTs === "number" ? Math.max(0, Math.floor(tx.readTs)) : 0,
-            reads: Array.isArray(tx?.reads) ? tx.reads.filter((key): key is string => typeof key === "string") : [],
-            writes: tx?.writes && typeof tx.writes === "object" ? tx.writes : {},
-        }))
-        : [
-            { id: 1, readTs: 1, reads: ["A"], writes: { A: 10 } },
-            { id: 2, readTs: 1, reads: ["A"], writes: {} },
-            { id: 3, readTs: 2, reads: ["A"], writes: { A: 20 } },
-            { id: 4, readTs: 1, reads: [], writes: { A: 30 } },
-            { id: 5, readTs: 3, reads: ["A"], writes: {} },
-        ];
+    const transactions: TxSpec[] =
+        Array.isArray(task.transactions) && task.transactions.length > 0
+            ? task.transactions.map((tx) => ({
+                  id: typeof tx?.id === "number" ? tx.id : 0,
+                  readTs: typeof tx?.readTs === "number" ? Math.max(0, Math.floor(tx.readTs)) : 0,
+                  reads: Array.isArray(tx?.reads)
+                      ? tx.reads.filter((key): key is string => typeof key === "string")
+                      : [],
+                  writes: tx?.writes && typeof tx.writes === "object" ? tx.writes : {},
+              }))
+            : [
+                  { id: 1, readTs: 1, reads: ["A"], writes: { A: 10 } },
+                  { id: 2, readTs: 1, reads: ["A"], writes: {} },
+                  { id: 3, readTs: 2, reads: ["A"], writes: { A: 20 } },
+                  { id: 4, readTs: 1, reads: [], writes: { A: 30 } },
+                  { id: 5, readTs: 3, reads: ["A"], writes: {} },
+              ];
 
     const chains = new Map<string, Version[]>();
     const keys: string[] = [];
@@ -117,7 +121,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `MVCC started with ${transactions.length} transactions over ${keys.length} key(s); all version chains are empty.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { keys, decisions, readKeys, readTx, readTs, readValues, committed, aborted, chainText: [], complete: false },
+        meta: {
+            keys,
+            decisions,
+            readKeys,
+            readTx,
+            readTs,
+            readValues,
+            committed,
+            aborted,
+            chainText: [],
+            complete: false,
+        },
     };
     step += 1;
 
@@ -129,7 +144,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const versions = chains.get(key) ?? [];
             let visible: Version | null = null;
             for (const version of versions) {
-                if (version.ts <= tx.readTs && (!visible || version.ts > visible.ts)) visible = version;
+                if (version.ts <= tx.readTs && (!visible || version.ts > visible.ts))
+                    visible = version;
             }
             const value = visible ? visible.value : 0;
             readKeys.push(key);
@@ -139,12 +155,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const index = visible ? versions.indexOf(visible) : -1;
             yield {
                 stepNumber: step,
-                entities: makeCells(keys, chains, index >= 0 ? { key, index, state: "comparing" } : null, null),
+                entities: makeCells(
+                    keys,
+                    chains,
+                    index >= 0 ? { key, index, state: "comparing" } : null,
+                    null,
+                ),
                 edges: [],
                 description: `Transaction ${tx.id} snapshot ${tx.readTs} reads ${key}: newest visible version is ${visible ? `t${visible.ts} = ${visible.value}` : "none, value 0"}.`,
                 codeLineNumber: 2,
                 layout: "grid",
-                meta: { keys, decisions: [...decisions], readKeys: [...readKeys], readTx: [...readTx], readTs: [...readTs], readValues: [...readValues], committed, aborted, chainText: [], complete: false },
+                meta: {
+                    keys,
+                    decisions: [...decisions],
+                    readKeys: [...readKeys],
+                    readTx: [...readTx],
+                    readTs: [...readTs],
+                    readValues: [...readValues],
+                    committed,
+                    aborted,
+                    chainText: [],
+                    complete: false,
+                },
             };
             step += 1;
         }
@@ -166,9 +198,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(keys, chains, null, conflictKey),
                 edges: [],
                 description: `Transaction ${tx.id} aborts on ${conflictKey}: a version newer than snapshot ${tx.readTs} already committed (first-committer-wins).`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "grid",
-                meta: { keys, decisions: [...decisions], readKeys: [...readKeys], readTx: [...readTx], readTs: [...readTs], readValues: [...readValues], committed, aborted, chainText: [], complete: false },
+                meta: {
+                    keys,
+                    decisions: [...decisions],
+                    readKeys: [...readKeys],
+                    readTx: [...readTx],
+                    readTs: [...readTs],
+                    readValues: [...readValues],
+                    committed,
+                    aborted,
+                    chainText: [],
+                    complete: false,
+                },
             };
             step += 1;
             continue;
@@ -182,26 +225,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             committed += 1;
             yield {
                 stepNumber: step,
-                entities: makeCells(keys, chains, { key, index: versions.length - 1, state: "sorted" }, null),
+                entities: makeCells(
+                    keys,
+                    chains,
+                    { key, index: versions.length - 1, state: "sorted" },
+                    null,
+                ),
                 edges: [],
                 description: `Transaction ${tx.id} commits ${key} = ${value} at timestamp ${commitTs}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 1,
                 layout: "grid",
-                meta: { keys, decisions: [...decisions], readKeys: [...readKeys], readTx: [...readTx], readTs: [...readTs], readValues: [...readValues], committed, aborted, chainText: [], complete: false },
+                meta: {
+                    keys,
+                    decisions: [...decisions],
+                    readKeys: [...readKeys],
+                    readTx: [...readTx],
+                    readTs: [...readTs],
+                    readValues: [...readValues],
+                    committed,
+                    aborted,
+                    chainText: [],
+                    complete: false,
+                },
             };
             step += 1;
         }
     }
 
-    const chainText = keys.map((key) => `${key}:${(chains.get(key) ?? []).map((version) => `t${version.ts}=${version.value}`).join("|")}`);
+    const chainText = keys.map(
+        (key) =>
+            `${key}:${(chains.get(key) ?? []).map((version) => `t${version.ts}=${version.value}`).join("|")}`,
+    );
     yield {
         stepNumber: step,
         entities: makeCells(keys, chains, null, null),
         edges: [],
         description: `MVCC finished: ${committed} commit(s), ${aborted} abort(s); readers used snapshots without blocking writers.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { keys, decisions, readKeys, readTx, readTs, readValues, committed, aborted, chainText, complete: true },
+        meta: {
+            keys,
+            decisions,
+            readKeys,
+            readTx,
+            readTs,
+            readValues,
+            committed,
+            aborted,
+            chainText,
+            complete: true,
+        },
     };
 }
 
@@ -250,10 +323,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "list the keys touched by all transactions",
         "for each transaction in commit order",
-        "for each read key pick the newest version at or before the snapshot",
-        "for each write key test for a version newer than the snapshot",
-        "if such a version exists abort the whole transaction",
-        "otherwise append a new version with the commit timestamp",
+        "for each read key pick the newest version at or before the snapshot; for each write key test for a version newer than the snapshot",
+        "if such a version exists abort the whole transaction; otherwise append a new version with the commit timestamp",
         "after the last transaction report chains and outcomes",
     ],
 };

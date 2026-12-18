@@ -23,9 +23,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const residents = Array.isArray(task.residents)
         ? [...task.residents].map(String)
         : ["r1", "r2", "r3", "r4"];
-    const hospitals = Array.isArray(task.hospitals)
-        ? [...task.hospitals].map(String)
-        : ["A", "B"];
+    const hospitals = Array.isArray(task.hospitals) ? [...task.hospitals].map(String) : ["A", "B"];
     const preferences: Record<string, string[]> = task.preferences ?? {
         r1: ["A", "B"],
         r2: ["B", "A"],
@@ -100,7 +98,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         return result;
     };
-    const emit = (hot: string | null, description: string, codeLineNumber: number, extra: Record<string, number | string | boolean> = {}): void => {
+    const emit = (
+        hot: string | null,
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): void => {
         frames.push({
             stepNumber: step,
             entities: entities(hot),
@@ -125,7 +128,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    emit(null, `Resident-proposing matching for ${residents.length} residents and ${hospitals.length} hospitals.`, 0);
+    emit(
+        null,
+        `Resident-proposing matching for ${residents.length} residents and ${hospitals.length} hospitals.`,
+        0,
+    );
+    emit(
+        null,
+        `${free.length} resident(s) start free; the proposing loop runs while a free resident has an untried hospital.`,
+        1,
+    );
 
     let guard = 0;
     while (free.length > 0 && guard < 10000) {
@@ -134,11 +146,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const list = preferences[r] ?? [];
         const at = proposalIndex.get(r) ?? 0;
         if (at >= list.length) {
+            emit(r, `${r} has exhausted its preference list and stays unmatched.`, 2);
             continue;
         }
         const h = list[at] as string;
         proposalIndex.set(r, at + 1);
         proposals += 1;
+        emit(r, `${r} proposes to ${h}, the next hospital on its list.`, 2);
         if (!hospitals.includes(h)) {
             free.push(r);
             emit(r, `${r} proposed to unknown hospital ${h} and must try again.`, 2);
@@ -147,30 +161,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const seats = held.get(h) ?? [];
         const hRank = rank.get(h) ?? new Map<string, number>();
         seats.push(r);
+        emit(r, `${h} adds applicant ${r} to its held set: ${seats.join(", ")}.`, 3);
         seats.sort((a, b) => (hRank.get(a) ?? Infinity) - (hRank.get(b) ?? Infinity));
         const capacity = Math.max(0, capacities[h] ?? 0);
         const rejected = seats.splice(capacity);
         held.set(h, seats);
+        emit(
+            r,
+            `${h} ranks its applicants and keeps the best ${capacity}: ${seats.join(", ") || "nobody"}${rejected.length > 0 ? `; overflow ${rejected.join(", ")}` : " - no overflow"}.`,
+            4,
+            { rejected: rejected.length },
+        );
         for (const previous of seats) {
             assigned.set(previous, h);
         }
+        emit(r, `Record ${seats.join(", ") || "nobody"} as matched to ${h}.`, 6, {
+            matched: assigned.size,
+        });
         for (const rejectedResident of rejected) {
             assigned.delete(rejectedResident);
             free.push(rejectedResident);
         }
         emit(
             r,
-            rejected.length > 0
-                ? `${r} proposed to ${h}; ${h} kept ${seats.join(", ") || "nobody"} and rejected ${rejected.join(", ")}.`
-                : `${r} proposed to ${h} and was held (${seats.length}/${capacity} seats filled).`,
-            rejected.length > 0 ? 4 : 3,
-            { rejected: rejected.length },
+            `${rejected.length} applicant(s) return to the free set; ${free.length} resident(s) are free.`,
+            5,
+            {
+                rejected: rejected.length,
+            },
         );
     }
 
-    emit(null, `Stable matching found with ${assigned.size} resident(s) matched after ${proposals} proposals.`, 5, {
-        matched: assigned.size,
-    });
+    emit(
+        null,
+        `Stable matching found with ${assigned.size} resident(s) matched after ${proposals} proposals.`,
+        7,
+        {
+            matched: assigned.size,
+        },
+    );
     yield* frames;
 }
 

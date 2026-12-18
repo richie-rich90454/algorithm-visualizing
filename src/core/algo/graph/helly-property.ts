@@ -50,7 +50,7 @@ const MAX_SETS = 10;
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HellyInput | null) ?? {};
     const raw = task.sets && typeof task.sets === "object" ? task.sets : DEFAULT_SETS;
-    const labels = Object.keys(raw).sort().slice(0, MAX_SETS);
+    const labels = Object.keys(raw).sort();
     const members = new Map<string, Set<string>>();
     for (const label of labels) {
         const values = Array.isArray(raw[label]) ? raw[label].map(String) : [];
@@ -85,8 +85,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const witnesses: number[] = [];
     let step = 0;
 
-    const labelOf = (mask: number): string =>
-        labels.filter((_, i) => (mask >> i) & 1).join("");
+    const labelOf = (mask: number): string => labels.filter((_, i) => (mask >> i) & 1).join("");
 
     const stateOf = (i: number): EntityState => {
         const inMask = ((currentMask >> i) & 1) === 1;
@@ -132,7 +131,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ...extra,
     });
 
-    yield emit(`Read ${m} sets over ${new Set([...members.values()].flatMap((set) => [...set])).size} elements.`, 0, meta());
+    yield emit(
+        `Read ${m} sets over ${new Set([...members.values()].flatMap((set) => [...set])).size} elements.`,
+        0,
+        meta(),
+    );
 
     yield emit(
         `Intersection graph has ${edges.length} edges: ${edges.map((edge) => edge.label).join(", ") || "none"}.`,
@@ -140,10 +143,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta(),
     );
 
+    if (m > MAX_SETS) {
+        yield emit(
+            `Input has ${m} sets; the exact subfamily enumeration is capped at ${MAX_SETS}.`,
+            2,
+            meta({ capped: true, helly: null }),
+        );
+        return;
+    }
+
     for (let mask = 1; mask < 1 << m; mask += 1) {
         currentMask = mask;
         const selected = labels.filter((_, i) => (mask >> i) & 1);
-        yield emit(`Consider subfamily ${labelOf(mask)} (${selected.length} sets).`, 2, meta({ mask, size: selected.length }));
+        yield emit(
+            `Consider subfamily ${labelOf(mask)} (${selected.length} sets).`,
+            2,
+            meta({ mask, size: selected.length }),
+        );
         if (selected.length < 3) continue;
 
         const indices = selected.map((label) => index.get(label) as number);
@@ -165,17 +181,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         if (!pairwise) continue;
 
-        const common = [...(members.get(selected[0] as string) as Set<string>)].filter((element) =>
-            selected.every((label) => (members.get(label) as Set<string>).has(element)),
-        ).sort();
-        yield emit(`Common intersection of ${labelOf(mask)} is {${common.join(",")}}.`, 4, meta({
-            mask,
-            common: common.join(","),
-        }));
+        const common = [...(members.get(selected[0] as string) as Set<string>)]
+            .filter((element) =>
+                selected.every((label) => (members.get(label) as Set<string>).has(element)),
+            )
+            .sort();
+        yield emit(
+            `Common intersection of ${labelOf(mask)} is {${common.join(",")}}.`,
+            4,
+            meta({
+                mask,
+                common: common.join(","),
+            }),
+        );
 
         if (common.length === 0) {
             witnesses.push(mask);
-            yield emit(`${labelOf(mask)} intersects pairwise but has no common element: a witness.`, 5, meta({ mask }));
+            yield emit(
+                `${labelOf(mask)} intersects pairwise but has no common element: a witness.`,
+                5,
+                meta({ mask }),
+            );
         }
     }
 

@@ -5,7 +5,7 @@ import mod from "./quantum-signal-processing";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(2 * n + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -29,7 +29,12 @@ describe("Quantum signal processing", () => {
             const final = frames[frames.length - 1]!.meta;
             expect(final["converged"]).toBe(true);
             expect(Number(final["maxError"])).toBeLessThan(1e-8);
-            const results = final["results"] as Array<{ x: number; approx: number; target: number; unitary: boolean }>;
+            const results = final["results"] as Array<{
+                x: number;
+                approx: number;
+                target: number;
+                unitary: boolean;
+            }>;
             results.forEach((r, i) => {
                 const independent = Math.cos(degree * Math.acos(xs[i]!));
                 expect(r.approx).toBeCloseTo(independent, 8);

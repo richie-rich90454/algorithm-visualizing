@@ -88,29 +88,136 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Start at (${x.toFixed(3)}, ${y.toFixed(3)}); the first direction is steepest descent.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { iteration: 0, alpha: 0, beta: 0, objective: objective(x, y, tx, ty, c), converged: false },
+        meta: {
+            iteration: 0,
+            alpha: 0,
+            beta: 0,
+            objective: objective(x, y, tx, ty, c),
+            converged: false,
+        },
     };
     step += 1;
 
     let converged = false;
     for (let iteration = 1; iteration <= maxIter; iteration += 1) {
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, y, objective(x, y, tx, ty, c), true),
+                edges: [],
+                description: `Iteration loop: up to ${maxIter} conjugate-gradient steps.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    alpha: 0,
+                    beta: 0,
+                    objective: objective(x, y, tx, ty, c),
+                    converged: false,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, y, objective(x, y, tx, ty, c), true),
+                edges: [],
+                description: `Stop check: gradient norm ${Math.hypot(gx, gy).toExponential(2)} against tolerance ${tol.toExponential(2)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    alpha: 0,
+                    beta: 0,
+                    objective: objective(x, y, tx, ty, c),
+                    converged: false,
+                },
+            };
+        }
         if (Math.hypot(gx, gy) < tol) {
             converged = true;
             break;
         }
         const denom = 2 * dx * dx + 2 * c * dy * dy;
         const alpha = denom > 0 ? -(gx * dx + gy * dy) / denom : 0;
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, y, objective(x, y, tx, ty, c), true),
+                edges: [],
+                description: `Exact step along the direction: alpha = ${alpha.toFixed(6)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    alpha,
+                    beta: 0,
+                    objective: objective(x, y, tx, ty, c),
+                    converged: false,
+                },
+            };
+        }
         x += alpha * dx;
         y += alpha * dy;
         const [ngx, ngy] = grad(x, y, tx, ty, c);
         const gg = gx * gx + gy * gy;
         const rawBeta = gg > 0 ? (ngx * (ngx - gx) + ngy * (ngy - gy)) / gg : 0;
         const beta = Math.max(0, rawBeta);
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, y, objective(x, y, tx, ty, c), true),
+                edges: [],
+                description: `Moved to (${x.toFixed(4)}, ${y.toFixed(4)}) and refreshed the gradient to (${ngx.toFixed(4)}, ${ngy.toFixed(4)}).`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    alpha,
+                    beta,
+                    objective: objective(x, y, tx, ty, c),
+                    converged: false,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, y, objective(x, y, tx, ty, c), true),
+                edges: [],
+                description: `Polak-Ribiere beta = ${rawBeta.toFixed(6)}, clamped to ${beta.toFixed(6)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    iteration: 0,
+                    alpha,
+                    beta,
+                    objective: objective(x, y, tx, ty, c),
+                    converged: false,
+                },
+            };
+        }
         dx = -ngx + beta * dx;
         dy = -ngy + beta * dy;
         gx = ngx;
         gy = ngy;
         const restarted = rawBeta < 0;
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, y, objective(x, y, tx, ty, c), true),
+                edges: [],
+                description: restarted
+                    ? `Raw beta is negative, so the direction restarts along steepest descent.`
+                    : `Raw beta is nonnegative, so the conjugate direction is kept.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: {
+                    iteration,
+                    alpha,
+                    beta,
+                    objective: objective(x, y, tx, ty, c),
+                    converged: false,
+                    restarted,
+                },
+            };
+        }
         yield {
             stepNumber: step,
             entities: makeBars(x, y, objective(x, y, tx, ty, c), true),

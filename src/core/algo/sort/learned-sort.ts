@@ -94,7 +94,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const sampleValues = sampleIndices.map((index) => arr[index] as number).sort((a, b) => a - b);
 
-    const sampleStates = new Map<number, EntityState>(sampleIndices.map((index) => [index, "highlight"]));
+    const sampleStates = new Map<number, EntityState>(
+        sampleIndices.map((index) => [index, "highlight"]),
+    );
     yield frame(
         arr,
         1,
@@ -105,7 +107,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const meanX = sampleValues.reduce((sum, value) => sum + value, 0) / sampleCount;
-    const ranks = sampleValues.map((_, rank) => (sampleCount === 1 ? 0 : (rank * (n - 1)) / (sampleCount - 1)));
+    const ranks = sampleValues.map((_, rank) =>
+        sampleCount === 1 ? 0 : (rank * (n - 1)) / (sampleCount - 1),
+    );
     const meanY = ranks.reduce((sum, value) => sum + value, 0) / sampleCount;
     let cov = 0;
     let variance = 0;
@@ -163,7 +167,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         buckets[bucket]!.push(value);
         moves += 1;
         const offset = buckets.slice(0, bucket).reduce((sum, list) => sum + list.length, 0);
-        const placed = new Map<number, EntityState>([[offset + buckets[bucket]!.length - 1, "active"]]);
+        const placed = new Map<number, EntityState>([
+            [offset + buckets[bucket]!.length - 1, "active"],
+        ]);
         yield frame(
             [...buckets.flat(), ...arr.slice(i + 1)],
             4,
@@ -204,13 +210,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield frame(
-        buckets.flat(),
-        5,
-        "Every bucket is now sorted with insertion sort.",
-        new Map(),
-        { buckets: bucketCount, slope: Number(slope.toFixed(4)) },
-    );
+    yield frame(buckets.flat(), 5, "Every bucket is now sorted with insertion sort.", new Map(), {
+        buckets: bucketCount,
+        slope: Number(slope.toFixed(4)),
+    });
     step += 1;
 
     const result: number[] = [];

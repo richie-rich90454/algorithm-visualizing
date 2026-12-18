@@ -55,7 +55,9 @@ describe("Variable-Length Integer Encoding", () => {
         );
 
         // Continuation flags match whether more encoded bytes follow.
-        const encoded = (finalMeta["encoded"] as string[]).map((stream) => stream.split(",").map(Number));
+        const encoded = (finalMeta["encoded"] as string[]).map((stream) =>
+            stream.split(",").map(Number),
+        );
         encoded.forEach((bytes) => {
             bytes.forEach((byte, i) => {
                 expect(byte >= 128).toBe(i < bytes.length - 1);

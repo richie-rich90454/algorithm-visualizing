@@ -26,7 +26,7 @@
  */
 
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface PathQuery {
     u: string;
@@ -56,6 +56,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ),
     );
+    breakParentCycles(parentMap);
     const ids = task.ids ?? ["A", "B", "C", "D", "E", "F", "G"];
     const values = task.values ?? { A: 7, B: 3, C: 9, D: 1, E: 5, F: 2, G: 8 };
     const queries: PathQuery[] = Array.isArray(task.queries)
@@ -187,6 +188,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield initial;
     step += 1;
 
+    const vectorFrame = buildFrame(
+        new Map(),
+        `Persistent prefix vectors built: ${ids.length} node(s) over ${distinctValues.length} distinct value(s).`,
+        1,
+        {
+            results: [] as string[],
+            queries: queries.length,
+            distinctValues,
+            current: -1,
+            answer: -1,
+            path: [] as string[],
+        },
+    );
+    vectorFrame.stepNumber = step;
+    yield vectorFrame;
+    step += 1;
+
     const results: string[] = [];
     for (let q = 0; q < queries.length; q += 1) {
         const query = queries[q] as PathQuery;
@@ -196,9 +214,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const countV = paths.get(query.v) ?? zero();
         const countL = paths.get(ancestor) ?? zero();
         const parentOfL = parentMap.get(ancestor);
-        const countAbove = parentOfL ? paths.get(parentOfL) ?? zero() : zero();
-        const combined = countU.map((value, index) =>
-            value + (countV[index] as number) - (countL[index] as number) - (countAbove[index] as number),
+        const countAbove = parentOfL ? (paths.get(parentOfL) ?? zero()) : zero();
+        const combined = countU.map(
+            (value, index) =>
+                value +
+                (countV[index] as number) -
+                (countL[index] as number) -
+                (countAbove[index] as number),
         );
 
         let answer = -1;
@@ -220,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             answer === -1
                 ? `Query ${q + 1}: path ${path.join(" -> ")} has fewer than ${query.k} values.`
                 : `Query ${q + 1}: the ${query.k}-th smallest value on ${query.u} to ${query.v} is ${answer}.`,
-            answer === -1 ? 6 : 5,
+            answer === -1 ? 3 : q === 0 ? 2 : 3,
             {
                 results: [...results],
                 queries: queries.length,
@@ -235,7 +257,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const final = buildFrame(new Map(), `Answered ${results.length} path query(ies).`, 6, {
+    const final = buildFrame(new Map(), `Answered ${results.length} path query(ies).`, 4, {
         results,
         queries: queries.length,
         distinctValues,
@@ -295,11 +317,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "root the tree and sort the distinct node values",
-        "store a zero frequency vector at the root",
-        "give each child a copy of its parent vector plus its value",
+        "store a zero vector at the root and copy parent vectors plus each value",
         "for a query find the lowest common ancestor of the endpoints",
-        "combine endpoint and ancestor vectors componentwise",
-        "scan sorted values until the cumulative count reaches k",
+        "combine endpoint and ancestor vectors, then scan until the cumulative count reaches k",
         "done: report the k-th smallest value for each query",
     ],
 };

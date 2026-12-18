@@ -132,6 +132,24 @@ describe("Mo's Algorithm on Trees", () => {
         }
     });
 
+    it("terminates on a cyclic edge list", () => {
+        const all = frames({
+            edges: [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "A"],
+            ],
+            root: "A",
+            values: { A: 1, B: 2, C: 3 },
+            queries: [
+                ["A", "C"],
+                ["B", "B"],
+            ],
+        });
+        const last = all[all.length - 1] as Frame;
+        expect(last.meta.answers).toEqual([6, 2]);
+    });
+
     it("terminates and is deterministic", () => {
         const first = frames();
         const second = frames();

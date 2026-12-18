@@ -47,18 +47,17 @@ function cell(index: number, value: number, state: EntityState): VisualEntity {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.max(1, Math.trunc(task.n)) : 24;
+    const n =
+        typeof task.n === "number" && Number.isFinite(task.n)
+            ? Math.max(1, Math.min(500, Math.trunc(task.n)))
+            : 24;
     const tau = new Array<number>(n + 1).fill(0);
     let step = 0;
 
     const cells = (active: Set<number>, final = false): VisualEntity[] => {
         const out: VisualEntity[] = [];
         for (let k = 1; k <= n; k += 1) {
-            const state: EntityState = final
-                ? "sorted"
-                : active.has(k)
-                  ? "comparing"
-                  : "idle";
+            const state: EntityState = final ? "sorted" : active.has(k) ? "comparing" : "idle";
             out.push(cell(k - 1, tau[k] as number, state));
         }
         return out;
@@ -76,6 +75,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let d = 1; d <= n; d += 1) {
+        yield {
+            stepNumber: step,
+            entities: cells(new Set()),
+            edges: [],
+            description: `Sweep candidate divisor ${d}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { n, divisor: d, tauN: tau[n], step },
+        };
+        step += 1;
+
         const touched = new Set<number>();
         for (let m = d; m <= n; m += d) {
             tau[m] = (tau[m] as number) + 1;
@@ -86,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(touched),
             edges: [],
             description: `Divisor ${d}: add one to tau at each of its ${touched.size} multiple(s) up to ${n}.`,
-            codeLineNumber: d === n ? 4 : 2,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { n, divisor: d, tauN: tau[n], touched: touched.size, step },
         };
@@ -97,8 +107,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(new Set(), true),
         edges: [],
-        description: `Done: tau(${n}) = ${tau[n]}, and the table holds the divisor count of every value up to ${n}.`,
-        codeLineNumber: 5,
+        description: `After all divisors, tau(${n}) = ${tau[n]} and the table holds every divisor count.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { n, divisor: n, tauN: tau[n], table: tau.slice(1), step },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(new Set(), true),
+        edges: [],
+        description: `Done: report the completed divisor-count table up to ${n}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, divisor: n, tauN: tau[n], table: tau.slice(1), step },
     };
@@ -139,8 +160,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set tau(k) to zero for every k from one to n",
         "for each candidate divisor d from one to n",
-        "for each multiple m of d up to n",
-        "increment tau(m) by one",
+        "for each multiple m of d up to n, increment tau(m) by one",
         "after all divisors, every tau(k) is the divisor count of k",
         "done: report the completed divisor-count table",
     ],

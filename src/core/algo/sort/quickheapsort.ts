@@ -56,7 +56,9 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const arr: number[] = Array.isArray(input)
-        ? (input as unknown[]).filter((v): v is number => typeof v === "number" && Number.isFinite(v))
+        ? (input as unknown[]).filter(
+              (v): v is number => typeof v === "number" && Number.isFinite(v),
+          )
         : [5, 1, 8, 3, 9, 2, 7, 4];
 
     let step = 0;
@@ -88,9 +90,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         arr[b] = tmp;
     };
 
-    yield emit(new Map(), "Initial array - quickheapsort partitions, then heap-sorts the larger side.", 0);
+    yield emit(
+        new Map(),
+        "Initial array - quickheapsort partitions, then heap-sorts the larger side.",
+        0,
+    );
 
-    function* siftDown(start: number, lo: number, hi: number): Generator<VisualFrame, void, unknown> {
+    function* siftDown(
+        start: number,
+        lo: number,
+        hi: number,
+    ): Generator<VisualFrame, void, unknown> {
         let root = start;
         while (true) {
             const left = lo + 2 * (root - lo) + 1;
@@ -186,10 +196,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     function* sortRange(lo: number, hi: number): Generator<VisualFrame, void, unknown> {
         if (lo >= hi) {
-            yield emit(new Map(lo === hi ? [[lo, "sorted"]] : []), `Range [${lo}..${hi}] has at most one element.`, 1, {
-                rangeLo: lo,
-                rangeHi: hi,
-            });
+            yield emit(
+                new Map(lo === hi ? [[lo, "sorted"]] : []),
+                `Range [${lo}..${hi}] has at most one element.`,
+                1,
+                {
+                    rangeLo: lo,
+                    rangeHi: hi,
+                },
+            );
             return;
         }
 

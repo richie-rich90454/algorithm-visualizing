@@ -176,7 +176,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap("Begin the Metropolis proposals from the observed graph.", 1);
     step += 1;
 
-    for (let t = 0; t < proposals; t += 1) {
+    const made = n >= 2 ? proposals : 0;
+    for (let t = 0; t < made; t += 1) {
         const u = Math.floor(rng() * n);
         let v = Math.floor(rng() * n);
         if (n > 1) {
@@ -237,10 +238,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const meanEdges = sampledEdges / proposals;
-    const meanTriangles = sampledTriangles / proposals;
+    const meanEdges = made > 0 ? sampledEdges / made : 0;
+    const meanTriangles = made > 0 ? sampledTriangles / made : 0;
     yield snap(
-        `Sampled means over ${proposals} proposals: edges ${meanEdges.toFixed(2)}, triangles ${meanTriangles.toFixed(2)}.`,
+        `Sampled means over ${made} proposals: edges ${meanEdges.toFixed(2)}, triangles ${meanTriangles.toFixed(2)}.`,
         5,
         {
             meanEdges: Number(meanEdges.toFixed(3)),
@@ -264,7 +265,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const node of nodes) node.state = "sorted";
     yield snap(
-        `Done: ${accepted} of ${proposals} proposals accepted; observed (${observedEdges}, ${observedTriangles}) vs sampled (${meanEdges.toFixed(2)}, ${meanTriangles.toFixed(2)}).`,
+        `Done: ${accepted} of ${made} proposals accepted; observed (${observedEdges}, ${observedTriangles}) vs sampled (${meanEdges.toFixed(2)}, ${meanTriangles.toFixed(2)}).`,
         7,
         {
             accepted,

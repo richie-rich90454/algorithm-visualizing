@@ -63,9 +63,7 @@ function makeCells(beam: Candidate[], vocab: string[], width: number): VisualEnt
     const entities: VisualEntity[] = [];
     for (let row = 0; row < width; row += 1) {
         const candidate = beam[row];
-        const sequence = candidate
-            ? candidate.tokens.map((t) => vocab[t] ?? "?").join(" ")
-            : "";
+        const sequence = candidate ? candidate.tokens.map((t) => vocab[t] ?? "?").join(" ") : "";
         const score = candidate ? candidate.score.toFixed(3) : "";
         const state: EntityState = candidate ? (row === 0 ? "sorted" : "comparing") : "idle";
         entities.push({
@@ -99,9 +97,10 @@ function makeCells(beam: Candidate[], vocab: string[], width: number): VisualEnt
 /** The beam-search decoding generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BeamInput | null) ?? {};
-    const vocab = Array.isArray(task.vocab) && task.vocab.length > 0
-        ? task.vocab.map(String)
-        : ["a", "b", "c"];
+    const vocab =
+        Array.isArray(task.vocab) && task.vocab.length > 0
+            ? task.vocab.map(String)
+            : ["a", "b", "c"];
     const logProbs = Array.isArray(task.logProbs)
         ? task.logProbs.map((row) => [...row])
         : [
@@ -110,13 +109,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [-0.3, -0.9, -0.4],
               [-1.0, -0.1, -1.8],
           ];
-    const length = Math.max(1, Math.min(8, typeof task.length === "number" ? Math.trunc(task.length) : 3));
-    const width = Math.max(1, Math.min(12, typeof task.width === "number" ? Math.trunc(task.width) : 2));
+    const length = Math.max(
+        1,
+        Math.min(8, typeof task.length === "number" ? Math.trunc(task.length) : 3),
+    );
+    const width = Math.max(
+        1,
+        Math.min(12, typeof task.width === "number" ? Math.trunc(task.width) : 2),
+    );
     const V = vocab.length;
 
     let beam: Candidate[] = [{ tokens: [], score: 0 }];
     let step = 0;
-    const frameMeta = (beamState: Candidate[]): Record<string, number | string | boolean | number[] | string[]> => ({
+    const frameMeta = (
+        beamState: Candidate[],
+    ): Record<string, number | string | boolean | number[] | string[]> => ({
         rows: width,
         cols: 2,
         width,
@@ -158,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(beam, vocab, width),
             edges: [],
             description: `Step ${t + 1}: kept ${beam.length} of ${expanded.length} candidates; best is "${frameMeta(beam)["bestSeq"]}" with score ${(beam[0]?.score ?? 0).toFixed(3)}.`,
-            codeLineNumber: t === length - 1 ? 5 : 3,
+            codeLineNumber: 1 + (t % 3),
             layout: "grid",
             meta: { ...frameMeta(beam), step: t + 1, expanded: expanded.length },
         };
@@ -170,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(beam, vocab, width),
         edges: [],
         description: `Done: best sequence "${frameMeta(beam)["bestSeq"]}" with total log probability ${(beam[0]?.score ?? 0).toFixed(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...frameMeta(beam), step: length + 1, converged: true },
     };
@@ -220,9 +227,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start the beam with the empty sequence of score zero",
-        "for each of the L decoding steps",
-        "extend every beam entry with every vocabulary token",
-        "add the token log probability to the cumulative score",
+        "for each decoding step extend every beam entry with every vocabulary token and add its log probability",
         "sort candidates by score and keep the best B",
         "record the surviving beam for this step",
         "done: report the highest scoring sequence and its score",

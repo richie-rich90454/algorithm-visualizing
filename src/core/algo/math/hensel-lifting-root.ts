@@ -31,9 +31,9 @@ function modInv(a: number, p: number): number {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { p?: number; r?: number; power?: number; target?: number } | null) ?? {};
-    const p = typeof t.p === "number" ? Math.trunc(t.p) : 7;
+    const p = Math.min(10007, Math.max(2, typeof t.p === "number" ? Math.trunc(t.p) : 7));
     const r0 = typeof t.r === "number" ? Math.trunc(t.r) : 3;
-    const e = typeof t.power === "number" ? Math.trunc(t.power) : 2;
+    const e = Math.min(12, Math.max(1, typeof t.power === "number" ? Math.trunc(t.power) : 2));
     const a = typeof t.target === "number" ? Math.trunc(t.target) : 2;
     let step = 0;
     if (!(p >= 2) || !(e >= 1)) {
@@ -86,6 +86,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let mod = p;
     for (let k = 1; k < e; k += 1) {
         const next = mod * p;
+        if (!Number.isSafeInteger(next)) break;
         const t0 = Math.trunc(f(r) / mod);
         const t0m = ((t0 % p) + p) % p;
         const inv = modInv(((fp(r) % p) + p) % p, p);
@@ -130,35 +131,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: [C(0, 0, `r=${r}`, r, ok ? "sorted" : "swapped")],
         edges: [],
-        description: ok
-            ? `${r}^2 = ${r * r} = ${a} mod ${mod} – lifted root verified.`
-            : `Check failed – stopping honestly.`,
+        description: `Check ${r}^2 = ${r * r} against ${a} modulo ${mod}.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { r, ok },
+        meta: { r, mod, ok },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: [C(0, 0, `r=${r}`, r, ok ? "sorted" : "swapped")],
+        edges: [],
+        description: ok
+            ? `Done: ${r}^2 = ${r * r} = ${a} mod ${mod} – lifted root verified.`
+            : `Done: check failed – stopping honestly.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { r, mod, ok },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Hensel lifting refines a solution of a polynomial congruence modulo a prime into a solution modulo a higher power of that prime. It uses a first-order Taylor step: measure how far the current root is from satisfying the equation, then correct it using the inverse of the derivative. Each lift doubles the number of correct p-adic digits.",
-        "invariants": [
+        intuition:
+            "Hensel lifting refines a solution of a polynomial congruence modulo a prime into a solution modulo a higher power of that prime. It uses a first-order Taylor step: measure how far the current root is from satisfying the equation, then correct it using the inverse of the derivative. Each lift doubles the number of correct p-adic digits.",
+        invariants: [
             "The current residue r satisfies f(r) = 0 modulo the current power of p.",
             "The derivative f'(r) is nonzero modulo p so its inverse exists.",
-            "Each lift increases the modulus by a factor of p while preserving the congruence."
+            "Each lift increases the modulus by a factor of p while preserving the congruence.",
         ],
-        "correctness": "Taylor expansion gives f(r + c*p^k) = f(r) + c*p^k*f'(r) modulo p^(k+1). Choosing c to cancel f(r)/p^k requires dividing by f'(r), which is invertible by assumption, so the corrected r satisfies the congruence to the next power. Induction lifts the root as far as needed.",
-        "complexityRationale": "Each lift performs a few arithmetic operations on numbers of size O(log power), costing O(log p) time per level. With only the current root, modulus, and derivative stored, space is O(1).",
-        "uses": [
+        correctness:
+            "Taylor expansion gives f(r + c*p^k) = f(r) + c*p^k*f'(r) modulo p^(k+1). Choosing c to cancel f(r)/p^k requires dividing by f'(r), which is invertible by assumption, so the corrected r satisfies the congruence to the next power. Induction lifts the root as far as needed.",
+        complexityRationale:
+            "Each lift performs a few arithmetic operations on numbers of size O(log power), costing O(log p) time per level. With only the current root, modulus, and derivative stored, space is O(1).",
+        uses: [
             "Lifting modular square roots in primality and factoring routines",
             "p-adic methods in number theory and algebraic geometry",
-            "Solving polynomial congruences to high prime powers"
+            "Solving polynomial congruences to high prime powers",
         ],
-        "references": [
+        references: [
             "Niven and Zuckerman, An Introduction to the Theory of Numbers, Chapter 5",
-            "Koblitz, p-adic Numbers, p-adic Analysis, and Zeta-Functions, Chapter 1"
+            "Koblitz, p-adic Numbers, p-adic Analysis, and Zeta-Functions, Chapter 1",
         ],
-        "workedExample": "Start with r = 3 satisfying r^2 = 2 mod 7 since 9 = 2 mod 7. With f'(r) = 2r = 6 and its inverse 6 mod 7, the correction cancels (r^2-2)/7, giving a residue modulo 49 whose square is 2 mod 49."
+        workedExample:
+            "Start with r = 3 satisfying r^2 = 2 mod 7 since 9 = 2 mod 7. With f'(r) = 2r = 6 and its inverse 6 mod 7, the correction cancels (r^2-2)/7, giving a residue modulo 49 whose square is 2 mod 49.",
     },
     id: "hensel-lifting-root",
     name: "Hensel Lifting",

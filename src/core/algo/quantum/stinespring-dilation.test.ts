@@ -63,7 +63,8 @@ describe("StinespringDilation", () => {
         for (let i = 0; i < 4; i += 1) {
             for (let j = 0; j < 4; j += 1) {
                 let dot = 0;
-                for (let k = 0; k < 4; k += 1) dot += (unitary[k * 4 + i] ?? 0) * (unitary[k * 4 + j] ?? 0);
+                for (let k = 0; k < 4; k += 1)
+                    dot += (unitary[k * 4 + i] ?? 0) * (unitary[k * 4 + j] ?? 0);
                 expect(dot).toBeCloseTo(i === j ? 1 : 0, 9);
             }
         }

@@ -47,7 +47,8 @@ function makeCells(
                 type: "cell" as const,
                 label: String(bit),
                 value: bit,
-                state: i === samples.length ? recoveredState : i === activeRow ? "comparing" : "idle",
+                state:
+                    i === samples.length ? recoveredState : i === activeRow ? "comparing" : "idle",
                 x: 0,
                 y: 0,
                 width: 0,
@@ -161,9 +162,10 @@ function oracle(x: number, s: number): number {
 /** The Simon problem generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bits?: number; hidden?: number } | null) ?? {};
-    const bits = typeof task.bits === "number" && task.bits >= 2 && task.bits <= 6
-        ? Math.floor(task.bits)
-        : 3;
+    const bits =
+        typeof task.bits === "number" && task.bits >= 2 && task.bits <= 6
+            ? Math.floor(task.bits)
+            : 3;
     const size = 1 << bits;
     const proposed =
         typeof task.hidden === "number" && task.hidden > 0 && task.hidden < size
@@ -173,9 +175,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const samples = collectSamples(bits, s);
     const recovered = solveMask(samples, bits);
     const rank = rankOf(samples, bits);
-    let valid = recovered === s;
+    let valid = recovered !== 0;
     for (let x = 0; x < size && valid; x += 1) {
-        if (oracle(x, s) !== oracle(x ^ s, s)) {
+        if (oracle(x, s) !== oracle(x ^ recovered, s)) {
             valid = false;
         }
     }
@@ -188,7 +190,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `A hidden nonzero mask s on ${bits} bits makes the oracle two-to-one; find s with O(n) quantum samples.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: samples.length + 1, cols: bits, bits, samples: [], recovered, rank: 0, valid: false },
+        meta: {
+            rows: samples.length + 1,
+            cols: bits,
+            bits,
+            samples: [],
+            recovered,
+            rank: 0,
+            valid: false,
+        },
     };
     step += 1;
 
@@ -196,10 +206,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(samples, recovered, bits, -1, "unvisited"),
         edges: [],
-        description: "Hadamard gates put all 2^n inputs into an equal superposition before the oracle query.",
+        description:
+            "Hadamard gates put all 2^n inputs into an equal superposition before the oracle query.",
         codeLineNumber: 1,
         layout: "grid",
-        meta: { rows: samples.length + 1, cols: bits, bits, samples: [], recovered, rank: 0, valid: false },
+        meta: {
+            rows: samples.length + 1,
+            cols: bits,
+            bits,
+            samples: [],
+            recovered,
+            rank: 0,
+            valid: false,
+        },
     };
     step += 1;
 
@@ -207,10 +226,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(samples, recovered, bits, -1, "unvisited"),
         edges: [],
-        description: "The oracle flips the phase of the matching pair; the final Hadamard reveals a y orthogonal to s.",
+        description:
+            "The oracle flips the phase of the matching pair; the final Hadamard reveals a y orthogonal to s.",
         codeLineNumber: 2,
         layout: "grid",
-        meta: { rows: samples.length + 1, cols: bits, bits, samples: [], recovered, rank: 0, valid: false },
+        meta: {
+            rows: samples.length + 1,
+            cols: bits,
+            bits,
+            samples: [],
+            recovered,
+            rank: 0,
+            valid: false,
+        },
     };
     step += 1;
 
@@ -242,7 +270,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The ${samples.length} independent samples give rank ${rank}; solving the GF(2) system yields s = ${recovered.toString(2).padStart(bits, "0")}.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: samples.length + 1, cols: bits, bits, samples: [...samples], recovered, rank, valid: false },
+        meta: {
+            rows: samples.length + 1,
+            cols: bits,
+            bits,
+            samples: [...samples],
+            recovered,
+            rank,
+            valid: false,
+        },
     };
     step += 1;
 
@@ -255,7 +291,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : "The recovered mask failed the oracle check; this cannot happen with enough independent samples.",
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: samples.length + 1, cols: bits, bits, samples: [...samples], recovered, rank, valid },
+        meta: {
+            rows: samples.length + 1,
+            cols: bits,
+            bits,
+            samples: [...samples],
+            recovered,
+            rank,
+            valid,
+        },
     };
 }
 

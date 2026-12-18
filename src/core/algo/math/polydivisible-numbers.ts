@@ -26,6 +26,18 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
+const FRAME_LIMIT = 4990;
+
+function* capFrames<T>(gen: Generator<T, void, unknown>): Generator<T, void, unknown> {
+    let emitted = 0;
+    for (const frame of gen) {
+        if (emitted < FRAME_LIMIT) {
+            emitted += 1;
+            yield frame;
+        }
+    }
+}
+
 function row(prefix: string, active: number, state: EntityState): VisualEntity[] {
     return prefix.split("").map((char, index) => ({
         id: `char-text-${index}`,
@@ -43,8 +55,9 @@ function row(prefix: string, active: number, state: EntityState): VisualEntity[]
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { length?: number; maxResults?: number } | null) ?? {};
+    // The search extends single digits, so the first reachable length is 2.
     const target =
-        typeof task.length === "number" ? Math.max(1, Math.min(30, Math.trunc(task.length))) : 3;
+        typeof task.length === "number" ? Math.max(2, Math.min(15, Math.trunc(task.length))) : 3;
     const limit =
         typeof task.maxResults === "number"
             ? Math.max(1, Math.min(40, Math.trunc(task.maxResults)))
@@ -55,6 +68,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let first = 9; first >= 1; first -= 1) stack.push(first);
     let step = 0;
     let done = false;
+    let nodes = 0;
+    const NODE_LIMIT = 200000;
 
     const frame = (
         text: string,
@@ -87,92 +102,101 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    while (stack.length > 0 && !done) {
-        const prefix = stack.pop()!;
-        const length = String(prefix).length;
-        const k = length + 1;
+    function* explore(): Generator<VisualFrame, void, unknown> {
+        while (stack.length > 0 && !done) {
+            if (nodes > NODE_LIMIT) {
+                done = true;
+                break;
+            }
+            nodes += 1;
+            const prefix = stack.pop()!;
+            const length = String(prefix).length;
+            const k = length + 1;
 
-        yield frame(
-            String(prefix),
-            length - 1,
-            "visited",
-            `Extend ${prefix}; the next length is k = ${k}.`,
-            2,
-        );
-        step += 1;
-
-        const children: number[] = [];
-        for (let digit = 0; digit <= 9; digit += 1) {
-            const next = prefix * 10 + digit;
-            const text = String(next);
-            const remainder = next % k;
             yield frame(
-                text,
-                text.length - 1,
-                "comparing",
-                `Try digit ${digit}: ${next} mod ${k} = ${remainder}.`,
+                String(prefix),
+                length - 1,
+                "visited",
+                `Extend ${prefix}; the next length is k = ${k}.`,
                 1,
-                { digit, remainder },
             );
             step += 1;
 
-            if (remainder !== 0) {
+            const children: number[] = [];
+            for (let digit = 0; digit <= 9; digit += 1) {
+                const next = prefix * 10 + digit;
+                const text = String(next);
+                const remainder = next % k;
                 yield frame(
                     text,
                     text.length - 1,
-                    "error",
-                    `Prune ${next}; every extension would fail.`,
+                    "comparing",
+                    `Try digit ${digit}: ${next} mod ${k} = ${remainder}.`,
                     3,
-                    { digit },
+                    { digit, remainder },
                 );
                 step += 1;
-                continue;
-            }
 
-            yield frame(
-                text,
-                text.length - 1,
-                "visited",
-                `${next} is divisible by ${k}, so keep it.`,
-                4,
-                { digit },
-            );
-            step += 1;
+                if (remainder !== 0) {
+                    yield frame(
+                        text,
+                        text.length - 1,
+                        "error",
+                        `Prune ${next}; every extension would fail.`,
+                        4,
+                        { digit },
+                    );
+                    step += 1;
+                    continue;
+                }
 
-            if (k === target) {
-                results.push(next);
                 yield frame(
                     text,
                     text.length - 1,
-                    "sorted",
-                    `Record ${next} as a ${target}-digit result.`,
+                    "visited",
+                    `${next} is divisible by ${k}, so keep it.`,
                     5,
                     { digit },
                 );
                 step += 1;
-                if (results.length >= limit) {
+
+                if (k === target) {
+                    results.push(next);
                     yield frame(
                         text,
                         text.length - 1,
                         "sorted",
-                        `Collected ${limit} results, so stop the search.`,
-                        6,
+                        `Record ${next} as a ${target}-digit result.`,
+                        2,
                         { digit },
                     );
                     step += 1;
-                    done = true;
-                    break;
+                    if (results.length >= limit) {
+                        yield frame(
+                            text,
+                            text.length - 1,
+                            "sorted",
+                            `Collected ${limit} results, so stop the search.`,
+                            6,
+                            { digit },
+                        );
+                        step += 1;
+                        done = true;
+                        break;
+                    }
+                } else {
+                    children.push(next);
                 }
-            } else {
-                children.push(next);
             }
-        }
 
-        for (let i = children.length - 1; i >= 0; i -= 1) stack.push(children[i]!);
+            for (let i = children.length - 1; i >= 0; i -= 1) stack.push(children[i]!);
+        }
     }
 
+    yield* capFrames(explore());
+
     yield {
-        stepNumber: step,
+        stepNumber: Math.min(step, FRAME_LIMIT + 1),
         entities: row(results.join(" "), results.join(" ").length, "sorted"),
         edges: [],
         description: `Done: ${results.length} ${target}-digit polydivisible number${results.length === 1 ? "" : "s"}.`,
@@ -192,11 +216,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty prefix and an empty result list",
-        "for each digit 0..9 to append, form the next number",
         "let k be the length of the new number",
+        "if k equals the target length, record the number as a result",
+        "for each digit 0..9 to append, form the next number",
         "if the new number is not divisible by k, prune this branch",
         "otherwise keep the prefix and continue deeper",
-        "if k equals the target length, record the number as a result",
         "stop once enough results are collected, else return to the caller",
         "done: return the collected polydivisible numbers",
     ],

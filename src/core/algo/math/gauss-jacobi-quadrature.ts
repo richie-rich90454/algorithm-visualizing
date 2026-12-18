@@ -30,8 +30,7 @@ function jacobi(n: number, alpha: number, beta: number, x: number): JacobiValue 
         const k1 = k + 1;
         const a = 2 * k + alpha + beta;
         const denom = 2 * k1 * (k + alpha + beta + 1) * a;
-        const linear =
-            (a + 1) * (a * (a + 2) * x + alpha * alpha - beta * beta);
+        const linear = (a + 1) * (a * (a + 2) * x + alpha * alpha - beta * beta);
         const slope = (a + 1) * a * (a + 2);
         const constant = 2 * (k + alpha) * (k + beta) * (a + 2);
         const p2 = (linear * p1 - constant * p0) / denom;
@@ -85,9 +84,21 @@ function bar(index: number, label: string, value: number, state: EntityState): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; alpha?: number; beta?: number } | null) ?? {};
-    const n = clamp(Math.trunc(task.n ?? 5), 1, 8);
-    const alpha = clamp(task.alpha ?? 1, -0.4, 3);
-    const beta = clamp(task.beta ?? 0.5, -0.4, 3);
+    const n = clamp(
+        typeof task.n === "number" && Number.isFinite(task.n) ? Math.trunc(task.n) : 5,
+        1,
+        8,
+    );
+    const alpha = clamp(
+        typeof task.alpha === "number" && Number.isFinite(task.alpha) ? task.alpha : 1,
+        -0.4,
+        3,
+    );
+    const beta = clamp(
+        typeof task.beta === "number" && Number.isFinite(task.beta) ? task.beta : 0.5,
+        -0.4,
+        3,
+    );
 
     let step = 0;
     const nodes: number[] = [];
@@ -112,30 +123,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state: index === active ? "comparing" : nodes[index] === undefined ? "idle" : "sorted",
         }));
 
-    yield frame(nodeBars(), `Plan ${n} nodes for weight (1-x)^${alpha.toFixed(2)} (1+x)^${beta.toFixed(2)}.`, 0);
+    yield frame(
+        nodeBars(),
+        `Plan ${n} nodes for weight (1-x)^${alpha.toFixed(2)} (1+x)^${beta.toFixed(2)}.`,
+        0,
+    );
     step += 1;
 
     // Show the recurrence and the derivative once, on the first initial guess.
     const firstGuess = Math.cos((Math.PI * 0.75) / (n + 0.5));
     const firstEval = jacobi(n, alpha, beta, firstGuess);
     yield frame(
-        nodeBars(0).map((entry, index) => (index === 0 ? { ...entry, label: firstGuess.toFixed(3), state: "comparing" } : entry)),
+        nodeBars(0).map((entry, index) =>
+            index === 0 ? { ...entry, label: firstGuess.toFixed(3), state: "comparing" } : entry,
+        ),
         `Evaluate P_${n}(${firstGuess.toFixed(3)}) = ${firstEval.p.toFixed(6)} by the three-term recurrence.`,
         1,
         { x: firstGuess, p: firstEval.p },
     );
     step += 1;
-    yield frame(nodeBars(0), `Derivative P'_${n}(${firstGuess.toFixed(3)}) = ${firstEval.dp.toFixed(6)}.`, 2, {
-        x: firstGuess,
-        dp: firstEval.dp,
-    });
+    yield frame(
+        nodeBars(0),
+        `Derivative P'_${n}(${firstGuess.toFixed(3)}) = ${firstEval.dp.toFixed(6)}.`,
+        2,
+        {
+            x: firstGuess,
+            dp: firstEval.dp,
+        },
+    );
     step += 1;
 
     const delta = firstEval.dp === 0 ? 0 : firstEval.p / firstEval.dp;
-    yield frame(nodeBars(0), `Newton step: x <- x - P/P' = ${(firstGuess - delta).toFixed(6)}.`, 3, {
-        guess: firstGuess,
-        delta,
-    });
+    yield frame(
+        nodeBars(0),
+        `Newton step: x <- x - P/P' = ${(firstGuess - delta).toFixed(6)}.`,
+        3,
+        {
+            guess: firstGuess,
+            delta,
+        },
+    );
     step += 1;
 
     for (let i = 0; i < n; i += 1) {
@@ -148,19 +175,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (Math.abs(correction) < 1e-14) break;
         }
         nodes.push(clamp(x, -1 + 1e-12, 1 - 1e-12));
-        yield frame(
-            nodeBars(i),
-            `Node ${i} converged to ${(nodes[i] as number).toFixed(6)}.`,
-            4,
-            { node: nodes[i], index: i },
-        );
+        yield frame(nodeBars(i), `Node ${i} converged to ${(nodes[i] as number).toFixed(6)}.`, 4, {
+            node: nodes[i],
+            index: i,
+        });
         step += 1;
     }
 
     nodes.sort((a, b) => a - b);
-    yield frame(nodeBars(), `Sort the ${n} nodes: ${nodes.map((value) => value.toFixed(3)).join(", ")}.`, 5, {
-        nodes: [...nodes],
-    });
+    yield frame(
+        nodeBars(),
+        `Sort the ${n} nodes: ${nodes.map((value) => value.toFixed(3)).join(", ")}.`,
+        5,
+        {
+            nodes: [...nodes],
+        },
+    );
     step += 1;
 
     const mu0 = Math.pow(2, alpha + beta + 1) * betaValue(alpha + 1, beta + 1);
@@ -177,7 +207,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return denominator === 0 ? 0 : (normH * degreeRatio) / denominator;
     });
     yield frame(
-        nodes.map((x, index) => ({ label: x.toFixed(3), value: weights[index] as number, state: "active" })),
+        nodes.map((x, index) => ({
+            label: x.toFixed(3),
+            value: weights[index] as number,
+            state: "active",
+        })),
         `Weights from the normalization ${mu0.toFixed(6)} and each derivative.`,
         6,
         { nodes: [...nodes], weights: [...weights], mu0 },
@@ -185,7 +219,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     yield frame(
-        nodes.map((x, index) => ({ label: x.toFixed(3), value: weights[index] as number, state: "sorted" })),
+        nodes.map((x, index) => ({
+            label: x.toFixed(3),
+            value: weights[index] as number,
+            state: "sorted",
+        })),
         `Done: ${n} nodes integrate polynomials up to degree ${2 * n - 1} exactly.`,
         7,
         { nodes: [...nodes], weights: [...weights], mu0 },

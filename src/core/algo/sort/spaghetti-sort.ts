@@ -50,9 +50,10 @@ function makeBars(values: number[], plucked: Set<number>, hand: number): VisualE
 /** The spaghetti-sort generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map(Number)
-        : [3, 1, 4, 1, 5, 9, 2, 6];
+    const values =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map(Number)
+            : [3, 1, 4, 1, 5, 9, 2, 6];
     const plucked = new Set<number>();
     const order: number[] = [];
 

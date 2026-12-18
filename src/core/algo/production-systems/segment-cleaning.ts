@@ -47,8 +47,7 @@ function rank(segments: Segment[]): Array<{ segment: Segment; free: number; scor
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { segments?: Segment[]; maxSegments?: number } | null) ?? {};
+    const task = (input as { segments?: Segment[]; maxSegments?: number } | null) ?? {};
     const segments: Segment[] = Array.isArray(task.segments)
         ? task.segments.map((s) => ({
               id: Math.floor(s.id ?? 0),
@@ -77,7 +76,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const dead = live === 0;
             let state: EntityState = dead ? "highlight" : "idle";
             if (phase === "score" && entry.segment.id === activeId) state = "comparing";
-            if (chosenIds.has(entry.segment.id) && (phase === "clean" || phase === "final")) state = "sorted";
+            if (chosenIds.has(entry.segment.id) && (phase === "clean" || phase === "final"))
+                state = "sorted";
             return {
                 id: `cell-${index}`,
                 type: "cell" as const,
@@ -122,13 +122,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(entry.segment.id, "score"),
             edges: [],
             description: `Segment ${entry.segment.id} has ${entry.segment.live} live of ${entry.segment.total} blocks, giving benefit ${Number.isFinite(entry.score) ? entry.score.toFixed(2) : "infinite"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { ...commonMeta, phase: "score", segmentId: entry.segment.id, score: Number.isFinite(entry.score) ? entry.score : -1 },
+            meta: {
+                ...commonMeta,
+                phase: "score",
+                segmentId: entry.segment.id,
+                score: Number.isFinite(entry.score) ? entry.score : -1,
+            },
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: cells(-1, "score"),
+        edges: [],
+        description: `Sorted by decreasing benefit: segments [${ranked.map((entry) => entry.segment.id).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { ...commonMeta, phase: "score" },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(-1, "clean"),
+        edges: [],
+        description: `Selected the first ${chosen.length} segment(s) as cleaning victims: [${chosen.map((entry) => entry.segment.id).join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...commonMeta, phase: "clean", chosen: chosen.map((entry) => entry.segment.id) },
+    };
+    step += 1;
+    let firstChosen = true;
     for (const entry of chosen) {
+        if (firstChosen) {
+            yield {
+                stepNumber: step,
+                entities: cells(entry.segment.id, "clean"),
+                edges: [],
+                description: `Copying ${entry.segment.live} live block(s) of segment ${entry.segment.id} elsewhere before freeing it.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: { ...commonMeta, phase: "clean", segmentId: entry.segment.id },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: cells(entry.segment.id, "clean"),
@@ -136,9 +174,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Cleaning segment ${entry.segment.id}: copy ${entry.segment.live} live block(s) and reclaim ${entry.free} block(s).`,
             codeLineNumber: 5,
             layout: "grid",
-            meta: { ...commonMeta, phase: "clean", segmentId: entry.segment.id, reclaimedSoFar: reclaimed },
+            meta: {
+                ...commonMeta,
+                phase: "clean",
+                segmentId: entry.segment.id,
+                reclaimedSoFar: reclaimed,
+            },
         };
         step += 1;
+        if (firstChosen) {
+            yield {
+                stepNumber: step,
+                entities: cells(entry.segment.id, "clean"),
+                edges: [],
+                description: `Reclaimed total after the first victim is ${reclaimed} block(s).`,
+                codeLineNumber: 6,
+                layout: "grid",
+                meta: { ...commonMeta, phase: "clean", reclaimed },
+            };
+            step += 1;
+            firstChosen = false;
+        }
     }
     yield {
         stepNumber: step,

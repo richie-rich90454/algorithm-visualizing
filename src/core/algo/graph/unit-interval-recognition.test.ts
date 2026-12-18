@@ -66,7 +66,8 @@ function hasUmbrellaFreeOrdering(adjacency: boolean[][]): boolean {
             for (let j = i + 1; j < n && ok; j += 1) {
                 for (let k = j + 1; k < n && ok; k += 1) {
                     if (!adjacency[order[i]][order[k]]) continue;
-                    if (!adjacency[order[i]][order[j]] || !adjacency[order[j]][order[k]]) ok = false;
+                    if (!adjacency[order[i]][order[j]] || !adjacency[order[j]][order[k]])
+                        ok = false;
                 }
             }
         }
@@ -77,7 +78,9 @@ function hasUmbrellaFreeOrdering(adjacency: boolean[][]): boolean {
 
 function graphFromEdges(n: number, pairs: Array<[number, number]>): Record<string, string[]> {
     const labels = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
-    const adjacency: Record<string, string[]> = Object.fromEntries(labels.map((label) => [label, []]));
+    const adjacency: Record<string, string[]> = Object.fromEntries(
+        labels.map((label) => [label, []]),
+    );
     for (const [u, v] of pairs) {
         adjacency[labels[u]].push(labels[v]);
         adjacency[labels[v]].push(labels[u]);

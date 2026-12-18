@@ -38,7 +38,7 @@ function reciprocalJet(a: Jet): Jet {
     const n = a.length - 1;
     const b: Jet = new Array(n + 1).fill(0);
     const a0 = a[0] ?? 0;
-    b[0] = 1 / a0;
+    b[0] = a0 !== 0 ? 1 / a0 : 0;
     for (let k = 1; k <= n; k += 1) {
         let sum = 0;
         for (let i = 1; i <= k; i += 1) {
@@ -81,13 +81,14 @@ function makeEntities(coefficients: number[], activeDegree: number): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        coefficients?: number[];
-        start?: number;
-        order?: number;
-        iterations?: number;
-        tolerance?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            coefficients?: number[];
+            start?: number;
+            order?: number;
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
     const coefficients = task.coefficients ?? [-5, -2, 0, 1];
     let x = typeof task.start === "number" ? task.start : 2;
     const order = Math.max(2, Math.min(6, Math.floor(task.order ?? 4)));
@@ -109,25 +110,82 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(coefficients, 0),
+        edges: [],
+        description: `Evaluated f(${x}) = ${residual} and set the current iterate to the start.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { iteration: 0, x, residual, order, converged: false },
+    };
+
     for (let iteration = 1; iteration <= iterations && !converged; iteration += 1) {
         const fjet = polynomialJet(coefficients, x, order);
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(coefficients, 0),
+                edges: [],
+                description: `Built the Taylor jet of f at x = ${x} up to order ${order}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { iteration, x, residual, order, converged: false },
+            };
+        }
         const gjet = reciprocalJet(fjet);
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(coefficients, 0),
+                edges: [],
+                description: `Inverted the jet to the Taylor series of 1 / f.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { iteration, x, residual, order, converged: false },
+            };
+        }
         const numerator = (gjet[order - 1] ?? 0) * factorial(order - 1);
         const denominator = (gjet[order] ?? 0) * factorial(order);
         const delta = denominator === 0 ? 0 : (order * numerator) / denominator;
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(coefficients, 0),
+                edges: [],
+                description: `Householder step delta = ${order} times the ratio of derivatives of 1/f = ${delta}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { iteration, x, residual, order, converged: false, delta },
+            };
+        }
         x += delta;
         residual = evalPolynomial(coefficients, x);
         converged = Math.abs(delta) < tolerance || Math.abs(residual) < tolerance;
         yield {
             stepNumber: step,
-            entities: makeEntities(coefficients, Math.min(coefficients.length - 1, iteration % coefficients.length)),
+            entities: makeEntities(
+                coefficients,
+                Math.min(coefficients.length - 1, iteration % coefficients.length),
+            ),
             edges: [],
             description: `Iteration ${iteration}: order-${order} step moved x to ${x}, residual ${residual}.`,
-            codeLineNumber: converged ? 4 : 3,
+            codeLineNumber: 5,
             layout: "array",
             meta: { iteration, x, residual, order, converged, delta },
         };
         step += 1;
+        if (converged) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(coefficients, -1),
+                edges: [],
+                description: `Stop test passed: step or residual is below the tolerance ${tolerance}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: { iteration, x, residual, order, converged, delta },
+            };
+        }
     }
 
     yield {
@@ -137,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: converged
             ? `Converged to root x = ${x} with residual ${residual}.`
             : `Stopped after ${iterations} iterations near x = ${x}, residual ${residual}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "array",
         meta: { iteration: step - 1, x, residual, order, converged, root: x },
     };
@@ -172,7 +230,13 @@ const module: AlgorithmModule = {
     name: "Householder's Root-Finding Method",
     category: "numerical-optimization",
     complexity: { time: "O(p^2 * d) per iteration", space: "O(p + d)" },
-    defaultInput: { coefficients: [-5, -2, 0, 1], start: 2, order: 4, iterations: 20, tolerance: 1e-12 },
+    defaultInput: {
+        coefficients: [-5, -2, 0, 1],
+        start: 2,
+        order: 4,
+        iterations: 20,
+        tolerance: 1e-12,
+    },
     visualType: "array",
     run,
     pseudocode: [

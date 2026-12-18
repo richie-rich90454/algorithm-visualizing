@@ -40,13 +40,19 @@ describe("QueueReconstructionByHeight", () => {
         const rnd = seeded(2468);
         for (let t = 0; t < 80; t += 1) {
             const n = Math.floor(rnd() * 8);
-            const heights = shuffle(Array.from({ length: n }, (_, i) => i), rnd);
+            const heights = shuffle(
+                Array.from({ length: n }, (_, i) => i),
+                rnd,
+            );
             const expected: Person[] = [];
             for (const height of heights) {
                 const k = expected.filter((p) => p.height >= height).length;
                 expected.push({ height, k });
             }
-            const input = shuffle(expected.map((p) => [p.height, p.k]), rnd);
+            const input = shuffle(
+                expected.map((p) => [p.height, p.k]),
+                rnd,
+            );
             expect(finalPeople(collect(input))).toEqual(expected);
         }
     });
@@ -55,10 +61,14 @@ describe("QueueReconstructionByHeight", () => {
         const input = mod.defaultInput as number[][];
         const output = finalPeople(collect(input));
         expect([...output].sort((a, b) => a.height - b.height || a.k - b.k)).toEqual(
-            [...input.map(([height, k]) => ({ height: height as number, k: k as number }))].sort((a, b) => a.height - b.height || a.k - b.k),
+            [...input.map(([height, k]) => ({ height: height as number, k: k as number }))].sort(
+                (a, b) => a.height - b.height || a.k - b.k,
+            ),
         );
         output.forEach((person, index) => {
-            expect(output.slice(0, index).filter((p) => p.height >= person.height).length).toBe(person.k);
+            expect(output.slice(0, index).filter((p) => p.height >= person.height).length).toBe(
+                person.k,
+            );
         });
     });
 

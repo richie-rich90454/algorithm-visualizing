@@ -98,7 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start = task.start && wadj[task.start] !== undefined ? task.start : (labels[0] as string);
     const target = task.target ?? "D";
     const landmarks = (task.landmarks ?? ["A", "D"]).filter((l) => labels.includes(l));
-    const dij = (s: string): Map<string, number> => {
+    const dij = (adj: Record<string, Array<[string, number]>>, s: string): Map<string, number> => {
         const d = new Map(labels.map((v) => [v, Infinity]));
         d.set(s, 0);
         const done = new Set<string>();
@@ -112,13 +112,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             if (u === null) break;
             done.add(u);
-            for (const [t, w] of wadj[u] ?? [])
+            for (const [t, w] of adj[u] ?? [])
                 if ((d.get(u) as number) + w < (d.get(t) as number))
                     d.set(t, (d.get(u) as number) + w);
         }
         return d;
     };
-    const fromL = new Map(landmarks.map((l) => [l, dij(l)]));
+    // Reverse adjacency: distances *to* a landmark are needed on directed graphs.
+    const revAdj: Record<string, Array<[string, number]>> = Object.fromEntries(
+        labels.map((v) => [v, [] as Array<[string, number]>]),
+    );
+    for (const [u, pairs] of Object.entries(wadj)) {
+        for (const [v, w] of pairs) revAdj[v]?.push([u, w]);
+    }
+    const fromL = new Map(landmarks.map((l) => [l, dij(wadj, l)]));
+    const toL = new Map(landmarks.map((l) => [l, dij(revAdj, l)]));
     yield snap(`ALT preprocess: distances from landmark(s) ${landmarks.join(", ")}.`, 0, {
         landmarks: landmarks.length,
         settled: 0,
@@ -135,11 +143,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
     }
+    // Admissible on directed graphs: use both d(L,v)-d(L,t) and d(v,L)-d(t,L).
     const h = (v: string): number => {
         let m = 0;
         for (const l of landmarks) {
-            const dl = fromL.get(l) as Map<string, number>;
-            m = Math.max(m, Math.abs((dl.get(v) as number) - (dl.get(target) as number)));
+            const forward = fromL.get(l) as Map<string, number>;
+            const backward = toL.get(l) as Map<string, number>;
+            const fv = forward.get(v) as number;
+            const ft = forward.get(target) as number;
+            if (Number.isFinite(fv) && Number.isFinite(ft)) m = Math.max(m, fv - ft);
+            const bv = backward.get(v) as number;
+            const bt = backward.get(target) as number;
+            if (Number.isFinite(bv) && Number.isFinite(bt)) m = Math.max(m, bv - bt);
         }
         return m;
     };
@@ -206,26 +221,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "ALT speeds up A* on large road networks by precomputing distances from a few landmark vertices. The triangle inequality turns those distances into an admissible heuristic: the absolute difference between a landmark's distance to the current vertex and to the target never overestimates the remaining cost. Taking the maximum over landmarks makes the heuristic as strong as possible.",
-        "invariants": [
+        intuition:
+            "ALT speeds up A* on large road networks by precomputing distances from a few landmark vertices. The triangle inequality turns those distances into an admissible heuristic: the absolute difference between a landmark's distance to the current vertex and to the target never overestimates the remaining cost. Taking the maximum over landmarks makes the heuristic as strong as possible.",
+        invariants: [
             "Precomputed landmark distances are exact shortest-path distances.",
             "The heuristic is admissible because a detour through a landmark obeys the triangle inequality.",
-            "A* still returns the optimal path because the heuristic never overestimates."
+            "A* still returns the optimal path because the heuristic never overestimates.",
         ],
-        "correctness": "For any landmark L, the triangle inequality gives d(v,t) at least the absolute difference of d(L,v) and d(L,t), so that quantity is a lower bound on the true remaining cost and is admissible. Maximizing admissible bounds preserves admissibility, so A* with this heuristic remains optimal while expanding fewer vertices.",
-        "complexityRationale": "Preprocessing runs one Dijkstra per landmark, O(L E log V), stored in O(L V) space; each query is then an A* search bounded by O(E log V).",
-        "uses": [
+        correctness:
+            "For any landmark L, the triangle inequality gives d(v,t) at least the absolute difference of d(L,v) and d(L,t), so that quantity is a lower bound on the true remaining cost and is admissible. Maximizing admissible bounds preserves admissibility, so A* with this heuristic remains optimal while expanding fewer vertices.",
+        complexityRationale:
+            "Preprocessing runs one Dijkstra per landmark, O(L E log V), stored in O(L V) space; each query is then an A* search bounded by O(E log V).",
+        uses: [
             "Fast point-to-point routing in road networks",
             "Reducing search space in map and navigation services",
-            "A practical admissible heuristic with offline preprocessing"
+            "A practical admissible heuristic with offline preprocessing",
         ],
-        "references": [
+        references: [
             "Goldberg, Kaplan, and Werneck, Reachability and Distance Queries via 2-Hop Labels (2002)",
-            "Hart, Nilsson, and Raphael, A Formal Basis for the Heuristic Determination of Minimum Cost Paths (1968)"
+            "Hart, Nilsson, and Raphael, A Formal Basis for the Heuristic Determination of Minimum Cost Paths (1968)",
         ],
-        "workedExample": "With landmarks A and D, precomputed distances give a heuristic at each vertex from |dist(L,v) - dist(L,t)|. Searching from A to D with these lower bounds expands far fewer vertices than Dijkstra yet still returns the optimal cost 4."
+        workedExample:
+            "With landmarks A and D, precomputed distances give a heuristic at each vertex from |dist(L,v) - dist(L,t)|. Searching from A to D with these lower bounds expands far fewer vertices than Dijkstra yet still returns the optimal cost 4.",
     },
     id: "alt-landmark-routing",
     name: "ALT Landmark Routing",

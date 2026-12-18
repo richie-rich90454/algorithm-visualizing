@@ -116,7 +116,8 @@ function makeCells(a: number[][], done: boolean): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { matrix?: number[][]; iterations?: number; tolerance?: number } | null) ?? {};
+    const task =
+        (input as { matrix?: number[][]; iterations?: number; tolerance?: number } | null) ?? {};
     const raw = Array.isArray(task.matrix) ? task.matrix : [];
     const source: number[][] =
         raw.length > 0
@@ -142,12 +143,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `QR iteration on a ${n} by ${n} matrix; off-diagonal norm ${offDiagonalNorm(a).toExponential(2)}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: n, cols: n, n, matrix: flatten(a), eigenvalues: a.map((row, i) => row[i] ?? 0), vectors: flatten(v), offNorm: offDiagonalNorm(a), iteration: 0 },
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            matrix: flatten(a),
+            eigenvalues: a.map((row, i) => row[i] ?? 0),
+            vectors: flatten(v),
+            offNorm: offDiagonalNorm(a),
+            iteration: 0,
+        },
     };
     step += 1;
 
     let converged = false;
     for (let iteration = 1; iteration <= maxIter; iteration += 1) {
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(a, false),
+                edges: [],
+                description: `QR iteration loop: up to ${maxIter} iterations until the off-diagonal norm is below ${tolerance.toExponential(2)}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    rows: n,
+                    cols: n,
+                    n,
+                    matrix: flatten(a),
+                    eigenvalues: a.map((row, i) => row[i] ?? 0),
+                    vectors: flatten(v),
+                    offNorm: offDiagonalNorm(a),
+                    iteration: 0,
+                },
+            };
+        }
         // Wilkinson shift: eigenvalue of the bottom 2 by 2 block closest to the last diagonal entry.
         let shift = a[n - 1]?.[n - 1] ?? 0;
         if (n >= 2) {
@@ -158,6 +188,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (s >= 1e-14) {
                 shift = bottomRight - (off * off) / (d + (d >= 0 ? s : -s));
             }
+        }
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(a, false),
+                edges: [],
+                description: `Wilkinson shift ${shift.toFixed(6)} chosen from the bottom 2 by 2 block.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: n,
+                    cols: n,
+                    n,
+                    matrix: flatten(a),
+                    eigenvalues: a.map((row, i) => row[i] ?? 0),
+                    vectors: flatten(v),
+                    offNorm: offDiagonalNorm(a),
+                    iteration: 0,
+                },
+            };
         }
         const shifted = a.map((row, i) => row.map((value, j) => value - (i === j ? shift : 0)));
         const { q, r } = qr(shifted);
@@ -173,14 +223,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Iteration ${iteration}: Wilkinson shift ${shift.toFixed(3)}, factored the shifted matrix as Q R, and formed R Q plus the shift; off-norm ${offNorm.toExponential(2)}.`,
             codeLineNumber: converged ? 5 : 3,
             layout: "grid",
-            meta: { rows: n, cols: n, n, matrix: flatten(a), eigenvalues: a.map((row, i) => row[i] ?? 0), vectors: flatten(v), offNorm, iteration, converged },
+            meta: {
+                rows: n,
+                cols: n,
+                n,
+                matrix: flatten(a),
+                eigenvalues: a.map((row, i) => row[i] ?? 0),
+                vectors: flatten(v),
+                offNorm,
+                iteration,
+                converged,
+            },
         };
         step += 1;
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(a, converged),
+                edges: [],
+                description: `Set A to R Q plus the shift; off-norm now ${offNorm.toExponential(2)}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: n,
+                    cols: n,
+                    n,
+                    matrix: flatten(a),
+                    eigenvalues: a.map((row, i) => row[i] ?? 0),
+                    vectors: flatten(v),
+                    offNorm,
+                    iteration: 1,
+                    converged,
+                },
+            };
+        }
         if (converged) {
             break;
         }
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(a, true),
+        edges: [],
+        description: `Off-diagonal norm ${offDiagonalNorm(a).toExponential(2)} against tolerance ${tolerance.toExponential(2)}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            matrix: flatten(a),
+            eigenvalues: a.map((row, i) => row[i] ?? 0),
+            vectors: flatten(v),
+            offNorm: offDiagonalNorm(a),
+            iteration: step - 2,
+            converged,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeCells(a, true),
@@ -188,9 +288,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: converged
             ? `Converged after ${step - 2} iteration(s); the diagonal entries are the eigenvalues.`
             : `Stopped after ${maxIter} iteration(s) before full convergence; off-diagonal norm ${offDiagonalNorm(a).toExponential(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "grid",
-        meta: { rows: n, cols: n, n, matrix: flatten(a), eigenvalues: a.map((row, i) => row[i] ?? 0), vectors: flatten(v), offNorm: offDiagonalNorm(a), iteration: step - 2, converged },
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            matrix: flatten(a),
+            eigenvalues: a.map((row, i) => row[i] ?? 0),
+            vectors: flatten(v),
+            offNorm: offDiagonalNorm(a),
+            iteration: step - 2,
+            converged,
+        },
     };
 }
 

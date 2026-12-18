@@ -32,7 +32,14 @@
  *   - For a regular graph of degree r on m edges the index is m / r.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     vertices?: Array<string | number>;
@@ -41,12 +48,18 @@ interface Task {
 
 const DEFAULT_VERTICES = [0, 1, 2, 3, 4];
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 0], [2, 3], [3, 4],
+    [0, 1],
+    [1, 2],
+    [2, 0],
+    [2, 3],
+    [3, 4],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+    ];
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -71,7 +84,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const nodeState = new Map<string, EntityState>(vertices.map((vertex) => [vertex, "unvisited"]));
-    const edgeState = new Map<string, EntityState>(edges.map(([u, v]) => [`edge-${u}-${v}`, "idle"]));
+    const edgeState = new Map<string, EntityState>(
+        edges.map(([u, v]) => [`edge-${u}-${v}`, "idle"]),
+    );
     let step = 0;
 
     const snapshot = (
@@ -132,7 +147,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const du = degree.get(u) ?? 0;
         const dv = degree.get(v) ?? 0;
-        yield snapshot(`Its endpoint degrees are ${du} and ${dv}.`, 2, { edge: `${u}-${v}`, dU: du, dV: dv });
+        yield snapshot(`Its endpoint degrees are ${du} and ${dv}.`, 2, {
+            edge: `${u}-${v}`,
+            dU: du,
+            dV: dv,
+        });
 
         const term = du > 0 && dv > 0 ? 1 / Math.sqrt(du * dv) : 0;
         total += term;
@@ -144,7 +163,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    yield snapshot(`The Randic index is ${total.toFixed(6)}.`, 4, { randic: Number(total.toFixed(6)) });
+    yield snapshot(`The Randic index is ${total.toFixed(6)}.`, 4, {
+        randic: Number(total.toFixed(6)),
+    });
 }
 
 const module: AlgorithmModule = {

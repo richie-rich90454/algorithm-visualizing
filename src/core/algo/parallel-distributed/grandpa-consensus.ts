@@ -41,7 +41,7 @@ export interface GrandpaData {
 /** Deterministic GRANDPA finality computation from validator chain prefixes. */
 export function simulateGrandpa(bestHeights: number[]): GrandpaData {
     const validators = bestHeights.length;
-    const threshold = Math.floor(2 * validators / 3) + 1;
+    const threshold = Math.floor((2 * validators) / 3) + 1;
     const maxHeight = bestHeights.length > 0 ? Math.max(...bestHeights, 0) : 0;
     let finalized = -1;
     for (let h = 0; h <= maxHeight; h += 1) {
@@ -70,9 +70,10 @@ function makeBars(data: GrandpaData, states: EntityState[]): VisualEntity[] {
 /** The GRANDPA generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bestHeights?: number[] } | null) ?? {};
-    const bestHeights = Array.isArray(task.bestHeights) && task.bestHeights.length > 0
-        ? task.bestHeights.map((h) => (typeof h === "number" ? h : 0))
-        : [5, 4, 5, 5, 3, 5];
+    const bestHeights =
+        Array.isArray(task.bestHeights) && task.bestHeights.length > 0
+            ? task.bestHeights.map((h) => (typeof h === "number" ? h : 0))
+            : [5, 4, 5, 5, 3, 5];
     const data = simulateGrandpa(bestHeights);
 
     yield {
@@ -82,7 +83,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `GRANDPA with ${data.validators} validators; a block finalizes when more than two thirds (${data.threshold}) vote for a chain containing it.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { validators: data.validators, threshold: data.threshold, phase: "setup", finalized: -1 },
+        meta: {
+            validators: data.validators,
+            threshold: data.threshold,
+            phase: "setup",
+            finalized: -1,
+        },
     };
 
     yield {
@@ -92,7 +98,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Prevote round: each validator broadcasts its best chain up to height ${data.bestHeights.join(", ")}.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { validators: data.validators, threshold: data.threshold, phase: "prevote", finalized: -1 },
+        meta: {
+            validators: data.validators,
+            threshold: data.threshold,
+            phase: "prevote",
+            finalized: -1,
+        },
     };
 
     yield {
@@ -102,7 +113,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Precommit round: validators lock their highest chain; a height counts for every block at or below it.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { validators: data.validators, threshold: data.threshold, phase: "precommit", finalized: -1 },
+        meta: {
+            validators: data.validators,
+            threshold: data.threshold,
+            phase: "precommit",
+            finalized: -1,
+        },
     };
 
     const finalStates: EntityState[] = data.bestHeights.map((height) =>
@@ -112,9 +128,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 3,
         entities: makeBars(data, finalStates),
         edges: [],
-        description: data.finalized >= 0
-            ? `Block ${data.finalized} is finalized: it lies in the chain prefix of at least ${data.threshold} validators.`
-            : "No block reached a two-thirds precommit quorum, so nothing is finalized yet.",
+        description:
+            data.finalized >= 0
+                ? `Block ${data.finalized} is finalized: it lies in the chain prefix of at least ${data.threshold} validators.`
+                : "No block reached a two-thirds precommit quorum, so nothing is finalized yet.",
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            validators: data.validators,
+            threshold: data.threshold,
+            phase: "finalized",
+            finalized: data.finalized,
+            bestHeights: data.bestHeights,
+        },
+    };
+
+    yield {
+        stepNumber: 4,
+        entities: makeBars(data, finalStates),
+        edges: [],
+        description:
+            data.finalized >= 0
+                ? `Fork choice keeps the finalized block ${data.finalized}; conflicting forks are discarded.`
+                : "No block is finalized, so fork choice keeps the best chain.",
         codeLineNumber: 4,
         layout: "array",
         meta: {
@@ -164,11 +200,8 @@ const module: AlgorithmModule = {
         "each validator advertises its best chain height",
         "broadcast a prevote for that chain prefix",
         "lock the highest chain in a precommit vote",
-        "count how many precommits include each height",
-        "find the highest height with more than two thirds support",
-        "declare that block finalized and immutable",
-        "discard forks that do not extend the finalized block",
-        "done: report the finalized block height",
+        "count precommits and find the highest height above two thirds",
+        "declare that block finalized and report the height",
     ],
 };
 

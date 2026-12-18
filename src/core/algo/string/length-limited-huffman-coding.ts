@@ -160,10 +160,7 @@ function canonicalCodes(lengths: number[]): string[] {
     return codes;
 }
 
-function cells(
-    entries: { label: string; state: EntityState }[],
-    cols: number,
-): VisualEntity[] {
+function cells(entries: { label: string; state: EntityState }[], cols: number): VisualEntity[] {
     return entries.map((entry, index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -179,13 +176,18 @@ function cells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { weights?: number[]; maxLength?: number; symbols?: string[] } | null) ?? {};
+    const task =
+        (input as { weights?: number[]; maxLength?: number; symbols?: string[] } | null) ?? {};
     const rawWeights = Array.isArray(task.weights)
-        ? (task.weights as number[]).slice()
+        ? (task.weights as number[]).slice(0, 32)
         : [270, 20, 10, 1, 6, 1];
-    const symbols = Array.isArray(task.symbols) && task.symbols.length === rawWeights.length
-        ? (task.symbols as string[]).slice()
-        : rawWeights.map((_weight, index) => String.fromCharCode(65 + index));
+    const providedSymbols = Array.isArray(task.symbols)
+        ? (task.symbols as string[]).slice(0, rawWeights.length)
+        : null;
+    const symbols =
+        providedSymbols && providedSymbols.length === rawWeights.length
+            ? providedSymbols
+            : rawWeights.map((_weight, index) => String.fromCharCode(65 + index));
 
     let limit = Math.floor(Number(task.maxLength));
     if (!Number.isFinite(limit) || limit < 1) {
@@ -266,7 +268,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `Backward pass ${trackIndex + 1}: a plain item raises its symbol's length by one bit.`,
-            codeLineNumber: 3,
+            codeLineNumber: trackIndex === 0 ? 2 : 3,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -354,7 +356,7 @@ const module: AlgorithmModule = {
         "walk the rows backward from the last to the first",
         "increment a symbol's length for each plain item encountered",
         "assign canonical binary codes from the final lengths; done: report lengths, codes, and the Kraft sum",
-        ],
+    ],
 };
 
 export default module;

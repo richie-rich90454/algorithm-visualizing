@@ -53,7 +53,10 @@ export function mpoFit(
     lambda: number,
 ): MpoResult {
     const n = states.length;
-    const d = states[0].length;
+    const d = states[0]?.length ?? 0;
+    if (n === 0 || d === 0) {
+        return { weights: [], theta: [], predictions: [], effectiveK: 0 };
+    }
     const raw = qValues.map((q, i) => Math.exp(q / eta) / Math.max(1e-12, behaviorProbs[i]));
     const total = raw.reduce((a, b) => a + b, 0);
     const weights = raw.map((w) => (w / total) * n);
@@ -72,7 +75,8 @@ export function mpoFit(
     const theta = solve(normal, rhs);
     const predictions = states.map((s) => s.reduce((sum, v, k) => sum + v * theta[k], 0));
     const weightSum = weights.reduce((a, b) => a + b, 0);
-    const effectiveK = weightSum > 0 ? (weightSum * weightSum) / weights.reduce((sum, w) => sum + w * w, 0) : 0;
+    const effectiveK =
+        weightSum > 0 ? (weightSum * weightSum) / weights.reduce((sum, w) => sum + w * w, 0) : 0;
     return { weights, theta, predictions, effectiveK };
 }
 
@@ -92,15 +96,21 @@ function makeBars(weights: number[], current: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as Partial<{
-        states: number[][];
-        actions: number[];
-        qValues: number[];
-        behaviorProbs: number[];
-        eta: number;
-        lambda: number;
-    }> | null) ?? {};
-    const states: number[][] = task.states ?? [[1, 0], [0, 1], [1, 1], [-1, 0.5]];
+    const task =
+        (input as Partial<{
+            states: number[][];
+            actions: number[];
+            qValues: number[];
+            behaviorProbs: number[];
+            eta: number;
+            lambda: number;
+        }> | null) ?? {};
+    const states: number[][] = task.states ?? [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+        [-1, 0.5],
+    ];
     const actions: number[] = task.actions ?? [0.5, -0.2, 0.9, 0.1];
     const qValues: number[] = task.qValues ?? [0.4, -0.7, 1.2, -0.3];
     const behaviorProbs: number[] = task.behaviorProbs ?? [0.25, 0.25, 0.25, 0.25];
@@ -133,6 +143,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(result.weights, -1),
+        edges: [],
+        description: `Solved weighted regularized least squares for the policy; theta = ${Array.isArray(result.theta) ? result.theta.map((v) => v.toFixed(4)).join(", ") : Number(result.theta).toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { ...baseMeta, weights: result.weights },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(result.predictions, -1),
+        edges: [],
+        description: `Predicted an action for each state: [${result.predictions.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { ...baseMeta, weights: result.weights, predictions: result.predictions },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -175,7 +207,12 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n d^2 + d^3)", space: "O(n d + d^2)" },
     defaultInput: {
-        states: [[1, 0], [0, 1], [1, 1], [-1, 0.5]],
+        states: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [-1, 0.5],
+        ],
         actions: [0.5, -0.2, 0.9, 0.1],
         qValues: [0.4, -0.7, 1.2, -0.3],
         behaviorProbs: [0.25, 0.25, 0.25, 0.25],

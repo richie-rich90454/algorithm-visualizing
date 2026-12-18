@@ -32,7 +32,8 @@ function oracle(input: Input): { position: number; velocity: number; history: nu
     for (let t = 0; t < input.steps; t += 1) {
         const error = input.desired - position;
         const force = input.stiffness * error - input.damping * velocity;
-        const acceleration = (force + input.externalForce - input.plantDamping * velocity) / input.mass;
+        const acceleration =
+            (force + input.externalForce - input.plantDamping * velocity) / input.mass;
         velocity += acceleration * input.dt;
         position += velocity * input.dt;
         history.push(position);

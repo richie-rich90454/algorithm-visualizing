@@ -27,7 +27,13 @@ function simpson(f: (x: number) => number, lo: number, hi: number): number {
 /** Independent recursive adaptive Simpson reference. */
 function reference(fn: string, a: number, b: number, tol: number, maxDepth: number): number {
     const f = FNS[fn]!;
-    const recur = (lo: number, hi: number, whole: number, localTol: number, depth: number): number => {
+    const recur = (
+        lo: number,
+        hi: number,
+        whole: number,
+        localTol: number,
+        depth: number,
+    ): number => {
         const mid = (lo + hi) / 2;
         const left = simpson(f, lo, mid);
         const right = simpson(f, mid, hi);
@@ -35,7 +41,10 @@ function reference(fn: string, a: number, b: number, tol: number, maxDepth: numb
         if (error <= localTol || depth >= maxDepth) {
             return left + right + (left + right - whole) / 15;
         }
-        return recur(lo, mid, left, localTol / 2, depth + 1) + recur(mid, hi, right, localTol / 2, depth + 1);
+        return (
+            recur(lo, mid, left, localTol / 2, depth + 1) +
+            recur(mid, hi, right, localTol / 2, depth + 1)
+        );
     };
     return recur(a, b, simpson(f, a, b), tol, 0);
 }
@@ -70,7 +79,10 @@ describe("AdaptiveQuadrature", () => {
             const final = frames[frames.length - 1]?.meta;
             const expected = reference(testCase.fn, testCase.a, testCase.b, testCase.tol, 20);
             expect(final?.["estimate"] as number).toBeCloseTo(expected, 10);
-            expect(final?.["exact"] as number).toBeCloseTo(EXACT[testCase.fn]!(testCase.a, testCase.b), 10);
+            expect(final?.["exact"] as number).toBeCloseTo(
+                EXACT[testCase.fn]!(testCase.a, testCase.b),
+                10,
+            );
             expect(final?.["done"]).toBe(true);
         }
     });
@@ -81,14 +93,22 @@ describe("AdaptiveQuadrature", () => {
             const final = frames[frames.length - 1]?.meta;
             expect(final?.["error"] as number).toBeLessThan(1e-8);
         }
-        const coarse = [...mod.run({ fn: "sin", a: 0, b: 1, tol: 1e-3 })].pop()?.meta["error"] as number;
-        const fine = [...mod.run({ fn: "sin", a: 0, b: 1, tol: 1e-9 })].pop()?.meta["error"] as number;
+        const coarse = [...mod.run({ fn: "sin", a: 0, b: 1, tol: 1e-3 })].pop()?.meta[
+            "error"
+        ] as number;
+        const fine = [...mod.run({ fn: "sin", a: 0, b: 1, tol: 1e-9 })].pop()?.meta[
+            "error"
+        ] as number;
         expect(fine).toBeLessThan(coarse);
     });
 
     it("subdivides more when the tolerance is tighter", () => {
-        const coarse = [...mod.run({ fn: "sin", a: 0, b: 1, tol: 1e-3 })].pop()?.meta["rows"] as number;
-        const fine = [...mod.run({ fn: "sin", a: 0, b: 1, tol: 1e-9 })].pop()?.meta["rows"] as number;
+        const coarse = [...mod.run({ fn: "sin", a: 0, b: 1, tol: 1e-3 })].pop()?.meta[
+            "rows"
+        ] as number;
+        const fine = [...mod.run({ fn: "sin", a: 0, b: 1, tol: 1e-9 })].pop()?.meta[
+            "rows"
+        ] as number;
         expect(fine).toBeGreaterThanOrEqual(coarse);
     });
 

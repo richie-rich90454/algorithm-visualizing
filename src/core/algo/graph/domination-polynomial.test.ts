@@ -63,7 +63,9 @@ function randomGraph(n: number, seed: number): Record<string, string[]> {
         return state;
     };
     const labels = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
-    const adjacency: Record<string, string[]> = Object.fromEntries(labels.map((label) => [label, []]));
+    const adjacency: Record<string, string[]> = Object.fromEntries(
+        labels.map((label) => [label, []]),
+    );
     for (let u = 0; u < n; u += 1) {
         for (let v = u + 1; v < n; v += 1) {
             if (rand() % 3 !== 0) {
@@ -84,7 +86,9 @@ describe("DominationPolynomial", () => {
             expect(frame.entities.length).toBeGreaterThan(0);
             expect(frame.description.length).toBeGreaterThanOrEqual(10);
             expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
-            expect(frame.codeLineNumber as number).toBeLessThan(dominationPolynomial.pseudocode!.length);
+            expect(frame.codeLineNumber as number).toBeLessThan(
+                dominationPolynomial.pseudocode!.length,
+            );
             expect(frame.layout).toBe("graph");
             const ids = new Set(frame.entities.map((entity) => entity.id));
             for (const entity of frame.entities) {
@@ -113,9 +117,7 @@ describe("DominationPolynomial", () => {
             const frames = [...dominationPolynomial.run({ graph })];
             const final = frames[frames.length - 1];
             expect(final.meta.counts as number[]).toEqual(expected);
-            expect(final.meta.dominatingSets as number).toBe(
-                expected.reduce((a, b) => a + b, 0),
-            );
+            expect(final.meta.dominatingSets as number).toBe(expected.reduce((a, b) => a + b, 0));
         }
     });
 

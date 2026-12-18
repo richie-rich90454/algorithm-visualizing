@@ -39,7 +39,9 @@ import { makeGraphNodes } from "./graph-util";
 type Adjacency = Map<string, Set<string>>;
 
 function buildGraph(raw: Record<string, string[]>): { labels: string[]; adjacency: Adjacency } {
-    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)])].sort();
+    const labels = [
+        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)]),
+    ].sort();
     const adjacency: Adjacency = new Map(labels.map((label) => [label, new Set<string>()]));
     for (const [source, targets] of Object.entries(raw)) {
         for (const target of targets) {
@@ -89,7 +91,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return {
                 ...node,
                 state: states.get(id) ?? fallback,
-                metadata: { ...node.metadata, weight: weight.get(id) ?? 0, number: number.get(id) ?? -1 },
+                metadata: {
+                    ...node.metadata,
+                    weight: weight.get(id) ?? 0,
+                    number: number.get(id) ?? -1,
+                },
             };
         });
         const edges: VisualEdge[] = [];
@@ -152,10 +158,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
 
-        yield snapshot(`Pick ${chosen} with weight ${weight.get(chosen) ?? 0}.`, 2, {
-            vertex: chosen,
-            weight: weight.get(chosen) ?? 0,
-        }, [chosen]);
+        yield snapshot(
+            `Pick ${chosen} with weight ${weight.get(chosen) ?? 0}.`,
+            2,
+            {
+                vertex: chosen,
+                weight: weight.get(chosen) ?? 0,
+            },
+            [chosen],
+        );
         step += 1;
 
         numbered.add(chosen);
@@ -207,7 +218,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 adjacency.get(chosen)?.add(id);
                 fill.add(edgeKey(id, chosen));
                 added += 1;
-                yield snapshot(`Add fill edge ${id}-${chosen}.`, 5, { vertex: id, fillEdge: `${id}-${chosen}` }, [id, chosen]);
+                yield snapshot(
+                    `Add fill edge ${id}-${chosen}.`,
+                    5,
+                    { vertex: id, fillEdge: `${id}-${chosen}` },
+                    [id, chosen],
+                );
                 step += 1;
             }
             weight.set(id, (weight.get(id) ?? 0) + 1);

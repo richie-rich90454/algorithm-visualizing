@@ -53,17 +53,28 @@ function mean(values: number[]): number {
 function variance(values: number[]): number {
     if (values.length < 2) return 0;
     const mu = mean(values);
-    return values.reduce((sum, value) => sum + (value - mu) * (value - mu), 0) / (values.length - 1);
+    return (
+        values.reduce((sum, value) => sum + (value - mu) * (value - mu), 0) / (values.length - 1)
+    );
 }
 
 /** Build bars for the members, the estimate, and the truth. */
-function makeBars(members: number[], estimate: number, truth: number, active: string): VisualEntity[] {
+function makeBars(
+    members: number[],
+    estimate: number,
+    truth: number,
+    active: string,
+): VisualEntity[] {
     const entities: VisualEntity[] = members.map((value, index) => ({
         id: `member-${index}`,
         type: "bar" as const,
         label: value.toFixed(2),
         value,
-        state: (active === "forecast" ? "comparing" : active === "analysis" ? "highlight" : "idle") as EntityState,
+        state: (active === "forecast"
+            ? "comparing"
+            : active === "analysis"
+              ? "highlight"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -101,12 +112,17 @@ function makeBars(members: number[], estimate: number, truth: number, active: st
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as EnkfInput | null) ?? {};
     const ensembleSize =
-        typeof task.ensembleSize === "number" ? Math.max(4, Math.min(64, Math.floor(task.ensembleSize))) : 32;
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.min(12, Math.floor(task.steps))) : 6;
+        typeof task.ensembleSize === "number"
+            ? Math.max(4, Math.min(64, Math.floor(task.ensembleSize)))
+            : 32;
+    const steps =
+        typeof task.steps === "number" ? Math.max(1, Math.min(12, Math.floor(task.steps))) : 6;
     const processNoise =
         typeof task.processNoise === "number" && task.processNoise > 0 ? task.processNoise : 0.5;
     const observationNoise =
-        typeof task.observationNoise === "number" && task.observationNoise > 0 ? task.observationNoise : 1;
+        typeof task.observationNoise === "number" && task.observationNoise > 0
+            ? task.observationNoise
+            : 1;
     const random = makeRandom(typeof task.seed === "number" ? task.seed : 2024);
 
     const members = Array.from({ length: ensembleSize }, () => (random() * 2 - 1) * 3);
@@ -171,7 +187,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Ensemble statistics: mean ${priorMean.toFixed(3)} and sample variance ${priorVariance.toFixed(3)}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: meta({ phase: "statistics", observation: observed, priorMean, priorVariance, step: t }),
+            meta: meta({
+                phase: "statistics",
+                observation: observed,
+                priorMean,
+                priorVariance,
+                step: t,
+            }),
         };
 
         const observationVariance = observationNoise * observationNoise;
@@ -228,7 +250,13 @@ const module: AlgorithmModule = {
     name: "Ensemble Kalman Filter",
     category: "numerical-optimization",
     complexity: { time: "O(N) per step", space: "O(N)" },
-    defaultInput: { ensembleSize: 32, steps: 6, processNoise: 0.5, observationNoise: 1, seed: 2024 },
+    defaultInput: {
+        ensembleSize: 32,
+        steps: 6,
+        processNoise: 0.5,
+        observationNoise: 1,
+        seed: 2024,
+    },
     visualType: "array",
     run,
     pseudocode: [

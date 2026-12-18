@@ -100,7 +100,10 @@ describe("Morsel-Driven Parallelism", () => {
             for (let i = 1; i < row.length; i += 1) {
                 expect(row[i]!.start).toBeGreaterThanOrEqual(row[i - 1]!.finish);
             }
-            const load = row.reduce((sum, assignment) => sum + (assignment.finish - assignment.start), 0);
+            const load = row.reduce(
+                (sum, assignment) => sum + (assignment.finish - assignment.start),
+                0,
+            );
             expect(load).toBe((collect().at(-1)!.meta["workerFree"] as number[])[worker]);
         }
     });
@@ -120,7 +123,9 @@ describe("Morsel-Driven Parallelism", () => {
 
     it("emits well-formed frames covering every pseudocode line", () => {
         const lines = checkFrames(collect());
-        expect([...lines].sort((a, b) => a - b)).toEqual((mod.pseudocode ?? []).map((_, index) => index));
+        expect([...lines].sort((a, b) => a - b)).toEqual(
+            (mod.pseudocode ?? []).map((_, index) => index),
+        );
     });
 
     it("is deterministic and terminates", () => {

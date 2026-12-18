@@ -66,7 +66,13 @@ function makeBars(x: number[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { matrix?: number[][]; b?: number[]; iterations?: number; tolerance?: number } | null) ?? {};
+    const task =
+        (input as {
+            matrix?: number[][];
+            b?: number[];
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
     const raw = Array.isArray(task.matrix) ? task.matrix : [];
     const matrix: number[][] =
         raw.length > 0
@@ -77,7 +83,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [0, 1, 3],
               ];
     const n = matrix.length;
-    const b: number[] = Array.isArray(task.b) && task.b.length === n ? task.b.map(Number) : [1, 2, 3].slice(0, n);
+    const b: number[] =
+        Array.isArray(task.b) && task.b.length === n ? task.b.map(Number) : [1, 2, 3].slice(0, n);
     const maxIter = Math.min(n * 3, Math.max(2, Math.floor(Number(task.iterations ?? 10)) || 10));
     const tolerance = typeof task.tolerance === "number" ? task.tolerance : 1e-10;
 
@@ -97,11 +104,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `BiCG on a ${n} by ${n} nonsymmetric system; initial residual ${residual.toExponential(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, iteration: 0, residual, residualHistory: [...history], solution: [...x], converged: residual < tolerance },
+        meta: {
+            n,
+            iteration: 0,
+            residual,
+            residualHistory: [...history],
+            solution: [...x],
+            converged: residual < tolerance,
+        },
     };
 
     let step = 1;
     let converged = false;
+    yield {
+        stepNumber: step,
+        entities: makeBars(x),
+        edges: [],
+        description: `Search directions start equal to the residual and its shadow counterpart.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            iteration: 0,
+            residual,
+            residualHistory: [...history],
+            solution: [...x],
+            converged: false,
+        },
+    };
+    step += 1;
     for (let k = 0; k < maxIter; k += 1) {
         const ap = matVec(matrix, p);
         const denominator = dot(pTilde, ap);
@@ -116,6 +147,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         residual = Math.sqrt(dot(r, r));
         history.push(residual);
 
+        yield {
+            stepNumber: step,
+            entities: makeBars(x),
+            edges: [],
+            description: `Step length alpha = ${alpha.toFixed(6)} advances x and the residual pair.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                n,
+                iteration: k + 1,
+                residual,
+                residualHistory: [...history],
+                solution: [...x],
+                converged: false,
+            },
+        };
+        step += 1;
+
         if (residual < tolerance) {
             converged = true;
             yield {
@@ -123,9 +172,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(x),
                 edges: [],
                 description: `Converged at iteration ${k + 1} with residual ${residual.toExponential(3)}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 5,
                 layout: "array",
-                meta: { n, iteration: k + 1, residual, residualHistory: [...history], solution: [...x], converged: true },
+                meta: {
+                    n,
+                    iteration: k + 1,
+                    residual,
+                    residualHistory: [...history],
+                    solution: [...x],
+                    converged: true,
+                },
             };
             step += 1;
             break;
@@ -142,9 +198,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x),
             edges: [],
             description: `Iteration ${k + 1}: step length ${alpha.toFixed(4)}, residual ${residual.toExponential(3)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: k === 0 ? 3 : 4,
             layout: "array",
-            meta: { n, iteration: k + 1, residual, residualHistory: [...history], solution: [...x], converged: false },
+            meta: {
+                n,
+                iteration: k + 1,
+                residual,
+                residualHistory: [...history],
+                solution: [...x],
+                converged: false,
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(x),
+            edges: [],
+            description: `Updated both search directions with beta = ${beta.toFixed(6)} and looped.`,
+            codeLineNumber: k === 0 ? 6 : 7,
+            layout: "array",
+            meta: { n, iteration: k + 1, residual, beta, solution: [...x], converged: false },
         };
         step += 1;
     }
@@ -158,7 +232,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Stopped after ${step - 1} iteration(s); residual ${residual.toExponential(3)} (a breakdown may have occurred).`,
         codeLineNumber: 8,
         layout: "array",
-        meta: { n, iteration: step - 1, residual, residualHistory: [...history], solution: [...x], converged },
+        meta: {
+            n,
+            iteration: step - 1,
+            residual,
+            residualHistory: [...history],
+            solution: [...x],
+            converged,
+        },
     };
 }
 

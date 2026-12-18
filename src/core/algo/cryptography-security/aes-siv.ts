@@ -34,13 +34,13 @@ const REDUCE = 0xe1000000000000000000000000000000n;
 function rotl(value: bigint, shift: number): bigint {
     const n = shift & 127;
     if (n === 0) return value & MASK;
-    return (((value << BigInt(n)) | (value >> BigInt(128 - n))) & MASK);
+    return ((value << BigInt(n)) | (value >> BigInt(128 - n))) & MASK;
 }
 
 function rotr(value: bigint, shift: number): bigint {
     const n = shift & 127;
     if (n === 0) return value & MASK;
-    return (((value >> BigInt(n)) | (value << BigInt(128 - n))) & MASK);
+    return ((value >> BigInt(n)) | (value << BigInt(128 - n))) & MASK;
 }
 
 function oddInverse(value: bigint): bigint {
@@ -140,12 +140,21 @@ export interface SivResult {
     ciphertext: number[];
 }
 
-export function sivEncrypt(plaintext: number[], associatedData: number[][], key: number): SivResult {
+export function sivEncrypt(
+    plaintext: number[],
+    associatedData: number[][],
+    key: number,
+): SivResult {
     const iv = syntheticIv(associatedData, plaintext, key);
     return { iv, ciphertext: ctrCrypt(plaintext, iv, key) };
 }
 
-export function sivDecrypt(ciphertext: number[], associatedData: number[][], key: number, iv: bigint): { plaintext: number[]; authentic: boolean } {
+export function sivDecrypt(
+    ciphertext: number[],
+    associatedData: number[][],
+    key: number,
+    iv: bigint,
+): { plaintext: number[]; authentic: boolean } {
     const plaintext = ctrCrypt(ciphertext, iv, key);
     const recomputed = syntheticIv(associatedData, plaintext, key);
     return { plaintext, authentic: recomputed === iv };
@@ -170,9 +179,15 @@ function rowCells(row: number, bytes: number[], state: EntityState): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { plaintext?: number[]; associatedData?: number[][]; key?: number } | null) ?? {};
+    const task =
+        (input as { plaintext?: number[]; associatedData?: number[][]; key?: number } | null) ?? {};
     const plaintext = Array.isArray(task.plaintext) ? task.plaintext : [72, 105, 33, 42];
-    const associatedData = Array.isArray(task.associatedData) ? task.associatedData : [[1, 2, 3], [9, 8]];
+    const associatedData = Array.isArray(task.associatedData)
+        ? task.associatedData
+        : [
+              [1, 2, 3],
+              [9, 8],
+          ];
     const key = typeof task.key === "number" ? task.key & 0xff : 61;
 
     const result = sivEncrypt(plaintext, associatedData, key);
@@ -184,7 +199,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [
             ...rowCells(0, blockToBytes(result.iv), phase === 0 ? "active" : "pivot"),
             ...rowCells(1, phase >= 1 ? plaintext : [], phase >= 1 ? "unvisited" : "idle"),
-            ...rowCells(2, phase >= 1 ? result.ciphertext : [], phase >= 1 ? "sorted" : "unvisited"),
+            ...rowCells(
+                2,
+                phase >= 1 ? result.ciphertext : [],
+                phase >= 1 ? "sorted" : "unvisited",
+            ),
         ],
         edges: [],
         description,
@@ -201,9 +220,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(0, "Bind every associated-data field and the plaintext into the synthetic IV.", 0);
-    yield frame(1, "Encrypt the plaintext in counter mode using the synthetic IV as the nonce.", 1);
-    yield frame(2, `Decrypt and recompute the IV: ${check.authentic ? "the tag matches, accepting" : "the tag differs, rejecting"}.`, 2);
+    yield frame(0, "Start the S2V chain: D is the encryption of the zero block under the key.", 0);
+    for (let f = 0; f < associatedData.length; f += 1) {
+        yield frame(
+            0,
+            `Bind associated-data field ${f + 1} of ${associatedData.length}: D ← double(D) xor CMAC(field).`,
+            1,
+        );
+    }
+    yield frame(0, "Fold in the plaintext CMAC: synthetic IV ← double(D) xor CMAC(plaintext).", 2);
+    yield frame(1, "Encrypt the plaintext in counter mode using the synthetic IV as the nonce.", 3);
+    yield frame(2, "Decrypt the ciphertext with the same counter-mode keystream.", 4);
+    yield frame(
+        2,
+        `Recompute the synthetic IV from the recovered plaintext: ${check.authentic ? "it matches" : "it differs"}.`,
+        5,
+    );
+    yield frame(
+        2,
+        `Done: emit the synthetic IV and ciphertext (${check.authentic ? "authentic" : "rejected"}).`,
+        6,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -211,7 +248,14 @@ const module: AlgorithmModule = {
     name: "SIV Deterministic Encryption (Toy Core)",
     category: "cryptography-security",
     complexity: { time: "O(L)", space: "O(L)" },
-    defaultInput: { plaintext: [72, 105, 33, 42], associatedData: [[1, 2, 3], [9, 8]], key: 61 },
+    defaultInput: {
+        plaintext: [72, 105, 33, 42],
+        associatedData: [
+            [1, 2, 3],
+            [9, 8],
+        ],
+        key: 61,
+    },
     visualType: "grid",
     run,
     pseudocode: [

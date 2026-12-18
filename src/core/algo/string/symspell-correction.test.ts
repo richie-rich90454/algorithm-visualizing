@@ -8,7 +8,9 @@ function frames(input: unknown): VisualFrame[] {
 }
 
 function levenshtein(a: string, b: string): number {
-    const table = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+    const table = Array.from({ length: a.length + 1 }, () =>
+        new Array<number>(b.length + 1).fill(0),
+    );
     for (let i = 0; i <= a.length; i += 1) (table[i] as number[])[0] = i;
     for (let j = 0; j <= b.length; j += 1) (table[0] as number[])[j] = j;
     for (let i = 1; i <= a.length; i += 1) {
@@ -83,7 +85,17 @@ describe("SymSpell Correction", () => {
     });
 
     it("returns the exact word when it is in the dictionary", () => {
-        expect(result({ word: "hero", dictionary: ["hello", "hero"], maxDistance: 2 }).best).toBe("hero");
+        expect(result({ word: "hero", dictionary: ["hello", "hero"], maxDistance: 2 }).best).toBe(
+            "hero",
+        );
+    });
+
+    it("rejects candidates whose true distance exceeds the budget", () => {
+        // "ab" and "ba" share the deletion variants "a" and "b" but are two edits apart.
+        expect(result({ word: "ab", dictionary: ["ba"], maxDistance: 1 })).toEqual({
+            best: null,
+            distance: null,
+        });
     });
 
     it("returns nothing when the budget excludes every word", () => {
@@ -129,6 +141,8 @@ describe("SymSpell Correction", () => {
         for (const _frame of generator) count += 1;
         expect(count).toBeGreaterThan(1);
         expect(generator.next().done).toBe(true);
-        expect(JSON.stringify(frames(mod.defaultInput))).toBe(JSON.stringify(frames(mod.defaultInput)));
+        expect(JSON.stringify(frames(mod.defaultInput))).toBe(
+            JSON.stringify(frames(mod.defaultInput)),
+        );
     });
 });

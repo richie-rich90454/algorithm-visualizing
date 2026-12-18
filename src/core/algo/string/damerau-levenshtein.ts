@@ -139,14 +139,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 1; i <= n; i += 1) {
         for (let j = 1; j <= m; j += 1) {
             const used = (trans[i] as boolean[])[j] as boolean;
+            if (step < maxFrames) {
+                yield F(
+                    grid(shown, i, j, false),
+                    `Fill dp[${i}][${j}] from prefixes of length ${i} and ${j}.`,
+                    1,
+                    { a, b, distance },
+                );
+                step += 1;
+            }
             (shown[i] as Array<number | null>)[j] = (dp[i] as number[])[j] as number;
             if (step < maxFrames) {
                 yield F(
                     grid(shown, i, j, used),
-                    used
-                        ? `dp[${i}][${j}]=${(dp[i] as number[])[j]}: adjacent transposition of "${a[i - 1]}${a[i - 2]}" is cheaper.`
-                        : `dp[${i}][${j}]=${(dp[i] as number[])[j]} using match, insertion, or deletion.`,
-                    used ? 5 : 4,
+                    `dp[${i}][${j}]=${(dp[i] as number[])[j]} from the minimum of diagonal, above, and left plus the match cost.`,
+                    2,
+                    { a, b, distance },
+                );
+                step += 1;
+            }
+            if (used && step < maxFrames) {
+                yield F(
+                    grid(shown, i, j, true),
+                    `The swapped pair "${a[i - 2]}${a[i - 1]}" wins via dp[${i - 2}][${j - 2}] + 1, so mark a transposition.`,
+                    3,
                     { a, b, distance },
                 );
                 step += 1;
@@ -158,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield F(
         grid(full, -1, -1, false),
         `Done. Damerau-Levenshtein distance between "${a}" and "${b}" is ${distance}.`,
-        7,
+        4,
         { a, b, distance, transpositions },
     );
 }
@@ -200,12 +216,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize dp[i][0] to i and dp[0][j] to j",
-        "for each i from 1 to n",
-        "for each j from 1 to m",
-        "cost is 0 when a[i-1] equals b[j-1], otherwise 1",
-        "set dp[i][j] to the minimum of diagonal, above, and left plus cost",
-        "if the last two characters are swapped, consider dp[i-2][j-2] plus 1",
-        "mark a transposition when that diagonal wins",
+        "for each i from 1 to n and each j from 1 to m",
+        "set dp[i][j] to the minimum of diagonal, above, and left plus cost (0 on match, 1 otherwise)",
+        "if the last two characters are swapped and dp[i-2][j-2] plus 1 wins, mark a transposition",
         "done: dp[n][m] is the Damerau-Levenshtein distance",
     ],
 };

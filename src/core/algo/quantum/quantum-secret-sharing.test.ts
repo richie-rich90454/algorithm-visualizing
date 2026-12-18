@@ -51,7 +51,10 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 function toPairs(flat: number[]): Array<[number, number]> {
-    return Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i] ?? 0, flat[2 * i + 1] ?? 0]);
+    return Array.from({ length: flat.length / 2 }, (_, i) => [
+        flat[2 * i] ?? 0,
+        flat[2 * i + 1] ?? 0,
+    ]);
 }
 
 describe("QuantumSecretSharing", () => {
@@ -74,8 +77,14 @@ describe("QuantumSecretSharing", () => {
                 const expected = (1 + (parity(i) === 0 ? 1 : -1) * Math.cos(theta)) / 8;
                 expect((meta?.["probabilities"] as number[])[i]).toBeCloseTo(expected, 10);
             }
-            expect(meta?.["evenParityProbability"] as number).toBeCloseTo(Math.cos(theta / 2) ** 2, 10);
-            expect(meta?.["oddParityProbability"] as number).toBeCloseTo(Math.sin(theta / 2) ** 2, 10);
+            expect(meta?.["evenParityProbability"] as number).toBeCloseTo(
+                Math.cos(theta / 2) ** 2,
+                10,
+            );
+            expect(meta?.["oddParityProbability"] as number).toBeCloseTo(
+                Math.sin(theta / 2) ** 2,
+                10,
+            );
         }
     });
 

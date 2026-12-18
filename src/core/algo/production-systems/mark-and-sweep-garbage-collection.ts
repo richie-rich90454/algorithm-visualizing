@@ -78,12 +78,14 @@ function makeEdges(refs: Record<string, string[]>, current: string | null): Visu
 /** The mark-and-sweep generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const objects = Array.isArray(task.objects) && task.objects.length > 0
-        ? task.objects.slice()
-        : ["A", "B", "C", "D", "E", "F", "G"];
-    const refs: Record<string, string[]> = task.refs && typeof task.refs === "object"
-        ? task.refs
-        : { A: ["B", "C"], B: ["D"], C: ["E"], D: [], E: ["B"], F: ["G"], G: [] };
+    const objects =
+        Array.isArray(task.objects) && task.objects.length > 0
+            ? task.objects.slice()
+            : ["A", "B", "C", "D", "E", "F", "G"];
+    const refs: Record<string, string[]> =
+        task.refs && typeof task.refs === "object"
+            ? task.refs
+            : { A: ["B", "C"], B: ["D"], C: ["E"], D: [], E: ["B"], F: ["G"], G: [] };
     const roots = Array.isArray(task.roots) ? task.roots.slice() : ["A"];
     const known = new Set(objects);
     const marked = new Set<string>();
@@ -118,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(objects, marked, swept, id),
             edges: makeEdges(refs, id),
             description: `Marking object ${id}: it is reachable, so follow its references.`,
-            codeLineNumber: 2,
+            codeLineNumber: step === 1 ? 1 : 2,
             layout: "graph",
             meta: summary(),
         };
@@ -136,10 +138,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeNodes(objects, marked, swept, id),
             edges: makeEdges(refs, null),
-            description: id && keep
-                ? `Sweeping ${id}: marked, so keep it.`
-                : `Sweeping ${id}: unmarked, so reclaim it as garbage.`,
-            codeLineNumber: 4,
+            description:
+                id && keep
+                    ? `Sweeping ${id}: marked, so keep it.`
+                    : `Sweeping ${id}: unmarked, so reclaim it as garbage.`,
+            codeLineNumber: 3,
             layout: "graph",
             meta: summary(),
         };
@@ -152,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(objects, marked, swept, null),
         edges: makeEdges(refs, null),
         description: `Collection complete: kept ${objects.length - final.collected.length} object(s), reclaimed ${final.collected.length}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: final,
     };
@@ -196,11 +199,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty mark set and stack of roots",
-        "while the stack is not empty",
-        "pop an object; skip it if already marked",
+        "while the stack is not empty, pop an object and skip it if already marked",
         "mark it and push each referenced object",
-        "for every object in the heap",
-        "keep it when marked, otherwise reclaim it",
+        "for every object in the heap, keep it when marked, otherwise reclaim it",
         "done: report the reachable and reclaimed objects",
     ],
 };

@@ -109,6 +109,21 @@ describe("Morris preorder traversal", () => {
         expect(single[single.length - 1]?.meta["preorder"]).toEqual(["A"]);
     });
 
+    it("handles a long left chain without truncating the traversal", () => {
+        const n = 150;
+        const ids = Array.from({ length: n }, (_, i) => `n${i}`);
+        const left: Record<string, string | null> = {};
+        const right: Record<string, string | null> = {};
+        for (let i = 0; i < n; i += 1) {
+            left[`n${i}`] = i > 0 ? `n${i - 1}` : null;
+            right[`n${i}`] = null;
+        }
+        const frames = [...mod.run({ ids, left, right })];
+        const preorder = frames[frames.length - 1]?.meta["preorder"];
+        expect(preorder).toEqual(referencePreorder({ ids, left, right }));
+        expect((preorder as string[]).length).toBe(n);
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;

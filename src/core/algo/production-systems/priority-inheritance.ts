@@ -40,7 +40,10 @@ export interface PriorityResult {
 }
 
 /** Run a deterministic one-unit-per-tick scheduler with or without inheritance. */
-export function simulatePriorityInheritance(tasks: TaskSpec[], inheritance: boolean): PriorityResult {
+export function simulatePriorityInheritance(
+    tasks: TaskSpec[],
+    inheritance: boolean,
+): PriorityResult {
     const state = tasks.map((task) => ({
         ...task,
         remaining: Math.max(1, Math.trunc(task.burst)),
@@ -55,7 +58,10 @@ export function simulatePriorityInheritance(tasks: TaskSpec[], inheritance: bool
     while (state.some((task) => !task.done) && time < 1000) {
         const now = time;
         const runnable = state.filter(
-            (task) => !task.done && task.arrival <= now && !(task.needsLock && owner !== null && owner !== task.name),
+            (task) =>
+                !task.done &&
+                task.arrival <= now &&
+                !(task.needsLock && owner !== null && owner !== task.name),
         );
         if (runnable.length === 0) {
             time += 1;
@@ -68,7 +74,12 @@ export function simulatePriorityInheritance(tasks: TaskSpec[], inheritance: bool
             let priority = task.base;
             if (inheritance && owner === task.name) {
                 for (const waiter of state) {
-                    if (!waiter.done && waiter.needsLock && waiter.name !== owner && waiter.arrival <= now) {
+                    if (
+                        !waiter.done &&
+                        waiter.needsLock &&
+                        waiter.name !== owner &&
+                        waiter.arrival <= now
+                    ) {
                         priority = Math.max(priority, waiter.base);
                     }
                 }
@@ -96,10 +107,17 @@ export function simulatePriorityInheritance(tasks: TaskSpec[], inheritance: bool
         }
 
         const blocked = state
-            .filter((task) => !task.done && task.needsLock && owner !== null && task.name !== owner && task.arrival <= now)
+            .filter(
+                (task) =>
+                    !task.done &&
+                    task.needsLock &&
+                    owner !== null &&
+                    task.name !== owner &&
+                    task.arrival <= now,
+            )
             .map((task) => task.name)
             .sort();
-        const ownerEffective = owner === null ? 0 : effective[owner] ?? 0;
+        const ownerEffective = owner === null ? 0 : (effective[owner] ?? 0);
         ticks.push({
             time,
             chosen: chosen.name,
@@ -120,11 +138,7 @@ interface PriorityInput {
     tasks?: TaskSpec[];
 }
 
-function taskCells(
-    tasks: TaskSpec[],
-    tick: TickRecord | null,
-    activeRow: number,
-): VisualEntity[] {
+function taskCells(tasks: TaskSpec[], tick: TickRecord | null, activeRow: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     tasks.forEach((task, row) => {
         const effective = tick?.effective[task.name] ?? task.base;
@@ -155,25 +169,32 @@ function taskCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PriorityInput | null) ?? {};
-    const tasks: TaskSpec[] = Array.isArray(task.tasks) && task.tasks.length > 0
-        ? task.tasks.map((spec) => ({
-              name: spec.name,
-              base: Math.trunc(spec.base),
-              burst: Math.max(1, Math.trunc(spec.burst)),
-              arrival: Math.max(0, Math.trunc(spec.arrival)),
-              needsLock: Boolean(spec.needsLock),
-          }))
-        : [
-              { name: "L", base: 1, burst: 3, arrival: 0, needsLock: true },
-              { name: "H", base: 10, burst: 1, arrival: 1, needsLock: true },
-              { name: "M", base: 5, burst: 2, arrival: 2, needsLock: false },
-          ];
+    const tasks: TaskSpec[] =
+        Array.isArray(task.tasks) && task.tasks.length > 0
+            ? task.tasks.map((spec) => ({
+                  name: spec.name,
+                  base: Math.trunc(spec.base),
+                  burst: Math.max(1, Math.trunc(spec.burst)),
+                  arrival: Math.max(0, Math.trunc(spec.arrival)),
+                  needsLock: Boolean(spec.needsLock),
+              }))
+            : [
+                  { name: "L", base: 1, burst: 3, arrival: 0, needsLock: true },
+                  { name: "H", base: 10, burst: 1, arrival: 1, needsLock: true },
+                  { name: "M", base: 5, burst: 2, arrival: 2, needsLock: false },
+              ];
     const withInheritance = simulatePriorityInheritance(tasks, true);
     const withoutInheritance = simulatePriorityInheritance(tasks, false);
 
     let step = 0;
     let previousTick: TickRecord | null = null;
-    const push = (codeLineNumber: number, description: string, tick: TickRecord | null, activeRow: number, meta: Record<string, number | string | boolean | number[] | string[]>): VisualFrame => {
+    const push = (
+        codeLineNumber: number,
+        description: string,
+        tick: TickRecord | null,
+        activeRow: number,
+        meta: Record<string, number | string | boolean | number[] | string[]>,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: taskCells(tasks, tick, activeRow),
@@ -187,58 +208,126 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield push(0, `Scheduling ${tasks.length} tasks (${tasks.map((spec) => `${spec.name}:${spec.base}`).join(", ")}) with a mutex.`, null, -1, {
-        family: "priority-inheritance", phase: "init", rows: tasks.length, cols: 3,
-    });
+    yield push(
+        0,
+        `Scheduling ${tasks.length} tasks (${tasks.map((spec) => `${spec.name}:${spec.base}`).join(", ")}) with a mutex.`,
+        null,
+        -1,
+        {
+            family: "priority-inheritance",
+            phase: "init",
+            rows: tasks.length,
+            cols: 3,
+        },
+    );
 
     for (const tick of withInheritance.ticks) {
         const activeRow = tasks.findIndex((spec) => spec.name === tick.chosen);
-        yield push(4, `t=${tick.time}: ran ${tick.chosen}; owner ${tick.owner ?? "none"} has effective priority ${tick.ownerEffective}.`, tick, activeRow, {
-            family: "priority-inheritance",
-            phase: "tick",
-            time: tick.time,
-            chosen: tick.chosen,
-            owner: tick.owner ?? "none",
-            ownerEffective: tick.ownerEffective,
-            blocked: [...tick.blocked],
-            rows: tasks.length,
-            cols: 3,
-        });
+        yield push(
+            4,
+            `t=${tick.time}: ran ${tick.chosen}; owner ${tick.owner ?? "none"} has effective priority ${tick.ownerEffective}.`,
+            tick,
+            activeRow,
+            {
+                family: "priority-inheritance",
+                phase: "tick",
+                time: tick.time,
+                chosen: tick.chosen,
+                owner: tick.owner ?? "none",
+                ownerEffective: tick.ownerEffective,
+                blocked: [...tick.blocked],
+                rows: tasks.length,
+                cols: 3,
+            },
+        );
 
         if (tick.acquired) {
-            yield push(1, `${tick.owner} acquired the mutex with base priority ${tasks.find((spec) => spec.name === tick.owner)?.base ?? 0}.`, tick, activeRow, {
-                family: "priority-inheritance", phase: "acquire", time: tick.time, owner: tick.owner ?? "none", rows: tasks.length, cols: 3,
-            });
+            yield push(
+                1,
+                `${tick.owner} acquired the mutex with base priority ${tasks.find((spec) => spec.name === tick.owner)?.base ?? 0}.`,
+                tick,
+                activeRow,
+                {
+                    family: "priority-inheritance",
+                    phase: "acquire",
+                    time: tick.time,
+                    owner: tick.owner ?? "none",
+                    rows: tasks.length,
+                    cols: 3,
+                },
+            );
         }
-        const newlyBlocked = tick.blocked.filter((name) => !(previousTick?.blocked.includes(name) ?? false));
+        const newlyBlocked = tick.blocked.filter(
+            (name) => !(previousTick?.blocked.includes(name) ?? false),
+        );
         if (newlyBlocked.length > 0) {
-            yield push(2, `${newlyBlocked.join(", ")} blocked on the mutex held by ${tick.owner}.`, tick, activeRow, {
-                family: "priority-inheritance", phase: "block", time: tick.time, blocked: newlyBlocked, owner: tick.owner ?? "none", rows: tasks.length, cols: 3,
-            });
+            yield push(
+                2,
+                `${newlyBlocked.join(", ")} blocked on the mutex held by ${tick.owner}.`,
+                tick,
+                activeRow,
+                {
+                    family: "priority-inheritance",
+                    phase: "block",
+                    time: tick.time,
+                    blocked: newlyBlocked,
+                    owner: tick.owner ?? "none",
+                    rows: tasks.length,
+                    cols: 3,
+                },
+            );
         }
         if (tick.ownerEffective > (previousTick?.ownerEffective ?? 0) && tick.owner !== null) {
-            yield push(3, `${tick.owner} inherits priority ${tick.ownerEffective} from its highest waiter.`, tick, activeRow, {
-                family: "priority-inheritance", phase: "inherit", time: tick.time, owner: tick.owner, effective: tick.ownerEffective, rows: tasks.length, cols: 3,
-            });
+            yield push(
+                3,
+                `${tick.owner} inherits priority ${tick.ownerEffective} from its highest waiter.`,
+                tick,
+                activeRow,
+                {
+                    family: "priority-inheritance",
+                    phase: "inherit",
+                    time: tick.time,
+                    owner: tick.owner,
+                    effective: tick.ownerEffective,
+                    rows: tasks.length,
+                    cols: 3,
+                },
+            );
         }
         if (tick.released) {
-            yield push(5, `The mutex was released and the holder returned to its base priority.`, tick, activeRow, {
-                family: "priority-inheritance", phase: "release", time: tick.time, rows: tasks.length, cols: 3,
-            });
+            yield push(
+                5,
+                `The mutex was released and the holder returned to its base priority.`,
+                tick,
+                activeRow,
+                {
+                    family: "priority-inheritance",
+                    phase: "release",
+                    time: tick.time,
+                    rows: tasks.length,
+                    cols: 3,
+                },
+            );
         }
         previousTick = tick;
     }
 
-    yield push(6, `With inheritance: ${withInheritance.order.join(" -> ")}; without: ${withoutInheritance.order.join(" -> ")}.`, null, -1, {
-        family: "priority-inheritance",
-        phase: "done",
-        rows: tasks.length,
-        cols: 3,
-        orderWith: withInheritance.order,
-        orderWithout: withoutInheritance.order,
-        completionWith: tasks.map((spec) => withInheritance.completion[spec.name] ?? 0),
-        completionWithout: tasks.map((spec) => withoutInheritance.completion[spec.name] ?? 0),
-    });
+    yield push(
+        6,
+        `With inheritance: ${withInheritance.order.join(" -> ")}; without: ${withoutInheritance.order.join(" -> ")}.`,
+        null,
+        -1,
+        {
+            family: "priority-inheritance",
+            phase: "done",
+            rows: tasks.length,
+            cols: 3,
+            orderWith: withInheritance.order,
+            orderWithout: withoutInheritance.order,
+            completionWith: tasks.map((spec) => withInheritance.completion[spec.name] ?? 0),
+            completionWithout: tasks.map((spec) => withoutInheritance.completion[spec.name] ?? 0),
+        },
+    );
 }
 
 const module: AlgorithmModule = {

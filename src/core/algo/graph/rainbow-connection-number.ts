@@ -94,6 +94,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let connected = false;
     let colorings = 0;
     let step = 0;
+    // shortcut: k^m colorings, so cap how many are tested.
+    const MAX_COLORINGS = 2000;
+    let exhausted = false;
 
     const nodes: VisualEntity[] = vertices.map((label) => ({
         id: `node-${label}`,
@@ -189,6 +192,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snapshot(`Enumerate the ${k ** m} colorings of the ${m} edges.`, 2, { trying: k });
         const total = k ** m;
         for (let code = 0; code < total; code += 1) {
+            if (colorings >= MAX_COLORINGS) {
+                exhausted = true;
+                break;
+            }
             let value = code;
             for (let e = 0; e < m; e += 1) {
                 colors[e] = value % k;
@@ -211,6 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
         }
+        if (exhausted) break;
     }
 
     if (witness) {
@@ -223,7 +231,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     } else {
         connected = false;
-        yield snapshot("Done: no rainbow-connected coloring was found.", 6, { optimal: false });
+        yield snapshot(
+            exhausted
+                ? `Done: search capped after ${colorings} coloring(s); no rainbow-connected coloring found yet.`
+                : "Done: no rainbow-connected coloring was found.",
+            6,
+            { optimal: false, exhausted },
+        );
     }
 }
 

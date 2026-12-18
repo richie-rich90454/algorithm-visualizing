@@ -74,7 +74,15 @@ describe("KKT conditions", () => {
         expect(metaFrame["converged"]).toBe(true);
         expect(x[0]).toBeCloseTo(0.5, 5);
         expect(x[1]).toBeCloseTo(1.5, 5);
-        verifyKKT(x, metaFrame["lambda"] as number[], metaFrame["mu"] as number[], input.Q, input.c, input.A, input.b);
+        verifyKKT(
+            x,
+            metaFrame["lambda"] as number[],
+            metaFrame["mu"] as number[],
+            input.Q,
+            input.c,
+            input.A,
+            input.b,
+        );
     });
 
     it("activates a bound when the unconstrained projection violates it", () => {
@@ -99,7 +107,15 @@ describe("KKT conditions", () => {
         const active = metaFrame["active"] as number[];
         expect(active[1]).toBe(1);
         expect((metaFrame["mu"] as number[])[1]).toBeGreaterThan(0);
-        verifyKKT(x, metaFrame["lambda"] as number[], metaFrame["mu"] as number[], input.Q, input.c, input.A, input.b);
+        verifyKKT(
+            x,
+            metaFrame["lambda"] as number[],
+            metaFrame["mu"] as number[],
+            input.Q,
+            input.c,
+            input.A,
+            input.b,
+        );
     });
 
     it("reports a small max residual and terminates cleanly", () => {
@@ -110,7 +126,9 @@ describe("KKT conditions", () => {
             expect(Number(frame.meta["maxResidual"])).toBeGreaterThanOrEqual(0);
         }
         expect(count).toBeGreaterThan(1);
-        expect(finalMeta([...mod.run(mod.defaultInput)])["maxResidual"] as number).toBeLessThan(1e-7);
+        expect(finalMeta([...mod.run(mod.defaultInput)])["maxResidual"] as number).toBeLessThan(
+            1e-7,
+        );
         expect(generator.next().done).toBe(true);
     });
 });

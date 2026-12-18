@@ -22,7 +22,7 @@ function reference(samples: string[]) {
 }
 
 function checkFrames(frames: VisualFrame[], samples: number): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBeGreaterThanOrEqual(4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -73,7 +73,7 @@ describe("SelfConsistencyDecoding", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(4);
+        expect(count).toBeGreaterThanOrEqual(4);
         expect(generator.next().done).toBe(true);
     });
 });

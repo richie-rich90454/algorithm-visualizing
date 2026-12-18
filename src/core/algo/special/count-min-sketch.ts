@@ -93,13 +93,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Count each key.
     for (const key of keys) {
+        const cells: Array<[number, number]> = [];
         for (let r = 0; r < D; r += 1) {
-            const c = hashRow(key, r) % W;
+            cells.push([r, hashRow(key, r) % W]);
+        }
+        yield {
+            stepNumber: step,
+            entities: makeCells(cells),
+            edges: [],
+            description: `Hashed "${key}" to one counter per row.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { w: W, d: D },
+        };
+        step += 1;
+        for (const [r, c] of cells) {
             counters[r][c] = (counters[r][c] ?? 0) + 1;
         }
         yield {
             stepNumber: step,
-            entities: makeCells(),
+            entities: makeCells(cells),
             edges: [],
             description: `Item ${step} of ${keys.length}: incremented one counter per row for "${key}".`,
             codeLineNumber: 2,
@@ -123,8 +136,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(active),
         edges: [],
-        description: `Estimate for "${probe}": min([${estimates.join(", ")}]) = ${estimate} (exact count was ${keys.filter((k) => k === probe).length}).`,
+        description: `Probe "${probe}" hashes to one counter per row: [${estimates.join(", ")}].`,
         codeLineNumber: 3,
+        layout: "grid",
+        meta: { w: W, d: D },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(active),
+        edges: [],
+        description: `Estimate is the minimum of the row counters: ${estimate}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { w: W, d: D, estimate },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(active),
+        edges: [],
+        description: `Exact count is ${keys.filter((k) => k === probe).length}; the sketch never undercounts.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { w: W, d: D, estimate },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(active),
+        edges: [],
+        description: `Done: frequency estimate for "${probe}" is ${estimate}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { w: W, d: D, estimate },
     };
@@ -132,27 +175,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Count-Min Sketch module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A count-min sketch estimates item frequencies with sub-linear memory. It keeps d rows of counters, each with its own hash function; seeing an item increments one counter per row. To estimate a frequency, take the minimum of that item's d counters. Hash collisions can only inflate counts, so the minimum is the least inflated estimate available.",
-        "invariants": [
+        intuition:
+            "A count-min sketch estimates item frequencies with sub-linear memory. It keeps d rows of counters, each with its own hash function; seeing an item increments one counter per row. To estimate a frequency, take the minimum of that item's d counters. Hash collisions can only inflate counts, so the minimum is the least inflated estimate available.",
+        invariants: [
             "Every counter holds the true count of some item plus non-negative collision noise.",
             "The estimate never undercounts an item's true frequency.",
-            "Each update touches exactly one counter per row."
+            "Each update touches exactly one counter per row.",
         ],
-        "correctness": "A counter for item x equals x's true count plus the counts of colliding items, so it is always at least the true count; taking the minimum across rows therefore cannot undercount. With d = ln(1/delta) rows and w = e/epsilon columns, the overestimate is bounded by epsilon times the stream length with probability at least 1 - delta.",
-        "complexityRationale": "Each update and estimate computes d hashes and touches d counters, O(d) time independent of stream length. The counter table holds w·d values, O(w·d) space, far smaller than exact counts over a large universe.",
-        "uses": [
+        correctness:
+            "A counter for item x equals x's true count plus the counts of colliding items, so it is always at least the true count; taking the minimum across rows therefore cannot undercount. With d = ln(1/delta) rows and w = e/epsilon columns, the overestimate is bounded by epsilon times the stream length with probability at least 1 - delta.",
+        complexityRationale:
+            "Each update and estimate computes d hashes and touches d counters, O(d) time independent of stream length. The counter table holds w·d values, O(w·d) space, far smaller than exact counts over a large universe.",
+        uses: [
             "Network flow and traffic measurement",
             "Counting frequent items in web clickstreams",
             "N-gram statistics in natural language processing",
-            "Per-key request-rate tracking at large scale"
+            "Per-key request-rate tracking at large scale",
         ],
-        "references": [
+        references: [
             "Cormode and Muthukrishnan, An Improved Data Stream Summary: The Count-Min Sketch and its Applications, 2004",
-            "Muthukrishnan, Data Streams: Algorithms and Applications, 2005"
+            "Muthukrishnan, Data Streams: Algorithms and Applications, 2005",
         ],
-        "workedExample": "With 3 rows of 5 counters and stream a,b,a,c,a,b, each sighting of \"a\" increments one cell per row, three times total. Probing \"a\" reads its three cells and returns their minimum. If no collision inflated them, the minimum is 3, matching the exact count of three; if one cell was bumped to 4 by a colliding key, the minimum still returns 3."
+        workedExample:
+            'With 3 rows of 5 counters and stream a,b,a,c,a,b, each sighting of "a" increments one cell per row, three times total. Probing "a" reads its three cells and returns their minimum. If no collision inflated them, the minimum is 3, matching the exact count of three; if one cell was bumped to 4 by a colliding key, the minimum still returns 3.',
     },
     id: "count-min-sketch",
     name: "Count-Min Sketch",

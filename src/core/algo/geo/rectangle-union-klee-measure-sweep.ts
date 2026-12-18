@@ -89,16 +89,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             .map(([, y0, , y1]) => [y0, y1] as [number, number])
             .sort((a, b) => a[0] - b[0]);
         let covered = 0;
-        let cur0 = -Infinity;
-        let cur1 = -Infinity;
+        let cur0 = 0;
+        let cur1 = 0;
+        let has = false;
         for (const [y0, y1] of ivals) {
-            if (y0 > cur1) {
-                covered += Math.max(0, cur1 - cur0);
+            if (!has) {
+                cur0 = y0;
+                cur1 = y1;
+                has = true;
+            } else if (y0 > cur1) {
+                covered += cur1 - cur0;
                 cur0 = y0;
                 cur1 = y1;
             } else cur1 = Math.max(cur1, y1);
         }
-        covered += Math.max(0, cur1 - cur0);
+        if (has) covered += cur1 - cur0;
         area += (x1 - x0) * covered;
         const st = new Map<string, EntityState>();
         rects.forEach(([rx0, , rx1], r) => {
@@ -145,24 +150,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 const module: AlgorithmModule = {
     education: {
-        "intuition": "Klee's measure problem for rectangles asks for the area of their union. A sweep line passes over the rectangle edges; between consecutive x coordinates the set of covering rectangles is constant, so the covered height is fixed. The union area is the sum over vertical slabs of slab width times covered height.",
-        "invariants": [
+        intuition:
+            "Klee's measure problem for rectangles asks for the area of their union. A sweep line passes over the rectangle edges; between consecutive x coordinates the set of covering rectangles is constant, so the covered height is fixed. The union area is the sum over vertical slabs of slab width times covered height.",
+        invariants: [
             "Between two consecutive x events, no rectangle starts or ends.",
             "The covered height in a slab is the length of the union of active y-intervals.",
-            "Overlapping slabs are disjoint in x, so their areas add without double counting."
+            "Overlapping slabs are disjoint in x, so their areas add without double counting.",
         ],
-        "correctness": "All rectangle boundary x coordinates are event points, and within a slab each rectangle either covers the whole slab in y or not at all. Merging the active y-intervals therefore gives exactly the vertical extent covered in that slab, and multiplying by the slab width gives its covered area. The slabs partition the x-axis, so summing their areas yields the union area of all rectangles.",
-        "complexityRationale": "There are O(n) x slabs and merging y-intervals costs O(n log n) or O(n^2) in the simple implementation used here, giving O(n^2) time on tiny inputs. The active interval list uses O(n) space.",
-        "uses": [
+        correctness:
+            "All rectangle boundary x coordinates are event points, and within a slab each rectangle either covers the whole slab in y or not at all. Merging the active y-intervals therefore gives exactly the vertical extent covered in that slab, and multiplying by the slab width gives its covered area. The slabs partition the x-axis, so summing their areas yields the union area of all rectangles.",
+        complexityRationale:
+            "There are O(n) x slabs and merging y-intervals costs O(n log n) or O(n^2) in the simple implementation used here, giving O(n^2) time on tiny inputs. The active interval list uses O(n) space.",
+        uses: [
             "Computing covered area in VLSI layout",
             "Measuring union of geographic footprints",
-            "Estimating union of intervals in scheduling"
+            "Estimating union of intervals in scheduling",
         ],
-        "references": [
+        references: [
             "Klee, Measures of Unions of Rectangles, 1977",
-            "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 2"
+            "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 2",
         ],
-        "workedExample": "Rectangles [0,2] by [0,1] and [1,3] by [0,2] give x events 0, 1, 2, 3. The slabs of width 1 have covered heights 1, 2, and 1, so the union area is 1 + 2 + 1 = 4."
+        workedExample:
+            "Rectangles [0,2] by [0,1] and [1,3] by [0,2] give x events 0, 1, 2, 3. The slabs of width 1 have covered heights 1, 2, and 1, so the union area is 1 + 2 + 1 = 4.",
     },
 
     id: "rectangle-union-klee-measure-sweep",

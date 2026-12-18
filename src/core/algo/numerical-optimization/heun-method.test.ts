@@ -40,7 +40,7 @@ function reference(input: Input): { ts: number[]; ys: number[] } {
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -104,7 +104,7 @@ describe("HeunMethod", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(12);
+        expect(count).toBe(15);
         expect(generator.next().done).toBe(true);
     });
 });

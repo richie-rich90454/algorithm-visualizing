@@ -8,7 +8,7 @@ import mod from "./centipede-game";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], length: number): void {
-    expect(frames.length).toBe(length + 2);
+    expect(frames.length).toBe(length * 3 + 2);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -67,7 +67,7 @@ describe("Centipede game", () => {
         const final = frames[frames.length - 1]!.meta;
         const actions = final["actions"] as string[];
         const takePayoffs = final["takePayoffs"] as number[];
-        const passPayoffs = (final["passPayoffs"] as Array<number | null>);
+        const passPayoffs = final["passPayoffs"] as Array<number | null>;
         for (let d = 0; d < length - 1; d += 1) {
             const take = takePayoffs[d] as number;
             const pass = passPayoffs[d] as number;

@@ -74,9 +74,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MambaInput | null) ?? {};
     const x: number[] = Array.isArray(task.x) && task.x.length > 0 ? task.x.slice() : [1, 2, 3, 4];
     const n = x.length;
-    const a: number[] = Array.isArray(task.a) && task.a.length === n ? task.a.slice() : x.map((_v, i) => 0.9 - i * 0.1);
-    const b: number[] = Array.isArray(task.b) && task.b.length === n ? task.b.slice() : x.map(() => 1);
-    const c: number[] = Array.isArray(task.c) && task.c.length === n ? task.c.slice() : x.map(() => 1);
+    const a: number[] =
+        Array.isArray(task.a) && task.a.length === n
+            ? task.a.slice()
+            : x.map((_v, i) => 0.9 - i * 0.1);
+    const b: number[] =
+        Array.isArray(task.b) && task.b.length === n ? task.b.slice() : x.map(() => 1);
+    const c: number[] =
+        Array.isArray(task.c) && task.c.length === n ? task.c.slice() : x.map(() => 1);
     const h0 = typeof task.h0 === "number" ? task.h0 : 0;
 
     const prefix: number[] = new Array<number>(n).fill(1);
@@ -88,12 +93,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const y = new Array<number>(n).fill(0);
     for (let i = 0; i < n; i += 1) {
         let contribution = (prefix[i] ?? 0) * h0;
-        for (let j = 0; j <= i; j += 1) {
-            const pj = prefix[j] ?? 0;
-            if (Math.abs(pj) < 1e-12) {
-                continue;
-            }
-            contribution += ((prefix[i] ?? 0) / pj) * (b[j] ?? 0) * (x[j] ?? 0);
+        // Walk backwards so a zero decay never forces a 0/0 prefix division.
+        let weight = 1;
+        for (let j = i; j >= 0; j -= 1) {
+            contribution += weight * (b[j] ?? 0) * (x[j] ?? 0);
+            weight *= a[j] ?? 0;
         }
         h[i] = Number(contribution.toFixed(9));
         y[i] = Number(((c[i] ?? 0) * contribution).toFixed(9));
@@ -102,7 +106,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeBars(h.map(() => 0), y.map(() => 0), -1),
+        entities: makeBars(
+            h.map(() => 0),
+            y.map(() => 0),
+            -1,
+        ),
         edges: [],
         description: `Selective scan over ${n} steps using the SSD closed form; decays are data dependent.`,
         codeLineNumber: 0,
@@ -110,8 +118,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, x: x.slice(), a: a.slice(), b: b.slice(), c: c.slice(), h0, h: [], y: [] },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(h, y, -1),
+        edges: [],
+        description: `Prefix products of the decays: ${prefix.map((p) => p.toFixed(4)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            x: x.slice(),
+            a: a.slice(),
+            b: b.slice(),
+            c: c.slice(),
+            h0,
+            prefix: prefix.slice(),
+            h: [],
+            y: [],
+        },
+    };
+    step += 1;
 
     for (let i = 0; i < n; i += 1) {
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(h, y, i),
+                edges: [],
+                description: `Time step 0: sum the weighted earlier inputs and add the initial state.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    n,
+                    x: x.slice(),
+                    a: a.slice(),
+                    b: b.slice(),
+                    c: c.slice(),
+                    h0,
+                    h: h.slice(0, i + 1),
+                    y: y.slice(0, i + 1),
+                    step: i,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(h, y, i),
+                edges: [],
+                description: `SSD sum for step 0: ${h[i]?.toFixed(4)} from P_i / P_j times b_j times x_j.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    n,
+                    x: x.slice(),
+                    a: a.slice(),
+                    b: b.slice(),
+                    c: c.slice(),
+                    h0,
+                    h: h.slice(0, i + 1),
+                    y: y.slice(0, i + 1),
+                    step: i,
+                },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeBars(h, y, i),
@@ -132,6 +202,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(h, y, i),
+                edges: [],
+                description: `Added P_i times the initial state and set the readout y_0 = c_0 times h_0 = ${(y[0] ?? 0).toFixed(3)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    n,
+                    x: x.slice(),
+                    a: a.slice(),
+                    b: b.slice(),
+                    c: c.slice(),
+                    h0,
+                    h: h.slice(0, i + 1),
+                    y: y.slice(0, i + 1),
+                    step: i,
+                },
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -141,7 +233,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: ${n} state and output values computed; the sequential scan gives the same sequence.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { n, x: x.slice(), a: a.slice(), b: b.slice(), c: c.slice(), h0, h: h.slice(), y: y.slice() },
+        meta: {
+            n,
+            x: x.slice(),
+            a: a.slice(),
+            b: b.slice(),
+            c: c.slice(),
+            h0,
+            h: h.slice(),
+            y: y.slice(),
+        },
     };
 }
 

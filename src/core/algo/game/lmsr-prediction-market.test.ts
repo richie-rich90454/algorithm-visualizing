@@ -9,7 +9,13 @@ import type { VisualFrame } from "@/types";
 
 function referenceCost(quantities: number[], liquidity: number): number {
     const max = Math.max(...quantities);
-    return max + liquidity * Math.log(quantities.reduce((sum, value) => sum + Math.exp((value - max) / liquidity), 0));
+    return (
+        max +
+        liquidity *
+            Math.log(
+                quantities.reduce((sum, value) => sum + Math.exp((value - max) / liquidity), 0),
+            )
+    );
 }
 
 function referencePrices(quantities: number[], liquidity: number): number[] {
@@ -53,19 +59,27 @@ describe("LMSR prediction market", () => {
         expect(quantities).toEqual([4, 4, 5]);
         expect(Number(final.meta["cost"])).toBeCloseTo(referenceCost(quantities, 10), 10);
         const prices = final.meta["prices"] as number[];
-        referencePrices(quantities, 10).forEach((price, index) => expect(prices[index]!).toBeCloseTo(price, 10));
+        referencePrices(quantities, 10).forEach((price, index) =>
+            expect(prices[index]!).toBeCloseTo(price, 10),
+        );
     });
 
     it("charges the same total regardless of trade order", () => {
         const first = framesFor({
             outcomes: ["A", "B"],
             liquidity: 8,
-            trades: [{ outcome: 0, shares: 5 }, { outcome: 1, shares: 3 }],
+            trades: [
+                { outcome: 0, shares: 5 },
+                { outcome: 1, shares: 3 },
+            ],
         }).at(-1)!;
         const second = framesFor({
             outcomes: ["A", "B"],
             liquidity: 8,
-            trades: [{ outcome: 1, shares: 3 }, { outcome: 0, shares: 5 }],
+            trades: [
+                { outcome: 1, shares: 3 },
+                { outcome: 0, shares: 5 },
+            ],
         }).at(-1)!;
         expect(Number(first.meta["revenue"])).toBeCloseTo(Number(second.meta["revenue"]), 10);
         expect(first.meta["quantities"]).toEqual(second.meta["quantities"]);

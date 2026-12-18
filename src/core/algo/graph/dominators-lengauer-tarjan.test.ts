@@ -12,10 +12,15 @@ describe("Dominators (Lengauer–Tarjan)", () => {
     it("finishes and the generator terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let frames = 0;
+        let last: { description: string } | undefined;
         for (const frame of generator) {
             expect(frame.entities.length).toBeGreaterThan(0);
+            last = frame;
             frames += 1;
         }
         expect(frames).toBeGreaterThan(0);
+        // Independent oracle: A->{B,C}->D->E gives idom(D)=A and idom(E)=D.
+        expect(last?.description).toContain("idom(D)=A");
+        expect(last?.description).toContain("idom(E)=D");
     });
 });

@@ -8,7 +8,8 @@ import type { VisualFrame } from "@/types";
 
 function syndromeOf(errors: number[]): number[] {
     const out: number[] = [];
-    for (let i = 0; i + 1 < errors.length; i += 1) out.push((errors[i] ?? 0) ^ (errors[i + 1] ?? 0));
+    for (let i = 0; i + 1 < errors.length; i += 1)
+        out.push((errors[i] ?? 0) ^ (errors[i + 1] ?? 0));
     return out;
 }
 
@@ -20,7 +21,10 @@ function minWeight(syndrome: number[]): number {
         const errors = Array.from({ length: n }, (_, q) => (mask >> q) & 1);
         const s = syndromeOf(errors);
         if (s.every((bit, i) => bit === syndrome[i])) {
-            best = Math.min(best, errors.reduce((sum, bit) => sum + bit, 0));
+            best = Math.min(
+                best,
+                errors.reduce((sum, bit) => sum + bit, 0),
+            );
         }
     }
     return best;

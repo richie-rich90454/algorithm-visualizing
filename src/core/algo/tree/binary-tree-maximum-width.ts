@@ -58,7 +58,8 @@ const DEFAULT_ROOT = "A";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as WidthInput | null) ?? {};
-    const rawNodes = Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
+    const rawNodes =
+        Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
     const nodes: Array<{ id: string; left: string | null; right: string | null }> = [];
     const seen = new Set<string>();
     for (const raw of rawNodes) {
@@ -134,6 +135,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(`Read the binary tree and place ${root} at position 0.`, 0, { root });
 
     const queue: Array<{ id: string; position: number }> = [{ id: root, position: 0 }];
+    // Guard against cyclic or shared child links so the sweep always terminates.
+    const reached = new Set<string>([root]);
     let maxWidth = 0;
     let levelNumber = 0;
 
@@ -166,21 +169,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const item of level) {
             const left = leftOf.get(item.id) ?? null;
             const right = rightOf.get(item.id) ?? null;
-            if (left !== null) {
+            if (left !== null && !reached.has(left)) {
+                reached.add(left);
                 queue.push({ id: left, position: 2 * item.position + 1 });
                 enqueued.push({ id: left, position: 2 * item.position + 1 });
             }
-            if (right !== null) {
+            if (right !== null && !reached.has(right)) {
+                reached.add(right);
                 queue.push({ id: right, position: 2 * item.position + 2 });
                 enqueued.push({ id: right, position: 2 * item.position + 2 });
             }
         }
         if (enqueued.length > 0) {
-            yield emit(
-                `Enqueue ${enqueued.map((n) => `${n.id}@${n.position}`).join(", ")}.`,
-                2,
-                { enqueued: enqueued.map((n) => n.id) },
-            );
+            yield emit(`Enqueue ${enqueued.map((n) => `${n.id}@${n.position}`).join(", ")}.`, 2, {
+                enqueued: enqueued.map((n) => n.id),
+            });
         }
 
         const width = last - first + 1;

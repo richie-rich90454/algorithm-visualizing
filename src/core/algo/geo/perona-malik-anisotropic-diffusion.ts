@@ -57,7 +57,10 @@ function clamp(value: number, low: number, high: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { image?: number[][]; iterations?: number; lambda?: number; kappa?: number } | null) ?? {};
     const image = task.image ?? DEFAULT_IMAGE;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 6;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.max(1, Math.min(50, Math.floor(task.iterations)))
+            : 6;
     const lambda = typeof task.lambda === "number" ? task.lambda : 0.2;
     const kappa = typeof task.kappa === "number" && task.kappa > 0 ? task.kappa : 15;
 

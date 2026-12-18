@@ -41,14 +41,23 @@ interface Task {
 
 const DEFAULT_VERTICES = [0, 1, 2, 3, 4];
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 4], [4, 0],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [4, 0],
 ];
 const EPSILON = 1e-10;
 const MAX_ROTATIONS = 120;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set([
+            ...(task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)),
+            ...(task.edges ?? DEFAULT_EDGES).flat().map((value) => String(value)),
+        ]),
+    ];
     const index = new Map<string, number>(vertices.map((vertex, i) => [vertex, i]));
     const n = vertices.length;
     const matrix: number[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => 0));
@@ -138,11 +147,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snapshot("Enter the loop while the largest off-diagonal entry is nonzero.", 1, {
                 largest: Number(largest.toFixed(6)),
             });
-            yield snapshot(`Pick the largest off-diagonal entry a[${p}][${q}] = ${(a[p]![q] as number).toFixed(6)}.`, 2, {
-                p,
-                q,
-                value: Number((a[p]![q] as number).toFixed(6)),
-            });
+            yield snapshot(
+                `Pick the largest off-diagonal entry a[${p}][${q}] = ${(a[p]![q] as number).toFixed(6)}.`,
+                2,
+                {
+                    p,
+                    q,
+                    value: Number((a[p]![q] as number).toFixed(6)),
+                },
+            );
         }
 
         const app = a[p]![p] as number;
@@ -158,7 +171,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snapshot(
                 `Compute the rotation: theta = ${theta.toFixed(6)}, cos = ${c.toFixed(6)}, sin = ${s.toFixed(6)}.`,
                 3,
-                { theta: Number(theta.toFixed(6)), cos: Number(c.toFixed(6)), sin: Number(s.toFixed(6)) },
+                {
+                    theta: Number(theta.toFixed(6)),
+                    cos: Number(c.toFixed(6)),
+                    sin: Number(s.toFixed(6)),
+                },
             );
         }
 
@@ -196,15 +213,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     const terms = eigenvalues.map((value) => Math.exp(value));
-    yield snapshot(`Sum exp(lambda_i) = ${terms.map((value) => value.toFixed(4)).join(" + ")}.`, 6, {
-        terms: terms.map((value) => Number(value.toFixed(6))),
-    });
+    yield snapshot(
+        `Sum exp(lambda_i) = ${terms.map((value) => value.toFixed(4)).join(" + ")}.`,
+        6,
+        {
+            terms: terms.map((value) => Number(value.toFixed(6))),
+        },
+    );
 
     const estrada = terms.reduce((sum, value) => sum + value, 0);
-    yield snapshot(`The Estrada index is ${estrada.toFixed(6)}.`, 7, {
-        estrada: Number(estrada.toFixed(6)),
-        rotations,
-    });
+    yield snapshot(
+        converged
+            ? `The Estrada index is ${estrada.toFixed(6)}.`
+            : `Approximate Estrada index ${estrada.toFixed(6)} (rotation budget exhausted, not converged).`,
+        7,
+        {
+            estrada: Number(estrada.toFixed(6)),
+            rotations,
+            converged,
+            undecided: !converged,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

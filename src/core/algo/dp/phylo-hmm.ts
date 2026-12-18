@@ -60,7 +60,10 @@ interface Input {
 /** Postorder node list. */
 function postorder(children: number[][], root: number): number[] {
     const out: number[] = [];
+    const walked = new Set<number>();
     const visit = (node: number): void => {
+        if (walked.has(node) || node < 0 || node >= children.length) return;
+        walked.add(node);
         for (const child of children[node] ?? []) {
             visit(child);
         }
@@ -135,19 +138,22 @@ function makeEntities(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const sequences = (task.sequences ?? ["ACGT", "ACGA", "AGGT"]).map((s) => s.toUpperCase());
-    const parent = task.parent ?? [3, 3, 4, 4, -1];
+    const sequences = (Array.isArray(task.sequences) ? task.sequences : ["ACGT", "ACGA", "AGGT"])
+        .slice(0, 10)
+        .map((s) => String(s).toUpperCase().slice(0, 20));
+    const parent = (Array.isArray(task.parent) ? task.parent : [3, 3, 4, 4, -1]).slice(0, 20);
     const branch = task.branch ?? [0.1, 0.2, 0.15, 0.3, 0];
-    const states = task.states ?? ["slow", "fast"];
+    const states = (Array.isArray(task.states) ? task.states : ["slow", "fast"]).slice(0, 6);
     const start = task.start ?? [0.5, 0.5];
-    const transition =
-        task.transition ??
-        [
-            [0.9, 0.1],
-            [0.2, 0.8],
-        ];
+    const transition = task.transition ?? [
+        [0.9, 0.1],
+        [0.2, 0.8],
+    ];
     const rate = task.rate ?? [1, 2.5];
-    const alphabet = task.alphabet ?? ["A", "C", "G", "T"];
+    const alphabet = (Array.isArray(task.alphabet) ? task.alphabet : ["A", "C", "G", "T"]).slice(
+        0,
+        8,
+    );
     const mutation = task.mutation ?? 1;
 
     const leaves = sequences.length;
@@ -166,8 +172,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const root = parent.findIndex((p) => p < 0);
     const order = postorder(children, root < 0 ? 0 : root);
 
-    const likelihood: number[][] = Array.from({ length: columns }, () => new Array<number>(stateCount).fill(0));
-    const alpha: number[][] = Array.from({ length: columns }, () => new Array<number>(stateCount).fill(0));
+    const likelihood: number[][] = Array.from({ length: columns }, () =>
+        new Array<number>(stateCount).fill(0),
+    );
+    const alpha: number[][] = Array.from({ length: columns }, () =>
+        new Array<number>(stateCount).fill(0),
+    );
 
     let step = 0;
     const frame = (
@@ -197,7 +207,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     if (columns === 0) {
-        yield frame(7, "Answer: the empty alignment has likelihood 1.", new Map(), { likelihood: 1 });
+        yield frame(7, "Answer: the empty alignment has likelihood 1.", new Map(), {
+            likelihood: 1,
+        });
         return;
     }
 
@@ -211,7 +223,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         for (let s = 0; s < stateCount; s += 1) {
             const scale = rate[s] ?? 1;
-            const vectors: number[][] = Array.from({ length: nodeCount }, () => new Array<number>(k).fill(0));
+            const vectors: number[][] = Array.from({ length: nodeCount }, () =>
+                new Array<number>(k).fill(0),
+            );
             for (const node of order) {
                 if (node < leaves) {
                     const observed = sequences[node]?.[c] ?? "";
@@ -282,7 +296,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         7,
         `Answer: likelihood of the alignment is ${fmt(total)}.`,
-        new Map(Array.from({ length: stateCount }, (_, s) => [`a-${columns - 1}-${s}`, "sorted"] as [string, EntityState])),
+        new Map(
+            Array.from(
+                { length: stateCount },
+                (_, s) => [`a-${columns - 1}-${s}`, "sorted"] as [string, EntityState],
+            ),
+        ),
         { likelihood: total },
     );
 }

@@ -7,7 +7,14 @@
  * inner face, which is a linear system over GF(2). The Pfaffian is then expanded
  * recursively, and its absolute value is the matching count.
  */
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Point {
     label: string;
@@ -36,7 +43,10 @@ const solveGF2 = (
     for (let col = 0; col < variables; col += 1) {
         const pivot = matrix.findIndex((row, index) => index >= rank && row.coeff[col] === true);
         if (pivot < 0) continue;
-        [matrix[rank], matrix[pivot]] = [matrix[pivot] as (typeof matrix)[number], matrix[rank] as (typeof matrix)[number]];
+        [matrix[rank], matrix[pivot]] = [
+            matrix[pivot] as (typeof matrix)[number],
+            matrix[rank] as (typeof matrix)[number],
+        ];
         for (let row = 0; row < matrix.length; row += 1) {
             if (row !== rank && matrix[row]?.coeff[col] === true) {
                 const target = matrix[row] as (typeof matrix)[number];
@@ -62,16 +72,20 @@ const solveGF2 = (
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { rows?: number; cols?: number; vertices?: Array<[string, number, number]>; edges?: Array<[string, string]> } | null) ??
-        {};
+        (input as {
+            rows?: number;
+            cols?: number;
+            vertices?: Array<[string, number, number]>;
+            edges?: Array<[string, string]>;
+        } | null) ?? {};
     let points: Point[];
     let edgeList: Array<[string, string]>;
     if (Array.isArray(task.vertices) && Array.isArray(task.edges)) {
         points = task.vertices.map(([label, x, y]) => ({ label: String(label), x, y }));
         edgeList = task.edges.map(([u, v]) => [String(u), String(v)]);
     } else {
-        const rows = task.rows ?? 3;
-        const cols = task.cols ?? 4;
+        const rows = Math.max(1, Math.min(4, task.rows ?? 3));
+        const cols = Math.max(1, Math.min(4, task.cols ?? 4));
         points = [];
         for (let r = 0; r < rows; r += 1) {
             for (let c = 0; c < cols; c += 1) points.push({ label: `${r},${c}`, x: c, y: r });
@@ -102,7 +116,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             metadata: { label: point.label, x: point.x, y: point.y },
         }));
 
-    const edges = (hot: Map<number, EntityState> = new Map(), directed: boolean[] = []): VisualEdge[] =>
+    const edges = (
+        hot: Map<number, EntityState> = new Map(),
+        directed: boolean[] = [],
+    ): VisualEdge[] =>
         edgeList.map(([u, v], index) => ({
             id: `edge-${index}`,
             sourceId: `node-${u}`,
@@ -129,10 +146,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(0, `Planar graph with ${n} vertices and ${edgeList.length} edges; prepare a Pfaffian orientation.`, new Map(), new Map(), {
-        vertices: n,
-        edges: edgeList.length,
-    });
+    yield frame(
+        0,
+        `Planar graph with ${n} vertices and ${edgeList.length} edges; prepare a Pfaffian orientation.`,
+        new Map(),
+        new Map(),
+        {
+            vertices: n,
+            edges: edgeList.length,
+        },
+    );
 
     const neighbors: Map<string, string[]> = new Map(points.map((point) => [point.label, []]));
     for (const [u, v] of edgeList) {
@@ -145,13 +168,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         list.sort((a, b) => {
             const pa = position.get(a) as Point;
             const pb = position.get(b) as Point;
-            return Math.atan2(pa.y - point.y, pa.x - point.x) - Math.atan2(pb.y - point.y, pb.x - point.x);
+            return (
+                Math.atan2(pa.y - point.y, pa.x - point.x) -
+                Math.atan2(pb.y - point.y, pb.x - point.x)
+            );
         });
         neighbors.set(point.label, list);
     }
-    yield frame(1, "Sort every vertex's neighbors by angle; this rotation system defines the embedding.", new Map(points.map((_, i) => [i, "active"])), new Map(), {
-        vertices: n,
-    });
+    yield frame(
+        1,
+        "Sort every vertex's neighbors by angle; this rotation system defines the embedding.",
+        new Map(points.map((_, i) => [i, "active"])),
+        new Map(),
+        {
+            vertices: n,
+        },
+    );
 
     // Enumerate faces from directed half-edges.
     const halfEdges: Array<[string, string]> = [];
@@ -184,22 +216,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const face = faces[f] as { boundary: Array<[string, string]>; area: number };
         const hotEdges = new Map<number, EntityState>();
         face.boundary.forEach(([u, v]) => {
-            const index = edgeList.findIndex(([a, b]) => (a === u && b === v) || (a === v && b === u));
+            const index = edgeList.findIndex(
+                ([a, b]) => (a === u && b === v) || (a === v && b === u),
+            );
             if (index >= 0) hotEdges.set(index, "path");
         });
-        yield frame(2, `Face ${f}: ${face.boundary.length} boundary edges, signed area ${face.area}.`, new Map(), hotEdges, {
-            face: f,
-            area: face.area,
-        });
+        yield frame(
+            2,
+            `Face ${f}: ${face.boundary.length} boundary edges, signed area ${face.area}.`,
+            new Map(),
+            hotEdges,
+            {
+                face: f,
+                area: face.area,
+            },
+        );
     }
     let outer = 0;
     for (let f = 1; f < faces.length; f += 1) {
         if ((faces[f]?.area ?? 0) < (faces[outer]?.area ?? 0)) outer = f;
     }
-    yield frame(3, `Outer face is ${outer} (most negative signed area); the other ${faces.length - 1} faces are inner.`, new Map(), new Map(), {
-        outer,
-        faces: faces.length,
-    });
+    yield frame(
+        3,
+        `Outer face is ${outer} (most negative signed area); the other ${faces.length - 1} faces are inner.`,
+        new Map(),
+        new Map(),
+        {
+            outer,
+            faces: faces.length,
+        },
+    );
 
     // Build the GF(2) system for a Pfaffian orientation.
     const canonical = (index: number): [string, string] => {
@@ -212,7 +258,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const coeff = Array.from({ length: edgeList.length }, () => false);
         let constant = 0;
         for (const [u, v] of faces[f]?.boundary ?? []) {
-            const index = edgeList.findIndex(([a, b]) => (a === u && b === v) || (a === v && b === u));
+            const index = edgeList.findIndex(
+                ([a, b]) => (a === u && b === v) || (a === v && b === u),
+            );
             if (index < 0) continue;
             const [cu, cv] = canonical(index);
             const along = cu === u && cv === v;
@@ -225,30 +273,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         equations.push({ coeff, rhs: 1 ^ constant });
     }
-    yield frame(4, `One parity equation per inner face: an odd number of clockwise edges (${equations.length} equations).`, new Map(), new Map(), {
-        equations: equations.length,
-        variables: edgeList.length,
-    });
+    yield frame(
+        4,
+        `One parity equation per inner face: an odd number of clockwise edges (${equations.length} equations).`,
+        new Map(),
+        new Map(),
+        {
+            equations: equations.length,
+            variables: edgeList.length,
+        },
+    );
 
     const solved = solveGF2(equations, edgeList.length);
     const orientation = solved?.solution ?? Array.from({ length: edgeList.length }, () => false);
     if (solved) {
         for (let p = 0; p < solved.pivots.length; p += 1) {
             const col = solved.pivots[p] as number;
-            yield frame(5, `GF(2) pivot ${p}: edge ${col} is fixed by the face equations.`, new Map(), new Map([[col, "pivot"]]), {
-                pivot: col,
-            });
+            yield frame(
+                5,
+                `GF(2) pivot ${p}: edge ${col} is fixed by the face equations.`,
+                new Map(),
+                new Map([[col, "pivot"]]),
+                {
+                    pivot: col,
+                },
+            );
         }
     } else {
-        yield frame(5, "The face system is inconsistent; no Pfaffian orientation exists for this drawing.", new Map(), new Map());
+        yield frame(
+            5,
+            "The face system is inconsistent; no Pfaffian orientation exists for this drawing.",
+            new Map(),
+            new Map(),
+        );
     }
 
     const directed: boolean[] = edgeList.map((_, index) => orientation[index] === true);
     const hotEdges = new Map<number, EntityState>();
     edgeList.forEach((_, index) => hotEdges.set(index, orientation[index] ? "sorted" : "active"));
-    yield frame(6, "Fill the skew-symmetric Kasteleyn matrix: +1 along each chosen orientation.", new Map(), hotEdges, {
-        oriented: orientation.filter(Boolean).length,
-    }, directed);
+    yield frame(
+        6,
+        "Fill the skew-symmetric Kasteleyn matrix: +1 along each chosen orientation.",
+        new Map(),
+        hotEdges,
+        {
+            oriented: orientation.filter(Boolean).length,
+        },
+        directed,
+    );
 
     // Signed adjacency matrix.
     const A: number[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => 0));
@@ -278,25 +350,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             total += value;
             if (depth === 0) {
                 expansionFrames.push(
-                    frame(7, `Pfaffian term ${p}: sign ${sign} times edge ${first}-${second}, running sum ${total}.`, new Map(), new Map(), {
-                        term: p,
-                        running: total,
-                    }),
+                    frame(
+                        7,
+                        `Pfaffian term ${p}: sign ${sign} times edge ${first}-${second}, running sum ${total}.`,
+                        new Map(),
+                        new Map(),
+                        {
+                            term: p,
+                            running: total,
+                        },
+                    ),
                 );
             }
         }
         return total;
     };
-    const value = n % 2 === 0 ? pfaffian(A, Array.from({ length: n }, (_, i) => i), 0) : 0;
+    const value =
+        n % 2 === 0
+            ? pfaffian(
+                  A,
+                  Array.from({ length: n }, (_, i) => i),
+                  0,
+              )
+            : 0;
     if (expansionFrames.length === 0) {
-        expansionFrames.push(frame(7, "No perfect matching can exist for an odd vertex count; the Pfaffian is zero.", new Map(), new Map(), { running: 0 }));
+        expansionFrames.push(
+            frame(
+                7,
+                "No perfect matching can exist for an odd vertex count; the Pfaffian is zero.",
+                new Map(),
+                new Map(),
+                { running: 0 },
+            ),
+        );
     }
     for (const expansion of expansionFrames) yield expansion;
 
-    yield frame(8, `Done: |Pfaffian| = ${Math.abs(value)} perfect matchings.`, new Map(), new Map(), {
-        pfaffian: value,
-        matchings: Math.abs(value),
-    });
+    yield frame(
+        8,
+        `Done: |Pfaffian| = ${Math.abs(value)} perfect matchings.`,
+        new Map(),
+        new Map(),
+        {
+            pfaffian: value,
+            matchings: Math.abs(value),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -337,8 +436,8 @@ const module: AlgorithmModule = {
             "Partition functions of planar Ising models",
         ],
         references: [
-            "P. W. Kasteleyn, \"Dimer Statistics and Phase Transitions\", Journal of Mathematical Physics, 1963",
-            "M. E. Fisher, \"Statistical Mechanics of Dimers on a Plane Lattice\", Physical Review, 1961",
+            'P. W. Kasteleyn, "Dimer Statistics and Phase Transitions", Journal of Mathematical Physics, 1963',
+            'M. E. Fisher, "Statistical Mechanics of Dimers on a Plane Lattice", Physical Review, 1961',
             "S. Lovasz and M. D. Plummer, Matching Theory, Chapter on Pfaffian orientations",
         ],
         workedExample:

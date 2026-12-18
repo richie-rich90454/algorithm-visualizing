@@ -45,8 +45,8 @@ function add(p: Point, q: Point): Point {
         slope = ((q.y - p.y) * inv(q.x - p.x, FIELD)) % FIELD;
     }
     slope = ((slope % FIELD) + FIELD) % FIELD;
-    const x = ((slope * slope - p.x - q.x) % FIELD + FIELD) % FIELD;
-    const y = ((slope * (p.x - x) - p.y) % FIELD + FIELD) % FIELD;
+    const x = (((slope * slope - p.x - q.x) % FIELD) + FIELD) % FIELD;
+    const y = (((slope * (p.x - x) - p.y) % FIELD) + FIELD) % FIELD;
     return { x, y };
 }
 
@@ -73,8 +73,9 @@ function makeCells(rows: number[][], revealed: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < rows.length; row += 1) {
         for (let col = 0; col < 4; col += 1) {
-            const value = row <= revealed ? rows[row]?.[col] ?? -1 : -1;
-            const state: EntityState = value < 0 ? "unvisited" : row === revealed ? "active" : "sorted";
+            const value = row <= revealed ? (rows[row]?.[col] ?? -1) : -1;
+            const state: EntityState =
+                value < 0 ? "unvisited" : row === revealed ? "active" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -127,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pointR = add(mul(u1, g), mul(u2, q));
     const rx = pointR ? pointR.x % n : -1;
     const valid = rx === r;
-    const tampered = ((r + 1) % n) === rx;
+    const tampered = (r + 1) % n === rx;
 
     const rows = [
         [z, d, k, n],
@@ -146,6 +147,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     yield {
         stepNumber: 1,
+        entities: makeCells(rows, 0),
+        edges: [],
+        description: `Hash the message to an integer z = ${z} below n = ${n}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 3, cols: 4, phase: "hash", n, z, valid: false, tamperValid: false },
+    };
+    yield {
+        stepNumber: 2,
         entities: makeCells(rows, 1),
         edges: [],
         description: `Nonce k = ${k}; signature is (r, s) = (${r}, ${s}).`,
@@ -154,20 +164,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: 3, cols: 4, phase: "sign", n, r, s, valid: false, tamperValid: false },
     };
     yield {
-        stepNumber: 2,
-        entities: makeCells(rows, 2),
-        edges: [],
-        description: `Verify: w = s inverse, R = u1*G + u2*Q has x = ${rx}; matches r -> ${valid ? "accepted" : "rejected"}.`,
-        codeLineNumber: 4,
-        layout: "grid",
-        meta: { rows: 3, cols: 4, phase: "verify", n, z, r, s, rx, u1, u2, valid, tamperValid: false },
-    };
-    yield {
         stepNumber: 3,
         entities: makeCells(rows, 2),
         edges: [],
+        description: `Verify: w = s inverse, R = u1*G + u2*Q has x = ${rx}; matches r -> ${valid ? "accepted" : "rejected"}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols: 4,
+            phase: "verify",
+            n,
+            z,
+            r,
+            s,
+            rx,
+            u1,
+            u2,
+            valid,
+            tamperValid: false,
+        },
+    };
+    yield {
+        stepNumber: 4,
+        entities: makeCells(rows, 2),
+        edges: [],
         description: `A forged r of ${(r + 1) % n} fails the same equation: ${tampered ? "accepted" : "rejected"}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 3, cols: 4, phase: "tamper", n, r, s, rx, valid, tamperValid: tampered },
     };
@@ -208,9 +231,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose a base point and compute the curve order n",
         "hash the message to an integer z below n",
-        "pick a nonce k and compute the point k times G",
-        "set r to its x coordinate modulo n",
-        "set s to k inverse times (z plus r times d) modulo n",
+        "pick a nonce k, compute k times G, and set r to its x coordinate modulo n, s to k inverse times (z plus r times d)",
         "verify by computing R from u1 and u2 and comparing its x coordinate to r",
         "done: report acceptance for valid and forged signatures",
     ],

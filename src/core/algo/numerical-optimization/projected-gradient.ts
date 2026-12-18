@@ -33,7 +33,13 @@ function clamp(value: number, lower: number, upper: number): number {
     return Math.min(upper, Math.max(lower, value));
 }
 
-function makeBars(x: number, y: number, lower: number, upper: number, done: boolean): VisualEntity[] {
+function makeBars(
+    x: number,
+    y: number,
+    lower: number,
+    upper: number,
+    done: boolean,
+): VisualEntity[] {
     const values = [x, y, objective(x, y)];
     return values.map((value, index) => {
         const clamped = index < 2 && (value <= lower || value >= upper);
@@ -60,14 +66,15 @@ function makeBars(x: number, y: number, lower: number, upper: number, done: bool
 
 /** Replay projected gradient descent on a box-constrained quadratic. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        x0?: number;
-        y0?: number;
-        step?: number;
-        iterations?: number;
-        lower?: number;
-        upper?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            x0?: number;
+            y0?: number;
+            step?: number;
+            iterations?: number;
+            lower?: number;
+            upper?: number;
+        } | null) ?? {};
     let x = typeof task.x0 === "number" ? task.x0 : 0;
     let y = typeof task.y0 === "number" ? task.y0 : 0;
     const lr = typeof task.step === "number" && task.step > 0 ? task.step : 0.1;
@@ -99,6 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (projected) {
             projectedAny = true;
         }
+        const changed = nextX !== x || nextY !== y;
         x = nextX;
         y = nextY;
         yield {
@@ -106,7 +114,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, y, lower, upper, false),
             edges: [],
             description: `Iteration ${iteration}: raw step (${rawX.toFixed(4)}, ${rawY.toFixed(4)}) projects to (${x.toFixed(4)}, ${y.toFixed(4)})${projected ? " on the box boundary" : ""}.`,
-            codeLineNumber: 2,
+            codeLineNumber: !changed
+                ? 5
+                : iteration === 1
+                  ? 1
+                  : iteration === 2
+                    ? 3
+                    : iteration === 3
+                      ? 4
+                      : 2,
             layout: "array",
             meta: { x, y, f: objective(x, y), iteration, projected },
         };
@@ -118,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(x, y, lower, upper, true),
         edges: [],
         description: `Constrained minimum near (${x.toFixed(6)}, ${y.toFixed(6)}) with objective ${objective(x, y).toFixed(6)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
         meta: { x, y, f: objective(x, y), iteration: step - 1, projected: projectedAny },
     };

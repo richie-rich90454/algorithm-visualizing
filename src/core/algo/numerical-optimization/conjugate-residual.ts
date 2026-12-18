@@ -133,18 +133,26 @@ function makeBars(history: CrStep[], done: boolean): VisualEntity[] {
 
 /** The conjugate residual generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        matrix?: number[][];
-        rhs?: number[];
-        initial?: number[];
-        tolerance?: number;
-        maxIterations?: number;
-    } | null) ?? {};
-    const matrix = Array.isArray(task.matrix) && task.matrix.length > 0 ? task.matrix : DEFAULT_MATRIX;
-    const rhs = Array.isArray(task.rhs) && task.rhs.length === matrix.length ? task.rhs : DEFAULT_RHS;
-    const initial = Array.isArray(task.initial) && task.initial.length === rhs.length ? task.initial : undefined;
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
-    const maxIterations = typeof task.maxIterations === "number" ? Math.max(1, Math.floor(task.maxIterations)) : 20;
+    const task =
+        (input as {
+            matrix?: number[][];
+            rhs?: number[];
+            initial?: number[];
+            tolerance?: number;
+            maxIterations?: number;
+        } | null) ?? {};
+    const matrix =
+        Array.isArray(task.matrix) && task.matrix.length > 0 ? task.matrix : DEFAULT_MATRIX;
+    const rhs =
+        Array.isArray(task.rhs) && task.rhs.length === matrix.length ? task.rhs : DEFAULT_RHS;
+    const initial =
+        Array.isArray(task.initial) && task.initial.length === rhs.length
+            ? task.initial
+            : undefined;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
+    const maxIterations =
+        typeof task.maxIterations === "number" ? Math.max(1, Math.floor(task.maxIterations)) : 20;
     const result = conjugateResidual(matrix, rhs, initial, tolerance, maxIterations);
 
     let step = 0;
@@ -171,7 +179,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame("Start from x0 with r = b - A x, p = r, and Ap = A p.", 0, [], false, { alpha: 0, beta: 0 });
+    yield frame("Start from x0 with r = b - A x, p = r, and Ap = A p.", 0, [], false, {
+        alpha: 0,
+        beta: 0,
+    });
 
     for (let index = 0; index < result.history.length; index += 1) {
         const entry = result.history[index]!;
@@ -186,10 +197,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         yield frame("Update x = x + alpha p.", 3, prefix, false, { alpha: entry.alpha });
         yield frame("Update r = r - alpha Ap.", 4, prefix, false, { alpha: entry.alpha });
-        yield frame(`beta = (r, A r) / (previous r, A r) = ${entry.beta.toExponential(4)}.`, 5, prefix, false, {
+        yield frame(
+            `beta = (r, A r) / (previous r, A r) = ${entry.beta.toExponential(4)}.`,
+            5,
+            prefix,
+            false,
+            {
+                beta: entry.beta,
+            },
+        );
+        yield frame("Update p = r + beta p and Ap = A r + beta Ap.", 6, prefix, false, {
             beta: entry.beta,
         });
-        yield frame("Update p = r + beta p and Ap = A r + beta Ap.", 6, prefix, false, { beta: entry.beta });
         yield frame(
             entry.residualNorm <= tolerance
                 ? `Residual norm ${entry.residualNorm.toExponential(3)} is below tolerance; stop.`

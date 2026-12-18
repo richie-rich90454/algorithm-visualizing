@@ -32,6 +32,9 @@ interface FrobeniusInput {
     coins?: number[];
 }
 
+// Cap coin values so the residue array and the O(m²) scan stay small.
+const MAX_COIN = 4096;
+
 function bars(distances: number[], current: number, done: boolean): VisualEntity[] {
     return distances.map((value, residue) => ({
         id: `bar-${residue}`,
@@ -49,8 +52,14 @@ function bars(distances: number[], current: number, done: boolean): VisualEntity
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FrobeniusInput | null) ?? {};
-    const raw = Array.isArray(task.coins) ? task.coins.filter((c) => Number.isInteger(c) && c > 0) : [];
-    const coins = Array.from(new Set(raw.length > 0 ? raw : [6, 9, 20])).sort((x, y) => x - y);
+    const raw = Array.isArray(task.coins)
+        ? task.coins.filter((c) => Number.isInteger(c) && c > 0)
+        : [];
+    const wasCapped = raw.some((c) => c > MAX_COIN);
+    const capped = raw.map((c) => Math.min(c, MAX_COIN));
+    const coins = Array.from(new Set(capped.length > 0 ? capped : [6, 9, 20])).sort(
+        (x, y) => x - y,
+    );
     const modulus = coins[0] ?? 1;
     const distances = new Array<number>(modulus).fill(Infinity);
     distances[0] = 0;
@@ -61,17 +70,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(distances, -1, false),
         edges: [],
-        description: `Find the Frobenius number of denominations [${coins.join(",")}] using residues modulo ${modulus}.`,
+        description: `Find the Frobenius number of denominations [${coins.join(",")}] using residues modulo ${modulus}${wasCapped ? ` (coin values capped at ${MAX_COIN})` : ""}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { coins, modulus, count: modulus },
+        meta: { coins, modulus, count: modulus, capped: wasCapped },
     };
     step += 1;
 
     for (let iteration = 0; iteration < modulus; iteration += 1) {
         let current = -1;
         for (let residue = 0; residue < modulus; residue += 1) {
-            if (!visited[residue] && (current === -1 || (distances[residue] ?? Infinity) < (distances[current] ?? Infinity))) {
+            if (
+                !visited[residue] &&
+                (current === -1 ||
+                    (distances[residue] ?? Infinity) < (distances[current] ?? Infinity))
+            ) {
                 current = residue;
             }
         }
@@ -91,9 +104,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(distances, current, false),
             edges: [],
             description: `Settle residue ${current}: smallest representable value there is ${distances[current]}; relax its coin-neighbors.`,
-            codeLineNumber: distances[current] === 0 ? 2 : 3,
+            codeLineNumber: iteration === 0 ? 1 : iteration === 1 ? 2 : 3,
             layout: "array",
-            meta: { coins, modulus, count: modulus, residue: current, distance: distances[current] },
+            meta: {
+                coins,
+                modulus,
+                count: modulus,
+                residue: current,
+                distance: distances[current],
+            },
         };
         step += 1;
     }
@@ -108,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: unreachable
             ? "No Frobenius number exists because the denominations share a common factor; return the sentinel -1."
             : `Done: the Frobenius number is ${result}, the largest nonrepresentable integer.`,
-        codeLineNumber: unreachable ? 5 : 4,
+        codeLineNumber: 4,
         layout: "array",
         meta: { coins, modulus, count: modulus, result, aperyMax: maximum, exists: !unreachable },
     };
@@ -128,7 +147,7 @@ const module: AlgorithmModule = {
         "pick the unsettled residue with the smallest known distance",
         "for each coin relax the residue plus that coin modulo m",
         "the Apery set is the list of settled distances; if some residue stays infinite, no Frobenius number exists; otherwise return max(dist) - m",
-        ],
+    ],
     education: {
         intuition:
             "Instead of testing every integer for representability, look only at residues modulo the smallest coin. Once you know the smallest reachable value in each residue class, every larger value in that class is reachable by adding more of that coin. The last gap before each class becomes fully reachable is captured by the largest of those smallest values.",

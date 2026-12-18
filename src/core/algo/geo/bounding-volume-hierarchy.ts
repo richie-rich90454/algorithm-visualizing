@@ -40,14 +40,25 @@ interface Node {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Pt[]; leafSize?: number } | null) ?? {};
     const points: Pt[] = task.points ?? [
-        [1, 2], [2, 1], [3, 3], [4, 2], [5, 5],
-        [6, 4], [7, 6], [8, 5], [2, 7], [9, 8],
+        [1, 2],
+        [2, 1],
+        [3, 3],
+        [4, 2],
+        [5, 5],
+        [6, 4],
+        [7, 6],
+        [8, 5],
+        [2, 7],
+        [9, 8],
     ];
     const leafSize = Math.max(1, Math.min(8, task.leafSize ?? 2));
     const nodes: Node[] = [];
 
     const build = (indices: number[]): number => {
-        let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
         for (const index of indices) {
             const point = points[index] as Pt;
             minX = Math.min(minX, point[0]);
@@ -55,7 +66,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             maxX = Math.max(maxX, point[0]);
             maxY = Math.max(maxY, point[1]);
         }
-        const node: Node = { id: nodes.length, minX, minY, maxX, maxY, left: null, right: null, points: [] };
+        const node: Node = {
+            id: nodes.length,
+            minX,
+            minY,
+            maxX,
+            maxY,
+            left: null,
+            right: null,
+            points: [],
+        };
         nodes.push(node);
         if (indices.length <= leafSize) {
             node.points = indices.slice();
@@ -64,7 +84,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const spreadX = maxX - minX;
         const spreadY = maxY - minY;
         const axis = spreadX >= spreadY ? 0 : 1;
-        const sorted = indices.slice().sort((a, b) => (points[a] as Pt)[axis] - (points[b] as Pt)[axis] || a - b);
+        const sorted = indices
+            .slice()
+            .sort((a, b) => (points[a] as Pt)[axis] - (points[b] as Pt)[axis] || a - b);
         const middle = Math.floor(sorted.length / 2);
         node.left = build(sorted.slice(0, middle));
         node.right = build(sorted.slice(middle));
@@ -80,11 +102,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (id === undefined) continue;
         order.push(id);
         const node = nodes[id] as Node;
-        if (node.left !== null) { parentOf.set(node.left, id); queue.push(node.left); }
-        if (node.right !== null) { parentOf.set(node.right, id); queue.push(node.right); }
+        if (node.left !== null) {
+            parentOf.set(node.left, id);
+            queue.push(node.left);
+        }
+        if (node.right !== null) {
+            parentOf.set(node.right, id);
+            queue.push(node.right);
+        }
     }
 
-    const frameFor = (count: number, step: number, description: string, codeLine: number): VisualFrame => {
+    const frameFor = (
+        count: number,
+        step: number,
+        description: string,
+        codeLine: number,
+    ): VisualFrame => {
         const visible = order.slice(0, count);
         const visibleSet = new Set(visible);
         const entities: VisualEntity[] = visible.map((id) => {
@@ -101,7 +134,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { parentId: parent === undefined || !visibleSet.has(parent) ? "root" : `node-${parent}`, side },
+                metadata: {
+                    parentId:
+                        parent === undefined || !visibleSet.has(parent) ? "root" : `node-${parent}`,
+                    side,
+                },
             };
         });
         const edges: VisualEdge[] = [];
@@ -109,7 +146,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const node = nodes[id] as Node;
             for (const child of [node.left, node.right]) {
                 if (child !== null && visibleSet.has(child)) {
-                    edges.push({ id: `edge-${id}-${child}`, sourceId: `node-${id}`, targetId: `node-${child}`, label: "", state: "idle", directed: true });
+                    edges.push({
+                        id: `edge-${id}-${child}`,
+                        sourceId: `node-${id}`,
+                        targetId: `node-${child}`,
+                        label: "",
+                        state: "idle",
+                        directed: true,
+                    });
                 }
             }
         }
@@ -117,8 +161,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const node = nodes[id] as Node;
             return {
                 id,
-                minX: node.minX, minY: node.minY, maxX: node.maxX, maxY: node.maxY,
-                left: node.left, right: node.right, points: node.points.slice(),
+                minX: node.minX,
+                minY: node.minY,
+                maxX: node.maxX,
+                maxY: node.maxY,
+                left: node.left,
+                right: node.right,
+                points: node.points.slice(),
             };
         });
         return {
@@ -128,12 +177,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber: codeLine,
             layout: "tree",
-            meta: { structure, root, count: visible.length, totalNodes: order.length, leafSize, pointCount: points.length },
+            meta: {
+                structure,
+                root,
+                count: visible.length,
+                totalNodes: order.length,
+                leafSize,
+                pointCount: points.length,
+            },
         };
     };
 
     let step = 0;
-    yield frameFor(0, step++, `Starting a BVH over ${points.length} points with leaf capacity ${leafSize}.`, 0);
+    yield frameFor(
+        0,
+        step++,
+        `Starting a BVH over ${points.length} points with leaf capacity ${leafSize}.`,
+        0,
+    );
     for (let i = 0; i < order.length; i += 1) {
         const node = nodes[order[i] as number] as Node;
         if (i === 0) {
@@ -151,7 +212,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             2,
         );
         if (node.left === null) {
-            yield frameFor(i + 1, step++, `Leaf ${i} stores ${node.points.length} point index(es).`, 3);
+            yield frameFor(
+                i + 1,
+                step++,
+                `Leaf ${i} stores ${node.points.length} point index(es).`,
+                3,
+            );
         } else {
             const spreadX = node.maxX - node.minX;
             const spreadY = node.maxY - node.minY;
@@ -161,11 +227,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Internal ${i}: axis spread x ${spreadX.toFixed(1)}, y ${spreadY.toFixed(1)}; pick ${spreadX >= spreadY ? "x" : "y"}.`,
                 4,
             );
-            yield frameFor(i + 1, step++, `Sort points by the chosen axis and split at the median.`, 5);
-            yield frameFor(i + 1, step++, `Recursively build the two child boxes.`, 6);
+            yield frameFor(
+                i + 1,
+                step++,
+                `Sort points by the chosen axis, split at the median, and recurse.`,
+                5,
+            );
         }
     }
-    yield frameFor(order.length, step, `BVH complete with ${order.length} boxes and ${points.length} points.`, 7);
+    yield frameFor(
+        order.length,
+        step,
+        `BVH complete with ${order.length} boxes and ${points.length} points.`,
+        6,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -199,8 +274,16 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n log^2 n)", space: "O(n)" },
     defaultInput: {
         points: [
-            [1, 2], [2, 1], [3, 3], [4, 2], [5, 5],
-            [6, 4], [7, 6], [8, 5], [2, 7], [9, 8],
+            [1, 2],
+            [2, 1],
+            [3, 3],
+            [4, 2],
+            [5, 5],
+            [6, 4],
+            [7, 6],
+            [8, 5],
+            [2, 7],
+            [9, 8],
         ],
         leafSize: 2,
     },
@@ -212,8 +295,7 @@ const module: AlgorithmModule = {
         "create a node storing that box",
         "if the bucket fits in a leaf, store the point indices",
         "otherwise pick the axis with the larger spread",
-        "sort points by that axis and split at the median",
-        "recursively build the two child boxes",
+        "sort points by that axis, split at the median, and recurse",
         "return the root of the finished hierarchy",
     ],
 };

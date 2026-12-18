@@ -66,9 +66,7 @@ function eigenSym(input: number[][]): number[] {
                     continue;
                 }
                 const theta = ((a[q]?.[q] ?? 0) - (a[p]?.[p] ?? 0)) / (2 * apq);
-                const t =
-                    Math.sign(theta || 1) /
-                    (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+                const t = Math.sign(theta || 1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
                 const c = 1 / Math.sqrt(t * t + 1);
                 const s = t * c;
                 for (let k = 0; k < n; k += 1) {
@@ -90,8 +88,7 @@ function eigenSym(input: number[][]): number[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { n?: number; edges?: Array<[number, number]> } | null) ?? {};
+    const task = (input as { n?: number; edges?: Array<[number, number]> } | null) ?? {};
     const n = Math.max(2, Math.min(10, Math.floor(task.n ?? 6)));
     const rawEdges = task.edges ?? [
         [0, 1],
@@ -139,10 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const rounded = Number(value.toFixed(3));
         return Object.is(rounded, -0) ? "0" : String(rounded);
     };
-    const cells = (
-        matrix: number[][],
-        highlightDiagonal = true,
-    ): VisualEntity[] => {
+    const cells = (matrix: number[][], highlightDiagonal = true): VisualEntity[] => {
         const out: VisualEntity[] = [];
         for (let row = 0; row < matrix.length; row += 1) {
             for (let col = 0; col < (matrix[row]?.length ?? 0); col += 1) {
@@ -195,22 +189,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const degreeMatrix = Array.from({ length: n }, (_, i) =>
         Array.from({ length: n }, (_, j) => (i === j ? (degree[i] ?? 0) : 0)),
     );
-    yield snapshot(
-        `Degrees: ${degree.join(", ")}.`,
-        1,
-        cells(degreeMatrix),
-        { degrees: degree },
-    );
+    yield snapshot(`Degrees: ${degree.join(", ")}.`, 1, cells(degreeMatrix), { degrees: degree });
     step += 1;
 
     yield snapshot("The adjacency matrix A records every edge.", 2, cells(adjacency));
     step += 1;
 
-    yield snapshot(
-        "Form L = I − D^(−1/2) A D^(−1/2).",
-        3,
-        cells(normalized),
-    );
+    yield snapshot("Form L = I − D^(−1/2) A D^(−1/2).", 3, cells(normalized));
     step += 1;
 
     const rawEigenvalues = eigenSym(normalized).sort((a, b) => a - b);
@@ -224,9 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const eigenvalues = rawEigenvalues.map((value) =>
-        value < 1e-12 ? 0 : Math.min(2, value),
-    );
+    const eigenvalues = rawEigenvalues.map((value) => (value < 1e-12 ? 0 : Math.min(2, value)));
     yield snapshot(
         `Clamp numerical noise: eigenvalues in [0, 2] are ${eigenvalues.map(format).join(", ")}.`,
         5,
@@ -251,12 +234,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield snapshot(
-        `Von Neumann entropy H = ${format(entropy)} bits.`,
-        7,
-        cells(normalized),
-        { entropy, eigenvalues },
-    );
+    yield snapshot(`Von Neumann entropy H = ${format(entropy)} bits.`, 7, cells(normalized), {
+        entropy,
+        eigenvalues,
+    });
 }
 
 const module: AlgorithmModule = {

@@ -100,7 +100,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (ids.length <= 1) {
         for (const node of nodes) node.state = "sorted";
         yield snap(
-            ids.length === 0 ? "Empty tree – metric dimension 0." : "One vertex – metric dimension 0.",
+            ids.length === 0
+                ? "Empty tree – metric dimension 0."
+                : "One vertex – metric dimension 0.",
             3,
             { metricDimension: 0 },
         );
@@ -111,11 +113,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const majors = ids.filter((id) => degree(id) >= 3);
     if (majors.length === 0) {
         for (const node of nodes) node.state = "sorted";
-        yield snap("No branching vertex: the tree is a path, so one landmark at an end resolves it.", 3, {
-            metricDimension: 1,
-            leaves: leaves.length,
-            majors: 0,
-        });
+        yield snap(
+            "No branching vertex: the tree is a path, so one landmark at an end resolves it.",
+            3,
+            {
+                metricDimension: 1,
+                leaves: leaves.length,
+                majors: 0,
+            },
+        );
         yield snap("Done – the metric dimension of a path is 1.", 4, { metricDimension: 1 });
         return;
     }
@@ -123,13 +129,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const credits = new Map<string, number>(majors.map((m) => [m, 0]));
     for (const leaf of leaves) {
         const trail: string[] = [leaf];
+        const walked = new Set<string>([leaf]);
         let previous: string | null = null;
         let current = leaf;
         while (degree(current) < 3) {
             const next = (adjacency.get(current) ?? []).find((w) => w !== previous);
-            if (next === undefined) break;
+            if (next === undefined || walked.has(next)) break;
             previous = current;
             current = next;
+            walked.add(current);
             trail.push(current);
         }
         for (const id of trail) {
@@ -141,11 +149,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const major = nodeById.get(`node-${current}`);
             if (major) major.state = "pivot";
         }
-        yield snap(
-            `Leaf ${leaf} walks ${trail.join(" → ")} and is credited to ${current}.`,
-            1,
-            { leaf, major: current, terminalLeaves: credits.get(current) ?? 0 },
-        );
+        yield snap(`Leaf ${leaf} walks ${trail.join(" → ")} and is credited to ${current}.`, 1, {
+            leaf,
+            major: current,
+            terminalLeaves: credits.get(current) ?? 0,
+        });
     }
 
     let dimension = 0;
@@ -163,11 +171,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield snap(
-        `Sum of (terminal leaves − 1) over exterior major vertices gives ${dimension}.`,
-        3,
-        { metricDimension: dimension, leaves: leaves.length, majors: majors.length },
-    );
+    yield snap(`Sum of (terminal leaves − 1) over exterior major vertices gives ${dimension}.`, 3, {
+        metricDimension: dimension,
+        leaves: leaves.length,
+        majors: majors.length,
+    });
 
     for (const node of nodes) node.state = "sorted";
     yield snap(`Done – the metric dimension is ${dimension}.`, 4, { metricDimension: dimension });

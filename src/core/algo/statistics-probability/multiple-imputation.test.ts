@@ -22,12 +22,12 @@ function variance(values: number[]): number {
 }
 
 function checkFrames(frames: VisualFrame[], rows: number, imputations: number): void {
-    expect(frames.length).toBe(imputations + 2);
+    expect(frames.length).toBe(2 * imputations + 7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
         expect(frame.edges).toEqual([]);
-        const columns = index === 0 ? 1 : Math.min(imputations + 1, index + 1);
+        const columns = 1 + Number(frame.meta["completedThrough"] ?? 0);
         expect(frame.entities.length).toBe(rows * columns);
         expect(frame.entities.every((entity) => entity.type === "cell")).toBe(true);
         const ids = frame.entities.map((entity) => entity.id);
@@ -86,7 +86,10 @@ describe("Multiple imputation", () => {
         expect(meta?.["between"] as number).toBeCloseTo(0, 12);
         expect(meta?.["total"] as number).toBeCloseTo((sd * sd) / complete.length, 12);
         expect(meta?.["se"] as number).toBeCloseTo(sd / Math.sqrt(complete.length), 12);
-        expect(meta?.["ciLow"] as number).toBeCloseTo(mean(complete) - 1.959964 * sd / Math.sqrt(complete.length), 10);
+        expect(meta?.["ciLow"] as number).toBeCloseTo(
+            mean(complete) - (1.959964 * sd) / Math.sqrt(complete.length),
+            10,
+        );
     });
 
     it("is deterministic and seed-sensitive", () => {

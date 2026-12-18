@@ -27,7 +27,9 @@ describe("Weight Normalization", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const rowFrames = frames.filter((f) => f.codeLineNumber === 4 && typeof f.meta["direction"] === "object");
+        const rowFrames = frames.filter(
+            (f) => f.codeLineNumber === 4 && typeof f.meta["direction"] === "object",
+        );
         expect(rowFrames.length).toBe(input.weights.length);
         rowFrames.forEach((frame, r) => {
             const original = input.weights[r] ?? [];
@@ -43,8 +45,17 @@ describe("Weight Normalization", () => {
     });
 
     it("handles a zero weight vector without NaN", () => {
-        const frames = [...mod.run({ weights: [[0, 0], [3, 4]] })];
-        const zeroFrame = frames.find((f) => f.meta["row"] === 0 && typeof f.meta["direction"] === "object");
+        const frames = [
+            ...mod.run({
+                weights: [
+                    [0, 0],
+                    [3, 4],
+                ],
+            }),
+        ];
+        const zeroFrame = frames.find(
+            (f) => f.meta["row"] === 0 && typeof f.meta["direction"] === "object",
+        );
         expect(zeroFrame).toBeDefined();
         const direction = zeroFrame?.meta["direction"] as number[];
         direction.forEach((value) => expect(Number.isFinite(value)).toBe(true));

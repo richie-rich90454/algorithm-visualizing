@@ -85,9 +85,10 @@ function makeEntities(roots: Complex[], highlight: number, final: boolean): Visu
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AberthInput | null) ?? {};
-    const raw = Array.isArray(task.coefficients) && task.coefficients.length >= 2
-        ? task.coefficients.map((c) => Number(c) || 0)
-        : [1, -6, 11, -6];
+    const raw =
+        Array.isArray(task.coefficients) && task.coefficients.length >= 2
+            ? task.coefficients.map((c) => Number(c) || 0)
+            : [1, -6, 11, -6];
     const coeff = raw[0] === 0 ? [1, ...raw.slice(1)] : raw;
     const iterations = Math.min(200, Math.max(1, Math.floor(Number(task.iterations ?? 60)) || 60));
     const n = coeff.length - 1;
@@ -123,6 +124,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(roots, -1, false),
+        edges: [],
+        description: `Derivative coefficients [${dcoeff.join(", ")}] formed for the Newton part of the correction.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: metaFor(0, -1, false),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(roots, -1, false),
+        edges: [],
+        description: `Seeded ${n} distinct complex starting estimates spread around the origin.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: metaFor(0, -1, false),
+    };
+    step += 1;
+
     for (let iter = 0; iter < iterations; iter += 1) {
         const next = roots.map((z, i) => {
             const p = evaluate(coeff, z);
@@ -153,17 +176,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             0,
         );
         roots = next;
+        const converged = residual() < 1e-12 && changed < 1e-9;
         yield {
             stepNumber: step,
             entities: makeEntities(roots, iter % n, false),
             edges: [],
             description: `Iteration ${iter + 1}: repel estimates apart and apply the corrected Newton step; largest residual ${residual().toExponential(2)}.`,
-            codeLineNumber: iter === 0 ? 3 : 5,
+            codeLineNumber: converged
+                ? 8
+                : iter === 0
+                  ? 3
+                  : iter === 1
+                    ? 4
+                    : iter === 2
+                      ? 5
+                      : iter === 3
+                        ? 6
+                        : 7,
             layout: "point",
             meta: metaFor(iter + 1, iter % n, false),
         };
         step += 1;
-        if (residual() < 1e-12 && changed < 1e-9) {
+        if (converged) {
             break;
         }
     }
@@ -173,7 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(roots, -1, true),
         edges: [],
         description: `Final estimates: ${roots.map((z) => `(${z[0].toFixed(4)}, ${z[1].toFixed(4)})`).join(", ")}; largest residual ${residual().toExponential(2)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 9,
         layout: "point",
         meta: metaFor(iterations, -1, true),
     };

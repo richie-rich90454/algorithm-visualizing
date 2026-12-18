@@ -100,14 +100,23 @@ export function verifyToyXmss(
     for (let layer = 0; layer < tree.length - 1; layer += 1) {
         const current = tree[layer]!;
         const sibling = position % 2 === 0 ? position + 1 : position - 1;
-        node = position % 2 === 0 ? combine(node, current[sibling] ?? 0) : combine(current[sibling] ?? 0, node);
+        node =
+            position % 2 === 0
+                ? combine(node, current[sibling] ?? 0)
+                : combine(current[sibling] ?? 0, node);
         position = Math.floor(position / 2);
     }
     return node === root && recoveredLeaf === tree[0]?.[idx];
 }
 
 /** Build a toy WOTS chain, sign a message, and verify against a Merkle root. */
-export function buildToyXmss(message: number, leafIndex: number, w: number, digits: number, leaves: number): XmssToy {
+export function buildToyXmss(
+    message: number,
+    leafIndex: number,
+    w: number,
+    digits: number,
+    leaves: number,
+): XmssToy {
     const idx = Math.max(0, Math.min(leaves - 1, leafIndex));
     const secret: number[] = [];
     for (let d = 0; d < digits; d += 1) {
@@ -126,7 +135,9 @@ export function buildToyXmss(message: number, leafIndex: number, w: number, digi
     const leaf = leafOf(publicKey);
     const level: number[] = [];
     for (let l = 0; l < leaves; l += 1) {
-        const pk = Array.from({ length: digits }, (_, d) => chain(toyHash(1000 + l * 100 + d), w - 1));
+        const pk = Array.from({ length: digits }, (_, d) =>
+            chain(toyHash(1000 + l * 100 + d), w - 1),
+        );
         level.push(leafOf(pk));
     }
     const tree: number[][] = [level.slice()];
@@ -173,10 +184,15 @@ export function buildToyXmss(message: number, leafIndex: number, w: number, digi
 }
 
 /** Render a key/value table of the toy XMSS computation. */
-function makeCells(rows: Array<[string, string]>, revealed: number, current: number): VisualEntity[] {
+function makeCells(
+    rows: Array<[string, string]>,
+    revealed: number,
+    current: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     rows.forEach(([label, value], row) => {
-        const state: EntityState = row === current ? "comparing" : row <= revealed ? "sorted" : "idle";
+        const state: EntityState =
+            row === current ? "comparing" : row <= revealed ? "sorted" : "idle";
         for (let col = 0; col < 2; col += 1) {
             entities.push({
                 id: `cell-${row}-${col}`,
@@ -196,14 +212,23 @@ function makeCells(rows: Array<[string, string]>, revealed: number, current: num
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { message?: number; leafIndex?: number; w?: number; digits?: number; leaves?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            message?: number;
+            leafIndex?: number;
+            w?: number;
+            digits?: number;
+            leaves?: number;
+        } | null) ?? {};
     const message = typeof task.message === "number" ? Math.max(0, Math.floor(task.message)) : 5;
-    const leafIndex = typeof task.leafIndex === "number" ? Math.max(0, Math.floor(task.leafIndex)) : 0;
+    const leafIndex =
+        typeof task.leafIndex === "number" ? Math.max(0, Math.floor(task.leafIndex)) : 0;
     const w = typeof task.w === "number" ? Math.max(2, Math.min(8, Math.floor(task.w))) : 4;
     const digits = typeof task.digits === "number" ? Math.max(1, Math.floor(task.digits)) : 2;
-    const leaves = typeof task.leaves === "number" ? Math.max(2, Math.min(8, Math.pow(2, Math.floor(Math.log2(task.leaves))))) : 4;
+    const leaves =
+        typeof task.leaves === "number"
+            ? Math.max(2, Math.min(8, Math.pow(2, Math.floor(Math.log2(task.leaves)))))
+            : 4;
     const data = buildToyXmss(message, leafIndex, w, digits, leaves);
     const rows: Array<[string, string]> = [
         ["message", String(message)],
@@ -237,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rows, i, i),
             edges: [],
             description: `${rows[i]?.[0]}: ${rows[i]?.[1]}.`,
-            codeLineNumber: i === 1 ? 2 : i < 5 ? 3 : 5,
+            codeLineNumber: [3, 3, 1, 2, 5, 4, 6, 5, 6][i] ?? 5,
             layout: "grid",
             meta: { ...metaBase, root: data.root, verified: data.verified },
         };
@@ -251,7 +276,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: signature ${data.verified ? "verifies" : "fails"} against the Merkle root (toy parameters, no security claim).`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { ...metaBase, root: data.root, recoveredRoot: data.recoveredRoot, verified: data.verified, done: true },
+        meta: {
+            ...metaBase,
+            root: data.root,
+            recoveredRoot: data.recoveredRoot,
+            verified: data.verified,
+            done: true,
+        },
     };
 }
 

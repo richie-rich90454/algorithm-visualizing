@@ -18,4 +18,13 @@ describe("Xor Filter", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("never reports an inserted key as definitely absent", () => {
+        const keys = (mod.defaultInput as { keys: number[] }).keys;
+        for (const key of keys) {
+            const frames = [...mod.run({ ...(mod.defaultInput as object), query: key })];
+            const verdict = frames.find((frame) => frame.meta.hit !== undefined)?.meta.hit;
+            expect(verdict).toBe(true);
+        }
+    });
 });

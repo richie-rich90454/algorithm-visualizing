@@ -60,7 +60,9 @@ describe("LZ4-style compression", () => {
             expect(decode(tokens)).toBe(text);
             const meta = frames[frames.length - 1]?.meta;
             expect(Number(meta?.["originalSize"])).toBe([...text].length);
-            expect(Number(meta?.["literalCount"]) + Number(meta?.["matchCount"])).toBe(tokens.length);
+            expect(Number(meta?.["literalCount"]) + Number(meta?.["matchCount"])).toBe(
+                tokens.length,
+            );
             expect(Number(meta?.["encodedSize"])).toBe(
                 tokens.reduce((sum, token) => sum + (token.startsWith("L:") ? 1 : 3), 0),
             );

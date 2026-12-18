@@ -64,9 +64,10 @@ function makeBars(color: number[], active: number, solution: boolean): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const config = (input as { colors?: number } | null) ?? {};
-    const colors = typeof config.colors === "number" && config.colors >= 1 && config.colors <= 5
-        ? Math.floor(config.colors)
-        : 3;
+    const colors =
+        typeof config.colors === "number" && config.colors >= 1 && config.colors <= 5
+            ? Math.floor(config.colors)
+            : 3;
 
     const color: number[] = new Array<number>(VERTICES).fill(-1);
     let maxUsed = -1;
@@ -110,7 +111,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(`Try color ${candidate} on vertex ${vertex}.`, 4, vertex);
             step += 1;
 
-            const compatible = (ADJACENCY[vertex] ?? []).every((neighbor) => color[neighbor] !== candidate);
+            const compatible = (ADJACENCY[vertex] ?? []).every(
+                (neighbor) => color[neighbor] !== candidate,
+            );
             yield frame(
                 compatible
                     ? `Color ${candidate} does not clash with a neighbor of ${vertex}.`
@@ -124,14 +127,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             color[vertex] = candidate;
             const saved = maxUsed;
             maxUsed = Math.max(maxUsed, candidate);
-            yield frame(`Assign vertex ${vertex} ← ${candidate}.`, 6, vertex);
+            yield frame(`Assign vertex ${vertex} ← ${candidate}.`, 5, vertex);
             step += 1;
 
             yield* recurse(vertex + 1);
 
             color[vertex] = -1;
             maxUsed = saved;
-            yield frame(`Undo vertex ${vertex}.`, 7, vertex);
+            yield frame(`Undo vertex ${vertex}.`, 5, vertex);
             step += 1;
         }
     }
@@ -143,9 +146,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield* recurse(0);
 
-    yield frame(`Done: ${solutions} symmetry-free solution(s) out of ${nodes} search node(s).`, 8, -1, false, {
-        orbitCount: solutions,
-    });
+    yield frame(
+        `Done: ${solutions} symmetry-free solution(s) out of ${nodes} search node(s).`,
+        6,
+        -1,
+        false,
+        {
+            orbitCount: solutions,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -162,9 +171,7 @@ const module: AlgorithmModule = {
         "recurse(v): if v = n, record a symmetry-free solution and return",
         "limit ← min(k-1, maxUsed+1)",
         "for c ← 0 to limit:",
-        "  if c differs from every colored neighbor of v:",
-        "    color[v] ← c; maxUsed ← max(maxUsed, c)",
-        "    recurse(v+1); then uncolor v and restore maxUsed",
+        "  if c differs from every colored neighbor of v: color[v] ← c; maxUsed ← max(maxUsed, c); recurse(v+1); then uncolor v and restore maxUsed",
         "done: report the number of symmetry-free solutions",
     ],
     education: {

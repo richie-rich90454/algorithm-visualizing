@@ -90,17 +90,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const high = Math.floor(Math.sqrt(n));
 
         for (let a = low; a <= high; a += 1) {
-            yield frame(`Try a = ${a}.`, 1, a, null, { a });
+            yield frame(`Try a = ${a}.`, 3, a, null, { a });
             step += 1;
 
             if (n % a !== 0) {
-                yield frame(`${a} does not divide ${n}; skip it.`, 2, a, null, { a });
+                yield frame(`${a} does not divide ${n}; skip it.`, 1, a, null, { a });
                 step += 1;
                 continue;
             }
 
             const b = n / a;
-            yield frame(`${a} divides ${n}: b = ${n} / ${a} = ${b}.`, 3, a, b, { a, b });
+            yield frame(`${a} divides ${n}: b = ${n} / ${a} = ${b}.`, 2, a, b, { a, b });
             step += 1;
 
             if (String(b).length !== half) {
@@ -112,7 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bothEndInZero
                     ? `${a} and ${b} both end in zero, so reject the pair.`
                     : `Neither ${a} nor ${b} is a multiple of ten.`,
-                4,
+                5,
                 a,
                 b,
                 { a, b, bothEndInZero },
@@ -126,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 matches
                     ? `Digits of ${a} and ${b} match ${n}: accept the fang pair.`
                     : `Digits of ${a} and ${b} do not match ${n}.`,
-                5,
+                4,
                 a,
                 b,
                 { a, b, matches },
@@ -157,11 +157,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with n and its sorted digit signature",
-        "for each a from the smallest half-length number up to √n",
         "if a does not divide n, skip it",
         "set b ← n / a and require b to have half as many digits",
-        "reject the pair if both a and b end in zero",
+        "for each a from the smallest half-length number up to √n",
         "accept (a, b) when their digits match the digits of n",
+        "reject the pair if both a and b end in zero",
         "done: report every fang pair",
     ],
     education: {

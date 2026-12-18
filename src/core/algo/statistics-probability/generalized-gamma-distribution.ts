@@ -62,11 +62,19 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { a?: number; d?: number; scale?: number; points?: number; xMax?: number } | null) ?? {};
+    const task =
+        (input as {
+            a?: number;
+            d?: number;
+            scale?: number;
+            points?: number;
+            xMax?: number;
+        } | null) ?? {};
     const a = typeof task.a === "number" && task.a > 0 ? task.a : 2;
     const d = typeof task.d === "number" && task.d > 0 ? task.d : 1;
     const scale = typeof task.scale === "number" && task.scale > 0 ? task.scale : 1;
-    const points = typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 80;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 80;
     const xMax = typeof task.xMax === "number" && task.xMax > 0 ? task.xMax : scale * 8;
     const xs = Array.from({ length: points + 1 }, (_, i) => (xMax * i) / points);
 
@@ -75,7 +83,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (x <= 0) return 0;
         return Math.exp(logConstant + (a - 1) * Math.log(x) - Math.pow(x / scale, d));
     };
-    const moment = (r: number): number => Math.pow(scale, r) * Math.exp(logGamma((a + r) / d) - logGamma(a / d));
+    const moment = (r: number): number =>
+        Math.pow(scale, r) * Math.exp(logGamma((a + r) / d) - logGamma(a / d));
     const mean = moment(1);
     const variance = moment(2) - mean * mean;
 
@@ -90,15 +99,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating the generalized gamma density with shapes ${a}, ${d}, and scale ${scale}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { a, d, scale, points, xs, pdf: [], cdf: [], quantiles: [], mean, variance, family: d === 1 ? "gamma" : a === d ? "weibull" : "generalized", complete: false },
+        meta: {
+            a,
+            d,
+            scale,
+            points,
+            xs,
+            pdf: [],
+            cdf: [],
+            quantiles: [],
+            mean,
+            variance,
+            family: d === 1 ? "gamma" : a === d ? "weibull" : "generalized",
+            complete: false,
+        },
     };
     let step = 1;
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Log normalizing constant ${logConstant.toFixed(4)}; mean ${mean.toFixed(4)} and variance ${variance.toFixed(4)} from the Gamma ratio.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            a,
+            d,
+            scale,
+            points,
+            xs,
+            pdf: [],
+            cdf: [],
+            quantiles: [],
+            mean,
+            variance,
+            family: d === 1 ? "gamma" : a === d ? "weibull" : "generalized",
+            complete: false,
+        },
+    };
 
     for (let i = 0; i < xs.length; i += 1) {
         const x = xs[i] as number;
         const density = pdfAt(x);
         if (i > 0) {
-            area += ((pdf[i - 1] as number + density) / 2) * (x - (xs[i - 1] as number));
+            area += (((pdf[i - 1] as number) + density) / 2) * (x - (xs[i - 1] as number));
         }
         pdf.push(density);
         cdf.push(area);
@@ -109,7 +154,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `At x = ${x.toFixed(3)}: density ${density.toFixed(5)}, cumulative ${area.toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { a, d, scale, points, xs, pdf: [...pdf], cdf: [...cdf], quantiles: [], mean, variance, family: d === 1 ? "gamma" : a === d ? "weibull" : "generalized", complete: false },
+            meta: {
+                a,
+                d,
+                scale,
+                points,
+                xs,
+                pdf: [...pdf],
+                cdf: [...cdf],
+                quantiles: [],
+                mean,
+                variance,
+                family: d === 1 ? "gamma" : a === d ? "weibull" : "generalized",
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -130,13 +188,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const quantiles = [0.1, 0.5, 0.9].map(quantile);
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(pdf, points + 1, true),
+        edges: [],
+        description: `Normalized cumulative curve inverted at 0.1, 0.5, 0.9 gives quantiles ${quantiles.map((q) => q.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            a,
+            d,
+            scale,
+            points,
+            xs,
+            pdf,
+            cdf: normalized,
+            quantiles,
+            mean,
+            variance,
+            family: d === 1 ? "gamma" : a === d ? "weibull" : "generalized",
+            complete: false,
+        },
+    };
+
+    yield {
         stepNumber: step,
         entities: makeBars(pdf, points + 1, true),
         edges: [],
         description: `Generalized gamma curve complete: mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}, median ${quantiles[1]?.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { a, d, scale, points, xs, pdf, cdf: normalized, quantiles, mean, variance, family: d === 1 ? "gamma" : a === d ? "weibull" : "generalized", complete: true },
+        meta: {
+            a,
+            d,
+            scale,
+            points,
+            xs,
+            pdf,
+            cdf: normalized,
+            quantiles,
+            mean,
+            variance,
+            family: d === 1 ? "gamma" : a === d ? "weibull" : "generalized",
+            complete: true,
+        },
     };
 }
 
@@ -174,11 +268,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read shapes a and d, scale theta, and grid size",
-        "compute the normalizing constant using log Gamma(a/d)",
-        "for each x set density to d x^(a-1) exp(-(x/theta)^d) / (theta^a Gamma(a/d))",
-        "accumulate the cumulative area with the trapezoid rule and normalize",
-        "invert the cumulative curve at 0.1, 0.5, and 0.9 for quantiles",
-        "compute raw moments from the Gamma ratio for the mean and variance; then report the density curve, quantiles, and moments",
+        "compute the normalizing constant and the mean and variance from the Gamma ratio",
+        "for each x set the density and accumulate the cumulative area with the trapezoid rule",
+        "invert the normalized cumulative curve at 0.1, 0.5, and 0.9 for quantiles",
+        "done: report the density curve, quantiles, and moments",
     ],
 };
 

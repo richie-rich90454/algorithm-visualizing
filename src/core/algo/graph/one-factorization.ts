@@ -48,8 +48,22 @@ const edgeKey = (a: string, b: string): string => (a < b ? `${a}-${b}` : `${b}-$
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FactorizationInput | null) ?? {};
     const raw = Array.isArray(task.vertices) ? task.vertices.map(String) : DEFAULT_VERTICES;
-    const vertices = [...new Set(raw.filter((label) => label.length > 0))].slice(0, MAX_VERTICES);
+    const allVertices = [...new Set(raw.filter((label) => label.length > 0))];
+    const vertices = allVertices.slice(0, MAX_VERTICES);
     const n = vertices.length;
+
+    if (allVertices.length > vertices.length) {
+        yield {
+            stepNumber: 0,
+            entities: makeGraphNodes(vertices),
+            edges: [],
+            description: `Input has ${allVertices.length} vertices; the exact construction is capped at ${MAX_VERTICES}, so the one-factorization is undecided.`,
+            codeLineNumber: 0,
+            layout: "graph",
+            meta: { vertices: vertices.join(","), factors: "undecided", capped: true },
+        };
+        return;
+    }
 
     if (n < 2 || n % 2 !== 0) {
         yield {
@@ -117,23 +131,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(`Read ${n} vertices; K${n} has ${allEdges.length} edges to split.`, 0, meta());
 
     const order = [...vertices];
-    yield emit(`Fix ${order[0]} and arrange the other ${n - 1} vertices around a circle.`, 1, meta({
-        fixed: order[0],
-        circle: order.slice(1).join(","),
-    }));
+    yield emit(
+        `Fix ${order[0]} and arrange the other ${n - 1} vertices around a circle.`,
+        1,
+        meta({
+            fixed: order[0],
+            circle: order.slice(1).join(","),
+        }),
+    );
 
     for (let round = 0; round < n - 1; round += 1) {
-        yield emit(`Round ${round + 1} of ${n - 1}: build one perfect matching.`, 2, meta({ round: round + 1 }));
+        yield emit(
+            `Round ${round + 1} of ${n - 1}: build one perfect matching.`,
+            2,
+            meta({ round: round + 1 }),
+        );
 
         const pairs: Array<[string, string]> = [];
         const fixed = order[0] as string;
         const last = order[n - 1] as string;
         pairs.push([fixed, last]);
         for (const label of [fixed, last]) nodeState.set(label, "comparing");
-        yield emit(`Pair the fixed vertex ${fixed} with the opposite vertex ${last}.`, 3, meta({
-            round: round + 1,
-            pair: edgeKey(fixed, last),
-        }));
+        yield emit(
+            `Pair the fixed vertex ${fixed} with the opposite vertex ${last}.`,
+            3,
+            meta({
+                round: round + 1,
+                pair: edgeKey(fixed, last),
+            }),
+        );
 
         for (let i = 1; i < n / 2; i += 1) {
             const a = order[i] as string;
@@ -144,10 +170,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nodeState.set(a, "comparing");
             nodeState.set(b, "comparing");
         }
-        yield emit(`Pair the remaining vertices across the circle: ${pairs.slice(1).map((pair) => edgeKey(pair[0], pair[1])).join(", ")}.`, 4, meta({
-            round: round + 1,
-            pairs: pairs.map((pair) => edgeKey(pair[0], pair[1])),
-        }));
+        yield emit(
+            `Pair the remaining vertices across the circle: ${pairs
+                .slice(1)
+                .map((pair) => edgeKey(pair[0], pair[1]))
+                .join(", ")}.`,
+            4,
+            meta({
+                round: round + 1,
+                pairs: pairs.map((pair) => edgeKey(pair[0], pair[1])),
+            }),
+        );
 
         for (const [a, b] of pairs) {
             edgeState.set(`edge-${edgeKey(a, b)}`, "active");
@@ -155,10 +188,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nodeState.set(b, "visited");
         }
         factors.push(pairs.map((pair) => edgeKey(pair[0], pair[1])));
-        yield emit(`Record factor ${factors.length}: ${factors[factors.length - 1]!.join(", ")}.`, 5, meta({
-            round: round + 1,
-            factor: factors[factors.length - 1]!.join(","),
-        }));
+        yield emit(
+            `Record factor ${factors.length}: ${factors[factors.length - 1]!.join(", ")}.`,
+            5,
+            meta({
+                round: round + 1,
+                factor: factors[factors.length - 1]!.join(","),
+            }),
+        );
 
         for (const edge of allEdges) {
             if (edgeState.get(edge.id) === "active") edgeState.set(edge.id, "visited");
@@ -172,7 +209,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(
         `Done: ${factors.length} perfect matchings cover ${covered} of ${allEdges.length} edges exactly once.`,
         6,
-        meta({ covered, complete: covered === allEdges.length, factorList: factors.map((factor) => factor.join(",")) }),
+        meta({
+            covered,
+            complete: covered === allEdges.length,
+            factorList: factors.map((factor) => factor.join(",")),
+        }),
     );
 }
 

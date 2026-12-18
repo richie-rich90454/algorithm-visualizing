@@ -36,7 +36,7 @@ function next(state: bigint, increment: bigint): { state: bigint; output: number
     const xorshifted = ((s >> 18n) ^ s) >> 27n;
     const rotation = Number(s >> 59n);
     const rotated =
-        ((xorshifted >> BigInt(rotation)) | (xorshifted << BigInt((-rotation) & 31))) & 0xffffffffn;
+        ((xorshifted >> BigInt(rotation)) | (xorshifted << BigInt(-rotation & 31))) & 0xffffffffn;
     return { state: s, output: Number(rotated) };
 }
 
@@ -72,18 +72,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { draws, seed: Number(seed), outputs: [] },
     };
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: entities(-1),
+        edges: [],
+        description: `For each of ${draws} requested draw(s):`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { draws, seed: Number(seed), outputs: [] },
+    };
+    step += 1;
     for (let i = 0; i < draws; i += 1) {
         const result = next(state, increment);
         state = result.state;
+        yield {
+            stepNumber: step,
+            entities: entities(i),
+            edges: [],
+            description: `Draw ${i}: state = state * constant + increment = 0x${state.toString(16)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { draws, seed: Number(seed), outputs: [...outputs], index: i },
+        };
+        step += 1;
+        const rotation = Number(state >> 59n);
+        yield {
+            stepNumber: step,
+            entities: entities(i),
+            edges: [],
+            description: `Draw ${i}: fold the high bits with xor shift and rotate by ${rotation}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { draws, seed: Number(seed), outputs: [...outputs], index: i, rotation },
+        };
+        step += 1;
         outputs.push(result.output);
         yield {
             stepNumber: step,
             entities: entities(i),
             edges: [],
-            description: `Draw ${i}: state advanced to 0x${state.toString(16)}; output ${result.output}.`,
-            codeLineNumber: 2,
+            description: `Draw ${i}: mask to 32 bits and emit ${result.output}.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { draws, seed: Number(seed), outputs: [...outputs], index: i, output: result.output },
+            meta: {
+                draws,
+                seed: Number(seed),
+                outputs: [...outputs],
+                index: i,
+                output: result.output,
+            },
         };
         step += 1;
     }
@@ -134,8 +171,7 @@ const module: AlgorithmModule = {
         "set the state to zero and force the increment odd",
         "for each requested draw",
         "multiply the state by the constant and add the increment",
-        "fold the high bits with an exclusive or shift",
-        "rotate the result by a state-dependent amount",
+        "fold the high bits with an exclusive or shift and rotate by a state-dependent amount",
         "mask to thirty-two bits and emit the value",
         "done: report the generated output stream",
     ],

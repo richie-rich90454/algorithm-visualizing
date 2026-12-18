@@ -75,7 +75,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let reads = 0;
     const frames: VisualFrame[] = [];
 
-    const push = (values: number[], states: Map<number, EntityState>, description: string, line: number, extra: Record<string, number | string>): void => {
+    const push = (
+        values: number[],
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        extra: Record<string, number | string>,
+    ): void => {
         frames.push({
             stepNumber: step,
             entities: makeBars(values, states),
@@ -88,7 +94,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     };
 
-    push(arr, new Map(), "Signature sort starts by reading the highest digit chunk of every key.", 0, { chunk: 0 });
+    push(
+        arr,
+        new Map(),
+        "Signature sort starts by reading the highest digit chunk of every key.",
+        0,
+        { chunk: 0 },
+    );
 
     if (arr.length <= 1) {
         push(
@@ -119,8 +131,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     /** The chunk at `chunkIndex`, counted from the most significant end. */
     const chunkAt = (value: number, chunkIndex: number): number => {
         const text = padded(value);
-        const end = digits - chunkIndex * chunkSize;
-        const start = Math.max(0, end - chunkSize);
+        const start = chunkIndex * chunkSize;
+        const end = Math.min(digits, start + chunkSize);
         return Number(text.slice(start, end));
     };
 
@@ -157,7 +169,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const signatures = [...buckets.keys()].sort((a, b) => a - b);
         push(
             sequence,
-            new Map<number, EntityState>(sequence.map((_, index) => [index, "pivot"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                sequence.map((_, index) => [index, "pivot"] as [number, EntityState]),
+            ),
             `Ordered signatures at chunk ${chunkIndex}: ${signatures.join(", ")}.`,
             3,
             { chunk: chunkIndex, buckets: signatures.length },
@@ -171,7 +185,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         push(
             merged,
-            new Map<number, EntityState>(merged.map((_, index) => [index, "sorted"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                merged.map((_, index) => [index, "sorted"] as [number, EntityState]),
+            ),
             `Concatenated ${merged.length} key(s) after chunk ${chunkIndex}.`,
             4,
             { chunk: chunkIndex, buckets: signatures.length },
@@ -183,7 +199,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     push(
         sorted,
-        new Map<number, EntityState>(sorted.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            sorted.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Sorted ${sorted.length} key(s) after ${reads} signature read(s).`,
         5,
         { chunks },

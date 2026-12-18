@@ -117,10 +117,24 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AbcInput | null) ?? {};
-    const trials = Math.min(50, Math.max(1, Math.floor(task.trials ?? DEFAULTS.trials)));
-    const observed = Math.min(trials, Math.max(0, Math.floor(task.successes ?? DEFAULTS.successes)));
+    const trials = Math.min(
+        50,
+        Math.max(
+            1,
+            Number.isFinite(Number(task.trials))
+                ? Math.floor(Number(task.trials))
+                : DEFAULTS.trials,
+        ),
+    );
+    const observed = Math.min(
+        trials,
+        Math.max(0, Math.floor(task.successes ?? DEFAULTS.successes)),
+    );
     const epsilon = Math.max(0, Number(task.epsilon ?? DEFAULTS.epsilon));
-    const candidates = Math.min(2000, Math.max(1, Math.floor(task.candidates ?? DEFAULTS.candidates)));
+    const candidates = Math.min(
+        2000,
+        Math.max(1, Math.floor(task.candidates ?? DEFAULTS.candidates)),
+    );
     const seed = Math.floor(task.seed ?? DEFAULTS.seed);
     const random = mulberry32(seed);
 
@@ -143,7 +157,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const upper = quantile(sorted, 0.975);
         const frame: VisualFrame = {
             stepNumber: step,
-            entities: makeCells(candidate, theta, simulated, accepted, acceptedCount, mean, lower, upper, line === 6),
+            entities: makeCells(
+                candidate,
+                theta,
+                simulated,
+                accepted,
+                acceptedCount,
+                mean,
+                lower,
+                upper,
+                line === 6,
+            ),
             edges: [],
             description,
             codeLineNumber: line,
@@ -168,28 +192,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(0, `Observed summary is ${observed} successes in ${trials} trials; tolerance ${epsilon}.`, -1, 0, observed, false);
+    yield emit(
+        0,
+        `Observed summary is ${observed} successes in ${trials} trials; tolerance ${epsilon}.`,
+        -1,
+        0,
+        observed,
+        false,
+    );
 
     for (let candidate = 0; candidate < candidates; candidate += 1) {
         const theta = random();
-        const simulated = Array.from({ length: trials }, () => (random() < theta ? 1 : 0)).reduce<number>((sum, value) => sum + value, 0);
+        const simulated = Array.from({ length: trials }, () =>
+            random() < theta ? 1 : 0,
+        ).reduce<number>((sum, value) => sum + value, 0);
         const accepted = Math.abs(simulated - observed) <= epsilon;
 
-        yield emit(candidate === 0 ? 1 : 2, `Candidate ${candidate}: theta ${theta.toFixed(6)} simulated summary ${simulated}.`, candidate, theta, simulated, accepted);
+        yield emit(
+            candidate === 0 ? 1 : 2,
+            `Candidate ${candidate}: theta ${theta.toFixed(6)} simulated summary ${simulated}.`,
+            candidate,
+            theta,
+            simulated,
+            accepted,
+        );
         if (accepted) {
             acceptedSamples.push(theta);
             acceptedCount += 1;
             acceptedSum += theta;
-            yield emit(4, `Accepted theta ${theta.toFixed(6)}; accepted count is ${acceptedCount}.`, candidate, theta, simulated, true);
+            yield emit(
+                4,
+                `Accepted theta ${theta.toFixed(6)}; accepted count is ${acceptedCount}.`,
+                candidate,
+                theta,
+                simulated,
+                true,
+            );
         } else {
-            yield emit(3, `Rejected theta ${theta.toFixed(6)}: summary differs by ${Math.abs(simulated - observed)}.`, candidate, theta, simulated, false);
+            yield emit(
+                3,
+                `Rejected theta ${theta.toFixed(6)}: summary differs by ${Math.abs(simulated - observed)}.`,
+                candidate,
+                theta,
+                simulated,
+                false,
+            );
         }
     }
 
     const sorted = acceptedSamples.slice().sort((a, b) => a - b);
     const mean = acceptedCount > 0 ? acceptedSum / acceptedCount : 0;
-    yield emit(5, `Accepted ${acceptedCount} of ${candidates} candidates; posterior mean ${mean.toFixed(6)}.`, candidates - 1, 0, observed, false);
-    yield emit(6, `Done: approximate posterior mean ${mean.toFixed(6)} with interval [${quantile(sorted, 0.025).toFixed(6)}, ${quantile(sorted, 0.975).toFixed(6)}].`, candidates - 1, 0, observed, false);
+    yield emit(
+        5,
+        `Accepted ${acceptedCount} of ${candidates} candidates; posterior mean ${mean.toFixed(6)}.`,
+        candidates - 1,
+        0,
+        observed,
+        false,
+    );
+    yield emit(
+        6,
+        `Done: approximate posterior mean ${mean.toFixed(6)} with interval [${quantile(sorted, 0.025).toFixed(6)}, ${quantile(sorted, 0.975).toFixed(6)}].`,
+        candidates - 1,
+        0,
+        observed,
+        false,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -221,7 +289,13 @@ const module: AlgorithmModule = {
     name: "Approximate Bayesian Computation",
     category: "statistics-probability",
     complexity: { time: "O(candidates * trials + accepted log accepted)", space: "O(accepted)" },
-    defaultInput: { trials: DEFAULTS.trials, successes: DEFAULTS.successes, epsilon: DEFAULTS.epsilon, candidates: DEFAULTS.candidates, seed: DEFAULTS.seed },
+    defaultInput: {
+        trials: DEFAULTS.trials,
+        successes: DEFAULTS.successes,
+        epsilon: DEFAULTS.epsilon,
+        candidates: DEFAULTS.candidates,
+        seed: DEFAULTS.seed,
+    },
     visualType: "grid",
     run,
     pseudocode: [

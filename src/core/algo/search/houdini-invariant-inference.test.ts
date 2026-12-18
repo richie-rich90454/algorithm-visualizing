@@ -27,7 +27,8 @@ function oracle(task: Task): { invariant: number[]; proven: boolean } {
         const current = new Set(all());
         for (const candidate of [...remaining]) {
             const witness = task.transitions.some(
-                ([from, to]) => current.has(from) && candidate.includes(from) && !candidate.includes(to),
+                ([from, to]) =>
+                    current.has(from) && candidate.includes(from) && !candidate.includes(to),
             );
             if (witness) {
                 remaining = remaining.filter((entry) => entry !== candidate);
@@ -66,14 +67,18 @@ describe("Houdini Invariant Inference", () => {
             for (let e = 0; e < edgeCount; e += 1) {
                 transitions.push([next() % states, next() % states]);
             }
-            const property = Array.from({ length: states }, (_, s) => s).filter(() => next() % 4 !== 0);
+            const property = Array.from({ length: states }, (_, s) => s).filter(
+                () => next() % 4 !== 0,
+            );
             const candidates = Array.from({ length: 1 + (next() % 4) }, () =>
                 Array.from({ length: states }, (_, s) => s).filter(() => next() % 2 === 0),
             );
             const task: Task = { states, transitions, init: 0, property, candidates };
             const last = collect(task).at(-1) as VisualFrame;
             const expected = oracle(task);
-            expect(last.meta["invariant"], `trial ${trial}: ${JSON.stringify(task)}`).toEqual(expected.invariant);
+            expect(last.meta["invariant"], `trial ${trial}: ${JSON.stringify(task)}`).toEqual(
+                expected.invariant,
+            );
             expect(last.meta["proven"], `trial ${trial}`).toBe(expected.proven);
         }
     });

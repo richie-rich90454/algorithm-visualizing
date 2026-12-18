@@ -91,19 +91,23 @@ function makeCells(
     activeBatch: number,
 ): VisualEntity[] {
     const entities: VisualEntity[] = [];
-    const batchOf = (txn: number): number => result.batches.findIndex((batch) => batch.members.includes(txn));
+    const batchOf = (txn: number): number =>
+        result.batches.findIndex((batch) => batch.members.includes(txn));
     result.arrivals.forEach((arrival, row) => {
         const values: Array<string | number> = [
             arrival,
-            row <= revealedNoGroup ? result.noGroup[row] ?? "?" : "?",
-            row <= revealedGroup && batchOf(row) >= 0 && batchOf(row) <= activeBatch ? result.group[row] ?? "?" : "?",
+            row <= revealedNoGroup ? (result.noGroup[row] ?? "?") : "?",
+            row <= revealedGroup && batchOf(row) >= 0 && batchOf(row) <= activeBatch
+                ? (result.group[row] ?? "?")
+                : "?",
         ];
         COLUMNS.forEach((column, col) => {
-            const state: EntityState = row === revealedNoGroup && col === 1
-                ? "active"
-                : batchOf(row) === activeBatch && col === 2
-                    ? "comparing"
-                    : values[col] === "?"
+            const state: EntityState =
+                row === revealedNoGroup && col === 1
+                    ? "active"
+                    : batchOf(row) === activeBatch && col === 2
+                      ? "comparing"
+                      : values[col] === "?"
                         ? "idle"
                         : "sorted";
             entities.push({
@@ -125,9 +129,10 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { arrivals?: number[]; latency?: number } | null) ?? {};
-    const arrivals = Array.isArray(task.arrivals) && task.arrivals.length > 0
-        ? task.arrivals.map((value) => Math.trunc(value))
-        : [0, 2, 3, 9, 10, 11, 20];
+    const arrivals =
+        Array.isArray(task.arrivals) && task.arrivals.length > 0
+            ? task.arrivals.map((value) => Math.trunc(value))
+            : [0, 2, 3, 9, 10, 11, 20];
     const latency = Math.max(1, Math.trunc(Number(task.latency ?? 4)));
     const result = simulateGroupCommit(arrivals, latency);
     const rows = arrivals.length;
@@ -163,24 +168,78 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield push(0, `${rows} transactions arrive with a ${latency}-tick flush latency each.`, -1, -1, -1);
+    yield push(
+        0,
+        `${rows} transactions arrive with a ${latency}-tick flush latency each.`,
+        -1,
+        -1,
+        -1,
+    );
     for (let i = 0; i < rows; i += 1) {
-        yield push(1, `Without grouping, transaction ${i} finishes at ${result.noGroup[i]} after its own flush.`, i, -1, -1);
+        yield push(
+            1,
+            `Without grouping, transaction ${i} finishes at ${result.noGroup[i]} after its own flush.`,
+            i,
+            -1,
+            -1,
+        );
     }
 
     for (let batchIndex = 0; batchIndex < result.batches.length; batchIndex += 1) {
         const batch = result.batches[batchIndex]!;
         const leader = batch.members[0] ?? 0;
-        yield push(2, `At time ${batch.start}, transaction ${leader} becomes the leader of batch ${batchIndex}.`, rows - 1, rows - 1, batchIndex - 1, { batch: batchIndex, leader });
-        yield push(3, `The leader starts one flush for the whole queue at time ${batch.start}.`, rows - 1, rows - 1, batchIndex - 1, { batch: batchIndex, start: batch.start });
-        yield push(4, `Transactions ${batch.members.join(", ")} arrived before the flush and join the group.`, rows - 1, rows - 1, batchIndex, { batch: batchIndex, members: batch.members });
-        yield push(5, `The flush completes at ${batch.finish}; all ${batch.members.length} transaction(s) commit together.`, rows - 1, Math.max(...batch.members), batchIndex, { batch: batchIndex, finish: batch.finish });
+        yield push(
+            2,
+            `At time ${batch.start}, transaction ${leader} becomes the leader of batch ${batchIndex}.`,
+            rows - 1,
+            rows - 1,
+            batchIndex - 1,
+            { batch: batchIndex, leader },
+        );
+        yield push(
+            3,
+            `The leader starts one flush for the whole queue at time ${batch.start}.`,
+            rows - 1,
+            rows - 1,
+            batchIndex - 1,
+            { batch: batchIndex, start: batch.start },
+        );
+        yield push(
+            4,
+            `Transactions ${batch.members.join(", ")} arrived before the flush and join the group.`,
+            rows - 1,
+            rows - 1,
+            batchIndex,
+            { batch: batchIndex, members: batch.members },
+        );
+        yield push(
+            5,
+            `The flush completes at ${batch.finish}; all ${batch.members.length} transaction(s) commit together.`,
+            rows - 1,
+            Math.max(...batch.members),
+            batchIndex,
+            { batch: batchIndex, finish: batch.finish },
+        );
         if (batchIndex < result.batches.length - 1) {
-            yield push(6, `The next group starts after ${batch.finish}, when the device is free again.`, rows - 1, Math.max(...batch.members), batchIndex, { batch: batchIndex });
+            yield push(
+                6,
+                `The next group starts after ${batch.finish}, when the device is free again.`,
+                rows - 1,
+                Math.max(...batch.members),
+                batchIndex,
+                { batch: batchIndex },
+            );
         }
     }
 
-    yield push(7, `Done: grouping used ${result.fsyncsGroup} flush(es) instead of ${result.fsyncsNoGroup}.`, rows - 1, rows - 1, result.batches.length - 1, { done: true });
+    yield push(
+        7,
+        `Done: grouping used ${result.fsyncsGroup} flush(es) instead of ${result.fsyncsNoGroup}.`,
+        rows - 1,
+        rows - 1,
+        result.batches.length - 1,
+        { done: true },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -200,11 +259,11 @@ const module: AlgorithmModule = {
         uses: [
             "Write-ahead logging in databases and key-value stores",
             "Durable message queues batching disk barriers",
-            "File systems amortizing fsync across concurrent writers"
+            "File systems amortizing fsync across concurrent writers",
         ],
         references: [
             "Mohan, Finkelstein, Milch and Seltzer, The Commit Protocol and Log Management in ARIES, 1992",
-            "Helland, Leveraging the File System for Durability, ACM Queue"
+            "Helland, Leveraging the File System for Durability, ACM Queue",
         ],
         workedExample:
             "With arrivals 0, 2, 3, 9, 10, 11, 20 and latency four, ungrouped commits finish at 4, 8, 12, 16, 20, 24, 28. Grouped, the first flush covers only 0, the next covers 2 and 3, the next covers 9, then 10 and 11, then 20, for five flushes instead of seven.",

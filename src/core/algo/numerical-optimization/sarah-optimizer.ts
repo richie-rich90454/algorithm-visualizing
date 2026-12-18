@@ -52,13 +52,14 @@ function buildEntity(x: number, state: EntityState): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        components?: Array<{ a: number; b: number }>;
-        start?: number;
-        learningRate?: number;
-        epochs?: number;
-        inner?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            components?: Array<{ a: number; b: number }>;
+            start?: number;
+            learningRate?: number;
+            epochs?: number;
+            inner?: number;
+        } | null) ?? {};
     const components: Component[] = Array.isArray(task.components)
         ? task.components
         : [
@@ -75,8 +76,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const sumA = components.reduce((s, c) => s + c.a, 0);
     const sumB = components.reduce((s, c) => s + c.b, 0);
-    const optimum = sumB / sumA;
-    const objective = (x: number) => components.reduce((s, c) => s + 0.5 * c.a * x * x - c.b * x, 0) / n;
+    const optimum = sumA !== 0 ? sumB / sumA : start;
+    const objective = (x: number) =>
+        components.reduce((s, c) => s + 0.5 * c.a * x * x - c.b * x, 0) / n;
     const fullGradient = (x: number) =>
         components.reduce((s, c) => s + componentGradient(c, x), 0) / n;
 
@@ -94,6 +96,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let epoch = 0; epoch < epochs; epoch += 1) {
         let v = fullGradient(x);
+        yield {
+            stepNumber: step++,
+            entities: buildEntity(x, "active"),
+            edges: [],
+            description: `Epoch ${epoch + 1}: full gradient ${v.toFixed(5)} computed at x=${x.toFixed(5)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { x, v, optimum, objective: objective(x), epoch: epoch + 1, phase: "gradient" },
+        };
         let xPrev = x;
         x = x - learningRate * v;
         yield {
@@ -101,14 +112,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: buildEntity(x, "active"),
             edges: [],
             description: `Epoch ${epoch + 1}: full gradient ${v.toFixed(5)}, moved x to ${x.toFixed(5)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { x, v, optimum, objective: objective(x), epoch: epoch + 1, phase: "full" },
         };
 
         for (let t = 1; t < inner; t += 1) {
             const index = (t + epoch) % n;
-            const component = components[index] as Component;
+            const component = components[index] ?? { a: 0, b: 0 };
             v = componentGradient(component, x) - componentGradient(component, xPrev) + v;
             xPrev = x;
             x = x - learningRate * v;
@@ -117,9 +128,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: buildEntity(x, "active"),
                 edges: [],
                 description: `Epoch ${epoch + 1}, step ${t}: component ${index} recursive gradient ${v.toFixed(5)}.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "array",
-                meta: { x, v, optimum, objective: objective(x), epoch: epoch + 1, step: t, phase: "recursive" },
+                meta: {
+                    x,
+                    v,
+                    optimum,
+                    objective: objective(x),
+                    epoch: epoch + 1,
+                    step: t,
+                    phase: "recursive",
+                },
             };
         }
     }
@@ -129,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntity(x, "sorted"),
         edges: [],
         description: `SARAH finished at x=${x.toFixed(6)}; analytic optimum ${optimum.toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { x, optimum, error: Math.abs(x - optimum), objective: objective(x), phase: "done" },
     };
@@ -182,9 +201,7 @@ const module: AlgorithmModule = {
         "read the component quadratics, start point and step size",
         "for each epoch compute the full gradient exactly",
         "take one step using that full gradient",
-        "for each inner step draw one component index",
-        "update the gradient estimate from the two nearby component gradients",
-        "step using the recursive gradient estimate",
+        "for each inner step update the estimate from nearby component gradients and step",
         "done: report the final parameter and analytic optimum",
     ],
 };

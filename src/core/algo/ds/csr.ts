@@ -90,7 +90,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             metadata: { row: 0, col: index },
         }));
 
-    // Frame 0: the three arrays.
+    // Frame 0: the empty CSR, then the filled arrays.
+    yield {
+        stepNumber: step,
+        entities: makeRow([0]),
+        edges: [],
+        description: "Initialize CSR: rowPtr starts at 0 and the column array is empty.",
+        codeLineNumber: 0,
+        layout: "grid",
+        meta: { vertices: vertices.length, edges: edges.length },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: [
@@ -103,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [],
         description: `CSR arrays: rowPtr [${rowPtr.join(", ")}], col [${col.join(", ")}].`,
-        codeLineNumber: 0,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { vertices: vertices.length, edges: edges.length },
     };
@@ -126,8 +137,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             })),
         ],
         edges: [],
-        description: `Neighbors of ${inspect}: [${neighbors.join(", ")}] – the contiguous slice col[${from}..${to}).`,
+        description: `Neighbors of ${inspect} span the contiguous slice col[${from}..${to}).`,
         codeLineNumber: 2,
+        layout: "grid",
+        meta: { vertices: vertices.length, edges: edges.length, neighbors: neighbors.length },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: [
+            ...makeRow(rowPtr),
+            ...makeRow(col, from, to).map((c) => ({
+                ...c,
+                id: `col-${c.id}`,
+                metadata: { row: 1, col: Number(c.metadata["col"]) },
+            })),
+        ],
+        edges: [],
+        description: `Scanning the slice for ${inspect} yields [${neighbors.join(", ")}].`,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { vertices: vertices.length, edges: edges.length, neighbors: neighbors.length },
     };
@@ -145,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [],
         description: `CSR uses exactly ${rowPtr.length + col.length} cells – no zeros wasted.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { vertices: vertices.length, edges: edges.length },
     };
@@ -153,26 +182,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The CSR module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Compressed Sparse Row stores a sparse graph or matrix in three arrays: rowPtr gives where each row starts, col lists column indices, and val holds weights. Neighbors of a vertex occupy one contiguous slice of col, which is cache-friendly. It is the standard format for sparse linear algebra and graph analytics.",
-        "invariants": [
+        intuition:
+            "Compressed Sparse Row stores a sparse graph or matrix in three arrays: rowPtr gives where each row starts, col lists column indices, and val holds weights. Neighbors of a vertex occupy one contiguous slice of col, which is cache-friendly. It is the standard format for sparse linear algebra and graph analytics.",
+        invariants: [
             "rowPtr[v] to rowPtr[v+1] delimits vertex v's neighbor slice.",
             "col holds only nonzero column indices, sorted by row.",
-            "The last rowPtr entry equals the number of stored nonzeros."
+            "The last rowPtr entry equals the number of stored nonzeros.",
         ],
-        "correctness": "Packing edges by source row makes the slice between consecutive rowPtr entries exactly the neighbor list of that vertex. Reading that slice returns all and only the nonzeros in row v. The invariant that rowPtr entries are cumulative counts guarantees no edge is skipped or duplicated.",
-        "complexityRationale": "Listing neighbors scans one contiguous slice, O(degree) with excellent locality. The three arrays store O(V + E) entries, avoiding the wasted cells of a dense matrix.",
-        "uses": [
+        correctness:
+            "Packing edges by source row makes the slice between consecutive rowPtr entries exactly the neighbor list of that vertex. Reading that slice returns all and only the nonzeros in row v. The invariant that rowPtr entries are cumulative counts guarantees no edge is skipped or duplicated.",
+        complexityRationale:
+            "Listing neighbors scans one contiguous slice, O(degree) with excellent locality. The three arrays store O(V + E) entries, avoiding the wasted cells of a dense matrix.",
+        uses: [
             "Sparse matrix-vector multiplication",
             "Graph analytics in frameworks like GraphBLAS",
-            "Scientific computing and recommender systems"
+            "Scientific computing and recommender systems",
         ],
-        "references": [
+        references: [
             "Yousef Saad, Iterative Methods for Sparse Linear Systems, Chapter 1",
-            "Timothy A. Davis, Direct Methods for Sparse Linear Systems, Section 2.7"
+            "Timothy A. Davis, Direct Methods for Sparse Linear Systems, Section 2.7",
         ],
-        "workedExample": "For edges 0-1, 0-2, 1-2, CSR has rowPtr [0, 2, 3, 3], col [1, 2, 2], val [1, 1, 1]. Vertex 0's neighbors are col[0..1] = 1, 2; vertex 1's is col[2] = 2. The final rowPtr entry 3 equals the three stored edges."
+        workedExample:
+            "For edges 0-1, 0-2, 1-2, CSR has rowPtr [0, 2, 3, 3], col [1, 2, 2], val [1, 1, 1]. Vertex 0's neighbors are col[0..1] = 1, 2; vertex 1's is col[2] = 2. The final rowPtr entry 3 equals the three stored edges.",
     },
     id: "csr",
     name: "CSR (Compressed Sparse Row)",
@@ -191,13 +223,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize CSR with row pointer array and empty columns",
-        "sort edges by row then fill column indices in order",
-        "compare row boundaries to slice neighbor range",
-        "query neighbors of vertex by scanning column slice",
-        "count nonzeros for total edge storage",
-        "verify row pointers sum to edge count",
-        "done: CSR stores graph with neighbor query answer",
+        "initialize row pointer array with a single 0 and empty columns",
+        "fill column indices in edge order, recording each row boundary",
+        "slice the neighbor range from consecutive row boundaries",
+        "scan the slice for a vertex's neighbors",
+        "done: CSR stores the graph with the neighbor query answer",
     ],
 };
 

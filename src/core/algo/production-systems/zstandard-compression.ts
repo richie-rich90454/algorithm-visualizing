@@ -79,7 +79,13 @@ function huffmanCodes(frequencies: Map<string, number>): Map<string, string> {
     return codes;
 }
 
-function makeChars(text: string, position: number, matchStart: number, matchLength: number, done: boolean): VisualEntity[] {
+function makeChars(
+    text: string,
+    position: number,
+    matchStart: number,
+    matchLength: number,
+    done: boolean,
+): VisualEntity[] {
     return [...text].map((char, index) => {
         let state: EntityState = "idle";
         if (done) {
@@ -108,9 +114,10 @@ function makeChars(text: string, position: number, matchStart: number, matchLeng
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; minMatch?: number; window?: number } | null) ?? {};
-    const text = typeof task.text === "string" && task.text.length > 0
-        ? task.text
-        : "compress compress compress repeat repeat repeat";
+    const text =
+        typeof task.text === "string" && task.text.length > 0
+            ? task.text
+            : "compress compress compress repeat repeat repeat";
     const chars = [...text];
     const n = chars.length;
     const minMatch = Math.min(8, Math.max(3, Math.floor(Number(task.minMatch ?? 4)) || 4));
@@ -119,12 +126,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const table = new Map<string, number>();
 
     // Stage 1: LZ parse into literals and (offset, length) matches.
-    const tokens: Array<{ kind: "match"; offset: number; length: number } | { kind: "literal"; char: string }> = [];
-    const tokenStrings = (): string[] => tokens.map((token) => token.kind === "match"
-        ? `M|${token.offset}|${token.length}`
-        : `L|${token.char}`);
+    const tokens: Array<
+        { kind: "match"; offset: number; length: number } | { kind: "literal"; char: string }
+    > = [];
+    const tokenStrings = (): string[] =>
+        tokens.map((token) =>
+            token.kind === "match" ? `M|${token.offset}|${token.length}` : `L|${token.char}`,
+        );
 
-    const meta = (phase: string, position: number, matchStart: number, matchLength: number, codes: Map<string, string>, literalBits: number) => {
+    const meta = (
+        phase: string,
+        position: number,
+        matchStart: number,
+        matchLength: number,
+        codes: Map<string, string>,
+        literalBits: number,
+    ) => {
         const literals = tokens.filter((token) => token.kind === "literal").length;
         const matches = tokens.filter((token) => token.kind === "match").length;
         const decoded = decode(tokens);
@@ -163,13 +180,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let i = 0;
     while (i < n) {
+        yield {
+            stepNumber: step,
+            entities: makeChars(text, i, -1, 0, false),
+            edges: [],
+            description: `Position ${i}: look up the ${minMatch}-symbol key in the hash table.`,
+            codeLineNumber: 1,
+            layout: "text",
+            meta: meta("lookup", i, -1, 0, emptyCodes, 0),
+        };
+        step += 1;
         let matched = false;
         if (i + minMatch <= n) {
             const key = chars.slice(i, i + minMatch).join("");
             const previous = table.get(key);
             if (previous !== undefined && previous < i && i - previous <= window) {
                 let length = minMatch;
-                while (i + length < n && chars[previous + length] === chars[i + length] && length < maxMatch) {
+                while (
+                    i + length < n &&
+                    chars[previous + length] === chars[i + length] &&
+                    length < maxMatch
+                ) {
                     length += 1;
                 }
                 tokens.push({ kind: "match", offset: i - previous, length });
@@ -183,7 +214,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeChars(text, i, i, length, false),
                     edges: [],
                     description: `Match at ${i}: copy ${length} symbol(s) from ${i - previous} position(s) back.`,
-                    codeLineNumber: 3,
+                    codeLineNumber: 2,
                     layout: "text",
                     meta: meta("match", i, i, length, emptyCodes, 0),
                 };
@@ -204,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeChars(text, i, -1, 0, false),
             edges: [],
             description: `Literal at ${i}: keep '${chars[i] ?? ""}' for the Huffman stage.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "text",
             meta: meta("literal", i, -1, 0, emptyCodes, 0),
         };
@@ -220,13 +251,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const codes = huffmanCodes(frequencies);
-    const literalBits = tokens.reduce((sum, token) => sum + (token.kind === "literal" ? (codes.get(token.char)?.length ?? 0) : 0), 0);
+    const literalBits = tokens.reduce(
+        (sum, token) => sum + (token.kind === "literal" ? (codes.get(token.char)?.length ?? 0) : 0),
+        0,
+    );
 
     yield {
         stepNumber: step,
         entities: makeChars(text, n, -1, 0, true),
         edges: [],
-        description: `Built ${codes.size} Huffman code(s); literals use ${literalBits} bit(s) and the stream decodes exactly.`,
+        description: `Built ${codes.size} Huffman code(s) from literal frequencies.`,
+        codeLineNumber: 4,
+        layout: "text",
+        meta: meta("codebook", n, -1, 0, codes, literalBits),
+    };
+    step += 1;
+    const encoded = meta("encode", n, -1, 0, codes, literalBits);
+    yield {
+        stepNumber: step,
+        entities: makeChars(text, n, -1, 0, true),
+        edges: [],
+        description: `Encoded literals into ${literalBits} bit(s); compressed size ${encoded.encodedSize} versus ${n} original symbol(s).`,
+        codeLineNumber: 5,
+        layout: "text",
+        meta: encoded,
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeChars(text, n, -1, 0, true),
+        edges: [],
+        description: `Done: expanded stream decodes exactly to the original ${n} symbol(s).`,
         codeLineNumber: 6,
         layout: "text",
         meta: { ...meta("done", n, -1, 0, codes, literalBits), phase: "done" },
@@ -234,7 +289,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 /** Expand the LZ tokens; the Huffman codebook is checked by the caller. */
-function decode(tokens: Array<{ kind: "match"; offset: number; length: number } | { kind: "literal"; char: string }>): string {
+function decode(
+    tokens: Array<
+        { kind: "match"; offset: number; length: number } | { kind: "literal"; char: string }
+    >,
+): string {
     const out: string[] = [];
     for (const token of tokens) {
         if (token.kind === "literal") {
@@ -278,7 +337,11 @@ const module: AlgorithmModule = {
     name: "Zstandard-Style Compression",
     category: "production-systems",
     complexity: { time: "O(n * maxMatch + n log n)", space: "O(n)" },
-    defaultInput: { text: "compress compress compress repeat repeat repeat", minMatch: 4, window: 64 },
+    defaultInput: {
+        text: "compress compress compress repeat repeat repeat",
+        minMatch: 4,
+        window: 64,
+    },
     visualType: "text",
     run,
     pseudocode: [

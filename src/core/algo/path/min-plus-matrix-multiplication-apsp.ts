@@ -46,7 +46,11 @@ function makeCells(matrix: number[][], changed: Set<string>): VisualFrame["entit
             type: "cell" as const,
             label: value === Infinity ? "-" : String(value),
             value,
-            state: (changed.has(`${i}-${j}`) ? "comparing" : value === Infinity ? "idle" : "unvisited") as EntityState,
+            state: (changed.has(`${i}-${j}`)
+                ? "comparing"
+                : value === Infinity
+                  ? "idle"
+                  : "unvisited") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -59,10 +63,14 @@ function makeCells(matrix: number[][], changed: Set<string>): VisualFrame["entit
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, Array<[string, number]>> } | null) ?? {};
     const graph = task.graph && typeof task.graph === "object" ? task.graph : defaultGraph;
-    const labels = [...new Set([
-        ...Object.keys(graph),
-        ...Object.values(graph).flatMap((list) => (Array.isArray(list) ? list.map(([v]) => String(v)) : [])),
-    ])];
+    const labels = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph).flatMap((list) =>
+                Array.isArray(list) ? list.map(([v]) => String(v)) : [],
+            ),
+        ]),
+    ];
     const n = labels.length;
     const index = new Map(labels.map((v, i) => [v, i]));
 
@@ -87,7 +95,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     let step = 0;
-    const frame = (description: string, codeLineNumber: number, changed: Set<string>, phase: number): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        changed: Set<string>,
+        phase: number,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(distance, changed),
         edges: [],
@@ -108,10 +121,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    yield frame(`Min-plus squaring on ${n} vertices; the initial matrix stores one-edge distances.`, 0, new Set(), 0);
+    yield frame(
+        `Min-plus squaring on ${n} vertices; the initial matrix stores one-edge distances.`,
+        0,
+        new Set(),
+        0,
+    );
 
     let phase = 0;
+    yield frame(`D starts as W: one-edge distances, phase = 0.`, 1, new Set(), phase);
     for (let limit = 1; limit < n; limit *= 2) {
+        yield frame(
+            `Squaring phase ${phase + 1}: compute the min-plus product of D with itself.`,
+            2,
+            new Set(),
+            phase,
+        );
         const next = Array.from({ length: n }, () => Array.from({ length: n }, () => Infinity));
         const changed = new Set<string>();
         for (let i = 0; i < n; i += 1) {
@@ -139,7 +164,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    yield frame(`All-pairs shortest distances are ready after ${phase} squaring phase(s).`, 6, new Set(), phase);
+    yield frame(
+        `All-pairs shortest distances are ready after ${phase} squaring phase(s).`,
+        4,
+        new Set(),
+        phase,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -177,11 +207,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build the weighted adjacency matrix W with zero diagonal",
         "let D start as W and set phase to zero",
-        "while two to the phase is less than the vertex count",
-        "compute the min-plus product of D with itself",
-        "each entry takes the minimum over all intermediate vertices",
-        "replace D with the product and increment the phase",
-        "repeat until paths of every length are covered",
+        "while 2^phase < vertex count: compute the min-plus product of D with itself",
+        "each entry takes the minimum over all intermediate vertices; replace D and increment the phase",
         "done: entry i,j is the shortest distance from i to j",
     ],
 };

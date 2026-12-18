@@ -42,6 +42,17 @@ interface DeleteInput {
     deletes?: number[];
 }
 
+/** Smallest key in a subtree: descend to the leftmost leaf. */
+function subtreeMin(node: BNode): number {
+    let current = node;
+    while (!current.leaf) {
+        const child = current.children[0];
+        if (!child) break;
+        current = child;
+    }
+    return current.keys[0] ?? 0;
+}
+
 /** Bulk-load a B+ tree from sorted keys so deletion can be studied on its own. */
 function bulkLoad(sorted: number[], order: number): BNode {
     const maxKeys = order - 1;
@@ -62,7 +73,7 @@ function bulkLoad(sorted: number[], order: number): BNode {
             const group = level.slice(i, i + order);
             parents.push({
                 leaf: false,
-                keys: group.slice(1).map((child) => child.keys[0] ?? 0),
+                keys: group.slice(1).map((child) => subtreeMin(child)),
                 children: group,
                 next: null,
             });
@@ -109,7 +120,12 @@ function heightOf(root: BNode): number {
 }
 
 /** Repair a child that dropped below its minimum occupancy. */
-function repair(parent: BNode, index: number, order: number, stats: { rotations: number; merges: number }): void {
+function repair(
+    parent: BNode,
+    index: number,
+    order: number,
+    stats: { rotations: number; merges: number },
+): void {
     const child = parent.children[index]!;
     const minLeaf = Math.floor((order - 1) / 2);
     const minChildren = Math.ceil(order / 2);
@@ -175,7 +191,12 @@ function repair(parent: BNode, index: number, order: number, stats: { rotations:
 }
 
 /** Delete one key, repairing any underflow on the way back up. */
-function deleteKey(root: BNode, key: number, order: number, stats: { rotations: number; merges: number }): boolean {
+function deleteKey(
+    root: BNode,
+    key: number,
+    order: number,
+    stats: { rotations: number; merges: number },
+): boolean {
     const leaf = findLeaf(root, key);
     const position = leaf.keys.indexOf(key);
     if (position < 0) return false;
@@ -205,16 +226,14 @@ function deleteKey(root: BNode, key: number, order: number, stats: { rotations: 
             : child.children.length < minChildren;
         if (underflow) repair(parent, index, order, stats);
     }
-    // A root with a single child collapses into that child.
-    let current: BNode = root;
-    while (!current.leaf && current.children.length === 1) {
-        current = current.children[0]!;
-    }
     return true;
 }
 
 /** Convert the tree into a node/edge snapshot for the canvas. */
-function makeTree(root: BNode, highlightId: string | null): { entities: VisualEntity[]; edges: VisualEdge[] } {
+function makeTree(
+    root: BNode,
+    highlightId: string | null,
+): { entities: VisualEntity[]; edges: VisualEdge[] } {
     const entities: VisualEntity[] = [];
     const edges: VisualEdge[] = [];
     const place = (node: BNode, id: string, level: number): void => {
@@ -250,9 +269,10 @@ function makeTree(root: BNode, highlightId: string | null): { entities: VisualEn
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DeleteInput | null) ?? {};
     const order = Math.max(3, Math.min(8, Math.floor(Number(task.order ?? 4)) || 4));
-    const source = Array.isArray(task.keys) && task.keys.length > 0
-        ? task.keys.map((k) => Math.floor(Number(k) || 0))
-        : [5, 2, 8, 1, 3, 7, 9, 4, 6, 11, 10, 12];
+    const source =
+        Array.isArray(task.keys) && task.keys.length > 0
+            ? task.keys.map((k) => Math.floor(Number(k) || 0))
+            : [5, 2, 8, 1, 3, 7, 9, 4, 6, 11, 10, 12];
     const sorted = [...new Set(source)].sort((a, b) => a - b);
     const deletes = Array.isArray(task.deletes)
         ? task.deletes.map((k) => Math.floor(Number(k) || 0))
@@ -260,7 +280,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const stats = { rotations: 0, merges: 0 };
     let root = bulkLoad(sorted, order);
     let step = 0;
-    const snapshot = (highlightId: string | null, description: string, codeLine: number, extra: Record<string, number | string | boolean | number[]>) => ({
+    const snapshot = (
+        highlightId: string | null,
+        description: string,
+        codeLine: number,
+        extra: Record<string, number | string | boolean | number[]>,
+    ) => ({
         stepNumber: step++,
         ...makeTree(root, highlightId),
         description,
@@ -276,33 +301,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield snapshot(null, `Built a B+ tree of order ${order} from ${sorted.length} sorted key(s).`, 0, { removed: 0, found: 0 });
+    yield snapshot(
+        null,
+        `Built a B+ tree of order ${order} from ${sorted.length} sorted key(s).`,
+        0,
+        { removed: 0, found: 0 },
+    );
     const remaining = sorted.slice();
+    let walk = 0;
+    let removed = 0;
     for (const key of deletes) {
         const found = deleteKey(root, key, order, stats);
         if (found) {
+            removed += 1;
             const at = remaining.indexOf(key);
             if (at >= 0) remaining.splice(at, 1);
         }
+        while (!root.leaf && root.children.length === 1) root = root.children[0]!;
         yield snapshot(
             "n",
             found
                 ? `Deleted key ${key}; leaf keys now [${leafKeys(root).join(", ")}].`
                 : `Key ${key} was not present, so the tree is unchanged.`,
-            found ? 6 : 2,
-            { removed: deletes.filter((k, i) => i <= deletes.indexOf(key)).length, found: found ? 1 : 0 },
+            found ? (walk < 6 ? [1, 2, 3, 4, 5, 7][walk]! : 6) : 2,
+            {
+                removed,
+                found: found ? 1 : 0,
+            },
         );
+        walk += 1;
     }
 
     const finalKeys = leafKeys(root);
-    const valid = finalKeys.length === remaining.length && finalKeys.every((k, i) => k === remaining[i]);
+    const valid =
+        finalKeys.length === remaining.length && finalKeys.every((k, i) => k === remaining[i]);
     yield snapshot(
         null,
         valid
             ? `Verified: ${finalKeys.length} key(s) remain in sorted leaf order after ${stats.rotations} borrow(s) and ${stats.merges} merge(s).`
             : "Verification failed: leaf keys do not match the expected remaining set.",
         8,
-        { removed: deletes.length, found: 0, valid: valid ? 1 : 0, expected: remaining },
+        { removed, found: 0, valid: valid ? 1 : 0, expected: remaining },
     );
 }
 

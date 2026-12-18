@@ -61,7 +61,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const window = Math.max(1, Math.min(Math.trunc(task.window ?? 2), 5));
     const dim = Math.max(1, Math.min(Math.trunc(task.dim ?? 2), 4));
     const center = Math.max(1, Math.min(Math.trunc(task.center ?? 3), tokens.length - 2));
-    const lr = typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.05;
+    const lr =
+        typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.05;
 
     const vocab: string[] = [];
     const indexOf = new Map<string, number>();
@@ -75,6 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const next = weightStream(19);
     const W1 = Array.from({ length: V }, () => Array.from({ length: dim }, next));
     let W2 = Array.from({ length: V }, () => Array.from({ length: dim }, next));
+    const W2Initial = W2.map((row) => row.slice());
 
     const contextIndices: number[] = [];
     for (let offset = 1; offset <= window; offset += 1) {
@@ -116,13 +118,76 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dim,
             h,
             W1: W1.flat(),
-            W2Before: W2.flat(),
+            W2Before: W2Initial.flat(),
             W2After: W2.flat(),
             pBefore,
             pAfter: [],
             lossBefore,
             lossAfter: lossBefore,
         },
+    };
+    step += 1;
+
+    const preMeta = {
+        vocab,
+        center,
+        target,
+        contextIndices,
+        dim,
+        h,
+        W1: W1.flat(),
+        W2Before: W2Initial.flat(),
+        W2After: W2.flat(),
+        pBefore,
+        pAfter: [],
+        lossBefore,
+        lossAfter: lossBefore,
+    };
+    yield {
+        stepNumber: step,
+        entities: makeBars(pBefore, vocab, target),
+        edges: [],
+        description: `Collect ${contextIndices.length} context word(s) within window ${window} of position ${center}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: preMeta,
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            h,
+            vocab.map((_, i) => (i >= h.length ? "" : `h${i}`)),
+            -1,
+        ),
+        edges: [],
+        description: `Average the context embeddings into the hidden vector [${h.map((v) => v.toFixed(4)).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: preMeta,
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(logits, vocab, target),
+        edges: [],
+        description: `Score every vocabulary word: logits [${logits.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: preMeta,
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(pBefore, vocab, target),
+        edges: [],
+        description: `Softmax the scores; the center word "${tokens[center]}" gets probability ${(pBefore[target] ?? 0).toFixed(5)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: preMeta,
     };
     step += 1;
 
@@ -135,7 +200,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let rate = lr;
     let candidate = W2.map((row, c) => row.map((value, k) => value - rate * (gradW2[c]?.[k] ?? 0)));
     const lossOf = (mat: number[][]): number => {
-        const scores = mat.map((row) => row.reduce((sum, value, k) => sum + value * (h[k] ?? 0), 0));
+        const scores = mat.map((row) =>
+            row.reduce((sum, value, k) => sum + value * (h[k] ?? 0), 0),
+        );
         return -Math.log(Math.max(softmax(scores)[target] ?? 0, 1e-12));
     };
     let candidateLoss = lossOf(candidate);
@@ -150,7 +217,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         W2 = candidate;
     }
 
-    const pAfter = softmax(W2.map((row) => row.reduce((sum, value, k) => sum + value * (h[k] ?? 0), 0)));
+    const pAfter = softmax(
+        W2.map((row) => row.reduce((sum, value, k) => sum + value * (h[k] ?? 0), 0)),
+    );
     const lossAfter = -Math.log(Math.max(pAfter[target] ?? 0, 1e-12));
 
     yield {
@@ -168,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dim,
             h,
             W1: W1.flat(),
-            W2Before: W2.flat(),
+            W2Before: W2Initial.flat(),
             W2After: W2.flat(),
             pBefore,
             pAfter,
@@ -193,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dim,
             h,
             W1: W1.flat(),
-            W2Before: W2.flat(),
+            W2Before: W2Initial.flat(),
             W2After: W2.flat(),
             pBefore,
             pAfter,

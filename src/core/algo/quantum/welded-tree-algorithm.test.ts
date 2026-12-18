@@ -93,7 +93,9 @@ describe("Welded tree algorithm", () => {
 
     it("agrees with the first-order step at a tiny time", () => {
         const frames = [...mod.run({ columns: 1, terms: 40, times: [0, 0.001] })];
-        const probs = frames[2]?.meta["probabilities"] as number[];
+        const probs = frames.find((frame) => Number(frame.meta["time"]) === 0.001)?.meta[
+            "probabilities"
+        ] as number[];
         const expected = reference(1, 0.001, 40).probabilities;
         for (let i = 0; i < probs.length; i += 1) {
             expect(probs[i] ?? 0).toBeCloseTo(expected[i] ?? 0, 9);

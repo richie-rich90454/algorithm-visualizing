@@ -12,8 +12,10 @@ function chain(parent: Map<string, string | null>, ids: string[]): string[] {
     const kids = new Map<string, string[]>();
     for (const id of ids) kids.set(id, []);
     for (const [c, p] of parent) if (p && kids.has(p)) kids.get(p)?.push(c);
+    const seen = new Set<string>();
     let u: string | undefined = r;
-    while (u) {
+    while (u && !seen.has(u)) {
+        seen.add(u);
         out.push(u);
         u = (kids.get(u) ?? [])[0];
     }
@@ -104,6 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.from({ length: B.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
     );
     for (let i = 1; i <= A.length; i += 1) {
+        const show = step <= 12;
         for (const id of t1.ids) st.set(id, "idle");
         if (A[i - 1]) st.set(A[i - 1]!, "comparing");
         for (let j = 1; j <= B.length; j += 1)
@@ -112,10 +115,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 dp[i]![j - 1]! + 1,
                 dp[i - 1]![j - 1]! + (A[i - 1] === B[j - 1] ? 0 : 1),
             );
-        yield frame(`Row ${i} (${A[i - 1]}): dp=[${dp[i]!.join(",")}].`, { row: i }, B);
+        if (show) {
+            yield frame(`Row ${i} (${A[i - 1]}): dp=[${dp[i]!.join(",")}].`, { row: i }, B, i);
+        }
         step += 1;
         if (A[i - 1]) st.set(A[i - 1]!, "sorted");
-        if (step > 12) break;
     }
     const ans = dp[A.length]![B.length]!;
     for (const id of t1.ids) st.set(id, "sorted");
@@ -128,24 +132,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 const module: AlgorithmModule = {
     education: {
-        "intuition": "Tree edit distance measures how many insertions, deletions, and substitutions turn one tree into another. This visualization focuses on ordered chains, where each tree is a root-to-leaf path, so the problem reduces to classical string edit distance on the label sequences.",
-        "invariants": [
+        intuition:
+            "Tree edit distance measures how many insertions, deletions, and substitutions turn one tree into another. This visualization focuses on ordered chains, where each tree is a root-to-leaf path, so the problem reduces to classical string edit distance on the label sequences.",
+        invariants: [
             "Each chain is represented by its ordered sequence of node labels.",
             "dp[i][j] is the minimum cost to align the first i labels of one chain with the first j of the other.",
-            "The standard recurrence considers match, substitution, insertion, and deletion."
+            "The standard recurrence considers match, substitution, insertion, and deletion.",
         ],
-        "correctness": "For chains, every ancestor relation is preserved by a sequence alignment, so tree edit distance equals string edit distance on the label paths. The dynamic programming recurrence examines all ways the last labels can be aligned, taking the minimum of matching or substituting them, deleting one, or inserting one. By induction over prefix lengths dp gives the minimum edit cost, so the final cell is the distance between the two chains.",
-        "complexityRationale": "Filling an (n+1) by (m+1) table with constant work per cell costs O(n*m) time and the same O(n*m) space. For general unordered trees the problem is harder, but chains keep this demo exact.",
-        "uses": [
+        correctness:
+            "For chains, every ancestor relation is preserved by a sequence alignment, so tree edit distance equals string edit distance on the label paths. The dynamic programming recurrence examines all ways the last labels can be aligned, taking the minimum of matching or substituting them, deleting one, or inserting one. By induction over prefix lengths dp gives the minimum edit cost, so the final cell is the distance between the two chains.",
+        complexityRationale:
+            "Filling an (n+1) by (m+1) table with constant work per cell costs O(n*m) time and the same O(n*m) space. For general unordered trees the problem is harder, but chains keep this demo exact.",
+        uses: [
             "Comparing ordered hierarchical documents",
             "Measuring differences between syntax paths",
-            "Teaching edit distance before general tree edit algorithms"
+            "Teaching edit distance before general tree edit algorithms",
         ],
-        "references": [
+        references: [
             "Zhang and Shasha, Simple Fast Algorithms for the Editing Distance Between Trees, SIAM Journal on Computing 18 (1989)",
-            "CLRS, Introduction to Algorithms, Chapter 15 (sequence alignment)"
+            "CLRS, Introduction to Algorithms, Chapter 15 (sequence alignment)",
         ],
-        "workedExample": "Chains with labels A-B-C and A-X-C have edit distance 1: the first and last labels match and B is substituted by X. The DP table's final cell equals 1."
+        workedExample:
+            "Chains with labels A-B-C and A-X-C have edit distance 1: the first and last labels match and B is substituted by X. The DP table's final cell equals 1.",
     },
 
     id: "tree-edit-distance",

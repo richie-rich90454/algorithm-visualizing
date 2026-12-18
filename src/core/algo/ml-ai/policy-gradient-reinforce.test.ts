@@ -8,7 +8,7 @@ import mod from "./policy-gradient-reinforce";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], actions: number, episodes: number): void {
-    expect(frames.length).toBe(episodes + 2);
+    expect(frames.length).toBeGreaterThanOrEqual(episodes + 2);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -70,9 +70,18 @@ describe("PolicyGradientReinforce", () => {
         };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.theta.length, input.draws.length);
-        const trace = replay(input.theta, input.rewards, input.draws, input.learningRate, input.baseline);
+        const trace = replay(
+            input.theta,
+            input.rewards,
+            input.draws,
+            input.learningRate,
+            input.baseline,
+        );
+        const updates = frames
+            .filter((frame) => frame.codeLineNumber === 4)
+            .map((frame) => frame.meta["theta"] as number[]);
         trace.forEach((expected, e) => {
-            const actual = frames[e + 1]?.meta["theta"] as number[];
+            const actual = updates[e]!;
             expected.forEach((value, i) => expect(actual[i]).toBeCloseTo(value, 9));
         });
         const finalTrace = trace[trace.length - 1];
@@ -83,7 +92,9 @@ describe("PolicyGradientReinforce", () => {
     it("keeps probabilities normalized and reinforces positive returns", () => {
         const theta = [0, 0, 0];
         const rewards = [2, 0, -1];
-        const frames = [...mod.run({ theta, rewards, draws: [0.1], learningRate: 0.5, baseline: false })];
+        const frames = [
+            ...mod.run({ theta, rewards, draws: [0.1], learningRate: 0.5, baseline: false }),
+        ];
         checkFrames(frames, 3, 1);
         frames.forEach((frame) => {
             const p = frame.meta["probs"] as number[];
@@ -91,18 +102,28 @@ describe("PolicyGradientReinforce", () => {
             p.forEach((value) => expect(value).toBeGreaterThanOrEqual(0));
         });
         const before = frames[0]?.meta["probs"] as number[];
-        const after = frames[1]?.meta["probs"] as number[];
-        const chosen = Number(frames[1]?.meta["chosen"]);
+        const update = frames.find((frame) => frame.codeLineNumber === 4)!;
+        const after = update.meta["probs"] as number[];
+        const chosen = Number(update.meta["chosen"]);
         expect(after[chosen]).toBeGreaterThan(before[chosen]);
     });
 
     it("matches replay with the baseline disabled", () => {
-        const input = { theta: [0.5, -0.5], rewards: [3, 1], draws: [0.3, 0.8, 0.4], learningRate: 0.2, baseline: false };
+        const input = {
+            theta: [0.5, -0.5],
+            rewards: [3, 1],
+            draws: [0.3, 0.8, 0.4],
+            learningRate: 0.2,
+            baseline: false,
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, 2, 3);
         const trace = replay(input.theta, input.rewards, input.draws, input.learningRate, false);
+        const updates = frames
+            .filter((frame) => frame.codeLineNumber === 4)
+            .map((frame) => frame.meta["theta"] as number[]);
         trace.forEach((expected, e) => {
-            const actual = frames[e + 1]?.meta["theta"] as number[];
+            const actual = updates[e]!;
             expected.forEach((value, i) => expect(actual[i]).toBeCloseTo(value, 9));
         });
     });

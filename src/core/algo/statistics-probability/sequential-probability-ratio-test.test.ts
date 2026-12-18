@@ -72,7 +72,9 @@ describe("Sequential probability ratio test", () => {
         expect(meta?.["finalRatio"] as number).toBeCloseTo(expected.finalRatio, 12);
         const trajectory = meta?.["trajectory"] as number[];
         expect(trajectory.length).toBe(expected.trajectory.length);
-        trajectory.forEach((value, i) => expect(value).toBeCloseTo(expected.trajectory[i] ?? 0, 12));
+        trajectory.forEach((value, i) =>
+            expect(value).toBeCloseTo(expected.trajectory[i] ?? 0, 12),
+        );
     });
 
     it("has the upper boundary above the lower one", () => {
@@ -82,12 +84,28 @@ describe("Sequential probability ratio test", () => {
     });
 
     it("stops early on strongly one-sided evidence", () => {
-        const ones = [...mod.run({ observations: Array.from({ length: 10 }, () => 1), p0: 0.5, p1: 0.8, alpha: 0.05, beta: 0.1 })];
+        const ones = [
+            ...mod.run({
+                observations: Array.from({ length: 10 }, () => 1),
+                p0: 0.5,
+                p1: 0.8,
+                alpha: 0.05,
+                beta: 0.1,
+            }),
+        ];
         const onesMeta = ones[ones.length - 1]?.meta;
         expect(onesMeta?.["decision"]).toBe("accept H1");
         expect(onesMeta?.["steps"] as number).toBeLessThan(10);
 
-        const zeros = [...mod.run({ observations: Array.from({ length: 10 }, () => 0), p0: 0.5, p1: 0.8, alpha: 0.05, beta: 0.1 })];
+        const zeros = [
+            ...mod.run({
+                observations: Array.from({ length: 10 }, () => 0),
+                p0: 0.5,
+                p1: 0.8,
+                alpha: 0.05,
+                beta: 0.1,
+            }),
+        ];
         const zerosMeta = zeros[zeros.length - 1]?.meta;
         expect(zerosMeta?.["decision"]).toBe("accept H0");
         expect(zerosMeta?.["steps"] as number).toBeLessThan(10);

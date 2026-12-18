@@ -76,14 +76,32 @@ function makeCells(
     serial.forEach((bit, col) => {
         push(col, 0, String(bit), bit, "idle", "serial");
         push(col, 1, bases[col] ?? "Z", bases[col] ?? "Z", "visited", "bank-basis");
-        push(col, 2, guesses[col] ?? "-", guesses[col] ?? "-", guesses[col] === bases[col] ? "sorted" : "comparing", "guess-basis");
-        push(col, 3, outcomes[col] === undefined ? "-" : String(outcomes[col]), outcomes[col] ?? -1, "idle", "forger-outcome");
+        push(
+            col,
+            2,
+            guesses[col] ?? "-",
+            guesses[col] ?? "-",
+            guesses[col] === bases[col] ? "sorted" : "comparing",
+            "guess-basis",
+        );
+        push(
+            col,
+            3,
+            outcomes[col] === undefined ? "-" : String(outcomes[col]),
+            outcomes[col] ?? -1,
+            "idle",
+            "forger-outcome",
+        );
         push(
             col,
             4,
             verified[col] === undefined ? "-" : verified[col] === serial[col] ? "ok" : "bad",
             verified[col] ?? -1,
-            verified[col] === undefined ? "idle" : verified[col] === serial[col] ? "sorted" : "error",
+            verified[col] === undefined
+                ? "idle"
+                : verified[col] === serial[col]
+                  ? "sorted"
+                  : "error",
             "verify",
         );
     });
@@ -91,18 +109,24 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        bits?: number;
-        seed?: number;
-        counterfeit?: boolean;
-        measureBasis?: string;
-    } | null) ?? {};
-    const bits = typeof task.bits === "number" && Number.isFinite(task.bits)
-        ? Math.max(2, Math.min(12, Math.floor(task.bits)))
-        : 8;
-    const seed = typeof task.seed === "number" && Number.isFinite(task.seed) ? Math.floor(task.seed) >>> 0 : 12345;
+    const task =
+        (input as {
+            bits?: number;
+            seed?: number;
+            counterfeit?: boolean;
+            measureBasis?: string;
+        } | null) ?? {};
+    const bits =
+        typeof task.bits === "number" && Number.isFinite(task.bits)
+            ? Math.max(2, Math.min(12, Math.floor(task.bits)))
+            : 8;
+    const seed =
+        typeof task.seed === "number" && Number.isFinite(task.seed)
+            ? Math.floor(task.seed) >>> 0
+            : 12345;
     const counterfeit = task.counterfeit !== false;
-    const strategy = task.measureBasis === "X" || task.measureBasis === "random" ? task.measureBasis : "Z";
+    const strategy =
+        task.measureBasis === "X" || task.measureBasis === "random" ? task.measureBasis : "Z";
     const rng = mulberry32(seed);
 
     const serial = Array.from({ length: bits }, () => (rng() < 0.5 ? 0 : 1));
@@ -123,7 +147,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const genuineAccepted = true;
     const theoretical = counterfeit
         ? bases.reduce(
-              (probability, basis, index) => (guesses[index] !== basis ? probability * 0.5 : probability),
+              (probability, basis, index) =>
+                  guesses[index] !== basis ? probability * 0.5 : probability,
               1,
           )
         : 0;

@@ -33,7 +33,9 @@ function oracle(coins: number, takes: number[]): number[] {
 /** Number of terminal nodes in the unshared game tree. */
 function countLeaves(remaining: number, takes: number[]): number {
     if (remaining === 0) return 1;
-    return takes.filter((take) => take <= remaining).reduce((sum, take) => sum + countLeaves(remaining - take, takes), 0);
+    return takes
+        .filter((take) => take <= remaining)
+        .reduce((sum, take) => sum + countLeaves(remaining - take, takes), 0);
 }
 
 function checkFrames(frames: VisualFrame[]): void {
@@ -65,7 +67,9 @@ describe("Max^n", () => {
             const expected = oracle(testCase.coins, testCase.takes);
             const final = frames[frames.length - 1]?.meta;
             expect(final?.["vector"]).toEqual(expected);
-            const terminalFrames = frames.filter((frame) => frame.meta["phase"] === "terminal").length;
+            const terminalFrames = frames.filter(
+                (frame) => frame.meta["phase"] === "terminal",
+            ).length;
             expect(terminalFrames).toBe(countLeaves(testCase.coins, testCase.takes));
         }
     });
@@ -79,14 +83,18 @@ describe("Max^n", () => {
 
     it("counts one frame per visited node and reports it in meta", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        const visited = frames.filter((frame) => frame.meta["phase"] === "enter" || frame.meta["phase"] === "terminal").length;
+        const visited = frames.filter(
+            (frame) => frame.meta["phase"] === "enter" || frame.meta["phase"] === "terminal",
+        ).length;
         expect(frames[frames.length - 1]?.meta["nodes"]).toBe(visited);
     });
 
     it("emits deterministic frames and terminates cleanly", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
-        expect(second.map((frame) => frame.description)).toEqual(first.map((frame) => frame.description));
+        expect(second.map((frame) => frame.description)).toEqual(
+            first.map((frame) => frame.description),
+        );
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;

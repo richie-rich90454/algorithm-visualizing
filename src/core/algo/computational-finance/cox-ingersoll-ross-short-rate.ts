@@ -49,7 +49,15 @@ interface Task {
     seed: number;
 }
 
-const DEFAULT_TASK: Task = { kappa: 0.5, theta: 0.05, sigma: 0.1, r0: 0.03, dt: 0.25, steps: 12, seed: 42 };
+const DEFAULT_TASK: Task = {
+    kappa: 0.5,
+    theta: 0.05,
+    sigma: 0.1,
+    r0: 0.03,
+    dt: 0.25,
+    steps: 12,
+    seed: 42,
+};
 
 /** Mulberry32: a small deterministic uniform generator. */
 function mulberry32(seed: number): () => number {
@@ -88,7 +96,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let currentStep = -1;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = path.map((rate, index) => {
             let state: EntityState = "unvisited";
             if (index === currentStep) state = "comparing";
@@ -150,18 +162,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const positive = Math.max(rate, 0);
         const drift = kappa * (theta - positive) * dt;
-        yield frame(`Drift = kappa (theta - r+) dt = ${round6(drift)}.`, 3, { step: t + 1, drift: round6(drift) });
+        yield frame(`Drift = kappa (theta - r+) dt = ${round6(drift)}.`, 3, {
+            step: t + 1,
+            drift: round6(drift),
+        });
 
         const u1 = Math.max(rand(), 1e-12);
         const u2 = rand();
         const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
         shocks.push(z);
         const diffusion = sigma * Math.sqrt(positive) * Math.sqrt(dt) * z;
-        yield frame(`Diffusion = sigma sqrt(r+) sqrt(dt) z = ${round6(diffusion)} with z = ${round6(z)}.`, 4, {
-            step: t + 1,
-            z: round6(z),
-            diffusion: round6(diffusion),
-        });
+        yield frame(
+            `Diffusion = sigma sqrt(r+) sqrt(dt) z = ${round6(diffusion)} with z = ${round6(z)}.`,
+            4,
+            {
+                step: t + 1,
+                z: round6(z),
+                diffusion: round6(diffusion),
+            },
+        );
 
         const raw = rate + drift + diffusion;
         rate = Math.max(0, raw);
@@ -174,14 +193,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         path.push(rate);
-        yield frame(`Record r = ${round6(rate)} in the path.`, 6, { step: t + 1, rate: round6(rate) });
+        yield frame(`Record r = ${round6(rate)} in the path.`, 5, {
+            step: t + 1,
+            rate: round6(rate),
+        });
     }
 
     currentStep = -1;
     const values = path;
     yield frame(
         `Done: ${values.length} value(s), minimum ${round6(Math.min(...values))}, maximum ${round6(Math.max(...values))}.`,
-        7,
+        6,
         { min: round6(Math.min(...values)), max: round6(Math.max(...values)) },
     );
 }
@@ -200,8 +222,7 @@ const module: AlgorithmModule = {
         "for each step t",
         "  drift <- kappa (theta - max(r, 0)) dt",
         "  diffusion <- sigma sqrt(max(r, 0)) sqrt(dt) z",
-        "  r <- max(0, r + drift + diffusion)",
-        "  record r in the path",
+        "  r <- max(0, r + drift + diffusion); record r in the path",
         "done: report the path, its minimum and maximum",
     ],
     education: {

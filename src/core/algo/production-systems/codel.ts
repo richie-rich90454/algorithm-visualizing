@@ -28,7 +28,9 @@ export interface CoDelStep {
 
 /** Run CoDel over a time-ordered stream of departing packets. */
 export function codelSteps(
-    packets: Array<{ time: number; sojourn: number }>, target: number, interval: number,
+    packets: Array<{ time: number; sojourn: number }>,
+    target: number,
+    interval: number,
 ): CoDelStep[] {
     let dropping = false;
     let nextDrop = 0;
@@ -52,6 +54,7 @@ export function codelSteps(
             }
         } else {
             dropping = false;
+            dropCount = 0;
         }
         return { time: packet.time, sojourn: packet.sojourn, minSojourn, dropping, drop };
     });
@@ -62,17 +65,31 @@ const COLUMNS = ["time", "sojourn", "min", "drop"];
 function makeCells(steps: CoDelStep[], revealed: number, active: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     steps.forEach((step, row) => {
-        const values = [step.time, step.sojourn, step.minSojourn, step.drop ? "drop" : step.dropping ? "armed" : "ok"];
+        const values = [
+            step.time,
+            step.sojourn,
+            step.minSojourn,
+            step.drop ? "drop" : step.dropping ? "armed" : "ok",
+        ];
         COLUMNS.forEach((column, col) => {
             const shown = row <= revealed;
-            const state: EntityState = row === active
-                ? "comparing"
-                : shown ? (step.drop ? "error" : step.dropping ? "active" : "sorted") : "idle";
+            const state: EntityState =
+                row === active
+                    ? "comparing"
+                    : shown
+                      ? step.drop
+                          ? "error"
+                          : step.dropping
+                            ? "active"
+                            : "sorted"
+                      : "idle";
             const value = values[col] ?? 0;
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
-                label: shown ? `${column} ${typeof value === "string" ? value : value.toFixed(1)}` : "?",
+                label: shown
+                    ? `${column} ${typeof value === "string" ? value : value.toFixed(1)}`
+                    : "?",
                 value: shown ? value : 0,
                 state,
                 x: 0,
@@ -88,12 +105,13 @@ function makeCells(steps: CoDelStep[], revealed: number, active: number): Visual
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CoDelInput | null) ?? {};
-    const packets: Array<{ time: number; sojourn: number }> = Array.isArray(task.packets) && task.packets.length > 0
-        ? task.packets
-        : Array.from({ length: 20 }, (_unused, i) => ({
-            time: i * 5,
-            sojourn: i < 8 ? 4 + i * 0.5 : i < 15 ? 30 - i * 0.5 : 12 - (i - 15) * 2,
-        }));
+    const packets: Array<{ time: number; sojourn: number }> =
+        Array.isArray(task.packets) && task.packets.length > 0
+            ? task.packets
+            : Array.from({ length: 20 }, (_unused, i) => ({
+                  time: i * 5,
+                  sojourn: i < 8 ? 4 + i * 0.5 : i < 15 ? 30 - i * 0.5 : 12 - (i - 15) * 2,
+              }));
     const target = Math.max(0, Number(task.target ?? 5));
     const interval = Math.max(1e-6, Number(task.interval ?? 100));
     const steps = codelSteps(packets, target, interval);
@@ -108,7 +126,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `CoDel monitors ${steps.length} departing packets with target ${target} and interval ${interval}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...base, minSojourns: steps.map((s) => s.minSojourn), dropped: steps.map((s) => (s.drop ? 1 : 0)) },
+        meta: {
+            ...base,
+            minSojourns: steps.map((s) => s.minSojourn),
+            dropped: steps.map((s) => (s.drop ? 1 : 0)),
+        },
     };
     step += 1;
 
@@ -118,10 +140,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(steps, i, i),
             edges: [],
-            description: `t=${s.time.toFixed(1)}: min sojourn ${s.minSojourn.toFixed(1)}, ${s.drop ? "drop" : s.dropping ? "dropping state armed" : "below target"}.`,
-            codeLineNumber: s.drop ? 6 : s.dropping ? 4 : 7,
+            description: `t=${s.time.toFixed(1)}: packet enters the window, old departures are evicted, minimum sojourn is ${s.minSojourn.toFixed(1)}.`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { ...base, active: i, minSojourns: steps.map((x) => x.minSojourn), dropped: steps.map((x) => (x.drop ? 1 : 0)) },
+            meta: {
+                ...base,
+                active: i,
+                minSojourns: steps.map((x) => x.minSojourn),
+                dropped: steps.map((x) => (x.drop ? 1 : 0)),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(steps, i, i),
+            edges: [],
+            description: `t=${s.time.toFixed(1)}: min sojourn ${s.minSojourn.toFixed(1)}, ${s.drop ? "drop" : s.dropping ? "dropping state armed" : "below target"}.`,
+            codeLineNumber: s.drop ? 3 : s.minSojourn > target ? 2 : 4,
+            layout: "grid",
+            meta: {
+                ...base,
+                active: i,
+                minSojourns: steps.map((x) => x.minSojourn),
+                dropped: steps.map((x) => (x.drop ? 1 : 0)),
+            },
         };
         step += 1;
     }
@@ -131,9 +173,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(steps, steps.length - 1, -1),
         edges: [],
         description: `Done: CoDel dropped ${drops} of ${steps.length} packet(s) as the queue built and drained.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
-        meta: { ...base, done: true, minSojourns: steps.map((s) => s.minSojourn), dropped: steps.map((s) => (s.drop ? 1 : 0)), droppedTimes: steps.filter((s) => s.drop).map((s) => s.time) },
+        meta: {
+            ...base,
+            done: true,
+            minSojourns: steps.map((s) => s.minSojourn),
+            dropped: steps.map((s) => (s.drop ? 1 : 0)),
+            droppedTimes: steps.filter((s) => s.drop).map((s) => s.time),
+        },
     };
 }
 
@@ -166,17 +214,15 @@ const module: AlgorithmModule = {
     name: "CoDel Active Queue Management",
     category: "production-systems",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { target: 5, interval: 100 },
+    defaultInput: { target: 5, interval: 20 },
     visualType: "grid",
     run,
     pseudocode: [
         "keep a sliding window of departures from the last interval",
-        "for each departing packet add it to the window and evict old entries",
-        "compute the minimum sojourn over the window",
-        "if the minimum exceeds the target and not armed, arm and schedule one drop after an interval",
-        "if armed and the current time reaches the scheduled drop time, drop the packet",
-        "after a drop schedule the next one after interval over square root of the drop count",
-        "if the minimum is at or below the target, disarm the dropping state",
+        "for each departing packet add it to the window, evict old entries, and compute the minimum sojourn",
+        "if the minimum exceeds the target, enter or keep the dropping state, arming and scheduling the next drop",
+        "when the scheduled time passes, drop the packet and reschedule sooner: interval over square root of the drop count",
+        "otherwise, if the minimum is at or below the target, disarm the dropping state",
         "done: report the total drops",
     ],
 };

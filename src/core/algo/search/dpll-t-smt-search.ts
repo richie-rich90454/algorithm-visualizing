@@ -58,7 +58,10 @@ function literalValue(literal: number, assign: Map<string, boolean>): boolean | 
     return literal > 0 ? value : !value;
 }
 
-function makeCells(assign: Map<string, boolean>, states: Map<string, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    assign: Map<string, boolean>,
+    states: Map<string, EntityState> = new Map(),
+): VisualEntity[] {
     return ATOMS.map((atom) => ({
         id: `cell-${atom}`,
         type: "cell" as const,
@@ -86,7 +89,12 @@ function theoryEdges(assign: Map<string, boolean>): TheoryEdge[] {
         if (!value) continue;
         const constraint = CONSTRAINTS[atom];
         if (constraint !== undefined) {
-            edges.push({ from: constraint.from, to: constraint.to, weight: constraint.bound, atom });
+            edges.push({
+                from: constraint.from,
+                to: constraint.to,
+                weight: constraint.bound,
+                atom,
+            });
         }
     }
     return edges;
@@ -116,9 +124,16 @@ function theoryConflict(assign: Map<string, boolean>): string | null {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { clauses?: number[][] } | null) ?? {};
-    const clauses = Array.isArray(task.clauses) && task.clauses.length > 0
-        ? task.clauses.filter((clause) => Array.isArray(clause) && clause.every((literal) => Math.abs(literal) >= 1 && Math.abs(literal) <= ATOMS.length))
-        : DEFAULT_CLAUSES;
+    const clauses =
+        Array.isArray(task.clauses) && task.clauses.length > 0
+            ? task.clauses.filter(
+                  (clause) =>
+                      Array.isArray(clause) &&
+                      clause.every(
+                          (literal) => Math.abs(literal) >= 1 && Math.abs(literal) <= ATOMS.length,
+                      ),
+              )
+            : DEFAULT_CLAUSES;
     const usableClauses = clauses.length > 0 ? clauses : DEFAULT_CLAUSES;
 
     let step = 0;
@@ -179,7 +194,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return false;
         }
 
-        const falsified = usableClauses.find((clause) => clause.every((literal) => literalValue(literal, assign) === false));
+        const falsified = usableClauses.find((clause) =>
+            clause.every((literal) => literalValue(literal, assign) === false),
+        );
         if (falsified !== undefined) {
             conflicts += 1;
             const atomsInClause = [...new Set(falsified.map(atomName))];
@@ -188,16 +205,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 new Map(atomsInClause.map((atom) => [atom, "error"] as [string, EntityState])),
                 `Clause (${falsified.map((literal) => `${literal > 0 ? "" : "¬"}${atomName(literal)}`).join(" ∨ ")}) is falsified, so backtrack.`,
                 4,
-                { conflict: "boolean", clause: falsified.map((literal) => `${literal > 0 ? "" : "¬"}${atomName(literal)}`) },
+                {
+                    conflict: "boolean",
+                    clause: falsified.map(
+                        (literal) => `${literal > 0 ? "" : "¬"}${atomName(literal)}`,
+                    ),
+                },
             );
             return false;
         }
 
-        const allSatisfied = usableClauses.every((clause) => clause.some((literal) => literalValue(literal, assign) === true));
+        const allSatisfied = usableClauses.every((clause) =>
+            clause.some((literal) => literalValue(literal, assign) === true),
+        );
         if (allSatisfied) {
             yield emit(
                 assign,
-                new Map([...assign.keys()].map((atom) => [atom, "sorted"] as [string, EntityState])),
+                new Map(
+                    [...assign.keys()].map((atom) => [atom, "sorted"] as [string, EntityState]),
+                ),
                 `All clauses hold and the theory is consistent: SAT with ${[...assign.entries()].map(([atom, value]) => `${atom}=${value ? "T" : "F"}`).join(", ")}.`,
                 5,
                 { satisfiable: true },
@@ -245,7 +271,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(
         new Map(),
         new Map(),
-        satisfiable ? "Done: the formula is satisfiable modulo the theory." : "Done: no assignment satisfies the clauses and the theory, so the formula is unsatisfiable.",
+        satisfiable
+            ? "Done: the formula is satisfiable modulo the theory."
+            : "Done: no assignment satisfies the clauses and the theory, so the formula is unsatisfiable.",
         7,
         { satisfiable },
     );
@@ -256,7 +284,12 @@ const module: AlgorithmModule = {
     name: "DPLL(T) SMT Search",
     category: "searching",
     complexity: { time: "O(2^n · (c + n·v))", space: "O(n + c)" },
-    defaultInput: { clauses: [[1, 2], [-1, 2]] },
+    defaultInput: {
+        clauses: [
+            [1, 2],
+            [-1, 2],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

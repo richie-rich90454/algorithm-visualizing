@@ -87,7 +87,13 @@ function makeEntities(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { graph?: Record<string, string[]>; iterations?: number; width?: number; height?: number } | null) ?? {};
+    const task =
+        (input as {
+            graph?: Record<string, string[]>;
+            iterations?: number;
+            width?: number;
+            height?: number;
+        } | null) ?? {};
     const adjacency: Record<string, string[]> = task.graph ?? {
         A: ["B", "C"],
         B: ["A", "D"],
@@ -97,7 +103,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const edges = undirectedEdges(adjacency);
-    const iterations = Math.max(1, Math.min(200, typeof task.iterations === "number" ? task.iterations : 30));
+    const iterations = Math.max(
+        1,
+        Math.min(200, typeof task.iterations === "number" ? task.iterations : 30),
+    );
     const width = typeof task.width === "number" ? task.width : 600;
     const height = typeof task.height === "number" ? task.height : 600;
     const area = width * height;
@@ -201,10 +210,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 [focus[1] as string, "comparing"],
             ]);
             yield snapshot(
-                `Iteration ${iter + 1}/${iterations}: repulsion k^2/d and attraction d^2/k, temperature ${temperature.toFixed(2)}.`,
-                iter === iterations - 1 ? 5 : 3,
+                `Iteration ${iter + 1}/${iterations}: temperature cools to ${temperature.toFixed(2)}.`,
+                1,
                 states,
-                { iteration: iter + 1, iterations, temperature, k, nodes: labels.length, edges: edges.length },
+                {
+                    iteration: iter + 1,
+                    iterations,
+                    temperature,
+                    k,
+                    nodes: labels.length,
+                    edges: edges.length,
+                },
+            );
+            step += 1;
+            yield snapshot(
+                `Iteration ${iter + 1}/${iterations}: repulsion k^2/d and attraction d^2/k move vertices within the cap.`,
+                iter === iterations - 1 ? 3 : 2,
+                states,
+                {
+                    iteration: iter + 1,
+                    iterations,
+                    temperature,
+                    k,
+                    nodes: labels.length,
+                    edges: edges.length,
+                },
             );
             step += 1;
         }
@@ -215,7 +245,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     yield snapshot(
         `Converged after ${iterations} iterations with ideal edge length ${k.toFixed(1)}.`,
-        6,
+        4,
         finalStates,
         {
             iteration: iterations,
@@ -276,9 +306,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "place vertices on a small circle and set k from the canvas area",
         "for each iteration set the temperature by cooling",
-        "repel every pair of vertices by k squared over their distance",
-        "attract each edge endpoint pair by distance squared over k",
-        "cap each displacement by the temperature and move the vertices",
+        "repel all pairs and attract edge endpoints, then move within the temperature cap",
         "repeat until the iteration budget is exhausted",
         "done: return the settled vertex coordinates",
     ],

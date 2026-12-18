@@ -29,8 +29,7 @@ import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFram
 import { makeGraphNodes, makeWeightedEdges } from "../graph/graph-util";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { graph?: Record<string, Array<[string, number]>> } | null) ?? {};
+    const task = (input as { graph?: Record<string, Array<[string, number]>> } | null) ?? {};
     const wadj: Record<string, Array<[string, number]>> = task.graph ?? {
         A: [
             ["B", 1],
@@ -94,7 +93,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             node.metadata = { ...node.metadata, reach: reach[i] as number };
         });
         const edges: VisualEdge[] = makeWeightedEdges(wadj).filter(
-            (e) => index.has(e.sourceId.replace("node-", "")) && index.has(e.targetId.replace("node-", "")),
+            (e) =>
+                index.has(e.sourceId.replace("node-", "")) &&
+                index.has(e.targetId.replace("node-", "")),
         );
         frames.push({
             stepNumber: frames.length,
@@ -119,9 +120,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     push("REACH: quantify how far each vertex can be bypassed on a shortest route.", 0, -1, false);
+    push(
+        "All-pairs distances computed by Floyd-Warshall; each vertex's bypass excess can now be measured.",
+        1,
+        -1,
+        false,
+    );
 
     for (let v = 0; v < n; v += 1) {
         let best = 0;
+        push(`Measure ${labels[v]}: scanning every ordered pair s, t around it.`, 2, v, false);
         for (let s = 0; s < n; s += 1) {
             if (s === v) {
                 continue;
@@ -133,7 +141,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const viaSource = (dist[s] as number[])[v] as number;
                 const viaTarget = (dist[v] as number[])[t] as number;
                 const direct = (dist[s] as number[])[t] as number;
-                if (!Number.isFinite(viaSource) || !Number.isFinite(viaTarget) || !Number.isFinite(direct)) {
+                if (
+                    !Number.isFinite(viaSource) ||
+                    !Number.isFinite(viaTarget) ||
+                    !Number.isFinite(direct)
+                ) {
                     continue;
                 }
                 best = Math.max(best, viaSource + viaTarget - direct);
@@ -142,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         reach[v] = best;
         push(
             `Reach of ${labels[v]} is ${best}; it can be bypassed by that much on a shortest route.`,
-            4,
+            3,
             v,
             false,
         );
@@ -150,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     push(
         `Reach table complete: ${reach.map((r, i) => `${labels[i]}=${r}`).join(", ")}.`,
-        7,
+        4,
         -1,
         true,
     );
@@ -204,13 +216,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the weighted directed graph and list its vertices",
-        "initialize the distance matrix with zero diagonal and edge costs",
         "run Floyd-Warshall to obtain all-pairs shortest distances",
-        "for each vertex v, start its reach at zero",
-        "for every ordered pair s, t different from v",
+        "for each vertex v: for every ordered pair s, t different from v",
         "raise reach of v by the excess of the route through v over the direct distance",
-        "store the largest excess found as reach of v",
-        "report the complete reach table",
+        "done: store the largest excess as reach of v and report the complete table",
     ],
 };
 

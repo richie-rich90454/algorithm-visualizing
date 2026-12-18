@@ -68,7 +68,11 @@ function makeBars(pmf: number[], current: number, done: boolean): VisualEntity[]
         type: "bar" as const,
         label: `${index}: ${value.toFixed(4)}`,
         value,
-        state: done ? ("sorted" as const) : index === current ? ("comparing" as const) : ("idle" as const),
+        state: done
+            ? ("sorted" as const)
+            : index === current
+              ? ("comparing" as const)
+              : ("idle" as const),
         x: 0,
         y: 0,
         width: 0,
@@ -80,8 +84,10 @@ function makeBars(pmf: number[], current: number, done: boolean): VisualEntity[]
 /** The central limit theorem generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { sides?: number; maxN?: number } | null) ?? {};
-    const sides = typeof task.sides === "number" ? Math.min(10, Math.max(2, Math.floor(task.sides))) : 6;
-    const maxN = typeof task.maxN === "number" ? Math.min(8, Math.max(1, Math.floor(task.maxN))) : 4;
+    const sides =
+        typeof task.sides === "number" ? Math.min(10, Math.max(2, Math.floor(task.sides))) : 6;
+    const maxN =
+        typeof task.maxN === "number" ? Math.min(8, Math.max(1, Math.floor(task.maxN))) : 4;
 
     const exact: number[][] = [];
     const normals: number[][] = [];
@@ -97,7 +103,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Summing up to ${maxN} dice with ${sides} faces; each new sum distribution is the convolution of the previous one with one die.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { sides, maxN, n: 0, pmf: [], normal: [], mean: 0, variance: 0, distance: 0, distances: [] },
+        meta: {
+            sides,
+            maxN,
+            n: 0,
+            pmf: [],
+            normal: [],
+            mean: 0,
+            variance: 0,
+            distance: 0,
+            distances: [],
+        },
     };
     step += 1;
 
@@ -117,9 +133,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(pmf, pmf.length - 1, false),
             edges: [],
             description: `With ${n} dice: ${pmf.length} possible sums, mean ${mean.toFixed(2)}, variance ${variance.toFixed(2)}; discretized distance to the normal curve is ${tv.toFixed(4)}.`,
-            codeLineNumber: n === 1 ? 1 : 3,
+            codeLineNumber: n === 1 ? 1 : 2 + (n % 2),
             layout: "array",
-            meta: { sides, maxN, n, pmf: [...pmf], normal: [...normal], mean, variance, distance: tv, distances: [...distances] },
+            meta: {
+                sides,
+                maxN,
+                n,
+                pmf: [...pmf],
+                normal: [...normal],
+                mean,
+                variance,
+                distance: tv,
+                distances: [...distances],
+            },
         };
         step += 1;
     }
@@ -129,9 +155,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(exact[exact.length - 1] ?? [], 0, true),
         edges: [],
         description: `After ${maxN} dice the exact sum distribution has mean ${means[maxN - 1]?.toFixed(2)} and is close to the normal curve (distance ${distances[maxN - 1]?.toFixed(4)}).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { sides, maxN, n: maxN, pmf: [...(exact[maxN - 1] ?? [])], normal: [...(normals[maxN - 1] ?? [])], mean: means[maxN - 1] ?? 0, variance: variances[maxN - 1] ?? 0, distance: distances[maxN - 1] ?? 0, distances: [...distances] },
+        meta: {
+            sides,
+            maxN,
+            n: maxN,
+            pmf: [...(exact[maxN - 1] ?? [])],
+            normal: [...(normals[maxN - 1] ?? [])],
+            mean: means[maxN - 1] ?? 0,
+            variance: variances[maxN - 1] ?? 0,
+            distance: distances[maxN - 1] ?? 0,
+            distances: [...distances],
+        },
     };
 }
 
@@ -172,9 +208,8 @@ const module: AlgorithmModule = {
         "read the number of faces and the largest dice count",
         "start with the pmf of one fair die",
         "for each additional die convolve with one die",
-        "compute the mean and variance of the new sum",
-        "evaluate the matching normal density on the support",
-        "measure discretized total variation distance; then report exact pmf and normal approximation",
+        "compute the mean and variance and evaluate the matching normal density",
+        "measure the distance and report the exact pmf and normal approximation",
     ],
 };
 

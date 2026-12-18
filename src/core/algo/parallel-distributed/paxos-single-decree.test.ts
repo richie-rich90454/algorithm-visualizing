@@ -17,7 +17,10 @@ interface Acceptor {
 }
 
 /** Independent reference implementation of single-decree Paxos. */
-function reference(count: number, ballots: Ballot[]): { chosen: number | null; acceptors: Acceptor[] } {
+function reference(
+    count: number,
+    ballots: Ballot[],
+): { chosen: number | null; acceptors: Acceptor[] } {
     const acceptors: Acceptor[] = Array.from({ length: count }, () => ({
         promised: 0,
         acceptedBallot: 0,
@@ -113,7 +116,9 @@ describe("Single-Decree Paxos", () => {
 
             const chosenValues = new Set(
                 frames
-                    .filter((frame) => frame.meta["phase"] === "done" && frame.meta["chosen"] === true)
+                    .filter(
+                        (frame) => frame.meta["phase"] === "done" && frame.meta["chosen"] === true,
+                    )
                     .map((frame) => Number(frame.meta["chosenValue"])),
             );
             expect(chosenValues.size).toBeLessThanOrEqual(1);
@@ -127,7 +132,9 @@ describe("Single-Decree Paxos", () => {
             { number: 3, value: 7 },
         ];
         const frames = [...mod.run({ acceptorCount: 5, ballots })];
-        const doneFrames = frames.filter((frame) => frame.meta["phase"] === "done" && frame.meta["chosen"] === true);
+        const doneFrames = frames.filter(
+            (frame) => frame.meta["phase"] === "done" && frame.meta["chosen"] === true,
+        );
         expect(doneFrames.length).toBeGreaterThan(1);
         for (const frame of doneFrames) {
             expect(frame.meta["chosenValue"]).toBe(42);

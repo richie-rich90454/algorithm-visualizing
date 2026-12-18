@@ -114,7 +114,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const arr = Array.isArray(task.values)
         ? [...task.values]
         : [9, 4, 12, 1, 7, 15, 3, 11, 6, 14, 2, 10];
-    const capacity = typeof task.bufferSize === "number" ? Math.max(2, Math.floor(task.bufferSize)) : 4;
+    const capacity =
+        typeof task.bufferSize === "number" ? Math.max(2, Math.floor(task.bufferSize)) : 4;
     let step = 0;
     let reads = 0;
     let writes = 0;
@@ -139,7 +140,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(new Map(), `External quicksort opens ${arr.length} record(s) with a ${capacity}-slot buffer.`, 0);
+    yield emit(
+        new Map(),
+        `External quicksort opens ${arr.length} record(s) with a ${capacity}-slot buffer.`,
+        0,
+    );
 
     const stack: Array<[number, number]> = [[0, arr.length]];
     while (stack.length > 0) {
@@ -250,12 +255,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         stack.push([lo, middleStart], [left, hi]);
-        yield emit(
-            middleStates,
-            `Recursing on [${lo}, ${middleStart}) and [${left}, ${hi}).`,
-            7,
-            { partitionStart: lo, partitionEnd: hi },
-        );
+        yield emit(middleStates, `Recursing on [${lo}, ${middleStart}) and [${left}, ${hi}).`, 7, {
+            partitionStart: lo,
+            partitionEnd: hi,
+        });
     }
 
     const done = new Map<number, EntityState>();

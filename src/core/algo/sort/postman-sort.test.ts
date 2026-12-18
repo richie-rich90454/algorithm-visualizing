@@ -40,7 +40,15 @@ describe("Postman Sort", () => {
     });
 
     it("sorts like an independent reference on many inputs", () => {
-        const cases: number[][] = [[], [7], [21, 3], [31, 12, 23], [329, 457, 657, 839, 436, 720, 355], [5, -5, 0, -10, 5], [1, 1, 1]];
+        const cases: number[][] = [
+            [],
+            [7],
+            [21, 3],
+            [31, 12, 23],
+            [329, 457, 657, 839, 436, 720, 355],
+            [5, -5, 0, -10, 5],
+            [1, 1, 1],
+        ];
         for (const values of cases) {
             const frames = collect(values);
             checkShape(frames);

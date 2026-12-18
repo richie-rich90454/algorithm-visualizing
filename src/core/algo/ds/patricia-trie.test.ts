@@ -18,4 +18,10 @@ describe("Patricia Trie", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("answers the query by exact membership", () => {
+        const input = mod.defaultInput as { words: string[]; search: string };
+        const last = [...mod.run(mod.defaultInput)].at(-1)!;
+        expect(last.meta.hit).toBe(new Set(input.words.slice(0, 6)).has(input.search));
+    });
 });

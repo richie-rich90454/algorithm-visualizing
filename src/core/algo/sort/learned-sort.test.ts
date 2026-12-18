@@ -51,7 +51,9 @@ describe("Learned Sort", () => {
         const frames = collect(mod.defaultInput);
         checkShape(frames);
         checkEveryLineReferenced(frames);
-        expect(values(frames[frames.length - 1]!)).toEqual([...(mod.defaultInput as number[])].sort((a, b) => a - b));
+        expect(values(frames[frames.length - 1]!)).toEqual(
+            [...(mod.defaultInput as number[])].sort((a, b) => a - b),
+        );
     });
 
     it("matches a native sort on random arrays with duplicates and negatives", () => {

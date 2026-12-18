@@ -8,7 +8,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface HuInput {
     parentMap?: Record<string, string | null>;
@@ -29,6 +29,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ),
     );
+    breakParentCycles(parentMap);
     const ids = task.ids ?? ["A", "B", "C", "D", "E", "F"];
     const processors = Math.max(1, Math.floor(task.processors ?? 2));
 
@@ -90,17 +91,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    yield emit({}, `Root the precedence forest and list ${ids.length} unit tasks on ${processors} processor(s).`, 0, {
-        processors,
-    });
+    yield emit(
+        {},
+        `Root the precedence forest and list ${ids.length} unit tasks on ${processors} processor(s).`,
+        0,
+        {
+            processors,
+        },
+    );
 
     const levelStates: Record<string, EntityState> = {};
     for (const id of ids) {
         levelStates[id] = "highlight";
     }
-    yield emit(levelStates, `Level is the longest descendant chain: ${ids.map((id) => `${id}=${level.get(id)}`).join(", ")}.`, 1, {
-        levels: Object.fromEntries(level),
-    });
+    yield emit(
+        levelStates,
+        `Level is the longest descendant chain: ${ids.map((id) => `${id}=${level.get(id)}`).join(", ")}.`,
+        1,
+        {
+            levels: Object.fromEntries(level),
+        },
+    );
 
     const done = new Set<string>();
     const readyStates: Record<string, EntityState> = {};
@@ -130,10 +141,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const id of ids) {
             startStates[id] = done.has(id) ? "sorted" : ready.includes(id) ? "comparing" : "idle";
         }
-        yield emit(startStates, `Time ${time}: ready tasks ${ready.join(", ") || "none"}; choose the highest levels.`, 3, {
-            time,
-            ready,
-        });
+        yield emit(
+            startStates,
+            `Time ${time}: ready tasks ${ready.join(", ") || "none"}; choose the highest levels.`,
+            3,
+            {
+                time,
+                ready,
+            },
+        );
 
         const chosen = ready.slice(0, processors);
         if (chosen.length === 0) {
@@ -150,11 +166,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     ? "comparing"
                     : "idle";
         }
-        yield emit(runningStates, `Run ${chosen.join(", ")} on the ${processors} processor(s).`, 4, {
-            time,
-            running: chosen,
-            levels: chosen.map((id) => level.get(id) ?? -1),
-        });
+        yield emit(
+            runningStates,
+            `Run ${chosen.join(", ")} on the ${processors} processor(s).`,
+            4,
+            {
+                time,
+                running: chosen,
+                levels: chosen.map((id) => level.get(id) ?? -1),
+            },
+        );
 
         for (const id of chosen) {
             done.add(id);
@@ -174,10 +195,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   ? "comparing"
                   : "idle";
         }
-        yield emit(releasedStates, `Finished slot ${time - 1}; newly ready: ${released.join(", ") || "none"}.`, 5, {
-            time,
-            released,
-        });
+        yield emit(
+            releasedStates,
+            `Finished slot ${time - 1}; newly ready: ${released.join(", ") || "none"}.`,
+            5,
+            {
+                time,
+                released,
+            },
+        );
     }
 
     const makespan = schedule.length;
@@ -185,10 +211,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const id of ids) {
         finalStates[id] = "sorted";
     }
-    yield emit(finalStates, `Schedule complete with makespan ${makespan}: ${schedule.map((slot) => `[${slot.join(" ")}]`).join(" ")}.`, 6, {
-        makespan,
-        schedule,
-    });
+    yield emit(
+        finalStates,
+        `Schedule complete with makespan ${makespan}: ${schedule.map((slot) => `[${slot.join(" ")}]`).join(" ")}.`,
+        6,
+        {
+            makespan,
+            schedule,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

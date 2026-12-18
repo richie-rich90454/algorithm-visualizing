@@ -8,7 +8,7 @@ import mod from "./students-t-test";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], sample: number[]): void {
-    expect(frames.length).toBe(sample.length + 2);
+    expect(frames.length).toBe(sample.length + 7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -94,7 +94,7 @@ describe("StudentsTTest", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(7);
+        expect(count).toBe(12);
         expect(generator.next().done).toBe(true);
     });
 });

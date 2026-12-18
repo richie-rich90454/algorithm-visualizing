@@ -42,7 +42,9 @@ function doubleRound(s: number[]): void {
 
 function core(input: number[], doubleRounds: number): number[] {
     const s = [...input];
-    for (let i = 0; i < doubleRounds; i += 1) { doubleRound(s); }
+    for (let i = 0; i < doubleRounds; i += 1) {
+        doubleRound(s);
+    }
     return s;
 }
 
@@ -52,20 +54,50 @@ function wordToBytes(word: number): number[] {
 
 function hsalsa(key: number[], nonce: number[], doubleRounds: number): number[] {
     const state = [
-        C0, key[0] ?? 0, key[1] ?? 0, key[2] ?? 0, key[3] ?? 0, C1,
-        nonce[0] ?? 0, nonce[1] ?? 0, nonce[2] ?? 0, nonce[3] ?? 0,
-        nonce[4] ?? 0, nonce[5] ?? 0, C2, 0, 0, C3,
+        C0,
+        key[0] ?? 0,
+        key[1] ?? 0,
+        key[2] ?? 0,
+        key[3] ?? 0,
+        C1,
+        nonce[0] ?? 0,
+        nonce[1] ?? 0,
+        nonce[2] ?? 0,
+        nonce[3] ?? 0,
+        nonce[4] ?? 0,
+        nonce[5] ?? 0,
+        C2,
+        0,
+        0,
+        C3,
     ];
     const out = core(state, doubleRounds);
     return [0, 5, 10, 15, 6, 7, 8, 9].map((index) => out[index] ?? 0);
 }
 
-function salsaBlock(subkey: number[], nonceTail: number[], counter: number, doubleRounds: number): number[] {
+function salsaBlock(
+    subkey: number[],
+    nonceTail: number[],
+    counter: number,
+    doubleRounds: number,
+): number[] {
     const state = [
-        C0, subkey[0] ?? 0, subkey[1] ?? 0, subkey[2] ?? 0, subkey[3] ?? 0, C1,
-        counter & 0xffffffff, 0,
-        nonceTail[0] ?? 0, nonceTail[1] ?? 0, C2,
-        subkey[4] ?? 0, subkey[5] ?? 0, subkey[6] ?? 0, subkey[7] ?? 0, C3,
+        C0,
+        subkey[0] ?? 0,
+        subkey[1] ?? 0,
+        subkey[2] ?? 0,
+        subkey[3] ?? 0,
+        C1,
+        counter & 0xffffffff,
+        0,
+        nonceTail[0] ?? 0,
+        nonceTail[1] ?? 0,
+        C2,
+        subkey[4] ?? 0,
+        subkey[5] ?? 0,
+        subkey[6] ?? 0,
+        subkey[7] ?? 0,
+        C3,
     ];
     const out = core(state, doubleRounds);
     const original = state;
@@ -92,29 +124,68 @@ function makeEntities(bytes: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        key?: number[];
-        nonce?: number[];
-        plaintext?: number[];
-        doubleRounds?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            key?: number[];
+            nonce?: number[];
+            plaintext?: number[];
+            doubleRounds?: number;
+        } | null) ?? {};
     const key = task.key ?? [1, 2, 3, 4];
     const nonce = task.nonce ?? [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
     const plaintext = task.plaintext ?? [72, 105, 33, 42, 68, 69, 83, 33];
     const doubleRounds = Math.max(1, Math.min(10, Math.floor(task.doubleRounds ?? 4)));
-    const keyWords = [0, 1, 2, 3].map((i) => ((key[i * 4] ?? 0) | ((key[i * 4 + 1] ?? 0) << 8) | ((key[i * 4 + 2] ?? 0) << 16) | ((key[i * 4 + 3] ?? 0) << 24)) >>> 0);
-    const nonceWords = Array.from({ length: 6 }, (_, i) => ((nonce[i * 4] ?? 0) | ((nonce[i * 4 + 1] ?? 0) << 8) | ((nonce[i * 4 + 2] ?? 0) << 16) | ((nonce[i * 4 + 3] ?? 0) << 24)) >>> 0);
+    const keyWords = [0, 1, 2, 3].map(
+        (i) =>
+            ((key[i * 4] ?? 0) |
+                ((key[i * 4 + 1] ?? 0) << 8) |
+                ((key[i * 4 + 2] ?? 0) << 16) |
+                ((key[i * 4 + 3] ?? 0) << 24)) >>>
+            0,
+    );
+    const nonceWords = Array.from(
+        { length: 6 },
+        (_, i) =>
+            ((nonce[i * 4] ?? 0) |
+                ((nonce[i * 4 + 1] ?? 0) << 8) |
+                ((nonce[i * 4 + 2] ?? 0) << 16) |
+                ((nonce[i * 4 + 3] ?? 0) << 24)) >>>
+            0,
+    );
 
     const subkey = hsalsa(keyWords, nonceWords.slice(0, 4), doubleRounds);
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeEntities(subkey.slice(0, 8), -1),
+        entities: makeEntities(keyWords, -1),
         edges: [],
-        description: `Derived an eight-word subkey with HSalsa20 using the first half of the 24-byte nonce.`,
+        description: `Split the key and nonce into 32-bit words: ${keyWords.length} key word(s), ${nonceWords.length} nonce word(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { phase: "hsalsa", subkey: [...subkey], keystream: [] as number[], plaintext: [...plaintext], ciphertext: [] as number[] },
+        meta: {
+            phase: "words",
+            subkey: [],
+            keystream: [] as number[],
+            plaintext: [...plaintext],
+            ciphertext: [] as number[],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(subkey.slice(0, 8), -1),
+        edges: [],
+        description: `Derive an eight-word subkey with HSalsa20 using the first half of the 24-byte nonce.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            phase: "hsalsa",
+            subkey: [...subkey],
+            keystream: [] as number[],
+            plaintext: [...plaintext],
+            ciphertext: [] as number[],
+        },
     };
     step += 1;
 
@@ -125,12 +196,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeEntities(keystream.length > 0 ? keystream : block.slice(0, 8), -1),
+        entities: makeEntities(subkey.slice(0, 8), -1),
         edges: [],
-        description: `Generated a Salsa20 keystream block with the derived subkey and the remaining nonce bytes.`,
+        description: `Build the Salsa20 state from subkey, nonce tail, and counter 0.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { phase: "salsa", subkey: [...subkey], keystream: [...keystream], plaintext: [...plaintext], ciphertext: [...ciphertext] },
+        meta: {
+            phase: "state",
+            subkey: [...subkey],
+            keystream: [] as number[],
+            plaintext: [...plaintext],
+            ciphertext: [] as number[],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(keystream.length > 0 ? keystream : block.slice(0, 8), -1),
+        edges: [],
+        description: `Apply ${doubleRounds} double round(s) to produce a keystream block.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            phase: "salsa",
+            subkey: [...subkey],
+            keystream: [...keystream],
+            plaintext: [...plaintext],
+            ciphertext: [...ciphertext],
+        },
     };
     step += 1;
 
@@ -138,10 +232,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(ciphertext, -1),
         edges: [],
-        description: `XORed ${ciphertext.length} plaintext bytes with the keystream; decrypting restores the plaintext.`,
+        description: `XOR the plaintext with the keystream to form ciphertext [${ciphertext.join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            phase: "encrypt",
+            subkey: [...subkey],
+            keystream: [...keystream],
+            plaintext: [...plaintext],
+            ciphertext: [...ciphertext],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(ciphertext, -1),
+        edges: [],
+        description: `XOR the ciphertext again to confirm recovery [${recovered.join(", ")}].`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { phase: "done", subkey: [...subkey], keystream: [...keystream], plaintext: [...plaintext], ciphertext: [...ciphertext], recovered: [...recovered] },
+        meta: {
+            phase: "verify",
+            subkey: [...subkey],
+            keystream: [...keystream],
+            plaintext: [...plaintext],
+            ciphertext: [...ciphertext],
+            recovered: [...recovered],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(ciphertext, -1),
+        edges: [],
+        description: `Done: subkey [${subkey.slice(0, 4).join(", ")}...], keystream ${keystream.length} byte(s), ciphertext [${ciphertext.join(", ")}].`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            phase: "done",
+            subkey: [...subkey],
+            keystream: [...keystream],
+            plaintext: [...plaintext],
+            ciphertext: [...ciphertext],
+            recovered: [...recovered],
+        },
     };
 }
 
@@ -176,7 +312,10 @@ const module: AlgorithmModule = {
     complexity: { time: "O(bytes + rounds)", space: "O(state)" },
     defaultInput: {
         key: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
-        nonce: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33],
+        nonce: [
+            10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+            32, 33,
+        ],
         plaintext: [72, 105, 33, 42, 68, 69, 83, 33],
         doubleRounds: 4,
     },

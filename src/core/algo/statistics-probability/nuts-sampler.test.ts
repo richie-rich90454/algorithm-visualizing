@@ -10,7 +10,7 @@ const MEAN = 0;
 const SIGMA_SQ = 1;
 
 function hamiltonian(q: number, p: number): number {
-    return -Math.log(Math.exp(-0.5 * (q - MEAN) ** 2 / SIGMA_SQ)) + 0.5 * p * p;
+    return -Math.log(Math.exp((-0.5 * (q - MEAN) ** 2) / SIGMA_SQ)) + 0.5 * p * p;
 }
 
 function checkFrames(frames: VisualFrame[]): void {
@@ -19,7 +19,9 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
         expect(frame.entities.every((e) => e.type === "node")).toBe(true);
-        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(true);
+        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(
+            true,
+        );
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
@@ -29,7 +31,11 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("No-U-Turn Sampler", () => {
     it("leapfrog is time reversible", () => {
-        for (const [q, p] of [[0.3, 0.7], [-1.2, 0.1], [2.0, -0.9]]) {
+        for (const [q, p] of [
+            [0.3, 0.7],
+            [-1.2, 0.1],
+            [2.0, -0.9],
+        ]) {
             const forward = leapfrog(q, p, 0.3, MEAN, SIGMA_SQ);
             const back = leapfrog(forward.q, -forward.p, 0.3, MEAN, SIGMA_SQ);
             expect(back.q).toBeCloseTo(q, 12);
@@ -52,7 +58,15 @@ describe("No-U-Turn Sampler", () => {
     });
 
     it("produces finite samples consistent with the target scale", () => {
-        const input = { mean: 0, sigma: 1, q0: 0.5, stepSize: 0.4, maxDepth: 5, iterations: 20, seed: 11 };
+        const input = {
+            mean: 0,
+            sigma: 1,
+            q0: 0.5,
+            stepSize: 0.4,
+            maxDepth: 5,
+            iterations: 20,
+            seed: 11,
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const final = frames[frames.length - 1];

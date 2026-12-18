@@ -26,8 +26,9 @@ function wrap(shift: number): number {
 function makeCells(plain: string, cipher: string, current: number, done: boolean): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < plain.length; i += 1) {
-        const state: EntityState = done || i < current ? "sorted" : i === current ? "comparing" : "idle";
-        const cipherLabel = done || i < current ? cipher[i] ?? "?" : "?";
+        const state: EntityState =
+            done || i < current ? "sorted" : i === current ? "comparing" : "idle";
+        const cipherLabel = done || i < current ? (cipher[i] ?? "?") : "?";
         entities.push({
             id: `cell-0-${i}`,
             type: "cell",
@@ -73,10 +74,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    const keyShifts = Array.from({ length: plain.length }, (_v, i) => keyword.charCodeAt(i % keyword.length) - 65);
+    const keyShifts = Array.from(
+        { length: plain.length },
+        (_v, i) => keyword.charCodeAt(i % keyword.length) - 65,
+    );
     const cipher = plain
         .split("")
-        .map((char, i) => String.fromCharCode(65 + wrap(char.charCodeAt(0) - 65 + (keyShifts[i] ?? 0))))
+        .map((char, i) =>
+            String.fromCharCode(65 + wrap(char.charCodeAt(0) - 65 + (keyShifts[i] ?? 0))),
+        )
         .join("");
 
     let step = 0;
@@ -91,13 +97,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(plain, cipher, -1, false),
+        edges: [],
+        description: `Processing ${plain.length} position(s) with a ${keyword.length}-letter keyword.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 2, cols: plain.length, keyword, ciphertext: cipher, processed: 0 },
+    };
+    step += 1;
+
     for (let i = 0; i < plain.length; i += 1) {
         yield {
             stepNumber: step,
             entities: makeCells(plain, cipher, i, false),
             edges: [],
-            description: `Letter ${i}: ${plain[i]} shifted by key ${keyword[i % keyword.length]} (${keyShifts[i]}) becomes ${cipher[i]}.`,
+            description: `Position ${i}: keyword letter ${keyword[i % keyword.length]} supplies shift ${keyShifts[i]}.`,
             codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows: 2, cols: plain.length, keyword, ciphertext: cipher, processed: i },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(plain, cipher, i, false),
+            edges: [],
+            description: `Letter ${i}: ${plain[i]} shifted by key ${keyword[i % keyword.length]} (${keyShifts[i]}) becomes ${cipher[i]}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { rows: 2, cols: plain.length, keyword, ciphertext: cipher, processed: i + 1 },
         };
@@ -106,7 +133,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const recovered = cipher
         .split("")
-        .map((char, i) => String.fromCharCode(65 + wrap(char.charCodeAt(0) - 65 - (keyShifts[i] ?? 0))))
+        .map((char, i) =>
+            String.fromCharCode(65 + wrap(char.charCodeAt(0) - 65 - (keyShifts[i] ?? 0))),
+        )
         .join("");
     yield {
         stepNumber: step,
@@ -137,10 +166,7 @@ const module: AlgorithmModule = {
             "Demonstrating repeating-key weakness and Kasiski analysis",
             "Light obfuscation where secrecy is not required",
         ],
-        references: [
-            "Kahn, The Codebreakers, Chapter 3",
-            "Singh, The Code Book, Chapter 2",
-        ],
+        references: ["Kahn, The Codebreakers, Chapter 3", "Singh, The Code Book, Chapter 2"],
         workedExample:
             "With plaintext ATTACKATDAWN and keyword LEMON, the first letter A is shifted by L (11) to L, the second T by E (4) to X, and the key repeats after five letters. Decrypting L with L returns A, confirming the round trip.",
     },
@@ -155,8 +181,7 @@ const module: AlgorithmModule = {
         "normalize plaintext and keyword to uppercase letters",
         "for each plaintext position in order",
         "select keyword letter at position modulo key length",
-        "add the key shift modulo twenty-six to encrypt",
-        "subtract the key shift modulo twenty-six to decrypt",
+        "add the key shift modulo twenty-six to encrypt (subtract to decrypt)",
         "done: report ciphertext and recovered plaintext",
     ],
 };

@@ -95,7 +95,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `DAPO over ${groups} groups with clip bounds [${1 - epsLow}, ${1 + epsHigh}] and token-level loss.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { groups, epsLow, epsHigh, epsilon, keptGroups, filteredGroups, advantages, ratios, surrogates, totalTokens, perGroupStd, policyLoss: 0 },
+        meta: {
+            groups,
+            epsLow,
+            epsHigh,
+            epsilon,
+            keptGroups,
+            filteredGroups,
+            advantages,
+            ratios,
+            surrogates,
+            totalTokens,
+            perGroupStd,
+            policyLoss: 0,
+        },
     };
     step += 1;
 
@@ -114,12 +127,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         advantages.push(...groupAdv);
         yield {
             stepNumber: step,
+            entities: bars(r, "comparing", "reward"),
+            edges: [],
+            description: `Group ${g}: reward mean ${mu.toFixed(4)}, standard deviation ${sigma.toFixed(4)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { groups, group: g, mu, sigma, perGroupStd: [...perGroupStd], totalTokens },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
             entities: bars(groupAdv, "active", "adv"),
             edges: [],
             description: `Group ${g} kept: reward spread ${sigma.toFixed(4)}; standardized advantages computed for ${r.length} completions.`,
-            codeLineNumber: 1,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { groups, group: g, epsLow, epsHigh, keptGroups: [...keptGroups], filteredGroups: [...filteredGroups], advantages: [...advantages], perGroupStd: [...perGroupStd], totalTokens, ratios, surrogates },
+            meta: {
+                groups,
+                group: g,
+                epsLow,
+                epsHigh,
+                keptGroups: [...keptGroups],
+                filteredGroups: [...filteredGroups],
+                advantages: [...advantages],
+                perGroupStd: [...perGroupStd],
+                totalTokens,
+                ratios,
+                surrogates,
+            },
         };
         step += 1;
 
@@ -130,6 +165,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ratios.push(ratio);
             surrogates.push(Math.min(ratio * adv, clipped * adv));
         }
+
+        yield {
+            stepNumber: step,
+            entities: bars(ratios.slice(-r.length), "comparing", "ratio"),
+            edges: [],
+            description: `Group ${g}: probability ratios clipped into [${(1 - epsLow).toFixed(2)}, ${(1 + epsHigh).toFixed(2)}].`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                groups,
+                group: g,
+                ratios: ratios.slice(-r.length),
+                surrogates: surrogates.slice(-r.length),
+                epsLow,
+                epsHigh,
+            },
+        };
+        step += 1;
     }
 
     for (let g = 0; g < groups; g += 1) {
@@ -141,19 +194,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Group ${g} filtered by dynamic sampling: all rewards equal, so it carries no advantage signal.`,
                 codeLineNumber: 2,
                 layout: "array",
-                meta: { groups, group: g, epsLow, epsHigh, keptGroups: [...keptGroups], filteredGroups: [...filteredGroups], perGroupStd: [...perGroupStd], totalTokens },
+                meta: {
+                    groups,
+                    group: g,
+                    epsLow,
+                    epsHigh,
+                    keptGroups: [...keptGroups],
+                    filteredGroups: [...filteredGroups],
+                    perGroupStd: [...perGroupStd],
+                    totalTokens,
+                },
             };
             step += 1;
         }
     }
 
-    const policyLoss = totalTokens > 0 ? -surrogates.reduce((sum, v) => sum + v, 0) / totalTokens : 0;
+    const policyLoss =
+        totalTokens > 0 ? -surrogates.reduce((sum, v) => sum + v, 0) / totalTokens : 0;
+    yield {
+        stepNumber: step,
+        entities: bars(surrogates, "sorted", "surrogate"),
+        edges: [],
+        description: `Clip each ratio and keep the smaller surrogate; ${keptGroups.length} group(s) kept.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            groups,
+            keptGroups: [...keptGroups],
+            filteredGroups: [...filteredGroups],
+            ratios,
+            surrogates,
+        },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: bars(surrogates, "sorted", "surrogate"),
         edges: [],
         description: `Done: ${keptGroups.length} group(s) kept, ${filteredGroups.length} filtered; token-level policy loss ${policyLoss.toFixed(6)} over ${totalTokens} token(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
         meta: {
             groups,

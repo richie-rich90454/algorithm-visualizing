@@ -50,7 +50,12 @@ function softmax(logits: number[]): number[] {
 }
 
 function boxL1(a: Box, b: Box): number {
-    return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]);
+    return (
+        Math.abs(a[0] - b[0]) +
+        Math.abs(a[1] - b[1]) +
+        Math.abs(a[2] - b[2]) +
+        Math.abs(a[3] - b[3])
+    );
 }
 
 /** Generalized IoU for axis-aligned boxes stored as center, center, width, height. */
@@ -102,17 +107,17 @@ function permutations(n: number): number[][] {
     return result;
 }
 
-function makeCells(cost: number[][], highlight: number, assignment: number[] | null): VisualEntity[] {
+function makeCells(
+    cost: number[][],
+    highlight: number,
+    assignment: number[] | null,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < cost.length; i += 1) {
         for (let j = 0; j < (cost[i] ?? []).length; j += 1) {
             const value = cost[i]?.[j] ?? 0;
             const chosen = assignment !== null && assignment[i] === j;
-            const state: EntityState = chosen
-                ? "sorted"
-                : i === highlight
-                  ? "active"
-                  : "idle";
+            const state: EntityState = chosen ? "sorted" : i === highlight ? "active" : "idle";
             entities.push({
                 id: `cell-${i}-${j}`,
                 type: "cell",
@@ -132,17 +137,21 @@ function makeCells(cost: number[][], highlight: number, assignment: number[] | n
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DetrInput | null) ?? {};
-    const predictions: Prediction[] = (task.predictions ?? [
-        { logits: [3, 0.2, 0.1], box: [1, 1, 0.4, 0.4] },
-        { logits: [0.1, 3.5, 0.2], box: [4, 4, 0.5, 0.5] },
-        { logits: [0.2, 0.1, 4], box: [2, 5, 0.3, 0.3] },
-    ]).map((p) => ({ logits: [...p.logits], box: [...p.box] as Box }));
+    const predictions: Prediction[] = (
+        task.predictions ?? [
+            { logits: [3, 0.2, 0.1], box: [1, 1, 0.4, 0.4] },
+            { logits: [0.1, 3.5, 0.2], box: [4, 4, 0.5, 0.5] },
+            { logits: [0.2, 0.1, 4], box: [2, 5, 0.3, 0.3] },
+        ]
+    ).map((p) => ({ logits: [...p.logits], box: [...p.box] as Box }));
     const n = Math.min(predictions.length, 7);
     const preds = predictions.slice(0, n);
-    const targets: Target[] = (task.targets ?? [
-        { cls: 0, box: [1, 1, 0.4, 0.4] },
-        { cls: 1, box: [4, 4, 0.5, 0.5] },
-    ]).slice(0, n);
+    const targets: Target[] = (
+        task.targets ?? [
+            { cls: 0, box: [1, 1, 0.4, 0.4] },
+            { cls: 1, box: [4, 4, 0.5, 0.5] },
+        ]
+    ).slice(0, n);
     const m = targets.length;
     const lambdaL1 = typeof task.lambdaL1 === "number" ? task.lambdaL1 : 5;
     const lambdaGiou = typeof task.lambdaGiou === "number" ? task.lambdaGiou : 2;
@@ -156,9 +165,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const target = targets[j] ?? { cls: 0, box: [0, 0, 1, 1] as Box };
                 const cls = Math.min(noObj - 1, Math.max(0, target.cls));
                 row.push(
-                    -(probs[i]?.[cls] ?? 0)
-                        + lambdaL1 * boxL1(p.box, target.box)
-                        + lambdaGiou * (1 - giou(p.box, target.box)),
+                    -(probs[i]?.[cls] ?? 0) +
+                        lambdaL1 * boxL1(p.box, target.box) +
+                        lambdaGiou * (1 - giou(p.box, target.box)),
                 );
             } else {
                 row.push(-(probs[i]?.[noObj] ?? 0));
@@ -194,6 +203,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ...commonMeta, rows: n, cols: n, phase: "cost" },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: probs.flatMap((row, i) =>
+            row.map((p, j) => ({
+                id: `prob-${i}-${j}`,
+                type: "cell" as const,
+                label: p.toFixed(3),
+                value: p,
+                state: "comparing" as EntityState,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: { row: i, col: j, probability: p },
+            })),
+        ),
+        edges: [],
+        description: `Softmax class probabilities for each of the ${n} predictions.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...commonMeta, rows: n, cols: probs[0]?.length ?? 0, phase: "softmax" },
+    };
+    step += 1;
 
     for (let i = 0; i < n; i += 1) {
         yield {
@@ -215,7 +247,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Optimal one-to-one assignment found with total matching cost ${bestCost.toFixed(4)}.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { ...commonMeta, rows: n, cols: n, phase: "assign", assignment: [...best], matchingCost: bestCost },
+        meta: {
+            ...commonMeta,
+            rows: n,
+            cols: n,
+            phase: "assign",
+            assignment: [...best],
+            matchingCost: bestCost,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(cost, -1, best),
+        edges: [],
+        description: `Choose each matched prediction's classification target: ${best.map((slot, i) => (slot < m ? `p${i}->class ${targets[slot]?.cls ?? 0}` : `p${i}->no object`)).join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { ...commonMeta, rows: n, cols: n, phase: "classify", assignment: [...best] },
     };
     step += 1;
 
@@ -235,6 +284,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const totalLoss = clsLoss + l1Loss + giouLoss;
+    yield {
+        stepNumber: step,
+        entities: makeCells(cost, -1, best),
+        edges: [],
+        description: `Box regression for predictions matched to a real object: L1 ${l1Loss.toFixed(4)}, generalized IoU ${giouLoss.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { ...commonMeta, rows: n, cols: n, phase: "box-loss", l1Loss, giouLoss },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(cost, -1, best),
+        edges: [],
+        description: `Sum the classification and box terms: total set-prediction loss ${totalLoss.toFixed(4)}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            ...commonMeta,
+            rows: n,
+            cols: n,
+            phase: "total",
+            clsLoss,
+            l1Loss,
+            giouLoss,
+            totalLoss,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

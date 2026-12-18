@@ -33,7 +33,10 @@ const defaultData: number[][] = [
     [13, 14, 15, 16],
 ];
 
-function makeCells(buffer: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    buffer: number[][],
+    states: Map<string, EntityState> = new Map(),
+): VisualEntity[] {
     return buffer.flatMap((row, r) =>
         row.map((value, c) => ({
             id: `cell-${r}-${c}`,
@@ -89,7 +92,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(`Reduce-scatter across ${size} processes; each starts with ${size} contribution(s).`, 0);
+    yield frame(
+        `Reduce-scatter across ${size} processes; each starts with ${size} contribution(s).`,
+        0,
+    );
 
     let span = size;
     let round = 0;
@@ -117,8 +123,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         messages += size;
         yield frame(
-            `Round ${round}: every process flips bit ${Math.log2(half)} of its rank, swaps half its buffer with its partner, and adds the received values.`,
+            `Round ${round} of ${Math.log2(size)}: halve the buffer width.`,
             1,
+            highlighted,
+            edges,
+            round,
+        );
+        yield frame(
+            `Pair each rank with the peer obtained by flipping bit ${Math.log2(half)} of its rank.`,
+            2,
+            highlighted,
+            edges,
+            round,
+        );
+        yield frame(
+            `Exchange the half of the buffer selected by that bit with the partner.`,
+            3,
             highlighted,
             edges,
             round,
@@ -134,8 +154,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return kept.map((value, i) => value + (incoming[i] ?? 0));
         });
         yield frame(
-            `After round ${round} each process holds ${half} reduced chunk(s); ${buffer[0]?.length ?? 0} column(s) remain.`,
-            3,
+            `Added the received half into the kept half: ${half} reduced chunk(s) per process.`,
+            4,
+            new Map(),
+            [],
+            round,
+        );
+        yield frame(
+            `Discard the half that was sent; ${buffer[0]?.length ?? 0} column(s) remain.`,
+            5,
             new Map(),
             [],
             round,
@@ -143,13 +170,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         span = half;
     }
 
+    yield frame(
+        `Repeat until one contribution per process remains (${round} round(s)).`,
+        6,
+        new Map(),
+        [],
+        round,
+    );
     const finalStates = new Map<string, EntityState>();
     for (let r = 0; r < size; r += 1) {
         finalStates.set(`${r}-0`, "sorted");
     }
     yield frame(
-        `Reduce-scatter complete after ${round} round(s) and ${messages} message(s); process r now holds the sum of column r across all processes.`,
-        5,
+        `Done: reduce-scatter complete after ${round} round(s) and ${messages} message(s); process r now holds the sum of column r across all processes.`,
+        7,
         finalStates,
         [],
         round,

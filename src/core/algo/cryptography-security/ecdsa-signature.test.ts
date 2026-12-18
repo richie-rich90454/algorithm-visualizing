@@ -24,12 +24,13 @@ function add(p: Point, q: Point): Point {
     if (!p) return q;
     if (!q) return p;
     if (p.x === q.x && (p.y + q.y) % FIELD === 0) return null;
-    let slope = p.x === q.x
-        ? ((3 * p.x * p.x + A) * inv(2 * p.y, FIELD)) % FIELD
-        : ((q.y - p.y) * inv(q.x - p.x, FIELD)) % FIELD;
+    let slope =
+        p.x === q.x
+            ? ((3 * p.x * p.x + A) * inv(2 * p.y, FIELD)) % FIELD
+            : ((q.y - p.y) * inv(q.x - p.x, FIELD)) % FIELD;
     slope = ((slope % FIELD) + FIELD) % FIELD;
-    const x = ((slope * slope - p.x - q.x) % FIELD + FIELD) % FIELD;
-    const y = ((slope * (p.x - x) - p.y) % FIELD + FIELD) % FIELD;
+    const x = (((slope * slope - p.x - q.x) % FIELD) + FIELD) % FIELD;
+    const y = (((slope * (p.x - x) - p.y) % FIELD) + FIELD) % FIELD;
     return { x, y };
 }
 function mul(k: number, p: Point): Point {
@@ -45,7 +46,7 @@ function mul(k: number, p: Point): Point {
 }
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -67,7 +68,10 @@ describe("EcdsaSignature", () => {
         const g: Point = { x: 5, y: 1 };
         let n = 0;
         for (let i = 1; i <= 35; i += 1) {
-            if (mul(i, g) === null) { n = i; break; }
+            if (mul(i, g) === null) {
+                n = i;
+                break;
+            }
         }
         expect(Number(frames[0]?.meta["n"])).toBe(n);
         expect(n).toBe(19);
@@ -78,7 +82,7 @@ describe("EcdsaSignature", () => {
         for (const message of messages) {
             const frames = [...mod.run({ message })];
             checkFrames(frames);
-            const verify = frames[2];
+            const verify = frames[3];
             const n = Number(verify?.meta["n"]);
             const z = Number(verify?.meta["z"]);
             const r = Number(verify?.meta["r"]);
@@ -90,7 +94,7 @@ describe("EcdsaSignature", () => {
             const R = add(mul(u1, g), mul(u2, q));
             expect(R ? R.x % n : -1).toBe(Number(verify?.meta["rx"]));
             expect(verify?.meta["valid"]).toBe(true);
-            expect(frames[3]?.meta["tamperValid"]).toBe(false);
+            expect(frames[4]?.meta["tamperValid"]).toBe(false);
             const nonce = Number((frames[0]?.entities ?? [])[2]?.value);
             expect((inv(s, n) * (z + r * 7)) % n).toBe(nonce % n);
         }

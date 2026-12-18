@@ -37,7 +37,7 @@ function undirectedEdges(adjacency: Adj): Array<[string, string]> {
     const out: Array<[string, string]> = [];
     for (const a of Object.keys(adjacency).sort()) {
         for (const b of [...(adjacency[a] ?? [])].sort()) {
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             const key = a < b ? `${a}|${b}` : `${b}|${a}`;
             if (seen.has(key)) continue;
             seen.add(key);
@@ -96,7 +96,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let edgeShown = 0;
     let components = 0;
 
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: nodes.map((node) => ({ ...node })),
@@ -155,8 +159,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 queue.push(neighbor);
                 const edge = coverEdges.find(
                     (candidate) =>
-                        (candidate.sourceId === `node-${current}` && candidate.targetId === `node-${neighbor}`) ||
-                        (candidate.sourceId === `node-${neighbor}` && candidate.targetId === `node-${current}`),
+                        (candidate.sourceId === `node-${current}` &&
+                            candidate.targetId === `node-${neighbor}`) ||
+                        (candidate.sourceId === `node-${neighbor}` &&
+                            candidate.targetId === `node-${current}`),
                 );
                 if (edge) edge.state = "path";
             }

@@ -48,19 +48,23 @@ describe("Nadaraya-Watson Estimator", () => {
             const predictions = final?.meta["predictions"] as number[];
             const expected = reference(testCase.xs, testCase.ys, testCase.bandwidth, grid);
             expect(predictions.length).toBe(expected.length);
-            expected.forEach((value, index) => expect(predictions[index] as number).toBeCloseTo(value, 12));
+            expected.forEach((value, index) =>
+                expect(predictions[index] as number).toBeCloseTo(value, 12),
+            );
         }
     });
 
     it("reproduces a constant response exactly and stays within the response range", () => {
-        const constant = [...mod.run({ xs: [0, 1, 2], ys: [3, 3, 3], bandwidth: 2, queryPoints: 8 })];
+        const constant = [
+            ...mod.run({ xs: [0, 1, 2], ys: [3, 3, 3], bandwidth: 2, queryPoints: 8 }),
+        ];
         const constantPredictions = constant[constant.length - 1]?.meta["predictions"] as number[];
         expect(constantPredictions.every((value) => Math.abs(value - 3) < 1e-9)).toBe(true);
 
         const frames = [...mod.run(mod.defaultInput)];
         const predictions = frames[frames.length - 1]?.meta["predictions"] as number[];
-        const min = Math.min(...frames[frames.length - 1]?.meta["ys"] as number[]);
-        const max = Math.max(...frames[frames.length - 1]?.meta["ys"] as number[]);
+        const min = Math.min(...(frames[frames.length - 1]?.meta["ys"] as number[]));
+        const max = Math.max(...(frames[frames.length - 1]?.meta["ys"] as number[]));
         predictions.forEach((value) => {
             expect(value).toBeGreaterThanOrEqual(min - 1e-9);
             expect(value).toBeLessThanOrEqual(max + 1e-9);
@@ -68,7 +72,9 @@ describe("Nadaraya-Watson Estimator", () => {
     });
 
     it("interpolates a training response as the bandwidth shrinks", () => {
-        const frames = [...mod.run({ xs: [0, 1, 2], ys: [3, 1, 4], bandwidth: 0.001, queryPoints: 2 })];
+        const frames = [
+            ...mod.run({ xs: [0, 1, 2], ys: [3, 1, 4], bandwidth: 0.001, queryPoints: 2 }),
+        ];
         const predictions = frames[frames.length - 1]?.meta["predictions"] as number[];
         expect(predictions[0]).toBeCloseTo(3, 2);
         expect(predictions[1]).toBeCloseTo(1, 2);

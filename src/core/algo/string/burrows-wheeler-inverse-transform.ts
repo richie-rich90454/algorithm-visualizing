@@ -30,7 +30,10 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 function forwardBwt(text: string): string {
     const terminated = text.endsWith("$") ? text : `${text}$`;
     const n = terminated.length;
-    const rotations = Array.from({ length: n }, (_, i) => terminated.slice(i) + terminated.slice(0, i));
+    const rotations = Array.from(
+        { length: n },
+        (_, i) => terminated.slice(i) + terminated.slice(0, i),
+    );
     rotations.sort();
     return rotations.map((row) => row[row.length - 1] ?? "").join("");
 }
@@ -65,9 +68,10 @@ function makeCells(l: string, f: string, active: number | null, done: boolean): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bwt?: string; text?: string } | null) ?? {};
-    const bwt = typeof task.bwt === "string"
-        ? task.bwt
-        : forwardBwt(typeof task.text === "string" ? task.text : "banana$");
+    const bwt =
+        typeof task.bwt === "string"
+            ? task.bwt
+            : forwardBwt(typeof task.text === "string" ? task.text : "banana$");
     const n = bwt.length;
     const characters = [...bwt];
     const f = [...characters].sort().join("");
@@ -112,21 +116,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, l: bwt, f, row, recovered, ...extra },
     });
 
-    yield frame(null, false, `Rebuilding the original text from a last column of ${n} character(s).`, 0);
+    yield frame(
+        null,
+        false,
+        `Rebuilding the original text from a last column of ${n} character(s).`,
+        0,
+    );
     step += 1;
     yield frame(null, false, `The first column F is the sorted last column: "${f}".`, 1, { row });
+    step += 1;
+    yield frame(null, false, `Start the LF walk at the sentinel row ${row} in F.`, 2, { row });
     step += 1;
 
     for (let k = 0; k < n; k += 1) {
         const char = f[row] ?? "";
         recovered = char + recovered;
         const next = lf[row] ?? 0;
-        yield frame(row, false, `Row ${row}: prepend "${char}", giving "${recovered}", then follow LF to row ${next}.`, 4, { row: next, recovered });
+        yield frame(
+            row,
+            false,
+            `Row ${row}: prepend "${char}", giving "${recovered}", then follow LF to row ${next}.`,
+            3,
+            { row: next, recovered },
+        );
         step += 1;
         row = next;
     }
 
-    yield frame(null, true, `Recovered "${recovered}" from the Burrows-Wheeler last column.`, 6, { row, recovered });
+    yield frame(null, true, `Recovered "${recovered}" from the Burrows-Wheeler last column.`, 4, {
+        row,
+        recovered,
+    });
 }
 
 /** The inverse Burrows-Wheeler transform module. */
@@ -164,9 +184,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the last column L of the sorted rotations",
-        "form the first column F by sorting the characters of L",
-        "count each character and record the first row where it appears in F",
-        "for every row set LF to that first row plus the count of the character before it",
+        "form the first column F by sorting L and build the LF mapping",
         "start at the row of the sentinel character in F",
         "repeat n times: prepend F at the current row and move to LF at that row",
         "done: report the recovered original text",

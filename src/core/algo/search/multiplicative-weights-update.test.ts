@@ -86,7 +86,14 @@ describe("Multiplicative Weights Update", () => {
     it("matches the closed form for other learning rates and loss tables", () => {
         const cases: MwuInput[] = [
             { losses: [[1, 0]], learningRate: 0.25 },
-            { losses: [[0, 0, 1], [1, 1, 0], [0.5, 0, 1]], learningRate: 1.5 },
+            {
+                losses: [
+                    [0, 0, 1],
+                    [1, 1, 0],
+                    [0.5, 0, 1],
+                ],
+                learningRate: 1.5,
+            },
             { losses: [[1], [1], [1]], learningRate: 0.5 },
             { losses: [[0, 2, 0, 1, 0]], learningRate: 0.1 },
         ];
@@ -105,7 +112,9 @@ describe("Multiplicative Weights Update", () => {
     });
 
     it("references every pseudocode line on the default input", () => {
-        const lines = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number));
+        const lines = new Set(
+            collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(lines.has(line)).toBe(true);
         }

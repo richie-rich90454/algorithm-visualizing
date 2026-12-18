@@ -65,7 +65,10 @@ function descriptor(points: Pt[], index: number): number[] {
         const dy = q[1] - p[1];
         const rho = Math.max(1e-9, Math.hypot(dx, dy) / scale);
         const lr = Math.max(LOG_MIN, Math.min(LOG_MAX - 1e-9, Math.log(rho)));
-        const rbin = Math.min(R_BINS - 1, Math.floor(((lr - LOG_MIN) / (LOG_MAX - LOG_MIN)) * R_BINS));
+        const rbin = Math.min(
+            R_BINS - 1,
+            Math.floor(((lr - LOG_MIN) / (LOG_MAX - LOG_MIN)) * R_BINS),
+        );
         let angle = Math.atan2(dy, dx);
         if (angle < 0) angle += 2 * Math.PI;
         const abin = Math.min(A_BINS - 1, Math.floor((angle / (2 * Math.PI)) * A_BINS));
@@ -229,7 +232,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         }
         if (options.barsA || options.barsB) {
-            const drawBars = (values: number[], prefix: string, offset: number, state: VisualEntity["state"]) => {
+            const drawBars = (
+                values: number[],
+                prefix: string,
+                offset: number,
+                state: VisualEntity["state"],
+            ) => {
                 values.forEach((v, k) => {
                     entities.push({
                         id: `${prefix}-${k}`,
@@ -245,8 +253,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     });
                 });
             };
-            if (options.barsA) drawBars(descA[options.activeA ?? 0] as number[], "ha", 0, "active");
-            if (options.barsB) drawBars(descB[options.activeB ?? 0] as number[], "hb", 130, "comparing");
+            if (options.barsA) drawBars(descA[options.activeA ?? 0] ?? [], "ha", 0, "active");
+            if (options.barsB) drawBars(descB[options.activeB ?? 0] ?? [], "hb", 130, "comparing");
         }
         return {
             stepNumber: step++,
@@ -259,14 +267,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 points: n,
                 match: match.map((m) => m),
                 totalCost,
-                cost: options.costPair ? cost[options.costPair[0]]?.[options.costPair[1]] ?? 0 : 0,
+                cost: options.costPair
+                    ? (cost[options.costPair[0]]?.[options.costPair[1]] ?? 0)
+                    : 0,
                 costMatrix: cost.map((row) => row.map((v) => v)),
             },
         };
     };
 
     yield frame("Start with two point sets A and B.", 0);
-    yield frame("For each point, measure distances and angles to the others.", 1, { vectorFrom: 0, activeA: 0 });
+    yield frame("For each point, measure distances and angles to the others.", 1, {
+        vectorFrom: 0,
+        activeA: 0,
+    });
     yield frame("Bin them into a log-polar histogram.", 2, { activeA: 0, barsA: true });
     yield frame("Compare two histograms with the chi-square cost.", 3, {
         activeA: 0,
@@ -282,7 +295,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { activeA: i, activeB: match[i], matchEdges: i + 1, edgeState: "comparing" },
         );
     }
-    yield frame("Match each point to its assigned partner.", 5, { matchEdges: match.length, edgeState: "path" });
+    yield frame("Match each point to its assigned partner.", 5, {
+        matchEdges: match.length,
+        edgeState: "path",
+    });
     yield frame("Done: the matching minimizes the total shape-context cost.", 6, {
         matchEdges: match.length,
         edgeState: "path",

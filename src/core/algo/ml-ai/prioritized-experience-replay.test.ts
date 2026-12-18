@@ -4,7 +4,14 @@ import { describe, expect, it } from "vitest";
 import mod from "./prioritized-experience-replay";
 import type { VisualFrame } from "@/types";
 
-interface Input { priorities: number[]; alpha: number; beta: number; epsilon: number; batch: number[]; newPriorities: number[] }
+interface Input {
+    priorities: number[];
+    alpha: number;
+    beta: number;
+    epsilon: number;
+    batch: number[];
+    newPriorities: number[];
+}
 function probabilities(p: number[], alpha: number): number[] {
     const raw = p.map((v) => Math.pow(Math.max(1e-12, v), alpha));
     const total = raw.reduce((a, b) => a + b, 0) || 1;
@@ -14,10 +21,12 @@ function reference(input: Input) {
     const n = input.priorities.length;
     const p = input.priorities.map((v) => Math.max(input.epsilon, v));
     const probs = probabilities(p, input.alpha);
-    const raw = input.batch.map((i) => Math.pow((1 / n) / (probs[i] ?? (1 / n)), input.beta));
+    const raw = input.batch.map((i) => Math.pow(1 / n / (probs[i] ?? 1 / n), input.beta));
     const max = Math.max(...raw, 1e-12);
     const isWeights = raw.map((w) => w / max);
-    input.batch.forEach((i, k) => { p[i] = Math.max(input.epsilon, input.newPriorities[k] ?? input.epsilon); });
+    input.batch.forEach((i, k) => {
+        p[i] = Math.max(input.epsilon, input.newPriorities[k] ?? input.epsilon);
+    });
     return { priorities: p, probs, isWeights, finalProbs: probabilities(p, input.alpha) };
 }
 function checkFrames(frames: VisualFrame[], n: number): void {
@@ -40,9 +49,30 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 describe("Prioritized Experience Replay", () => {
     it("matches brute-force probabilities, weights, and updated priorities", () => {
         const cases: Input[] = [
-            { priorities: [4, 1, 3, 0.5, 2], alpha: 0.6, beta: 0.4, epsilon: 0.01, batch: [0, 2], newPriorities: [1.5, 2.5] },
-            { priorities: [1, 1, 1, 1], alpha: 0, beta: 0, epsilon: 0.001, batch: [0, 1, 3], newPriorities: [2, 0.5, 4] },
-            { priorities: [0, 5, 2, 7, 3, 1], alpha: 1, beta: 1, epsilon: 0.1, batch: [1, 4, 5], newPriorities: [3, 0.2, 6] },
+            {
+                priorities: [4, 1, 3, 0.5, 2],
+                alpha: 0.6,
+                beta: 0.4,
+                epsilon: 0.01,
+                batch: [0, 2],
+                newPriorities: [1.5, 2.5],
+            },
+            {
+                priorities: [1, 1, 1, 1],
+                alpha: 0,
+                beta: 0,
+                epsilon: 0.001,
+                batch: [0, 1, 3],
+                newPriorities: [2, 0.5, 4],
+            },
+            {
+                priorities: [0, 5, 2, 7, 3, 1],
+                alpha: 1,
+                beta: 1,
+                epsilon: 0.1,
+                batch: [1, 4, 5],
+                newPriorities: [3, 0.2, 6],
+            },
             mod.defaultInput as Input,
         ];
         for (const input of cases) {
@@ -50,11 +80,19 @@ describe("Prioritized Experience Replay", () => {
             checkFrames(frames, input.priorities.length);
             const expected = reference(input);
             const init = frames[0]?.meta;
-            (init?.["probs"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.probs[i]!, 5));
-            (init?.["isWeights"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.isWeights[i]!, 5));
+            (init?.["probs"] as number[]).forEach((v, i) =>
+                expect(v).toBeCloseTo(expected.probs[i]!, 5),
+            );
+            (init?.["isWeights"] as number[]).forEach((v, i) =>
+                expect(v).toBeCloseTo(expected.isWeights[i]!, 5),
+            );
             const final = frames[frames.length - 1]?.meta;
-            (final?.["priorities"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.priorities[i]!, 5));
-            (final?.["probs"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.finalProbs[i]!, 5));
+            (final?.["priorities"] as number[]).forEach((v, i) =>
+                expect(v).toBeCloseTo(expected.priorities[i]!, 5),
+            );
+            (final?.["probs"] as number[]).forEach((v, i) =>
+                expect(v).toBeCloseTo(expected.finalProbs[i]!, 5),
+            );
         }
     });
 

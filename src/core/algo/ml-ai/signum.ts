@@ -24,7 +24,12 @@ function sign(value: number): number {
     return value > 0 ? 1 : value < 0 ? -1 : 0;
 }
 
-function makeBars(weights: number[], momentum: number[], target: number[], active: boolean): VisualEntity[] {
+function makeBars(
+    weights: number[],
+    momentum: number[],
+    target: number[],
+    active: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = weights.map((value, i) => ({
         id: `weight-${i}`,
         type: "bar" as const,
@@ -66,11 +71,19 @@ function objective(theta: number[], target: number[]): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SignumInput | null) ?? {};
     const target = task.target?.length ? task.target.slice() : [1, -2, 0.5, 3];
-    const theta = (task.initial?.length ? task.initial.slice() : target.map(() => 0)).slice(0, target.length);
+    const theta = (task.initial?.length ? task.initial.slice() : target.map(() => 0)).slice(
+        0,
+        target.length,
+    );
     while (theta.length < target.length) theta.push(0);
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 25;
-    const lr = typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
-    const mu = typeof task.momentum === "number" && task.momentum >= 0 && task.momentum < 1 ? task.momentum : 0.9;
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(1, Math.floor(task.steps))) : 25;
+    const lr =
+        typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
+    const mu =
+        typeof task.momentum === "number" && task.momentum >= 0 && task.momentum < 1
+            ? task.momentum
+            : 0.9;
     const dim = target.length;
     const m = theta.map(() => 0);
     let step = 0;
@@ -82,7 +95,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialize ${dim} weights and zero momentum for Signum with rate ${lr} and momentum ${mu}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, objective: objective(theta, target), weights: theta.slice(), momentum: m.slice() },
+        meta: {
+            step: 0,
+            objective: objective(theta, target),
+            weights: theta.slice(),
+            momentum: m.slice(),
+        },
     };
     step += 1;
 
@@ -93,22 +111,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             theta[i] = (theta[i] ?? 0) - lr * sign(m[i] ?? 0);
         }
         const signs = m.map((value) => sign(value));
-        yield {
-            stepNumber: step,
-            entities: makeBars(theta, m, target, true),
-            edges: [],
-            description: `Step ${t}: momentum (${m.map((v) => v.toFixed(2)).join(", ")}), sign update (${signs.join(", ")}), objective ${objective(theta, target).toFixed(4)}.`,
-            codeLineNumber: t === steps ? 5 : 2,
-            layout: "array",
-            meta: {
-                step: t,
-                objective: objective(theta, target),
-                weights: theta.slice(),
-                momentum: m.slice(),
-                signs,
-            },
-        };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [
+                1,
+                `Step ${t}: gradient at the current weights is [${theta.map((v, i) => (v - (target[i] ?? 0)).toFixed(2)).join(", ")}].`,
+            ],
+            [
+                2,
+                `Step ${t}: momentum = decay times old + gradient = [${m.map((v) => v.toFixed(2)).join(", ")}].`,
+            ],
+            [3, `Step ${t}: move each weight by lr times the sign [${signs.join(", ")}].`],
+            [4, `Step ${t}: objective after the update is ${objective(theta, target).toFixed(4)}.`],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, m, target, true),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "array",
+                meta: {
+                    step: t,
+                    objective: objective(theta, target),
+                    weights: theta.slice(),
+                    momentum: m.slice(),
+                    signs,
+                },
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -116,9 +148,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, m, target, false),
         edges: [],
         description: `Done after ${steps} steps: objective ${objective(theta, target).toFixed(6)} using sign-only updates.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { step, objective: objective(theta, target), weights: theta.slice(), momentum: m.slice(), done: true },
+        meta: {
+            step,
+            objective: objective(theta, target),
+            weights: theta.slice(),
+            momentum: m.slice(),
+            done: true,
+        },
     };
 }
 
@@ -145,19 +183,24 @@ const module: AlgorithmModule = {
             "Karimi et al., Signum: Hidden Battle of the Optimizers, 2021",
         ],
         workedExample:
-            "With target (1, minus 2) and zero momentum, the first gradients are minus 1 and plus 2, so momentum takes those values and the weights step to negative 0.1 and plus 0.1. Momentum keeps its sign for several steps, so each coordinate marches toward the target one learning rate at a time until it overshoots and the sign flips.",
+            "With target (1, minus 2) and zero momentum, the first gradients are minus 1 and plus 2, so momentum takes those values and the weights step to plus 0.1 and minus 0.1. Momentum keeps its sign for several steps, so each coordinate marches toward the target one learning rate at a time until it overshoots and the sign flips.",
     },
     id: "signum",
     name: "Signum Optimizer",
     category: "ml-ai",
     complexity: { time: "O(steps * d)", space: "O(d)" },
-    defaultInput: { target: [1, -2, 0.5, 3], initial: [0, 0, 0, 0], steps: 25, learningRate: 0.1, momentum: 0.9 },
+    defaultInput: {
+        target: [1, -2, 0.5, 3],
+        initial: [0, 0, 0, 0],
+        steps: 25,
+        learningRate: 0.1,
+        momentum: 0.9,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "initialize weights and momentum to zero",
-        "repeat for the chosen number of steps",
-        "compute the gradient at the current weights",
+        "repeat steps and compute the gradient at the current weights",
         "update momentum as decay times old plus gradient",
         "move each weight by learning rate times sign of momentum",
         "record the objective after the update",

@@ -41,7 +41,9 @@ interface KernelInput {
 }
 
 function normalize(adjacency: Record<string, string[]>): { labels: string[]; matrix: number[][] } {
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const index = new Map(labels.map((label, i) => [label, i]));
     const matrix = labels.map(() => new Array<number>(labels.length).fill(0));
     for (const [source, targets] of Object.entries(adjacency)) {
@@ -147,7 +149,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield snap(`Compare G with ${GA.labels.length} vertices and H with ${GB.labels.length} vertices; decay λ = ${lambda}.`, 0);
+    yield snap(
+        `Compare G with ${GA.labels.length} vertices and H with ${GB.labels.length} vertices; decay λ = ${lambda}.`,
+        0,
+    );
     step += 1;
 
     for (let index = 0; index < size; index += 1) {

@@ -102,9 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   { sender: 1, localSeq: 1, content: "d" },
               ];
     const processes =
-        typeof task.processes === "number" && task.processes >= 1
-            ? Math.floor(task.processes)
-            : 3;
+        typeof task.processes === "number" && task.processes >= 1 ? Math.floor(task.processes) : 3;
 
     const indexed = messages.map((message, index) => ({ message, index }));
     indexed.sort((left, right) => {
@@ -123,7 +121,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting atomic broadcast of ${messages.length} message(s) to ${processes} process(es).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 2, cols: Math.max(messages.length, processes), delivered: 0, total: messages.length, order: totalOrder },
+        meta: {
+            rows: 2,
+            cols: Math.max(messages.length, processes),
+            delivered: 0,
+            total: messages.length,
+            order: totalOrder,
+        },
     };
     step += 1;
 
@@ -136,9 +140,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(messages, processes, delivered, index),
             edges: [],
             description: `Deliver message "${message.content}" from sender ${message.sender} (local ${message.localSeq}) to every process in the same order.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (position % 3),
             layout: "grid",
-            meta: { rows: 2, cols: Math.max(messages.length, processes), delivered: position + 1, total: messages.length, order: totalOrder },
+            meta: {
+                rows: 2,
+                cols: Math.max(messages.length, processes),
+                delivered: position + 1,
+                total: messages.length,
+                order: totalOrder,
+            },
         };
         step += 1;
     }
@@ -150,7 +160,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `All ${messages.length} message(s) delivered to all ${processes} process(es) in one identical total order.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: 2, cols: Math.max(messages.length, processes), delivered: messages.length, total: messages.length, order: totalOrder },
+        meta: {
+            rows: 2,
+            cols: Math.max(messages.length, processes),
+            delivered: messages.length,
+            total: messages.length,
+            order: totalOrder,
+        },
     };
 }
 
@@ -197,10 +213,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "collect the broadcast messages from all senders",
-        "assign each message a global order key",
-        "sort messages by their order key",
-        "for each message in sorted order",
-        "deliver it to every process in that order",
+        "assign each message a global order key and sort",
+        "for each message in sorted order deliver it to every process",
         "append it to each process delivery log",
         "done: all processes share one delivery order",
     ],

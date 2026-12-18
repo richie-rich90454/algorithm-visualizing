@@ -78,8 +78,13 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { workers?: number; shardSize?: number; tenants?: number; failedWorker?: number; seed?: number } | null) ??
-        {};
+        (input as {
+            workers?: number;
+            shardSize?: number;
+            tenants?: number;
+            failedWorker?: number;
+            seed?: number;
+        } | null) ?? {};
     const workers = Math.max(2, Math.min(16, Math.floor(task.workers ?? 8)));
     const shardSize = Math.max(1, Math.min(workers, Math.floor(task.shardSize ?? 2)));
     const tenants = Math.max(2, Math.min(12, Math.floor(task.tenants ?? 4)));
@@ -96,7 +101,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Assigning ${shardSize} of ${workers} workers to each of ${tenants} tenants.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { workers, shardSize, tenants, overlapProbability: overlapProbability(workers, shardSize) },
+        meta: {
+            workers,
+            shardSize,
+            tenants,
+            overlapProbability: overlapProbability(workers, shardSize),
+        },
     };
     step += 1;
 

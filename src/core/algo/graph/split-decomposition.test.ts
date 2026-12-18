@@ -15,7 +15,12 @@ interface Frame {
     meta: Record<string, unknown>;
 }
 
-const ADJ: Record<string, string[]> = { A: ["B", "D"], B: ["A", "C"], C: ["B", "D"], D: ["A", "C"] };
+const ADJ: Record<string, string[]> = {
+    A: ["B", "D"],
+    B: ["A", "C"],
+    C: ["B", "D"],
+    D: ["A", "C"],
+};
 const VERTICES = ["A", "B", "C", "D"];
 
 function frames(): Frame[] {

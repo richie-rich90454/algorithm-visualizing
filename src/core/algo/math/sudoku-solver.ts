@@ -144,13 +144,17 @@ function parseGrid(text: string): number[] | null {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { grid?: string } | null) ?? {};
-    const fallback = "530070000600195000098000060800060003400803001700020006060000280000419005000080079";
+    const fallback =
+        "530070000600195000098000060800060003400803001700020006060000280000419005000080079";
     const parsed = typeof task.grid === "string" ? parseGrid(task.grid) : null;
     const board = parsed ?? (parseGrid(fallback) as number[]);
     const given = board.map((value) => value !== 0);
     const trail: number[] = [];
     let solution: number[] | null = null;
     let step = 0;
+    let aborted = false;
+    let nodes = 0;
+    const NODE_LIMIT = 200000;
 
     const defaultState = (index: number): EntityState => {
         if (given[index]) return "active";
@@ -205,13 +209,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (!cluesValid(board)) {
-        yield frame(new Map(), "The given clues already repeat a digit, so the grid has no solution.", 0);
+        yield frame(
+            new Map(),
+            "The given clues already repeat a digit, so the grid has no solution.",
+            0,
+        );
         step += 1;
         yield frame(new Map(), "Done: no solution exists.", 7, { solved: false, solution: "" });
         return;
     }
 
     function* solve(depth: number): Generator<VisualFrame, boolean, unknown> {
+        if (aborted || nodes > NODE_LIMIT) {
+            aborted = true;
+            return false;
+        }
+        nodes += 1;
         const checkpoint = trail.length;
 
         for (;;) {
@@ -235,7 +248,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     new Map([[contradiction, "error"]]),
                     `Cell (${row}, ${col}) has no candidate left: contradiction, so backtrack.`,
-                    2,
+                    4,
                     { row, col, depth },
                 );
                 step += 1;
@@ -253,7 +266,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 new Map([[forced, "sorted"]]),
                 `Only ${digit} fits at (${row}, ${col}); assign it and prune its peers.`,
-                1,
+                3,
                 { row, col, digit, depth },
             );
             step += 1;
@@ -273,7 +286,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let index = 0; index < CELLS; index += 1) {
                 states.set(index, "sorted");
             }
-            yield frame(states, "The grid is full and consistent: a solution is found.", 5, {
+            yield frame(states, "The grid is full and consistent: a solution is found.", 6, {
                 solved: true,
                 solution: board.join(""),
                 depth,
@@ -300,7 +313,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             new Map([[best, "comparing"]]),
             `Choose (${row}, ${col}) with ${bestCount} candidate(s): minimum remaining values.`,
-            3,
+            1,
             { row, col, candidates: bestCount, depth },
         );
         step += 1;
@@ -308,7 +321,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const digit of digits(bestMask)) {
             board[best] = digit;
             trail.push(best);
-            yield frame(new Map([[best, "highlight"]]), `Try ${digit} at (${row}, ${col}).`, 4, {
+            yield frame(new Map([[best, "highlight"]]), `Try ${digit} at (${row}, ${col}).`, 2, {
                 row,
                 col,
                 digit,
@@ -322,12 +335,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             board[best] = 0;
             trail.pop();
-            yield frame(new Map([[best, "error"]]), `Undo ${digit} at (${row}, ${col}) and try the next candidate.`, 6, {
-                row,
-                col,
-                digit,
-                depth,
-            });
+            yield frame(
+                new Map([[best, "error"]]),
+                `Undo ${digit} at (${row}, ${col}) and try the next candidate.`,
+                5,
+                {
+                    row,
+                    col,
+                    digit,
+                    depth,
+                },
+            );
             step += 1;
         }
 
@@ -337,10 +355,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const solved = yield* solve(0);
     if (!solved) {
-        yield frame(new Map(), "Done: the search exhausted every branch, so no solution exists.", 7, {
-            solved: false,
-            solution: "",
-        });
+        yield frame(
+            new Map(),
+            aborted
+                ? "Done: the search budget was exhausted before a conclusion."
+                : "Done: the search exhausted every branch, so no solution exists.",
+            7,
+            {
+                solved: false,
+                solution: "",
+                aborted,
+            },
+        );
     } else {
         yield frame(new Map(), "Done: the solved grid is returned.", 7, {
             solved: true,
@@ -386,12 +412,12 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start from the 81-cell grid and build a candidate mask for every empty cell",
-        "repeat: assign every cell with exactly one candidate and prune its peers",
-        "if a cell has no candidates, the branch is contradictory, so backtrack",
         "choose the empty cell with the fewest candidates",
         "try each candidate in order",
-        "if the grid is full and consistent, return it",
+        "repeat: assign every cell with exactly one candidate and prune its peers",
+        "if a cell has no candidates, the branch is contradictory, so backtrack",
         "otherwise undo the guess and try the next candidate",
+        "if the grid is full and consistent, return it",
         "done: return the solved grid, or report that none exists",
     ],
 };

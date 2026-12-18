@@ -47,8 +47,7 @@ import { makeGraphEdges, makeGraphNodes } from "./graph-util";
  * @param input `{ graph, start }` where graph is an adjacency list.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { graph?: Record<string, string[]>; start?: string } | null) ?? {};
+    const task = (input as { graph?: Record<string, string[]>; start?: string } | null) ?? {};
     const adjacency: Record<string, string[]> = task.graph ?? {
         A: ["B", "C"],
         B: ["A", "D"],
@@ -58,13 +57,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const start = task.start ?? "A";
 
-    const vertices = Object.keys(adjacency);
+    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
-    const neighborSets = new Map(
-        vertices.map((vertex) => [vertex, new Set(adjacency[vertex] ?? [])]),
-    );
+    const neighborSets = new Map(vertices.map((vertex) => [vertex, new Set<string>()]));
+    for (const [vertex, targets] of Object.entries(adjacency)) {
+        for (const target of targets) {
+            neighborSets.get(vertex)?.add(target);
+            neighborSets.get(target)?.add(vertex);
+        }
+    }
 
     let step = 0;
     const queue: string[] = [start];
@@ -90,10 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         startNode.state = "visited";
     }
 
-    yield buildFrame(
-        `Start at ${start}. The unvisited list holds every other vertex.`,
-        0,
-    );
+    yield buildFrame(`Start at ${start}. The unvisited list holds every other vertex.`, 0);
     step += 1;
 
     while (queue.length > 0) {

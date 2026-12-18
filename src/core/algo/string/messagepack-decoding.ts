@@ -54,7 +54,11 @@ function makeBytes(bytes: number[], active: Set<number>, consumed: number): Visu
         type: "cell" as const,
         label: hex(value),
         value,
-        state: (active.has(index) ? "comparing" : index < consumed ? "visited" : "idle") as EntityState,
+        state: (active.has(index)
+            ? "comparing"
+            : index < consumed
+              ? "visited"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -113,6 +117,13 @@ function* decodeValue(state: State, depth: number): Generator<VisualFrame, unkno
         yield emit(state, "No bytes remain; returning nil.", 7, [], { depth, value: null });
         return null;
     }
+    if (depth > 64) {
+        yield emit(state, "Nesting is deeper than the supported limit; returning nil.", 7, [], {
+            depth,
+            value: null,
+        });
+        return null;
+    }
 
     const tagIndex = state.pos;
     const tag = state.bytes[state.pos] as number;
@@ -126,12 +137,15 @@ function* decodeValue(state: State, depth: number): Generator<VisualFrame, unkno
         yield emit(state, `Positive fixint: ${tag}.`, 2, [tagIndex], { depth, value: tag });
     } else if (tag >= 0xe0) {
         value = tag - 256;
-        yield emit(state, `Negative fixint: ${String(value)}.`, 2, [tagIndex], { depth, value: value as number });
+        yield emit(state, `Negative fixint: ${String(value)}.`, 2, [tagIndex], {
+            depth,
+            value: value as number,
+        });
     } else if (tag >= 0x80 && tag <= 0x8f) {
         const count = tag & 0x0f;
         yield emit(state, `Fixmap with ${count} key/value pair(s).`, 5, [tagIndex], { depth });
         const map: Record<string, unknown> = {};
-        for (let index = 0; index < count; index += 1) {
+        for (let index = 0; index < count && state.pos < state.bytes.length; index += 1) {
             const key = yield* decodeValue(state, depth + 1);
             const entry = yield* decodeValue(state, depth + 1);
             map[String(key)] = entry;
@@ -141,7 +155,8 @@ function* decodeValue(state: State, depth: number): Generator<VisualFrame, unkno
         const count = tag & 0x0f;
         yield emit(state, `Fixarray with ${count} item(s).`, 5, [tagIndex], { depth });
         const array: unknown[] = [];
-        for (let index = 0; index < count; index += 1) array.push(yield* decodeValue(state, depth + 1));
+        for (let index = 0; index < count && state.pos < state.bytes.length; index += 1)
+            array.push(yield* decodeValue(state, depth + 1));
         value = array;
     } else if (tag >= 0xa0 && tag <= 0xbf) {
         const length = tag & 0x1f;
@@ -149,7 +164,13 @@ function* decodeValue(state: State, depth: number): Generator<VisualFrame, unkno
         const slice = state.bytes.slice(start, start + length);
         state.pos += length;
         value = new TextDecoder().decode(Uint8Array.from(slice));
-        yield emit(state, `Fixstr of length ${length}: "${String(value)}".`, 4, range(start, length), { depth, value: value as string });
+        yield emit(
+            state,
+            `Fixstr of length ${length}: "${String(value)}".`,
+            4,
+            range(start, length),
+            { depth, value: value as string },
+        );
     } else {
         switch (tag) {
             case 0xc0:
@@ -170,19 +191,44 @@ function* decodeValue(state: State, depth: number): Generator<VisualFrame, unkno
                 const width = tag === 0xc4 ? 1 : tag === 0xc5 ? 2 : 4;
                 const length = readUint(state, width);
                 const start = state.pos;
-                const slice = state.bytes.slice(start, start + length);
-                state.pos += length;
+                const end = Math.min(state.bytes.length, start + length);
+                const slice = state.bytes.slice(start, end);
+                state.pos = end;
                 value = slice;
-                yield emit(state, `Binary payload of ${length} byte(s).`, 4, range(start, length), { depth });
+                yield emit(
+                    state,
+                    `Binary payload of ${length} byte(s).`,
+                    4,
+                    range(start, end - start),
+                    { depth },
+                );
                 break;
             }
             case 0xca:
             case 0xcb: {
                 const width = tag === 0xca ? 4 : 8;
                 const start = state.pos;
-                value = width === 4 ? state.view.getFloat32(start, false) : state.view.getFloat64(start, false);
+                if (start + width > state.bytes.length) {
+                    state.pos = state.bytes.length;
+                    yield emit(
+                        state,
+                        `Truncated float${width * 8}; reading it as nil.`,
+                        3,
+                        range(start, state.bytes.length - start),
+                        { depth, value: null },
+                    );
+                    value = null;
+                    break;
+                }
+                value =
+                    width === 4
+                        ? state.view.getFloat32(start, false)
+                        : state.view.getFloat64(start, false);
                 state.pos += width;
-                yield emit(state, `Float${width * 8}: ${String(value)}.`, 3, range(start, width), { depth, value: value as number });
+                yield emit(state, `Float${width * 8}: ${String(value)}.`, 3, range(start, width), {
+                    depth,
+                    value: value as number,
+                });
                 break;
             }
             case 0xcc:
@@ -191,14 +237,26 @@ function* decodeValue(state: State, depth: number): Generator<VisualFrame, unkno
                 const width = 1 << (tag - 0xcc);
                 const start = state.pos;
                 value = readUint(state, width);
-                yield emit(state, `Unsigned integer (${width} byte(s)): ${String(value)}.`, 3, range(start, width), { depth, value: value as number });
+                yield emit(
+                    state,
+                    `Unsigned integer (${width} byte(s)): ${String(value)}.`,
+                    3,
+                    range(start, width),
+                    { depth, value: value as number },
+                );
                 break;
             }
             case 0xcf: {
                 const start = state.pos;
                 const big = readUint64(state);
                 value = Number(big);
-                yield emit(state, `Unsigned 64-bit integer: ${big.toString()}.`, 3, range(start, 8), { depth, value: value as number });
+                yield emit(
+                    state,
+                    `Unsigned 64-bit integer: ${big.toString()}.`,
+                    3,
+                    range(start, 8),
+                    { depth, value: value as number },
+                );
                 break;
             }
             case 0xd0:
@@ -210,14 +268,23 @@ function* decodeValue(state: State, depth: number): Generator<VisualFrame, unkno
                 const limit = 2 ** (width * 8 - 1);
                 if (raw >= limit) raw -= 2 ** (width * 8);
                 value = raw;
-                yield emit(state, `Signed integer (${width} byte(s)): ${raw}.`, 3, range(start, width), { depth, value: raw });
+                yield emit(
+                    state,
+                    `Signed integer (${width} byte(s)): ${raw}.`,
+                    3,
+                    range(start, width),
+                    { depth, value: raw },
+                );
                 break;
             }
             case 0xd3: {
                 const start = state.pos;
                 const big = BigInt.asIntN(64, readUint64(state));
                 value = Number(big);
-                yield emit(state, `Signed 64-bit integer: ${big.toString()}.`, 3, range(start, 8), { depth, value: value as number });
+                yield emit(state, `Signed 64-bit integer: ${big.toString()}.`, 3, range(start, 8), {
+                    depth,
+                    value: value as number,
+                });
                 break;
             }
             case 0xd9:
@@ -226,10 +293,17 @@ function* decodeValue(state: State, depth: number): Generator<VisualFrame, unkno
                 const width = tag === 0xd9 ? 1 : tag === 0xda ? 2 : 4;
                 const length = readUint(state, width);
                 const start = state.pos;
-                const slice = state.bytes.slice(start, start + length);
-                state.pos += length;
+                const end = Math.min(state.bytes.length, start + length);
+                const slice = state.bytes.slice(start, end);
+                state.pos = end;
                 value = new TextDecoder().decode(Uint8Array.from(slice));
-                yield emit(state, `String of length ${length}: "${String(value)}".`, 4, range(start, length), { depth, value: value as string });
+                yield emit(
+                    state,
+                    `String of length ${length}: "${String(value)}".`,
+                    4,
+                    range(start, end - start),
+                    { depth, value: value as string },
+                );
                 break;
             }
             case 0xdc:
@@ -238,7 +312,8 @@ function* decodeValue(state: State, depth: number): Generator<VisualFrame, unkno
                 const count = readUint(state, width);
                 yield emit(state, `Array of ${count} item(s).`, 5, [tagIndex], { depth });
                 const array: unknown[] = [];
-                for (let index = 0; index < count; index += 1) array.push(yield* decodeValue(state, depth + 1));
+                for (let index = 0; index < count && state.pos < state.bytes.length; index += 1)
+                    array.push(yield* decodeValue(state, depth + 1));
                 value = array;
                 break;
             }
@@ -248,7 +323,7 @@ function* decodeValue(state: State, depth: number): Generator<VisualFrame, unkno
                 const count = readUint(state, width);
                 yield emit(state, `Map of ${count} pair(s).`, 5, [tagIndex], { depth });
                 const map: Record<string, unknown> = {};
-                for (let index = 0; index < count; index += 1) {
+                for (let index = 0; index < count && state.pos < state.bytes.length; index += 1) {
                     const key = yield* decodeValue(state, depth + 1);
                     const entry = yield* decodeValue(state, depth + 1);
                     map[String(key)] = entry;
@@ -257,7 +332,10 @@ function* decodeValue(state: State, depth: number): Generator<VisualFrame, unkno
                 break;
             }
             default:
-                yield emit(state, `Reserved tag 0x${hex(tag)} decoded as nil.`, 2, [tagIndex], { depth, value: null });
+                yield emit(state, `Reserved tag 0x${hex(tag)} decoded as nil.`, 2, [tagIndex], {
+                    depth,
+                    value: null,
+                });
                 value = null;
                 break;
         }
@@ -278,7 +356,9 @@ function* decodeValue(state: State, depth: number): Generator<VisualFrame, unkno
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bytes?: number[] } | null) ?? {};
-    const bytes = Array.isArray(task.bytes) ? task.bytes.map(Number) : [0x93, 0xa2, 0x68, 0x69, 0xcc, 0x2a, 0xc3];
+    const bytes = Array.isArray(task.bytes)
+        ? task.bytes.map(Number).slice(0, 256)
+        : [0x93, 0xa2, 0x68, 0x69, 0xcc, 0x2a, 0xc3];
     const state: State = {
         bytes,
         pos: 0,
@@ -336,7 +416,7 @@ const module: AlgorithmModule = {
             "Sedgewick and Wayne, Algorithms, on prefix-free encodings",
         ],
         workedExample:
-            "The bytes `93 a2 68 69 cc 2a c3` decode as follows: `93` is a fixarray of length 3, `a2 68 69` is the fixstr \"hi\", `cc 2a` is a uint8 with value 42, and `c3` is true. The result is [\"hi\", 42, true].",
+            'The bytes `93 a2 68 69 cc 2a c3` decode as follows: `93` is a fixarray of length 3, `a2 68 69` is the fixstr "hi", `cc 2a` is a uint8 with value 42, and `c3` is true. The result is ["hi", 42, true].',
     },
 };
 

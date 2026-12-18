@@ -42,7 +42,10 @@ function matVec(M: number[][], v: number[]): number[] {
 /** Gauss-Jordan inverse of a small square matrix, or null if singular. */
 function inverse(M: number[][]): number[][] | null {
     const n = M.length;
-    const aug = M.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+    const aug = M.map((row, i) => [
+        ...row,
+        ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    ]);
     for (let col = 0; col < n; col += 1) {
         let pivot = col;
         for (let r = col + 1; r < n; r += 1) {
@@ -61,7 +64,12 @@ function inverse(M: number[][]): number[][] | null {
     return aug.map((row) => row.slice(n));
 }
 
-function makeEntities(values: number[], entering: number, leaving: number, n: number): VisualEntity[] {
+function makeEntities(
+    values: number[],
+    entering: number,
+    leaving: number,
+    n: number,
+): VisualEntity[] {
     return values.map((value, index) => {
         let state: EntityState = "idle";
         if (index === entering) state = "comparing";
@@ -69,7 +77,10 @@ function makeEntities(values: number[], entering: number, leaving: number, n: nu
         return {
             id: `var-${index}`,
             type: "cell",
-            label: index < n ? `x${index + 1}=${value.toFixed(2)}` : `s${index - n + 1}=${value.toFixed(2)}`,
+            label:
+                index < n
+                    ? `x${index + 1}=${value.toFixed(2)}`
+                    : `s${index - n + 1}=${value.toFixed(2)}`,
             value,
             state,
             x: index,
@@ -84,9 +95,14 @@ function makeEntities(values: number[], entering: number, leaving: number, n: nu
 /** The revised simplex generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SimplexInput | null) ?? {};
-    const A = Array.isArray(task.A) && task.A.length > 0
-        ? task.A.map((row) => [...row])
-        : [[1, 1], [1, 0], [0, 1]];
+    const A =
+        Array.isArray(task.A) && task.A.length > 0
+            ? task.A.map((row) => [...row])
+            : [
+                  [1, 1],
+                  [1, 0],
+                  [0, 1],
+              ];
     const m = A.length;
     const n = A[0]?.length ?? 2;
     const b = Array.isArray(task.b) && task.b.length === m ? [...task.b] : [4, 3, 3];
@@ -117,19 +133,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Standard form: ${totalVars} variables (${n} original, ${m} slack); the slacks start as the feasible basis.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { n, m, totalVars, basis: [...basis], entering: -1, leaving: -1, objective: 0, optimal: false, rows: 1, cols: totalVars },
+        meta: {
+            n,
+            m,
+            totalVars,
+            basis: [...basis],
+            entering: -1,
+            leaving: -1,
+            objective: 0,
+            optimal: false,
+            rows: 1,
+            cols: totalVars,
+        },
     };
     let step = 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(values, -1, -1, n),
+        edges: [],
+        description: `Initial basis is the ${m} slack variable(s): ${basis.map((j) => labelVar(j, n)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            n,
+            m,
+            totalVars,
+            basis: [...basis],
+            entering: -1,
+            leaving: -1,
+            objective: 0,
+            optimal: false,
+            rows: 1,
+            cols: totalVars,
+        },
+    };
+    step += 1;
 
     if (b.some((v) => v < 0)) {
         yield {
             stepNumber: step,
             entities: makeEntities(values, -1, -1, n),
             edges: [],
-            description: "A negative right-hand-side entry needs a Phase I setup; this teaching version assumes b >= 0.",
+            description:
+                "A negative right-hand-side entry needs a Phase I setup; this teaching version assumes b >= 0.",
             codeLineNumber: 5,
             layout: "grid",
-            meta: { n, m, totalVars, basis: [...basis], entering: -1, leaving: -1, objective: 0, optimal: false, needsPhaseOne: true, rows: 1, cols: totalVars },
+            meta: {
+                n,
+                m,
+                totalVars,
+                basis: [...basis],
+                entering: -1,
+                leaving: -1,
+                objective: 0,
+                optimal: false,
+                needsPhaseOne: true,
+                rows: 1,
+                cols: totalVars,
+            },
         };
         return;
     }
@@ -157,12 +219,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let entering = -1;
         for (let j = 0; j < totalVars; j += 1) {
             if (inBasis.has(j)) continue;
-            if (entering === -1 || (reduced[j] ?? 0) > (reduced[entering] ?? 0) + 1e-12) entering = j;
+            if (entering === -1 || (reduced[j] ?? 0) > (reduced[entering] ?? 0) + 1e-12)
+                entering = j;
+        }
+        if (iter === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(values, -1, -1, n),
+                edges: [],
+                description: `B inverse and reduced costs computed: [${reduced.map((r) => r.toFixed(2)).join(", ")}].`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    n,
+                    m,
+                    totalVars,
+                    basis: [...basis],
+                    entering: -1,
+                    leaving: -1,
+                    objective,
+                    optimal: false,
+                    reducedCosts: reduced,
+                    rows: 1,
+                    cols: totalVars,
+                },
+            };
+            step += 1;
         }
         if (entering === -1 || (reduced[entering] ?? 0) <= 1e-12) {
             optimal = true;
             objective = basis.reduce((sum, j, i) => sum + cbar[j]! * (xB[i] ?? 0), 0);
             break;
+        }
+        if (iter === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(values, entering, -1, n),
+                edges: [],
+                description: `${labelVar(entering, n)} enters with the largest positive reduced cost ${(reduced[entering] ?? 0).toFixed(3)}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    n,
+                    m,
+                    totalVars,
+                    basis: [...basis],
+                    entering,
+                    leaving: -1,
+                    objective,
+                    optimal: false,
+                    reducedCosts: reduced,
+                    rows: 1,
+                    cols: totalVars,
+                },
+            };
+            step += 1;
         }
 
         const d = matVec(Binv, column(entering));
@@ -182,6 +293,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         const leaving = basis[leavingRow]!;
+        if (iter === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(values, entering, leaving, n),
+                edges: [],
+                description: `Minimum-ratio test selects ${labelVar(leaving, n)} to leave with ratio ${bestRatio.toFixed(3)}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    n,
+                    m,
+                    totalVars,
+                    basis: [...basis],
+                    entering,
+                    leaving,
+                    objective,
+                    optimal: false,
+                    reducedCosts: reduced,
+                    ratio: bestRatio,
+                    rows: 1,
+                    cols: totalVars,
+                },
+            };
+            step += 1;
+        }
         basis[leavingRow] = entering;
         values[entering] = bestRatio;
         values[leaving] = 0;
@@ -191,7 +327,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(values, entering, leaving, n),
             edges: [],
             description: `Iteration ${iterations}: variable ${labelVar(entering, n)} enters, ${labelVar(leaving, n)} leaves (ratio ${bestRatio.toFixed(3)}).`,
-            codeLineNumber: 2,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 n,
@@ -216,8 +352,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(values, -1, -1, n),
             edges: [],
+            description: `No reduced cost is positive; the current basis is optimal with objective ${objective.toFixed(6)}.`,
+            codeLineNumber: 6,
+            layout: "grid",
+            meta: {
+                n,
+                m,
+                totalVars,
+                basis: [...basis],
+                entering: -1,
+                leaving: -1,
+                objective,
+                optimal: true,
+                solution: originalX,
+                iterations,
+                rows: 1,
+                cols: totalVars,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(values, -1, -1, n),
+            edges: [],
             description: `Optimal solution found in ${iterations} pivot(s): objective ${objective.toFixed(6)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 7,
             layout: "grid",
             meta: {
                 n,
@@ -243,9 +402,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: unbounded
                 ? "The objective is unbounded above in this direction."
                 : "Stopped at the iteration limit without reaching optimality.",
-            codeLineNumber: 5,
+            codeLineNumber: 7,
             layout: "grid",
-            meta: { n, m, totalVars, basis: [...basis], entering: -1, leaving: -1, objective, optimal: false, unbounded, rows: 1, cols: totalVars, done: true },
+            meta: {
+                n,
+                m,
+                totalVars,
+                basis: [...basis],
+                entering: -1,
+                leaving: -1,
+                objective,
+                optimal: false,
+                unbounded,
+                rows: 1,
+                cols: totalVars,
+                done: true,
+            },
         };
     }
 }
@@ -253,7 +425,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 function transpose(M: number[][]): number[][] {
     const rows = M.length;
     const cols = M[0]?.length ?? 0;
-    return Array.from({ length: cols }, (_, j) => Array.from({ length: rows }, (_, i) => M[i]![j]!));
+    return Array.from({ length: cols }, (_, j) =>
+        Array.from({ length: rows }, (_, i) => M[i]![j]!),
+    );
 }
 
 function labelVar(j: number, n: number): string {
@@ -291,7 +465,11 @@ const module: AlgorithmModule = {
     category: "numerical-optimization",
     complexity: { time: "O(K * (m^3 + m * n))", space: "O(m^2 + m * n)" },
     defaultInput: {
-        A: [[1, 1], [1, 0], [0, 1]],
+        A: [
+            [1, 1],
+            [1, 0],
+            [0, 1],
+        ],
         b: [4, 3, 3],
         c: [3, 5],
     },
@@ -305,7 +483,7 @@ const module: AlgorithmModule = {
         "use the minimum-ratio test to pick the leaving variable",
         "pivot by replacing the leaving variable in the basis",
         "stop when no reduced cost is positive",
-        "done: report the optimal basic solution",
+        "done: report the final basis and objective",
     ],
 };
 

@@ -30,8 +30,7 @@ interface Blake3Input {
 }
 
 const IV = [
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
 ];
 
 const PERMUTATION = [2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8];
@@ -93,27 +92,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const message = typeof task.message === "string" ? task.message : "abc";
     const bytesLength = Math.min(message.length, 64);
     const m = messageWords(message);
-    const v = [
-        ...IV,
-        IV[0] ?? 0,
-        IV[1] ?? 0,
-        IV[2] ?? 0,
-        IV[3] ?? 0,
-        0,
-        0,
-        bytesLength,
-        0,
-    ];
+    const v = [...IV, IV[0] ?? 0, IV[1] ?? 0, IV[2] ?? 0, IV[3] ?? 0, 0, 0, bytesLength, 0];
     let step = 0;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(v, "idle"),
+        edges: [],
+        description: `Initialize sixteen working words from the chaining value and IV for ${bytesLength} input byte(s).`,
+        codeLineNumber: 0,
+        layout: "array",
+        meta: { step: 0, bytesLength, rounds: 7 },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
         entities: makeBars(m, "idle"),
         edges: [],
-        description: `Initialized BLAKE3 compression with 16 message words from ${bytesLength} input byte(s).`,
-        codeLineNumber: 0,
+        description: `Read the block as sixteen little-endian message words: ${m
+            .slice(0, 4)
+            .map((w) => w.toString(16))
+            .join(" ")} ...`,
+        codeLineNumber: 1,
         layout: "array",
-        meta: { step: 0, bytesLength, rounds: 7 },
+        meta: { step, bytesLength, words: m },
     };
     step += 1;
 
@@ -123,6 +126,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         g(v, 1, 5, 9, 13, current[2] ?? 0, current[3] ?? 0);
         g(v, 2, 6, 10, 14, current[4] ?? 0, current[5] ?? 0);
         g(v, 3, 7, 11, 15, current[6] ?? 0, current[7] ?? 0);
+        yield {
+            stepNumber: step,
+            entities: makeBars(current, "active"),
+            edges: [],
+            description: `Round ${round + 1}: ran four column G mixers.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { step, round: round + 1 },
+        };
+        step += 1;
+        if (round === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(current, "active"),
+                edges: [],
+                description:
+                    "Each G adds a message word, rotates by 16, 12, 8, and 7 bits, and XORs.",
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { step, round: round + 1, gCalls: 8 },
+            };
+            step += 1;
+        }
         g(v, 0, 5, 10, 15, current[8] ?? 0, current[9] ?? 0);
         g(v, 1, 6, 11, 12, current[10] ?? 0, current[11] ?? 0);
         g(v, 2, 7, 8, 13, current[12] ?? 0, current[13] ?? 0);
@@ -131,20 +157,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(current, "active"),
             edges: [],
-            description: `Round ${round + 1}: ran four column and four diagonal G mixers.`,
-            codeLineNumber: 1,
+            description: `Round ${round + 1}: ran four diagonal G mixers with the next message pairs.`,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { step: step, round: round + 1 },
+            meta: { step, round: round + 1 },
         };
         step += 1;
         if (round < 6) {
             current = PERMUTATION.map((index) => current[index] ?? 0);
+            yield {
+                stepNumber: step,
+                entities: makeBars(current, "visited"),
+                edges: [],
+                description: `Permute the message words for round ${round + 2}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { step, round: round + 1, permuted: true },
+            };
+            step += 1;
         }
     }
 
-    const outputWords = Array.from({ length: 8 }, (_, i) =>
-        ((v[i] ?? 0) ^ (v[i + 8] ?? 0)) >>> 0,
-    );
+    const folded = Array.from({ length: 8 }, (_, i) => ((v[i] ?? 0) ^ (v[i + 8] ?? 0)) >>> 0);
+    yield {
+        stepNumber: step,
+        entities: makeBars(folded, "sorted"),
+        edges: [],
+        description: "Fold the working state by XORing the upper and lower halves.",
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { step, folded },
+    };
+    step += 1;
+
+    const outputWords = folded;
     const outputBytes: number[] = [];
     for (const word of outputWords) {
         for (let j = 0; j < 4; j += 1) {
@@ -156,8 +202,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(outputBytes, "sorted", true),
         edges: [],
-        description: `BLAKE3 compression core produced 32 bytes beginning ${hash.slice(0, 16)}.`,
-        codeLineNumber: 3,
+        description: `Serialize eight words into 32 bytes: ${hash.slice(0, 16)} ...`,
+        codeLineNumber: 7,
         layout: "array",
         meta: { step, hash, bytesLength },
     };
@@ -181,10 +227,7 @@ const module: AlgorithmModule = {
             "Understanding column and diagonal mixing schedules",
             "A stepping stone to the full BLAKE3 tree hash",
         ],
-        references: [
-            "O'Connor, Henson, and Guo, BLAKE3, 2020",
-            "Aumasson et al., BLAKE2, 2013",
-        ],
+        references: ["O'Connor, Henson, and Guo, BLAKE3, 2020", "Aumasson et al., BLAKE2, 2013"],
         workedExample:
             "For the message abc the sixteen little-endian message words feed eight G calls in the first round. After seven rounds and the permutation between them, folding v0 through v7 against v8 through v15 yields the 32-byte compression output.",
     },

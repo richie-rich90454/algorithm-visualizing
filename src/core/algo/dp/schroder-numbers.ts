@@ -90,14 +90,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         }
         values[m] = total;
-        yield frame(5, new Map([[m, "sorted"]]), `S(${m}) = ${total} Schroder paths.`, {
+        yield frame(1, new Map([[m, "sorted"]]), `S(${m}) = ${total} Schroder paths.`, {
             n,
             index: m,
             value: total,
         });
     }
 
-    yield frame(6, new Map([[n, "sorted"]]), `Done: S(${n}) = ${values[n]}.`, {
+    yield frame(5, new Map([[n, "sorted"]]), `Done: S(${n}) = ${values[n]}.`, {
         n,
         value: values[n] ?? 0,
     });
@@ -113,11 +113,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set S[0] <- 1",
-        "for n from 1 to target",
+        "for n from 1 to target: set S[n] <- total",
         "  start total <- S[n-1] for the leading-step term",
         "  for k from 0 to n-1",
         "    total <- total + S[k] * S[n-1-k]",
-        "  set S[n] <- total",
         "report S[target] as the number of Schroder paths",
     ],
     education: {

@@ -40,11 +40,15 @@ const DEFAULT_ADJACENCY: Record<string, string[]> = {
 };
 
 /** Read an undirected simple graph. */
-function normalize(raw: unknown): { vertices: string[]; adjacency: Record<string, string[]> } {
+const MAX_VERTICES = 14;
+
+function normalize(raw: unknown): {
+    all: number;
+    vertices: string[];
+    adjacency: Record<string, string[]>;
+} {
     const source =
-        raw && typeof raw === "object"
-            ? (raw as Record<string, string[]>)
-            : DEFAULT_ADJACENCY;
+        raw && typeof raw === "object" ? (raw as Record<string, string[]>) : DEFAULT_ADJACENCY;
     const neighbors = new Map<string, Set<string>>();
     for (const [a, list] of Object.entries(source)) {
         if (!neighbors.has(a)) neighbors.set(a, new Set());
@@ -57,16 +61,18 @@ function normalize(raw: unknown): { vertices: string[]; adjacency: Record<string
         }
     }
     const vertices = [...neighbors.keys()].sort();
+    const capped = vertices.slice(0, MAX_VERTICES);
+    const allowed = new Set(capped);
     const adjacency: Record<string, string[]> = {};
-    for (const vertex of vertices) {
-        adjacency[vertex] = [...(neighbors.get(vertex) ?? [])].sort();
+    for (const vertex of capped) {
+        adjacency[vertex] = [...(neighbors.get(vertex) ?? [])].filter((v) => allowed.has(v)).sort();
     }
-    return { vertices, adjacency };
+    return { all: vertices.length, vertices: capped, adjacency };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const { vertices, adjacency } = normalize(task.adjacency);
+    const { all, vertices, adjacency } = normalize(task.adjacency);
     const nodes = makeGraphNodes(vertices);
 
     const displayAdjacency: Record<string, string[]> = {};
@@ -106,9 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             else if (remainingSet.has(label)) node.state = "unvisited";
             else node.state = "idle";
         }
-        const currentKeys = new Set(
-            current.map(([a, b]) => (a < b ? `${a}|${b}` : `${b}|${a}`)),
-        );
+        const currentKeys = new Set(current.map(([a, b]) => (a < b ? `${a}|${b}` : `${b}|${a}`)));
         const candidateKey = candidate
             ? candidate[0] < candidate[1]
                 ? `${candidate[0]}|${candidate[1]}`
@@ -139,6 +143,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snapshot(vertices, null, new Set(), "Maximum induced matching by branch and bound.", 0);
     step += 1;
 
+    if (all > vertices.length) {
+        yield snapshot(
+            vertices,
+            null,
+            new Set(),
+            `Input has ${all} vertices; the exact search is capped at ${MAX_VERTICES}, so the maximum induced matching is undecided.`,
+            7,
+            { size: "undecided", capped: true },
+        );
+        return;
+    }
+
     yield snapshot(vertices, null, new Set(), "Best matching starts empty.", 1, {
         best: [],
     });
@@ -160,23 +176,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (remaining.length === 0) {
             if (current.length > best.length) {
                 best = current.map(([a, b]) => [a, b] as [string, string]);
-                yield snapshot(remaining, null, new Set(), `New best induced matching of size ${best.length}.`, 1, {
-                    best: best.map(([a, b]) => `${a}-${b}`),
-                });
+                yield snapshot(
+                    remaining,
+                    null,
+                    new Set(),
+                    `New best induced matching of size ${best.length}.`,
+                    1,
+                    {
+                        best: best.map(([a, b]) => `${a}-${b}`),
+                    },
+                );
                 step += 1;
             }
             return;
         }
 
         const vertex = remaining[0] ?? "";
-        yield snapshot(
-            remaining,
-            null,
-            new Set(),
-            `Pick free vertex ${vertex}.`,
-            2,
-            { vertex },
-        );
+        yield snapshot(remaining, null, new Set(), `Pick free vertex ${vertex}.`, 2, { vertex });
         step += 1;
 
         // Option 1: leave this vertex unmatched.
@@ -228,14 +244,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 step += 1;
             }
 
-            yield snapshot(
-                next,
-                null,
-                blocked,
-                `Recurse with ${next.length} free vertex(es).`,
-                5,
-                { free: next.length },
-            );
+            yield snapshot(next, null, blocked, `Recurse with ${next.length} free vertex(es).`, 5, {
+                free: next.length,
+            });
             step += 1;
 
             yield* search(next);

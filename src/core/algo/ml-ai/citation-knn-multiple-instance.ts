@@ -54,7 +54,12 @@ export function bagDistance(left: Point[], right: Point[]): number {
     return left.length === 0 || right.length === 0 ? Infinity : best;
 }
 
-function makeEntities(values: number[], references: Set<number>, citers: Set<number>, active: number): VisualEntity[] {
+function makeEntities(
+    values: number[],
+    references: Set<number>,
+    citers: Set<number>,
+    active: number,
+): VisualEntity[] {
     return values.map((value, index) => {
         let state: EntityState = "idle";
         if (index === active) {
@@ -76,25 +81,76 @@ function makeEntities(values: number[], references: Set<number>, citers: Set<num
             y: 0,
             width: 1,
             height: Number.isFinite(value) ? value : 0,
-            metadata: { index, value: Number.isFinite(value) ? value : -1, reference: references.has(index), citer: citers.has(index) },
+            metadata: {
+                index,
+                value: Number.isFinite(value) ? value : -1,
+                reference: references.has(index),
+                citer: citers.has(index),
+            },
         };
     });
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<MilInput> | null) ?? {};
-    const bags: Bag[] = Array.isArray(task.bags) && task.bags.length >= 3
-        ? task.bags
-        : [
-              { points: [[0, 0], [0.3, 0.2]], label: 1 },
-              { points: [[0.2, 0.4], [0.5, 0.1]], label: 1 },
-              { points: [[0.1, 0.1], [0.4, 0.5]], label: 1 },
-              { points: [[3, 3], [3.4, 3.2]], label: 0 },
-              { points: [[3.2, 2.8], [3.6, 3.4]], label: 0 },
-              { points: [[2.9, 3.3], [3.3, 2.9]], label: 0 },
-          ];
-    const testBag: Point[] = Array.isArray(task.testBag) && task.testBag.length > 0 ? task.testBag : [[0.25, 0.25], [0.45, 0.35]];
-    const k = Math.max(1, Math.min(bags.length - 1, typeof task.k === "number" ? Math.floor(task.k) : 2));
+    const bags: Bag[] =
+        Array.isArray(task.bags) && task.bags.length >= 3
+            ? task.bags
+            : [
+                  {
+                      points: [
+                          [0, 0],
+                          [0.3, 0.2],
+                      ],
+                      label: 1,
+                  },
+                  {
+                      points: [
+                          [0.2, 0.4],
+                          [0.5, 0.1],
+                      ],
+                      label: 1,
+                  },
+                  {
+                      points: [
+                          [0.1, 0.1],
+                          [0.4, 0.5],
+                      ],
+                      label: 1,
+                  },
+                  {
+                      points: [
+                          [3, 3],
+                          [3.4, 3.2],
+                      ],
+                      label: 0,
+                  },
+                  {
+                      points: [
+                          [3.2, 2.8],
+                          [3.6, 3.4],
+                      ],
+                      label: 0,
+                  },
+                  {
+                      points: [
+                          [2.9, 3.3],
+                          [3.3, 2.9],
+                      ],
+                      label: 0,
+                  },
+              ];
+    const testBag: Point[] =
+        Array.isArray(task.testBag) && task.testBag.length > 0
+            ? task.testBag
+            : [
+                  [0.25, 0.25],
+                  [0.45, 0.35],
+              ];
+    const k = Math.max(
+        1,
+        Math.min(bags.length - 1, typeof task.k === "number" ? Math.floor(task.k) : 2),
+    );
     const n = bags.length;
 
     const distances = bags.map((bag) => bagDistance(bag.points, testBag));
@@ -103,8 +159,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const citationCounts = new Array<number>(n).fill(0);
 
     let step = 0;
-    const emit = (description: string, codeLineNumber: number, values: number[], active: number): VisualFrame => {
-        const votes = [...references, ...citers].map((index) => (bags[index]?.label === 1 ? 1 : -1));
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        values: number[],
+        active: number,
+    ): VisualFrame => {
+        const votes = [...new Set([...references, ...citers])].map((index) =>
+            bags[index]?.label === 1 ? 1 : -1,
+        );
         const vote = votes.reduce((sum, value) => sum + value, 0);
         return {
             stepNumber: step,
@@ -130,22 +193,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < n; i += 1) {
         const partial = distances.map((value, index) => (index <= i ? value : 0));
-        yield emit(`Minimal Hausdorff distance from bag ${i} to the test bag is ${distances[i]?.toFixed(3)}.`, 1, partial, i);
+        yield emit(
+            `Minimal Hausdorff distance from bag ${i} to the test bag is ${distances[i]?.toFixed(3)}.`,
+            1,
+            partial,
+            i,
+        );
         step += 1;
     }
 
-    const ranked = distances.map((value, index) => ({ value, index })).sort((a, b) => a.value - b.value || a.index - b.index);
+    const ranked = distances
+        .map((value, index) => ({ value, index }))
+        .sort((a, b) => a.value - b.value || a.index - b.index);
     for (const entry of ranked.slice(0, k)) {
         references.add(entry.index);
     }
-    yield emit(`The ${k} nearest bags are references: ${[...references].join(", ")}.`, 2, distances, -1);
+    yield emit(
+        `The ${k} nearest bags are references: ${[...references].join(", ")}.`,
+        2,
+        distances,
+        -1,
+    );
     step += 1;
 
     for (let i = 0; i < n; i += 1) {
         const others = [{ value: bagDistance(bags[i]?.points ?? [], testBag), index: -1 }];
         for (let j = 0; j < n; j += 1) {
             if (j !== i) {
-                others.push({ value: bagDistance(bags[i]?.points ?? [], bags[j]?.points ?? []), index: j });
+                others.push({
+                    value: bagDistance(bags[i]?.points ?? [], bags[j]?.points ?? []),
+                    index: j,
+                });
             }
         }
         others.sort((a, b) => a.value - b.value || a.index - b.index);
@@ -165,16 +243,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield emit(`Citer set is ${citers.size === 0 ? "empty" : [...citers].join(", ")}.`, 4, distances, -1);
+    yield emit(
+        `Citer set is ${citers.size === 0 ? "empty" : [...citers].join(", ")}.`,
+        4,
+        distances,
+        -1,
+    );
     step += 1;
 
-    const votes = [...references, ...citers].map((index) => (bags[index]?.label === 1 ? 1 : -1));
+    const votes = [...new Set([...references, ...citers])].map((index) =>
+        bags[index]?.label === 1 ? 1 : -1,
+    );
     const vote = votes.reduce((sum, value) => sum + value, 0);
     const voteValues = bags.map((bag, index) => {
         const weight = references.has(index) || citers.has(index) ? (bag.label === 1 ? 1 : -1) : 0;
         return weight;
     });
-    yield emit(`Weighted vote is ${vote} from ${votes.length} participating bags.`, 5, voteValues, -1);
+    yield emit(
+        `Weighted vote is ${vote} from ${votes.length} participating bags.`,
+        5,
+        voteValues,
+        -1,
+    );
     step += 1;
 
     yield emit(`Predicted test label ${vote >= 0 ? 1 : 0}.`, 6, voteValues, -1);
@@ -187,14 +277,53 @@ const module: AlgorithmModule = {
     complexity: { time: "O(bags^2 * instances^2)", space: "O(bags^2)" },
     defaultInput: {
         bags: [
-            { points: [[0, 0], [0.3, 0.2]], label: 1 },
-            { points: [[0.2, 0.4], [0.5, 0.1]], label: 1 },
-            { points: [[0.1, 0.1], [0.4, 0.5]], label: 1 },
-            { points: [[3, 3], [3.4, 3.2]], label: 0 },
-            { points: [[3.2, 2.8], [3.6, 3.4]], label: 0 },
-            { points: [[2.9, 3.3], [3.3, 2.9]], label: 0 },
+            {
+                points: [
+                    [0, 0],
+                    [0.3, 0.2],
+                ],
+                label: 1,
+            },
+            {
+                points: [
+                    [0.2, 0.4],
+                    [0.5, 0.1],
+                ],
+                label: 1,
+            },
+            {
+                points: [
+                    [0.1, 0.1],
+                    [0.4, 0.5],
+                ],
+                label: 1,
+            },
+            {
+                points: [
+                    [3, 3],
+                    [3.4, 3.2],
+                ],
+                label: 0,
+            },
+            {
+                points: [
+                    [3.2, 2.8],
+                    [3.6, 3.4],
+                ],
+                label: 0,
+            },
+            {
+                points: [
+                    [2.9, 3.3],
+                    [3.3, 2.9],
+                ],
+                label: 0,
+            },
         ],
-        testBag: [[0.25, 0.25], [0.45, 0.35]],
+        testBag: [
+            [0.25, 0.25],
+            [0.45, 0.35],
+        ],
         k: 2,
     },
     visualType: "array",

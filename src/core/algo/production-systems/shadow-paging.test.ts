@@ -56,7 +56,9 @@ describe("Shadow paging", () => {
 
         const abortIndex = ops.findIndex((op) => op.type === "abort");
         const beforeAbort = steps.filter((step) => step.opIndex < abortIndex).pop();
-        const afterAbort = steps.find((step) => step.opIndex === abortIndex && step.phase === "abort");
+        const afterAbort = steps.find(
+            (step) => step.opIndex === abortIndex && step.phase === "abort",
+        );
         expect(afterAbort?.durable).toEqual(beforeAbort?.durable);
         expect(afterAbort?.currentRoot).toBeNull();
     });
@@ -76,9 +78,26 @@ describe("Shadow paging", () => {
                 if (page.kind === "free") expect(referenced.has(page.id)).toBe(false);
                 else expect(referenced.has(page.id)).toBe(true);
             }
-            if (step.phase === "abort") expect(step.pages.every((page) => page.kind !== "shadow")).toBe(true);
+            if (step.phase === "abort")
+                expect(step.pages.every((page) => page.kind !== "shadow")).toBe(true);
         }
         expect(simulateShadowPaging(ops, { logicalPages: 3, physicalPages: 6 })).toEqual(steps);
+    });
+
+    it("frees already-allocated shadow pages when the pool runs out", () => {
+        const steps = simulateShadowPaging(
+            [
+                { type: "begin" },
+                { type: "write", page: 0, value: "A" },
+                { type: "write", page: 1, value: "B" },
+            ],
+            { logicalPages: 3, physicalPages: 4 },
+        );
+        const last = steps[steps.length - 1]!;
+        expect(last.phase).toBe("abort");
+        expect(last.currentRoot).toBeNull();
+        expect(last.pages.every((page) => page.kind !== "shadow")).toBe(true);
+        expect(last.durable).toEqual(["v0", "v1", "v2"]);
     });
 
     it("emits well-formed frames, references every line, and terminates", () => {

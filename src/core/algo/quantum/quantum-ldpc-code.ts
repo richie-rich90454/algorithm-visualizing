@@ -94,16 +94,24 @@ function locate(syndromeBits: number[]): number {
 
 /** The quantum LDPC decoder generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { errorQubit?: number; errorType?: string; xError?: number[]; zError?: number[] }
-        | null
-    ) ?? {};
+    const task =
+        (input as {
+            errorQubit?: number;
+            errorType?: string;
+            xError?: number[];
+            zError?: number[];
+        } | null) ?? {};
     const n = H[0]!.length;
     const errorQubit = Math.floor(Number(task.errorQubit ?? 3));
     const errorType = typeof task.errorType === "string" ? task.errorType.toUpperCase() : "X";
     const xError: number[] = Array.from({ length: n }, () => 0);
     const zError: number[] = Array.from({ length: n }, () => 0);
-    if (Array.isArray(task.xError) && task.xError.length === n && Array.isArray(task.zError) && task.zError.length === n) {
+    if (
+        Array.isArray(task.xError) &&
+        task.xError.length === n &&
+        Array.isArray(task.zError) &&
+        task.zError.length === n
+    ) {
         for (let q = 0; q < n; q += 1) {
             xError[q] = task.xError[q] ? 1 : 0;
             zError[q] = task.zError[q] ? 1 : 0;
@@ -168,6 +176,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 1,
+        entities: makeCells(-1, -1, "init"),
+        edges: [],
+        description: `Error vector: X on qubits [${xError.join("")}] and Z on qubits [${zError.join("")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: meta("error", false),
+    };
+
+    yield {
+        stepNumber: 2,
         entities: makeCells(highlight, -1, "syndrome"),
         edges: [],
         description: `Z checks report bit-flip syndrome [${sx.join(" ")}] and X checks report phase-flip syndrome [${sz.join(" ")}].`,
@@ -177,23 +195,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield {
-        stepNumber: 2,
+        stepNumber: 3,
         entities: makeCells(highlight, -1, "decode"),
         edges: [],
         description: `Matching each syndrome to a column of H locates the X error at qubit ${decodedX} and the Z error at qubit ${decodedZ}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: meta("decode", false),
     };
 
     yield {
-        stepNumber: 3,
+        stepNumber: 4,
+        entities: makeCells(highlight, highlight, "done"),
+        edges: [],
+        description: `Flipping qubit ${decodedX} for the X error and qubit ${decodedZ} for the Z error corrects the stored error vector.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: meta("correct", false),
+    };
+
+    yield {
+        stepNumber: 5,
+        entities: makeCells(-1, -1, "init"),
+        edges: [],
+        description: `Residual Z syndrome [${residualX.join(" ")}] and X syndrome [${residualZ.join(" ")}] after correction.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: meta("residual", false),
+    };
+
+    yield {
+        stepNumber: 6,
         entities: makeCells(highlight, decodedX >= 0 ? decodedX : decodedZ, "done"),
         edges: [],
         description: success
             ? `Correction cleared both syndromes; the code state is restored.`
             : `Residual syndromes remain after decoding; this error pattern exceeds the single-error correction distance.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: meta("done", true),
     };
@@ -235,12 +273,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "store the sparse parity matrix H for the X and Z checks",
         "record the bit-flip and phase-flip error vectors",
-        "compute the bit-flip syndrome as H times the X error mod two",
-        "compute the phase-flip syndrome as H times the Z error mod two",
-        "match each nonzero syndrome to the matching column of H",
+        "compute both syndromes as H times each error vector mod two",
+        "match each nonzero syndrome to a matching column of H",
         "flip the identified qubit for each error type",
-        "recompute the syndromes and confirm they are zero",
-        "done: report the decoded qubit and whether correction succeeded",
+        "recompute the syndromes and report whether correction succeeded",
     ],
 };
 

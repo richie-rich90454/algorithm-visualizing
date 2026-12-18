@@ -79,9 +79,10 @@ function makeCells(
 /** The antithetic variates generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const uniforms = Array.isArray(task.uniforms) && task.uniforms.length > 0
-        ? task.uniforms.map(Number)
-        : [0.05, 0.15, 0.28, 0.42, 0.55, 0.68, 0.81, 0.93];
+    const uniforms =
+        Array.isArray(task.uniforms) && task.uniforms.length > 0
+            ? task.uniforms.map(Number).slice(0, 500)
+            : [0.05, 0.15, 0.28, 0.42, 0.55, 0.68, 0.81, 0.93];
     const fn = typeof task.fn === "string" ? task.fn : "square";
     const strike = typeof task.strike === "number" ? task.strike : 0.5;
     const rows = uniforms.map((u) => {
@@ -92,7 +93,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     let completed = 0;
 
-    const mean = (values: number[]) => values.reduce((s, x) => s + x, 0) / Math.max(1, values.length);
+    const mean = (values: number[]) =>
+        values.reduce((s, x) => s + x, 0) / Math.max(1, values.length);
     const summary = () => {
         const view = rows.slice(0, completed);
         const a = view.map((r) => r.a);
@@ -127,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rows, completed, false),
             edges: [],
             description: `Pair ${i}: u=${(row?.u ?? 0).toFixed(3)}, 1-u=${(1 - (row?.u ?? 0)).toFixed(3)}, payoffs ${(row?.a ?? 0).toFixed(3)} and ${(row?.b ?? 0).toFixed(3)}; pair average ${(row?.pair ?? 0).toFixed(3)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (i % 3),
             layout: "grid",
             meta: summary(),
         };
@@ -139,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(rows, completed, true),
         edges: [],
         description: `Antithetic mean ${final.antitheticMean.toFixed(4)}; pair variance ${final.antitheticVariance.toFixed(4)} versus ${final.naiveVariance.toFixed(4)} unpaired.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: final,
     };
@@ -174,16 +176,19 @@ const module: AlgorithmModule = {
     name: "Antithetic Variates",
     category: "statistics-probability",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { uniforms: [0.05, 0.15, 0.28, 0.42, 0.55, 0.68, 0.81, 0.93], fn: "square", strike: 0.5 },
+    defaultInput: {
+        uniforms: [0.05, 0.15, 0.28, 0.42, 0.55, 0.68, 0.81, 0.93],
+        fn: "square",
+        strike: 0.5,
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "choose a monotone payoff and a list of uniform draws",
-        "for each uniform draw u",
-        "form the mirror draw one minus u",
+        "for each uniform draw u form the mirror draw one minus u",
         "evaluate the payoff at u and at the mirror",
         "store the average of the two payoffs as the pair value",
-        "compare paired variance against unpaired variance; then report the antithetic mean and both variances",
+        "compare paired variance against unpaired and report the antithetic mean",
     ],
 };
 

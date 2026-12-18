@@ -170,20 +170,25 @@ function makeBars(values: number[], active: EntityState): VisualEntity[] {
 /** The randomized SVD generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RandomizedSvdInput | null) ?? {};
-    const A = Array.isArray(task.matrix) && task.matrix.length > 0
-        ? task.matrix.map((row) => [...row])
-        : [
-              [1, 2, 3, 4],
-              [5, 6, 7, 8],
-              [9, 10, 11, 12],
-              [13, 14, 15, 16],
-              [17, 18, 19, 20],
-          ];
+    const A =
+        Array.isArray(task.matrix) && task.matrix.length > 0
+            ? task.matrix.map((row) => [...row])
+            : [
+                  [1, 2, 3, 4],
+                  [5, 6, 7, 8],
+                  [9, 10, 11, 12],
+                  [13, 14, 15, 16],
+                  [17, 18, 19, 20],
+              ];
     const m = A.length;
     const n = A[0]?.length ?? 0;
     const rank = typeof task.rank === "number" ? Math.max(1, Math.floor(task.rank)) : 2;
-    const oversample = typeof task.oversample === "number" ? Math.max(1, Math.floor(task.oversample)) : 2;
-    const powerIterations = typeof task.powerIterations === "number" ? Math.max(0, Math.min(4, Math.floor(task.powerIterations))) : 1;
+    const oversample =
+        typeof task.oversample === "number" ? Math.max(1, Math.floor(task.oversample)) : 2;
+    const powerIterations =
+        typeof task.powerIterations === "number"
+            ? Math.max(0, Math.min(4, Math.floor(task.powerIterations)))
+            : 1;
     const seed = typeof task.seed === "number" ? task.seed : 7;
     const l = Math.min(m, n, rank + oversample);
     const k = Math.min(rank, l);
@@ -206,7 +211,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: makeBars([], "comparing"),
         edges: [],
-        description: "Sampled the column space with a fixed-seed random test matrix: Y = A * Omega.",
+        description:
+            "Sampled the column space with a fixed-seed random test matrix: Y = A * Omega.",
         codeLineNumber: 1,
         layout: "array",
         meta: { m, n, rank: k, l, seed, singularValues: [], error: 0, phase: "sample" },
@@ -230,20 +236,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const B = matMul(transpose(Q), A);
     const gram = matMul(B, transpose(B));
     const eig = jacobiEigen(gram);
-    const order = eig.values.map((value, i) => ({ value: Math.max(0, value), i })).sort((x, y) => y.value - x.value);
+    const order = eig.values
+        .map((value, i) => ({ value: Math.max(0, value), i }))
+        .sort((x, y) => y.value - x.value);
     const singularValues = order.map((o) => Math.sqrt(o.value));
     yield {
         stepNumber: step++,
         entities: makeBars(singularValues.slice(0, k), "comparing"),
         edges: [],
-        description: `Projected A onto the sampled basis and factorized B = Q^T A; leading singular values: ${singularValues.slice(0, k).map((s) => s.toFixed(3)).join(", ")}.`,
+        description: `Projected A onto the sampled basis and factorized B = Q^T A; leading singular values: ${singularValues
+            .slice(0, k)
+            .map((s) => s.toFixed(3))
+            .join(", ")}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { m, n, rank: k, l, seed, singularValues: singularValues.slice(0, k), error: 0, phase: "factor" },
+        meta: {
+            m,
+            n,
+            rank: k,
+            l,
+            seed,
+            singularValues: singularValues.slice(0, k),
+            error: 0,
+            phase: "factor",
+        },
     };
 
     // Build the rank-k reconstruction A_approx = Q * U_b[:, :k] * Sigma[:, :k] * V[:, :k]^T.
-    const Ub = Array.from({ length: l }, (_, row) => Array.from({ length: k }, (_, col) => eig.vectors[row]![order[col]!.i]!));
+    const Ub = Array.from({ length: l }, (_, row) =>
+        Array.from({ length: k }, (_, col) => eig.vectors[row]![order[col]!.i]!),
+    );
     const V = Array.from({ length: n }, () => new Array<number>(k).fill(0));
     for (let j = 0; j < k; j += 1) {
         const sigma = singularValues[j]!;
@@ -255,8 +277,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const QUb = matMul(Q, Ub);
-    const recon = matMul(matMul(QUb, Array.from({ length: k }, (_, i) => Array.from({ length: k }, (_, j) => (i === j ? singularValues[i]! : 0)))), transpose(V));
-    const diff = Array.from({ length: m }, (_, i) => Array.from({ length: n }, (_, j) => (A[i]![j] ?? 0) - (recon[i]![j] ?? 0)));
+    const recon = matMul(
+        matMul(
+            QUb,
+            Array.from({ length: k }, (_, i) =>
+                Array.from({ length: k }, (_, j) => (i === j ? singularValues[i]! : 0)),
+            ),
+        ),
+        transpose(V),
+    );
+    const diff = Array.from({ length: m }, (_, i) =>
+        Array.from({ length: n }, (_, j) => (A[i]![j] ?? 0) - (recon[i]![j] ?? 0)),
+    );
     const error = frobenius(diff);
     yield {
         stepNumber: step++,
@@ -265,7 +297,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Rank-${k} reconstruction has Frobenius error ${error.toFixed(6)} using ${powerIterations} power iteration(s).`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { m, n, rank: k, l, seed, singularValues: singularValues.slice(0, k), error, phase: "done" },
+        meta: {
+            m,
+            n,
+            rank: k,
+            l,
+            seed,
+            singularValues: singularValues.slice(0, k),
+            error,
+            phase: "done",
+        },
     };
 }
 

@@ -57,10 +57,16 @@ describe("ExactlyOnceProcessing", () => {
     });
 
     it("matches a brute-force deduplication reference", () => {
-        for (const records of [[1, 2, 1, 3, 2], ["x", "y", "z", "x"], [7, 7, 7]]) {
+        for (const records of [
+            [1, 2, 1, 3, 2],
+            ["x", "y", "z", "x"],
+            [7, 7, 7],
+        ]) {
             const frames = [...mod.run({ records })];
             const meta = frames[frames.length - 1]?.meta;
-            const unique = [...new Set<string | number>(records as Array<string | number>)].map(String);
+            const unique = [...new Set<string | number>(records as Array<string | number>)].map(
+                String,
+            );
             expect(meta?.["sinkLog"]).toEqual(unique);
         }
     });
@@ -71,7 +77,7 @@ describe("ExactlyOnceProcessing", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(8);
+        expect(count).toBe(9);
         expect(generator.next().done).toBe(true);
     });
 });

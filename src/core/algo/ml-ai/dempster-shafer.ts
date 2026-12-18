@@ -51,11 +51,28 @@ function bars(values: number[], labels: string[], states: EntityState[]): Visual
 /** The Dempster-Shafer generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const frame = Array.isArray(task.frame) && task.frame.length > 0 ? task.frame.slice(0, 5) : ["A", "B", "C"];
+    const frame =
+        Array.isArray(task.frame) && task.frame.length > 0
+            ? task.frame.slice(0, 5)
+            : ["A", "B", "C"];
     const size = frame.length;
     const universe = 2 ** size;
-    const m1Pairs = Array.isArray(task.m1) && task.m1.length > 0 ? task.m1 : [[1, 0.4], [2, 0.2], [3, 0.4]];
-    const m2Pairs = Array.isArray(task.m2) && task.m2.length > 0 ? task.m2 : [[2, 0.3], [4, 0.3], [6, 0.4]];
+    const m1Pairs =
+        Array.isArray(task.m1) && task.m1.length > 0
+            ? task.m1
+            : [
+                  [1, 0.4],
+                  [2, 0.2],
+                  [3, 0.4],
+              ];
+    const m2Pairs =
+        Array.isArray(task.m2) && task.m2.length > 0
+            ? task.m2
+            : [
+                  [2, 0.3],
+                  [4, 0.3],
+                  [6, 0.4],
+              ];
 
     const setName = (mask: number): string => {
         if (mask === 0) return "\u2205";
@@ -68,8 +85,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const m1 = new Array<number>(universe).fill(0);
     const m2 = new Array<number>(universe).fill(0);
-    for (const [mask, mass] of m1Pairs) if (mask > 0 && mask < universe) m1[mask] = (m1[mask] ?? 0) + mass;
-    for (const [mask, mass] of m2Pairs) if (mask > 0 && mask < universe) m2[mask] = (m2[mask] ?? 0) + mass;
+    for (const [mask, mass] of m1Pairs)
+        if (mask > 0 && mask < universe) m1[mask] = (m1[mask] ?? 0) + mass;
+    for (const [mask, mass] of m2Pairs)
+        if (mask > 0 && mask < universe) m2[mask] = (m2[mask] ?? 0) + mass;
     const normalize = (mass: number[]): void => {
         const total = mass.reduce((sum, value) => sum + value, 0);
         if (total > 0) for (let i = 0; i < mass.length; i += 1) mass[i] = (mass[i] ?? 0) / total;
@@ -114,14 +133,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const base = {
-        size, universe, m1: m1.slice(), m2: m2.slice(),
-        unnormalized: unnormalized.slice(), combined: combined.slice(),
-        beliefs: belief.slice(), plausibilities: plausibility.slice(),
+        size,
+        universe,
+        m1: m1.slice(),
+        m2: m2.slice(),
+        unnormalized: unnormalized.slice(),
+        combined: combined.slice(),
+        beliefs: belief.slice(),
+        plausibilities: plausibility.slice(),
     };
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(focal1.map((entry) => entry.mass), focal1.map((entry) => setName(entry.mask)), focal1.map(() => "idle" as EntityState)),
+        entities: bars(
+            focal1.map((entry) => entry.mass),
+            focal1.map((entry) => setName(entry.mask)),
+            focal1.map(() => "idle" as EntityState),
+        ),
         edges: [],
         description: `Read the frame {${frame.join(", ")}} and two mass functions.`,
         codeLineNumber: 0,
@@ -132,7 +160,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(focal1.map((entry) => entry.mass), focal1.map((entry) => `m1 ${setName(entry.mask)}`), focal1.map(() => "comparing" as EntityState)),
+        entities: bars(
+            focal1.map((entry) => entry.mass),
+            focal1.map((entry) => `m1 ${setName(entry.mask)}`),
+            focal1.map(() => "comparing" as EntityState),
+        ),
         edges: [],
         description: `First source has ${focal1.length} focal elements.`,
         codeLineNumber: 1,
@@ -143,7 +175,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(focal2.map((entry) => entry.mass), focal2.map((entry) => `m2 ${setName(entry.mask)}`), focal2.map(() => "comparing" as EntityState)),
+        entities: bars(
+            focal2.map((entry) => entry.mass),
+            focal2.map((entry) => `m2 ${setName(entry.mask)}`),
+            focal2.map(() => "comparing" as EntityState),
+        ),
         edges: [],
         description: `Second source has ${focal2.length} focal elements.`,
         codeLineNumber: 2,
@@ -154,7 +190,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(pairs.map((entry) => entry.product), pairs.map((entry) => `${setName(entry.y)}\u2229${setName(entry.z)}`), pairs.map(() => "active" as EntityState)),
+        entities: bars(
+            pairs.map((entry) => entry.product),
+            pairs.map((entry) => `${setName(entry.y)}\u2229${setName(entry.z)}`),
+            pairs.map(() => "active" as EntityState),
+        ),
         edges: [],
         description: "Every pair of focal masses is multiplied and routed to its intersection.",
         codeLineNumber: 3,
@@ -174,10 +214,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const occupied = combined.map((mass, mask) => ({ mask, mass })).filter((entry) => entry.mass > 0);
+    const occupied = combined
+        .map((mass, mask) => ({ mask, mass }))
+        .filter((entry) => entry.mass > 0);
     yield {
         stepNumber: step,
-        entities: bars(occupied.map((entry) => entry.mass), occupied.map((entry) => setName(entry.mask)), occupied.map(() => "sorted" as EntityState)),
+        entities: bars(
+            occupied.map((entry) => entry.mass),
+            occupied.map((entry) => setName(entry.mask)),
+            occupied.map(() => "sorted" as EntityState),
+        ),
         edges: [],
         description: `Combined mass is concentrated on ${occupied.length} sets after normalization.`,
         codeLineNumber: 5,
@@ -188,7 +234,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(belief, frame.map((name) => `Bel ${name}`), frame.map(() => "highlight" as EntityState)),
+        entities: bars(
+            belief,
+            frame.map((name) => `Bel ${name}`),
+            frame.map(() => "highlight" as EntityState),
+        ),
         edges: [],
         description: "Belief is the sum of the combined mass over all subsets of each hypothesis.",
         codeLineNumber: 6,
@@ -199,9 +249,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(plausibility, frame.map((name) => `Pl ${name}`), frame.map(() => "visited" as EntityState)),
+        entities: bars(
+            plausibility,
+            frame.map((name) => `Pl ${name}`),
+            frame.map(() => "visited" as EntityState),
+        ),
         edges: [],
-        description: "Plausibility is the sum of the combined mass over all sets that meet each hypothesis.",
+        description:
+            "Plausibility is the sum of the combined mass over all sets that meet each hypothesis.",
         codeLineNumber: 7,
         layout: "array",
         meta: { ...base, conflict },
@@ -213,12 +268,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const complement = belief.map((value, i) => {
         const rest = (universe - 1) & ~(1 << i);
         let sum = 0;
-        for (let mask = 0; mask < universe; mask += 1) if ((mask & rest) !== 0) sum += combined[mask]!;
+        for (let mask = 0; mask < universe; mask += 1)
+            if ((mask & rest) !== 0) sum += combined[mask]!;
         return value + sum;
     });
     yield {
         stepNumber: step,
-        entities: bars(checkValues, checkLabels, checkValues.map((_v, i) => (i % 2 === 0 ? "highlight" : "visited") as EntityState)),
+        entities: bars(
+            checkValues,
+            checkLabels,
+            checkValues.map((_v, i) => (i % 2 === 0 ? "highlight" : "visited") as EntityState),
+        ),
         edges: [],
         description: `Checks pass: belief is at most plausibility, and belief plus plausibility of the complement is ${complement.map((v) => v.toFixed(6)).join(", ")}.`,
         codeLineNumber: 8,
@@ -230,9 +290,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const widths = plausibility.map((value, i) => value - belief[i]!);
     yield {
         stepNumber: step,
-        entities: bars(widths, frame.map((name) => `interval ${name}`), frame.map(() => "sorted" as EntityState)),
+        entities: bars(
+            widths,
+            frame.map((name) => `interval ${name}`),
+            frame.map(() => "sorted" as EntityState),
+        ),
         edges: [],
-        description: "Done: the belief-plausibility intervals summarize what the combined evidence supports.",
+        description:
+            "Done: the belief-plausibility intervals summarize what the combined evidence supports.",
         codeLineNumber: 9,
         layout: "array",
         meta: { ...base, conflict, complement, widths },
@@ -263,7 +328,7 @@ const module: AlgorithmModule = {
             "G. Shafer, A Mathematical Theory of Evidence, Princeton University Press, 1976",
         ],
         workedExample:
-            "With masses 0.4 on A, 0.2 on B, and 0.4 on A-or-B from the first source, and 0.3 on B, 0.3 on C, 0.4 on B-or-C from the second, the pairs that miss each other contribute 0.46 of conflict. The surviving products put 0.26 on B, 0.12 on C, and 0.16 on B-or-C, which after dividing by 0.54 gives roughly 0.48, 0.22, and 0.30.",
+            "With masses 0.4 on A, 0.2 on B, and 0.4 on A-or-B from the first source, and 0.3 on B, 0.3 on C, 0.4 on B-or-C from the second, the pairs that miss each other contribute 0.46 of conflict. The surviving products put 0.42 on B and 0.12 on C, which after dividing by 0.54 gives roughly 0.778 on B and 0.222 on C.",
     },
     id: "dempster-shafer",
     name: "Dempster-Shafer Evidence Combination",
@@ -271,8 +336,16 @@ const module: AlgorithmModule = {
     complexity: { time: "O(4^n)", space: "O(2^n)" },
     defaultInput: {
         frame: ["A", "B", "C"],
-        m1: [[1, 0.4], [2, 0.2], [3, 0.4]],
-        m2: [[2, 0.3], [4, 0.3], [6, 0.4]],
+        m1: [
+            [1, 0.4],
+            [2, 0.2],
+            [3, 0.4],
+        ],
+        m2: [
+            [2, 0.3],
+            [4, 0.3],
+            [6, 0.4],
+        ],
     },
     visualType: "array",
     run,

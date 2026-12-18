@@ -27,25 +27,37 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-interface CorpusWord { word: string; freq: number }
-interface BpeInput { corpus?: CorpusWord[]; vocabTarget?: number }
+interface CorpusWord {
+    word: string;
+    freq: number;
+}
+interface BpeInput {
+    corpus?: CorpusWord[];
+    vocabTarget?: number;
+}
 
-function countPairs(corpus: string[][]): Map<string, { a: string; b: string; freq: number }> {
+function countPairs(
+    corpus: string[][],
+    frequencies: number[],
+): Map<string, { a: string; b: string; freq: number }> {
     const pairs = new Map<string, { a: string; b: string; freq: number }>();
-    for (const symbols of corpus) {
+    corpus.forEach((symbols, row) => {
+        const weight = frequencies[row] ?? 1;
         for (let i = 0; i + 1 < symbols.length; i += 1) {
             const a = symbols[i] ?? "";
             const b = symbols[i + 1] ?? "";
             const key = `${a}\u0000${b}`;
             const entry = pairs.get(key) ?? { a, b, freq: 0 };
-            entry.freq += 1;
+            entry.freq += weight;
             pairs.set(key, entry);
         }
-    }
+    });
     return pairs;
 }
 
-function bestPair(pairs: Map<string, { a: string; b: string; freq: number }>): { a: string; b: string; freq: number; key: string } | undefined {
+function bestPair(
+    pairs: Map<string, { a: string; b: string; freq: number }>,
+): { a: string; b: string; freq: number; key: string } | undefined {
     let best: { a: string; b: string; freq: number; key: string } | undefined;
     for (const [key, entry] of pairs) {
         if (!best || entry.freq > best.freq || (entry.freq === best.freq && key < best.key)) {
@@ -55,7 +67,10 @@ function bestPair(pairs: Map<string, { a: string; b: string; freq: number }>): {
     return best;
 }
 
-function makeCells(corpus: string[][], pair: { a: string; b: string } | undefined): { entities: VisualEntity[]; cols: number } {
+function makeCells(
+    corpus: string[][],
+    pair: { a: string; b: string } | undefined,
+): { entities: VisualEntity[]; cols: number } {
     const rows = corpus.length;
     const cols = corpus.reduce((max, symbols) => Math.max(max, symbols.length), 0);
     const entities: VisualEntity[] = [];
@@ -63,14 +78,19 @@ function makeCells(corpus: string[][], pair: { a: string; b: string } | undefine
         const symbols = corpus[row] ?? [];
         for (let col = 0; col < cols; col += 1) {
             const symbol = symbols[col] ?? "";
-            const marked = Boolean(pair && symbols[col] === pair.a && symbols[col + 1] === pair.b)
-                || Boolean(pair && symbols[col - 1] === pair.a && symbols[col] === pair.b);
+            const marked =
+                Boolean(pair && symbols[col] === pair.a && symbols[col + 1] === pair.b) ||
+                Boolean(pair && symbols[col - 1] === pair.a && symbols[col] === pair.b);
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
                 label: symbol === "" ? " " : symbol,
                 value: symbol,
-                state: (marked ? "highlight" : symbol === "" ? "unvisited" : "sorted") as EntityState,
+                state: (marked
+                    ? "highlight"
+                    : symbol === ""
+                      ? "unvisited"
+                      : "sorted") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -84,21 +104,37 @@ function makeCells(corpus: string[][], pair: { a: string; b: string } | undefine
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BpeInput | null) ?? {};
-    const source: CorpusWord[] = Array.isArray(task.corpus) && task.corpus.length > 0
-        ? task.corpus.map((w) => ({ word: String(w.word), freq: Math.max(1, Math.trunc(w.freq)) }))
-        : [
-              { word: "low", freq: 5 },
-              { word: "lower", freq: 2 },
-              { word: "newest", freq: 3 },
-              { word: "widest", freq: 2 },
-          ];
+    const source: CorpusWord[] =
+        Array.isArray(task.corpus) && task.corpus.length > 0
+            ? task.corpus.map((w) => ({
+                  word: String(w.word),
+                  freq: Math.max(1, Math.trunc(w.freq)),
+              }))
+            : [
+                  { word: "low", freq: 5 },
+                  { word: "lower", freq: 2 },
+                  { word: "newest", freq: 3 },
+                  { word: "widest", freq: 2 },
+              ];
     const corpus = source.map((w) => [...w.word]);
+    const frequencies = source.map((w) => w.freq);
     const initialVocab = new Set(corpus.flat());
-    const vocabTarget = Math.max(initialVocab.size, typeof task.vocabTarget === "number" ? Math.trunc(task.vocabTarget) : 14);
+    const vocabTarget = Math.min(
+        1000,
+        Math.max(
+            initialVocab.size,
+            typeof task.vocabTarget === "number" ? Math.trunc(task.vocabTarget) : 14,
+        ),
+    );
 
     let step = 0;
     let chosen: { a: string; b: string; freq: number; key: string } | undefined;
-    const emit = (pair: { a: string; b: string } | undefined, description: string, line: number, phase: string) => {
+    const emit = (
+        pair: { a: string; b: string } | undefined,
+        description: string,
+        line: number,
+        phase: string,
+    ) => {
         const view = makeCells(corpus, pair);
         const frame: VisualFrame = {
             stepNumber: step,
@@ -124,13 +160,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(undefined, `Start with ${corpus.length} weighted words and ${initialVocab.size} single-character symbols.`, 0, "start");
+    yield emit(
+        undefined,
+        `Start with ${corpus.length} weighted words and ${initialVocab.size} single-character symbols.`,
+        0,
+        "start",
+    );
+    yield emit(
+        undefined,
+        `Vocabulary starts as ${[...initialVocab].sort().join(", ")}.`,
+        1,
+        "vocab",
+    );
 
     while (initialVocab.size < vocabTarget) {
-        const pairs = countPairs(corpus);
+        const pairs = countPairs(corpus, frequencies);
         chosen = bestPair(pairs);
         if (!chosen) break;
-        yield emit(chosen, `Most frequent adjacent pair is "${chosen.a}${chosen.b}" with frequency ${chosen.freq}.`, 2, "select");
+        yield emit(undefined, `Counted ${pairs.size} distinct adjacent pair types.`, 2, "count");
+        yield emit(
+            chosen,
+            `Most frequent adjacent pair is "${chosen.a}${chosen.b}" with frequency ${chosen.freq}.`,
+            3,
+            "select",
+        );
         for (const symbols of corpus) {
             const merged: string[] = [];
             for (let i = 0; i < symbols.length; i += 1) {
@@ -144,11 +197,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             symbols.splice(0, symbols.length, ...merged);
         }
         initialVocab.add(chosen.a + chosen.b);
-        yield emit(undefined, `Merged "${chosen.a}${chosen.b}" everywhere; vocabulary now has ${initialVocab.size} symbols.`, 4, "merge");
+        yield emit(
+            undefined,
+            `Merged "${chosen.a}${chosen.b}" everywhere; vocabulary now has ${initialVocab.size} symbols.`,
+            4,
+            "merge",
+        );
+        yield emit(
+            undefined,
+            `Add "${chosen.a}${chosen.b}" to the vocabulary: ${initialVocab.size} symbols.`,
+            5,
+            "vocab",
+        );
     }
 
-    const finalPairs = countPairs(corpus);
-    yield emit(undefined, `Done: ${initialVocab.size} symbols, ${finalPairs.size} adjacent pair types remaining.`, 6, "done");
+    const finalPairs = countPairs(corpus, frequencies);
+    yield emit(
+        undefined,
+        `Done: ${initialVocab.size} symbols, ${finalPairs.size} adjacent pair types remaining.`,
+        6,
+        "done",
+    );
 }
 
 const module: AlgorithmModule = {

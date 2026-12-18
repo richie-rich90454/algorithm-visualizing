@@ -27,9 +27,20 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Kelley cutting-plane method", () => {
     it("finds a value matching a brute-force grid minimum", () => {
         const cases = [
-            [{ m: -2, b: 0 }, { m: 1, b: 0 }, { m: 0.2, b: 3 }],
-            [{ m: -1, b: 4 }, { m: 3, b: -2 }, { m: 0.5, b: 1 }],
-            [{ m: -4, b: 10 }, { m: 2, b: -1 }],
+            [
+                { m: -2, b: 0 },
+                { m: 1, b: 0 },
+                { m: 0.2, b: 3 },
+            ],
+            [
+                { m: -1, b: 4 },
+                { m: 3, b: -2 },
+                { m: 0.5, b: 1 },
+            ],
+            [
+                { m: -4, b: 10 },
+                { m: 2, b: -1 },
+            ],
         ];
         for (const lines of cases) {
             const frames = [...mod.run({ lines, lo: -5, hi: 5, iterations: 80, grid: 20001 })];
@@ -61,7 +72,9 @@ describe("Kelley cutting-plane method", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
+        for (const _frame of generator) {
+            count += 1;
+        }
         expect(count).toBeGreaterThan(0);
         expect(generator.next().done).toBe(true);
     });

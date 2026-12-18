@@ -74,7 +74,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(logits, state("idle"), logits.map((v) => v.toFixed(3))),
+        entities: bars(
+            logits,
+            state("idle"),
+            logits.map((v) => v.toFixed(3)),
+        ),
         edges: [],
         description: `Gumbel-Softmax over ${k} categories at temperature ${tau.toFixed(3)}.`,
         codeLineNumber: 0,
@@ -85,7 +89,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(uniforms, state("comparing"), uniforms.map((v) => v.toFixed(3))),
+        entities: bars(
+            uniforms,
+            state("comparing"),
+            uniforms.map((v) => v.toFixed(3)),
+        ),
         edges: [],
         description: "Draw one uniform per category and transform it into Gumbel noise.",
         codeLineNumber: 1,
@@ -96,7 +104,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(perturbed, state("active"), perturbed.map((v) => v.toFixed(3))),
+        entities: bars(
+            perturbed,
+            state("active"),
+            perturbed.map((v) => v.toFixed(3)),
+        ),
         edges: [],
         description: "Add the Gumbel noise to each logit, then divide by the temperature.",
         codeLineNumber: 2,
@@ -108,12 +120,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalStates = probs.map((_, i) => (i === chosen ? "sorted" : "visited")) as EntityState[];
     yield {
         stepNumber: step,
-        entities: bars(probs, finalStates, probs.map((v) => v.toFixed(3))),
+        entities: bars(
+            probs,
+            finalStates,
+            probs.map((v) => v.toFixed(3)),
+        ),
         edges: [],
         description: `Sample probabilities sum to ${probs.reduce((a, v) => a + v, 0).toFixed(4)}; category ${chosen} is the relaxed one-hot draw.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { k, temperature: tau, probs, chosen, gumbelNoise: perturbed.map((v, i) => v - (logits[i] ?? 0)) },
+        meta: {
+            k,
+            temperature: tau,
+            probs,
+            chosen,
+            gumbelNoise: perturbed.map((v, i) => v - (logits[i] ?? 0)),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            probs,
+            finalStates,
+            probs.map((v) => v.toFixed(3)),
+        ),
+        edges: [],
+        description: `Select the largest probability: category ${chosen}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { k, temperature: tau, probs, chosen },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            probs,
+            finalStates,
+            probs.map((v) => v.toFixed(3)),
+        ),
+        edges: [],
+        description: "Done: emit the probabilities and the chosen category.",
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { k, temperature: tau, probs, chosen, done: true },
     };
 }
 

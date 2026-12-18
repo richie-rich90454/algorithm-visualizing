@@ -34,7 +34,14 @@ interface MamlInput {
     metaSteps?: number;
 }
 
-function node(id: string, label: string, value: number, x: number, y: number, state: EntityState): VisualEntity {
+function node(
+    id: string,
+    label: string,
+    value: number,
+    x: number,
+    y: number,
+    state: EntityState,
+): VisualEntity {
     return {
         id,
         type: "node",
@@ -54,7 +61,9 @@ function makeEntities(tasks: number[], adapted: number[], w: number): VisualEnti
         node(`task-${i}`, `t ${target}`, target, target, 0, "visited"),
     );
     adapted.forEach((value, i) => {
-        entities.push(node(`adapted-${i}`, `w' ${value.toFixed(3)}`, value, value, 0.5, "comparing"));
+        entities.push(
+            node(`adapted-${i}`, `w' ${value.toFixed(3)}`, value, value, 0.5, "comparing"),
+        );
     });
     entities.push(node("meta", `w ${w.toFixed(3)}`, w, w, 1, "active"));
     return entities;
@@ -66,7 +75,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let w = typeof task.metaInit === "number" ? task.metaInit : 0;
     const innerLr = typeof task.innerLr === "number" ? task.innerLr : 0.1;
     const outerLr = typeof task.outerLr === "number" ? task.outerLr : 0.2;
-    const metaSteps = typeof task.metaSteps === "number" ? Math.max(1, task.metaSteps) : 5;
+    const metaSteps =
+        typeof task.metaSteps === "number" ? Math.max(1, Math.floor(task.metaSteps)) : 5;
     const base = { tasks: targets, innerLr, outerLr };
 
     let step = 0;
@@ -129,7 +139,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
-        const metaGrads = targets.map((target, i) => 2 * (adapted[i]! - target) * (1 - 2 * innerLr));
+        const metaGrads = targets.map(
+            (target, i) => 2 * (adapted[i]! - target) * (1 - 2 * innerLr),
+        );
         yield {
             stepNumber: step,
             entities: makeEntities(targets, adapted, w),

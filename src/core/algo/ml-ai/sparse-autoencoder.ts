@@ -114,11 +114,20 @@ function makeBars(
 /** The sparse autoencoder generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SaeInput | null) ?? {};
-    const x = Array.isArray(task.x) && task.x.length > 0 ? task.x.map((value) => Number(value) || 0) : [1, 0.5, -0.5, 0];
-    const h = Math.max(1, Math.floor(typeof task.hidden === "number" ? task.hidden : 3));
+    const x =
+        Array.isArray(task.x) && task.x.length > 0
+            ? task.x.map((value) => Number(value) || 0)
+            : [1, 0.5, -0.5, 0];
+    const h = Math.min(
+        64,
+        Math.max(1, Math.floor(typeof task.hidden === "number" ? task.hidden : 3)),
+    );
     const lambda = typeof task.lambda === "number" && task.lambda >= 0 ? task.lambda : 0.1;
     const lr = typeof task.lr === "number" && task.lr > 0 ? task.lr : 0.5;
-    const steps = Math.max(1, Math.floor(typeof task.steps === "number" ? task.steps : 10));
+    const steps = Math.min(
+        1000,
+        Math.max(1, Math.floor(typeof task.steps === "number" ? task.steps : 10)),
+    );
     const seed = typeof task.seed === "number" ? task.seed : 7;
     const d = x.length;
 
@@ -132,20 +141,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     const bd: number[] = Array.from({ length: d }, () => 0);
 
-    const flatten = (): number[] => [
-        ...we.flat(),
-        ...be,
-        ...wd.flat(),
-        ...bd,
-    ];
+    const flatten = (): number[] => [...we.flat(), ...be, ...wd.flat(), ...bd];
 
-    const forward = (): { hidden: number[]; reconstruction: number[]; recon: number; l1: number; loss: number } => {
+    const forward = (): {
+        hidden: number[];
+        reconstruction: number[];
+        recon: number;
+        l1: number;
+        loss: number;
+    } => {
         const hidden = we.map((row, index) => {
-            const a = (be[index] ?? 0) + row.reduce((acc, weight, j) => acc + weight * (x[j] ?? 0), 0);
+            const a =
+                (be[index] ?? 0) + row.reduce((acc, weight, j) => acc + weight * (x[j] ?? 0), 0);
             return sigmoid(a);
         });
         const reconstruction = wd.map((row, index) => {
-            const z = (bd[index] ?? 0) + row.reduce((acc, weight, j) => acc + weight * (hidden[j] ?? 0), 0);
+            const z =
+                (bd[index] ?? 0) +
+                row.reduce((acc, weight, j) => acc + weight * (hidden[j] ?? 0), 0);
             return z;
         });
         let recon = 0;
@@ -185,7 +198,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Step ${t + 1}: encode the input and decode it back.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { loss: state.loss, recon: state.recon, l1: state.l1, h: state.hidden, z: state.reconstruction, weights: flatten() },
+            meta: {
+                loss: state.loss,
+                recon: state.recon,
+                l1: state.l1,
+                h: state.hidden,
+                z: state.reconstruction,
+                weights: flatten(),
+            },
         };
         step += 1;
 
@@ -197,7 +217,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Hidden code (${state.hidden.map((value) => value.toFixed(3)).join(", ")}) decodes to (${state.reconstruction.map((value) => value.toFixed(3)).join(", ")}).`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { loss: state.loss, recon: state.recon, l1: state.l1, h: state.hidden, z: state.reconstruction, weights: flatten() },
+            meta: {
+                loss: state.loss,
+                recon: state.recon,
+                l1: state.l1,
+                h: state.hidden,
+                z: state.reconstruction,
+                weights: flatten(),
+            },
         };
         step += 1;
 
@@ -208,12 +235,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Reconstruction error ${state.recon.toFixed(4)} plus L1 penalty ${state.l1.toFixed(4)} gives loss ${state.loss.toFixed(4)}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { loss: state.loss, recon: state.recon, l1: state.l1, h: state.hidden, z: state.reconstruction, weights: flatten() },
+            meta: {
+                loss: state.loss,
+                recon: state.recon,
+                l1: state.l1,
+                h: state.hidden,
+                z: state.reconstruction,
+                weights: flatten(),
+            },
         };
         step += 1;
 
         const dz = state.reconstruction.map((value, index) => value - (x[index] ?? 0));
-        const dwd = wd.map((row, index) => row.map((_weight, j) => (dz[index] ?? 0) * (state.hidden[j] ?? 0)));
+        const dwd = wd.map((row, index) =>
+            row.map((_weight, j) => (dz[index] ?? 0) * (state.hidden[j] ?? 0)),
+        );
         const dbd = dz.slice();
         const dh = Array.from({ length: h }, (_unused, j) => {
             let total = lambda * Math.sign(state.hidden[j] ?? 0);
@@ -277,7 +313,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, updated.hidden, updated.reconstruction, "sorted", "sorted"),
             edges: [],
             description: `Apply the gradient step; the loss is now ${updated.loss.toFixed(4)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 loss: updated.loss,
@@ -299,9 +335,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(x, state.hidden, state.reconstruction, "sorted", "sorted"),
         edges: [],
         description: `Finished: loss ${state.loss.toFixed(4)}, sparse code (${state.hidden.map((value) => value.toFixed(3)).join(", ")}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { loss: state.loss, recon: state.recon, l1: state.l1, h: state.hidden, z: state.reconstruction, weights: flatten(), done: true },
+        meta: {
+            loss: state.loss,
+            recon: state.recon,
+            l1: state.l1,
+            h: state.hidden,
+            z: state.reconstruction,
+            weights: flatten(),
+            done: true,
+        },
     };
 }
 
@@ -343,8 +387,7 @@ const module: AlgorithmModule = {
         "for each training step",
         "encode x to the hidden activations h and decode to z",
         "compute the reconstruction error plus the L1 sparsity penalty",
-        "backpropagate to get the gradients of the loss",
-        "update every weight and bias by gradient descent",
+        "backpropagate and update every weight and bias by gradient descent",
         "done: report the reconstruction, the sparse code, and the loss",
     ],
 };

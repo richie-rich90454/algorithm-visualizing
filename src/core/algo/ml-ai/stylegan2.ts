@@ -59,11 +59,13 @@ function makeCells(matrix: number[][], current: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const weights = (task.weights ?? [
-        [1, 2, 1],
-        [2, 0, 1],
-        [0, 3, 1],
-    ]).map((row) => row.slice());
+    const weights = (
+        task.weights ?? [
+            [1, 2, 1],
+            [2, 0, 1],
+            [0, 3, 1],
+        ]
+    ).map((row) => row.slice());
     const styles = (task.styles ?? [1.5, 0.8, 1.2]).slice();
     const eps = typeof task.eps === "number" ? task.eps : 1e-8;
     const outputs = weights.length;
@@ -78,7 +80,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Modulate and demodulate ${outputs} output features with per-feature styles.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: outputs, cols: (weights[0]?.length ?? 0), styles, outputs },
+        meta: { rows: outputs, cols: weights[0]?.length ?? 0, styles, outputs },
     };
     step += 1;
 
@@ -92,16 +94,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         demodulated.push(demodRow);
         const rowNorm = Math.sqrt(demodRow.reduce((sum, value) => sum + value * value, 0));
         rowNorms.push(Number(rowNorm.toFixed(6)));
-        yield {
-            stepNumber: step,
-            entities: makeCells(demodulated, i),
-            edges: [],
-            description: `Feature ${i}: scale weights by style ${style.toFixed(2)}, divide by ${denom.toFixed(4)} for unit norm.`,
-            codeLineNumber: 3,
-            layout: "grid",
-            meta: { rows: outputs, cols: row.length, feature: i, style, power: Number(power.toFixed(6)), denominator: Number(denom.toFixed(6)), rowNorm: Number(rowNorm.toFixed(6)) },
+        const meta = {
+            rows: outputs,
+            cols: row.length,
+            feature: i,
+            style,
+            power: Number(power.toFixed(6)),
+            denominator: Number(denom.toFixed(6)),
+            rowNorm: Number(rowNorm.toFixed(6)),
         };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [
+                1,
+                `Feature ${i}: multiply every weight by style ${style.toFixed(2)} -> [${modulated.map((v) => v.toFixed(3)).join(", ")}].`,
+            ],
+            [2, `Feature ${i}: sum of squared scaled weights is ${power.toFixed(6)}.`],
+            [3, `Feature ${i}: divide by the square root ${denom.toFixed(4)} for unit norm.`],
+            [
+                4,
+                `Feature ${i}: store the demodulated weights [${demodRow.map((v) => v.toFixed(3)).join(", ")}].`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(demodulated, i),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "grid",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -111,7 +136,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: every demodulated feature has unit norm, so styles cannot change signal magnitude.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: outputs, cols: (weights[0]?.length ?? 0), demodulated: demodulated.flat().map((v) => Number(v.toFixed(6))), rowNorms, styles },
+        meta: {
+            rows: outputs,
+            cols: weights[0]?.length ?? 0,
+            demodulated: demodulated.flat().map((v) => Number(v.toFixed(6))),
+            rowNorms,
+            styles,
+        },
     };
 }
 

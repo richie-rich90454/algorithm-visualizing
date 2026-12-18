@@ -30,7 +30,13 @@ function makeBars(rates: number[], current: number, done: boolean): VisualEntity
         type: "bar" as const,
         label: rate.toFixed(3),
         value: done || index <= current ? rate : 0,
-        state: done ? ("sorted" as const) : index === current ? ("active" as const) : index < current ? ("sorted" as const) : ("idle" as const),
+        state: done
+            ? ("sorted" as const)
+            : index === current
+              ? ("active" as const)
+              : index < current
+                ? ("sorted" as const)
+                : ("idle" as const),
         x: 0,
         y: 0,
         width: 0,
@@ -40,14 +46,18 @@ function makeBars(rates: number[], current: number, done: boolean): VisualEntity
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        steps?: number;
-        warmup?: number;
-        maxLr?: number;
-        minLr?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            steps?: number;
+            warmup?: number;
+            maxLr?: number;
+            minLr?: number;
+        } | null) ?? {};
     const steps = Math.max(2, Math.floor(typeof task.steps === "number" ? task.steps : 20));
-    const warmup = Math.max(0, Math.min(steps - 1, Math.floor(typeof task.warmup === "number" ? task.warmup : 4)));
+    const warmup = Math.max(
+        0,
+        Math.min(steps - 1, Math.floor(typeof task.warmup === "number" ? task.warmup : 4)),
+    );
     const maxLr = typeof task.maxLr === "number" && task.maxLr > 0 ? task.maxLr : 0.001;
     const minLrRaw = typeof task.minLr === "number" ? task.minLr : maxLr * 0.01;
     const minLr = Math.max(0, Math.min(minLrRaw, maxLr));
@@ -64,24 +74,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { steps, warmup, maxLr, minLr, step: 0, lr: 0 },
     };
 
+    let step = 1;
     for (let t = 0; t < steps; t += 1) {
+        const inWarmup = t < warmup;
+        const metaStep = {
+            steps,
+            warmup,
+            maxLr,
+            minLr,
+            step: t,
+            lr: Number((rates[t] ?? 0).toFixed(8)),
+        };
         yield {
-            stepNumber: t + 1,
+            stepNumber: step++,
             entities: makeBars(rates, t, false),
             edges: [],
-            description: `Step ${t}: ${t < warmup ? "warmup" : "cosine decay"} learning rate = ${rates[t]?.toFixed(6)}.`,
-            codeLineNumber: t < warmup ? 2 : 4,
+            description: `Step ${t}: ${inWarmup ? "within warmup, use the linear ramp" : "past warmup, use cosine decay"}.`,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { steps, warmup, maxLr, minLr, step: t, lr: Number((rates[t] ?? 0).toFixed(8)) },
+            meta: metaStep,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(rates, t, false),
+            edges: [],
+            description: inWarmup
+                ? `Linear ramp: rate = ${maxLr} times ${t + 1} over ${warmup} = ${rates[t]?.toFixed(6)}.`
+                : `Cosine decay: rate = ${minLr} plus half the range times one plus cosine = ${rates[t]?.toFixed(6)}.`,
+            codeLineNumber: inWarmup ? 2 : 3,
+            layout: "array",
+            meta: metaStep,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(rates, t, false),
+            edges: [],
+            description: `Recorded rate ${rates[t]?.toFixed(6)} for step ${t}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: metaStep,
         };
     }
 
     yield {
-        stepNumber: steps + 1,
+        stepNumber: step,
         entities: makeBars(rates, steps - 1, true),
         edges: [],
-        description: `Schedule complete: peak ${maxLr} at step ${warmup - 1}, decaying to ${(rates[steps - 1] ?? 0).toFixed(6)}.`,
-        codeLineNumber: 6,
+        description: `Schedule complete: peak ${maxLr} at step ${warmup > 0 ? warmup - 1 : 0}, decaying to ${(rates[steps - 1] ?? 0).toFixed(6)}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             steps,
@@ -131,8 +171,7 @@ const module: AlgorithmModule = {
         "set the step counter to zero and choose peak and floor rates",
         "if the step is within warmup",
         "set the rate to peak times (step plus one) over warmup",
-        "otherwise compute cosine progress from warmup to the end",
-        "set the rate to floor plus half the range times one plus cosine",
+        "otherwise compute cosine progress and set the rate to floor plus half the range times one plus cosine",
         "record the rate for this step and advance",
         "done: report the full schedule",
     ],

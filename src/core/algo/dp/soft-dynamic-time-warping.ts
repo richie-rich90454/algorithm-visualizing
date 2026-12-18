@@ -29,8 +29,8 @@ function softmin(values: number[], gamma: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const a = task.seriesA ?? [1, 3, 4, 2];
-    const b = task.seriesB ?? [1, 2, 4, 3];
+    const a = (Array.isArray(task.seriesA) ? task.seriesA : [1, 3, 4, 2]).slice(0, 40);
+    const b = (Array.isArray(task.seriesB) ? task.seriesB : [1, 2, 4, 3]).slice(0, 40);
     const gamma = typeof task.gamma === "number" && task.gamma > 0 ? task.gamma : 0.5;
     const n = a.length;
     const m = b.length;
@@ -81,9 +81,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(0, `Soft-DTW between series of length ${n} and ${m} with gamma ${gamma}.`);
 
     if (n === 0 || m === 0) {
-        yield frame(5, "An empty series aligns with nothing, so the soft alignment cost is 0.", new Map(), {
-            cost: 0,
-        });
+        yield frame(
+            5,
+            "An empty series aligns with nothing, so the soft alignment cost is 0.",
+            new Map(),
+            {
+                cost: 0,
+            },
+        );
         return;
     }
 
@@ -118,7 +123,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 predecessorStates,
                 { i, j, cost },
             );
-            const candidates = [D[i - 1]?.[j] ?? Infinity, D[i]?.[j - 1] ?? Infinity, D[i - 1]?.[j - 1] ?? Infinity];
+            const candidates = [
+                D[i - 1]?.[j] ?? Infinity,
+                D[i]?.[j - 1] ?? Infinity,
+                D[i - 1]?.[j - 1] ?? Infinity,
+            ];
             const value = cost + softmin(candidates, gamma);
             const row = D[i];
             if (row) row[j] = value;

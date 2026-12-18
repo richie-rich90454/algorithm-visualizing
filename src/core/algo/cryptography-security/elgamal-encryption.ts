@@ -62,7 +62,13 @@ export interface ElGamalToy {
 }
 
 /** Key generation, encryption, and decryption at small parameters. */
-export function buildElGamal(p: number, g: number, x: number, message: number, seed: number): ElGamalToy {
+export function buildElGamal(
+    p: number,
+    g: number,
+    x: number,
+    message: number,
+    seed: number,
+): ElGamalToy {
     const y = modPow(g, x, p);
     const rng = makeRng(seed);
     const k = 1 + (rng() % (p - 2));
@@ -74,10 +80,15 @@ export function buildElGamal(p: number, g: number, x: number, message: number, s
     return { p, g, x, y, message, k, c1, shared, c2, recoveredShared, decrypted };
 }
 
-function makeCells(rows: Array<[string, string]>, revealed: number, current: number): VisualEntity[] {
+function makeCells(
+    rows: Array<[string, string]>,
+    revealed: number,
+    current: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     rows.forEach(([label, value], row) => {
-        const state: EntityState = row === current ? "comparing" : row <= revealed ? "sorted" : "idle";
+        const state: EntityState =
+            row === current ? "comparing" : row <= revealed ? "sorted" : "idle";
         for (let col = 0; col < 2; col += 1) {
             entities.push({
                 id: `cell-${row}-${col}`,
@@ -97,15 +108,16 @@ function makeCells(rows: Array<[string, string]>, revealed: number, current: num
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { p?: number; g?: number; x?: number; message?: number; seed?: number } | null
-    ) ?? {};
+    const task =
+        (input as { p?: number; g?: number; x?: number; message?: number; seed?: number } | null) ??
+        {};
     const p = typeof task.p === "number" && task.p > 3 ? Math.floor(task.p) : 467;
     const g = typeof task.g === "number" && task.g > 1 && task.g < p ? Math.floor(task.g) : 2;
     const x = typeof task.x === "number" && task.x > 1 && task.x < p - 1 ? Math.floor(task.x) : 127;
-    const message = typeof task.message === "number" && task.message > 0 && task.message < p
-        ? Math.floor(task.message)
-        : 42;
+    const message =
+        typeof task.message === "number" && task.message > 0 && task.message < p
+            ? Math.floor(task.message)
+            : 42;
     const seed = typeof task.seed === "number" ? task.seed : 20261118;
     const data = buildElGamal(p, g, x, message, seed);
     const rows: Array<[string, string]> = [
@@ -141,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rows, i, i),
             edges: [],
             description: `${rows[i]?.[0]}: ${rows[i]?.[1]}.`,
-            codeLineNumber: i < 4 ? 1 : i < 9 ? 3 : 5,
+            codeLineNumber: i < 4 ? 1 : i < 6 ? 2 : i === 6 ? 3 : i === 7 ? 5 : i === 8 ? 4 : 5,
             layout: "grid",
             meta: { ...metaBase, y: data.y, c1: data.c1, c2: data.c2 },
         };
@@ -152,10 +164,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(rows, rows.length - 1, rows.length - 1),
         edges: [],
+        description: `Multiply c2 = ${data.c2} by the inverse of the shared secret to recover ${data.decrypted}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { ...metaBase, y: data.y, c1: data.c1, c2: data.c2, decrypted: data.decrypted },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, rows.length - 1, rows.length - 1),
+        edges: [],
         description: `Done: message ${message} decrypted as ${data.decrypted} (toy parameters, no security).`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { ...metaBase, y: data.y, c1: data.c1, c2: data.c2, decrypted: data.decrypted, agreed: data.decrypted === message, done: true },
+        meta: {
+            ...metaBase,
+            y: data.y,
+            c1: data.c1,
+            c2: data.c2,
+            decrypted: data.decrypted,
+            agreed: data.decrypted === message,
+            done: true,
+        },
     };
 }
 

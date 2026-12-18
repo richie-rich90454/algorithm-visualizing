@@ -69,7 +69,11 @@ function makeCells(task: Task, states: Map<string, EntityState> = new Map()): Vi
     return cells;
 }
 
-function sturmCount(task: Task, x: number, onPivot?: (index: number, pivot: number, count: number) => void): number {
+function sturmCount(
+    task: Task,
+    x: number,
+    onPivot?: (index: number, pivot: number, count: number) => void,
+): number {
     const a = task.diagonal;
     const b = task.offDiagonal;
     let count = 0;
@@ -88,10 +92,16 @@ function sturmCount(task: Task, x: number, onPivot?: (index: number, pivot: numb
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw = (input as Partial<Task> | null) ?? {};
-    const diagonal = Array.isArray(raw.diagonal) && raw.diagonal.length > 0 ? [...raw.diagonal] : [2, 2, 2, 2];
-    const offDiagonal = Array.isArray(raw.offDiagonal) ? [...raw.offDiagonal].slice(0, diagonal.length - 1) : [-1, -1, -1];
+    const diagonal =
+        Array.isArray(raw.diagonal) && raw.diagonal.length > 0 ? [...raw.diagonal] : [2, 2, 2, 2];
+    const offDiagonal = Array.isArray(raw.offDiagonal)
+        ? [...raw.offDiagonal].slice(0, diagonal.length - 1)
+        : [-1, -1, -1];
     const n = diagonal.length;
-    const index = Math.min(n, Math.max(1, typeof raw.index === "number" ? Math.floor(raw.index) : 2));
+    const index = Math.min(
+        n,
+        Math.max(1, typeof raw.index === "number" ? Math.floor(raw.index) : 2),
+    );
     const task: Task = { diagonal, offDiagonal, index };
 
     let step = 0;
@@ -115,14 +125,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(`Search for eigenvalue λ_${index} of a ${n}×${n} symmetric tridiagonal matrix.`, 0);
 
-    const radius = (i: number): number => Math.abs(offDiagonal[i - 1] ?? 0) + Math.abs(offDiagonal[i] ?? 0);
+    const radius = (i: number): number =>
+        Math.abs(offDiagonal[i - 1] ?? 0) + Math.abs(offDiagonal[i] ?? 0);
     let lo = Math.min(...diagonal.map((value, i) => value - radius(i))) - 1;
     let hi = Math.max(...diagonal.map((value, i) => value + radius(i))) + 1;
-    yield frame(`Gershgorin bounds bracket all eigenvalues in [${lo.toFixed(3)}, ${hi.toFixed(3)}].`, 1, new Map(), { lo, hi });
+    yield frame(
+        `Gershgorin bounds bracket all eigenvalues in [${lo.toFixed(3)}, ${hi.toFixed(3)}].`,
+        1,
+        new Map(),
+        { lo, hi },
+    );
 
     for (let iteration = 0; iteration < iterations && hi - lo > 1e-9; iteration += 1) {
         const mid = (lo + hi) / 2;
-        yield frame(`Step ${iteration + 1}: mid = ${mid.toFixed(6)}.`, 2, new Map(), { lo, hi, mid });
+        yield frame(`Step ${iteration + 1}: mid = ${mid.toFixed(6)}.`, 2, new Map(), {
+            lo,
+            hi,
+            mid,
+        });
 
         const visited = new Map<string, EntityState>();
         const count = sturmCount(task, mid, (i) => {
@@ -130,25 +150,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             visited.set(`cell-${i}-${i}`, "comparing");
         });
         counts += n;
-        yield frame(`LDLᵀ at mid has ${count} negative pivot(s), so ${count} eigenvalue(s) lie below mid.`, 3, new Map(visited), { lo, hi, mid, count });
+        yield frame(
+            `LDLᵀ at mid has ${count} negative pivot(s), so ${count} eigenvalue(s) lie below mid.`,
+            3,
+            new Map(visited),
+            { lo, hi, mid, count },
+        );
 
         if (count >= index) hi = mid;
         else lo = mid;
         yield frame(
-            count >= index ? `count ≥ ${index}: move the upper bound to ${hi.toFixed(6)}.` : `count < ${index}: move the lower bound to ${lo.toFixed(6)}.`,
+            count >= index
+                ? `count ≥ ${index}: move the upper bound to ${hi.toFixed(6)}.`
+                : `count < ${index}: move the lower bound to ${lo.toFixed(6)}.`,
             4,
             new Map(),
             { lo, hi, mid, count },
         );
     }
 
-    yield frame(`Interval is narrow; λ_${index} is trapped between ${lo.toFixed(6)} and ${hi.toFixed(6)}.`, 5, new Map(), { lo, hi });
+    yield frame(
+        `Interval is narrow; λ_${index} is trapped between ${lo.toFixed(6)} and ${hi.toFixed(6)}.`,
+        5,
+        new Map(),
+        { lo, hi },
+    );
 
     const eigenvalue = (lo + hi) / 2;
     yield frame(
         `Done: λ_${index} ≈ ${eigenvalue.toFixed(6)} after ${counts} pivot evaluations.`,
         6,
-        new Map<string, EntityState>(diagonal.map((_, i) => [`cell-${i}-${i}`, "sorted"] as [string, EntityState])),
+        new Map<string, EntityState>(
+            diagonal.map((_, i) => [`cell-${i}-${i}`, "sorted"] as [string, EntityState]),
+        ),
         { lo, hi, eigenvalue },
     );
 }

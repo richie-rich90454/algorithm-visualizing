@@ -23,7 +23,9 @@ function oracleEntropies(points: Point[], labels: number[], labeled: number[]): 
                 other,
                 distance: (point[0] - points[other]![0]) ** 2 + (point[1] - points[other]![1]) ** 2,
             }))
-            .sort((a, b) => (a.distance !== b.distance ? a.distance - b.distance : a.other - b.other))
+            .sort((a, b) =>
+                a.distance !== b.distance ? a.distance - b.distance : a.other - b.other,
+            )
             .slice(0, k);
         const zeros = ranked.filter((entry) => labels[entry.other] === 0).length;
         const ones = ranked.length - zeros;
@@ -60,7 +62,9 @@ describe("Active Learning (Uncertainty Sampling)", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const queryFrames = frames.filter((frame) => frame.codeLineNumber === 5 && Number(frame.meta["selected"]) >= 0);
+        const queryFrames = frames.filter(
+            (frame) => frame.meta["phase"] === "select" && Number(frame.meta["selected"]) >= 0,
+        );
         expect(queryFrames.length).toBe(input.rounds);
 
         let labeled = [...input.initial].sort((a, b) => a - b);

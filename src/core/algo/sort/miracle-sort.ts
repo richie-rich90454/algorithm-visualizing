@@ -88,7 +88,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? { values: input as number[] }
         : ((input as MiracleInput | null) ?? {});
     const arr = Array.isArray(task.values) ? [...task.values] : [5, 1, 4, 2, 3];
-    const delay = typeof task.delay === "number" ? Math.max(1, Math.floor(task.delay)) : DEFAULT_DELAY;
+    const delay =
+        typeof task.delay === "number" ? Math.max(1, Math.floor(task.delay)) : DEFAULT_DELAY;
 
     let step = 0;
     let checks = 0;
@@ -108,7 +109,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { checks, miracles, delay, sorted: isSorted(arr) },
     });
 
-    yield frame(new Map(), "Miracle sort: check the order, then wait for the universe to fix it.", 0);
+    yield frame(
+        new Map(),
+        "Miracle sort: check the order, then wait for the universe to fix it.",
+        0,
+    );
 
     while (!isSorted(arr)) {
         const bad = firstDisorder(arr);

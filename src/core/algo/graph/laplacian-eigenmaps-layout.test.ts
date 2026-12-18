@@ -41,7 +41,10 @@ function defaultGraph(): Record<string, string[]> {
 }
 
 /** Independent normalized Laplacian, built straight from the adjacency list. */
-function normalizedLaplacian(graph: Record<string, string[]>): { labels: string[]; matrix: number[][] } {
+function normalizedLaplacian(graph: Record<string, string[]>): {
+    labels: string[];
+    matrix: number[][];
+} {
     const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
     const index = new Map(labels.map((label, i) => [label, i]));
     const degree = labels.map((label) => new Set(graph[label] ?? []).size);
@@ -61,7 +64,8 @@ function residual(matrix: number[][], vector: number[], lambda: number): number 
     let sum = 0;
     for (let i = 0; i < matrix.length; i += 1) {
         let value = 0;
-        for (let j = 0; j < matrix.length; j += 1) value += (matrix[i]?.[j] ?? 0) * (vector[j] ?? 0);
+        for (let j = 0; j < matrix.length; j += 1)
+            value += (matrix[i]?.[j] ?? 0) * (vector[j] ?? 0);
         sum += (value - lambda * (vector[i] ?? 0)) ** 2;
     }
     return Math.sqrt(sum);
@@ -79,7 +83,9 @@ describe("Laplacian Eigenmaps Layout", () => {
         const b = framesOf(eigen.defaultInput).map((f) => f.entities.map((e) => [e.x, e.y]));
         expect(a).toEqual(b);
         const final = framesOf(eigen.defaultInput).at(-1);
-        const spread = new Set((final?.entities ?? []).map((e) => `${e.x.toFixed(5)},${e.y.toFixed(5)}`));
+        const spread = new Set(
+            (final?.entities ?? []).map((e) => `${e.x.toFixed(5)},${e.y.toFixed(5)}`),
+        );
         expect(spread.size).toBeGreaterThan(1);
     });
 
@@ -87,7 +93,8 @@ describe("Laplacian Eigenmaps Layout", () => {
         const final = framesOf(eigen.defaultInput).at(-1);
         const values = final?.meta.eigenvalues as number[];
         expect(values.length).toBe(6);
-        for (let i = 1; i < values.length; i += 1) expect(values[i]!).toBeGreaterThanOrEqual(values[i - 1]! - 1e-9);
+        for (let i = 1; i < values.length; i += 1)
+            expect(values[i]!).toBeGreaterThanOrEqual(values[i - 1]! - 1e-9);
         expect(Math.abs(values[0]!)).toBeLessThan(1e-8);
     });
 

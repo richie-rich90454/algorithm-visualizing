@@ -46,7 +46,10 @@ interface NodeInfo {
     label: string;
 }
 
-function makeEntities(nodes: Map<string, NodeInfo>, states: Map<string, EntityState>): VisualEntity[] {
+function makeEntities(
+    nodes: Map<string, NodeInfo>,
+    states: Map<string, EntityState>,
+): VisualEntity[] {
     return [...nodes.entries()].map(([path, info]) => ({
         id: `node-${path}`,
         type: "node" as const,
@@ -75,23 +78,28 @@ function pathStates(path: string, nodes: Map<string, NodeInfo>): number[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<InductionTask> | null) ?? {};
-    const states: number[] = Array.isArray(task.states) && task.states.length > 0
-        ? task.states.map(Number)
-        : [0, 1, 2, 3, 4, 5, 6, 7];
-    const initial: number[] = Array.isArray(task.initial) && task.initial.length > 0 ? task.initial.map(Number) : [0];
-    const transitions: Array<[number, number]> = Array.isArray(task.transitions) && task.transitions.length > 0
-        ? task.transitions.map((edge) => [Number(edge[0]), Number(edge[1])] as [number, number])
-        : [
-              [0, 1],
-              [0, 2],
-              [1, 3],
-              [2, 3],
-              [3, 4],
-              [4, 5],
-              [5, 1],
-              [5, 6],
-          ];
-    const bad = new Set<number>(Array.isArray(task.bad) && task.bad.length > 0 ? task.bad.map(Number) : [7]);
+    const states: number[] =
+        Array.isArray(task.states) && task.states.length > 0
+            ? task.states.map(Number)
+            : [0, 1, 2, 3, 4, 5, 6, 7];
+    const initial: number[] =
+        Array.isArray(task.initial) && task.initial.length > 0 ? task.initial.map(Number) : [0];
+    const transitions: Array<[number, number]> =
+        Array.isArray(task.transitions) && task.transitions.length > 0
+            ? task.transitions.map((edge) => [Number(edge[0]), Number(edge[1])] as [number, number])
+            : [
+                  [0, 1],
+                  [0, 2],
+                  [1, 3],
+                  [2, 3],
+                  [3, 4],
+                  [4, 5],
+                  [5, 1],
+                  [5, 6],
+              ];
+    const bad = new Set<number>(
+        Array.isArray(task.bad) && task.bad.length > 0 ? task.bad.map(Number) : [7],
+    );
     const k = typeof task.k === "number" ? Math.max(1, Math.floor(task.k)) : 2;
 
     const successors = new Map<number, number[]>();
@@ -108,6 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let explored = 0;
     let counterexample: number[] = [];
     let proven = false;
+    let exhausted = false;
     let phase = "base";
 
     const frame = (
@@ -133,8 +142,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(`Checking a safety property with k-induction at k = ${k}.`, 0);
 
     let baseOk = true;
-    function* base(state: number, depth: number, parent: string): Generator<VisualFrame, void, unknown> {
-        if (!baseOk || explored > 220) return;
+    function* base(
+        state: number,
+        depth: number,
+        parent: string,
+    ): Generator<VisualFrame, void, unknown> {
+        if (!baseOk) return;
+        if (explored > 220) {
+            exhausted = true;
+            return;
+        }
         explored += 1;
         const path = addNode(parent, `${state}@${depth}`);
         const ok = good(state);
@@ -169,8 +186,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `Base case passed up to depth ${k}; now assume ${k} consecutive good states.`,
             3,
         );
-        function* inductive(state: number, depth: number, parent: string): Generator<VisualFrame, void, unknown> {
-            if (!inductiveOk || explored > 500) return;
+        function* inductive(
+            state: number,
+            depth: number,
+            parent: string,
+        ): Generator<VisualFrame, void, unknown> {
+            if (!inductiveOk) return;
+            if (explored > 500) {
+                exhausted = true;
+                return;
+            }
             explored += 1;
             const path = addNode(parent, `${state}@${depth}`);
             nodeStates.set(path, "comparing");
@@ -197,17 +222,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         for (const state of states) {
-            if (!inductiveOk || explored > 500) break;
+            if (!inductiveOk) break;
+            if (explored > 500) {
+                exhausted = true;
+                break;
+            }
             if (good(state)) yield* inductive(state, 0, "root");
         }
     }
 
-    proven = baseOk && inductiveOk;
+    proven = baseOk && inductiveOk && !exhausted;
     phase = "done";
     yield frame(
         proven
             ? `Decision: base and induction both hold at k = ${k}, so the property is proven.`
-            : `Decision: k-induction does not prove the property at k = ${k}.`,
+            : exhausted
+              ? `Decision: the exploration budget ran out at k = ${k}; the result is undecided.`
+              : `Decision: k-induction does not prove the property at k = ${k}.`,
         6,
     );
     yield frame(

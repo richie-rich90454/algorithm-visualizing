@@ -44,7 +44,13 @@ function prf(key: number, data: number[]): number {
     return hash >>> 0;
 }
 
-function cell(row: number, col: number, label: string, value: number, state: EntityState): VisualEntity {
+function cell(
+    row: number,
+    col: number,
+    label: string,
+    value: number,
+    state: EntityState,
+): VisualEntity {
     return {
         id: `word-${row}-${col}`,
         type: "cell",
@@ -112,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cellsUpTo(1),
         edges: [],
         description: `Extract: hash the salt ${salt} with the input key material to get PRK ${prk}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { rows, cols, prk, okm: [], blocks },
     };
@@ -124,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cellsUpTo(1 + i),
             edges: [],
             description: `Expand block ${i}: hash PRK with the previous block, info ${info}, and counter ${i} to get ${outputs[i - 1]}.`,
-            codeLineNumber: i === blocks ? 6 : 4,
+            codeLineNumber: i === 1 ? 2 : i === blocks ? 4 : 3,
             layout: "grid",
             meta: { rows, cols, prk, okm: outputs.slice(0, i), blocks },
         };
@@ -169,10 +175,8 @@ const module: AlgorithmModule = {
         "read the input key material, salt, and context",
         "PRK equals the keyed hash of salt and input material",
         "block one equals the keyed hash of PRK, context, and counter one",
-        "for each later block",
-        "hash PRK with the previous block, context, and the counter",
-        "collect the blocks as output key material",
-        "done: report the pseudorandom key and output blocks",
+        "for each later block hash PRK with the previous block, context, and counter",
+        "done: collect the blocks as output key material",
     ],
 };
 

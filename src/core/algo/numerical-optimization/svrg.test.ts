@@ -21,10 +21,11 @@ function checkFrames(frames: VisualFrame[]): void {
 
 /** Brute-force grid search around the known optimum to bound the objective. */
 function bruteObjective(data: { a: number[]; y: number }[], lambda: number, w: number[]): number {
-    const loss = data.reduce((sum, sample) => {
-        const pred = sample.a.reduce((acc, a, i) => acc + a * (w[i] as number), 0);
-        return sum + (pred - sample.y) ** 2;
-    }, 0) / data.length;
+    const loss =
+        data.reduce((sum, sample) => {
+            const pred = sample.a.reduce((acc, a, i) => acc + a * (w[i] as number), 0);
+            return sum + (pred - sample.y) ** 2;
+        }, 0) / data.length;
     return loss + lambda * w.reduce((sum, value) => sum + value * value, 0);
 }
 
@@ -36,7 +37,10 @@ describe("SVRG", () => {
         expect(final?.["converged"]).toBe(true);
         const w = final?.["w"] as number[];
         const optimum = final?.["optimum"] as number[];
-        const independent = exactRidge((mod.defaultInput as { data: { a: number[]; y: number }[] }).data, 0.1);
+        const independent = exactRidge(
+            (mod.defaultInput as { data: { a: number[]; y: number }[] }).data,
+            0.1,
+        );
         independent.forEach((value, i) => expect(optimum[i]).toBeCloseTo(value, 10));
         w.forEach((value, i) => expect(value).toBeCloseTo(optimum[i] as number, 3));
     });
@@ -46,14 +50,28 @@ describe("SVRG", () => {
         const final = frames[frames.length - 1]?.meta;
         const w = final?.["w"] as number[];
         const optimum = final?.["optimum"] as number[];
-        const best = bruteObjective((mod.defaultInput as { data: { a: number[]; y: number }[] }).data, 0.1, optimum);
-        expect(bruteObjective((mod.defaultInput as { data: { a: number[]; y: number }[] }).data, 0.1, w)).toBeLessThanOrEqual(best + 1e-6);
+        const best = bruteObjective(
+            (mod.defaultInput as { data: { a: number[]; y: number }[] }).data,
+            0.1,
+            optimum,
+        );
+        expect(
+            bruteObjective(
+                (mod.defaultInput as { data: { a: number[]; y: number }[] }).data,
+                0.1,
+                w,
+            ),
+        ).toBeLessThanOrEqual(best + 1e-6);
         const objectives = final?.["objectives"] as number[];
         expect(objectives[objectives.length - 1] as number).toBeLessThan(objectives[0] as number);
     });
 
     it("handles a different data table and regularization", () => {
-        const data = [{ a: [2, 1], y: 3 }, { a: [-1, 1], y: 0 }, { a: [0, 2], y: 4 }];
+        const data = [
+            { a: [2, 1], y: 3 },
+            { a: [-1, 1], y: 0 },
+            { a: [0, 2], y: 4 },
+        ];
         const frames = [...mod.run({ data, lambda: 0.5, stepSize: 0.05, epochs: 30 })];
         const final = frames[frames.length - 1]?.meta;
         const w = final?.["w"] as number[];

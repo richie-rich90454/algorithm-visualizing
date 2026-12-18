@@ -57,7 +57,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(new Map(), `Drop Sort on ${values.length} values: keep one nondecreasing subsequence.`, 0);
+    yield frame(
+        new Map(),
+        `Drop Sort on ${values.length} values: keep one nondecreasing subsequence.`,
+        0,
+    );
     step += 1;
 
     for (let i = 0; i < values.length; i += 1) {
@@ -65,7 +69,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const last = kept.length > 0 ? (kept[kept.length - 1] as number) : null;
         const keep = last === null || value >= last;
 
-        yield frame(new Map([[i, "comparing"]]), `Index ${i}: examine value ${value}.`, 1, { last });
+        yield frame(new Map([[i, "comparing"]]), `Index ${i}: examine value ${value}.`, 1, {
+            last,
+        });
         step += 1;
 
         const states = new Map<number, EntityState>();

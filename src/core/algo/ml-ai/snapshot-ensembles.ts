@@ -34,7 +34,12 @@ interface SnapshotInput {
 }
 
 /** Cyclical cosine learning rate over one cycle of the given length. */
-export function cosineCycleLR(step: number, cycleLength: number, etaMin: number, etaMax: number): number {
+export function cosineCycleLR(
+    step: number,
+    cycleLength: number,
+    etaMin: number,
+    etaMax: number,
+): number {
     const length = Math.max(1, cycleLength);
     const remainder = ((step % length) + length) % length;
     // Treat a positive multiple of the cycle length as the exact end of a
@@ -46,7 +51,7 @@ export function cosineCycleLR(step: number, cycleLength: number, etaMin: number,
 /** Steps at which a cycle ends and a snapshot is saved. */
 export function snapshotPlan(totalSteps: number, cycles: number): number[] {
     const n = Math.max(0, Math.floor(totalSteps));
-    const c = Math.max(1, Math.floor(cycles));
+    const c = Math.min(1000, Math.max(1, Math.floor(cycles)));
     const length = n / c;
     const snapshots: number[] = [];
     for (let k = 1; k <= c; k += 1) snapshots.push(Math.min(n, Math.round(k * length)));
@@ -80,8 +85,12 @@ function bars(values: number[], states: EntityState[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SnapshotInput | null) ?? {};
-    const totalSteps = task.totalSteps ?? 24;
-    const cycles = task.cycles ?? 3;
+    const totalSteps =
+        typeof task.totalSteps === "number"
+            ? Math.min(2000, Math.max(1, Math.floor(task.totalSteps)))
+            : 24;
+    const cycles =
+        typeof task.cycles === "number" ? Math.min(1000, Math.max(1, Math.floor(task.cycles))) : 3;
     const predictions: number[][] = task.predictions ?? [
         [0.7, 0.2, 0.1],
         [0.5, 0.4, 0.1],
@@ -91,17 +100,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const etaMax = typeof task.etaMax === "number" ? task.etaMax : 0.1;
     const snapshots = snapshotPlan(totalSteps, cycles);
     const cycleLength = totalSteps / Math.max(1, cycles);
-    const schedule = Array.from({ length: totalSteps }, (_, t) => cosineCycleLR(t, cycleLength, etaMin, etaMax));
+    const schedule = Array.from({ length: totalSteps }, (_, t) =>
+        cosineCycleLR(t, cycleLength, etaMin, etaMax),
+    );
     const snapshotSet = new Set(snapshots);
     const averaged = ensembleAverage(predictions);
 
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(schedule, schedule.map(() => "idle")),
+        entities: bars(
+            schedule,
+            schedule.map(() => "idle"),
+        ),
         edges: [],
         description: `Cosine learning rate over ${totalSteps} steps with ${cycles} cycles.`,
         codeLineNumber: 0,
+        layout: "array",
+        meta: { phase: "schedule", totalSteps, cycles, snapshots, averaged: [], etaMin, etaMax },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            schedule,
+            schedule.map((_, t) => (t % cycleLength === 0 ? "active" : "unvisited")),
+        ),
+        edges: [],
+        description: `Cycle length is ${cycleLength} steps; the cosine rate restarts at each cycle boundary.`,
+        codeLineNumber: 1,
         layout: "array",
         meta: { phase: "schedule", totalSteps, cycles, snapshots, averaged: [], etaMin, etaMax },
     };
@@ -115,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Save a model snapshot whenever the learning rate hits its minimum.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "array",
         meta: { phase: "snapshots", totalSteps, cycles, snapshots, averaged: [], etaMin, etaMax },
     };
@@ -123,10 +151,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(averaged, averaged.map(() => "sorted")),
+        entities: bars(
+            averaged,
+            averaged.map(() => "sorted"),
+        ),
         edges: [],
         description: `Average the predictions of all ${predictions.length} saved snapshots.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "array",
         meta: { phase: "average", totalSteps, cycles, snapshots, averaged, etaMin, etaMax },
     };
@@ -134,12 +165,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(averaged, averaged.map(() => "active")),
+        entities: bars(
+            averaged,
+            averaged.map(() => "active"),
+        ),
         edges: [],
         description: `Done: ${snapshots.length} snapshots form the final ensemble prediction.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { phase: "done", totalSteps, cycles, snapshots, averaged, etaMin, etaMax, converged: true },
+        meta: {
+            phase: "done",
+            totalSteps,
+            cycles,
+            snapshots,
+            averaged,
+            etaMin,
+            etaMax,
+            converged: true,
+        },
     };
 }
 
@@ -175,7 +218,11 @@ const module: AlgorithmModule = {
     defaultInput: {
         totalSteps: 24,
         cycles: 3,
-        predictions: [[0.7, 0.2, 0.1], [0.5, 0.4, 0.1], [0.4, 0.5, 0.1]],
+        predictions: [
+            [0.7, 0.2, 0.1],
+            [0.5, 0.4, 0.1],
+            [0.4, 0.5, 0.1],
+        ],
         etaMin: 0.01,
         etaMax: 0.1,
     },

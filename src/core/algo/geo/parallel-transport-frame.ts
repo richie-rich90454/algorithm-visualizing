@@ -99,7 +99,12 @@ function buildSamples(points: Vec3[]): Sample[] {
         const cur = tangents[i] as Vec3;
         const rotated = minimalRotate(normal, prev, cur);
         normal = normalize(projectPerp(rotated, cur));
-        samples.push({ point: points[i] as Vec3, tangent: cur, normal, binormal: cross(cur, normal) });
+        samples.push({
+            point: points[i] as Vec3,
+            tangent: cur,
+            normal,
+            binormal: cross(cur, normal),
+        });
     }
     return samples;
 }
@@ -107,6 +112,18 @@ function buildSamples(points: Vec3[]): Sample[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Vec3[] } | null) ?? {};
     const points: Vec3[] = (task.points ?? HELIX).map((p) => [p[0], p[1], p[2]] as Vec3);
+    if (points.length === 0) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: "No points – nothing to transport.",
+            codeLineNumber: 0,
+            layout: "point",
+            meta: {},
+        };
+        return;
+    }
     const samples = buildSamples(points);
     let step = 0;
     let normalTurn = 0;
@@ -166,7 +183,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const s = samples[current] as Sample;
             const tips: Array<[string, Vec3, string, boolean]> = [
                 ["t", s.tangent, "tangent", stage === "tangent" || stage === "record"],
-                ["n", s.normal, "normal", stage === "rotate" || stage === "normalize" || stage === "record"],
+                [
+                    "n",
+                    s.normal,
+                    "normal",
+                    stage === "rotate" || stage === "normalize" || stage === "record",
+                ],
                 ["b", s.binormal, "binormal", stage === "binormal" || stage === "record"],
             ];
             for (const [id, dir, label, shown] of tips) {
@@ -218,11 +240,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (i <= 2) {
             yield frame("Take the new tangent at this sample.", 1, i, "tangent");
             yield frame("Rotate the previous normal by the minimal rotation.", 2, i, "rotate");
-            yield frame("Project it onto the plane perpendicular to the tangent.", 3, i, "normalize");
+            yield frame(
+                "Project it onto the plane perpendicular to the tangent.",
+                3,
+                i,
+                "normalize",
+            );
             yield frame("Normalize it to get the new normal.", 4, i, "normalize");
-            yield frame("Set the binormal to tangent × normal and record the frame.", 5, i, "record");
+            yield frame(
+                "Set the binormal to tangent × normal and record the frame.",
+                5,
+                i,
+                "record",
+            );
         } else {
-            yield frame("Record the frame: the normal turned exactly as far as the tangent.", 5, i, "record");
+            yield frame(
+                "Record the frame: the normal turned exactly as far as the tangent.",
+                5,
+                i,
+                "record",
+            );
         }
     }
     yield frame("Done: the frame has no unnecessary twist.", 6, null, null);

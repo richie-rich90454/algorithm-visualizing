@@ -87,12 +87,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { node: start, g: 0, f: H[start] as number },
     ];
     const expanded = new Set<string>();
+    let foundCost = -1;
     while (open.length > 0 && step < 13) {
         open.sort((x, y) => x.f - y.f);
         const current = open.shift() as { node: string; g: number; f: number };
         if (expanded.has(current.node)) continue;
         expanded.add(current.node);
         if (current.node === goal) {
+            foundCost = current.g;
             yield {
                 stepNumber: step,
                 entities: makeNodes(new Map([[goal, "sorted"]])),
@@ -102,7 +104,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 layout: "graph",
                 meta: { memory, start, goal, cost: current.g },
             };
-            return;
+            step += 1;
+            break;
         }
         yield {
             stepNumber: step,
@@ -122,6 +125,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     f: current.g + cost + (H[nb] as number),
                 });
         }
+        yield {
+            stepNumber: step,
+            entities: makeNodes(
+                new Map(open.map((entry) => [entry.node, "visited" as EntityState])),
+            ),
+            edges: [],
+            description: `Pushed unexpanded neighbors; open now holds ${open.length} node(s).`,
+            codeLineNumber: 3,
+            layout: "graph",
+            meta: { memory, start, goal },
+        };
+        step += 1;
         while (open.length > memory - 1) {
             open.sort((x, y) => x.f - y.f);
             const worst = open.pop() as { node: string };
@@ -131,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeNodes(new Map([[worst.node, "swapped"]])),
                 edges: [],
                 description: `Memory full – forgetting worst leaf ${worst.node}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "graph",
                 meta: { memory, start, goal, dropped },
             };
@@ -139,37 +154,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (step >= 13) break;
         }
     }
+    const capped = foundCost < 0 && open.length > 0;
     yield {
         stepNumber: step,
         entities: makeNodes(),
         edges: [],
-        description: `Goal ${goal} is unreachable with memory ${memory} after dropping ${dropped} node(s).`,
-        codeLineNumber: 5,
+        description:
+            foundCost >= 0
+                ? `Done: optimal cost ${foundCost} for ${goal}.`
+                : capped
+                  ? `Done: the frame cap was reached before a verdict for ${goal}; result undecided.`
+                  : `Done: no path from ${start} to ${goal} was found with memory ${memory} after dropping ${dropped} node(s).`,
+        codeLineNumber: 4,
         layout: "graph",
-        meta: { memory, start, goal },
+        meta: { memory, start, goal, cost: foundCost, undecided: capped },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "SMA star is best-first search under a fixed memory budget. It expands the lowest-f leaf and, when memory fills, discards the highest-f leaf while backing its f-value up to the parent so the branch can be regenerated later.",
-        "invariants": [
+        intuition:
+            "SMA star is best-first search under a fixed memory budget. It expands the lowest-f leaf and, when memory fills, discards the highest-f leaf while backing its f-value up to the parent so the branch can be regenerated later.",
+        invariants: [
             "The priority queue holds at most the configured number of nodes.",
-            "A forgotten subtree's best f-value is stored at its parent."
+            "A forgotten subtree's best f-value is stored at its parent.",
         ],
-        "correctness": "With enough memory to hold the shallowest optimal path, backing up f-values preserves optimality; with too little memory the search may fail or return a suboptimal path, which is the known limitation.",
-        "complexityRationale": "Forgotten nodes can be regenerated repeatedly, so time is O(b^d) in the worst case. Space is capped by the configured memory budget.",
-        "uses": [
+        correctness:
+            "With enough memory to hold the shallowest optimal path, backing up f-values preserves optimality; with too little memory the search may fail or return a suboptimal path, which is the known limitation.",
+        complexityRationale:
+            "Forgotten nodes can be regenerated repeatedly, so time is O(b^d) in the worst case. Space is capped by the configured memory budget.",
+        uses: [
             "Searching with a hard memory cap",
             "Robotic pathfinding on embedded systems",
-            "Teaching memory-bounded best-first search"
+            "Teaching memory-bounded best-first search",
         ],
-        "references": [
+        references: [
             "Russell and Norvig, Artificial Intelligence: A Modern Approach, Chapter 3",
-            "Chakrabarti et al., SMA*: An Algorithm for Search with Limited Memory, 1988"
+            "Chakrabarti et al., SMA*: An Algorithm for Search with Limited Memory, 1988",
         ],
-        "workedExample": "With a memory cap of three nodes, expand the lowest-f leaf A; when a fourth node is generated, forget the highest-f leaf and store its f on the parent. Regenerate that branch later if it remains promising."
+        workedExample:
+            "With a memory cap of three nodes, expand the lowest-f leaf A; when a fourth node is generated, forget the highest-f leaf and store its f on the parent. Regenerate that branch later if it remains promising.",
     },
     id: "sma-star-search",
     name: "SMA* Search",
@@ -181,10 +205,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with open ← {start} and memory capped at M nodes",
         "while open is nonempty: pop the leaf with smallest f",
-        "if popped leaf = goal: return its cost as optimal",
-        "else expand it and push each unexpanded neighbor",
-        "while memory is full: forget the worst (highest-f) leaf",
-        "done: return optimum or report that goal is unreachable",
+        "if popped leaf = goal: report its cost as optimal",
+        "else expand it, push unexpanded neighbors, and forget the worst leaf when memory is full",
+        "done: report the optimum or that the goal is unreachable",
     ],
 };
 

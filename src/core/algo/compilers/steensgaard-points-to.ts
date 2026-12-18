@@ -55,9 +55,16 @@ function normalize(input: unknown): Constraint[] {
             (c) =>
                 typeof c.left === "string" &&
                 typeof c.right === "string" &&
-                (c.kind === "addr" || c.kind === "assign" || c.kind === "load" || c.kind === "store"),
+                (c.kind === "addr" ||
+                    c.kind === "assign" ||
+                    c.kind === "load" ||
+                    c.kind === "store"),
         )
-        .map((c) => ({ kind: c.kind as ConstraintKind, left: c.left as string, right: c.right as string }));
+        .map((c) => ({
+            kind: c.kind as ConstraintKind,
+            left: c.left as string,
+            right: c.right as string,
+        }));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -133,9 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             list.push(name);
             groups.set(root, list);
         }
-        return [...groups.values()]
-            .map((list) => [...new Set(list)].sort().join(","))
-            .sort();
+        return [...groups.values()].map((list) => [...new Set(list)].sort().join(",")).sort();
     };
 
     const frame = (
@@ -189,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const c of constraints) {
         merges = [];
-        yield frame(`Process constraint ${c.left} ${c.kind} ${c.right}.`, 6, [c.left, c.right]);
+        yield frame(`Process constraint ${c.left} ${c.kind} ${c.right}.`, 3, [c.left, c.right]);
         if (c.kind === "addr") {
             setPointee(c.left, c.right);
             yield frame(`Point ${c.left} at the location of ${c.right}.`, 1, [c.left, c.right]);
@@ -198,15 +203,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(`Unify the targets of ${c.left} and ${c.right}.`, 2, [c.left, c.right]);
         } else if (c.kind === "load") {
             union(c.left, targetOf(c.right));
-            yield frame(`Unify ${c.left} with whatever ${c.right} points to.`, 3, [c.left, c.right]);
+            yield frame(`Unify ${c.left} with whatever ${c.right} points to.`, 4, [
+                c.left,
+                c.right,
+            ]);
         } else {
             setPointee(c.left, c.right);
-            yield frame(`Unify whatever ${c.left} points to with ${c.right}.`, 4, [c.left, c.right]);
+            yield frame(`Unify whatever ${c.left} points to with ${c.right}.`, 6, [
+                c.left,
+                c.right,
+            ]);
         }
         if (merges.length > 0) {
-            yield frame(`Unification merged ${merges.length} cell(s): ${merges.join(", ")}.`, 5, [c.left, c.right], {
-                merges: [...merges],
-            });
+            yield frame(
+                `Unification merged ${merges.length} cell(s): ${merges.join(", ")}.`,
+                5,
+                [c.left, c.right],
+                {
+                    merges: [...merges],
+                },
+            );
         }
     }
 
@@ -238,8 +254,8 @@ const module: AlgorithmModule = {
             "Points-to information for program understanding",
         ],
         references: [
-            "B. Steensgaard, \"Points-to Analysis in Almost Linear Time\", POPL 1996",
-            "L. Andersen, \"Program Analysis and Specialization for the C Programming Language\", 1994",
+            'B. Steensgaard, "Points-to Analysis in Almost Linear Time", POPL 1996',
+            'L. Andersen, "Program Analysis and Specialization for the C Programming Language", 1994',
         ],
         workedExample:
             "From p = &x, q = &y, and p = q, unification makes p and q one cell and then merges x with y. A later r = *p makes r share the x, y cell, and s = &z followed by *q = s merges s into that same cell while z stays the object it points to. The final partition is {p, q} and {r, s, x, y} plus {z}, even though a subset-based analysis would keep x and y separate.",
@@ -255,10 +271,10 @@ const module: AlgorithmModule = {
         "give every variable its own points-to cell",
         "for a = &x, point a at x",
         "for a = b, unify the targets of a and b",
-        "for a = *b, unify a with the target of b",
-        "for *a = b, unify the target of a with b",
-        "unify by linking one representative under the other",
         "process every constraint in program order",
+        "for a = *b, unify a with the target of b",
+        "unify by linking one representative under the other",
+        "for *a = b, unify the target of a with b",
         "collapse each cell to its representative",
         "done: variables share a target exactly when they may alias",
     ],

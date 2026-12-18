@@ -35,7 +35,7 @@ function shapes(fs: VisualFrame[]): void {
 }
 
 function isNash(A: Payoffs, B: Payoffs, a: number, b: number): boolean {
-    return (A[a][b] >= A[1 - a][b]) && (B[a][b] >= B[a][1 - b]);
+    return A[a][b] >= A[1 - a][b] && B[a][b] >= B[a][1 - b];
 }
 
 function makeRandom(seed: number): () => number {
@@ -62,9 +62,11 @@ describe("BestResponseDynamics", () => {
             shapes(fs);
             const last = fs[fs.length - 1];
             const finalProfile = last?.meta.profile as number[];
-            expect(Boolean(last?.meta.equilibrium)).toBe(isNash(A, B, finalProfile[0] ?? 0, finalProfile[1] ?? 0));
+            expect(Boolean(last?.meta.equilibrium)).toBe(
+                isNash(A, B, finalProfile[0] ?? 0, finalProfile[1] ?? 0),
+            );
 
-            for (const f of fs.slice(1, -1)) {
+            for (const f of fs.slice(1, -1).filter((frame) => frame.meta.from !== undefined)) {
                 const from = f.meta.from as number[];
                 const to = f.meta.to as number[];
                 const mover = Number(f.meta.mover);
@@ -97,8 +99,14 @@ describe("BestResponseDynamics", () => {
         expect(pd[pd.length - 1]?.meta.profile).toEqual([1, 1]);
 
         const mp = frames({
-            payoffsA: [[1, -1], [-1, 1]],
-            payoffsB: [[-1, 1], [1, -1]],
+            payoffsA: [
+                [1, -1],
+                [-1, 1],
+            ],
+            payoffsB: [
+                [-1, 1],
+                [1, -1],
+            ],
             maxSteps: 12,
         });
         shapes(mp);

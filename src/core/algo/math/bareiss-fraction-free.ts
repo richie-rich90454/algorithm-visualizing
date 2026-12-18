@@ -103,22 +103,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Bareiss elimination on a working copy.
     let prevPivot = 1;
+    let sign = 1;
+    let singular = false;
 
     for (let k = 0; k < n - 1; k += 1) {
-        const pivot = M[k]?.[k] ?? 0;
+        let pivot = M[k]?.[k] ?? 0;
         if (pivot === 0) {
-            // Pivot zero – matrix may be singular; bail out (educational).
+            const swapRow = M.findIndex((row, i) => i > k && (row[k] ?? 0) !== 0);
+            if (swapRow === -1) {
+                singular = true;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(M),
+                    edges: [],
+                    description: `No nonzero pivot in column ${k} – the matrix is singular.`,
+                    codeLineNumber: 1,
+                    layout: "matrix",
+                    meta: { rows: n, cols: n },
+                };
+                step += 1;
+                break;
+            }
+            [M[k], M[swapRow]] = [M[swapRow] as number[], M[k] as number[]];
+            sign = -sign;
+            pivot = M[k]?.[k] ?? 0;
             yield {
                 stepNumber: step,
-                entities: makeCells(M),
+                entities: makeCells(M, new Map([[`${k},${k}`, "swapped"]])),
                 edges: [],
-                description: "Zero pivot encountered – halting (educational).",
+                description: `Zero pivot – swapped rows ${k} and ${swapRow} (determinant changes sign).`,
                 codeLineNumber: 1,
                 layout: "matrix",
                 meta: { rows: n, cols: n },
             };
             step += 1;
-            break;
         }
 
         // Highlight the pivot.
@@ -177,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     // The determinant is the bottom-right entry after Bareiss elimination.
-    const det = M[n - 1]?.[n - 1] ?? 0;
+    const det = singular ? 0 : sign * (M[n - 1]?.[n - 1] ?? 0);
 
     const finalStates = new Map<string, EntityState>();
     for (let i = 0; i < n; i += 1) {
@@ -199,26 +217,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Bareiss module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The Bareiss algorithm computes a determinant using Gaussian elimination that never creates fractions. After each pivot step it divides the updated submatrix by the previous pivot, and a theorem guarantees that division is exact. The entries stay integers throughout, avoiding floating-point rounding entirely.",
-        "invariants": [
+        intuition:
+            "The Bareiss algorithm computes a determinant using Gaussian elimination that never creates fractions. After each pivot step it divides the updated submatrix by the previous pivot, and a theorem guarantees that division is exact. The entries stay integers throughout, avoiding floating-point rounding entirely.",
+        invariants: [
             "Every division by the previous pivot yields an integer.",
             "After k steps the trailing submatrix holds the k-by-k leading minors.",
-            "A zero pivot means the determinant is zero."
+            "A zero pivot means the determinant is zero.",
         ],
-        "correctness": "Sylvester's determinant identity shows the fraction-free update equals ordinary elimination multiplied by the previous pivot, so the quotient is integral and represents the same row reduction. Induction on the pivot index keeps the trailing block equal to the corresponding minors. The final diagonal entry is therefore the determinant of the original matrix.",
-        "complexityRationale": "There are O(n) pivot steps and each updates an O(n^2) block, giving O(n^3) arithmetic operations just like Gaussian elimination. The matrix itself occupies O(n^2) space; integer sizes grow but stay bounded by Hadamard's inequality.",
-        "uses": [
+        correctness:
+            "Sylvester's determinant identity shows the fraction-free update equals ordinary elimination multiplied by the previous pivot, so the quotient is integral and represents the same row reduction. Induction on the pivot index keeps the trailing block equal to the corresponding minors. The final diagonal entry is therefore the determinant of the original matrix.",
+        complexityRationale:
+            "There are O(n) pivot steps and each updates an O(n^2) block, giving O(n^3) arithmetic operations just like Gaussian elimination. The matrix itself occupies O(n^2) space; integer sizes grow but stay bounded by Hadamard's inequality.",
+        uses: [
             "Exact determinant computation for integer matrices",
             "Computer algebra systems needing fraction-free arithmetic",
-            "Avoiding rounding error in symbolic linear algebra"
+            "Avoiding rounding error in symbolic linear algebra",
         ],
-        "references": [
+        references: [
             "Bareiss, Sylvester's identity and multistep integer-preserving Gaussian elimination (1968)",
-            "Knuth, The Art of Computer Programming, Vol. 2, Section 4.6.2"
+            "Knuth, The Art of Computer Programming, Vol. 2, Section 4.6.2",
         ],
-        "workedExample": "For [[2,1,1],[1,3,2],[1,0,0]] the first pivot 2 updates the lower block to [[5,3],[-1,-1]]. The next pivot 5 gives ((-1)*5 - (-1)*3)/2 = -1. The last diagonal entry is -1, the determinant."
+        workedExample:
+            "For [[2,1,1],[1,3,2],[1,0,0]] the first pivot 2 updates the lower block to [[5,3],[-1,-1]]. The next pivot 5 gives ((-1)*5 - (-1)*3)/2 = -1. The last diagonal entry is -1, the determinant.",
     },
     id: "bareiss-fraction-free",
     name: "Bareiss (Fraction-Free)",
@@ -240,7 +261,7 @@ const module: AlgorithmModule = {
         "use the previous pivot as the exact divisor; pick the pivot A[k][k]",
         "rewrite the lower-right block: (a·pivot − row·col) / prev",
         "done: the last diagonal entry is det(A)",
-        ],
+    ],
 };
 
 export default module;

@@ -31,7 +31,8 @@ function oracle({ values, buckets, low, high }: Input): OracleResult {
     const min = Math.min(...values);
     const max = Math.max(...values);
     const width = (max - min + 1) / buckets;
-    const index = (value: number): number => Math.max(0, Math.min(buckets - 1, Math.floor((value - min) / width)));
+    const index = (value: number): number =>
+        Math.max(0, Math.min(buckets - 1, Math.floor((value - min) / width)));
     const counts = new Array<number>(buckets).fill(0);
     for (const value of values) counts[index(value)] = (counts[index(value)] ?? 0) + 1;
     const members: number[][] = Array.from({ length: buckets }, () => []);

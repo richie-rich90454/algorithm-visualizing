@@ -44,7 +44,12 @@ function makeBars(amplitudes: number[], active: Set<number>, state: EntityState)
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, basis: BASIS[index] ?? String(index), amplitude, probability: amplitude * amplitude },
+        metadata: {
+            index,
+            basis: BASIS[index] ?? String(index),
+            amplitude,
+            probability: amplitude * amplitude,
+        },
     }));
 }
 
@@ -81,7 +86,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const active = new Set([6, 7]);
     let step = 0;
 
-    const emit = (description: string, codeLine: number, state_: EntityState, gateCount: number, extra: object = {}) => {
+    const emit = (
+        description: string,
+        codeLine: number,
+        state_: EntityState,
+        gateCount: number,
+        extra: object = {},
+    ) => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeBars(state, active, state_),
@@ -106,17 +117,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (superpose) {
         hadamard(state, 0);
         hadamard(state, 1);
-        yield emit("Hadamards on both controls put them in superposition before the Toffoli.", 2, "idle", 2);
+        yield emit(
+            "Hadamards on both controls put them in superposition before the Toffoli.",
+            1,
+            "idle",
+            2,
+        );
+    } else {
+        yield emit(
+            "Controls stay in a definite basis state, so no Hadamard is applied.",
+            1,
+            "idle",
+            0,
+        );
     }
 
-    yield emit("The target flips only for the terms where both controls read one: |110> and |111>.", 3, "comparing", superpose ? 2 : 0);
+    yield emit(
+        "Identify the two basis states with both controls equal to one: |110> and |111>.",
+        2,
+        "comparing",
+        superpose ? 2 : 0,
+    );
+
+    yield emit(
+        "All other amplitudes are left unchanged by the gate.",
+        3,
+        "comparing",
+        superpose ? 2 : 0,
+    );
 
     toffoli(state);
-    yield emit("Toffoli swaps the amplitudes of |110> and |111>; all other amplitudes are unchanged.", 4, "comparing", superpose ? 3 : 1);
+    yield emit(
+        "The six amplitudes without both controls set are unchanged by the swap.",
+        4,
+        "comparing",
+        superpose ? 3 : 1,
+    );
 
-    yield emit("Final state reported with measurement probabilities for every basis state.", 5, "sorted", superpose ? 3 : 1, {
-        done: true,
-    });
+    yield emit(
+        "Toffoli swaps the amplitudes of |110> and |111>.",
+        5,
+        "comparing",
+        superpose ? 3 : 1,
+    );
+
+    yield emit(
+        "Final state reported with measurement probabilities for every basis state.",
+        6,
+        "sorted",
+        superpose ? 3 : 1,
+        {
+            done: true,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

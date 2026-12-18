@@ -62,20 +62,35 @@ function graphEdges(edges: Edge[], active: number): VisualEdge[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RelationalInput | null) ?? {};
-    const features: number[] = Array.isArray(task.features) && task.features.length > 0
-        ? task.features.slice()
-        : [1, 2, 3, 4];
+    const features: number[] =
+        Array.isArray(task.features) && task.features.length > 0
+            ? task.features.slice()
+            : [1, 2, 3, 4];
     const edges: Edge[] = Array.isArray(task.edges)
-        ? task.edges.filter((edge) => Array.isArray(edge) && edge.length >= 3).map((edge) => [edge[0] ?? 0, edge[1] ?? 0, edge[2] ?? 0] as Edge)
-        : [[0, 1, 1], [1, 2, 2], [2, 3, 1], [3, 0, 2]];
-    const relationWeights: number[] = Array.isArray(task.relationWeights) && task.relationWeights.length > 0
-        ? task.relationWeights.slice()
-        : [1, 0.5, -0.5];
+        ? task.edges
+              .filter((edge) => Array.isArray(edge) && edge.length >= 3)
+              .map((edge) => [edge[0] ?? 0, edge[1] ?? 0, edge[2] ?? 0] as Edge)
+        : [
+              [0, 1, 1],
+              [1, 2, 2],
+              [2, 3, 1],
+              [3, 0, 2],
+          ];
+    const relationWeights: number[] =
+        Array.isArray(task.relationWeights) && task.relationWeights.length > 0
+            ? task.relationWeights.slice()
+            : [1, 0.5, -0.5];
     const relu = typeof task.relu === "boolean" ? task.relu : true;
     const n = features.length;
 
     const messages = new Array<number>(n).fill(0);
-    const contributions: Array<{ edge: number; source: number; target: number; relation: number; value: number }> = [];
+    const contributions: Array<{
+        edge: number;
+        source: number;
+        target: number;
+        relation: number;
+        value: number;
+    }> = [];
 
     let step = 0;
     yield {
@@ -85,7 +100,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Relational GCN over ${n} nodes, ${edges.length} edges and ${relationWeights.length} relations.`,
         codeLineNumber: 0,
         layout: "graph",
-        meta: { phase: "setup", features, edges, relationWeights, relu, hidden: [], contributions: [], selfTerm: features.slice() },
+        meta: {
+            phase: "setup",
+            features,
+            edges,
+            relationWeights,
+            relu,
+            hidden: [],
+            contributions: [],
+            selfTerm: features.slice(),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes(features, [], -1),
+        edges: graphEdges(edges, -1),
+        description: `Message accumulator initialized to zero for each of the ${n} nodes.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: {
+            phase: "init",
+            features,
+            edges,
+            relationWeights,
+            relu,
+            hidden: [],
+            contributions: [],
+            selfTerm: features.slice(),
+            messages: messages.slice(),
+        },
     };
     step += 1;
 
@@ -93,29 +138,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const [source, target, relation] = edges[i] ?? [0, 0, 0];
         const weight = relationWeights[relation] ?? 0;
         const value = weight * (features[source] ?? 0);
+        yield {
+            stepNumber: step,
+            entities: nodes(features, [], source),
+            edges: graphEdges(edges, i),
+            description: `Edge ${i}: source feature ${features[source] ?? 0} times relation ${relation} weight ${weight} is ${value.toFixed(2)}.`,
+            codeLineNumber: 2,
+            layout: "graph",
+            meta: {
+                phase: "scale",
+                features,
+                edges,
+                relationWeights,
+                relu,
+                hidden: [],
+                contributions: contributions.slice(),
+                selfTerm: features.slice(),
+                activeEdge: i,
+            },
+        };
+        step += 1;
+
         if (target >= 0 && target < n) messages[target] = (messages[target] ?? 0) + value;
         contributions.push({ edge: i, source, target, relation, value: Number(value.toFixed(8)) });
         yield {
             stepNumber: step,
             entities: nodes(features, [], target),
             edges: graphEdges(edges, i),
-            description: `Edge ${i} sends ${value.toFixed(2)} from node ${source} to node ${target} under relation ${relation}.`,
-            codeLineNumber: 1,
+            description: `Add ${value.toFixed(2)} to node ${target}'s accumulator, now ${(messages[target] ?? 0).toFixed(2)}.`,
+            codeLineNumber: 3,
             layout: "graph",
-            meta: { phase: "message", features, edges, relationWeights, relu, hidden: [], contributions: contributions.slice(), selfTerm: features.slice(), activeEdge: i },
+            meta: {
+                phase: "message",
+                features,
+                edges,
+                relationWeights,
+                relu,
+                hidden: [],
+                contributions: contributions.slice(),
+                selfTerm: features.slice(),
+                activeEdge: i,
+            },
         };
         step += 1;
     }
 
-    const withSelf = messages.map((message, i) => message + (relationWeights[0] ?? 0) * (features[i] ?? 0));
+    const withSelf = messages.map(
+        (message, i) => message + (relationWeights[0] ?? 0) * (features[i] ?? 0),
+    );
     yield {
         stepNumber: step,
         entities: nodes(features, [], -1),
         edges: graphEdges(edges, -1),
         description: "Add the self-loop contribution to each node's aggregated messages.",
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "graph",
-        meta: { phase: "self", features, edges, relationWeights, relu, hidden: [], contributions, selfTerm: withSelf.slice() },
+        meta: {
+            phase: "self",
+            features,
+            edges,
+            relationWeights,
+            relu,
+            hidden: [],
+            contributions,
+            selfTerm: withSelf.slice(),
+        },
     };
     step += 1;
 
@@ -125,9 +212,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes(features, hidden, -1),
         edges: graphEdges(edges, -1),
         description: `Done: hidden features are ${hidden.map((value) => value.toFixed(2)).join(", ")}.`,
-        codeLineNumber: relu ? 4 : 5,
+        codeLineNumber: relu ? 5 : 4,
         layout: "graph",
-        meta: { phase: "done", features, edges, relationWeights, relu, hidden: hidden.map((value) => Number(value.toFixed(8))), contributions, selfTerm: withSelf.map((value) => Number(value.toFixed(8))) },
+        meta: {
+            phase: "done",
+            features,
+            edges,
+            relationWeights,
+            relu,
+            hidden: hidden.map((value) => Number(value.toFixed(8))),
+            contributions,
+            selfTerm: withSelf.map((value) => Number(value.toFixed(8))),
+        },
     };
 }
 
@@ -162,7 +258,12 @@ const module: AlgorithmModule = {
     complexity: { time: "O(E + N * R)", space: "O(N + E)" },
     defaultInput: {
         features: [1, 2, 3, 4],
-        edges: [[0, 1, 1], [1, 2, 2], [2, 3, 1], [3, 0, 2]],
+        edges: [
+            [0, 1, 1],
+            [1, 2, 2],
+            [2, 3, 1],
+            [3, 0, 2],
+        ],
         relationWeights: [1, 0.5, -0.5],
         relu: true,
     },

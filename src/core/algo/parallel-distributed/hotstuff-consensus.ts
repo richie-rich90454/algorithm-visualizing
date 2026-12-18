@@ -37,7 +37,12 @@ interface HotStuffInput {
 type Role = "leader" | "follower" | "crashed" | "voter" | "decided";
 
 /** Build replica nodes for one frame. */
-function makeNodes(n: number, leader: number, crashed: Set<number>, voted: Set<number>): VisualEntity[] {
+function makeNodes(
+    n: number,
+    leader: number,
+    crashed: Set<number>,
+    voted: Set<number>,
+): VisualEntity[] {
     const color: Record<Role, EntityState> = {
         leader: "active",
         follower: "idle",
@@ -46,7 +51,13 @@ function makeNodes(n: number, leader: number, crashed: Set<number>, voted: Set<n
         decided: "sorted",
     };
     return Array.from({ length: n }, (_, i) => {
-        const role: Role = crashed.has(i) ? "crashed" : i === leader ? "leader" : voted.has(i) ? "voter" : "follower";
+        const role: Role = crashed.has(i)
+            ? "crashed"
+            : i === leader
+              ? "leader"
+              : voted.has(i)
+                ? "voter"
+                : "follower";
         return {
             id: `replica-${i}`,
             type: "node" as const,
@@ -77,17 +88,18 @@ function message(from: number, to: number, label: string): VisualEdge {
 /** Run the single-view HotStuff simulation. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HotStuffInput | null) ?? {};
-    const requested = typeof task.nodes === "number" && task.nodes >= 4 && task.nodes <= 7
-        ? Math.floor(task.nodes)
-        : 4;
+    const requested =
+        typeof task.nodes === "number" && task.nodes >= 4 && task.nodes <= 7
+            ? Math.floor(task.nodes)
+            : 4;
     const n = requested <= 4 ? 4 : 7;
     const f = Math.floor((n - 1) / 3);
     const quorum = 2 * f + 1;
     const crashList = Array.isArray(task.crash)
         ? task.crash
         : typeof task.crash === "number" && task.crash >= 0
-            ? [task.crash]
-            : [];
+          ? [task.crash]
+          : [];
     const crashed = new Set<number>(
         crashList.filter((i) => Number.isFinite(i) && i >= 0 && i < n).map((i) => Math.floor(i)),
     );
@@ -129,23 +141,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(new Set(), [], `View 1 with ${n} replicas tolerates f = ${f} faults; quorum is ${quorum}.`, 0, 0, 0, false, "start");
+    yield frame(
+        new Set(),
+        [],
+        `View 1 with ${n} replicas tolerates f = ${f} faults; quorum is ${quorum}.`,
+        0,
+        0,
+        0,
+        false,
+        "start",
+    );
 
     if (alive.length < quorum) {
-        yield frame(new Set(), [], `Only ${alive.length} replicas are live, below ${quorum}; no quorum certificate can form.`, 1, 0, 0, false, "stalled");
-        yield frame(new Set(), [], `View 1 ends without deciding "${value}"; a new view must be started.`, 6, 0, 0, false, "stalled");
+        yield frame(
+            new Set(),
+            [],
+            `Only ${alive.length} replicas are live, below ${quorum}; no quorum certificate can form.`,
+            1,
+            0,
+            0,
+            false,
+            "stalled",
+        );
+        yield frame(
+            new Set(),
+            [],
+            `View 1 ends without deciding "${value}"; a new view must be started.`,
+            5,
+            0,
+            0,
+            false,
+            "stalled",
+        );
         return;
     }
 
     let certificates = 0;
     for (const phase of phases) {
-        const broadcast = alive.filter((i) => i !== leader).map((i) => message(leader, i, `${phase} proposal`));
-        yield frame(new Set(), broadcast, `Leader ${leader} broadcasts the ${phase} proposal for "${value}".`, 2, 0, certificates, false, phase);
+        const broadcast = alive
+            .filter((i) => i !== leader)
+            .map((i) => message(leader, i, `${phase} proposal`));
+        yield frame(
+            new Set(),
+            broadcast,
+            `Leader ${leader} broadcasts the ${phase} proposal for "${value}".`,
+            2,
+            0,
+            certificates,
+            false,
+            phase,
+        );
 
         const voted = new Set<number>();
         voted.add(leader);
         let votes = 1;
-        yield frame(new Set(voted), [message(leader, leader, "self vote")], `Leader ${leader} votes in the ${phase} phase.`, 3, votes, certificates, false, phase);
+        yield frame(
+            new Set(voted),
+            [message(leader, leader, "self vote")],
+            `Leader ${leader} votes in the ${phase} phase.`,
+            1,
+            votes,
+            certificates,
+            false,
+            phase,
+        );
 
         for (const replica of alive) {
             if (replica === leader || votes >= quorum) {
@@ -153,12 +212,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             voted.add(replica);
             votes += 1;
-            yield frame(new Set(voted), [message(replica, leader, `${phase} vote`)], `Replica ${replica} votes in ${phase}; ${votes} of ${quorum} votes collected.`, 3, votes, certificates, false, phase);
+            yield frame(
+                new Set(voted),
+                [message(replica, leader, `${phase} vote`)],
+                `Replica ${replica} votes in ${phase}; ${votes} of ${quorum} votes collected.`,
+                3,
+                votes,
+                certificates,
+                false,
+                phase,
+            );
         }
 
         if (votes >= quorum) {
             certificates += 1;
-            yield frame(new Set(voted), [], `${phase} quorum certificate formed from ${votes} votes.`, 4, votes, certificates, false, phase);
+            yield frame(
+                new Set(voted),
+                [],
+                `${phase} quorum certificate formed from ${votes} votes.`,
+                4,
+                votes,
+                certificates,
+                false,
+                phase,
+            );
         }
     }
 
@@ -170,7 +247,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         decided
             ? `Commit certificate complete; view 1 decides "${value}" with ${certificates} quorum certificates.`
             : `View 1 gathered ${certificates} certificates and did not decide.`,
-        6,
+        5,
         alive.length,
         certificates,
         decided,
@@ -216,8 +293,7 @@ const module: AlgorithmModule = {
         "set the quorum to two f plus one matching votes",
         "for each phase prepare, pre-commit, and commit",
         "leader broadcasts the proposal to every replica",
-        "collect votes until the quorum is reached",
-        "form a quorum certificate from those votes",
+        "collect votes until the quorum is reached; form a quorum certificate from those votes",
         "decide only after certificates from all three phases",
     ],
 };

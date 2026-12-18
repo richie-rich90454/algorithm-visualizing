@@ -78,6 +78,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const dir = matVec(h, [-gx, -gy]);
         const dx = dir[0] ?? 0;
         const dy = dir[1] ?? 0;
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, y, false),
+                edges: [],
+                description: `Search direction H times minus gradient = (${dx.toFixed(4)}, ${dy.toFixed(4)}).`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { x, y, f: objective(x, y), iteration, h11: h[0] },
+            };
+        }
         const denominator = 2 * dx * dx + 4 * dy * dy;
         if (denominator === 0) {
             break;
@@ -92,6 +103,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const yx = ngx - gx;
         const yy = ngy - gy;
 
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, y, false),
+                edges: [],
+                description: `Moved to (${x.toFixed(5)}, ${y.toFixed(5)}); gradient change (${yx.toFixed(4)}, ${yy.toFixed(4)}).`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { x, y, f: objective(x, y), iteration, h11: h[0] },
+            };
+        }
         const hy = matVec(h, [yx, yy]);
         const hyx = hy[0] ?? 0;
         const hyy = hy[1] ?? 0;
@@ -106,6 +128,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ];
             h = next;
         }
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, y, false),
+                edges: [],
+                description: `Applied the DFP rank-two update; new inverse Hessian entry h11 = ${h[0].toFixed(5)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { x, y, f: objective(x, y), iteration, h11: h[0] },
+            };
+        }
 
         const converged = objective(x, y) < 1e-18;
         yield {
@@ -119,6 +152,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, y, converged),
+                edges: [],
+                description: `Stopping test: f = ${objective(x, y).toExponential(3)} ${converged ? "meets" : "exceeds"} 1e-18.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { x, y, f: objective(x, y), iteration, h11: h[0] },
+            };
+        }
+
         gx = ngx;
         gy = ngy;
         if (converged) {
@@ -126,6 +171,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x, y, objective(x, y) < 1e-18),
+        edges: [],
+        description: `Final stopping test: objective ${objective(x, y).toExponential(3)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { x, y, f: objective(x, y), iteration: step - 1, h11: h[0] },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(x, y, true),

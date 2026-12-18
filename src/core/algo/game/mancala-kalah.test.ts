@@ -28,7 +28,9 @@ function checkFrames(frames: VisualFrame[], p: number, total: number): void {
         const hand = Number(frame.meta["hand"] ?? 0);
         expect(pits.every((v) => v >= 0)).toBe(true);
         expect(stores.every((v) => v >= 0)).toBe(true);
-        expect(pits.reduce((s, v) => s + v, 0) + stores.reduce((s, v) => s + v, 0) + hand).toBe(total);
+        expect(pits.reduce((s, v) => s + v, 0) + stores.reduce((s, v) => s + v, 0) + hand).toBe(
+            total,
+        );
     });
 }
 
@@ -43,7 +45,9 @@ describe("Kalah", () => {
         expect(final.meta["gameOver"]).toBe(true);
         const stores = final.meta["stores"] as number[];
         const winner = final.meta["winner"] as number;
-        expect(winner).toBe(stores[0] === stores[1] ? -1 : (stores[0] ?? 0) > (stores[1] ?? 0) ? 0 : 1);
+        expect(winner).toBe(
+            stores[0] === stores[1] ? -1 : (stores[0] ?? 0) > (stores[1] ?? 0) ? 0 : 1,
+        );
         expect((final.meta["pits"] as number[]).every((v) => v === 0)).toBe(true);
     });
 

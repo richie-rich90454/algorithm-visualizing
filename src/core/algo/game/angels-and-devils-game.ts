@@ -71,7 +71,13 @@ function makeSolver(cfg: Config): { wins: WinFunction; memo: Map<string, boolean
     return { wins, memo };
 }
 
-function bestResponse(wins: WinFunction, cfg: Config, pos: number, burned: number, left: number): number {
+function bestResponse(
+    wins: WinFunction,
+    cfg: Config,
+    pos: number,
+    burned: number,
+    left: number,
+): number {
     const moves = legalMoves(cfg, pos, burned);
     for (const q of moves) {
         if (wins(q, burned, left - 1)) return q;
@@ -81,9 +87,18 @@ function bestResponse(wins: WinFunction, cfg: Config, pos: number, burned: numbe
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { boardSize?: number; power?: number; rounds?: number } | null) ?? {};
-    const n = Math.max(3, Math.min(4, typeof task.boardSize === "number" ? Math.floor(task.boardSize) : 4));
-    const power = Math.max(1, Math.min(2, typeof task.power === "number" ? Math.floor(task.power) : 1));
-    const rounds = Math.max(1, Math.min(4, typeof task.rounds === "number" ? Math.floor(task.rounds) : 3));
+    const n = Math.max(
+        3,
+        Math.min(4, typeof task.boardSize === "number" ? Math.floor(task.boardSize) : 4),
+    );
+    const power = Math.max(
+        1,
+        Math.min(2, typeof task.power === "number" ? Math.floor(task.power) : 1),
+    );
+    const rounds = Math.max(
+        1,
+        Math.min(4, typeof task.rounds === "number" ? Math.floor(task.rounds) : 3),
+    );
     const cfg: Config = { n, power, rounds, start: Math.floor(n / 2) * n + Math.floor(n / 2) };
     const cells = n * n;
     const { wins, memo } = makeSolver(cfg);
@@ -102,7 +117,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 label: i === pos ? "A" : (burned & (1 << i)) !== 0 ? "x" : String(i),
                 value: i,
                 state,
-                x: 0, y: 0, width: 0, height: 0,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
                 metadata: { row: Math.floor(i / n), col: i % n, burned: (burned & (1 << i)) !== 0 },
             });
         }
@@ -117,37 +135,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Angels and devils on a ${n} by ${n} board: power ${power} angel at the center, ${rounds} rounds to survive.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: n, cols: n, boardSize: n, power, rounds, start: cfg.start, burned: 0, angelWins: verdict.angelWins },
+        meta: {
+            rows: n,
+            cols: n,
+            boardSize: n,
+            power,
+            rounds,
+            start: cfg.start,
+            burned: 0,
+            angelWins: verdict.angelWins,
+        },
     };
     step += 1;
 
     for (let d = 0; d < cells; d += 1) {
         if (d === cfg.start) continue;
         const burned = 1 << d;
+        yield {
+            stepNumber: step++,
+            entities: cellsView(cfg.start, burned, -1),
+            edges: [],
+            description: `Devil burns square ${d}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: n, cols: n, burn: d, burned, rounds, power },
+        };
         const response = bestResponse(wins, cfg, cfg.start, burned, rounds);
         const survives = response >= 0;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: cellsView(cfg.start, burned, response),
             edges: [],
-            description: `Devil burns square ${d}; the angel ${survives ? `jumps to ${response}` : "has no legal jump"} and ${survives ? "can continue" : "is trapped"}.`,
-            codeLineNumber: 3,
+            description: `The angel ${survives ? `jumps to ${response}` : "has no legal jump"} and ${survives ? "can continue" : "is trapped"}.`,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { rows: n, cols: n, burn: d, response, survives, burned, rounds, power },
         };
-        step += 1;
     }
+
+    yield {
+        stepNumber: step++,
+        entities: cellsView(cfg.start, 0, -1),
+        edges: [],
+        description: `Minimax over ${verdict.memoSize} memoized states says the angel ${verdict.angelWins ? "survives all rounds" : "is eventually trapped"}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols: n,
+            angelWins: verdict.angelWins,
+            memoSize: verdict.memoSize,
+            boardSize: n,
+            power,
+            rounds,
+            start: cfg.start,
+        },
+    };
 
     yield {
         stepNumber: step,
         entities: cellsView(cfg.start, 0, -1),
         edges: [],
-        description: `Minimax over ${verdict.memoSize} memoized states says the angel ${verdict.angelWins ? "survives all rounds" : "is eventually trapped"}.`,
-        codeLineNumber: 6,
+        description: `Done: the final verdict for power ${power} over ${rounds} rounds is ${verdict.angelWins ? "angel wins" : "devil wins"}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
-            rows: n, cols: n, angelWins: verdict.angelWins, memoSize: verdict.memoSize,
-            boardSize: n, power, rounds, start: cfg.start,
+            rows: n,
+            cols: n,
+            angelWins: verdict.angelWins,
+            memoSize: verdict.memoSize,
+            boardSize: n,
+            power,
+            rounds,
+            start: cfg.start,
         },
     };
 }
@@ -187,11 +247,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "place the angel at the center of the board",
         "for each possible devil burn of an unoccupied square",
-        "list the angel's legal jumps to unburned nearby squares",
-        "if no jump exists then this burn defeats the angel",
-        "otherwise recurse on each jump with one fewer round",
-        "the angel wins only if every burn has a winning jump",
-        "memoize states and report the final verdict",
+        "list the angel's legal jumps and recurse on each with one fewer round",
+        "the angel wins only if every burn has a winning jump; memoize states",
+        "done: report the final verdict",
     ],
 };
 

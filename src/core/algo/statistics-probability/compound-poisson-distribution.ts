@@ -44,11 +44,12 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { lambda?: number; claims?: number[]; maxS?: number } | null) ?? {};
     const lambda = typeof task.lambda === "number" && task.lambda > 0 ? task.lambda : 3;
-    const rawClaims = task.claims ?? [0.5, 0.3, 0.2];
+    const rawClaims = (task.claims ?? [0.5, 0.3, 0.2]).slice(0, 100);
     const claimSum = rawClaims.reduce((a, b) => a + Math.max(0, b), 0) || 1;
     const claims = rawClaims.map((c) => Math.max(0, c) / claimSum);
     const support = claims.length;
-    const maxS = typeof task.maxS === "number" ? Math.max(5, Math.min(300, Math.floor(task.maxS))) : 24;
+    const maxS =
+        typeof task.maxS === "number" ? Math.max(5, Math.min(300, Math.floor(task.maxS))) : 24;
 
     let claimMean = 0;
     let claimSecond = 0;
@@ -72,18 +73,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { lambda, claims, support, maxS, pmf: [], mean, variance, complete: false },
     };
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(new Array<number>(maxS + 1).fill(0), -1, false),
+        edges: [],
+        description: `Claim probabilities normalized; claim mean ${claimMean.toFixed(4)}, second moment ${claimSecond.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { lambda, claims, support, maxS, pmf: [], mean, variance, complete: false },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars([...pmf], 0, false),
+        edges: [],
+        description: `Set the aggregate probability at zero to exp(-lambda) = ${(pmf[0] as number).toFixed(6)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { lambda, claims, support, maxS, pmf: [...pmf], mean, variance, complete: false },
+    };
+    step += 1;
     for (let s = 1; s <= maxS; s += 1) {
         let sum = 0;
+        yield {
+            stepNumber: step,
+            entities: makeBars([...pmf], s, false),
+            edges: [],
+            description: `Aggregate loss ${s}: initialize the weighted sum to zero.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { lambda, claims, support, maxS, pmf: [...pmf], mean, variance, complete: false },
+        };
+        step += 1;
         for (let j = 1; j <= Math.min(s, support); j += 1) {
-            sum += j * (claims[j - 1] as number) * (pmf[s - j] as number);
+            const term = j * (claims[j - 1] as number) * (pmf[s - j] as number);
+            sum += term;
+            yield {
+                stepNumber: step,
+                entities: makeBars([...pmf], s, false),
+                edges: [],
+                description: `Add claim size ${j}: ${j} * g(${j}) * f(${s - j}) = ${term.toFixed(6)}; weighted sum ${sum.toFixed(6)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    lambda,
+                    claims,
+                    support,
+                    maxS,
+                    pmf: [...pmf],
+                    mean,
+                    variance,
+                    complete: false,
+                },
+            };
+            step += 1;
         }
         pmf[s] = (lambda / s) * sum;
         yield {
             stepNumber: step,
             entities: makeBars([...pmf], s, false),
             edges: [],
-            description: `Aggregate loss ${s}: probability ${(pmf[s] as number).toFixed(6)} from the Panjer recursion.`,
-            codeLineNumber: 2,
+            description: `Aggregate loss ${s}: f(${s}) = (${lambda}/${s}) * ${sum.toFixed(6)} = ${(pmf[s] as number).toFixed(6)}.`,
+            codeLineNumber: 5,
             layout: "array",
             meta: { lambda, claims, support, maxS, pmf: [...pmf], mean, variance, complete: false },
         };
@@ -92,10 +143,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(pmf, maxS + 1, false),
+        edges: [],
+        description: `Aggregate mean = lambda * claim mean = ${mean.toFixed(4)}; variance = lambda * claim second moment = ${variance.toFixed(4)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { lambda, claims, support, maxS, pmf, mean, variance, complete: false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(pmf, maxS + 1, true),
         edges: [],
         description: `Recursion complete: aggregate mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}, total mass ${pmf.reduce((a, b) => a + b, 0).toFixed(6)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "array",
         meta: { lambda, claims, support, maxS, pmf, mean, variance, complete: true },
     };

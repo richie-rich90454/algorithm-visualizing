@@ -80,7 +80,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting Adler-32 over ${bytes.length} byte(s) with sums a=1 and b=0.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: bytes.length, a, b, checksum: 0, checksumHex: "", as: [] as number[], bs: [] as number[] },
+        meta: {
+            rows: 1,
+            cols: bytes.length,
+            a,
+            b,
+            checksum: 0,
+            checksumHex: "",
+            as: [] as number[],
+            bs: [] as number[],
+        },
     };
     let step = 1;
     const as: number[] = [];
@@ -89,22 +98,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < bytes.length; i += 1) {
         const byte = bytes[i] ?? 0;
         a = (a + byte) % MODULUS;
-        b = (b + a) % MODULUS;
         as.push(a);
+        yield {
+            stepNumber: step,
+            entities: makeCells(bytes, i, false),
+            edges: [],
+            description: `Byte ${i} (${byte}) added to a: a=${a}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: bytes.length,
+                a,
+                b,
+                checksum: 0,
+                checksumHex: "",
+                as: [...as],
+                bs: [...bs],
+            },
+        };
+        step += 1;
+        b = (b + a) % MODULUS;
         bs.push(b);
         yield {
             stepNumber: step,
             entities: makeCells(bytes, i, false),
             edges: [],
-            description: `Absorbed byte ${i} (${byte}): a=${a}, b=${b}.`,
+            description: `New a added to b: b=${b}; both sums recorded.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { rows: 1, cols: bytes.length, a, b, checksum: 0, checksumHex: "", as: [...as], bs: [...bs] },
+            meta: {
+                rows: 1,
+                cols: bytes.length,
+                a,
+                b,
+                checksum: 0,
+                checksumHex: "",
+                as: [...as],
+                bs: [...bs],
+            },
         };
         step += 1;
     }
 
-    const checksum = (((b << 16) | a) >>> 0);
+    const checksum = ((b << 16) | a) >>> 0;
+    yield {
+        stepNumber: step,
+        entities: makeCells(bytes, -1, false),
+        edges: [],
+        description: `Packing b=${b} into the high bits and a=${a} into the low bits gives ${checksum}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: bytes.length,
+            a,
+            b,
+            checksum,
+            checksumHex: checksum.toString(16).padStart(8, "0"),
+            as,
+            bs,
+        },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeCells(bytes, -1, true),
@@ -112,7 +168,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Adler-32 = 0x${checksum.toString(16).padStart(8, "0")} (${checksum}) with a=${a} and b=${b}.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: 1, cols: bytes.length, a, b, checksum, checksumHex: checksum.toString(16).padStart(8, "0"), as, bs, done: true },
+        meta: {
+            rows: 1,
+            cols: bytes.length,
+            a,
+            b,
+            checksum,
+            checksumHex: checksum.toString(16).padStart(8, "0"),
+            as,
+            bs,
+            done: true,
+        },
     };
 }
 
@@ -151,10 +217,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the first sum a to one and the second sum b to zero",
-        "for each byte of the message",
-        "add the byte to a and reduce a modulo 65521",
-        "add the new a to b and reduce b modulo 65521",
-        "record both sums after the byte",
+        "for each byte: add it to a and reduce a modulo 65521",
+        "add the new a to b and reduce b modulo 65521, recording both sums",
         "pack b into the high bits and a into the low bits",
         "done: report the packed 32-bit checksum",
     ],

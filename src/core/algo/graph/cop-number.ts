@@ -41,7 +41,14 @@
  *     vertices at once.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Record<string, string[]>;
@@ -56,7 +63,10 @@ const DEFAULT_GRAPH: Adjacency = {
 
 function undirectedNeighbors(adjacency: Adjacency, vertices: string[]): number[][] {
     const index = new Map(vertices.map((v, i) => [v, i]));
-    const sets: Array<Set<number>> = Array.from({ length: vertices.length }, () => new Set<number>());
+    const sets: Array<Set<number>> = Array.from(
+        { length: vertices.length },
+        () => new Set<number>(),
+    );
     for (const [from, targets] of Object.entries(adjacency)) {
         for (const to of targets) {
             if (from === to || !index.has(from) || !index.has(to)) continue;
@@ -112,10 +122,13 @@ function copMoveTuples(tuple: number[], closed: number[][]): number[][] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Adjacency } | null) ?? {};
     const adjacency: Adjacency = task.graph ?? DEFAULT_GRAPH;
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const labels = vertices.length > 0 ? vertices : ["A"];
-    const n = Math.min(8, labels.length);
-    const active = labels.slice(0, n);
+    const MAX_VERTICES = 8;
+    const n = labels.length;
+    const active = labels;
     const nodes: VisualEntity[] = makeGraphNodes(active);
     const neighborList = undirectedNeighbors(adjacency, active);
     const closed = neighborList.map((list, v) => [v, ...list].sort((a, b) => a - b));
@@ -156,6 +169,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { copNumber, ...meta },
     });
 
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact game-graph attractor is capped at ${MAX_VERTICES}, so the cop number is undecided.`,
+            0,
+            { copNumber: null, capped: true, vertices: n },
+        );
+        return;
+    }
+
     for (let k = 1; k <= n && copNumber === 0; k += 1) {
         yield snap(`Try ${k} cop(s).`, 0, { k, phase: "start" });
 
@@ -164,7 +186,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tuples.forEach((tuple, i) => tupleIndex.set(tuple.join(","), i));
         const tupleCount = tuples.length;
         const stateCount = tupleCount * n * 2;
-        const stateIndex = (ti: number, robber: number, turn: number): number => (ti * n + robber) * 2 + turn;
+        const stateIndex = (ti: number, robber: number, turn: number): number =>
+            (ti * n + robber) * 2 + turn;
         const tupleOf = (state: number): number => Math.floor(state / (n * 2));
         const turnOf = (state: number): number => state % 2;
 
@@ -218,16 +241,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         const captureStates = queue.length;
-        yield snap(`Mark ${captureStates} capture states (a cop already shares the robber's vertex) as winning.`, 2, {
-            k,
-            states: stateCount,
-            captureStates,
-            winning: captureStates,
-        });
+        yield snap(
+            `Mark ${captureStates} capture states (a cop already shares the robber's vertex) as winning.`,
+            2,
+            {
+                k,
+                states: stateCount,
+                captureStates,
+                winning: captureStates,
+            },
+        );
 
         let winningCount = captureStates;
         let round = 0;
-        const history: Array<{ round: number; copWins: number; robberWins: number; winning: number }> = [];
+        const history: Array<{
+            round: number;
+            copWins: number;
+            robberWins: number;
+            winning: number;
+        }> = [];
         while (queue.length > 0) {
             round += 1;
             const wave = queue;
@@ -276,7 +308,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap(
                 `${entry.copWins} cops-turn state(s) now winning: some cop move reaches a win.`,
                 4,
-                { k, round: entry.round, copWins: entry.copWins, winning: entry.winning - entry.robberWins },
+                {
+                    k,
+                    round: entry.round,
+                    copWins: entry.copWins,
+                    winning: entry.winning - entry.robberWins,
+                },
             );
             yield snap(
                 `${entry.robberWins} robber-turn state(s) now winning: every robber move reaches a win.`,
@@ -294,11 +331,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 { k, placement: witness.map((v) => active[v]).join(","), copNumber: k },
             );
         } else {
-            yield snap(
-                `No placement with ${k} cop(s) covers every robber start; increase k.`,
-                6,
-                { k, rounds: round, winning: winningCount, states: stateCount },
-            );
+            yield snap(`No placement with ${k} cop(s) covers every robber start; increase k.`, 6, {
+                k,
+                rounds: round,
+                winning: winningCount,
+                states: stateCount,
+            });
         }
     }
 

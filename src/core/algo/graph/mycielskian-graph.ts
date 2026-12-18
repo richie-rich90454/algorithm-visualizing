@@ -83,10 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const originalEdges = edgePairs.map(([a, b]) => makeEdge(a, b));
-    const copyEdges = edgePairs.flatMap(([a, b]) => [
-        makeEdge(`${a}'`, b),
-        makeEdge(a, `${b}'`),
-    ]);
+    const copyEdges = edgePairs.flatMap(([a, b]) => [makeEdge(`${a}'`, b), makeEdge(a, `${b}'`)]);
     const apexEdges = copies.map((c) => makeEdge(apex, c));
 
     let step = 0;
@@ -121,12 +118,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const node = nodeById.get(`node-${c}`);
         if (node) node.state = "active";
     }
-    yield snap(
-        `Add a copy ${copies.join(", ")} for every original vertex.`,
-        1,
-        originalEdges,
-        { vertices: vertices.length + copies.length + 1 },
-    );
+    yield snap(`Add a copy ${copies.join(", ")} for every original vertex.`, 1, originalEdges, {
+        vertices: vertices.length + copies.length + 1,
+    });
     step += 1;
 
     yield snap(

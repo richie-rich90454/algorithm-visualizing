@@ -83,7 +83,14 @@ function makeEntities(
         for (let i = 0; i < group.points.length; i += 1) {
             const p = group.points[i]!;
             const index = group.cls === 0 ? i : class0.length + i;
-            const state: EntityState = phase >= 3 ? (group.cls === 1 ? "path" : "sorted") : group.cls === 1 ? "comparing" : "active";
+            const state: EntityState =
+                phase >= 3
+                    ? group.cls === 1
+                        ? "path"
+                        : "sorted"
+                    : group.cls === 1
+                      ? "comparing"
+                      : "active";
             entities.push({
                 id: `point-${index}`,
                 type: "node",
@@ -104,8 +111,24 @@ function makeEntities(
 /** Compute Fisher's two-class linear discriminant and classify the points. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LdaInput | null) ?? {};
-    const class0: Vec2[] = Array.isArray(task.class0) && task.class0.length > 0 ? task.class0.map((p) => [...p]) : [[0, 0], [1, 0], [0, 1], [1, 1]];
-    const class1: Vec2[] = Array.isArray(task.class1) && task.class1.length > 0 ? task.class1.map((p) => [...p]) : [[4, 4], [5, 4], [4, 5], [5, 5]];
+    const class0: Vec2[] =
+        Array.isArray(task.class0) && task.class0.length > 0
+            ? task.class0.map((p) => [...p])
+            : [
+                  [0, 0],
+                  [1, 0],
+                  [0, 1],
+                  [1, 1],
+              ];
+    const class1: Vec2[] =
+        Array.isArray(task.class1) && task.class1.length > 0
+            ? task.class1.map((p) => [...p])
+            : [
+                  [4, 4],
+                  [5, 4],
+                  [4, 5],
+                  [5, 5],
+              ];
     const m0 = mean(class0);
     const m1 = mean(class1);
     const diff: Vec2 = [m1[0] - m0[0], m1[1] - m0[1]];
@@ -144,7 +167,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fisher LDA on ${all.length} points in two classes with two features each.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { n: all.length, m0, m1, sw: [sw.a, sw.b, sw.b, sw.d], w: [0, 0], threshold: 0, accuracy: 0 },
+        meta: {
+            n: all.length,
+            m0,
+            m1,
+            sw: [sw.a, sw.b, sw.b, sw.d],
+            w: [0, 0],
+            threshold: 0,
+            accuracy: 0,
+        },
     };
     step += 1;
 
@@ -155,7 +186,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Class means: c0 = (${m0[0].toFixed(2)}, ${m0[1].toFixed(2)}), c1 = (${m1[0].toFixed(2)}, ${m1[1].toFixed(2)}).`,
         codeLineNumber: 1,
         layout: "point",
-        meta: { n: all.length, m0, m1, sw: [sw.a, sw.b, sw.b, sw.d], w: [0, 0], threshold: 0, accuracy: 0 },
+        meta: {
+            n: all.length,
+            m0,
+            m1,
+            sw: [sw.a, sw.b, sw.b, sw.d],
+            w: [0, 0],
+            threshold: 0,
+            accuracy: 0,
+        },
     };
     step += 1;
 
@@ -166,7 +205,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Within-class scatter matrix has entries ${sw.a.toFixed(2)}, ${sw.b.toFixed(2)}, ${sw.b.toFixed(2)}, ${sw.d.toFixed(2)}.`,
         codeLineNumber: 2,
         layout: "point",
-        meta: { n: all.length, m0, m1, sw: [sw.a, sw.b, sw.b, sw.d], w: [0, 0], threshold: 0, accuracy: 0, det },
+        meta: {
+            n: all.length,
+            m0,
+            m1,
+            sw: [sw.a, sw.b, sw.b, sw.d],
+            w: [0, 0],
+            threshold: 0,
+            accuracy: 0,
+            det,
+        },
     };
     step += 1;
 
@@ -175,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(class0, class1, projections, 2),
         edges: [],
         description: `Optimal direction w = inverse(S_W) times (m1 - m0) = (${w[0].toFixed(3)}, ${w[1].toFixed(3)}), normalized.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "point",
         meta: { n: all.length, m0, m1, sw: [sw.a, sw.b, sw.b, sw.d], w, threshold: 0, accuracy: 0 },
     };
@@ -186,9 +234,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(class0, class1, projections, 3),
         edges: [],
         description: `Projected class means are ${project(w, m0).toFixed(3)} and ${project(w, m1).toFixed(3)}; classify above threshold ${threshold.toFixed(3)} as class 1.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
-        meta: { n: all.length, m0, m1, sw: [sw.a, sw.b, sw.b, sw.d], w, threshold: Number(threshold.toFixed(9)), projections, accuracy },
+        meta: {
+            n: all.length,
+            m0,
+            m1,
+            sw: [sw.a, sw.b, sw.b, sw.d],
+            w,
+            threshold: Number(threshold.toFixed(9)),
+            projections,
+            accuracy,
+        },
     };
     step += 1;
 
@@ -197,9 +254,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(class0, class1, projections, 3),
         edges: [],
         description: `Done: ${correct} of ${all.length} points classified correctly (accuracy ${(accuracy * 100).toFixed(0)}%).`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
-        meta: { n: all.length, m0, m1, sw: [sw.a, sw.b, sw.b, sw.d], w, threshold: Number(threshold.toFixed(9)), projections, accuracy, correct },
+        meta: {
+            n: all.length,
+            m0,
+            m1,
+            sw: [sw.a, sw.b, sw.b, sw.d],
+            w,
+            threshold: Number(threshold.toFixed(9)),
+            projections,
+            accuracy,
+            correct,
+        },
     };
 }
 
@@ -234,19 +301,27 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n)", space: "O(n)" },
     defaultInput: {
-        class0: [[0, 0], [1, 0], [0, 1], [1, 1]],
-        class1: [[4, 4], [5, 4], [4, 5], [5, 5]],
+        class0: [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [1, 1],
+        ],
+        class1: [
+            [4, 4],
+            [5, 4],
+            [4, 5],
+            [5, 5],
+        ],
     },
     visualType: "point",
     run,
     pseudocode: [
         "read the two classes of labeled points",
         "compute each class mean m0 and m1",
-        "accumulate the within-class scatter matrix S_W",
-        "form the mean difference d = m1 minus m0",
+        "accumulate the within-class scatter matrix S_W; form the mean difference d = m1 minus m0",
         "set w to inverse(S_W) times d and normalize it",
-        "project every point onto w",
-        "set the threshold to the midpoint of the projected means",
+        "project every point onto w; set the threshold to the midpoint of the projected means",
         "classify each point and report accuracy",
     ],
 };

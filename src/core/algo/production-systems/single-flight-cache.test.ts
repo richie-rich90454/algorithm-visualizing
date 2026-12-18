@@ -4,9 +4,15 @@ import { describe, expect, it } from "vitest";
 import mod from "./single-flight-cache";
 import type { VisualFrame } from "@/types";
 
-interface Request { key: string; step: number }
+interface Request {
+    key: string;
+    step: number;
+}
 
-function reference(requests: Request[], loadTime: number): { loads: number; waits: number; hits: number } {
+function reference(
+    requests: Request[],
+    loadTime: number,
+): { loads: number; waits: number; hits: number } {
     const cached = new Set<string>();
     const inFlight = new Map<string, number>();
     let loads = 0;
@@ -15,12 +21,20 @@ function reference(requests: Request[], loadTime: number): { loads: number; wait
     const maxStep = Math.max(0, ...requests.map((r) => r.step));
     for (let time = 0; time <= maxStep; time += 1) {
         for (const [key, finish] of [...inFlight]) {
-            if (finish === time) { cached.add(key); inFlight.delete(key); }
+            if (finish === time) {
+                cached.add(key);
+                inFlight.delete(key);
+            }
         }
         for (const r of requests.filter((item) => item.step === time)) {
-            if (cached.has(r.key)) { hits += 1; }
-            else if (inFlight.has(r.key)) { waits += 1; }
-            else { inFlight.set(r.key, time + loadTime); loads += 1; }
+            if (cached.has(r.key)) {
+                hits += 1;
+            } else if (inFlight.has(r.key)) {
+                waits += 1;
+            } else {
+                inFlight.set(r.key, time + loadTime);
+                loads += 1;
+            }
         }
     }
     return { loads, waits, hits };
@@ -45,14 +59,21 @@ describe("SingleFlightCache", () => {
         const cases = [
             {
                 requests: [
-                    { key: "a", step: 0 }, { key: "a", step: 0 }, { key: "b", step: 0 },
-                    { key: "a", step: 1 }, { key: "b", step: 1 }, { key: "a", step: 2 },
+                    { key: "a", step: 0 },
+                    { key: "a", step: 0 },
+                    { key: "b", step: 0 },
+                    { key: "a", step: 1 },
+                    { key: "b", step: 1 },
+                    { key: "a", step: 2 },
                 ],
                 loadTime: 2,
             },
             {
                 requests: [
-                    { key: "x", step: 0 }, { key: "x", step: 1 }, { key: "x", step: 2 }, { key: "x", step: 3 },
+                    { key: "x", step: 0 },
+                    { key: "x", step: 1 },
+                    { key: "x", step: 2 },
+                    { key: "x", step: 3 },
                 ],
                 loadTime: 2,
             },
@@ -93,7 +114,9 @@ describe("SingleFlightCache", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
+        for (const _frame of generator) {
+            count += 1;
+        }
         expect(count).toBe(8);
         expect(generator.next().done).toBe(true);
     });

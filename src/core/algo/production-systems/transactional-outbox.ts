@@ -32,13 +32,28 @@ interface Task {
     failAt?: number[];
 }
 
-type Event = { order: number; committed: boolean; published: boolean; attempts: number; successes: number };
+type Event = {
+    order: number;
+    committed: boolean;
+    published: boolean;
+    attempts: number;
+    successes: number;
+};
 
-function makeCells(events: Event[], current: number, phase: "commit" | "relay" | "done"): VisualEntity[] {
+function makeCells(
+    events: Event[],
+    current: number,
+    phase: "commit" | "relay" | "done",
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < events.length; row += 1) {
         const event = events[row];
-        const columns = [event?.order ?? 0, event?.committed ? 1 : 0, event?.published ? 1 : 0, event?.attempts ?? 0];
+        const columns = [
+            event?.order ?? 0,
+            event?.committed ? 1 : 0,
+            event?.published ? 1 : 0,
+            event?.attempts ?? 0,
+        ];
         for (let col = 0; col < columns.length; col += 1) {
             let state: EntityState = "idle";
             if (phase === "done") state = "sorted";
@@ -63,17 +78,31 @@ function makeCells(events: Event[], current: number, phase: "commit" | "relay" |
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const orders = Array.isArray(task.orders) && task.orders.length > 0
-        ? task.orders.map((v) => Math.floor(Number(v)))
-        : [1, 2, 3, 4];
-    const failAt = new Set(Array.isArray(task.failAt) ? task.failAt.map((v) => Math.floor(Number(v))) : [2]);
+    const orders =
+        Array.isArray(task.orders) && task.orders.length > 0
+            ? task.orders.map((v) => Math.floor(Number(v)))
+            : [1, 2, 3, 4];
+    const failAt = new Set(
+        Array.isArray(task.failAt) ? task.failAt.map((v) => Math.floor(Number(v))) : [2],
+    );
     const maxSweeps = 10;
 
-    const events: Event[] = orders.map((order) => ({ order, committed: false, published: false, attempts: 0, successes: 0 }));
+    const events: Event[] = orders.map((order) => ({
+        order,
+        committed: false,
+        published: false,
+        attempts: 0,
+        successes: 0,
+    }));
     const publishedIds: number[] = [];
     const delivered = new Set<number>();
 
-    const metaBase = { family: "transactional-outbox", rows: events.length, cols: 4, orders: [...orders] };
+    const metaBase = {
+        family: "transactional-outbox",
+        rows: events.length,
+        cols: 4,
+        orders: [...orders],
+    };
     const snapshot = (phase: string, current: number, sweep: number, attempt: number) => ({
         ...metaBase,
         phase,

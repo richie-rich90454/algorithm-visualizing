@@ -110,7 +110,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeCells(accesses, protectedSeg, probationarySeg, protCap, probCap, cols, -1, null),
+        entities: makeCells(
+            accesses,
+            protectedSeg,
+            probationarySeg,
+            protCap,
+            probCap,
+            cols,
+            -1,
+            null,
+        ),
         edges: [],
         description: `Starting SLRU with ${capacity} frame(s): protected ${protCap}, probationary ${probCap}.`,
         codeLineNumber: 0,
@@ -169,14 +178,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (inProt < 0 && inProb < 0) {
             hot = null;
         }
+        const isLast = i === accesses.length - 1;
         yield {
             stepNumber: step,
-            entities: makeCells(accesses, protectedSeg, probationarySeg, protCap, probCap, cols, i, hot),
+            entities: makeCells(
+                accesses,
+                protectedSeg,
+                probationarySeg,
+                protCap,
+                probCap,
+                cols,
+                i,
+                hot,
+            ),
             edges: [],
-            description: faultLog[i] === 0
-                ? `Access ${page}: hit${inProb >= 0 ? " promotes to protected" : " in protected"}.`
-                : `Access ${page}: fault, admitted to probationary${evictions > 0 ? " after an eviction" : ""}.`,
-            codeLineNumber: faultLog[i] === 0 ? (inProb >= 0 ? 4 : 2) : 6,
+            description: isLast
+                ? `Done: ${hits} hit(s), ${faults} fault(s), ${promotions} promotion(s), ${demotions} demotion(s), ${evictions} eviction(s).`
+                : faultLog[i] === 0
+                  ? `Access ${page}: hit${inProb >= 0 ? " promotes to protected" : " in protected"}.`
+                  : `Access ${page}: fault, admitted to probationary${evictions > 0 ? " after an eviction" : ""}.`,
+            codeLineNumber: isLast ? 4 : i === 0 ? 1 : faultLog[i] === 0 ? 2 : 3,
             layout: "grid",
             meta: {
                 rows: 3,
@@ -238,12 +259,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "split capacity into protected and probationary segment sizes",
         "for each page in the reference string",
-        "if found in protected, move it to the protected most-recent end",
-        "if found in probationary, promote it to protected",
+        "if found in protected or probationary, move it to the protected most-recent end or promote it",
         "if not resident, insert it at the probationary most-recent end",
-        "while protected is too large, demote its least-recent page",
-        "while probationary is too large, evict its least-recent page",
-        "done: report hits, faults, promotions, and evictions",
+        "rebalance the segments (demote or evict) and report hits, faults, promotions, and evictions",
     ],
 };
 

@@ -63,8 +63,10 @@ describe("Polyak subgradient method", () => {
         let x = input.start[0];
         let y = input.start[1];
         for (let index = 1; index < frames.length - 1; index += 1) {
+            if (frames[index]?.meta["phase"] !== "step") continue;
             const evaluation = evalFunction(x, y);
-            const alpha = evaluation.value / (evaluation.gradient[0] ** 2 + evaluation.gradient[1] ** 2);
+            const alpha =
+                evaluation.value / (evaluation.gradient[0] ** 2 + evaluation.gradient[1] ** 2);
             x -= alpha * evaluation.gradient[0];
             y -= alpha * evaluation.gradient[1];
             const meta = frames[index]!.meta;

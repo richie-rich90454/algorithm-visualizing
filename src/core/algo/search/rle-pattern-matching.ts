@@ -69,14 +69,23 @@ interface RleView {
 }
 
 /** Build one box per run, a separator, then one box per pattern character. */
-function makeEntities(runs: Run[], starts: number[], pattern: string, view: RleView): VisualEntity[] {
+function makeEntities(
+    runs: Run[],
+    starts: number[],
+    pattern: string,
+    view: RleView,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     runs.forEach((run, index) => {
         const end = (starts[index] ?? 0) + run.count;
         let state: EntityState = "idle";
         if (index === view.run) state = "comparing";
         else if (view.matchedRuns.has(index)) state = "sorted";
-        else if (view.start >= 0 && view.start < end && view.start + pattern.length > (starts[index] ?? 0)) {
+        else if (
+            view.start >= 0 &&
+            view.start < end &&
+            view.start + pattern.length > (starts[index] ?? 0)
+        ) {
             state = "highlight";
         }
         entities.push({
@@ -89,7 +98,13 @@ function makeEntities(runs: Run[], starts: number[], pattern: string, view: RleV
             y: 0,
             width: 0,
             height: 0,
-            metadata: { kind: "run", run: index, char: run.char, count: run.count, start: starts[index] ?? 0 },
+            metadata: {
+                kind: "run",
+                run: index,
+                char: run.char,
+                count: run.count,
+                start: starts[index] ?? 0,
+            },
         });
     });
     entities.push({
@@ -129,14 +144,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RleInput | null) ?? {};
     const rawRuns = Array.isArray(task.runs) ? task.runs : DEFAULT_RUNS;
     let runs: Run[] = rawRuns.slice(0, MAX_RUNS).map((entry) => {
-        const char = typeof entry?.char === "string" && entry.char.length > 0 ? (entry.char[0] ?? "a") : "a";
-        const count = typeof entry?.count === "number" && Number.isFinite(entry.count)
-            ? Math.min(MAX_COUNT, Math.max(1, Math.floor(entry.count)))
-            : 1;
+        const char =
+            typeof entry?.char === "string" && entry.char.length > 0 ? (entry.char[0] ?? "a") : "a";
+        const count =
+            typeof entry?.count === "number" && Number.isFinite(entry.count)
+                ? Math.min(MAX_COUNT, Math.max(1, Math.floor(entry.count)))
+                : 1;
         return { char, count };
     });
     if (runs.length === 0) runs = DEFAULT_RUNS.map((entry) => ({ ...entry }));
-    const pattern = (typeof task.pattern === "string" ? task.pattern : DEFAULT_PATTERN).slice(0, MAX_PATTERN);
+    const pattern = (typeof task.pattern === "string" ? task.pattern : DEFAULT_PATTERN).slice(
+        0,
+        MAX_PATTERN,
+    );
     const m = pattern.length;
 
     const starts: number[] = [];
@@ -166,12 +186,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(0, `Searching for "${pattern}" in ${runs.length} run(s) totaling ${total} character(s).`, {
-        pattern,
-        runs: runs.length,
-        total,
-        matches: [...matches],
-    });
+    yield frame(
+        0,
+        `Searching for "${pattern}" in ${runs.length} run(s) totaling ${total} character(s).`,
+        {
+            pattern,
+            runs: runs.length,
+            total,
+            matches: [...matches],
+        },
+    );
     yield frame(1, `Run starts are [${starts.join(", ")}].`, {
         starts,
         total,
@@ -185,12 +209,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (m === 0 || m > total) {
-        yield frame(11, m === 0
-            ? "The pattern is empty, so no position is reported."
-            : "The pattern is longer than the text, so no position is reported.", {
-            matches: [],
-            total,
-        });
+        yield frame(
+            3,
+            m === 0
+                ? "The pattern is empty, so no position is reported."
+                : "The pattern is longer than the text, so no position is reported.",
+            {
+                matches: [],
+                total,
+            },
+        );
         return;
     }
 
@@ -200,13 +228,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         view.run = r;
         yield frame(3, `Candidate start ${s}.`, { start: s, run: r, matches: [...matches] });
         yield frame(4, `Run ${r} covers start ${s}.`, { start: s, run: r, matches: [...matches] });
-
         let k = 0;
         let pos = s;
         let q = r;
         view.matchedPattern = k;
         view.run = q;
-        yield frame(5, `Reset the pattern cursor k to 0 and the text position to ${s}.`, {
+        yield frame(4, `Reset the pattern cursor k to 0 and the text position to ${s}.`, {
             start: s,
             k,
             pos,
@@ -220,32 +247,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             comparisons += 1;
             view.matchedPattern = k;
             view.run = q;
-            yield frame(6, `Compare run ${q} ("${current.char}") with pattern[${k}] = "${pattern[k]}".`, {
-                start: s,
-                k,
-                pos,
-                run: q,
-                comparisons,
-                matches: [...matches],
-            });
+            yield frame(
+                5,
+                `Compare run ${q} ("${current.char}") with pattern[${k}] = "${pattern[k]}".`,
+                {
+                    start: s,
+                    k,
+                    pos,
+                    run: q,
+                    comparisons,
+                    matches: [...matches],
+                },
+            );
             if (current.char !== pattern[k]) break;
 
             const remaining = (starts[q] ?? 0) + current.count - pos;
             let same = 0;
             while (k + same < m && pattern[k + same] === current.char) same += 1;
             const jump = Math.min(remaining, same);
-            yield frame(7, `Jump ${jump} character(s): the run has ${remaining} left and ${same} pattern character(s) agree.`, {
-                start: s,
-                k,
-                pos,
-                run: q,
-                jump,
-                matches: [...matches],
-            });
+            yield frame(
+                5,
+                `Jump ${jump} character(s): the run has ${remaining} left and ${same} pattern character(s) agree.`,
+                {
+                    start: s,
+                    k,
+                    pos,
+                    run: q,
+                    jump,
+                    matches: [...matches],
+                },
+            );
 
             k += jump;
             pos += jump;
-            yield frame(8, `Advance to k = ${k} and position ${pos}.`, {
+            yield frame(5, `Advance to k = ${k} and position ${pos}.`, {
                 start: s,
                 k,
                 pos,
@@ -255,7 +290,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             while (q + 1 < runs.length && pos >= (starts[q + 1] ?? 0)) q += 1;
             view.run = q;
-            yield frame(9, `The run pointer is now ${q}.`, {
+            yield frame(5, `The run pointer is now ${q}.`, {
                 start: s,
                 k,
                 pos,
@@ -271,7 +306,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (begin < s + m && begin + item.count > s) matchedRuns.add(index);
             });
             view.matchedPattern = m;
-            yield frame(10, `Pattern matches at start ${s}; record it.`, {
+            yield frame(6, `Pattern matches at start ${s}; record it.`, {
                 start: s,
                 k,
                 matches: [...matches],
@@ -279,7 +314,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield frame(11, `Done: ${matches.length} match(es) at ${matches.join(", ") || "no position"}.`, {
+    yield frame(6, `Done: ${matches.length} match(es) at ${matches.join(", ") || "no position"}.`, {
         matches: [...matches],
         total,
         comparisons,
@@ -325,14 +360,9 @@ const module: AlgorithmModule = {
         "compute runStart[r] from prefix sums; let N be the total length",
         "r ← 0, the run containing the first position",
         "for each candidate start s ← 0 to N-m:",
-        "    advance r while s lies past the end of run r",
-        "    k ← 0; pos ← s; q ← r",
-        "    while k < m and the character of run q equals P[k]:",
-        "        jump ← min(run remaining, matching pattern stretch)",
-        "        k ← k + jump; pos ← pos + jump",
-        "        advance q while pos lies past the end of run q",
-        "    if k = m: record s as a match",
-        "return the recorded match positions",
+        "    advance r while s lies past the end of run r; k ← 0; pos ← s; q ← r",
+        "    while k < m and the character of run q equals P[k]: jump ← min(run remaining, matching stretch); k += jump; pos += jump; advance q while pos lies past the end of run q",
+        "    if k = m record s as a match; after the loop return the recorded positions",
     ],
 };
 

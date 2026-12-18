@@ -65,9 +65,10 @@ function makeBars(
 /** The NAPI generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NapiInput | null) ?? {};
-    const arrivals = Array.isArray(task.arrivals) && task.arrivals.length > 0
-        ? task.arrivals.map((count) => Math.max(0, Math.floor(Number(count) || 0)))
-        : [3, 0, 0, 5, 0, 1, 0, 0, 4];
+    const arrivals =
+        Array.isArray(task.arrivals) && task.arrivals.length > 0
+            ? task.arrivals.map((count) => Math.max(0, Math.floor(Number(count) || 0)))
+            : [3, 0, 0, 5, 0, 1, 0, 0, 4];
     const budget = Math.max(1, Math.floor(Number(task.budget ?? 2)) || 2);
 
     let pending = 0;
@@ -104,7 +105,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `NAPI model with a poll budget of ${budget} packet(s) and ${arrivals.length} tick(s) of arrivals.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { tick: 0, pending: 0, processed: 0, interrupts: 0, polls: 0, scheduled: false, budget },
+        meta: {
+            tick: 0,
+            pending: 0,
+            processed: 0,
+            interrupts: 0,
+            polls: 0,
+            scheduled: false,
+            budget,
+        },
     };
     step += 1;
 

@@ -74,7 +74,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(state, offset % STATE),
             edges: [],
             description: `Absorbed message bytes ${offset} to ${Math.min(offset + RATE, message.length) - 1} and permuted the state.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { phase: "absorb", state: [...state], output: [] as number[] },
         };
@@ -90,9 +90,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(state, output.length % STATE),
             edges: [],
             description: `Squeezed ${Math.min(output.length, outputBytes)} of ${outputBytes} output bytes.`,
-            codeLineNumber: output.length >= outputBytes ? 5 : 4,
+            codeLineNumber: output.length >= outputBytes ? 3 : 2,
             layout: "array",
-            meta: { phase: "squeeze", state: [...state], output: [...output.slice(0, outputBytes)] },
+            meta: {
+                phase: "squeeze",
+                state: [...state],
+                output: [...output.slice(0, outputBytes)],
+            },
         };
         step += 1;
     }
@@ -103,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(state, -1),
         edges: [],
         description: `Produced ${finalOutput.length} extendable output bytes from the sponge.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", state: [...state], output: finalOutput },
     };
@@ -143,10 +147,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the sponge state to zeros",
-        "for each input block XOR it into the rate portion of the state",
-        "permute the state after every absorbed block",
-        "while output bytes remain read the rate portion as output",
-        "permute the state after every squeezed block",
+        "XOR each input block into the rate and permute the state",
+        "read output from the rate, permuting after every squeezed block",
         "truncate the stream to the requested length",
         "report the extendable output bytes",
     ],

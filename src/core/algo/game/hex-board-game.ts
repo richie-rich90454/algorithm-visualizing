@@ -33,10 +33,21 @@ interface HexInput {
 }
 
 const NEIGHBORS: number[][] = [
-    [-1, 0], [1, 0], [0, -1], [0, 1], [-1, 1], [1, -1],
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+    [-1, 1],
+    [1, -1],
 ];
 
-const DEFAULT_MOVES: number[][] = [[0, 1], [0, 0], [1, 1], [1, 0], [2, 1]];
+const DEFAULT_MOVES: number[][] = [
+    [0, 1],
+    [0, 0],
+    [1, 1],
+    [1, 0],
+    [2, 1],
+];
 
 function inside(row: number, col: number, size: number): boolean {
     return row >= 0 && col >= 0 && row < size && col < size;
@@ -87,11 +98,7 @@ function winningPath(board: number[][], player: number, size: number): number[][
     return null;
 }
 
-function makeCells(
-    board: number[][],
-    size: number,
-    path: Set<string>,
-): VisualEntity[] {
+function makeCells(board: number[][], size: number, path: Set<string>): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < size; row += 1) {
         for (let col = 0; col < size; col += 1) {
@@ -149,7 +156,8 @@ function makeEdges(board: number[][], size: number, path: Set<string>): VisualEd
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HexInput | null) ?? {};
     const size = Math.max(2, Math.min(5, Math.floor(Number(task.size) || 3)));
-    const rawMoves = Array.isArray(task.moves) && task.moves.length > 0 ? task.moves : DEFAULT_MOVES;
+    const rawMoves =
+        Array.isArray(task.moves) && task.moves.length > 0 ? task.moves : DEFAULT_MOVES;
     const board: number[][] = Array.from({ length: size }, () => new Array<number>(size).fill(0));
     let player = 1;
     let turn = 0;
@@ -157,7 +165,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let path: number[][] = [];
     let step = 0;
 
-    const metaFor = (phase: string, extra: Record<string, number | string | boolean | number[][]> = {}) => ({
+    const metaFor = (
+        phase: string,
+        extra: Record<string, number | string | boolean | number[][]> = {},
+    ) => ({
         phase,
         size,
         turn,
@@ -183,7 +194,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const move of rawMoves) {
         const row = Math.floor(Number(move?.[0]));
         const col = Math.floor(Number(move?.[1]));
-        if (!Number.isFinite(row) || !Number.isFinite(col) || !inside(row, col, size) || (board[row]?.[col] ?? 0) !== 0) {
+        if (
+            !Number.isFinite(row) ||
+            !Number.isFinite(col) ||
+            !inside(row, col, size) ||
+            (board[row]?.[col] ?? 0) !== 0
+        ) {
             continue;
         }
         const rowArray = board[row] as number[];
@@ -243,7 +259,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `${mover === 1 ? "Black" : "White"} has a winning connection; stop the game.`,
                 codeLineNumber: 4,
                 layout: "grid",
-                meta: metaFor("win", { row, col, mover, blackConnected: blackPath !== null, whiteConnected: whitePath !== null }),
+                meta: metaFor("win", {
+                    row,
+                    col,
+                    mover,
+                    blackConnected: blackPath !== null,
+                    whiteConnected: whitePath !== null,
+                }),
             };
             step += 1;
             break;

@@ -10,7 +10,14 @@ function collect(input: unknown) {
 function uniqueEdges(graph: Record<string, Array<[string, number]>>) {
     const seen = new Set<string>();
     const edges: Array<{ u: string; v: string; w: number }> = [];
-    const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat().map((p) => p[0])])].sort();
+    const labels = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph)
+                .flat()
+                .map((p) => p[0]),
+        ]),
+    ].sort();
     for (const [u, list] of Object.entries(graph)) {
         for (const [v, w] of list) {
             const key = u < v ? `${u}-${v}` : `${v}-${u}`;
@@ -47,7 +54,8 @@ describe("GoemansWilliamsonMaxCut", () => {
         const frames = collect(mod.defaultInput);
         const last = frames.at(-1)!;
         const sides = last.meta.sides as number[];
-        const graph = (mod.defaultInput as { graph: Record<string, Array<[string, number]>> }).graph;
+        const graph = (mod.defaultInput as { graph: Record<string, Array<[string, number]>> })
+            .graph;
         const { edges, labels } = uniqueEdges(graph);
         expect(sides).toHaveLength(labels.length);
         let cut = 0;

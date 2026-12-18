@@ -34,17 +34,29 @@
 
 import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
+const MAX_VERTICES = 10;
+const MAX_COLORS = 8;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        vertices?: Array<string | number>;
-        edges?: Array<[string | number, string | number]>;
-        k?: number;
-        precolored?: Record<string, number>;
-    } | null) ?? {};
+    const task =
+        (input as {
+            vertices?: Array<string | number>;
+            edges?: Array<[string | number, string | number]>;
+            k?: number;
+            precolored?: Record<string, number>;
+        } | null) ?? {};
     const vertices = (task.vertices ?? [0, 1, 2, 3, 4, 5]).map((v) => Number(v));
-    const edges = (task.edges ?? [
-        [0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3],
-    ]).map(([a, b]) => [Number(a), Number(b)] as [number, number]);
+    const edges = (
+        task.edges ?? [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [5, 3],
+        ]
+    ).map(([a, b]) => [Number(a), Number(b)] as [number, number]);
     const k = typeof task.k === "number" ? Math.max(1, task.k) : 3;
     const precolored = task.precolored ?? { 0: 0, 3: 1 };
 
@@ -77,7 +89,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "node" as const,
             label: color.has(v) ? `${v}:c${color.get(v)}` : `${v}:?`,
             value: v,
-            state: v === focus ? (focusState as VisualEntity["state"]) : color.has(v) ? ("active" as const) : ("idle" as const),
+            state:
+                v === focus
+                    ? (focusState as VisualEntity["state"])
+                    : color.has(v)
+                      ? ("active" as const)
+                      : ("idle" as const),
             x: 0,
             y: 0,
             width: 0,
@@ -103,6 +120,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
+    if (vertices.length > MAX_VERTICES || k > MAX_COLORS) {
+        yield frame(
+            `Input has ${vertices.length} vertices and k=${k}; exact extension is capped at ${MAX_VERTICES} vertices and ${MAX_COLORS} colors.`,
+            0,
+        );
+        return;
+    }
+
     const saturation = (v: number): Set<number> => {
         const used = new Set<number>();
         for (const neighbor of adjacency.get(v) ?? []) {
@@ -122,10 +147,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    yield frame("The precoloring is consistent: no two precolored neighbors share a color.", 1);
     yield frame(`Extending a ${k}-coloring with ${color.size} precolored vertex(es).`, 0);
 
     function* search(): Generator<VisualFrame, boolean, unknown> {
         if (color.size === vertices.length) {
+            yield frame(`Every vertex is colored; the extension is complete.`, 2);
             return true;
         }
         let chosen = -1;
@@ -146,8 +173,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (chosen < 0) {
             return true;
         }
+        yield frame(
+            `Choose the most constrained vertex ${chosen} (saturation ${bestSaturation}, degree ${bestDegree}).`,
+            3,
+        );
 
         const forbidden = saturation(chosen);
+        yield frame(
+            `Colors already used by neighbors of ${chosen}: {${[...forbidden].sort().join(",")}}.`,
+            4,
+        );
         for (let c = 0; c < k; c += 1) {
             if (forbidden.has(c)) {
                 continue;
@@ -156,9 +191,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             assignments += 1;
             focus = chosen;
             focusState = "comparing";
-            yield frame(`Trying color ${c} for vertex ${chosen}.`, 4);
+            yield frame(`Trying color ${c} for vertex ${chosen}.`, 5);
 
             if (yield* search()) {
+                yield frame(
+                    `Color ${c} for vertex ${chosen} extends to a full coloring; keep it.`,
+                    6,
+                );
                 return true;
             }
 
@@ -166,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             backtracks += 1;
             focus = chosen;
             focusState = "error";
-            yield frame(`Color ${c} failed for vertex ${chosen}; backtracking.`, 5);
+            yield frame(`Color ${c} failed for vertex ${chosen}; backtracking.`, 6);
         }
         focus = -1;
         return false;
@@ -213,7 +252,15 @@ const module: AlgorithmModule = {
     complexity: { time: "O(k^n)", space: "O(n + E)" },
     defaultInput: {
         vertices: [0, 1, 2, 3, 4, 5],
-        edges: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3]],
+        edges: [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [5, 3],
+        ],
         k: 3,
         precolored: { 0: 0, 3: 1 },
     },
@@ -226,7 +273,7 @@ const module: AlgorithmModule = {
         "choose the uncolored vertex with highest saturation then degree",
         "collect colors used by its already colored neighbors",
         "for each legal color, assign it and recurse",
-        "if recursion fails, undo the assignment and try the next color",
+        "if recursion succeeds keep the assignment, otherwise undo it and try the next color",
         "done: report the completed coloring or failure",
     ],
 };

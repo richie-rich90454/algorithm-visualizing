@@ -38,7 +38,8 @@ function reference(input: Input) {
         const cls = idx.get(String(packet.cls ?? "")) ?? -1;
         const dt = Math.max(0, time - last);
         last = time;
-        for (let c = 0; c < tokens.length; c += 1) tokens[c] = Math.min(bursts[c]!, tokens[c]! + rates[c]! * dt);
+        for (let c = 0; c < tokens.length; c += 1)
+            tokens[c] = Math.min(bursts[c]!, tokens[c]! + rates[c]! * dt);
         if (cls < 0) {
             verdicts.push("unknown");
         } else if (tokens[cls]! >= size) {

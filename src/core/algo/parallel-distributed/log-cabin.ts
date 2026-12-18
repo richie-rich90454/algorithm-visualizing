@@ -31,7 +31,13 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function makeCells(logs: number[][], cols: number, leader: number, committed: number, phase: string): VisualEntity[] {
+function makeCells(
+    logs: number[][],
+    cols: number,
+    leader: number,
+    committed: number,
+    phase: string,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < logs.length; row += 1) {
         for (let col = 0; col < cols; col += 1) {
@@ -59,14 +65,19 @@ function makeCells(logs: number[][], cols: number, leader: number, committed: nu
 
 /** Simulate leader replication, a crash, and recovery in a replicated log. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { replicas?: number; entries?: number[]; failAfter?: number } | null) ?? {};
-    const replicas = typeof task.replicas === "number" ? Math.max(3, Math.floor(task.replicas)) : 5;
-    const entries: number[] = Array.isArray(task.entries) && task.entries.length > 0
-        ? task.entries.map((value) => Number(value) || 0)
-        : [1, 2, 3, 4, 5];
-    const failAfter = typeof task.failAfter === "number"
-        ? Math.max(1, Math.min(entries.length - 1, Math.floor(task.failAfter)))
-        : 3;
+    const task =
+        (input as { replicas?: number; entries?: number[]; failAfter?: number } | null) ?? {};
+    const replicas = Number.isFinite(task.replicas)
+        ? Math.min(9, Math.max(3, Math.floor(task.replicas as number)))
+        : 5;
+    const entries: number[] =
+        Array.isArray(task.entries) && task.entries.length > 0
+            ? task.entries.slice(0, 12).map((value) => Number(value) || 0)
+            : [1, 2, 3, 4, 5];
+    const failAfter =
+        typeof task.failAfter === "number"
+            ? Math.max(1, Math.min(entries.length - 1, Math.floor(task.failAfter)))
+            : 3;
     const quorum = Math.floor(replicas / 2) + 1;
     const cols = entries.length;
 
@@ -104,11 +115,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if ((logs[id]?.length ?? 0) <= index) logs[id]!.push(entry);
         }
         committed = index + 1;
-        yield frame("replicate", `Term ${term}: leader ${leader} committed entry ${entry} on a quorum of ${quorum}.`, 2);
+        yield frame(
+            "replicate",
+            `Term ${term}: leader ${leader} committed entry ${entry} on a quorum of ${quorum}.`,
+            2,
+        );
         step += 1;
     }
 
-    yield frame("failed", `Leader ${leader} fails after ${committed} committed entr${committed === 1 ? "y" : "ies"}.`, 3);
+    yield frame(
+        "failed",
+        `Leader ${leader} fails after ${committed} committed entr${committed === 1 ? "y" : "ies"}.`,
+        3,
+    );
     step += 1;
 
     let longest = -1;
@@ -120,13 +139,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     term += 1;
-    yield frame("elected", `Term ${term}: replica ${leader} wins the election with the longest log of ${longest} entries.`, 4);
+    yield frame(
+        "elected",
+        `Term ${term}: replica ${leader} wins the election with the longest log of ${longest} entries.`,
+        4,
+    );
     step += 1;
 
     for (let id = 0; id < replicas; id += 1) {
         while ((logs[id]?.length ?? 0) < longest) logs[id]!.push(entries[logs[id]!.length] ?? 0);
     }
-    yield frame("catchup", `The new leader brings every replica up to the ${longest}-entry committed prefix.`, 5);
+    yield frame(
+        "catchup",
+        `The new leader brings every replica up to the ${longest}-entry committed prefix.`,
+        5,
+    );
     step += 1;
 
     for (let index = longest; index < entries.length; index += 1) {
@@ -135,11 +162,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if ((logs[id]?.length ?? 0) < index + 1) logs[id]!.push(entry);
         }
         committed = index + 1;
-        yield frame("append", `Term ${term}: leader ${leader} appended entry ${entry}, committed through slot ${committed - 1}, and lagging replicas caught up.`, 6);
+        yield frame(
+            "append",
+            `Term ${term}: leader ${leader} appended entry ${entry}, committed through slot ${committed - 1}, and lagging replicas caught up.`,
+            1,
+        );
         step += 1;
     }
 
-    yield frame("done", `All ${replicas} replicas hold the ${entries.length}-entry committed log.`, 6);
+    yield frame(
+        "done",
+        `All ${replicas} replicas hold the ${entries.length}-entry committed log.`,
+        6,
+    );
 }
 
 const module: AlgorithmModule = {

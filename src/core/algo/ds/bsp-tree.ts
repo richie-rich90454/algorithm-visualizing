@@ -63,7 +63,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(pts.slice(0, i + 1), new Map([[i, "comparing"]])),
             edges: [],
             description: `Indexed (${pts[i]![0]},${pts[i]![1]}).`,
-            codeLineNumber: 1,
+            codeLineNumber: i % 2 === 0 ? 1 : 2,
             layout: "tree",
             meta: { n: i + 1 },
         };
@@ -77,6 +77,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bd = d;
             bi = i;
         }
+        yield {
+            stepNumber: step,
+            entities: nodes(pts, new Map([[i, "comparing"]])),
+            edges: [],
+            description: `d(query, (${pts[i]![0]},${pts[i]![1]})) = ${d.toFixed(2)}; best so far ${bd.toFixed(2)}.`,
+            codeLineNumber: 3,
+            layout: "tree",
+            meta: { operations: step },
+        };
+        step += 1;
     }
     if (pts.length) {
         yield {
@@ -84,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(pts, new Map([[bi, "highlight"]])),
             edges: [],
             description: `Query (${q[0]},${q[1]}): nearest (${pts[bi]![0]},${pts[bi]![1]}) d=${bd.toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { operations: step },
         };
@@ -112,33 +122,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: pts.length
             ? `Partition invariant holds. Nearest to (${q[0]},${q[1]}) is (${pts[bi]![0]},${pts[bi]![1]}).`
             : "No points indexed.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { nearest: pts[bi] ?? [] },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A BSP tree recursively splits space with a plane, putting polygons or points on the front side in one child and those on the back side in the other. Each node stores the splitting plane, so a query point's location is decided by a sequence of side tests. It is the classic structure for visibility ordering and spatial partitioning.",
-        "invariants": [
+        intuition:
+            "A BSP tree recursively splits space with a plane, putting polygons or points on the front side in one child and those on the back side in the other. Each node stores the splitting plane, so a query point's location is decided by a sequence of side tests. It is the classic structure for visibility ordering and spatial partitioning.",
+        invariants: [
             "All geometry in the front child lies in front of the node's plane.",
             "All geometry in the back child lies behind it.",
-            "Leaves hold geometry that could not be split further."
+            "Leaves hold geometry that could not be split further.",
         ],
-        "correctness": "Partitioning by the plane guarantees that the side test at each node correctly selects the only child that can contain the query. Recursing until a leaf gives the cell containing the point. Because every split separates the sets exactly, traversing front to back yields a correct painter's-order rendering.",
-        "complexityRationale": "A balanced split gives depth O(log n) for n polygons, so point location is O(log n) on average. Each polygon is stored at one node, using O(n) space, though bad splits can duplicate geometry.",
-        "uses": [
+        correctness:
+            "Partitioning by the plane guarantees that the side test at each node correctly selects the only child that can contain the query. Recursing until a leaf gives the cell containing the point. Because every split separates the sets exactly, traversing front to back yields a correct painter's-order rendering.",
+        complexityRationale:
+            "A balanced split gives depth O(log n) for n polygons, so point location is O(log n) on average. Each polygon is stored at one node, using O(n) space, though bad splits can duplicate geometry.",
+        uses: [
             "Painter's algorithm visibility ordering in 3D graphics",
             "Collision detection and spatial partitioning",
-            "Constructive solid geometry"
+            "Constructive solid geometry",
         ],
-        "references": [
-            "Henry Fuchs, Zvi M. Kedem, and Bruce F. Naylor, \"On Visible Surface Generation by a Priori Tree Structures\", SIGGRAPH 1980",
-            "Bruce F. Naylor, \"Binary Space Partitioning Trees\", course notes"
+        references: [
+            'Henry Fuchs, Zvi M. Kedem, and Bruce F. Naylor, "On Visible Surface Generation by a Priori Tree Structures", SIGGRAPH 1980',
+            'Bruce F. Naylor, "Binary Space Partitioning Trees", course notes',
         ],
-        "workedExample": "Take three points A(0,0), B(1,0), C(0,1) and split using A's vertical plane x=0. B goes to the front child and C to the back child. Querying (0.5, 0.2) tests front of the plane, enters B's child, and reports the containing region."
+        workedExample:
+            "Take three points A(0,0), B(1,0), C(0,1) and split using A's vertical plane x=0. B goes to the front child and C to the back child. Querying (0.5, 0.2) tests front of the plane, enters B's child, and reports the containing region.",
     },
     id: "bsp-tree",
     name: "BSP Tree",
@@ -157,11 +170,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize BSP build over full polygon set",
-        "choose splitting plane from first polygon",
-        "partition polygons into front and back sets by comparison",
-        "recurse on front set then back set",
-        "query point location by testing plane side",
-        "count nodes in partitioning tree",
+        "index each point by descending the splitting planes",
+        "partition points into front and back sets by comparison",
+        "query nearest by pruning regions against the current best",
         "done: BSP tree partitions space with location answer",
     ],
 };

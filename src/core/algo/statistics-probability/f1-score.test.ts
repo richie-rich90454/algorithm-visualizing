@@ -8,7 +8,7 @@ import mod from "./f1-score";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -54,7 +54,9 @@ describe("F1Score", () => {
     });
 
     it("gives F1 one for perfect predictions and zero when no positive is found", () => {
-        const perfect = [...mod.run({ predictions: [0.9, 0.8, 0.2, 0.1], actual: [1, 1, 0, 0] })].at(-1)!.meta;
+        const perfect = [
+            ...mod.run({ predictions: [0.9, 0.8, 0.2, 0.1], actual: [1, 1, 0, 0] }),
+        ].at(-1)!.meta;
         expect(Number(perfect["f1"])).toBeCloseTo(1, 12);
         const none = [...mod.run({ predictions: [0.1, 0.2, 0.3], actual: [1, 1, 0] })].at(-1)!.meta;
         expect(Number(none["f1"])).toBe(0);
@@ -72,14 +74,19 @@ describe("F1Score", () => {
             expect(value).toBeGreaterThanOrEqual(0);
             expect(value).toBeLessThanOrEqual(1);
         }
-        expect((meta["tp"] as number) + (meta["fp"] as number) + (meta["fn"] as number) + (meta["tn"] as number)).toBe(predictions.length);
+        expect(
+            (meta["tp"] as number) +
+                (meta["fp"] as number) +
+                (meta["fn"] as number) +
+                (meta["tn"] as number),
+        ).toBe(predictions.length);
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(6);
+        expect(count).toBe(8);
         expect(generator.next().done).toBe(true);
     });
 });

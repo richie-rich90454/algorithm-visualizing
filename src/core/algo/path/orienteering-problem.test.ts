@@ -20,9 +20,7 @@ const task = orienteering.defaultInput as Task;
 
 /** Enumerate every simple path from start to end within budget, maximizing prize. */
 function bruteForce(input: Task): number {
-    const adjacency = new Map<string, Array<[string, number]>>(
-        input.vertices.map((v) => [v, []]),
-    );
+    const adjacency = new Map<string, Array<[string, number]>>(input.vertices.map((v) => [v, []]));
     for (const [a, b, w] of input.edges) {
         adjacency.get(a)?.push([b, w]);
         adjacency.get(b)?.push([a, w]);
@@ -74,6 +72,12 @@ describe("OrienteeringProblem", () => {
         expect(earned).toBe(final.meta.bestPrize);
         expect(visited[0]).toBe(task.start);
         expect(visited[visited.length - 1]).toBe(task.end);
+        const adjacent = new Set(
+            task.edges.map(([a, b]) => `${a}|${b}`).concat(task.edges.map(([a, b]) => `${b}|${a}`)),
+        );
+        for (let i = 0; i + 1 < visited.length; i += 1) {
+            expect(adjacent.has(`${visited[i]}|${visited[i + 1]}`)).toBe(true);
+        }
     });
 
     it("emits well-formed graph frames with sequential step numbers", () => {

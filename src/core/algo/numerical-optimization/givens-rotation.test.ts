@@ -66,7 +66,11 @@ describe("Givens rotation", () => {
         for (const n of [2, 3, 4]) {
             for (const seed of [1, 6, 13]) {
                 const random = rng(seed);
-                verify(Array.from({ length: n }, () => Array.from({ length: n }, () => random() * 4 - 2)));
+                verify(
+                    Array.from({ length: n }, () =>
+                        Array.from({ length: n }, () => random() * 4 - 2),
+                    ),
+                );
             }
         }
     });

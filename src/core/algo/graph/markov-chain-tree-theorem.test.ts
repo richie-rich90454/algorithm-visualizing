@@ -25,7 +25,10 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-function transitionFromEdges(edges: Array<[string, string, number]>): { labels: string[]; p: number[][] } {
+function transitionFromEdges(edges: Array<[string, string, number]>): {
+    labels: string[];
+    p: number[][];
+} {
     const labels = [...new Set(edges.flatMap(([a, b]) => [a, b]))].sort();
     const index = new Map(labels.map((label, i) => [label, i]));
     const p = labels.map(() => labels.map(() => 0));
@@ -70,9 +73,7 @@ function cofactorDeterminant(matrix: number[][]): number {
     if (matrix.length === 1) return matrix[0]![0]!;
     let total = 0;
     for (let col = 0; col < matrix.length; col += 1) {
-        const minor = matrix
-            .slice(1)
-            .map((row) => row.filter((_, j) => j !== col));
+        const minor = matrix.slice(1).map((row) => row.filter((_, j) => j !== col));
         total += (col % 2 === 0 ? 1 : -1) * matrix[0]![col]! * cofactorDeterminant(minor);
     }
     return total;

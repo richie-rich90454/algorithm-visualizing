@@ -43,11 +43,7 @@ interface TableState {
 }
 
 /** Build grid cells for one frame. */
-function makeCells(
-    table: TableState,
-    active: Set<string>,
-    fresh: Set<string>,
-): VisualEntity[] {
+function makeCells(table: TableState, active: Set<string>, fresh: Set<string>): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < table.rows; i += 1) {
         for (let j = 0; j < table.cols; j += 1) {
@@ -191,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(table, new Set(), fresh),
             edges: [],
             description: `Diagonal ${d} computed: ${cells.map(([i, j]) => `D[${i}][${j}] = ${values[i]![j]}`).join(", ")}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: meta({ phase: "compute", diagonal: d, width: cells.length, widest }),
         };
@@ -201,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(table, new Set(), new Set()),
             edges: [],
             description: `Barrier: diagonal ${d} is complete before diagonal ${d + 1} starts.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "grid",
             meta: meta({ phase: "barrier", diagonal: d, width: cells.length, widest }),
         };
@@ -212,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(table, new Set(), new Set()),
         edges: [],
         description: `Done: the edit distance between "${a}" and "${b}" is ${values[rows - 1]![cols - 1]}, reached after ${maxDiagonal} wavefronts with a widest wave of ${widest} cells.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "grid",
         meta: meta({
             phase: "done",
@@ -238,7 +234,6 @@ const module: AlgorithmModule = {
         "initialize row zero and column zero with their indices",
         "for each anti-diagonal d from 1 to m+n",
         "in parallel, for every cell (i, j) with i+j = d",
-        "cost is zero when a[i-1] equals b[j-1], otherwise one",
         "D[i][j] = min(D[i-1][j]+1, D[i][j-1]+1, D[i-1][j-1]+cost)",
         "synchronize so the whole diagonal finishes before the next starts",
         "done: D[m][n] is the edit distance",

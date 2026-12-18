@@ -62,7 +62,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const n = labels.length;
     const indexOf = new Map(labels.map((label, index) => [label, index]));
-    const adjacency: boolean[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => false));
+    const adjacency: boolean[][] = Array.from({ length: n }, () =>
+        Array.from({ length: n }, () => false),
+    );
     for (const [u, neighbors] of Object.entries(raw)) {
         const iu = indexOf.get(u);
         if (iu === undefined || !Array.isArray(neighbors)) {
@@ -226,10 +228,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let a = 0; a < classes.length; a += 1) {
         const membersA = classes[a] as string[];
         const internal = membersA.reduce((sum, u, i) => {
-            return sum + membersA.slice(i + 1).filter((v) => adjacency[indexOf.get(u) as number][indexOf.get(v) as number]).length;
+            return (
+                sum +
+                membersA
+                    .slice(i + 1)
+                    .filter((v) => adjacency[indexOf.get(u) as number][indexOf.get(v) as number])
+                    .length
+            );
         }, 0);
         const possible = (membersA.length * (membersA.length - 1)) / 2;
-        quotient.push(`${membersA.join("")}:${internal === 0 ? "independent" : internal === possible ? "clique" : "mixed"}`);
+        quotient.push(
+            `${membersA.join("")}:${internal === 0 ? "independent" : internal === possible ? "clique" : "mixed"}`,
+        );
     }
 
     for (let a = 0; a < classes.length; a += 1) {

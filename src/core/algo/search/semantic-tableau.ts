@@ -115,7 +115,9 @@ function formatFormula(formula: Formula): string {
         case "var":
             return formula.name;
         case "not":
-            return formula.child.kind === "var" ? `¬${formula.child.name}` : `¬(${formatFormula(formula.child)})`;
+            return formula.child.kind === "var"
+                ? `¬${formula.child.name}`
+                : `¬(${formatFormula(formula.child)})`;
         case "and":
             return `(${formatFormula(formula.left)} ∧ ${formatFormula(formula.right)})`;
         case "or":
@@ -133,17 +135,23 @@ function negate(formula: Formula): Formula {
     return { kind: "not", child: formula };
 }
 
-function expand(formula: Formula): { type: "alpha"; parts: Formula[] } | { type: "beta"; left: Formula; right: Formula } {
+function expand(
+    formula: Formula,
+): { type: "alpha"; parts: Formula[] } | { type: "beta"; left: Formula; right: Formula } {
     if (formula.kind === "not") {
         const child = formula.child;
         if (child.kind === "not") return { type: "alpha", parts: [child.child] };
-        if (child.kind === "and") return { type: "beta", left: negate(child.left), right: negate(child.right) };
-        if (child.kind === "or") return { type: "alpha", parts: [negate(child.left), negate(child.right)] };
-        if (child.kind === "implies") return { type: "alpha", parts: [child.left, negate(child.right)] };
+        if (child.kind === "and")
+            return { type: "beta", left: negate(child.left), right: negate(child.right) };
+        if (child.kind === "or")
+            return { type: "alpha", parts: [negate(child.left), negate(child.right)] };
+        if (child.kind === "implies")
+            return { type: "alpha", parts: [child.left, negate(child.right)] };
     }
     if (formula.kind === "and") return { type: "alpha", parts: [formula.left, formula.right] };
     if (formula.kind === "or") return { type: "beta", left: formula.left, right: formula.right };
-    if (formula.kind === "implies") return { type: "beta", left: negate(formula.left), right: formula.right };
+    if (formula.kind === "implies")
+        return { type: "beta", left: negate(formula.left), right: formula.right };
     return { type: "alpha", parts: [] };
 }
 
@@ -152,7 +160,8 @@ function isClosed(formulas: Formula[]): boolean {
     const negative = new Set<string>();
     for (const formula of formulas) {
         if (formula.kind === "var") positive.add(formula.name);
-        else if (formula.kind === "not" && formula.child.kind === "var") negative.add(formula.child.name);
+        else if (formula.kind === "not" && formula.child.kind === "var")
+            negative.add(formula.child.name);
     }
     return [...positive].some((name) => negative.has(name));
 }
@@ -179,9 +188,13 @@ function modelOf(formulas: Formula[]): string {
     const values = new Map<string, string>();
     for (const formula of formulas) {
         if (formula.kind === "var") values.set(formula.name, "T");
-        else if (formula.kind === "not" && formula.child.kind === "var") values.set(formula.child.name, "F");
+        else if (formula.kind === "not" && formula.child.kind === "var")
+            values.set(formula.child.name, "F");
     }
-    return [...values.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, value]) => `${name}=${value}`).join(",");
+    return [...values.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([name, value]) => `${name}=${value}`)
+        .join(",");
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -232,10 +245,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (pending === undefined) {
             model = modelOf(leaf.formulas);
             states.set(leaf.nodeId, "path");
-            yield emit(`Every formula is a literal and no clash exists: model ${model || "empty"}.`, 6, {
-                satisfiable: true,
-                model,
-            });
+            yield emit(
+                `Every formula is a literal and no clash exists: model ${model || "empty"}.`,
+                6,
+                {
+                    satisfiable: true,
+                    model,
+                },
+            );
             break;
         }
 
@@ -253,7 +270,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const branch = [...base];
             for (const part of rule.parts) {
                 const id = nodes.length;
-                nodes.push({ id, parent: lastNode, formula: part, depth: nodes[lastNode]!.depth + 1 });
+                nodes.push({
+                    id,
+                    parent: lastNode,
+                    formula: part,
+                    depth: nodes[lastNode]!.depth + 1,
+                });
                 lastNode = id;
                 branch.push(part);
                 states.set(id, "active");
@@ -272,13 +294,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             states.set(leaf.nodeId, "visited");
             const leftId = nodes.length;
-            nodes.push({ id: leftId, parent: leaf.nodeId, formula: rule.left, depth: nodes[leaf.nodeId]!.depth + 1 });
-            const rightId = nodes.length;
-            nodes.push({ id: rightId, parent: leaf.nodeId, formula: rule.right, depth: nodes[leaf.nodeId]!.depth + 1 });
-            yield emit(`Disjunction: split into ${formatFormula(rule.left)} and ${formatFormula(rule.right)}.`, 4, {
-                left: formatFormula(rule.left),
-                right: formatFormula(rule.right),
+            nodes.push({
+                id: leftId,
+                parent: leaf.nodeId,
+                formula: rule.left,
+                depth: nodes[leaf.nodeId]!.depth + 1,
             });
+            const rightId = nodes.length;
+            nodes.push({
+                id: rightId,
+                parent: leaf.nodeId,
+                formula: rule.right,
+                depth: nodes[leaf.nodeId]!.depth + 1,
+            });
+            yield emit(
+                `Disjunction: split into ${formatFormula(rule.left)} and ${formatFormula(rule.right)}.`,
+                4,
+                {
+                    left: formatFormula(rule.left),
+                    right: formatFormula(rule.right),
+                },
+            );
             const leftBranch = [...base, rule.left];
             const rightBranch = [...base, rule.right];
             if (isClosed(leftBranch)) {
@@ -292,9 +328,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 leaves.push({ nodeId: rightId, formulas: rightBranch });
             }
             if (isClosed(leftBranch) || isClosed(rightBranch)) {
-                yield emit("At least one new branch is contradictory and is closed immediately.", 5, {
-                    closed: true,
-                });
+                yield emit(
+                    "At least one new branch is contradictory and is closed immediately.",
+                    5,
+                    {
+                        closed: true,
+                    },
+                );
             }
         }
     }

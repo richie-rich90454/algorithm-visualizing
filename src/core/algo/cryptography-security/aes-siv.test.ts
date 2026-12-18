@@ -10,7 +10,7 @@ import type { VisualFrame } from "@/types";
 const MASK = (1n << 128n) - 1n;
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(3);
+    expect(frames.length).toBe(8);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

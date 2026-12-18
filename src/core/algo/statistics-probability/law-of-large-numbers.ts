@@ -36,7 +36,12 @@ function makeRng(seed: number): () => number {
 }
 
 /** Build running-average bars. */
-function makeBars(averages: number[], trueMean: number, current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    averages: number[],
+    trueMean: number,
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return averages.map((average, index) => {
         let state: EntityState = "idle";
         if (done && index === averages.length - 1) {
@@ -61,7 +66,8 @@ function makeBars(averages: number[], trueMean: number, current: number, done: b
 
 /** The law of large numbers generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { n?: number; seed?: number; distribution?: string; p?: number } | null) ?? {};
+    const task =
+        (input as { n?: number; seed?: number; distribution?: string; p?: number } | null) ?? {};
     const n = Math.min(2000, Math.max(1, Math.floor(Number(task.n ?? 100)) || 100));
     const seed = Math.floor(Number(task.seed ?? 42)) || 42;
     const distribution = task.distribution === "bernoulli" ? "bernoulli" : "dice";
@@ -80,26 +86,99 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Drawing ${n} independent samples from ${distribution === "dice" ? "a fair six-sided die" : `a Bernoulli(p=${p}) coin`}; the true mean is ${trueMean.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, seed, distribution, p, trueMean, draws: [], averages: [], sampleCount: 0, runningAverage: 0, absoluteError: trueMean },
+        meta: {
+            n,
+            seed,
+            distribution,
+            p,
+            trueMean,
+            draws: [],
+            averages: [],
+            sampleCount: 0,
+            runningAverage: 0,
+            absoluteError: trueMean,
+        },
     };
 
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(averages, trueMean, -1, false),
+        edges: [],
+        description: "Running sum starts at zero.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            seed,
+            distribution,
+            p,
+            trueMean,
+            draws: [],
+            averages: [],
+            sampleCount: 0,
+            runningAverage: 0,
+            absoluteError: trueMean,
+        },
+    };
     for (let i = 0; i < n; i += 1) {
-        const draw = distribution === "dice" ? 1 + Math.floor(rng() * 6) : (rng() < p ? 1 : 0);
+        const draw = distribution === "dice" ? 1 + Math.floor(rng() * 6) : rng() < p ? 1 : 0;
         draws.push(draw);
         sum += draw;
         const average = sum / (i + 1);
         averages.push(average);
+        const frameMeta = {
+            n,
+            seed,
+            distribution,
+            p,
+            trueMean,
+            draws: [...draws],
+            averages: [...averages],
+            sampleCount: i + 1,
+            runningAverage: average,
+            absoluteError: Math.abs(average - trueMean),
+        };
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(averages, trueMean, i, false),
+                edges: [],
+                description: `First draw from the loop header: sample ${draw}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: frameMeta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(averages, trueMean, i, false),
+                edges: [],
+                description: `Add ${draw} to the running sum: ${sum}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: frameMeta,
+            };
+        }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(averages, trueMean, i, false),
             edges: [],
-            description: `Draw ${i + 1}: value ${draw}, running average ${average.toFixed(4)}, error ${Math.abs(average - trueMean).toFixed(4)} from the true mean.`,
-            codeLineNumber: 2,
+            description: `Draw ${i + 1}: value ${draw}, running average ${average.toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { n, seed, distribution, p, trueMean, draws: [...draws], averages: [...averages], sampleCount: i + 1, runningAverage: average, absoluteError: Math.abs(average - trueMean) },
+            meta: frameMeta,
         };
-        step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(averages, trueMean, i, false),
+                edges: [],
+                description: `Compare ${average.toFixed(4)} with the true mean: error ${Math.abs(average - trueMean).toFixed(4)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: frameMeta,
+            };
+        }
     }
 
     const finalAverage = averages[averages.length - 1] ?? 0;
@@ -108,9 +187,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(averages, trueMean, -1, true),
         edges: [],
         description: `After ${n} draws the sample mean is ${finalAverage.toFixed(4)}, within ${Math.abs(finalAverage - trueMean).toFixed(4)} of the expected value ${trueMean.toFixed(4)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { n, seed, distribution, p, trueMean, draws: [...draws], averages: [...averages], sampleCount: n, runningAverage: finalAverage, absoluteError: Math.abs(finalAverage - trueMean) },
+        meta: {
+            n,
+            seed,
+            distribution,
+            p,
+            trueMean,
+            draws: [...draws],
+            averages: [...averages],
+            sampleCount: n,
+            runningAverage: finalAverage,
+            absoluteError: Math.abs(finalAverage - trueMean),
+        },
     };
 }
 

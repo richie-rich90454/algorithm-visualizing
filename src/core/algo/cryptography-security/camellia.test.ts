@@ -22,16 +22,25 @@ function reference(input: Input): number[] {
     const S = (v: number): number => ((((v & 255) << 1) | ((v & 255) >>> 7)) ^ 0x5a) & 255;
     const F = (x: number, k: number): number => {
         const t = rotl((x ^ k) >>> 0, 7);
-        const sub = ((S((t >>> 24) & 255) << 24) | (S((t >>> 16) & 255) << 16) |
-            (S((t >>> 8) & 255) << 8) | S(t & 255)) >>> 0;
+        const sub =
+            ((S((t >>> 24) & 255) << 24) |
+                (S((t >>> 16) & 255) << 16) |
+                (S((t >>> 8) & 255) << 8) |
+                S(t & 255)) >>>
+            0;
         return (t ^ sub) >>> 0;
     };
     const FL = (x: number, k: number): number => rotl((x ^ k) >>> 0, 3);
     const FLi = (x: number, k: number): number => (rotr(x, 3) ^ k) >>> 0;
     const word = (i: number): number => {
         const k = input.key;
-        return (((k[i % k.length] ?? 0) << 24) | ((k[(i + 1) % k.length] ?? 0) << 16) |
-            ((k[(i + 2) % k.length] ?? 0) << 8) | (k[(i + 3) % k.length] ?? 0)) >>> 0;
+        return (
+            (((k[i % k.length] ?? 0) << 24) |
+                ((k[(i + 1) % k.length] ?? 0) << 16) |
+                ((k[(i + 2) % k.length] ?? 0) << 8) |
+                (k[(i + 3) % k.length] ?? 0)) >>>
+            0
+        );
     };
     const w = [word(0), word(4), word(8), word(12)];
     const rk = Array.from({ length: input.rounds }, (_, i) => word(i + 1));
@@ -50,19 +59,25 @@ function reference(input: Input): number[] {
         right = (right ^ w[1]) >>> 0;
         for (let i = 0; i < input.rounds; i += 1) {
             left = (left ^ F(right, rk[i])) >>> 0;
-            const t = left; left = right; right = t;
+            const t = left;
+            left = right;
+            right = t;
             if (i === middle) {
                 left = FL(left, fk[0]);
                 right = FL(right, fk[1]);
             }
         }
-        const t = left; left = right; right = t;
+        const t = left;
+        left = right;
+        right = t;
         left = (left ^ w[2]) >>> 0;
         right = (right ^ w[3]) >>> 0;
     } else {
         left = (left ^ w[2]) >>> 0;
         right = (right ^ w[3]) >>> 0;
-        const t = left; left = right; right = t;
+        const t = left;
+        left = right;
+        right = t;
         for (let i = input.rounds - 1; i >= 0; i -= 1) {
             if (i === middle) {
                 left = FLi(left, fk[0]);
@@ -70,7 +85,8 @@ function reference(input: Input): number[] {
             }
             const pr = left;
             const pl = (right ^ F(left, rk[i])) >>> 0;
-            left = pl; right = pr;
+            left = pl;
+            right = pr;
         }
         left = (left ^ w[0]) >>> 0;
         right = (right ^ w[1]) >>> 0;
@@ -124,7 +140,7 @@ describe("Camellia Teaching Core", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(base.rounds + 2);
+        expect(count).toBe(base.rounds + 6);
         expect(generator.next().done).toBe(true);
     });
 });

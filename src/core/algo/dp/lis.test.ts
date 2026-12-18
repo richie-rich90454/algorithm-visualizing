@@ -22,4 +22,9 @@ describe("Lis", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("computes the textbook LIS length", () => {
+        const frames = [...lis.run(lis.defaultInput)];
+        expect(frames[frames.length - 1]?.meta["lisLen"]).toBe(4);
+    });
 });

@@ -195,14 +195,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
 
             carry = mergeRuns(occupied, carry);
-            yield frame(
-                `Merged run of ${carry.length} items is ready to move up.`,
-                3,
-                { source: level, carry: true },
-            );
+            yield frame(`Merged run of ${carry.length} items is ready to move up.`, 2, {
+                source: level,
+                carry: true,
+            });
 
             levels[level] = [];
-            yield frame(`Cleared level ${level}; the carry targets level ${level + 1}.`, 4, {
+            yield frame(`Cleared level ${level}; the carry targets level ${level + 1}.`, 3, {
                 target: level + 1,
                 carry: true,
             });
@@ -213,7 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             levels.push([]);
         }
         levels[level] = carry;
-        yield frame(`Placed the ${carry.length}-item run at level ${level}.`, 5, {
+        yield frame(`Placed the ${carry.length}-item run at level ${level}.`, 4, {
             target: level,
         });
         carry = [];
@@ -221,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `All ${values.length} values inserted across ${levels.filter((l) => l.length > 0).length} levels; searching for ${query}.`,
-        6,
+        5,
         {},
     );
 
@@ -238,12 +237,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             comparisons += 1;
             yield frame(
                 `Level ${levelIndex}: compare ${query} with ${probe} at position ${mid}.`,
-                6,
+                5,
                 { probe: [levelIndex, mid] },
             );
             if (probe === query) {
                 found = true;
-                yield frame(`Found ${query} in level ${levelIndex} at position ${mid}.`, 7, {
+                yield frame(`Found ${query} in level ${levelIndex} at position ${mid}.`, 6, {
                     hit: [levelIndex, mid],
                 });
                 break;
@@ -263,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         found
             ? `Search complete: ${query} is present after ${comparisons} comparisons.`
             : `Search complete: ${query} is absent after ${comparisons} comparisons.`,
-        8,
+        7,
         {},
     );
 }
@@ -279,9 +278,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with empty levels; level i holds at most 2^i sorted items",
-        "insert x: set the carry to the one-item run [x]",
-        "while the level for the carry is occupied:",
-        "merge the occupied run and the carry",
+        "insert x: the carry is the one-item run [x]",
+        "while the level for the carry is occupied: merge the run and the carry",
         "empty that level and move the carry up",
         "place the carry in the first empty level",
         "search x: binary search every nonempty level",
@@ -306,8 +304,8 @@ const module: AlgorithmModule = {
             "Teaching the connection between binary counters and data structures",
         ],
         references: [
-            "M. Bender, E. Demaine, M. Farach-Colton, \"Cache-Oblivious B-Trees\", SIAM Journal on Computing, 2005",
-            "M. Frigo, C. Leiserson, H. Prokop, S. Ramachandran, \"Cache-Oblivious Algorithms\", FOCS 1999",
+            'M. Bender, E. Demaine, M. Farach-Colton, "Cache-Oblivious B-Trees", SIAM Journal on Computing, 2005',
+            'M. Frigo, C. Leiserson, H. Prokop, S. Ramachandran, "Cache-Oblivious Algorithms", FOCS 1999',
         ],
         workedExample:
             "Inserting 5, 1, 9, 3 gives: {5} at level 0; then merge to level 1 = {1,5}; then {9} at level 0; inserting 3 merges level 0 {3} with {9} into level 1, then {3,9} with {1,5} into level 2 = {1,3,5,9}. The size 4 is 100 in binary, matching the single occupied level 2.",

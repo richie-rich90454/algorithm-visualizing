@@ -32,7 +32,12 @@ interface QueueEvent {
 }
 
 /** Build probability bars for the events observed so far. */
-function makeBars(probabilities: number[], drops: number[], kinds: string[], current: number): VisualEntity[] {
+function makeBars(
+    probabilities: number[],
+    drops: number[],
+    kinds: string[],
+    current: number,
+): VisualEntity[] {
     return probabilities.map((probability, index) => {
         let state: EntityState = "idle";
         if (kinds[index] === "overflow") {
@@ -56,25 +61,40 @@ function makeBars(probabilities: number[], drops: number[], kinds: string[], cur
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, probability, dropped: drops[index] === 1, kind: kinds[index] ?? "normal" },
+            metadata: {
+                index,
+                probability,
+                dropped: drops[index] === 1,
+                kind: kinds[index] ?? "normal",
+            },
         };
     });
 }
 
 /** Simulate BLUE over a stream of queue-length observations. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        events?: QueueEvent[];
-        capacity?: number;
-        increment?: number;
-        decrement?: number;
-        idleThreshold?: number;
-        freezeTime?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            events?: QueueEvent[];
+            capacity?: number;
+            increment?: number;
+            decrement?: number;
+            idleThreshold?: number;
+            freezeTime?: number;
+        } | null) ?? {};
     const events: QueueEvent[] = task.events ?? [
-        { queueLen: 5 }, { queueLen: 9 }, { queueLen: 12 }, { queueLen: 12 },
-        { queueLen: 6 }, { queueLen: 2 }, { queueLen: 0 }, { queueLen: 0 },
-        { queueLen: 0 }, { queueLen: 4 }, { queueLen: 11 }, { queueLen: 3 },
+        { queueLen: 5 },
+        { queueLen: 9 },
+        { queueLen: 12 },
+        { queueLen: 12 },
+        { queueLen: 6 },
+        { queueLen: 2 },
+        { queueLen: 0 },
+        { queueLen: 0 },
+        { queueLen: 0 },
+        { queueLen: 4 },
+        { queueLen: 11 },
+        { queueLen: 3 },
     ];
     const capacity = Math.max(1, Math.floor(Number(task.capacity ?? 10)) || 10);
     const increment = Math.min(1, Math.max(0, Number(task.increment ?? 0.02)));
@@ -131,7 +151,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const provided = Number(event.coin);
-        const coin = Number.isFinite(provided) ? Math.min(1, Math.max(0, provided)) : ((t * 37) % 101) / 101;
+        const coin = Number.isFinite(provided)
+            ? Math.min(1, Math.max(0, provided))
+            : ((t * 37) % 101) / 101;
         const dropped = coin < probability ? 1 : 0;
 
         probabilities.push(probability);
@@ -143,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(probabilities, drops, kinds, probabilities.length - 1),
             edges: [],
             description: `t${t}: queue ${queueLen} (${kind}), p=${probability.toFixed(3)}, packet ${dropped ? "dropped" : "forwarded"}.`,
-            codeLineNumber: kind === "overflow" ? 3 : kind === "idle" ? 5 : 7,
+            codeLineNumber: kind === "overflow" ? 1 : kind === "idle" ? 2 : 3,
             layout: "array",
             meta: {
                 probabilities: [...probabilities],
@@ -160,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(probabilities, drops, kinds, -1),
         edges: [],
         description: `BLUE finished with p=${probability.toFixed(3)} and ${drops.reduce((a, b) => a + b, 0)} drop(s) over ${events.length} event(s).`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             probabilities: [...probabilities],
@@ -203,9 +225,18 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n)", space: "O(n)" },
     defaultInput: {
         events: [
-            { queueLen: 5 }, { queueLen: 9 }, { queueLen: 12 }, { queueLen: 12 },
-            { queueLen: 6 }, { queueLen: 2 }, { queueLen: 0 }, { queueLen: 0 },
-            { queueLen: 0 }, { queueLen: 4 }, { queueLen: 11 }, { queueLen: 3 },
+            { queueLen: 5 },
+            { queueLen: 9 },
+            { queueLen: 12 },
+            { queueLen: 12 },
+            { queueLen: 6 },
+            { queueLen: 2 },
+            { queueLen: 0 },
+            { queueLen: 0 },
+            { queueLen: 0 },
+            { queueLen: 4 },
+            { queueLen: 11 },
+            { queueLen: 3 },
         ],
         capacity: 10,
         increment: 0.02,
@@ -216,13 +247,9 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "set drop probability p to zero",
-        "for each observed queue event at time t",
-        "if queue length reaches capacity, classify as overflow",
-        "if overflow and t minus last update reaches freeze time, add increment to p",
-        "if queue has been empty past the idle threshold, classify as idle",
-        "if idle and freeze time elapsed, subtract decrement from p",
-        "clamp p into the interval from zero to one",
+        "set drop probability p to zero; for each observed queue event at time t; if queue length reaches capacity, classify as overflow",
+        "if overflow and t minus last update reaches freeze time, add increment to p; if queue has been empty past the idle threshold, classify as idle",
+        "if idle and freeze time elapsed, subtract decrement from p; clamp p into the interval from zero to one",
         "drop the packet when a random coin is below p",
         "after all events, report probabilities and total drops",
     ],

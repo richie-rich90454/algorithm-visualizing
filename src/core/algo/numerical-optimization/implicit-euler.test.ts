@@ -51,10 +51,12 @@ describe("Implicit Euler", () => {
     it("emits well-formed frames and terminates", () => {
         const generator = mod.run(mod.defaultInput);
         const frames: VisualFrame[] = [];
-        for (const frame of generator) { frames.push(frame); }
+        for (const frame of generator) {
+            frames.push(frame);
+        }
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
-        const factor = 1 / (1 - (-10) * 0.05);
+        const factor = 1 / (1 - -10 * 0.05);
         expect(final?.["y"]).toBeCloseTo(factor ** 20, 9);
         expect(generator.next().done).toBe(true);
     });

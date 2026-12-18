@@ -69,7 +69,11 @@ function makeCells(gridToShow: Grid): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { grid?: Grid } | null) ?? {};
-    const grid = task.grid ?? [[1, 2, -1], [0.5, -2, 3], [2, 1, 0]];
+    const grid = task.grid ?? [
+        [1, 2, -1],
+        [0.5, -2, 3],
+        [2, 1, 0],
+    ];
     const result = axialAttention(grid);
     const R = grid.length;
     const C = grid[0]?.length ?? 0;
@@ -84,22 +88,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: R, cols: C, output: result.columnAttention.flat(), outCols: C },
     };
     step += 1;
-    yield {
-        stepNumber: step,
-        entities: makeCells(result.rowAttention),
-        edges: [],
-        description: "Row pass: each cell attends to every other cell in its row.",
-        codeLineNumber: 2,
-        layout: "grid",
-        meta: { rows: R, cols: C, output: result.columnAttention.flat(), outCols: C },
-    };
-    step += 1;
+    for (let r = 0; r < R; r += 1) {
+        const rowDone = result.input.map((row, rr) => (rr <= r ? (result.rowAttention[rr] ?? row) : row));
+        yield {
+            stepNumber: step,
+            entities: makeCells(rowDone),
+            edges: [],
+            description: `Row ${r + 1}: each cell attends to every other cell in row ${r + 1}, and B stores the result.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: R, cols: C, output: result.columnAttention.flat(), outCols: C },
+        };
+        step += 1;
+    }
+    for (let c = 0; c < C; c += 1) {
+        const colDone = result.rowAttention.map((row, rr) =>
+            row.map((v, cc) => (cc <= c ? (result.columnAttention[rr]?.[cc] ?? v) : v)),
+        );
+        yield {
+            stepNumber: step,
+            entities: makeCells(colDone),
+            edges: [],
+            description: `Column ${c + 1}: each cell attends down column ${c + 1} of B, and C stores the result.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows: R, cols: C, output: result.columnAttention.flat(), outCols: C },
+        };
+        step += 1;
+    }
     yield {
         stepNumber: step,
         entities: makeCells(result.columnAttention),
         edges: [],
-        description: "Column pass: each cell attends down its column using the row-attended values.",
-        codeLineNumber: 4,
+        description: "C now holds every column-attended value.",
+        codeLineNumber: 3,
         layout: "grid",
         meta: { rows: R, cols: C, output: result.columnAttention.flat(), outCols: C },
     };
@@ -109,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(result.columnAttention),
         edges: [],
         description: "Done: two axial passes let every cell gather information from the whole map.",
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: R, cols: C, output: result.columnAttention.flat(), outCols: C, done: true },
     };
@@ -144,13 +166,18 @@ const module: AlgorithmModule = {
     name: "Axial Attention",
     category: "ml-ai",
     complexity: { time: "O(R * C * (R + C))", space: "O(R * C)" },
-    defaultInput: { grid: [[1, 2, -1], [0.5, -2, 3], [2, 1, 0]] },
+    defaultInput: {
+        grid: [
+            [1, 2, -1],
+            [0.5, -2, 3],
+            [2, 1, 0],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "let A be the input feature map",
-        "for each row attend every cell to all cells in that row",
-        "store the row-attended values as B",
+        "for each row attend every cell to all cells in that row and store the result as B",
         "for each column attend every cell to all cells in that column of B",
         "store the column-attended values as C",
         "done: report the fully attended map C",

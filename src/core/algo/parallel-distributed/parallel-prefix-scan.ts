@@ -79,7 +79,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(current, active),
             edges: [],
             description: `Round with offset ${offset}: slots ${offset} onward add the value ${offset} place(s) to their left.`,
-            codeLineNumber: 2,
+            codeLineNumber: Math.log2(offset) + 1,
             layout: "array",
             meta: { offset, updates, result: [...current] },
         };
@@ -91,7 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(current, new Set(), "sorted"),
         edges: [],
         description: `Scan complete: ${current.join(", ")} in ${updates} parallel updates.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { offset: values.length, updates, result: [...current] },
     };
@@ -134,10 +134,8 @@ const module: AlgorithmModule = {
         "copy the input into the working array",
         "set the offset to one",
         "for every slot at or beyond the offset",
-        "add the value offset places to the left into a new array",
-        "swap the arrays and double the offset",
-        "repeat until the offset reaches the array length",
-        "done: each slot holds its inclusive prefix sum",
+        "add the value offset places to the left",
+        "swap arrays, double the offset, and report the prefix sums",
     ],
 };
 

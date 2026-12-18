@@ -27,7 +27,15 @@ interface Task {
 type Eval = [value: number, derivative: number];
 
 /** Cubic Hermite value and derivative on [x0, x1]. */
-function hermite(x0: number, x1: number, y0: number, y1: number, d0: number, d1: number, x: number): Eval {
+function hermite(
+    x0: number,
+    x1: number,
+    y0: number,
+    y1: number,
+    d0: number,
+    d1: number,
+    x: number,
+): Eval {
     const h = x1 - x0;
     const t = (x - x0) / h;
     const t2 = t * t;
@@ -56,7 +64,13 @@ function makeBars(rows: number[][], active: number): VisualEntity[] {
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index: i, x: row[0]!, interpolated: row[1]!, trueValue: row[2]!, error: row[3]! },
+        metadata: {
+            index: i,
+            x: row[0]!,
+            interpolated: row[1]!,
+            trueValue: row[2]!,
+            error: row[3]!,
+        },
     }));
 }
 
@@ -66,15 +80,18 @@ function trueFunction(x: number, exact: "sin" | "square"): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const nodes = Array.isArray(task.nodes) && task.nodes.length >= 2
-        ? task.nodes.map((v) => Number(v))
-        : [0, Math.PI / 2, Math.PI];
-    const values = Array.isArray(task.values) && task.values.length === nodes.length
-        ? task.values.map((v) => Number(v))
-        : nodes.map((x) => Math.sin(x));
-    const derivatives = Array.isArray(task.derivatives) && task.derivatives.length === nodes.length
-        ? task.derivatives.map((v) => Number(v))
-        : nodes.map((x) => Math.cos(x));
+    const nodes =
+        Array.isArray(task.nodes) && task.nodes.length >= 2
+            ? task.nodes.map((v) => Number(v))
+            : [0, Math.PI / 2, Math.PI];
+    const values =
+        Array.isArray(task.values) && task.values.length === nodes.length
+            ? task.values.map((v) => Number(v))
+            : nodes.map((x) => Math.sin(x));
+    const derivatives =
+        Array.isArray(task.derivatives) && task.derivatives.length === nodes.length
+            ? task.derivatives.map((v) => Number(v))
+            : nodes.map((x) => Math.cos(x));
     const samples = Math.min(200, Math.max(2, Math.floor(Number(task.samples ?? 16)) || 16));
     const exact: "sin" | "square" = task.exact === "square" ? "square" : "sin";
     const n = nodes.length;
@@ -85,8 +102,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let piece = 0;
         while (piece < n - 2 && x > (nodes[piece + 1] as number)) piece += 1;
         const [value] = hermite(
-            nodes[piece]!, nodes[piece + 1]!, values[piece]!, values[piece + 1]!,
-            derivatives[piece]!, derivatives[piece + 1]!, x,
+            nodes[piece]!,
+            nodes[piece + 1]!,
+            values[piece]!,
+            values[piece + 1]!,
+            derivatives[piece]!,
+            derivatives[piece + 1]!,
+            x,
         );
         const trueValue = trueFunction(x, exact);
         rows.push([x, value, trueValue, Math.abs(value - trueValue)]);
@@ -97,8 +119,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < n; i += 1) {
         const piece = i < n - 1 ? i : n - 2;
         const [value, derivative] = hermite(
-            nodes[piece]!, nodes[piece + 1]!, values[piece]!, values[piece + 1]!,
-            derivatives[piece]!, derivatives[piece + 1]!, nodes[i]!,
+            nodes[piece]!,
+            nodes[piece + 1]!,
+            values[piece]!,
+            values[piece + 1]!,
+            derivatives[piece]!,
+            derivatives[piece + 1]!,
+            nodes[i]!,
         );
         nodeValueChecks.push(value);
         nodeDerivativeChecks.push(derivative);
@@ -117,8 +144,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         done,
     });
 
+    let step = 0;
     yield {
-        stepNumber: 0,
+        stepNumber: step++,
         entities: makeBars(rows, -1),
         edges: [],
         description: `Build ${n - 1} cubic Hermite pieces through ${n} nodes with matching values and first derivatives.`,
@@ -128,23 +156,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     for (let k = 0; k < rows.length; k += 1) {
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(rows, k),
+                edges: [],
+                description: `Located the cubic piece containing x = ${rows[k]![0]!.toFixed(3)} among ${n - 1} intervals.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: metaFor(k, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(rows, k),
+                edges: [],
+                description: `Scaled x to the local parameter t in [0, 1] on that interval.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: metaFor(k, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(rows, k),
+                edges: [],
+                description: `Combined the Hermite basis with the endpoint values and slopes.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: metaFor(k, false),
+            };
+        }
         yield {
-            stepNumber: k + 1,
+            stepNumber: step++,
             entities: makeBars(rows, k),
             edges: [],
             description: `Sample ${k + 1} of ${rows.length}: at x=${rows[k]![0]!.toFixed(3)} the Hermite piece gives ${rows[k]![1]!.toFixed(5)} versus true ${rows[k]![2]!.toFixed(5)}.`,
-            codeLineNumber: k === 0 ? 2 : 3,
+            codeLineNumber: 4,
             layout: "array",
             meta: metaFor(k, false),
         };
     }
 
     yield {
-        stepNumber: rows.length + 1,
+        stepNumber: step++,
+        entities: makeBars(rows, -1),
+        edges: [],
+        description: `Recorded the true function value and the absolute error at every sample; largest ${maxError.toExponential(2)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: metaFor(-1, false),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(rows, -1),
+        edges: [],
+        description: `Verified every node value and slope is reproduced: max node value error ${Math.max(...nodeValueChecks.map((v, i) => Math.abs(v - (values[i] ?? 0)))).toExponential(2)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: metaFor(-1, false),
+    };
+    yield {
+        stepNumber: step,
         entities: makeBars(rows, -1),
         edges: [],
         description: `Interpolation complete: every node value and derivative is matched exactly; largest sample error ${maxError.toExponential(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "array",
         meta: metaFor(-1, true),
     };

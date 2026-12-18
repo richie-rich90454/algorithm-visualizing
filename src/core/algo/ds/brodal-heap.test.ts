@@ -22,4 +22,9 @@ describe("BrodalHeap", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("drains the keys in sorted order", () => {
+        const last = [...mod.run({ keys: [5, 2, 8, 1] })].at(-1)!;
+        expect(last.description).toBe("Drained in order [1,2,5,8] with zero violations.");
+    });
 });

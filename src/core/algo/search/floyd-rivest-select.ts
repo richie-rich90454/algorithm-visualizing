@@ -60,7 +60,9 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { array?: number[]; k?: number } | null) ?? {};
-    let work = Array.isArray(task.array) ? [...(task.array as number[])] : [9, 2, 6, 1, 8, 3, 7, 4, 5];
+    let work = Array.isArray(task.array)
+        ? [...(task.array as number[])]
+        : [9, 2, 6, 1, 8, 3, 7, 4, 5];
     const requested = typeof task.k === "number" ? task.k : 4;
     let k = Math.max(0, Math.min(requested, Math.max(work.length - 1, 0)));
 
@@ -82,7 +84,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rounds, k, result: result ?? -1, size: work.length },
     });
 
-    yield frame(`Selecting the value of rank ${k} without sorting the whole array.`, new Map(), [], 0);
+    yield frame(
+        `Selecting the value of rank ${k} without sorting the whole array.`,
+        new Map(),
+        [],
+        0,
+    );
 
     let result = -1;
     while (work.length > 0) {
@@ -107,6 +114,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sample.push(work[index] as number);
         }
         sample.sort((a, b) => a - b);
+        yield frame(
+            `Round ${rounds}: sampled ${sampleSize} evenly spaced value(s): ${sample.join(", ")}.`,
+            new Map(),
+            [],
+            2,
+        );
         let low = sample[Math.floor(sampleSize * 0.25)] as number;
         let high = sample[Math.floor(sampleSize * 0.75)] as number;
         if (low > high) {
@@ -115,6 +128,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             high = temp;
         }
 
+        yield frame(
+            `Round ${rounds}: sample quantiles give pivots ${low} and ${high}.`,
+            new Map(),
+            [low, high],
+            3,
+        );
         const lowRegion: number[] = [];
         const middle: number[] = [];
         const highRegion: number[] = [];
@@ -131,10 +150,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         });
         yield frame(
-            `Round ${rounds}: sample pivots ${low} and ${high}; split sizes ${lowRegion.length}/${middle.length}/${highRegion.length}.`,
+            `Round ${rounds}: split sizes ${lowRegion.length}/${middle.length}/${highRegion.length}.`,
             states,
             [low, high],
-            3,
+            4,
         );
 
         if (middle.length === work.length) {
@@ -144,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Pivots could not shrink the set, so sorted it directly: rank ${k} = ${result}.`,
                 new Map<number, EntityState>([[k, "sorted"]]),
                 [],
-                1,
+                5,
                 result,
             );
             break;
@@ -171,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Selection complete: the value of rank ${requested} is ${result}.`,
         new Map<number, EntityState>([[0, "sorted"]]),
         [],
-        7,
+        6,
         result,
     );
 }
@@ -214,10 +233,8 @@ const module: AlgorithmModule = {
         "draw a small evenly spaced sample and sort it",
         "choose two sample quantiles as the low and high pivots",
         "split the set into below-low, between, and above-high",
-        "if the pivots made no progress, sort the set directly",
-        "keep only the region containing rank k and adjust k",
-        "repeat until the answer is read from a sorted set",
-        "done: return the kth smallest value",
+        "keep only the region containing rank k, adjusting k; sort directly if the pivots made no progress",
+        "repeat until the answer is read from a sorted set and return it",
     ],
 };
 

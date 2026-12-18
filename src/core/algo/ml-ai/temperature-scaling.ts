@@ -169,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : [0, 0, 1, 1, 2, 1];
     const grid =
         Array.isArray(task.temperatures) && task.temperatures.length > 0
-            ? task.temperatures.filter((value) => Number.isFinite(value) && value > 0)
+            ? task.temperatures.filter((value) => Number.isFinite(value) && value > 0).slice(0, 200)
             : Array.from({ length: 26 }, (_value, index) => Number((0.5 + index * 0.1).toFixed(2)));
     const temperatures = grid.length > 0 ? grid : [1];
 
@@ -184,7 +184,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Start at temperature 1: negative log-likelihood ${baselineNll.toFixed(4)}, calibration error ${baseline.ece.toFixed(4)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { temperature: 1, nll: baselineNll, ece: baseline.ece, bins: baseline.bins.map((bin) => [bin.lower, bin.count, bin.confidence, bin.accuracy]) },
+        meta: {
+            temperature: 1,
+            nll: baselineNll,
+            ece: baseline.ece,
+            bins: baseline.bins.map((bin) => [bin.lower, bin.count, bin.confidence, bin.accuracy]),
+        },
     };
     step += 1;
 
@@ -206,7 +211,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Sweep ${temperatures.length} temperatures from ${temperatures[0]} to ${temperatures[temperatures.length - 1]}.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { temperature: 1, nll: baselineNll, ece: baseline.ece, candidates: temperatures.length },
+        meta: {
+            temperature: 1,
+            nll: baselineNll,
+            ece: baseline.ece,
+            candidates: temperatures.length,
+        },
     };
     step += 1;
 
@@ -254,7 +264,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             temperature: bestTemperature,
             nll: bestNll,
             ece: bestCalibration.ece,
-            bins: bestCalibration.bins.map((bin) => [bin.lower, bin.count, bin.confidence, bin.accuracy]),
+            bins: bestCalibration.bins.map((bin) => [
+                bin.lower,
+                bin.count,
+                bin.confidence,
+                bin.accuracy,
+            ]),
         },
     };
     step += 1;

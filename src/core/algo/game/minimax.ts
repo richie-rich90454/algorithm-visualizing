@@ -123,6 +123,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     });
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: [],
+        description: `Revealed ${leafIds.length} leaf utilities along the bottom row of the tree.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { leaves: leaves.length, depth: 3, player: "MAX" },
+    };
+    step += 1;
+
     // Evaluate bottom-up: work on a copy of values.
     // valueOf(nodeId): undefined until evaluated.
     const valueOf = new Map<string, number>();
@@ -163,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((n) => ({ ...n })),
             edges: [],
             description: `${isMax ? "MAX" : "MIN"} node ${nodeId} chose ${result} from child scores {${childValues.join(", ")}}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "tree",
             meta: { node: nodeId, isMax, childValues: [...childValues], value: result },
         };
@@ -181,8 +192,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: [],
+        description: `Backed the optimal value ${rootValue} up to the root; every level is resolved.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { value: rootValue, leaves: leaves.length },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: [],
         description: `Game value under optimal play = ${rootValue}; root MAX picks the best-scoring move.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: {
             value: rootValue,
@@ -195,26 +217,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Minimax module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Minimax evaluates a deterministic two-player zero-sum game by traversing its game tree. MAX nodes pick the child with the highest score and MIN nodes pick the lowest. The value backed up to the root is the outcome under optimal play by both sides.",
-        "invariants": [
+        intuition:
+            "Minimax evaluates a deterministic two-player zero-sum game by traversing its game tree. MAX nodes pick the child with the highest score and MIN nodes pick the lowest. The value backed up to the root is the outcome under optimal play by both sides.",
+        invariants: [
             "Each leaf contributes its fixed utility score.",
             "A MAX node's value is the maximum of its children and a MIN node's the minimum.",
-            "Backed-up values are independent of move order."
+            "Backed-up values are independent of move order.",
         ],
-        "correctness": "By induction on tree depth, the value stored at a leaf is its utility, and at internal nodes the recursive max or min is exactly the best outcome the player to move can force given optimal play below. Therefore the root value is the game value under optimal play.",
-        "complexityRationale": "A full tree of branching factor b and depth d has O(b^d) leaves, each visited once, giving O(b^d) time; recursion uses O(d) stack space.",
-        "uses": [
+        correctness:
+            "By induction on tree depth, the value stored at a leaf is its utility, and at internal nodes the recursive max or min is exactly the best outcome the player to move can force given optimal play below. Therefore the root value is the game value under optimal play.",
+        complexityRationale:
+            "A full tree of branching factor b and depth d has O(b^d) leaves, each visited once, giving O(b^d) time; recursion uses O(d) stack space.",
+        uses: [
             "The foundation for adversarial game engines",
             "Any two-player zero-sum decision problem",
-            "A baseline that alpha-beta pruning accelerates"
+            "A baseline that alpha-beta pruning accelerates",
         ],
-        "references": [
+        references: [
             "von Neumann and Morgenstern, Theory of Games and Economic Behavior (1944)",
-            "Russell and Norvig, Artificial Intelligence: A Modern Approach, adversarial search chapter"
+            "Russell and Norvig, Artificial Intelligence: A Modern Approach, adversarial search chapter",
         ],
-        "workedExample": "In a ternary depth-3 tree, each pair of leaves under a MIN node contributes its minimum, then the parent MAX node takes the maximum of those minima. Propagating level by level to the root gives the score the first player can guarantee with perfect play."
+        workedExample:
+            "In a ternary depth-3 tree, each pair of leaves under a MIN node contributes its minimum, then the parent MAX node takes the maximum of those minima. Propagating level by level to the root gives the score the first player can guarantee with perfect play.",
     },
     id: "minimax",
     name: "Minimax",
@@ -227,13 +252,11 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "build depth-3 ternary game tree with fixed leaf scores",
-        "reveal leaf utilities along the bottom row of the tree",
-        "evaluate bottom-up: leaves return their assigned scores",
-        "MAX takes max over own moves, MIN takes min over replies",
-        "back up each child value choice to its parent node",
-        "propagate optimal values level by level toward the root",
-        "game value at root is the score under optimal play",
+        "build the game tree with fixed leaf scores",
+        "reveal leaf utilities along the bottom row",
+        "evaluate bottom-up: MAX takes max, MIN takes min over child values",
+        "back up each chosen child value to its parent, level by level",
+        "report the game value at the root under optimal play",
     ],
 };
 

@@ -103,9 +103,16 @@ describe("B+ tree latch crabbing", () => {
         expect(last.meta["inserted"]).toBe(true);
         const leafKeys = last.entities
             .filter((entity) => entity.metadata["leaf"] === true)
-            .flatMap((entity) => String(entity.metadata["keys"] ?? "").split(",").filter(Boolean).map(Number));
+            .flatMap((entity) =>
+                String(entity.metadata["keys"] ?? "")
+                    .split(",")
+                    .filter(Boolean)
+                    .map(Number),
+            );
         const original = input.tree.filter((node) => node.leaf).flatMap((node) => node.keys);
-        expect(leafKeys.sort((a, b) => a - b)).toEqual([...original, input.key].sort((a, b) => a - b));
+        expect(leafKeys.sort((a, b) => a - b)).toEqual(
+            [...original, input.key].sort((a, b) => a - b),
+        );
     });
 
     it("emits well-formed tree frames covering every pseudocode line", () => {

@@ -83,7 +83,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let right = sorted.length - 1;
     let boats = 0;
 
-    const frame = (description: string, line: number, states: Map<number, EntityState> = new Map()): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        states: Map<number, EntityState> = new Map(),
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(sorted, states),
         edges: [],
@@ -99,7 +103,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `Sorted weights: [${sorted.join(", ")}], limit ${limit}.`,
         1,
-        new Map<number, EntityState>(sorted.map((_, index) => [index, "idle"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            sorted.map((_, index) => [index, "idle"] as [number, EntityState]),
+        ),
     );
     step += 1;
 
@@ -119,7 +125,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 `${sorted[left]} and ${sorted[right]} share boat ${boats}.`,
                 3,
-                new Map<number, EntityState>([[left, "highlight"], [right, "highlight"]]),
+                new Map<number, EntityState>([
+                    [left, "highlight"],
+                    [right, "highlight"],
+                ]),
             );
             step += 1;
             left += 1;
@@ -139,7 +148,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `Done: ${boats} boat(s) are needed.`,
         5,
-        new Map<number, EntityState>(sorted.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            sorted.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
     );
 }
 

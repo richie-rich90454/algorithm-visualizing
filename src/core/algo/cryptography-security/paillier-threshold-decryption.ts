@@ -114,13 +114,13 @@ export interface PaillierKey {
 export function paillierKeygen(): PaillierKey {
     const p = nextPrime(1n << 39n);
     let q = nextPrime((1n << 39n) + 1000003n);
-    let lambda = (p - 1n) * (q - 1n) / gcd(p - 1n, q - 1n);
+    let lambda = ((p - 1n) * (q - 1n)) / gcd(p - 1n, q - 1n);
     let n = p * q;
     let mu = inverseMod(lambda, n);
     while (mu === 0n || gcd(n, lambda) !== 1n) {
         q = nextPrime(q + 2n);
         n = p * q;
-        lambda = (p - 1n) * (q - 1n) / gcd(p - 1n, q - 1n);
+        lambda = ((p - 1n) * (q - 1n)) / gcd(p - 1n, q - 1n);
         mu = inverseMod(lambda, n);
     }
     return { p, q, n, n2: n * n, lambda, mu };
@@ -206,6 +206,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const [shareA, shareB] = splitSecret(key);
+    yield {
+        stepNumber: step,
+        entities: makeBars(message, 0n, 0n),
+        edges: [],
+        description: `Split the private exponent into shares ${shareA} and ${shareB}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { shareA: shareA.toString(), shareB: shareB.toString() },
+    };
+    step += 1;
     const partialA = partialDecrypt(cipher, shareA, key);
     const partialB = partialDecrypt(cipher, shareB, key);
     yield {
@@ -213,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(message, partialA % 1000000n, 0n),
         edges: [],
         description: "Two parties each raised the ciphertext to their own exponent share.",
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "array",
         meta: { shareA: shareA.toString(), shareB: shareB.toString() },
     };
@@ -225,9 +235,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(message, cipher, recovered),
         edges: [],
         description: `Done: combining partials recovered ${recovered}. Toy scheme, not secure.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { recovered: recovered.toString(), correct: recovered === (message % key.n) },
+        meta: { recovered: recovered.toString(), correct: recovered === message % key.n },
     };
 }
 
@@ -268,9 +278,7 @@ const module: AlgorithmModule = {
         "encrypt the message with a random mask",
         "split the private exponent into two additive shares",
         "raise the ciphertext to each share separately",
-        "multiply the two partial decryptions",
-        "apply L and the inverse to recover the message",
-        "done: report the recovered plaintext and verdict",
+        "multiply the partial decryptions, apply L and the inverse, and recover the message",
     ],
 };
 

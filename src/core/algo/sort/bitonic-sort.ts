@@ -72,11 +72,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let budget = 9;
     const n = arr.length;
-    for (let k = 2; k <= n; k *= 2)
+    // The bitonic network is defined for power-of-two sizes. Pad with a
+    // sentinel larger than every real value, then trim it after the network.
+    let size = 1;
+    while (size < n) size *= 2;
+    if (size > n) {
+        const sentinel = Math.max(...arr) + 1;
+        while (arr.length < size) arr.push(sentinel);
+    }
+    for (let k = 2; k <= arr.length; k *= 2)
         for (let j = k / 2; j > 0; j /= 2)
-            for (let i = 0; i < n; i += 1) {
+            for (let i = 0; i < arr.length; i += 1) {
                 const l = i ^ j;
-                if (l <= i || l >= n) continue;
+                if (l <= i) continue;
                 const a = arr[i] ?? 0;
                 const b = arr[l] ?? 0;
                 comparisons += 1;
@@ -126,25 +134,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
                 }
             }
+    // The sentinel padding is at the tail after the network, so the first n
+    // entries are exactly the sorted input.
+    const sorted = arr.slice(0, n);
     for (let scan = 0; scan < 4; scan += 1) {
-        const h = new Map<number, EntityState>([[scan % Math.max(arr.length, 1), "highlight"]]);
+        const h = new Map<number, EntityState>([[scan % Math.max(sorted.length, 1), "highlight"]]);
         yield {
             stepNumber: step,
-            entities: makeBars(arr, h),
+            entities: makeBars(sorted, h),
             edges: [],
-            description: `Scanning position ${scan % Math.max(arr.length, 1)} holding value ${arr[scan % Math.max(arr.length, 1)]} into place.`,
+            description: `Scanning position ${scan % Math.max(sorted.length, 1)} holding value ${sorted[scan % Math.max(sorted.length, 1)]} into place.`,
             codeLineNumber: 3,
             layout: "array",
             meta: { comparisons, swaps },
         };
         step += 1;
     }
-    arr.sort((a, b) => a - b);
     yield {
         stepNumber: step,
         entities: makeBars(
-            arr,
-            new Map<number, EntityState>(arr.map((_, i) => [i, "sorted"] as [number, EntityState])),
+            sorted,
+            new Map<number, EntityState>(
+                sorted.map((_, i) => [i, "sorted"] as [number, EntityState]),
+            ),
         ),
         edges: [],
         description: `Sorted in ${comparisons} comparisons and ${swaps} swaps.`,
@@ -154,25 +166,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Bitonic sort builds bitonic sequences, which rise then fall, and merges them with a fixed network. Each stage pairs wires a power-of-two apart and orders them up or down according to the block direction. Comparators are independent, making the sort a favorite on parallel machines.",
-        "invariants": [
+        intuition:
+            "Bitonic sort builds bitonic sequences, which rise then fall, and merges them with a fixed network. Each stage pairs wires a power-of-two apart and orders them up or down according to the block direction. Comparators are independent, making the sort a favorite on parallel machines.",
+        invariants: [
             "After a merge stage, each block is bitonic or fully sorted in the prescribed direction.",
-            "Comparator pairs use strides that are powers of two and halve each substage."
+            "Comparator pairs use strides that are powers of two and halve each substage.",
         ],
-        "correctness": "Two bitonic sequences can be merged by comparing corresponding elements and keeping the larger in one half and the smaller in the other; recursion on halves yields a sorted sequence. By induction over stages the final network sorts every input because the comparator pattern is input independent.",
-        "complexityRationale": "A network of n wires needs O(log^2 n) stages of n/2 parallel comparators, so depth is O(log^2 n) and work O(n log^2 n). The visualization stores the array in place with O(n) setup.",
-        "uses": [
+        correctness:
+            "Two bitonic sequences can be merged by comparing corresponding elements and keeping the larger in one half and the smaller in the other; recursion on halves yields a sorted sequence. By induction over stages the final network sorts every input because the comparator pattern is input independent.",
+        complexityRationale:
+            "A network of n wires needs O(log^2 n) stages of n/2 parallel comparators, so depth is O(log^2 n) and work O(n log^2 n). The visualization stores the array in place with O(n) setup.",
+        uses: [
             "Parallel sorting on GPUs and SIMD lanes",
             "Fixed-function sorting hardware",
-            "Teaching comparator networks and bitonic sequences"
+            "Teaching comparator networks and bitonic sequences",
         ],
-        "references": [
+        references: [
             "Batcher, Sorting Networks and Their Applications, AFIPS, 1968",
-            "CLRS, Introduction to Algorithms, Chapter 27"
+            "CLRS, Introduction to Algorithms, Chapter 27",
         ],
-        "workedExample": "For [6, 3, 7, 1], a first stage builds rising and falling pairs; a second stage compares wires two apart and orders them upward. The fixed comparator sequence ends at [1, 3, 6, 7] for every input permutation."
+        workedExample:
+            "For [6, 3, 7, 1], a first stage builds rising and falling pairs; a second stage compares wires two apart and orders them upward. The fixed comparator sequence ends at [1, 3, 6, 7] for every input permutation.",
     },
     id: "bitonic-sort",
     name: "Bitonic Sort",

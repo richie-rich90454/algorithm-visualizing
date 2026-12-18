@@ -86,12 +86,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const provided = Array.isArray(task.sequence)
         ? task.sequence.filter((v): v is number => typeof v === "number" && Number.isFinite(v))
         : [];
-    const sequence: number[] = provided.length >= 3
-        ? provided
-        : Array.from({ length: 10 }, (_, k) => 2 + Math.pow(0.5, k));
-    const referenceLimit = typeof task.limit === "number" && Number.isFinite(task.limit)
-        ? task.limit
-        : 2;
+    const sequence: number[] =
+        provided.length > 0 ? provided : Array.from({ length: 10 }, (_, k) => 2 + Math.pow(0.5, k));
+    const referenceLimit =
+        typeof task.limit === "number" && Number.isFinite(task.limit) ? task.limit : 2;
 
     yield {
         stepNumber: 0,
@@ -100,24 +98,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Accelerating a sequence of ${sequence.length} terms with Aitken's delta-squared process.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { terms: sequence.length, estimate: sequence[sequence.length - 1] ?? 0, iteration: 0, converged: false },
+        meta: {
+            terms: sequence.length,
+            estimate: sequence[sequence.length - 1] ?? 0,
+            iteration: 0,
+            converged: false,
+        },
     };
 
     let step = 1;
-    let lastEstimate = sequence[0] ?? 0;
+    let lastEstimate = sequence[sequence.length - 1] ?? 0;
     for (let i = 0; i + 2 < sequence.length; i += 1) {
         const a0 = sequence[i]!;
         const a1 = sequence[i + 1]!;
         const a2 = sequence[i + 2]!;
+        const first = a1 - a0;
+        yield {
+            stepNumber: step,
+            entities: makeBars(sequence, [i, i + 1, i + 2], lastEstimate, false),
+            edges: [],
+            description: `Triple ${i}: first difference ${first.toFixed(6)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                terms: sequence.length,
+                estimate: lastEstimate,
+                first,
+                iteration: i + 1,
+                stage: "first",
+            },
+        };
+        step += 1;
         const { estimate, denominator } = aitken(a0, a1, a2);
+        yield {
+            stepNumber: step,
+            entities: makeBars(sequence, [i, i + 1, i + 2], lastEstimate, false),
+            edges: [],
+            description: `Triple ${i}: second difference ${denominator.toFixed(6)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                terms: sequence.length,
+                estimate: lastEstimate,
+                denominator,
+                iteration: i + 1,
+                stage: "second",
+            },
+        };
+        step += 1;
         const stable = Math.abs(estimate - lastEstimate) < 1e-10;
         lastEstimate = estimate;
         yield {
             stepNumber: step,
             entities: makeBars(sequence, [i, i + 1, i + 2], estimate, false),
             edges: [],
-            description: `Triple ${i}: first difference ${(a1 - a0).toFixed(6)}, second difference ${denominator.toFixed(6)}; accelerated estimate ${estimate.toFixed(9)}.`,
-            codeLineNumber: denominator === 0 ? 5 : 6,
+            description: `Triple ${i}: accelerated estimate ${estimate.toFixed(9)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 terms: sequence.length,
@@ -127,6 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 iteration: i + 1,
                 converged: stable,
                 referenceLimit,
+                stage: "estimate",
             },
         };
         step += 1;
@@ -136,14 +173,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(sequence, null, lastEstimate, true),
         edges: [],
-        description: `Aitken extrapolation gives a limit estimate of ${lastEstimate.toFixed(10)}.`,
-        codeLineNumber: 7,
+        description:
+            sequence.length >= 3
+                ? `Aitken extrapolation gives a limit estimate of ${lastEstimate.toFixed(10)}.`
+                : `Fewer than three terms: no Aitken estimate, last raw term ${lastEstimate.toFixed(10)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             terms: sequence.length,
             estimate: lastEstimate,
-            iteration: sequence.length - 2,
-            converged: true,
+            iteration: Math.max(0, sequence.length - 2),
+            converged: sequence.length >= 3,
             referenceLimit,
             error: Math.abs(lastEstimate - referenceLimit),
         },
@@ -183,13 +223,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the input sequence of successive approximations",
-        "if fewer than three terms are available, stop with no estimate",
-        "for each consecutive triple a_n, a_n+1, a_n+2",
-        "set the first difference to a_n+1 minus a_n",
-        "set the second difference to a_n+2 minus twice a_n+1 plus a_n",
-        "if the second difference is zero keep the raw term",
-        "otherwise set the estimate to a_n minus the first difference squared over the second difference",
+        "read the input sequence; stop with no estimate if fewer than three terms are available",
+        "for each consecutive triple: first difference = a_n+1 minus a_n",
+        "second difference = a_n+2 minus twice a_n+1 plus a_n",
+        "if the second difference is zero keep the raw term, otherwise estimate a_n minus first squared over second",
         "done: report the final accelerated limit",
     ],
 };

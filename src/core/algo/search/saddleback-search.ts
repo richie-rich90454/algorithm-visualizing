@@ -95,9 +95,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
+    const frameCap = Math.min(60, 2 * (rows + cols) + 4);
     let r = 0;
     let c = cols - 1;
-    while (r < rows && c >= 0 && step < 12) {
+    while (r < rows && c >= 0 && step < frameCap) {
         const value = matrix[r]?.[c];
         if (value === undefined) break;
         comparisons += 1;
@@ -147,14 +148,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         r = next[0] as number;
         c = next[1] as number;
     }
+    const walkedOff = r >= rows || c < 0;
     yield {
         stepNumber: step,
         entities: makeCells(matrix),
         edges: [],
-        description: `${target} is not in the matrix – walked off the edge.`,
+        description: walkedOff
+            ? `${target} is not in the matrix – walked off the edge.`
+            : `Stopped at the frame cap while still inside the grid: undecided.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { comparisons, target },
+        meta: { comparisons, target, undecided: !walkedOff },
     };
 }
 

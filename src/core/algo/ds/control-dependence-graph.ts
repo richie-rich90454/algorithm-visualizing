@@ -33,7 +33,7 @@ import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/t
 /** The Control Dependence Graph generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { edges?: Array<[number, number]>; exit?: number } | null) ?? {};
-    const cfgEdges: Array<[number, number]> = Array.isArray(task.edges)
+    const rawEdges: Array<[number, number]> = Array.isArray(task.edges)
         ? task.edges
         : [
               [0, 1],
@@ -43,15 +43,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [3, 4],
               [4, 5],
           ];
-    const nodeCount = Math.max(...cfgEdges.flat(), -1) + 1;
-    const exit = typeof task.exit === "number" ? task.exit : nodeCount - 1;
+    // The analysis is cubic in the node count, and a node id outside the graph
+    // makes the immediate-postdominator walk cycle, so bound and filter both.
+    const nodeCount = Math.min(40, Math.max(0, ...rawEdges.flat()) + 1);
+    const cfgEdges = rawEdges.filter(
+        ([a, b]) =>
+            Number.isInteger(a) &&
+            Number.isInteger(b) &&
+            a >= 0 &&
+            b >= 0 &&
+            a < nodeCount &&
+            b < nodeCount,
+    );
+    const exit = Math.min(
+        nodeCount - 1,
+        Math.max(0, typeof task.exit === "number" ? Math.trunc(task.exit) : nodeCount - 1),
+    );
     const succ: number[][] = Array.from({ length: nodeCount }, () => []);
     for (const [a, b] of cfgEdges) {
         succ[a]?.push(b);
     }
 
     const pdom: Array<Set<number>> = Array.from({ length: nodeCount }, (_, node) =>
-        node === exit ? new Set([exit]) : new Set(Array.from({ length: nodeCount }, (_, other) => other)),
+        node === exit
+            ? new Set([exit])
+            : new Set(Array.from({ length: nodeCount }, (_, other) => other)),
     );
     let step = 0;
     const cdEdges: string[] = [];
@@ -102,7 +118,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield build("Control-flow graph with entry N0 and exit at the sink.", 0, new Set([0]));
     step += 1;
 
-    yield build("Initialize each postdominator set to all nodes, and the exit to itself.", 1, new Set([exit]));
+    yield build(
+        "Initialize each postdominator set to all nodes, and the exit to itself.",
+        1,
+        new Set([exit]),
+    );
     step += 1;
 
     let rounds = 0;
@@ -155,14 +175,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return null;
         }
         for (const candidate of strict) {
-            if (strict.every((other) => other === candidate || (pdom[candidate] ?? new Set()).has(other))) {
+            if (
+                strict.every(
+                    (other) => other === candidate || (pdom[candidate] ?? new Set()).has(other),
+                )
+            ) {
                 return candidate;
             }
         }
         return null;
     };
 
-    const ipdom: Array<number | null> = Array.from({ length: nodeCount }, (_, node) => immediate(node));
+    const ipdom: Array<number | null> = Array.from({ length: nodeCount }, (_, node) =>
+        immediate(node),
+    );
     for (let node = 0; node < nodeCount; node += 1) {
         const value = ipdom[node];
         const frame = build(
@@ -180,11 +206,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const [a, b] of cfgEdges) {
         if ((pdom[a] ?? new Set()).has(b)) {
-            yield build(`Edge N${a}->N${b}: N${b} postdominates N${a}, so no dependence.`, 4, new Set([a, b]));
+            yield build(
+                `Edge N${a}->N${b}: N${b} postdominates N${a}, so no dependence.`,
+                4,
+                new Set([a, b]),
+            );
             step += 1;
             continue;
         }
-        yield build(`Edge N${a}->N${b}: N${b} does not postdominate N${a}, so walk upward.`, 4, new Set([a, b]));
+        yield build(
+            `Edge N${a}->N${b}: N${b} does not postdominate N${a}, so walk upward.`,
+            4,
+            new Set([a, b]),
+        );
         step += 1;
         const stop = ipdom[b];
         let cursor: number | null = a;
@@ -196,7 +230,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const frame = build("Done: control dependence edges connect each branch to the nodes it controls.", 6, new Set());
+    const frame = build(
+        "Done: control dependence edges connect each branch to the nodes it controls.",
+        6,
+        new Set(),
+    );
     frame.meta.cdEdges = [...cdEdges].sort();
     yield frame;
 }
@@ -247,8 +285,8 @@ const module: AlgorithmModule = {
             "Software testing based on control dependence",
         ],
         references: [
-            "J. Ferrante, K. Ottenstein, J. Warren, \"The Program Dependence Graph and Its Use in Optimization\", ACM TOPLAS 1987",
-            "K. Pingali, G. Bilardi, \"Optimal Control Dependence Computation and the Roman Chariots Problem\", ACM TOPLAS 1997",
+            'J. Ferrante, K. Ottenstein, J. Warren, "The Program Dependence Graph and Its Use in Optimization", ACM TOPLAS 1987',
+            'K. Pingali, G. Bilardi, "Optimal Control Dependence Computation and the Roman Chariots Problem", ACM TOPLAS 1997',
         ],
         workedExample:
             "In the diamond 0->1, 1->2, 1->3, 2->4, 3->4, 4->5, node 4 postdominates 1, so the branch does not control the merge. Nodes 2 and 3 do not postdominate 1, so both are control dependent on 1, giving the edges 1->2 and 1->3.",

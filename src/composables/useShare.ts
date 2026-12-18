@@ -25,9 +25,10 @@ export function readDeepLink(): DeepLink {
     const id = params.get("algo");
     const raw = params.get("step");
     // Require a whole non-negative integer: parseInt would accept "4abc" and
-    // "1e3", producing a surprising step from a malformed shared link.
-    const parsed = raw === null ? 0 : Number(raw);
-    return { id, step: Number.isInteger(parsed) && parsed >= 0 ? parsed : 0 };
+    // Number would accept "1e3" or "0x10", producing a surprising step from a
+    // malformed shared link.
+    const step = raw !== null && /^\d+$/.test(raw) ? Number(raw) : 0;
+    return { id, step };
 }
 
 /** @returns A shareable URL for an algorithm and step. */
@@ -58,7 +59,9 @@ export function withStepParameters(current: URL, id: string | null, step: number
 }
 
 export function readSidebarQuery(): string {
-    return typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("q") ?? "";
+    return typeof window === "undefined"
+        ? ""
+        : (new URLSearchParams(window.location.search).get("q") ?? "");
 }
 
 export function syncSidebarQuery(query: string): void {

@@ -93,16 +93,25 @@ function makeEntities(rows: BasisRow[], done: boolean, shown: number): VisualEnt
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RnsInput | null) ?? {};
     const fallback = [3, 5, 7];
-    const moduli = Array.isArray(task.moduli) && task.moduli.length >= 2 && task.moduli.every((m) => m > 1)
-        ? task.moduli.slice()
-        : fallback;
-    const pairwiseCoprime = moduli.every((m, i) => moduli.every((n, j) => i === j || gcd(m, n) === 1));
-    if (!pairwiseCoprime) {
+    // Keep the tuple small enough that the CRT product stays an exact integer.
+    const moduli =
+        Array.isArray(task.moduli) &&
+        task.moduli.length >= 2 &&
+        task.moduli.length <= 8 &&
+        task.moduli.every((m) => Number.isInteger(m) && m > 1)
+            ? task.moduli.slice()
+            : fallback;
+    const pairwiseCoprime = moduli.every((m, i) =>
+        moduli.every((n, j) => i === j || gcd(m, n) === 1),
+    );
+    const product = moduli.reduce((value, m) => value * m, 1);
+    if (!pairwiseCoprime || !Number.isSafeInteger(product)) {
         yield {
             stepNumber: 0,
             entities: [],
             edges: [],
-            description: "The moduli must be pairwise coprime for a residue number system.",
+            description:
+                "The moduli must be pairwise coprime and their product must fit in a safe integer.",
             codeLineNumber: 0,
             layout: "grid",
             meta: { rows: 0, cols: 4, error: true, recovered: 0 },
@@ -110,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    const M = moduli.reduce((product, m) => product * m, 1);
+    const M = product;
     const x = typeof task.x === "number" ? ((Math.trunc(task.x) % M) + M) % M : 23;
     const rows: BasisRow[] = moduli.map((modulus, index) => {
         const Mi = M / modulus;
@@ -142,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(rows, false, i + 1),
             edges: [],
             description: `Modulus ${row.modulus}: residue ${row.residue}, basis ${row.Mi}, inverse ${row.inverse}.`,
-            codeLineNumber: 2,
+            codeLineNumber: i === 0 ? 1 : i === 1 ? 2 : 3,
             layout: "grid",
             meta: {
                 rows: rows.length,
@@ -161,9 +170,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(rows, true, rows.length),
         edges: [],
         description: `Done: the residues [${rows.map((r) => r.residue).join(",")}] reconstruct to ${answer}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: rows.length, cols: 4, M, x, recovered: answer, residues: rows.map((r) => r.residue) },
+        meta: {
+            rows: rows.length,
+            cols: 4,
+            M,
+            x,
+            recovered: answer,
+            residues: rows.map((r) => r.residue),
+        },
     };
 }
 
@@ -181,7 +197,7 @@ const module: AlgorithmModule = {
         "compute basis M[i] = M / m[i] and its inverse y[i] modulo m[i]",
         "sum r[i] times M[i] times y[i] for every modulus; reduce the sum modulo M to recover x",
         "done: report the reconstructed value",
-        ],
+    ],
     education: {
         intuition:
             "Instead of storing a number directly, store its remainders under several coprime moduli. Small operations like addition and multiplication become independent per residue, which is attractive in hardware and cryptography. The Chinese remainder theorem guarantees that the tuple identifies exactly one value within the product of the moduli.",

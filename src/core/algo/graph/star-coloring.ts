@@ -39,7 +39,9 @@ import { makeGraphNodes } from "./graph-util";
 type Adjacency = Map<string, Set<string>>;
 
 function buildGraph(raw: Record<string, string[]>): { labels: string[]; adjacency: Adjacency } {
-    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)])].sort();
+    const labels = [
+        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)]),
+    ].sort();
     const adjacency: Adjacency = new Map(labels.map((label) => [label, new Set<string>()]));
     for (const [source, targets] of Object.entries(raw)) {
         for (const target of targets) {
@@ -101,10 +103,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const state: EntityState = error.includes(id)
                 ? "error"
                 : highlight.includes(id)
-                    ? "comparing"
-                    : color === undefined
-                        ? "unvisited"
-                        : "sorted";
+                  ? "comparing"
+                  : color === undefined
+                    ? "unvisited"
+                    : "sorted";
             return {
                 ...node,
                 state,
@@ -143,10 +145,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(`Read the graph on ${order.length} vertices and precompute its four-vertex paths.`, 0, {
-        vertices: order.length,
-        paths: paths.length,
-    });
+    yield snapshot(
+        `Read the graph on ${order.length} vertices and precompute its four-vertex paths.`,
+        0,
+        {
+            vertices: order.length,
+            paths: paths.length,
+        },
+    );
     step += 1;
 
     const isProper = (v: string, color: number): boolean => {
@@ -171,14 +177,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return true;
     };
 
-    function* search(index: number, used: number, budget: number): Generator<VisualFrame, boolean, unknown> {
+    function* search(
+        index: number,
+        used: number,
+        budget: number,
+    ): Generator<VisualFrame, boolean, unknown> {
         if (explored >= EXPLORATION_CAP) {
             return false;
         }
         explored += 1;
         if (index === order.length) {
             best = new Map(colors);
-            yield snapshot("Every vertex is colored and no four-vertex path is two-colored.", 6, { budget });
+            yield snapshot("Every vertex is colored and no four-vertex path is two-colored.", 6, {
+                budget,
+            });
             step += 1;
             return true;
         }
@@ -187,7 +199,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snapshot(`Try color ${color} for ${v}.`, 1, { vertex: v, color, budget }, [v]);
             step += 1;
             if (!isProper(v, color)) {
-                yield snapshot(`${v} already has a neighbor of color ${color}.`, 2, { vertex: v, color }, [v], [v]);
+                yield snapshot(
+                    `${v} already has a neighbor of color ${color}.`,
+                    2,
+                    { vertex: v, color },
+                    [v],
+                    [v],
+                );
                 step += 1;
                 continue;
             }
@@ -210,7 +228,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 return true;
             }
             colors.delete(v);
-            yield snapshot(`Undo ${v}=${color} and try another color.`, 5, { vertex: v, color }, [v]);
+            yield snapshot(`Undo ${v}=${color} and try another color.`, 5, { vertex: v, color }, [
+                v,
+            ]);
             step += 1;
         }
         return false;
@@ -220,7 +240,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let budget = 1; budget <= order.length; budget += 1) {
         colors.clear();
         explored = 0;
-        yield snapshot(`Increase the color budget to ${budget} and restart the search.`, 7, { budget });
+        yield snapshot(`Increase the color budget to ${budget} and restart the search.`, 7, {
+            budget,
+        });
         step += 1;
         const found = yield* search(0, 0, budget);
         if (found && best !== null) {
@@ -237,9 +259,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const usedColors = new Set([...colors.values()]);
     yield snapshot(
-        `Star chromatic number ${answer}: ${order.map((id) => `${id}=${colors.get(id) ?? -1}`).join(", ")} using ${usedColors.size} color(s).`,
+        best !== null
+            ? `Star chromatic number ${answer}: ${order.map((id) => `${id}=${colors.get(id) ?? -1}`).join(", ")} using ${usedColors.size} color(s).`
+            : "No star coloring was found within the exploration cap.",
         8,
-        { starChromatic: answer, explored, coloring: [...colors].sort().map(([id, c]) => `${id}:${c}`) },
+        {
+            starChromatic: best !== null ? answer : -1,
+            explored,
+            coloring: [...colors].sort().map(([id, c]) => `${id}:${c}`),
+        },
     );
 }
 

@@ -26,8 +26,8 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { P?: number; Q?: number; n?: number } | null) ?? {};
-    const P = typeof t.P === "number" ? Math.trunc(t.P) : 3;
-    const Q = typeof t.Q === "number" ? Math.trunc(t.Q) : 1;
+    const P = Math.max(-1000, Math.min(1000, typeof t.P === "number" ? Math.trunc(t.P) : 3));
+    const Q = Math.max(-1000, Math.min(1000, typeof t.Q === "number" ? Math.trunc(t.Q) : 1));
     const n = typeof t.n === "number" ? Math.trunc(t.n) : 4;
     let step = 0;
     if (!(n >= 0) || n > 12) {
@@ -82,35 +82,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
+        entities: (U as number[]).map((v, i) => C(0, i, `U${i}=${v}`, v, "sorted")),
+        edges: [],
+        description: `Collected ${U.length} term(s) up to n = ${n}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { U: U.slice() },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: (U as number[]).map((v, i) => C(0, i, `${v}`, v, "sorted")),
         edges: [],
         description: `U(${P},${Q}) to ${n}: [${U}].`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { U },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A Lucas sequence U_n(P, Q) is defined by the recurrence U_n = P*U_(n-1) - Q*U_(n-2) starting from U_0 = 0 and U_1 = 1. It generalizes familiar sequences such as the Fibonacci numbers and underlies several primality and factorization tests. The visualization builds the terms one at a time from the two previous values.",
-        "invariants": [
+        intuition:
+            "A Lucas sequence U_n(P, Q) is defined by the recurrence U_n = P*U_(n-1) - Q*U_(n-2) starting from U_0 = 0 and U_1 = 1. It generalizes familiar sequences such as the Fibonacci numbers and underlies several primality and factorization tests. The visualization builds the terms one at a time from the two previous values.",
+        invariants: [
             "Every term satisfies the defining recurrence with fixed P and Q.",
             "The sequence starts from U_0 = 0 and U_1 = 1.",
-            "Each new term depends only on the two immediately preceding terms."
+            "Each new term depends only on the two immediately preceding terms.",
         ],
-        "correctness": "The recurrence plus the two seeds uniquely determines the whole sequence by induction, and computing each term directly from its two predecessors follows that definition exactly. Hence the generated list is the Lucas sequence U_n(P, Q) for the chosen parameters.",
-        "complexityRationale": "Computing n terms takes constant work each, so time is O(n). Storing the sequence for display uses O(n) space.",
-        "uses": [
+        correctness:
+            "The recurrence plus the two seeds uniquely determines the whole sequence by induction, and computing each term directly from its two predecessors follows that definition exactly. Hence the generated list is the Lucas sequence U_n(P, Q) for the chosen parameters.",
+        complexityRationale:
+            "Computing n terms takes constant work each, so time is O(n). Storing the sequence for display uses O(n) space.",
+        uses: [
             "Lucas and Baillie-PSW primality tests",
             "Generalizing Fibonacci-based identities",
-            "Factoring via Lucas sequence cycles"
+            "Factoring via Lucas sequence cycles",
         ],
-        "references": [
+        references: [
             "Lucas, Theorie des fonctions numeriques simplement periodiques (1878)",
-            "Crandall and Pomerance, Prime Numbers, Section 3.4"
+            "Crandall and Pomerance, Prime Numbers, Section 3.4",
         ],
-        "workedExample": "For P = 3, Q = 1 the seeds are U_0 = 0, U_1 = 1. Then U_2 = 3, U_3 = 3*3 - 1 = 8, and U_4 = 3*8 - 3 = 21. The first five terms are 0, 1, 3, 8, 21."
+        workedExample:
+            "For P = 3, Q = 1 the seeds are U_0 = 0, U_1 = 1. Then U_2 = 3, U_3 = 3*3 - 1 = 8, and U_4 = 3*8 - 3 = 21. The first five terms are 0, 1, 3, 8, 21.",
     },
     id: "lucas-sequences-lehmer",
     name: "Lucas Sequences",

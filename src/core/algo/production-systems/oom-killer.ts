@@ -85,17 +85,25 @@ function makeCells(snapshot: Snapshot): VisualEntity[] {
 
 /** The OOM killer generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { totalMemory?: number; neededMemory?: number; processes?: OomProcess[] } | null) ?? {};
-    const totalMemory = typeof task.totalMemory === "number" && task.totalMemory > 0 ? task.totalMemory : 8192;
-    const neededMemory = typeof task.neededMemory === "number" && task.neededMemory > 0 ? task.neededMemory : 3000;
-    const processes: OomProcess[] = Array.isArray(task.processes) && task.processes.length > 0
-        ? task.processes.map((process, index) => ({
-              pid: Number(process?.pid ?? index + 1),
-              name: String(process?.name ?? `p${index}`),
-              rss: Math.max(0, Number(process?.rss ?? 0)),
-              adj: Number(process?.adj ?? 0),
-          }))
-        : DEFAULT_PROCESSES;
+    const task =
+        (input as {
+            totalMemory?: number;
+            neededMemory?: number;
+            processes?: OomProcess[];
+        } | null) ?? {};
+    const totalMemory =
+        typeof task.totalMemory === "number" && task.totalMemory > 0 ? task.totalMemory : 8192;
+    const neededMemory =
+        typeof task.neededMemory === "number" && task.neededMemory > 0 ? task.neededMemory : 3000;
+    const processes: OomProcess[] =
+        Array.isArray(task.processes) && task.processes.length > 0
+            ? task.processes.map((process, index) => ({
+                  pid: Number(process?.pid ?? index + 1),
+                  name: String(process?.name ?? `p${index}`),
+                  rss: Math.max(0, Number(process?.rss ?? 0)),
+                  adj: Number(process?.adj ?? 0),
+              }))
+            : DEFAULT_PROCESSES;
 
     const dead = new Set<string>();
     const scores = new Map<string, number>();
@@ -139,7 +147,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame("Compute each process memory share of physical memory.", 1, { fractions });
 
     const raw: Record<string, number> = {};
-    for (const process of processes) raw[process.name] = Math.round((process.rss / totalMemory) * 1000) + process.adj;
+    for (const process of processes)
+        raw[process.name] = Math.round((process.rss / totalMemory) * 1000) + process.adj;
     yield frame("Scale each share to 0..1000 and add oom_score_adj.", 2, { rawScores: raw });
 
     for (const process of processes) scores.set(process.name, oomScore(process, totalMemory));

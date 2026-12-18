@@ -51,9 +51,10 @@ const DEFAULT_EDGES: Array<[string, string]> = [
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FriendshipInput | null) ?? {};
-    const vertices = Array.isArray(task.vertices) && task.vertices.length > 0
-        ? [...new Set(task.vertices.map(String))]
-        : DEFAULT_VERTICES;
+    const vertices =
+        Array.isArray(task.vertices) && task.vertices.length > 0
+            ? [...new Set(task.vertices.map(String))]
+            : DEFAULT_VERTICES;
     const allowed = new Set(vertices);
     const rawEdges = Array.isArray(task.edges) ? task.edges : DEFAULT_EDGES;
     const pairs = rawEdges
@@ -143,13 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nodeState.set(`node-${u}`, "active");
             nodeState.set(`node-${v}`, "active");
 
-            yield frame(
-                nodeState,
-                new Map(),
-                `Check the pair (${u}, ${v}).`,
-                1,
-                { pair: [u, v] },
-            );
+            yield frame(nodeState, new Map(), `Check the pair (${u}, ${v}).`, 1, { pair: [u, v] });
 
             const shared = [...(neighbors.get(u) ?? [])]
                 .filter((candidate) => neighbors.get(v)?.has(candidate))

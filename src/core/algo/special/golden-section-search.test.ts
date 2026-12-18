@@ -18,4 +18,13 @@ describe("GoldenSectionSearch", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: final bracket contains the minimizer x=2", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const last = frames[frames.length - 1]!;
+        const { a, b, width } = last.meta as { a: number; b: number; width: number };
+        expect(a).toBeLessThanOrEqual(2);
+        expect(b).toBeGreaterThanOrEqual(2);
+        expect(width).toBeLessThan(1);
+    });
 });

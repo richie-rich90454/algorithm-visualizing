@@ -78,7 +78,9 @@ describe("buffer-pool-manager", () => {
                 (request) => (request.op ?? "get") === "get",
             ).length;
             expect(Number(final?.["hits"]) + Number(final?.["misses"])).toBe(gets);
-            expect(Number(final?.["misses"]) - Number(final?.["blocked"])).toBe(final?.["diskReads"]);
+            expect(Number(final?.["misses"]) - Number(final?.["blocked"])).toBe(
+                final?.["diskReads"],
+            );
         }
     });
 
@@ -101,8 +103,8 @@ describe("buffer-pool-manager", () => {
 
     it("never evicts a pinned frame: the pinned page survives until it is unpinned", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        const firstPin = frames.findIndex(
-            (frame) => (frame.meta["pins"] as number[]).some((pin) => pin > 0),
+        const firstPin = frames.findIndex((frame) =>
+            (frame.meta["pins"] as number[]).some((pin) => pin > 0),
         );
         expect(firstPin).toBeGreaterThanOrEqual(0);
         const page = (frames[firstPin]?.meta["pages"] as number[]).find(

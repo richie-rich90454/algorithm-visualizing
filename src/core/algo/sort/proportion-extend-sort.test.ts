@@ -65,7 +65,9 @@ describe("Proportion Extend Sort", () => {
         expect(framesFor([]).at(-1)?.entities).toEqual([]);
         expect(valuesOf(framesFor([42]))).toEqual([42]);
         expect(valuesOf(framesFor([3, 3, 1, 1, 2]))).toEqual([1, 1, 2, 3, 3]);
-        expect(valuesOf(framesFor([9, 8, 7, 6, 5, 4, 3, 2, 1]))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        expect(valuesOf(framesFor([9, 8, 7, 6, 5, 4, 3, 2, 1]))).toEqual([
+            1, 2, 3, 4, 5, 6, 7, 8, 9,
+        ]);
     });
 
     it("emits well-formed frames that terminate and cover the pseudocode", () => {
@@ -78,6 +80,8 @@ describe("Proportion Extend Sort", () => {
     });
 
     it("is deterministic: running twice returns identical frames", () => {
-        expect(framesFor(proportionExtendSort.defaultInput)).toEqual(framesFor(proportionExtendSort.defaultInput));
+        expect(framesFor(proportionExtendSort.defaultInput)).toEqual(
+            framesFor(proportionExtendSort.defaultInput),
+        );
     });
 });

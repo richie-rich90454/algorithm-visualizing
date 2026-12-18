@@ -58,9 +58,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const h: number[] = Array(N + 1).fill(0);
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            h.slice(1),
+            h.slice(1).map((_, i) => `h(${i + 1})=0`),
+        ),
+        edges: [],
+        description: "Initialize the result table h to zeros.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { step, N },
+    };
+    step += 1;
+
     for (let n = 1; n <= N; n += 1) {
         let total = 0;
         const divisors: number[] = [];
+        yield {
+            stepNumber: step,
+            entities: makeCells([n], [`n=${n}`], 0),
+            edges: [],
+            description: `n=${n}: enumerate its divisors.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { step, n },
+        };
+        step += 1;
         for (let d = 1; d <= n; d += 1) {
             if (n % d !== 0) continue;
             divisors.push(d);
@@ -72,12 +96,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeCells(
                     [n, d, n / d, fd, gd, contribution],
-                    [`n=${n}`, `d=${d}`, `n/d=${n / d}`, `f=${fd}`, `g=${gd}`, `f*g=${contribution}`],
+                    [
+                        `n=${n}`,
+                        `d=${d}`,
+                        `n/d=${n / d}`,
+                        `f=${fd}`,
+                        `g=${gd}`,
+                        `f*g=${contribution}`,
+                    ],
                     5,
                 ),
                 edges: [],
                 description: `n=${n}: divisor d=${d} contributes f(${d})*g(${n / d}) = ${fd}*${gd} = ${contribution}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { step, n, d, contribution, partial: total },
             };
@@ -94,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Convolution complete for n = 1 to ${N}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { step, N, table: h.slice(1), h1: h[1], hN: h[N] },
     };
@@ -135,10 +166,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "input bound N and functions f and g",
         "initialize result table h of zeros",
-        "for each n from 1 to N; for each divisor d of n add f(d)*g(n/d) to h(n)",
-        "store the accumulated h(n)",
+        "for each n from 1 to N, enumerate each divisor d of n",
+        "add f(d)*g(n/d) to h(n)",
         "done: the convolution table h",
-        ],
+    ],
 };
 
 export default module;

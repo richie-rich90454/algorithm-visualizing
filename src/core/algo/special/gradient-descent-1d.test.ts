@@ -18,4 +18,9 @@ describe("GradientDescent1D", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: converges to the minimizer x=3", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(Math.abs((frames[frames.length - 1]!.meta?.x as number) - 3)).toBeLessThan(1e-4);
+    });
 });

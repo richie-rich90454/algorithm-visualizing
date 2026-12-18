@@ -52,13 +52,18 @@ function makeBars(values: number[], active: number, done: boolean): VisualEntity
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ZTransformInput | null) ?? {};
-    const sequence: number[] = Array.isArray(task.sequence) && task.sequence.length > 0
-        ? task.sequence.map((value) => Number(value) || 0)
-        : [1, 2, 3, 4];
+    const sequence: number[] =
+        Array.isArray(task.sequence) && task.sequence.length > 0
+            ? task.sequence.map((value) => Number(value) || 0)
+            : [1, 2, 3, 4];
     const coefficients = sequence.slice(0, 32);
-    const points: number[] = Array.isArray(task.zPoints) && task.zPoints.length > 0
-        ? task.zPoints.map((value) => Number(value) || 0).filter((value) => Math.abs(value) > 1e-9).slice(0, 8)
-        : [0.5, 1, 2];
+    const points: number[] =
+        Array.isArray(task.zPoints) && task.zPoints.length > 0
+            ? task.zPoints
+                  .map((value) => Number(value) || 0)
+                  .filter((value) => Math.abs(value) > 1e-9)
+                  .slice(0, 8)
+            : [0.5, 1, 2];
     const evaluations: number[] = [];
     const n = coefficients.length;
     let step = 0;
@@ -84,9 +89,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(coefficients, index, false),
             edges: [],
             description: `Horner step ${index}: fold coefficient ${coefficients[index]} with t = ${(1 / first).toFixed(4)}; running value ${accumulator.toFixed(6)}.`,
-            codeLineNumber: index === 0 ? 2 : 3,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { n, coefficients: [...coefficients], evaluations: [], zPoints: points, done: false, hornerIndex: index, accumulator },
+            meta: {
+                n,
+                coefficients: [...coefficients],
+                evaluations: [],
+                zPoints: points,
+                done: false,
+                hornerIndex: index,
+                accumulator,
+            },
         };
         step += 1;
     }
@@ -94,15 +107,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const z of points) {
         const terms = coefficients.map((value, index) => value / z ** index);
         const value = terms.reduce((sum, term) => sum + term, 0);
-        evaluations.push(value);
         yield {
             stepNumber: step,
             entities: makeBars(terms, -1, false),
             edges: [],
-            description: `At z = ${z.toFixed(4)} the terms sum to X(z) = ${value.toFixed(6)}.`,
-            codeLineNumber: 5,
+            description: `At z = ${z.toFixed(4)} form each term x[n] over z^n.`,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { n, coefficients: [...coefficients], evaluations: [...evaluations], zPoints: points, done: false, z, terms },
+            meta: {
+                n,
+                coefficients: [...coefficients],
+                evaluations: [...evaluations],
+                zPoints: points,
+                done: false,
+                z,
+                terms,
+            },
+        };
+        step += 1;
+        evaluations.push(value);
+        yield {
+            stepNumber: step,
+            entities: makeBars(coefficients, -1, false),
+            edges: [],
+            description: `Record X(z) = ${value.toFixed(6)} at z = ${z.toFixed(4)}; ${evaluations.length} evaluation(s) stored.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                n,
+                coefficients: [...coefficients],
+                evaluations: [...evaluations],
+                zPoints: points,
+                done: false,
+                z,
+            },
         };
         step += 1;
     }
@@ -112,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(evaluations, -1, true),
         edges: [],
         description: `Evaluated X(z) at ${points.length} point(s); the transform coefficients are the sequence itself.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, coefficients, evaluations, zPoints: points, done: true },
     };
@@ -154,11 +192,9 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the finite sequence and the sample points",
-        "treat each sample as a transform coefficient",
+        "read the finite sequence and the sample points; treat each sample as a transform coefficient",
         "fold the coefficients with Horner's rule in one over z",
-        "for each sample point form every term x[n] over z to the power n",
-        "sum the terms to evaluate X at that point",
+        "for each sample point form every term x[n] over z to the power n; sum the terms to evaluate X at that point",
         "record the coefficients and all evaluations",
         "done: report the coefficient and evaluation spectra",
     ],

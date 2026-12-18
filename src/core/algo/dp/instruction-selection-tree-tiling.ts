@@ -52,9 +52,21 @@ const defaultTree: TreeSpec = {
 
 const defaultRules: Rule[] = [
     { name: "LOAD", cost: 1, pattern: { kind: "leaf" } },
-    { name: "ADD2", cost: 1, pattern: { kind: "add", children: [{ kind: "leaf" }, { kind: "leaf" }] } },
-    { name: "ADD", cost: 2, pattern: { kind: "add", children: [{ kind: "any" }, { kind: "any" }] } },
-    { name: "MUL", cost: 2, pattern: { kind: "mul", children: [{ kind: "any" }, { kind: "any" }] } },
+    {
+        name: "ADD2",
+        cost: 1,
+        pattern: { kind: "add", children: [{ kind: "leaf" }, { kind: "leaf" }] },
+    },
+    {
+        name: "ADD",
+        cost: 2,
+        pattern: { kind: "add", children: [{ kind: "any" }, { kind: "any" }] },
+    },
+    {
+        name: "MUL",
+        cost: 2,
+        pattern: { kind: "mul", children: [{ kind: "any" }, { kind: "any" }] },
+    },
     {
         name: "MUL_ADD",
         cost: 3,
@@ -92,7 +104,7 @@ function markCovered(pattern: Pattern, node: TreeNode, covered: Set<string>): vo
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const treeSpec = task.tree ?? defaultTree;
-    const rules = task.rules ?? defaultRules;
+    const rules = (task.rules ?? defaultRules).slice(0, 200);
 
     const flat: TreeNode[] = [];
     const ids: string[] = [];
@@ -103,7 +115,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         flat.push(node);
         ids.push(id);
         parentMap[id] = parentId;
-        node.children = (spec.children ?? []).map((child) => build(child, id));
+        node.children =
+            flat.length >= 400 ? [] : (spec.children ?? []).map((child) => build(child, id));
         return node;
     };
     const root = build(treeSpec, null);
@@ -126,7 +139,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cost = new Map<string, number>();
     const choice = new Map<string, Rule>();
     let step = 0;
-    const snapshot = (line: number, description: string, meta: Record<string, number | string | boolean>): VisualFrame => ({
+    const snapshot = (
+        line: number,
+        description: string,
+        meta: Record<string, number | string | boolean>,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: treeNodes.map((e): VisualEntity => ({ ...e, metadata: { ...e.metadata } })),
         edges: treeEdges.map((e) => ({ ...e })),
@@ -136,13 +153,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ...meta },
     });
 
-    yield snapshot(0, `Tiling an expression tree with ${rules.length} instruction rules.`, { rules: rules.length });
-    yield snapshot(1, "Bottom-up order: every subtree is tiled before its parent.", { nodes: postorder.length });
+    yield snapshot(0, `Tiling an expression tree with ${rules.length} instruction rules.`, {
+        rules: rules.length,
+    });
+    yield snapshot(1, "Bottom-up order: every subtree is tiled before its parent.", {
+        nodes: postorder.length,
+    });
 
     for (const node of postorder) {
         const entity = treeNodes.find((e) => e.id === `node-${node.id}`);
         if (entity) entity.state = "comparing";
-        yield snapshot(2, `${node.id} (${node.kind}): try each rule whose root matches.`, { node: node.id });
+        yield snapshot(2, `${node.id} (${node.kind}): try each rule whose root matches.`, {
+            node: node.id,
+        });
 
         let best = Number.POSITIVE_INFINITY;
         let bestRule: Rule | undefined;
@@ -158,11 +181,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             });
             if (openChildren.length === 0) {
-                yield snapshot(3, `${rule.name} covers ${node.id} and its pattern children for ${candidate}.`, {
-                    node: node.id,
-                    rule: rule.name,
-                    cost: candidate,
-                });
+                yield snapshot(
+                    3,
+                    `${rule.name} covers ${node.id} and its pattern children for ${candidate}.`,
+                    {
+                        node: node.id,
+                        rule: rule.name,
+                        cost: candidate,
+                    },
+                );
             } else {
                 yield snapshot(
                     4,
@@ -182,10 +209,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entity.state = "visited";
             entity.label = `${node.id}:${Number.isFinite(best) ? best : "inf"}`;
         }
-        yield snapshot(5, `${node.id}: keep the cheapest covering rule ${bestRule?.name ?? "none"} at cost ${best}.`, {
-            node: node.id,
-            best: Number.isFinite(best) ? best : -1,
-        });
+        yield snapshot(
+            5,
+            `${node.id}: keep the cheapest covering rule ${bestRule?.name ?? "none"} at cost ${best}.`,
+            {
+                node: node.id,
+                best: Number.isFinite(best) ? best : -1,
+            },
+        );
     }
 
     const covered = new Set<string>();
@@ -202,10 +233,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const entity of treeNodes) entity.state = "sorted";
 
     const total = cost.get(root.id) ?? Number.POSITIVE_INFINITY;
-    yield snapshot(6, `Minimum tiling cost is ${total}; the chosen rules cover ${covered.size} of ${flat.length} nodes.`, {
-        cost: Number.isFinite(total) ? total : -1,
-        covered: covered.size,
-    });
+    yield snapshot(
+        6,
+        `Minimum tiling cost is ${total}; the chosen rules cover ${covered.size} of ${flat.length} nodes.`,
+        {
+            cost: Number.isFinite(total) ? total : -1,
+            covered: covered.size,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

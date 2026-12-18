@@ -54,17 +54,21 @@ describe("least-response-time-balancer", () => {
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["assignments"]).toEqual(expected.assignments);
         expect(final?.["loads"]).toEqual(expected.loads);
-        expect(final?.["assignedIds"]).toEqual(expected.assignments.map((i) => input.servers[i]?.id));
+        expect(final?.["assignedIds"]).toEqual(
+            expected.assignments.map((i) => input.servers[i]?.id),
+        );
     });
 
     it("chosen server minimizes load divided by weight at every step", () => {
         const input = mod.defaultInput as { servers: Server[]; requests: number[] };
         const frames = [...mod.run(input)];
         const loads = input.servers.map((s) => s.latency);
+        const assignmentFrames = frames.filter((frame) => frame.meta["ratio"] !== undefined);
         for (let step = 0; step < input.requests.length; step += 1) {
-            const frame = frames[step + 1];
+            const frame = assignmentFrames[step];
             const chosen = Number(frame?.meta["chosen"]);
-            const chosenRatio = (loads[chosen] ?? 0) / Math.max(1, input.servers[chosen]?.weight ?? 1);
+            const chosenRatio =
+                (loads[chosen] ?? 0) / Math.max(1, input.servers[chosen]?.weight ?? 1);
             for (let i = 0; i < input.servers.length; i += 1) {
                 const ratio = (loads[i] ?? 0) / Math.max(1, input.servers[i]?.weight ?? 1);
                 expect(chosenRatio).toBeLessThanOrEqual(ratio);

@@ -26,14 +26,21 @@ describe("RichardsonExtrapolation", () => {
         const cases = [
             { func: "sin" as const, f: Math.sin, x: 1, exact: Math.cos(1) },
             { func: "exp" as const, f: Math.exp, x: 0.7, exact: Math.exp(0.7) },
-            { func: "poly" as const, f: (t: number) => t ** 3 - 2 * t + 1, x: 1.3, exact: 3 * 1.3 ** 2 - 2 },
+            {
+                func: "poly" as const,
+                f: (t: number) => t ** 3 - 2 * t + 1,
+                x: 1.3,
+                exact: 3 * 1.3 ** 2 - 2,
+            },
         ];
         const h = 0.08;
         const levels = 4;
         for (const c of cases) {
             const frames = [...mod.run({ func: c.func, x: c.x, h, levels })];
             checkFrames(frames, levels);
-            const table = JSON.parse(String(frames[frames.length - 1]?.meta["table"])) as number[][];
+            const table = JSON.parse(
+                String(frames[frames.length - 1]?.meta["table"]),
+            ) as number[][];
             for (let i = 0; i < levels; i += 1) {
                 const step = h / 2 ** i;
                 expect(table[i]![0]!).toBeCloseTo((c.f(c.x + step) - c.f(c.x)) / step, 10);
@@ -47,7 +54,8 @@ describe("RichardsonExtrapolation", () => {
         for (let j = 1; j < 5; j += 1) {
             const factor = 2 ** j - 1;
             for (let i = j; i < 5; i += 1) {
-                const expected = table[i]![j - 1]! + (table[i]![j - 1]! - table[i - 1]![j - 1]!) / factor;
+                const expected =
+                    table[i]![j - 1]! + (table[i]![j - 1]! - table[i - 1]![j - 1]!) / factor;
                 expect(table[i]![j]!).toBeCloseTo(expected, 10);
             }
         }

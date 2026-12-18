@@ -42,8 +42,9 @@ function makeCells(rows: number[][], revealed: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < rows.length; row += 1) {
         for (let col = 0; col < 4; col += 1) {
-            const value = row <= revealed ? rows[row]?.[col] ?? -1 : -1;
-            const state: EntityState = value < 0 ? "unvisited" : row === revealed ? "active" : "sorted";
+            const value = row <= revealed ? (rows[row]?.[col] ?? -1) : -1;
+            const state: EntityState =
+                value < 0 ? "unvisited" : row === revealed ? "active" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -106,8 +107,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { ...base, phase: "ciphertext", decoded: -1, valid: false, t, u },
     };
+    const encodeRows = rows.map((row, ri) => (ri === 3 ? [v, -1, -1, -1] : row));
     yield {
         stepNumber: 3,
+        entities: makeCells(encodeRows, 3),
+        edges: [],
+        description: `Encode bit ${bit}: v = t*r + e2 + bit*q/2 mod q = ${v}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...base, phase: "encode", decoded: -1, valid: false, v },
+    };
+    yield {
+        stepNumber: 4,
         entities: makeCells(rows, 3),
         edges: [],
         description: `Decapsulation computes w = v - s*u mod q = ${w}, which decodes to bit ${decoded}: ${valid ? "correct" : "wrong"}.`,
@@ -150,13 +161,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "choose a small secret and error vector modulo q",
-        "publish t equal to A times the secret plus the error",
-        "choose small randomness and form u from A transposed",
-        "encode the bit by adding zero or half of q to the shared value v",
-        "decode by subtracting the secret contribution from v",
-        "read the bit by comparing the result with half of q",
-        "done: report whether the decoded bit matches",
+        "compute the public matrix A modulo q",
+        "choose a small secret and error vector",
+        "publish t = A*s + e and form u = A^T*r + e1",
+        "encode the bit into v = t*r + e2 + bit*q/2",
+        "done: decode w = v - s*u, read the bit, and report whether it matches",
     ],
 };
 

@@ -24,7 +24,10 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-function adjacencyOf(edges: Array<[string, string]>): { labels: string[]; adjacency: Map<string, string[]> } {
+function adjacencyOf(edges: Array<[string, string]>): {
+    labels: string[];
+    adjacency: Map<string, string[]>;
+} {
     const labels = [...new Set(edges.flatMap(([a, b]) => [a, b]))].sort();
     const adjacency = new Map<string, string[]>(labels.map((label) => [label, []]));
     for (const [a, b] of edges) {
@@ -59,7 +62,8 @@ function oraclePairedDomination(edges: Array<[string, string]>): number {
         const chosen = labels.filter((_, i) => (mask & (1 << i)) !== 0);
         const set = new Set(chosen);
         const dominating = labels.every(
-            (label) => set.has(label) || adjacency.get(label)!.some((neighbor) => set.has(neighbor)),
+            (label) =>
+                set.has(label) || adjacency.get(label)!.some((neighbor) => set.has(neighbor)),
         );
         if (!dominating) continue;
         if (hasPerfectMatching(chosen, adjacency)) best = Math.min(best, chosen.length);
@@ -95,6 +99,18 @@ describe("Paired Domination (Exact)", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
         expect(JSON.stringify(first)).toBe(JSON.stringify(second));
+    });
+
+    it("caps subset enumeration on larger graphs", () => {
+        const labels = Array.from({ length: 13 }, (_, i) => String.fromCharCode(65 + i));
+        const edges: Array<[string, string]> = labels.map((label, i) => [
+            label,
+            labels[(i + 1) % labels.length] as string,
+        ]);
+        const frames = [...mod.run({ edges })];
+        const meta = frames[frames.length - 1]!.meta as FrameMeta & { exhausted?: boolean };
+        expect(meta.exhausted).toBe(true);
+        expect(frames.length).toBeLessThan(20000);
     });
 
     it("terminates cleanly", () => {

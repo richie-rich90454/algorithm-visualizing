@@ -110,12 +110,13 @@ function transition(pattern: string, fail: number[], q: number, c: string): numb
  * @param input `{ pattern, length, alphabet }`.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { pattern?: string; length?: number; alphabet?: string[] } | null) ?? {};
-    const pattern = task.pattern ?? "010";
+    const task = (input as { pattern?: string; length?: number; alphabet?: string[] } | null) ?? {};
+    const pattern = String(task.pattern ?? "010").slice(0, 12);
     const requested = task.length ?? 6;
-    const length = Number.isFinite(requested) ? Math.max(0, Math.floor(requested)) : 6;
-    const alphabet = task.alphabet ?? ["0", "1"];
+    const length = Number.isFinite(requested)
+        ? Math.max(0, Math.min(30, Math.floor(requested)))
+        : 6;
+    const alphabet = (Array.isArray(task.alphabet) ? task.alphabet : ["0", "1"]).slice(0, 8);
     const m = pattern.length;
     let step = 0;
 
@@ -175,7 +176,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield {
                 stepNumber: step,
-                entities: makeCells(ways, new Map<string, EntityState>([[`${l},${q}`, "comparing"]])),
+                entities: makeCells(
+                    ways,
+                    new Map<string, EntityState>([[`${l},${q}`, "comparing"]]),
+                ),
                 edges: [],
                 description: `Added ${count} prefix(es) from state ${q} to each non-accepting next state.`,
                 codeLineNumber: 2,
@@ -207,7 +211,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(
             ways,
-            new Map(Array.from({ length: m }, (_, q) => [`${length},${q}`, "sorted"] as [string, EntityState])),
+            new Map(
+                Array.from(
+                    { length: m },
+                    (_, q) => [`${length},${q}`, "sorted"] as [string, EntityState],
+                ),
+            ),
         ),
         edges: [],
         description: `${count} strings of length ${length} avoid "${pattern}".`,

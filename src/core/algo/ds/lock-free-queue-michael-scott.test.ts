@@ -22,4 +22,16 @@ describe("LockFreeQueueMichaelScott", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("leaves the FIFO queue a plain array simulation would leave", () => {
+        const ops = (mod.defaultInput as { ops: Array<["enq" | "deq", number?]> }).ops;
+        const expected: number[] = [];
+        for (const [op, value] of ops) {
+            if (op === "enq" && value !== undefined) expected.push(value);
+            else expected.shift();
+        }
+        const frames = [...mod.run(mod.defaultInput)];
+        const labels = frames[frames.length - 1]!.entities.map((entity) => entity.label);
+        expect(labels).toEqual(expected.map(String));
+    });
 });

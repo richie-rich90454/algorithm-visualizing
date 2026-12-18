@@ -116,6 +116,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((nd) => ({ ...nd })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Build recursively: leaves hold one element, parents sum children.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { n },
+    };
+    step += 1;
+
     // Highlight the nodes that fully cover the query range.
     const highlight = new Set<string>();
     const visit = (nodeId: number, l: number, r: number): void => {
@@ -140,10 +151,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state: highlight.has(nd.id) ? ("sorted" as const) : nd.state,
         })),
         edges: edges.map((e) => ({ ...e })),
-        description: `The range [${ql}, ${qr}] is covered by the highlighted nodes – O(log n) nodes total.`,
+        description: `Return the node sum when a node is fully covered by [${ql}, ${qr}].`,
         codeLineNumber: 2,
         layout: "tree",
         meta: { n },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((nd) => ({
+            ...nd,
+            state: highlight.has(nd.id) ? ("sorted" as const) : nd.state,
+        })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Skip nodes fully outside the range and recurse into partial overlaps.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { n },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((nd) => ({
+            ...nd,
+            state: highlight.has(nd.id) ? ("sorted" as const) : nd.state,
+        })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `At most O(log n) canonical nodes cover the interval: ${highlight.size} node(s) here.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { n, canonical: highlight.size },
     };
     step += 1;
 
@@ -156,8 +195,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state: highlight.has(nd.id) ? ("sorted" as const) : nd.state,
         })),
         edges: edges.map((e) => ({ ...e })),
-        description: `Range query [${ql}, ${qr}] complete – sum = ${querySum} from the highlighted node aggregates.`,
-        codeLineNumber: 3,
+        description: `Combine the node aggregates into one range sum: ${querySum}.`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { n, sum: querySum },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((nd) => ({
+            ...nd,
+            state: highlight.has(nd.id) ? ("sorted" as const) : nd.state,
+        })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Done: recursion visited few nodes and range [${ql}, ${qr}] answers ${querySum}.`,
+        codeLineNumber: 6,
         layout: "tree",
         meta: { n, sum: querySum },
     };
@@ -165,26 +218,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Segment Tree (recursive) module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A recursive segment tree splits the array into halves until leaves hold single elements, with each internal node combining its children aggregates. A range query returns a node aggregate when fully covered, skips nodes outside, and recurses only on partial overlaps.",
-        "invariants": [
+        intuition:
+            "A recursive segment tree splits the array into halves until leaves hold single elements, with each internal node combining its children aggregates. A range query returns a node aggregate when fully covered, skips nodes outside, and recurses only on partial overlaps.",
+        invariants: [
             "Each node covers a contiguous interval and stores its aggregate.",
             "Children partition the parent interval.",
-            "A query visits O(log n) canonical nodes that exactly cover the range."
+            "A query visits O(log n) canonical nodes that exactly cover the range.",
         ],
-        "correctness": "Fully covered nodes contribute their exact aggregates, and the visited nodes are disjoint and union to the query range, so their combination is the range aggregate. Nodes outside the range are skipped safely because they contain no queried elements.",
-        "complexityRationale": "Building visits O(n) nodes and a query or point update descends O(log n) levels touching O(log n) canonical nodes. The recursive tree uses a node array of size O(4n).",
-        "uses": [
+        correctness:
+            "Fully covered nodes contribute their exact aggregates, and the visited nodes are disjoint and union to the query range, so their combination is the range aggregate. Nodes outside the range are skipped safely because they contain no queried elements.",
+        complexityRationale:
+            "Building visits O(n) nodes and a query or point update descends O(log n) levels touching O(log n) canonical nodes. The recursive tree uses a node array of size O(4n).",
+        uses: [
             "Range minimum and sum queries",
             "Competitive programming range structures",
-            "Static and dynamic aggregation over intervals"
+            "Static and dynamic aggregation over intervals",
         ],
-        "references": [
-            "CLRS, Introduction to Algorithms, Chapter 14",
-            "cp-algorithms, Segment Tree"
-        ],
-        "workedExample": "Array [2,1,3,4,5] splits into halves until leaves; query [1,3] returns canonical node aggregates for indices 1, 2, 3 and combines them to 1+3+4=8."
+        references: ["CLRS, Introduction to Algorithms, Chapter 14", "cp-algorithms, Segment Tree"],
+        workedExample:
+            "Array [2,1,3,4,5] splits into halves until leaves; query [1,3] returns canonical node aggregates for indices 1, 2, 3 and combines them to 1+3+4=8.",
     },
     id: "segment-tree-recursive",
     name: "Segment Tree (Recursive)",

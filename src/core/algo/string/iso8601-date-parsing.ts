@@ -186,7 +186,7 @@ function parseIso(text: string): Outcome {
                         const fraction = text.slice(fractionStart, pos);
                         if (fraction.length === 0)
                             fail(3, fractionStart, "fraction needs at least one digit");
-                        else fields.millisecond = Math.round(parseFloat(`0.${fraction}`) * 1000);
+                        else fields.millisecond = Number(fraction.padEnd(3, "0").slice(0, 3));
                     }
                     if (errorAt < 0)
                         emit(

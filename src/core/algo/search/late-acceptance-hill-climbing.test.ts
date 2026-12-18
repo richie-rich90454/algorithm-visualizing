@@ -97,7 +97,16 @@ describe("Late Acceptance Hill Climbing", () => {
     });
 
     it("terminates on empty, single-clause, and contradictory formulas", () => {
-        const inputs: unknown[] = [[], [[1]], [[1, -1]], [[1, 2], [2, 3], [-1, -2, -3]]];
+        const inputs: unknown[] = [
+            [],
+            [[1]],
+            [[1, -1]],
+            [
+                [1, 2],
+                [2, 3],
+                [-1, -2, -3],
+            ],
+        ];
         for (const input of inputs) {
             let frames = 0;
             for (const frame of mod.run(input)) {

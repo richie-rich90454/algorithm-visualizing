@@ -66,7 +66,10 @@ export function buildRmi(rawKeys: number[], buckets = 4): RmiModel {
     const assign = (key: number): number =>
         clamp(Math.floor(stage1.slope * key + stage1.intercept), 0, bucketCount - 1);
 
-    const stage2: LinearModel[] = Array.from({ length: bucketCount }, () => ({ slope: 0, intercept: 0 }));
+    const stage2: LinearModel[] = Array.from({ length: bucketCount }, () => ({
+        slope: 0,
+        intercept: 0,
+    }));
     for (let b = 0; b < bucketCount; b += 1) {
         const xs: number[] = [];
         const ys: number[] = [];
@@ -84,7 +87,10 @@ export function buildRmi(rawKeys: number[], buckets = 4): RmiModel {
         const model = stage2[b] ?? { slope: 0, intercept: 0 };
         return clamp(Math.round(model.slope * key + model.intercept), 0, Math.max(0, n - 1));
     });
-    const maxError = keys.reduce((worst, _, i) => Math.max(worst, Math.abs((predictions[i] ?? 0) - i)), 0);
+    const maxError = keys.reduce(
+        (worst, _, i) => Math.max(worst, Math.abs((predictions[i] ?? 0) - i)),
+        0,
+    );
 
     return { keys, buckets: bucketCount, stage1, stage2, window: maxError + 1, predictions };
 }
@@ -150,12 +156,11 @@ function makeBars(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { keys?: number[]; buckets?: number; query?: number } | null
-    ) ?? {};
-    const rawKeys = Array.isArray(task.keys) && task.keys.length > 0
-        ? task.keys.map((value) => Math.trunc(value))
-        : [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
+    const task = (input as { keys?: number[]; buckets?: number; query?: number } | null) ?? {};
+    const rawKeys =
+        Array.isArray(task.keys) && task.keys.length > 0
+            ? task.keys.map((value) => Math.trunc(value))
+            : [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
     const buckets = typeof task.buckets === "number" ? Math.max(1, Math.trunc(task.buckets)) : 4;
     const query = typeof task.query === "number" ? Math.trunc(task.query) : 70;
     const model = buildRmi(rawKeys, buckets);
@@ -226,15 +231,88 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const found = rmiLookup(model, query);
-    const maxError = keys.reduce((worst, _, i) => Math.max(worst, Math.abs((predictions[i] ?? 0) - i)), 0);
+    const maxError = keys.reduce(
+        (worst, _, i) => Math.max(worst, Math.abs((predictions[i] ?? 0) - i)),
+        0,
+    );
     yield {
         stepNumber: step,
         entities: makeBars(keys, predictions, -1, 4),
         edges: [],
-        description:
-            `Maximum training error is ${maxError}, so a window of ${model.window} suffices. ` +
-            `Lookup of ${query} returned index ${found}.`,
+        description: `Measure the largest prediction error on training keys: ${maxError}, so a window of ${model.window} suffices.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            count: keys.length,
+            buckets,
+            phase: "error",
+            maxError,
+            window: model.window,
+            predictions,
+        },
+    };
+    step += 1;
+
+    const bucket = clamp(
+        Math.floor(model.stage1.slope * query + model.stage1.intercept),
+        0,
+        buckets - 1,
+    );
+    yield {
+        stepNumber: step,
+        entities: makeBars(keys, predictions, -1, 5),
+        edges: [],
+        description: `For query ${query}, evaluate the first model to choose bucket ${bucket}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { count: keys.length, buckets, phase: "bucket", query, bucket, predictions },
+    };
+    step += 1;
+
+    const stage = model.stage2[bucket] ?? { slope: 0, intercept: 0 };
+    const predicted = clamp(
+        Math.round(stage.slope * query + stage.intercept),
+        0,
+        Math.max(0, keys.length - 1),
+    );
+    yield {
+        stepNumber: step,
+        entities: makeBars(keys, predictions, -1, 6),
+        edges: [],
+        description: `Evaluate bucket ${bucket}'s model to predict rank ${predicted}.`,
         codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            count: keys.length,
+            buckets,
+            phase: "predict-query",
+            query,
+            bucket,
+            predicted,
+            predictions,
+        },
+    };
+    step += 1;
+
+    const lo = Math.max(0, predicted - model.window);
+    const hi = Math.min(keys.length - 1, predicted + model.window);
+    yield {
+        stepNumber: step,
+        entities: makeBars(keys, predictions, -1, 7),
+        edges: [],
+        description: `Binary search only inside the bounded error window [${lo}, ${hi}].`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: { count: keys.length, buckets, phase: "search", query, lo, hi, predictions },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(keys, predictions, -1, 8),
+        edges: [],
+        description: `Return the matching index or minus one when absent: lookup of ${query} returned ${found}.`,
+        codeLineNumber: 8,
         layout: "array",
         meta: {
             count: keys.length,

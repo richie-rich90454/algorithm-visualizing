@@ -109,7 +109,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         : [170, 45, 75, 90, 802, 24, 2, 66];
     const work = [...original];
     const n = work.length;
-    const k = typeof task.k === "number" && task.k >= 1 ? Math.min(Math.floor(task.k), Math.max(n, 1)) : 3;
+    const k = Math.min(
+        typeof task.k === "number" && task.k >= 1 ? Math.floor(task.k) : 3,
+        Math.max(n, 1),
+    );
 
     let step = 0;
     let passes = 0;
@@ -168,9 +171,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield {
             stepNumber: step,
+            entities: makeBars(work),
+            edges: [],
+            description: `Digit ${place}: counts per bucket ${counts.join(",")} over positions [${lo}..${hi}].`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { k, passes, place, lo, hi },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
             entities: makeBars(work, states),
             edges: [],
-            description: `Digit ${place}: bucket counts ${counts.join(",")}; rank ${rank} lands in bucket ${bucket}.`,
+            description: `Rank ${rank} lands in bucket ${bucket} (${counts[bucket]} element(s) in it).`,
             codeLineNumber: 2,
             layout: "array",
             meta: { k, passes, place, bucket, rank, lo, hi },
@@ -196,7 +209,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 new Map(
                     Array.from({ length: n }, (_, i) => [
                         i,
-                        i >= lo && i <= hi ? ("highlight" as EntityState) : ("visited" as EntityState),
+                        i >= lo && i <= hi
+                            ? ("highlight" as EntityState)
+                            : ("visited" as EntityState),
                     ]),
                 ),
             ),
@@ -208,7 +223,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
+        yield {
+            stepNumber: step,
+            entities: makeBars(work, new Map([[lo, "pivot" as EntityState]])),
+            edges: [],
+            description: `Rank within the bucket is now ${rank} after subtracting ${before} earlier element(s).`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { k, passes, place, bucket, rank, lo, hi },
+        };
+        step += 1;
+
         if (place === 1) break;
+        yield {
+            stepNumber: step,
+            entities: makeBars(work),
+            edges: [],
+            description: `Descending to the next digit ${Math.floor(place / 10)}.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: { k, passes, place, lo, hi },
+        };
+        step += 1;
         place = Math.floor(place / 10);
     }
 

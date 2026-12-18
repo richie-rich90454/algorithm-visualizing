@@ -66,7 +66,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const adjacent = (u: string, v: string): boolean => adj.get(u)?.has(v) === true;
 
-    const nodes = makeGraphNodes(n > 0 ? labels : ["A"]);
+    const nodes = makeGraphNodes(labels);
     const mapping = new Map<string, string>();
     const used = new Set<string>();
     let step = 0;
@@ -128,11 +128,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snap(
-        `Counting automorphisms of a ${n}-vertex graph by constrained backtracking.`,
-        0,
-        { vertices: n, count: 0 },
-    );
+    yield snap(`Counting automorphisms of a ${n}-vertex graph by constrained backtracking.`, 0, {
+        vertices: n,
+        count: 0,
+    });
 
     if (n === 0) {
         yield snap("The empty graph has exactly one automorphism.", 9, {
@@ -144,6 +143,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (n > 8) {
         yield snap("More than eight vertices: this exhaustive symmetry search is skipped.", 0, {
             vertices: n,
+            automorphisms: "undecided",
+            capped: true,
         });
         return;
     }
@@ -267,11 +268,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     current = "";
     candidate = "";
-    yield snap(
-        `Done: the graph has ${count} automorphism(s) in ${orbits.length} orbit(s).`,
-        9,
-        { automorphisms: count, orbits },
-    );
+    yield snap(`Done: the graph has ${count} automorphism(s) in ${orbits.length} orbit(s).`, 9, {
+        automorphisms: count,
+        orbits,
+    });
 }
 
 const module: AlgorithmModule = {

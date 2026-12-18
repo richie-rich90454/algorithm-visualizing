@@ -22,4 +22,13 @@ describe("TopologicalSortKahn", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("orders the acyclic default input completely", () => {
+        const graph = (topologicalSortKahn.defaultInput as { graph: Record<string, string[]> })
+            .graph;
+        const frames = [...topologicalSortKahn.run(topologicalSortKahn.defaultInput)];
+        const last = frames.at(-1) as (typeof frames)[number];
+        expect(last.meta["hasCycle"]).toBe(false);
+        expect(last.meta["emitted"]).toBe(Object.keys(graph).length);
+    });
 });

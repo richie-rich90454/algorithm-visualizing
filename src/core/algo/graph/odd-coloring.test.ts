@@ -39,7 +39,9 @@ describe("Odd Coloring", () => {
     });
 
     it("is deterministic for the same input", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 
     it("returns a proper odd coloring (independent oracle)", () => {
@@ -75,5 +77,11 @@ describe("Odd Coloring", () => {
         const frames = collect({ ...(mod.defaultInput as object), colors: 2 });
         const last = frames[frames.length - 1]!;
         expect(last.meta.found).toBe(false);
+    });
+
+    it("exposes the search status in the final frame", () => {
+        const last = collect(mod.defaultInput).at(-1)!;
+        expect(last.meta.exhausted).toBe(false);
+        expect(last.meta.found).toBe(true);
     });
 });

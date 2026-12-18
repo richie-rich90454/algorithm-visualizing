@@ -50,7 +50,8 @@ describe("NintherQuicksort", () => {
             const length = 1 + (rand() % 20);
             const input = Array.from({ length }, () => (rand() % 100) - 50);
             const frames = framesOf(input);
-            const finalValues = frames[frames.length - 1]?.entities.map((e) => e.value as number) ?? [];
+            const finalValues =
+                frames[frames.length - 1]?.entities.map((e) => e.value as number) ?? [];
             expect(finalValues).toEqual([...input].sort((a, b) => a - b));
             for (const frame of frames) {
                 const values = frame.entities.map((e) => e.value as number).sort((a, b) => a - b);
@@ -60,8 +61,20 @@ describe("NintherQuicksort", () => {
     });
 
     it("handles duplicates, singletons, and reversed order", () => {
-        expect(framesOf([3, 3, 1, 1, 2]).at(-1)?.entities.map((e) => e.value)).toEqual([1, 1, 2, 3, 3]);
-        expect(framesOf([7]).at(-1)?.entities.map((e) => e.value)).toEqual([7]);
-        expect(framesOf([6, 5, 4, 3, 2, 1]).at(-1)?.entities.map((e) => e.value)).toEqual([1, 2, 3, 4, 5, 6]);
+        expect(
+            framesOf([3, 3, 1, 1, 2])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([1, 1, 2, 3, 3]);
+        expect(
+            framesOf([7])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([7]);
+        expect(
+            framesOf([6, 5, 4, 3, 2, 1])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([1, 2, 3, 4, 5, 6]);
     });
 });

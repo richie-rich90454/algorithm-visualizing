@@ -117,6 +117,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (t < tEnd - 1e-14 && attempts < maxSteps) {
         attempts += 1;
         h = Math.min(h, tEnd - t);
+        if (attempts === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(steps, sizes, 0).entities,
+                edges: [],
+                description: `Step loop until t = ${tEnd}: current t = ${t.toFixed(4)}, step size h = ${h.toExponential(2)}.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: {
+                    t,
+                    y,
+                    h,
+                    accepted: true,
+                    error: 0,
+                    exact: y0 * Math.exp(lambda * (t - t0)),
+                },
+            };
+        }
         const k: number[] = [];
         for (let i = 0; i < 7; i += 1) {
             let sum = y;
@@ -124,6 +142,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 sum += h * (A[i]?.[j] ?? 0) * (k[j] ?? 0);
             }
             k.push(f(t + h * C[i], sum));
+        }
+        if (attempts === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(steps, sizes, 0).entities,
+                edges: [],
+                description: `Evaluated all seven Dormand-Prince stage slopes k1..k7.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: {
+                    t,
+                    y,
+                    h,
+                    accepted: true,
+                    error: 0,
+                    exact: y0 * Math.exp(lambda * (t - t0)),
+                },
+            };
         }
         let y5 = 0;
         let y4 = 0;
@@ -133,8 +169,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         y5 = y + h * y5;
         y4 = y + h * y4;
+        if (attempts === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(steps, sizes, 0).entities,
+                edges: [],
+                description: `Fifth-order estimate ${y5.toFixed(6)} and fourth-order estimate ${y4.toFixed(6)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    t,
+                    y,
+                    h,
+                    accepted: true,
+                    error: 0,
+                    exact: y0 * Math.exp(lambda * (t - t0)),
+                },
+            };
+        }
         const error = Math.abs(y5 - y4);
         const accepted = error <= tol;
+        if (attempts === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(steps, sizes, 0).entities,
+                edges: [],
+                description: `Local error estimate |y5 - y4| = ${error.toExponential(2)} against tolerance ${tol.toExponential(2)}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { t, y, h, accepted, error, exact: y0 * Math.exp(lambda * (t - t0)) },
+            };
+        }
 
         if (accepted) {
             t += h;
@@ -151,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: built.entities,
             edges: built.edges,
             description: `Attempt ${attempts}: error ${error.toExponential(2)}, step ${accepted ? "accepted" : "rejected"}, next h = ${h.toExponential(2)}.`,
-            codeLineNumber: accepted ? 3 : 5,
+            codeLineNumber: 5,
             layout: "point",
             meta: {
                 t,
@@ -164,10 +229,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (attempts === 1) {
+            yield {
+                stepNumber: step++,
+                entities: built.entities,
+                edges: built.edges,
+                description: `Adapted the step size by the fifth-root rule: h = ${h.toExponential(2)}${accepted ? "" : " (shrunk after rejection)"}.`,
+                codeLineNumber: 6,
+                layout: "point",
+                meta: {
+                    t,
+                    y,
+                    h,
+                    accepted,
+                    error,
+                    exact: y0 * Math.exp(lambda * (t - t0)),
+                    stage: steps.length - 1,
+                },
+            };
+        }
     }
 
     const exactEnd = y0 * Math.exp(lambda * (tEnd - t0));
     const built = makeEntities(steps, sizes, -1);
+    yield {
+        stepNumber: step++,
+        entities: built.entities,
+        edges: built.edges,
+        description: `Step loop finished with final step size h = ${h.toExponential(2)} after ${attempts} attempt(s).`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: { t, y, h, accepted: true, exact: exactEnd, error: Math.abs(y - exactEnd), attempts },
+    };
     yield {
         stepNumber: step,
         entities: built.entities,
@@ -175,7 +268,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done after ${attempts} attempt(s): y(${t.toFixed(4)}) = ${y.toFixed(8)}, exact = ${exactEnd.toFixed(8)}.`,
         codeLineNumber: 7,
         layout: "point",
-        meta: { t, y, h, accepted: true, exact: exactEnd, error: Math.abs(y - exactEnd), attempts, done: true },
+        meta: {
+            t,
+            y,
+            h,
+            accepted: true,
+            exact: exactEnd,
+            error: Math.abs(y - exactEnd),
+            attempts,
+            done: true,
+        },
     };
 }
 
@@ -219,8 +321,7 @@ const module: AlgorithmModule = {
         "form the fifth-order and fourth-order estimates",
         "estimate the local error from their difference",
         "accept the step when the error is within tolerance",
-        "adapt the next step size by the fifth-root rule",
-        "retry with a smaller step when rejected",
+        "adapt the next step size by the fifth-root rule, shrinking it when rejected",
         "done: report the final integrated value",
     ],
 };

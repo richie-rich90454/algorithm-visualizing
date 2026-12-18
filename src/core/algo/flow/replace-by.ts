@@ -25,10 +25,17 @@ interface Arc {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { graph?: Record<string, Edge[]>; source?: string; sink?: string } | null) ?? {};
+    const task =
+        (input as { graph?: Record<string, Edge[]>; source?: string; sink?: string } | null) ?? {};
     const adjacency: Record<string, Edge[]> = task.graph ?? {
-        S: [["A", 3], ["B", 2]],
-        A: [["T", 2], ["B", 1]],
+        S: [
+            ["A", 3],
+            ["B", 2],
+        ],
+        A: [
+            ["T", 2],
+            ["B", 1],
+        ],
         B: [["T", 3]],
         T: [],
     };
@@ -84,7 +91,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return false;
     };
 
-    const makeEntities = (path: Array<[string, string]>): { entities: VisualEntity[]; edges: VisualFrame["edges"] } => {
+    const makeEntities = (
+        path: Array<[string, string]>,
+    ): { entities: VisualEntity[]; edges: VisualFrame["edges"] } => {
         const onPath = new Set(path.map(([u, v]) => `${u}>${v}`));
         const entities: VisualEntity[] = nodeList.map((node, i) => ({
             id: `node-${node}`,
@@ -128,9 +137,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const path: Array<[string, string]> = [];
         const visited = new Set<string>([source]);
         if (!findPath(source, visited, path)) break;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(path).entities,
+            edges: makeEntities(path).edges,
+            description: `DFS followed the scan pointers, skipping saturated arcs, and reached ${sink} via ${path.map(([u, v]) => `${u}->${v}`).join(" ")}.`,
+            codeLineNumber: 2,
+            layout: "graph",
+            meta: { rows: nodeList.length, cols: arcs.length, flow: totalFlow, path },
+        };
+        step += 1;
         let bottleneck = Infinity;
         for (const [u, v] of path) bottleneck = Math.min(bottleneck, residualCapacity(u, v));
         if (!Number.isFinite(bottleneck) || bottleneck <= 0) break;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(path).entities,
+            edges: makeEntities(path).edges,
+            description: `Record the path with residual bottleneck ${bottleneck}.`,
+            codeLineNumber: 3,
+            layout: "graph",
+            meta: { rows: nodeList.length, cols: arcs.length, flow: totalFlow, path, bottleneck },
+        };
+        step += 1;
         for (const [u, v] of path) {
             residual.set(`${u}>${v}`, residualCapacity(u, v) - bottleneck);
             residual.set(`${v}>${u}`, residualCapacity(v, u) + bottleneck);
@@ -148,7 +177,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Augmenting path ${path.map(([u, v]) => `${u}->${v}`).join(" ")} with bottleneck ${bottleneck}; flow is now ${totalFlow}.`,
             codeLineNumber: 4,
             layout: "graph",
-            meta: { rows: nodeList.length, cols: arcs.length, flow: totalFlow, path, bottleneck, iteration: iteration + 1 },
+            meta: {
+                rows: nodeList.length,
+                cols: arcs.length,
+                flow: totalFlow,
+                path,
+                bottleneck,
+                iteration: iteration + 1,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(path).entities,
+            edges: makeEntities(path).edges,
+            description: `Reset the scan pointers only of the vertices on the path: ${[...new Set(path.map(([u]) => u))].join(", ")}.`,
+            codeLineNumber: 5,
+            layout: "graph",
+            meta: { rows: nodeList.length, cols: arcs.length, flow: totalFlow, path },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(path).entities,
+            edges: makeEntities(path).edges,
+            description: `Continue from ${source}; every other pointer is unchanged.`,
+            codeLineNumber: 6,
+            layout: "graph",
+            meta: { rows: nodeList.length, cols: arcs.length, flow: totalFlow, path },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(path).entities,
+            edges: makeEntities(path).edges,
+            description: "While an augmenting path exists, search again from the source.",
+            codeLineNumber: 1,
+            layout: "graph",
+            meta: { rows: nodeList.length, cols: arcs.length, flow: totalFlow, path },
         };
         step += 1;
     }
@@ -175,7 +241,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Maximum flow is ${totalFlow}; the residual reachable set gives a minimum cut of capacity ${cutCapacity}.`,
         codeLineNumber: 7,
         layout: "graph",
-        meta: { rows: nodeList.length, cols: arcs.length, flow: totalFlow, cutCapacity, reachable: [...reachable], cut, augmentations },
+        meta: {
+            rows: nodeList.length,
+            cols: arcs.length,
+            flow: totalFlow,
+            cutCapacity,
+            reachable: [...reachable],
+            cut,
+            augmentations,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities,
+        edges,
+        description: `Done: maximum flow from ${source} to ${sink} is ${totalFlow}.`,
+        codeLineNumber: 8,
+        layout: "graph",
+        meta: {
+            rows: nodeList.length,
+            cols: arcs.length,
+            flow: totalFlow,
+            cutCapacity,
+            augmentations,
+        },
     };
 }
 
@@ -186,8 +276,14 @@ const module: AlgorithmModule = {
     complexity: { time: "O(maxFlow * E)", space: "O(V + E)" },
     defaultInput: {
         graph: {
-            S: [["A", 3], ["B", 2]],
-            A: [["T", 2], ["B", 1]],
+            S: [
+                ["A", 3],
+                ["B", 2],
+            ],
+            A: [
+                ["T", 2],
+                ["B", 1],
+            ],
             B: [["T", 3]],
             T: [],
         },

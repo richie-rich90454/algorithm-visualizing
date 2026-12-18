@@ -62,7 +62,7 @@ function makeCells(
     for (let row = 0; row < rows; row += 1) {
         for (let col = 0; col < candidates.length; col += 1) {
             const isTally = row === ballots.length;
-            const approved = isTally ? counts[col] > 0 : ballots[row]?.[col] ?? false;
+            const approved = isTally ? counts[col] > 0 : (ballots[row]?.[col] ?? false);
             const value = isTally ? (counts[col] ?? 0) : approved ? 1 : 0;
             let state: EntityState = "idle";
             if (isTally && winners.includes(col)) state = finalState ? "sorted" : "pivot";
@@ -116,7 +116,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
     );
 
-    const meta = (activeCandidate: number, winners: number[], extra: Record<string, number | boolean | number[]> = {}) => ({
+    const meta = (
+        activeCandidate: number,
+        winners: number[],
+        extra: Record<string, number | boolean | number[]> = {},
+    ) => ({
         voters: ballots.length,
         candidates: candidates.length,
         counts: counts.slice(),

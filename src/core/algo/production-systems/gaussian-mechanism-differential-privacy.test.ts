@@ -28,7 +28,9 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
         expect(frame.entities.length).toBeGreaterThan(0);
-        expect(frame.entities.every((e) => e.type === "node" && Number.isFinite(e.y as number))).toBe(true);
+        expect(
+            frame.entities.every((e) => e.type === "node" && Number.isFinite(e.y as number)),
+        ).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThan(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
@@ -48,10 +50,12 @@ describe("Gaussian Mechanism (Differential Privacy)", () => {
         };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const sigma = (input.sensitivity * Math.sqrt(2 * Math.log(1.25 / input.delta))) / input.epsilon;
+        const sigma =
+            (input.sensitivity * Math.sqrt(2 * Math.log(1.25 / input.delta))) / input.epsilon;
         const rng = makeRng(input.seed);
         const expected: number[] = [];
-        for (let i = 0; i < input.releases; i += 1) expected.push(input.value + sigma * normal(rng));
+        for (let i = 0; i < input.releases; i += 1)
+            expected.push(input.value + sigma * normal(rng));
         const last = frames[frames.length - 1]?.meta;
         expect(Number(last?.["sigma"])).toBeCloseTo(sigma, 12);
         const actual = last?.["releasedValues"] as number[];
@@ -60,8 +64,13 @@ describe("Gaussian Mechanism (Differential Privacy)", () => {
     });
 
     it("has near-zero mean noise and spread matching sigma", () => {
-        const frames = [...mod.run({ releases: 800, seed: 99, epsilon: 1, delta: 1e-5, sensitivity: 0.1 })];
-        const noises = frames.slice(1, -1).map((f) => Number(f.meta["noise"]));
+        const frames = [
+            ...mod.run({ releases: 800, seed: 99, epsilon: 1, delta: 1e-5, sensitivity: 0.1 }),
+        ];
+        const noises = frames
+            .slice(1, -1)
+            .filter((f) => f.meta["released"] !== undefined)
+            .map((f) => Number(f.meta["noise"]));
         const sigma = (0.1 * Math.sqrt(2 * Math.log(1.25 / 1e-5))) / 1;
         const mean = noises.reduce((a, b) => a + b, 0) / noises.length;
         const variance = noises.reduce((s, n) => s + (n - mean) * (n - mean), 0) / noises.length;

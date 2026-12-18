@@ -32,9 +32,22 @@ function value(of: Interval, a: number, b: number): number {
 
 describe("LastDiminisherMethod", () => {
     const cases: Interval[][] = [
-        [[0, 0.5], [0.3, 0.9], [0.5, 1]],
-        [[0, 0.4], [0.35, 0.75], [0.6, 1], [0.1, 0.9]],
-        [[0, 1], [0, 1], [0, 1]],
+        [
+            [0, 0.5],
+            [0.3, 0.9],
+            [0.5, 1],
+        ],
+        [
+            [0, 0.4],
+            [0.35, 0.75],
+            [0.6, 1],
+            [0.1, 0.9],
+        ],
+        [
+            [0, 1],
+            [0, 1],
+            [0, 1],
+        ],
     ];
 
     it("gives every player a contiguous piece worth at least a fair share", () => {
@@ -42,7 +55,12 @@ describe("LastDiminisherMethod", () => {
             const fs = frames({ intervals });
             shapes(fs);
             const last = fs[fs.length - 1];
-            const pieces = JSON.parse(String(last?.meta.assignments)) as Array<{ player: number; start: number; end: number; value: number }>;
+            const pieces = JSON.parse(String(last?.meta.assignments)) as Array<{
+                player: number;
+                start: number;
+                end: number;
+                value: number;
+            }>;
             const share = 1 / intervals.length;
             expect(pieces.length).toBe(intervals.length);
             expect(new Set(pieces.map((p) => p.player)).size).toBe(intervals.length);

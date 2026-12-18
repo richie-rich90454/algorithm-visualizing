@@ -73,7 +73,7 @@ function isSubsequence(a: string, b: string): boolean {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { words?: string[] } | null) ?? {};
     const raw = Array.isArray(task.words) && task.words.length > 0 ? task.words : DEFAULT_WORDS;
-    const words = raw.filter((w): w is string => typeof w === "string");
+    const words = raw.slice(0, 40).filter((w): w is string => typeof w === "string");
     const sorted = [...words].sort((x, y) => x.length - y.length || x.localeCompare(y));
     const n = sorted.length;
     const dp = new Array<number>(n).fill(1);
@@ -94,14 +94,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(0, new Map(), "Sort the words by length; a subsequence can never be longer.", { n });
-    yield frame(1, new Map(Array.from({ length: n }, (_, i) => [i, "sorted"] as [number, EntityState])), "Every word starts a chain of length 1.", {
+    yield frame(0, new Map(), "Sort the words by length; a subsequence can never be longer.", {
         n,
     });
+    yield frame(
+        1,
+        new Map(Array.from({ length: n }, (_, i) => [i, "sorted"] as [number, EntityState])),
+        "Every word starts a chain of length 1.",
+        {
+            n,
+        },
+    );
 
     let best = 0;
     for (let i = 0; i < n; i += 1) {
-        yield frame(2, new Map<number, EntityState>([[i, "active"]]), `Extend chains ending at "${sorted[i] ?? ""}".`, { i });
+        yield frame(
+            2,
+            new Map<number, EntityState>([[i, "active"]]),
+            `Extend chains ending at "${sorted[i] ?? ""}".`,
+            { i },
+        );
         for (let j = 0; j < i; j += 1) {
             yield frame(
                 3,
@@ -115,7 +127,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const ok = isSubsequence(sorted[j] ?? "", sorted[i] ?? "");
             yield frame(
                 4,
-                new Map<number, EntityState>([[j, ok ? "highlight" : "idle"], [i, "comparing"]]),
+                new Map<number, EntityState>([
+                    [j, ok ? "highlight" : "idle"],
+                    [i, "comparing"],
+                ]),
                 ok
                     ? `"${sorted[j] ?? ""}" is a subsequence of "${sorted[i] ?? ""}".`
                     : `"${sorted[j] ?? ""}" is not a subsequence of "${sorted[i] ?? ""}".`,
@@ -134,9 +149,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         best = Math.max(best, dp[i] ?? 0);
     }
 
-    yield frame(6, new Map(Array.from({ length: n }, (_, i) => [i, "sorted"] as [number, EntityState])), `Longest palindromic chain has ${best} words.`, {
-        answer: best,
-    });
+    yield frame(
+        6,
+        new Map(Array.from({ length: n }, (_, i) => [i, "sorted"] as [number, EntityState])),
+        `Longest palindromic chain has ${best} words.`,
+        {
+            answer: best,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

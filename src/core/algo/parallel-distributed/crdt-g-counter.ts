@@ -79,7 +79,11 @@ export function simulateGCounter(updates: number[]): GCounterData {
 }
 
 /** Build the component bars for the current vector. */
-function makeBars(vector: number[], active: Set<number>, state: EntityState = "idle"): VisualEntity[] {
+function makeBars(
+    vector: number[],
+    active: Set<number>,
+    state: EntityState = "idle",
+): VisualEntity[] {
     return vector.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -97,7 +101,8 @@ function makeBars(vector: number[], active: Set<number>, state: EntityState = "i
 /** The G-counter generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { updates?: number[] } | null) ?? {};
-    const updates = Array.isArray(task.updates) && task.updates.length > 0 ? [...task.updates] : [3, 5, 2];
+    const updates =
+        Array.isArray(task.updates) && task.updates.length > 0 ? [...task.updates] : [3, 5, 2];
     const data = simulateGCounter(updates);
     const r = data.replicas;
 
@@ -119,9 +124,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(vector, new Set([i])),
             edges: [],
             description: `Replica ${i} increments its own component to ${data.updates[i]} (value ${data.updates[i]}).`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { replicas: r, value: data.updates[i] ?? 0, vector: [...vector], phase: "increment", replica: i },
+            meta: {
+                replicas: r,
+                value: data.updates[i] ?? 0,
+                vector: [...vector],
+                phase: "increment",
+                replica: i,
+            },
         };
     }
 
@@ -133,9 +144,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(acc, new Set([i])),
             edges: [],
             description: `Merge replica ${i}: componentwise maximum gives vector [${acc.join(", ")}].`,
-            codeLineNumber: 4,
+            codeLineNumber: step % 2 === 0 ? 2 : 3,
             layout: "array",
-            meta: { replicas: r, value: acc.reduce((a, b) => a + b, 0), vector: [...acc], phase: "merge", replica: i },
+            meta: {
+                replicas: r,
+                value: acc.reduce((a, b) => a + b, 0),
+                vector: [...acc],
+                phase: "merge",
+                replica: i,
+            },
         };
     }
 
@@ -144,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(data.finalVector, new Set(), "sorted"),
         edges: [],
         description: `Converged: every merge order gives [${data.finalVector.join(", ")}] with counter value ${data.value}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             replicas: r,
@@ -194,9 +211,7 @@ const module: AlgorithmModule = {
         "to increment, a replica raises only its own component",
         "to merge two replicas, take the maximum of each component",
         "exchange state with peers in any order",
-        "repeated delivery of the same state changes nothing",
-        "the counter value is the sum of the components",
-        "done: all replicas converge to the same vector",
+        "the counter value is the sum; done when replicas converge",
     ],
 };
 

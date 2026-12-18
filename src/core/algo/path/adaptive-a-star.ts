@@ -38,25 +38,51 @@ type SearchRecord = {
 };
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { graph?: WAdj; coords?: Coords; start?: string; goal?: string; searches?: string[] } | null
-    ) ?? {};
+    const task =
+        (input as {
+            graph?: WAdj;
+            coords?: Coords;
+            start?: string;
+            goal?: string;
+            searches?: string[];
+        } | null) ?? {};
     const graph: WAdj = task.graph ?? {
-        A: [["B", 1], ["C", 4]],
-        B: [["A", 1], ["D", 5], ["E", 2]],
-        C: [["A", 4], ["E", 1]],
-        D: [["B", 5], ["F", 1]],
-        E: [["B", 2], ["C", 1], ["F", 3]],
-        F: [["D", 1], ["E", 3]],
+        A: [
+            ["B", 1],
+            ["C", 4],
+        ],
+        B: [
+            ["A", 1],
+            ["D", 5],
+            ["E", 2],
+        ],
+        C: [
+            ["A", 4],
+            ["E", 1],
+        ],
+        D: [
+            ["B", 5],
+            ["F", 1],
+        ],
+        E: [
+            ["B", 2],
+            ["C", 1],
+            ["F", 3],
+        ],
+        F: [
+            ["D", 1],
+            ["E", 3],
+        ],
     };
     const labelsSet = new Set<string>(Object.keys(graph));
     for (const pairs of Object.values(graph)) for (const [v] of pairs) labelsSet.add(v);
     const labels = [...labelsSet].sort();
     const goal = task.goal ?? "F";
     const first = task.start ?? "A";
-    const starts = Array.isArray(task.searches) && task.searches.length > 0
-        ? task.searches.filter((s) => labels.includes(s))
-        : [first];
+    const starts =
+        Array.isArray(task.searches) && task.searches.length > 0
+            ? task.searches.filter((s) => labels.includes(s))
+            : [first];
 
     const nodes = makeGraphNodes(labels);
     const edges = makeWeightedEdges(graph);
@@ -95,7 +121,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: string,
         codeLineNumber: number,
         states: Map<string, EntityState>,
-        extra: Record<string, number | string | boolean | Record<string, number> | SearchRecord[]> = {},
+        extra: Record<
+            string,
+            number | string | boolean | Record<string, number> | SearchRecord[]
+        > = {},
     ): VisualFrame => ({
         stepNumber: step++,
         entities: makeEntities(states),
@@ -123,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield snap(
             `Search ${si + 1} of ${starts.length}: A* from ${start} to ${goal} with the current heuristic.`,
-            1,
+            si === 0 ? 0 : 1,
             new Map<string, EntityState>([[start, "comparing"]]),
             { searchIndex: si, start, goal, expanded: 0, h: { ...h } },
         );
@@ -134,7 +163,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let bestG = Infinity;
             for (const v of open) {
                 const f = (g[v] ?? Infinity) + (h[v] ?? 0);
-                if (f < bestF - 1e-12 || (Math.abs(f - bestF) <= 1e-12 && (g[v] ?? Infinity) < bestG)) {
+                if (
+                    f < bestF - 1e-12 ||
+                    (Math.abs(f - bestF) <= 1e-12 && (g[v] ?? Infinity) < bestG)
+                ) {
                     bestF = f;
                     bestG = g[v] ?? Infinity;
                     current = v;
@@ -151,8 +183,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const v of open) states.set(v, "comparing");
             states.set(current, "active");
             yield snap(
-                `Expand ${current}: g=${(g[current] ?? 0).toFixed(1)}, f=${(bestF).toFixed(1)}.`,
-                3,
+                `Expand ${current}: g=${(g[current] ?? 0).toFixed(1)}, f=${bestF.toFixed(1)}.`,
+                2,
                 states,
                 { searchIndex: si, start, goal, expanded, h: { ...h } },
             );
@@ -187,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const v of closed) learnedStates.set(v, "sorted");
         yield snap(
             `Update h for ${closed.size} expanded node(s) using g(goal) minus g(v).`,
-            5,
+            3,
             learnedStates,
             { searchIndex: si, start, goal, pathCost, expanded, h: { ...h } },
         );
@@ -205,7 +237,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (open.size > 0) {
         let u: string | null = null;
         let best = Infinity;
-        for (const v of open) if ((g[v] ?? Infinity) < best) { best = g[v] as number; u = v; }
+        for (const v of open)
+            if ((g[v] ?? Infinity) < best) {
+                best = g[v] as number;
+                u = v;
+            }
         if (u === null) break;
         open.delete(u);
         if (closed.has(u)) continue;
@@ -213,7 +249,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (u === goal) break;
         for (const [v, cost] of graph[u] ?? []) {
             const next = (g[u] ?? 0) + cost;
-            if (next < (g[v] ?? Infinity)) { g[v] = next; parents[v] = u; open.add(v); }
+            if (next < (g[v] ?? Infinity)) {
+                g[v] = next;
+                parents[v] = u;
+                open.add(v);
+            }
         }
     }
     pathStates.clear();
@@ -228,8 +268,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield snap(
-        `Finished ${records.length} search(es); path costs ${records.map((r) => Number.isFinite(r.pathCost) ? r.pathCost.toFixed(1) : "unreachable").join(", ")}.`,
-        7,
+        `Finished ${records.length} search(es); path costs ${records.map((r) => (Number.isFinite(r.pathCost) ? r.pathCost.toFixed(1) : "unreachable")).join(", ")}.`,
+        4,
         pathStates,
         { searches: records, h: { ...h }, goal, totalSearches: records.length },
     );
@@ -266,12 +306,32 @@ const module: AlgorithmModule = {
     complexity: { time: "O(S * (V + E) log V)", space: "O(V + E)" },
     defaultInput: {
         graph: {
-            A: [["B", 1], ["C", 4]],
-            B: [["A", 1], ["D", 5], ["E", 2]],
-            C: [["A", 4], ["E", 1]],
-            D: [["B", 5], ["F", 1]],
-            E: [["B", 2], ["C", 1], ["F", 3]],
-            F: [["D", 1], ["E", 3]],
+            A: [
+                ["B", 1],
+                ["C", 4],
+            ],
+            B: [
+                ["A", 1],
+                ["D", 5],
+                ["E", 2],
+            ],
+            C: [
+                ["A", 4],
+                ["E", 1],
+            ],
+            D: [
+                ["B", 5],
+                ["F", 1],
+            ],
+            E: [
+                ["B", 2],
+                ["C", 1],
+                ["F", 3],
+            ],
+            F: [
+                ["D", 1],
+                ["E", 3],
+            ],
         },
         coords: { A: [0, 0], B: [1, 0], C: [0, 1], D: [2, 0], E: [1, 1], F: [2, 1] },
         start: "A",
@@ -281,14 +341,11 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "initialize every heuristic h(v) from scaled straight-line distance",
-        "for each start in the requested search sequence",
-        "set g(start) to zero and place it on the open list",
-        "pop the open node of smallest f equal to g plus h",
-        "relax outgoing edges and reopen a closed node when g improves",
-        "on reaching the goal set h(v) to g(goal) minus g(v) for expanded nodes",
-        "reconstruct and record the optimal path for this search",
-        "report every path cost and the learned heuristic table",
+        "initialize every heuristic from scaled straight-line distance",
+        "for each start: set g(start) to zero and open it",
+        "pop the smallest f node and relax edges, reopening improved nodes",
+        "on reaching the goal set h(v) to g(goal) minus g(v)",
+        "reconstruct the path and report costs and the learned heuristic",
     ],
 };
 

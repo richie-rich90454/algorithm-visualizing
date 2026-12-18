@@ -107,10 +107,19 @@ function makeCharacters(text: string, current: number): VisualEntity[] {
 /** Run the Hill cipher encryption generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HillInput | null) ?? {};
-    const key = Array.isArray(task.key) && task.key.length === 2 && task.key.every((row) => row?.length === 2)
-        ? task.key
-        : [[3, 3], [2, 5]];
-    const raw = typeof task.message === "string" ? task.message.toUpperCase().replace(/[^A-Z]/g, "") : "ACT";
+    const key =
+        Array.isArray(task.key) &&
+        task.key.length === 2 &&
+        task.key.every((row) => row?.length === 2)
+            ? task.key
+            : [
+                  [3, 3],
+                  [2, 5],
+              ];
+    const raw =
+        typeof task.message === "string"
+            ? task.message.toUpperCase().replace(/[^A-Z]/g, "")
+            : "ACT";
     const padded = raw.length > 0 ? (raw.length % 2 === 1 ? `${raw}X` : raw) : "XX";
     const inv = inverseKey(key);
 
@@ -144,23 +153,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const pairs: number[][] = [];
+    yield frame(`Processing ${padded.length / 2} block(s) of two letters.`, 1);
     for (let i = 0; i < padded.length; i += 2) {
         const p0 = number(padded[i] ?? "A");
         const p1 = number(padded[i + 1] ?? "A");
+        current = i;
+        yield frame(
+            `Block ${i / 2}: the letters [${padded[i]}, ${padded[i + 1]}] form the vector [${p0}, ${p1}].`,
+            2,
+        );
         const [c0, c1] = encryptPair(key, p0, p1);
         pairs.push([c0, c1]);
         cipher += letter(c0) + letter(c1);
         blocks.push(c0, c1);
-        current = i;
         yield frame(
             `Block ${i / 2}: [${p0}, ${p1}] times the key gives [${c0}, ${c1}], or "${letter(c0)}${letter(c1)}".`,
-            2,
+            3,
         );
     }
 
     for (const [c0, c1] of pairs) {
         const [p0, p1] = encryptPair(inv, c0 ?? 0, c1 ?? 0);
         decrypted += letter(p0) + letter(p1);
+        yield frame(`Inverse key recovers [${p0}, ${p1}], or "${letter(p0)}${letter(p1)}".`, 4);
     }
     current = padded.length;
     yield frame(`Ciphertext "${cipher}" decrypts back to "${decrypted}".`, 5);
@@ -196,15 +211,20 @@ const module: AlgorithmModule = {
     name: "Hill Cipher (2 by 2)",
     category: "cryptography-security",
     complexity: { time: "O(m)", space: "O(m)" },
-    defaultInput: { key: [[3, 3], [2, 5]], message: "ACT" },
+    defaultInput: {
+        key: [
+            [3, 3],
+            [2, 5],
+        ],
+        message: "ACT",
+    },
     visualType: "text",
     run,
     pseudocode: [
-        "map letters to numbers from zero to twenty-five",
-        "pad the message to an even length with X",
-        "for each two-letter block form a column vector",
-        "multiply the key matrix by the vector modulo twenty-six",
-        "map the resulting numbers back to letters",
+        "map letters to numbers and pad the message to an even length",
+        "for each two-letter block",
+        "form the block vector",
+        "multiply the key matrix by it modulo twenty-six and map back to letters",
         "decrypt by multiplying with the inverse key matrix",
         "done: report the ciphertext and recovered plaintext",
     ],

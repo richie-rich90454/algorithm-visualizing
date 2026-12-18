@@ -77,7 +77,10 @@ function makeEdges(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GotInput | null) ?? {};
-    const scores = Array.isArray(task.scores) && task.scores.length > 0 ? [...task.scores] : [...DEFAULT_SCORES];
+    const scores =
+        Array.isArray(task.scores) && task.scores.length > 0
+            ? [...task.scores]
+            : [...DEFAULT_SCORES];
     const edges: Array<[number, number]> =
         Array.isArray(task.edges) && task.edges.length > 0
             ? task.edges.map((edge) => [edge[0], edge[1]])
@@ -95,7 +98,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bestScore: number[] = Array(scores.length).fill(-Infinity);
     const bestParent: number[] = Array(scores.length).fill(-1);
     bestScore[0] = scores[0] ?? 0;
-    for (let i = 0; i < scores.length; i += 1) {
+    // Kahn's order: a parent's score must be final before its children read it.
+    const indegree = scores.map((_, i) => (parents.get(i) ?? []).length);
+    const topo: number[] = indegree.flatMap((d, i) => (d === 0 ? [i] : []));
+    for (let qi = 0; qi < topo.length; qi += 1) {
+        for (const child of children.get(topo[qi] as number) ?? []) {
+            indegree[child] = (indegree[child] ?? 0) - 1;
+            if (indegree[child] === 0) topo.push(child);
+        }
+    }
+    for (const i of topo) {
         if (i === 0) {
             continue;
         }
@@ -133,12 +145,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeNodes(scores, initialStates, pathScoreMap),
+        edges: makeEdges(edges, () => "idle"),
+        description: `Aggregated best root-to-node scores: [${bestScore.map((v) => (Number.isFinite(v) ? v.toFixed(2) : "inf")).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: {
+            nodeCount: scores.length,
+            scores,
+            edgeList: edges.map(([from, to]) => `${from}-${to}`),
+            bestScore,
+            selectedPath: [],
+            pathScore: 0,
+            expansions: 0,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeNodes(scores, initialStates, pathScoreMap),
+        edges: makeEdges(edges, () => "idle"),
+        description: "Place the root thought in the frontier.",
+        codeLineNumber: 2,
+        layout: "graph",
+        meta: {
+            nodeCount: scores.length,
+            scores,
+            edgeList: edges.map(([from, to]) => `${from}-${to}`),
+            frontier: [0],
+            selectedPath: [],
+            pathScore: 0,
+            expansions: 0,
+        },
+    };
+    step += 1;
+
     const generated = new Set<number>([0]);
     const expanded = new Set<number>();
     const frontier: number[] = [0];
     let expansions = 0;
 
     while (frontier.length > 0 && expansions < maxExpansions) {
+        yield {
+            stepNumber: step,
+            entities: makeNodes(scores, initialStates, pathScoreMap),
+            edges: makeEdges(edges, () => "idle"),
+            description: `Frontier has ${frontier.length} node(s) and ${maxExpansions - expansions} expansion(s) remain.`,
+            codeLineNumber: 3,
+            layout: "graph",
+            meta: {
+                nodeCount: scores.length,
+                scores,
+                edgeList: edges.map(([from, to]) => `${from}-${to}`),
+                frontier: [...frontier],
+                selectedPath: [],
+                pathScore: 0,
+                expansions,
+            },
+        };
+        step += 1;
         frontier.sort((a, b) => (scores[b] ?? 0) - (scores[a] ?? 0));
         const node = frontier.shift();
         if (node === undefined) {
@@ -166,9 +234,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield {
             stepNumber: step,
             entities: makeNodes(scores, states, pathScoreMap),
-            edges: makeEdges(edges, (from, to) => (from === node && (children.get(node) ?? []).includes(to) ? "active" : "idle")),
+            edges: makeEdges(edges, (from, to) =>
+                from === node && (children.get(node) ?? []).includes(to) ? "active" : "idle",
+            ),
             description: `Expanded thought ${node} (score ${scores[node]}); added ${(children.get(node) ?? []).length} child thought(s) to the frontier.`,
-            codeLineNumber: 3,
+            codeLineNumber: 4,
             layout: "graph",
             meta: {
                 nodeCount: scores.length,
@@ -191,6 +261,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bestLeaf = id;
         }
     }
+    yield {
+        stepNumber: step,
+        entities: makeNodes(
+            scores,
+            new Map<number, EntityState>([[bestLeaf, "pivot"]]),
+            pathScoreMap,
+        ),
+        edges: makeEdges(edges, () => "idle"),
+        description: `Pick generated leaf ${bestLeaf} with the best aggregated score ${Number.isFinite(bestValue) ? bestValue.toFixed(2) : "0"}.`,
+        codeLineNumber: 5,
+        layout: "graph",
+        meta: {
+            nodeCount: scores.length,
+            scores,
+            edgeList: edges.map(([from, to]) => `${from}-${to}`),
+            bestLeaf,
+            selectedPath: [],
+            pathScore: Number.isFinite(bestValue) ? bestValue : 0,
+            expansions,
+        },
+    };
+    step += 1;
     const selectedPath: number[] = [];
     let cursor: number = bestLeaf;
     const guard = scores.length + 1;
@@ -206,7 +298,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeNodes(scores, finalStates, pathScoreMap),
         edges: makeEdges(edges, (from, to) =>
-            selectedPath.includes(from) && selectedPath.includes(to) && selectedPath.indexOf(to) === selectedPath.indexOf(from) + 1
+            selectedPath.includes(from) &&
+            selectedPath.includes(to) &&
+            selectedPath.indexOf(to) === selectedPath.indexOf(from) + 1
                 ? "path"
                 : "idle",
         ),

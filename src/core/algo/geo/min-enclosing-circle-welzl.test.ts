@@ -22,4 +22,18 @@ describe("MinEnclosingCircleWelzl", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("uses the diametral circle for two points", () => {
+        const frames = [
+            ...minEnclosingCircleWelzl.run({
+                points: [
+                    [0, 0],
+                    [4, 0],
+                ],
+            }),
+        ];
+        const final = frames[frames.length - 1]!;
+        expect(final.meta.center).toEqual([2, 0]);
+        expect(final.meta.radius).toBeCloseTo(2, 9);
+    });
 });

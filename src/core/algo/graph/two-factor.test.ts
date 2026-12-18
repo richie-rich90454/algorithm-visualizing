@@ -66,7 +66,9 @@ describe("Two-Factor Search", () => {
         const frames = collect(input);
         const last = frames[frames.length - 1] as FrameLike;
         const pairs = pairsOf(input.graph);
-        const labels = [...new Set([...Object.keys(input.graph), ...Object.values(input.graph).flat()])].sort();
+        const labels = [
+            ...new Set([...Object.keys(input.graph), ...Object.values(input.graph).flat()]),
+        ].sort();
         const degree = new Map<string, number>(labels.map((v) => [v, 0]));
         const chosen = String(last.meta.chosen)
             .split(",")

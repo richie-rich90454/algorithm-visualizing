@@ -52,8 +52,17 @@ function objective(a: number[][], b: number[], x: number[], lambda: number): num
     return 0.5 * data + lambda * sparse;
 }
 
-function fixedPointResidual(a: number[][], b: number[], x: number[], step: number, lambda: number): number {
-    const grad = matVecT(a, matVec(a, x).map((v, i) => v - (b[i] ?? 0)));
+function fixedPointResidual(
+    a: number[][],
+    b: number[],
+    x: number[],
+    step: number,
+    lambda: number,
+): number {
+    const grad = matVecT(
+        a,
+        matVec(a, x).map((v, i) => v - (b[i] ?? 0)),
+    );
     const mapped = x.map((v, i) => softThreshold(v - step * (grad[i] ?? 0), lambda * step));
     return Math.sqrt(mapped.reduce((sum, v, i) => sum + (v - (x[i] ?? 0)) ** 2, 0));
 }
@@ -74,7 +83,13 @@ function makeBars(x: number[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { matrix?: number[][]; b?: number[]; lambda?: number; iterations?: number } | null) ?? {};
+    const task =
+        (input as {
+            matrix?: number[][];
+            b?: number[];
+            lambda?: number;
+            iterations?: number;
+        } | null) ?? {};
     const raw = Array.isArray(task.matrix) ? task.matrix : [];
     const a: number[][] =
         raw.length > 0
@@ -88,7 +103,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const m = a.length;
     const n = a[0]?.length ?? 0;
     const lambda = typeof task.lambda === "number" && task.lambda >= 0 ? task.lambda : 0.1;
-    const iterations = Math.min(2000, Math.max(2, Math.floor(Number(task.iterations ?? 400)) || 400));
+    const iterations = Math.min(
+        2000,
+        Math.max(2, Math.floor(Number(task.iterations ?? 400)) || 400),
+    );
 
     let frobeniusSq = 0;
     for (const row of a) for (const value of row) frobeniusSq += value * value;
@@ -104,35 +122,109 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `ISTA on an ${m} by ${n} system with lambda ${lambda}; step size ${step.toFixed(4)} from the Frobenius norm.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { m, n, solution: [...x], objective: history[0], residual: fixedPointResidual(a, b, x, step, lambda), iteration: 0, history: [...history], step },
+        meta: {
+            m,
+            n,
+            solution: [...x],
+            objective: history[0],
+            residual: fixedPointResidual(a, b, x, step, lambda),
+            iteration: 0,
+            history: [...history],
+            step,
+        },
     };
 
+    let frame = 1;
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
-        const grad = matVecT(a, matVec(a, x).map((v, i) => v - (b[i] ?? 0)));
+        const grad = matVecT(
+            a,
+            matVec(a, x).map((v, i) => v - (b[i] ?? 0)),
+        );
+        if (iteration === 1) {
+            yield {
+                stepNumber: frame,
+                entities: makeBars(x),
+                edges: [],
+                description: `Iteration 1: gradient of the data term [${grad.map((g) => g.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    m,
+                    n,
+                    solution: [...x],
+                    objective: history[history.length - 1],
+                    residual: fixedPointResidual(a, b, x, step, lambda),
+                    iteration,
+                    history: [...history],
+                    step,
+                },
+            };
+            frame += 1;
+        }
         x = x.map((v, i) => softThreshold(v - step * (grad[i] ?? 0), lambda * step));
         const f = objective(a, b, x, lambda);
         history.push(f);
 
         yield {
-            stepNumber: iteration,
+            stepNumber: frame,
             entities: makeBars(x),
             edges: [],
             description: `Iteration ${iteration}: objective ${f.toFixed(6)}, ${x.filter((v) => v === 0).length} of ${n} coordinates exactly zero.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { m, n, solution: [...x], objective: f, residual: fixedPointResidual(a, b, x, step, lambda), iteration, history: [...history], step },
+            meta: {
+                m,
+                n,
+                solution: [...x],
+                objective: f,
+                residual: fixedPointResidual(a, b, x, step, lambda),
+                iteration,
+                history: [...history],
+                step,
+            },
         };
+        frame += 1;
+        if (iteration === 1) {
+            yield {
+                stepNumber: frame,
+                entities: makeBars(x),
+                edges: [],
+                description: `Iteration 1: recorded objective ${f.toFixed(6)} for the next comparison.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    m,
+                    n,
+                    solution: [...x],
+                    objective: f,
+                    residual: fixedPointResidual(a, b, x, step, lambda),
+                    iteration,
+                    history: [...history],
+                    step,
+                },
+            };
+            frame += 1;
+        }
     }
 
     const finalResidual = fixedPointResidual(a, b, x, step, lambda);
     yield {
-        stepNumber: iterations + 1,
+        stepNumber: frame,
         entities: makeBars(x),
         edges: [],
         description: `Final sparse estimate with objective ${(history[history.length - 1] ?? 0).toFixed(8)} and fixed-point residual ${finalResidual.toExponential(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { m, n, solution: [...x], objective: history[history.length - 1] ?? 0, residual: finalResidual, iteration: iterations, history: [...history], step },
+        meta: {
+            m,
+            n,
+            solution: [...x],
+            objective: history[history.length - 1] ?? 0,
+            residual: finalResidual,
+            iteration: iterations,
+            history: [...history],
+            step,
+        },
     };
 }
 
@@ -178,8 +270,7 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "compute a safe step size from the Frobenius norm of A",
-        "start the estimate at the zero vector",
+        "compute a safe step size from the Frobenius norm of A and start the estimate at the zero vector",
         "for each iteration compute the gradient of the data term",
         "take a gradient step and soft-threshold every coordinate",
         "record the objective value for this iterate",

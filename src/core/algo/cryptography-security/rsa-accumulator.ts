@@ -62,7 +62,11 @@ function modInverse(value: number, modulus: number): number {
 /** Build the eight cells, coloring the indices in the active set. */
 function makeCells(values: number[], active: Set<number>): VisualEntity[] {
     return values.map((value, index) => {
-        const state: EntityState = active.has(index) ? "active" : index < 4 || active.size === 0 ? "sorted" : "visited";
+        const state: EntityState = active.has(index)
+            ? "active"
+            : index < 4 || active.size === 0
+              ? "sorted"
+              : "visited";
         return {
             id: `cell-${index}`,
             type: "cell" as const,
@@ -90,9 +94,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } | null) ?? {};
     const N = Math.max(15, Math.floor(Number(task.modulus ?? 3233)));
     const g = Math.max(2, Math.floor(Number(task.base ?? 5))) % N;
-    const elements = Array.isArray(task.elements) && task.elements.length > 0
-        ? task.elements.map((e) => Math.max(2, Math.floor(Number(e) || 2)))
-        : [3, 5, 7];
+    const elements =
+        Array.isArray(task.elements) && task.elements.length > 0
+            ? task.elements.map((e) => Math.max(2, Math.floor(Number(e) || 2)))
+            : [3, 5, 7];
     const witnessed = Math.max(2, Math.floor(Number(task.witness ?? 5)));
     const removed = Math.max(2, Math.floor(Number(task.remove ?? 7)));
     // The totient is known only to the accumulator manager in a real system.
@@ -148,7 +153,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Add ${element}: product ${running}, accumulator g^${running} mod N = ${current}.`,
             codeLineNumber: i === 0 ? 2 : 3,
             layout: "grid",
-            meta: { ...base, product: running, accumulator: current, element, witness: 0, check: false },
+            meta: {
+                ...base,
+                product: running,
+                accumulator: current,
+                element,
+                witness: 0,
+                check: false,
+            },
         };
         step += 1;
     }
@@ -158,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([N, g, product, accumulator, witnessed, witness, 0, phi], new Set([5])),
         edges: [],
         description: `Witness for ${witnessed} is g raised to the other elements: ${witness}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...base, product, accumulator, element: witnessed, witness, check: false },
     };
@@ -166,10 +178,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells([N, g, product, accumulator, witnessed, witness, check ? 1 : 0, phi], new Set([6])),
+        entities: makeCells(
+            [N, g, product, accumulator, witnessed, witness, check ? 1 : 0, phi],
+            new Set([6]),
+        ),
         edges: [],
         description: `Verify witness^${witnessed} mod N equals the accumulator: ${check}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { ...base, product, accumulator, element: witnessed, witness, check },
     };
@@ -177,34 +192,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells([N, g, productAfter, accumulatorAfter, removed, witness, check ? 1 : 0, phi], new Set([2, 3, 4])),
+        entities: makeCells(
+            [N, g, productAfter, accumulatorAfter, removed, witness, check ? 1 : 0, phi],
+            new Set([2, 3, 4]),
+        ),
         edges: [],
         description: `Delete ${removed} by raising the accumulator to its inverse modulo phi: ${accumulatorAfter}.`,
-        codeLineNumber: 5,
-        layout: "grid",
-        meta: { ...base, product: productAfter, accumulator: accumulatorAfter, element: removed, witness, check },
-    };
-    step += 1;
-
-    yield {
-        stepNumber: step,
-        entities: makeCells([N, g, productAfter, accumulatorAfter, witnessed, witnessAfter, checkAfter ? 1 : 0, phi], new Set([5])),
-        edges: [],
-        description: `Update the witness with the same inverse: ${witnessAfter}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { ...base, product: productAfter, accumulator: accumulatorAfter, element: witnessed, witness: witnessAfter, check: checkAfter },
+        meta: {
+            ...base,
+            product: productAfter,
+            accumulator: accumulatorAfter,
+            element: removed,
+            witness,
+            check,
+        },
     };
     step += 1;
 
     yield {
         stepNumber: step,
-        entities: makeCells([N, g, productAfter, accumulatorAfter, witnessed, witnessAfter, checkAfter ? 1 : 0, phi], new Set()),
+        entities: makeCells(
+            [
+                N,
+                g,
+                productAfter,
+                accumulatorAfter,
+                witnessed,
+                witnessAfter,
+                checkAfter ? 1 : 0,
+                phi,
+            ],
+            new Set([5]),
+        ),
+        edges: [],
+        description: `Update the witness with the same inverse: ${witnessAfter}.`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: {
+            ...base,
+            product: productAfter,
+            accumulator: accumulatorAfter,
+            element: witnessed,
+            witness: witnessAfter,
+            check: checkAfter,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            [
+                N,
+                g,
+                productAfter,
+                accumulatorAfter,
+                witnessed,
+                witnessAfter,
+                checkAfter ? 1 : 0,
+                phi,
+            ],
+            new Set(),
+        ),
         edges: [],
         description: `Updated witness verifies against the updated accumulator: ${checkAfter}.`,
         codeLineNumber: 8,
         layout: "grid",
-        meta: { ...base, product: productAfter, accumulator: accumulatorAfter, element: witnessed, witness: witnessAfter, check: checkAfter, done: true },
+        meta: {
+            ...base,
+            product: productAfter,
+            accumulator: accumulatorAfter,
+            element: witnessed,
+            witness: witnessAfter,
+            check: checkAfter,
+            done: true,
+        },
     };
 }
 

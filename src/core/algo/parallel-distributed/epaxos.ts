@@ -45,21 +45,23 @@ export interface EPaxosData {
 /** Classify commands into fast/slow paths and compute the agreed order. */
 export function simulateEPaxos(commands: Command[]): EPaxosData {
     const count = commands.length;
-    const fast: boolean[] = commands.map((cmd, i) =>
-        !commands.some((other, j) =>
-            j !== i && other.key === cmd.key &&
-            (other.seq < cmd.seq || (other.seq === cmd.seq && j < i)),
-        ),
+    const fast: boolean[] = commands.map(
+        (cmd, i) =>
+            !commands.some(
+                (other, j) =>
+                    j !== i &&
+                    other.key === cmd.key &&
+                    (other.seq < cmd.seq || (other.seq === cmd.seq && j < i)),
+            ),
     );
     const order = commands
         .map((cmd, index) => ({ cmd, index }))
-        .sort((a, b) =>
-            a.cmd.seq - b.cmd.seq ||
-            a.cmd.key.localeCompare(b.cmd.key) ||
-            a.index - b.index,
+        .sort(
+            (a, b) =>
+                a.cmd.seq - b.cmd.seq || a.cmd.key.localeCompare(b.cmd.key) || a.index - b.index,
         )
         .map((entry) => entry.index);
-    const conflicts = commands.map((_, i) => fast[i] ? 0 : 1);
+    const conflicts = commands.map((_, i) => (fast[i] ? 0 : 1));
     return { count, fast, order, conflicts };
 }
 
@@ -82,18 +84,19 @@ function makeCells(commands: Command[], states: EntityState[]): VisualEntity[] {
 /** The EPaxos generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { commands?: Command[] } | null) ?? {};
-    const commands: Command[] = Array.isArray(task.commands) && task.commands.length > 0
-        ? task.commands.map((c, i) => ({
-            id: typeof c?.id === "string" ? c.id : `c${i}`,
-            key: typeof c?.key === "string" ? c.key : "x",
-            seq: typeof c?.seq === "number" ? c.seq : i,
-        }))
-        : [
-            { id: "a", key: "x", seq: 1 },
-            { id: "b", key: "y", seq: 2 },
-            { id: "c", key: "x", seq: 3 },
-            { id: "d", key: "z", seq: 4 },
-        ];
+    const commands: Command[] =
+        Array.isArray(task.commands) && task.commands.length > 0
+            ? task.commands.map((c, i) => ({
+                  id: typeof c?.id === "string" ? c.id : `c${i}`,
+                  key: typeof c?.key === "string" ? c.key : "x",
+                  seq: typeof c?.seq === "number" ? c.seq : i,
+              }))
+            : [
+                  { id: "a", key: "x", seq: 1 },
+                  { id: "b", key: "y", seq: 2 },
+                  { id: "c", key: "x", seq: 3 },
+                  { id: "d", key: "z", seq: 4 },
+              ];
     const data = simulateEPaxos(commands);
     const idle = (): EntityState[] => Array<EntityState>(data.count).fill("idle");
 
@@ -124,18 +127,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(commands, slowStates),
         edges: [],
         description: `${data.conflicts.filter(Boolean).length} conflicting command(s) need the slow majority phase to fix their order.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            count: data.count,
+            slowCount: data.conflicts.filter(Boolean).length,
+            phase: "slow",
+        },
+    };
+
+    yield {
+        stepNumber: 3,
+        entities: makeCells(commands, slowStates),
+        edges: [],
+        description: `Slow phase: a majority of replicas agreed on the dependency order for the conflicting commands.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { count: data.count, slowCount: data.conflicts.filter(Boolean).length, phase: "slow" },
+        meta: {
+            count: data.count,
+            slowCount: data.conflicts.filter(Boolean).length,
+            phase: "slow-commit",
+        },
     };
 
     const finalStates = idle().map((_, i) => (data.fast[i] ? "sorted" : "active"));
     yield {
-        stepNumber: 3,
+        stepNumber: 4,
         entities: makeCells(commands, finalStates),
         edges: [],
         description: `All replicas agree on the execution order ${data.order.map((i) => commands[i]?.id).join(" -> ")}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { count: data.count, order: data.order, phase: "done" },
     };
@@ -186,9 +207,7 @@ const module: AlgorithmModule = {
         "if no earlier command touches the same object commit on the fast path",
         "otherwise record the conflicting dependencies",
         "run a majority slow phase to fix an order for conflicts",
-        "order all commands by sequence number with stable tie-breaks",
-        "apply commands in that order at every replica",
-        "done: report the agreed execution order",
+        "order commands by sequence number; apply and report the order",
     ],
 };
 

@@ -75,7 +75,8 @@ function meshEdges(): Array<[number, number]> {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { vertices?: Vec3[]; faces?: Array<[number, number, number]> } | null) ?? {};
+    const task =
+        (input as { vertices?: Vec3[]; faces?: Array<[number, number, number]> } | null) ?? {};
     const vertices: Vec3[] = (task.vertices ?? VERTICES).map((p) => [p[0], p[1], p[2]] as Vec3);
     const faces: Array<[number, number, number]> = (task.faces ?? FACES).map(
         (f) => [f[0], f[1], f[2]] as [number, number, number],
@@ -83,7 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges = meshEdges();
     const incident: number[][] = vertices.map(() => []);
     faces.forEach((face, fi) => {
-        for (const v of face) (incident[v] as number[]).push(fi);
+        for (const v of face) incident[v]?.push(fi);
     });
     const deficits = vertices.map(() => Math.PI * 2);
     const euler = vertices.length - edges.length + faces.length;
@@ -97,7 +98,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         angleSum: number,
     ): VisualFrame => {
         const fanVertices = new Set<number>();
-        if (active !== null && fan !== null) for (const v of faces[fan] as [number, number, number]) fanVertices.add(v);
+        if (active !== null && fan !== null)
+            for (const v of faces[fan] as [number, number, number]) fanVertices.add(v);
         const entities: VisualEntity[] = vertices.map((p, i) => {
             const [x, y] = project(p);
             let state: VisualEntity["state"] = "idle";
@@ -121,7 +123,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
         });
         const visualEdges: VisualEdge[] = edges.map(([a, b], i) => {
-            const inFan = fan !== null && (faces[fan] as [number, number, number]).includes(a) && (faces[fan] as [number, number, number]).includes(b);
+            const inFan =
+                fan !== null &&
+                (faces[fan] as [number, number, number]).includes(a) &&
+                (faces[fan] as [number, number, number]).includes(b);
             return {
                 id: `e-${i}`,
                 sourceId: `v-${a}`,
@@ -157,17 +162,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame("Start with the mesh and a full turn (2π) at every vertex.", 0, null, null, 0);
 
     for (let v = 0; v < vertices.length; v += 1) {
-        yield frame(`Process vertex ${v}: it has ${(incident[v] as number[]).length} incident triangles.`, 1, v, null, 0);
+        yield frame(
+            `Process vertex ${v}: it has ${(incident[v] as number[]).length} incident triangles.`,
+            1,
+            v,
+            null,
+            0,
+        );
         let sum = 0;
         for (const fi of incident[v] as number[]) {
             yield frame(`Collect triangle ${fi} around vertex ${v}.`, 2, v, fi, sum);
             const a = cornerAngle(v, faces[fi] as [number, number, number]);
             sum += a;
-            yield frame(`Subtract a corner angle of ${(a * 180 / Math.PI).toFixed(1)} degrees.`, 3, v, fi, sum);
+            yield frame(
+                `Subtract a corner angle of ${((a * 180) / Math.PI).toFixed(1)} degrees.`,
+                3,
+                v,
+                fi,
+                sum,
+            );
         }
         deficits[v] = Math.PI * 2 - sum;
         yield frame(
-            `Vertex ${v} keeps a deficit of ${((deficits[v] as number) * 180 / Math.PI).toFixed(1)} degrees.`,
+            `Vertex ${v} keeps a deficit of ${(((deficits[v] as number) * 180) / Math.PI).toFixed(1)} degrees.`,
             4,
             v,
             null,

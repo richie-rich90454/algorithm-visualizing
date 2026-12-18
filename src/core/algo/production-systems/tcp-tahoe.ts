@@ -27,7 +27,13 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 /** Build congestion-window bars. */
-function makeBars(windows: number[], phases: string[], lossRounds: number[], current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    windows: number[],
+    phases: string[],
+    lossRounds: number[],
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return windows.map((window, index) => {
         let state: EntityState = "idle";
         if (lossRounds.includes(index)) {
@@ -54,11 +60,18 @@ function makeBars(windows: number[], phases: string[], lossRounds: number[], cur
 
 /** Simulate TCP Tahoe over a fixed number of round trips. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { ssthresh?: number; rounds?: number; lossRounds?: number[] } | null) ?? {};
+    const task =
+        (input as { ssthresh?: number; rounds?: number; lossRounds?: number[] } | null) ?? {};
     const initialThreshold = Math.max(1, Math.floor(Number(task.ssthresh ?? 8)) || 8);
     const rounds = Math.min(40, Math.max(2, Math.floor(Number(task.rounds ?? 12)) || 12));
     const lossRounds = Array.isArray(task.lossRounds)
-        ? [...new Set(task.lossRounds.map((r) => Math.floor(Number(r))).filter((r) => Number.isFinite(r)))]
+        ? [
+              ...new Set(
+                  task.lossRounds
+                      .map((r) => Math.floor(Number(r)))
+                      .filter((r) => Number.isFinite(r)),
+              ),
+          ]
         : [6];
 
     let cwnd = 1;
@@ -103,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(windows, phases, lossRounds, windows.length - 1, false),
             edges: [],
             description: `Round ${round}: ${phase}, cwnd ${cwnd}, ssthresh ${threshold}${lossRounds.includes(round) ? " (loss detected)" : ""}.`,
-            codeLineNumber: lossRounds.includes(round) ? 3 : phase === "slow-start" ? 5 : 6,
+            codeLineNumber: lossRounds.includes(round) ? 1 : phase === "slow-start" ? 2 : 3,
             layout: "array",
             meta: {
                 rounds,
@@ -122,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(windows, phases, lossRounds, -1, true),
         edges: [],
         description: `Tahoe finished after ${rounds} round(s) with ${losses} loss event(s) and final window ${windows[windows.length - 1] ?? 1}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             rounds,
@@ -169,11 +182,8 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "set congestion window to one and threshold to ssthresh",
-        "for each round trip from zero to rounds minus one",
-        "if this round has a loss, halve the threshold and reset window to one",
-        "otherwise if window is below threshold, double the window",
-        "otherwise if window is at or above threshold, add one segment",
+        "set congestion window to one and threshold to ssthresh; for each round trip from zero to rounds minus one; if this round has a loss, halve the threshold and reset window to one",
+        "otherwise if window is below threshold, double the window; otherwise if window is at or above threshold, add one segment",
         "record the window, threshold and phase for this round",
         "after all rounds, report the window series and loss count",
         "publish the final window and threshold in the closing frame",

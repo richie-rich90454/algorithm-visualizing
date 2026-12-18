@@ -94,11 +94,13 @@ function logsOf(rs: Replica[]): string[] {
 
 /** The Viewstamped Replication generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { replicas?: number; requests?: string[]; crashSeq?: number } | null) ?? {};
+    const task =
+        (input as { replicas?: number; requests?: string[]; crashSeq?: number } | null) ?? {};
     const count = Math.max(3, Math.floor(task.replicas ?? 3));
-    const requests = Array.isArray(task.requests) && task.requests.length > 0
-        ? task.requests.map(String)
-        : ["A", "B", "C"];
+    const requests =
+        Array.isArray(task.requests) && task.requests.length > 0
+            ? task.requests.map(String)
+            : ["A", "B", "C"];
     const crashSeq = typeof task.crashSeq === "number" ? Math.max(0, Math.floor(task.crashSeq)) : 2;
     const quorum = Math.floor(count / 2) + 1;
 
@@ -113,7 +115,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     let phase = "setup";
-    const emit = (description: string, codeLine: number, messages: Message[], extra: object = {}) => {
+    const emit = (
+        description: string,
+        codeLine: number,
+        messages: Message[],
+        extra: object = {},
+    ) => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeNodes(rs),
@@ -154,8 +161,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         phase = "prepare";
         const prepareMsgs: Message[] = rs
             .filter((r) => !r.crashed && r.id !== primary.id)
-            .map((r) => ({ from: primary.id, to: r.id, label: `PREPARE(v${primary.view},s${seq},${op})` }));
-        yield emit(`Primary R${primary.id} assigns sequence ${seq} to ${op} and sends PREPARE to the backups.`, 2, prepareMsgs, { seq, op });
+            .map((r) => ({
+                from: primary.id,
+                to: r.id,
+                label: `PREPARE(v${primary.view},s${seq},${op})`,
+            }));
+        yield emit(
+            `Primary R${primary.id} assigns sequence ${seq} to ${op} and sends PREPARE to the backups.`,
+            2,
+            prepareMsgs,
+            { seq, op },
+        );
 
         phase = "prepare-ok";
         for (const r of rs) {
@@ -167,22 +183,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const okMsgs: Message[] = rs
             .filter((r) => !r.crashed && r.id !== primary.id)
             .map((r) => ({ from: r.id, to: primary.id, label: `PREPAREOK(s${seq})` }));
-        yield emit(`Backups store ${op} at sequence ${seq} and reply PREPAREOK; the primary now holds a quorum.`, 3, okMsgs, { seq, op });
+        yield emit(
+            `Backups store ${op} at sequence ${seq} and reply PREPAREOK; the primary now holds a quorum.`,
+            3,
+            okMsgs,
+            { seq, op },
+        );
 
         if (seq === crashSeq) {
             phase = "primary-crash";
             primary.crashed = true;
             primary.primary = false;
             crashed = true;
-            yield emit(`Primary R${primary.id} crashes after preparing sequence ${seq}, before sending COMMIT.`, 6, [], { seq, op });
+            yield emit(
+                `Primary R${primary.id} crashes after preparing sequence ${seq}, before sending COMMIT.`,
+                1,
+                [],
+                { seq, op },
+            );
             break;
         }
 
         phase = "commit";
         const commitMsgs: Message[] = rs
             .filter((r) => !r.crashed && r.id !== primary.id)
-            .map((r) => ({ from: primary.id, to: r.id, label: `COMMIT(v${primary.view},s${seq},${op})` }));
-        yield emit(`A quorum has prepared sequence ${seq}; the primary sends COMMIT for ${op}.`, 4, commitMsgs, { seq, op });
+            .map((r) => ({
+                from: primary.id,
+                to: r.id,
+                label: `COMMIT(v${primary.view},s${seq},${op})`,
+            }));
+        yield emit(
+            `A quorum has prepared sequence ${seq}; the primary sends COMMIT for ${op}.`,
+            4,
+            commitMsgs,
+            { seq, op },
+        );
 
         phase = "apply";
         for (const r of rs) {
@@ -191,7 +226,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         highestCommittedSeq = seq;
-        yield emit(`Every live replica appends ${op} to its log; the client gets a reply.`, 5, [], { seq, op, log: [...(rs.find((r) => !r.crashed)?.log ?? [])] });
+        yield emit(`Every live replica appends ${op} to its log; the client gets a reply.`, 5, [], {
+            seq,
+            op,
+            log: [...(rs.find((r) => !r.crashed)?.log ?? [])],
+        });
     }
 
     if (crashed) {
@@ -202,13 +241,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             r.view = newView;
             r.primary = r.id === newPrimaryId;
         }
-        yield emit(`The live replicas start a view change to view ${newView}; R${newPrimaryId} is the new primary.`, 6, [], { newView, newPrimaryId });
+        yield emit(
+            `The live replicas start a view change to view ${newView}; R${newPrimaryId} is the new primary.`,
+            6,
+            [],
+            { newView, newPrimaryId },
+        );
 
         phase = "view-change-report";
         const vcMsgs: Message[] = rs
             .filter((r) => !r.crashed && r.id !== newPrimaryId)
-            .map((r) => ({ from: r.id, to: newPrimaryId, label: `VIEWCHANGE(v${newView},prepared=${[...r.prepared.entries()].map(([s, o]) => `${s}:${o}`).join(",")})` }));
-        yield emit(`Live replicas report their prepared requests to the new primary.`, 7, vcMsgs, { newView, newPrimaryId });
+            .map((r) => ({
+                from: r.id,
+                to: newPrimaryId,
+                label: `VIEWCHANGE(v${newView},prepared=${[...r.prepared.entries()].map(([s, o]) => `${s}:${o}`).join(",")})`,
+            }));
+        yield emit(`Live replicas report their prepared requests to the new primary.`, 7, vcMsgs, {
+            newView,
+            newPrimaryId,
+        });
 
         phase = "view-change-select";
         const quorumReporters = rs.filter((r) => !r.crashed);
@@ -224,7 +275,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
-        yield emit(`From a quorum of reports, the new primary finds the highest prepared sequence ${highestPrepared}.`, 7, [], { highestPrepared, newView });
+        yield emit(
+            `From a quorum of reports, the new primary finds the highest prepared sequence ${highestPrepared}.`,
+            7,
+            [],
+            { highestPrepared, newView },
+        );
 
         phase = "recovery";
         for (let seq = highestCommittedSeq + 1; seq <= highestPrepared; seq += 1) {
@@ -235,15 +291,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const live = rs.filter((r) => !r.crashed);
             const recoverMsgs: Message[] = live
                 .filter((r) => r.id !== newPrimaryId)
-                .map((r) => ({ from: newPrimaryId, to: r.id, label: `PREPARE(v${newView},s${seq},${op})` }));
-            yield emit(`New primary re-prepares the prepared request ${op} at sequence ${seq} in view ${newView}.`, 8, recoverMsgs, { seq, op, newView });
+                .map((r) => ({
+                    from: newPrimaryId,
+                    to: r.id,
+                    label: `PREPARE(v${newView},s${seq},${op})`,
+                }));
+            yield emit(
+                `New primary re-prepares the prepared request ${op} at sequence ${seq} in view ${newView}.`,
+                8,
+                recoverMsgs,
+                { seq, op, newView },
+            );
 
             for (const r of live) {
                 r.prepared.set(seq, op);
                 r.log.push(op);
             }
             highestCommittedSeq = seq;
-            yield emit(`A quorum commits ${op} at sequence ${seq}; all live replicas now hold it once.`, 8, [], { seq, op, log: [...(live[0]?.log ?? [])] });
+            yield emit(
+                `A quorum commits ${op} at sequence ${seq}; all live replicas now hold it once.`,
+                8,
+                [],
+                { seq, op, log: [...(live[0]?.log ?? [])] },
+            );
         }
     }
 

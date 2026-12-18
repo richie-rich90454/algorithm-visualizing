@@ -33,7 +33,11 @@ interface Input {
     eps?: number;
 }
 
-function makeCells(data: number[][], shown: number[][], states: Map<number, EntityState>): VisualEntity[] {
+function makeCells(
+    data: number[][],
+    shown: number[][],
+    states: Map<number, EntityState>,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let r = 0; r < data.length; r += 1) {
         const original = data[r] ?? [];
@@ -58,11 +62,13 @@ function makeCells(data: number[][], shown: number[][], states: Map<number, Enti
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const data = (task.data ?? [
-        [1, 2, 3, 4],
-        [4, 5, 6, 7],
-        [2, 4, 6, 8],
-    ]).map((row) => row.slice());
+    const data = (
+        task.data ?? [
+            [1, 2, 3, 4],
+            [4, 5, 6, 7],
+            [2, 4, 6, 8],
+        ]
+    ).map((row) => row.slice());
     const gamma = typeof task.gamma === "number" ? task.gamma : 1;
     const beta = typeof task.beta === "number" ? task.beta : 0;
     const eps = typeof task.eps === "number" ? task.eps : 1e-5;
@@ -77,17 +83,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Standardize ${samples} samples across ${channels} channels independently.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: samples, cols: channels, sampleCount: samples, channelCount: channels, gamma, beta },
+        meta: {
+            rows: samples,
+            cols: channels,
+            sampleCount: samples,
+            channelCount: channels,
+            gamma,
+            beta,
+        },
     };
     step += 1;
 
     const shown = data.map((row) => row.slice());
     const flatOutput: number[] = [];
     for (let r = 0; r < samples; r += 1) {
+        const first = r === 0;
         const row = data[r] ?? [];
         const n = row.length;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(data, shown, new Map([[r, "comparing"]])),
+                edges: [],
+                description: `For each sample, process its ${n} channels independently of the other samples.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { rows: samples, cols: channels, sample: r, gamma, beta },
+            };
+            step += 1;
+        }
         const mean = n > 0 ? row.reduce((a, v) => a + v, 0) / n : 0;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(data, shown, new Map([[r, "comparing"]])),
+                edges: [],
+                description: `Sample ${r} mean across its channels: ${mean.toFixed(3)}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { rows: samples, cols: channels, sample: r, mean, gamma, beta },
+            };
+            step += 1;
+        }
         const variance = n > 0 ? row.reduce((a, v) => a + (v - mean) ** 2, 0) / n : 0;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(data, shown, new Map([[r, "comparing"]])),
+                edges: [],
+                description: `Sample ${r} variance across its channels: ${variance.toFixed(3)}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { rows: samples, cols: channels, sample: r, mean, variance, gamma, beta },
+            };
+            step += 1;
+        }
         const std = Math.sqrt(variance + eps);
         const output = row.map((v) => gamma * ((v - mean) / std) + beta);
         const displayRow = shown[r];
@@ -109,9 +159,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Sample ${r}: mean ${mean.toFixed(3)}, variance ${variance.toFixed(3)}; standardized across its channels.`,
             codeLineNumber: 4,
             layout: "grid",
-            meta: { rows: samples, cols: channels, sample: r, mean, variance, output: output.map((v) => Number(v.toFixed(6))) },
+            meta: {
+                rows: samples,
+                cols: channels,
+                sample: r,
+                mean,
+                variance,
+                output: output.map((v) => Number(v.toFixed(6))),
+            },
         };
         step += 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(data, shown, new Map([[r, "sorted"]])),
+                edges: [],
+                description: `Scaled by gamma = ${gamma} and shifted by beta = ${beta}, then stored the normalized sample.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: {
+                    rows: samples,
+                    cols: channels,
+                    sample: r,
+                    mean,
+                    variance,
+                    output: output.map((v) => Number(v.toFixed(6))),
+                    gamma,
+                    beta,
+                },
+            };
+            step += 1;
+        }
     }
 
     const done = new Map<number, EntityState>();

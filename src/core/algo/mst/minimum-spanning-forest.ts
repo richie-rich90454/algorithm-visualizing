@@ -73,7 +73,15 @@ const FR = (
     description: string,
     codeLineNumber: number,
     meta: VisualFrame["meta"],
-): VisualFrame => ({ stepNumber: step, entities, edges, description, codeLineNumber, layout: "graph", meta });
+): VisualFrame => ({
+    stepNumber: step,
+    entities,
+    edges,
+    description,
+    codeLineNumber,
+    layout: "graph",
+    meta,
+});
 
 const nodes = (vertices: string[], states: Map<string, EntityState> = new Map()): VisualEntity[] =>
     vertices.map((v) => ({
@@ -105,11 +113,11 @@ const linkEdges = (
                 ? decision === "accept"
                     ? "sorted"
                     : decision === "reject"
-                        ? "error"
-                        : "comparing"
+                      ? "error"
+                      : "comparing"
                 : forest.has(e.id)
-                    ? "sorted"
-                    : "idle",
+                  ? "sorted"
+                  : "idle",
         directed: false,
     }));
 
@@ -132,7 +140,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const a = raw[0];
         const b = raw[1];
         const w = raw[2];
-        if (typeof a !== "string" || typeof b !== "string" || typeof w !== "number" || !Number.isFinite(w)) {
+        if (
+            typeof a !== "string" ||
+            typeof b !== "string" ||
+            typeof w !== "number" ||
+            !Number.isFinite(w)
+        ) {
             return;
         }
         for (const v of [a, b]) {
@@ -166,8 +179,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step++,
         nodes(vertices),
         linkEdges(edges, new Set(), -1, "none"),
-        `Graph has ${vertices.length} vertices in ${componentCount} connected component(s); the forest will contain ${vertices.length - componentCount} edge(s).`,
+        `Read ${vertices.length} vertices and ${edges.length} weighted undirected edges.`,
         0,
+        { components: componentCount, vertices: vertices.length, totalWeight: 0, forestEdges: 0 },
+    );
+    yield FR(
+        step++,
+        nodes(vertices),
+        linkEdges(edges, new Set(), -1, "none"),
+        `Label the connected components: ${componentCount} component(s); the forest will contain ${vertices.length - componentCount} edge(s).`,
+        1,
         { components: componentCount, vertices: vertices.length, totalWeight: 0, forestEdges: 0 },
     );
 
@@ -178,6 +199,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const ordered = [...edges].sort((x, y) => x.w - y.w || x.id - y.id);
     let totalWeight = 0;
+
+    yield FR(
+        step++,
+        nodes(vertices),
+        linkEdges(edges, new Set(), -1, "none"),
+        "Sort edges by increasing weight and start an empty forest with a fresh union-find set per vertex.",
+        2,
+        { components: componentCount, vertices: vertices.length, totalWeight: 0, forestEdges: 0 },
+    );
+    yield FR(
+        step++,
+        nodes(vertices),
+        linkEdges(edges, new Set(), -1, "none"),
+        `Scan the ${ordered.length} sorted edges in order:`,
+        3,
+        { components: componentCount, vertices: vertices.length, totalWeight: 0, forestEdges: 0 },
+    );
 
     for (const e of ordered) {
         const accepted = buildDsu.union(e.a, e.b);
@@ -190,7 +228,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nodes(vertices),
             linkEdges(edges, forest, e.id, accepted ? "accept" : "reject"),
             `Edge ${e.a}-${e.b} of weight ${e.w}: ${accepted ? `accepted, ${forest.size} forest edge(s), weight ${totalWeight}` : "rejected because it closes a cycle"}.`,
-            accepted ? 3 : 4,
+            accepted ? 4 : 5,
             {
                 components: componentCount,
                 vertices: vertices.length,

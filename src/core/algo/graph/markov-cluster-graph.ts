@@ -37,12 +37,29 @@ interface MclInput {
 type Matrix = number[][];
 
 const FALLBACK_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["A", "C"], ["C", "D"], ["D", "E"], ["E", "F"], ["D", "F"],
+    ["A", "B"],
+    ["B", "C"],
+    ["A", "C"],
+    ["C", "D"],
+    ["D", "E"],
+    ["E", "F"],
+    ["D", "F"],
 ];
-const CLUSTER_STATES: EntityState[] = ["visited", "comparing", "highlight", "sorted", "active", "path"];
+const CLUSTER_STATES: EntityState[] = [
+    "visited",
+    "comparing",
+    "highlight",
+    "sorted",
+    "active",
+    "path",
+];
 
 /** Build the column-stochastic matrix with a self-loop on every vertex. */
-function buildMatrix(size: number, index: Map<string, number>, edgesIn: Array<[string, string]>): Matrix {
+function buildMatrix(
+    size: number,
+    index: Map<string, number>,
+    edgesIn: Array<[string, string]>,
+): Matrix {
     const matrix: Matrix = Array.from({ length: size }, (_, i) =>
         Array.from({ length: size }, (_, j) => (i === j ? 1 : 0)),
     );
@@ -129,7 +146,9 @@ function extractClusters(matrix: Matrix): number[][] {
                 if (label[other] !== -1) {
                     continue;
                 }
-                const linked = (matrix[current]![other] ?? 0) > cutoff || (matrix[other]![current] ?? 0) > cutoff;
+                const linked =
+                    (matrix[current]![other] ?? 0) > cutoff ||
+                    (matrix[other]![current] ?? 0) > cutoff;
                 if (linked) {
                     label[other] = clusters.length;
                     stack.push(other);
@@ -145,12 +164,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MclInput | null) ?? {};
     const raw = Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : FALLBACK_EDGES;
     const edgesIn = raw.filter(
-        (pair) => Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string" && pair[0] !== pair[1],
+        (pair) =>
+            Array.isArray(pair) &&
+            typeof pair[0] === "string" &&
+            typeof pair[1] === "string" &&
+            pair[0] !== pair[1],
     );
     const labels = [...new Set(edgesIn.flatMap(([a, b]) => [a, b]))].sort();
     const power = typeof task.inflation === "number" && task.inflation > 1 ? task.inflation : 2;
-    const maxIterations = Math.min(60, Math.max(1, Math.floor(Number(task.iterations ?? 24)) || 24));
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-6;
+    const maxIterations = Math.min(
+        60,
+        Math.max(1, Math.floor(Number(task.iterations ?? 24)) || 24),
+    );
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-6;
     if (labels.length === 0) {
         yield {
             stepNumber: 0,
@@ -169,7 +196,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodes = makeGraphNodes(labels);
     const simpleAdjacency: Record<string, string[]> = {};
     for (const label of labels) {
-        simpleAdjacency[label] = [...new Set(edgesIn.flatMap(([a, b]) => (a === label ? [b] : b === label ? [a] : [])))].sort();
+        simpleAdjacency[label] = [
+            ...new Set(edgesIn.flatMap(([a, b]) => (a === label ? [b] : b === label ? [a] : []))),
+        ].sort();
     }
     const edges = makeGraphEdges(simpleAdjacency);
     for (const edge of edges) {
@@ -216,7 +245,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     paint(clusters);
     let step = 0;
-    const setup = snapshot(`MCL with inflation ${power}: before iteration the whole graph is one loose component.`, 0);
+    const setup = snapshot(
+        `MCL with inflation ${power}: before iteration the whole graph is one loose component.`,
+        0,
+    );
     setup.stepNumber = step;
     yield setup;
     step += 1;
@@ -230,23 +262,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         clusters = extractClusters(matrix);
         paint(clusters);
         converged = residual < tolerance;
-        const frame = snapshot(
-            `Iteration ${iteration}: ${clusters.length} cluster(s), residual ${residual.toExponential(2)}.`,
-            converged ? 5 : 3,
+        const expandFrame = snapshot(`Iteration ${iteration}: expanded by squaring the matrix.`, 1);
+        expandFrame.stepNumber = step;
+        yield expandFrame;
+        step += 1;
+        const inflateFrame = snapshot(
+            `Iteration ${iteration}: inflated with power ${power}, residual ${residual.toExponential(2)}.`,
+            2,
         );
-        frame.stepNumber = step;
-        yield frame;
+        inflateFrame.stepNumber = step;
+        yield inflateFrame;
         step += 1;
         if (converged) {
             break;
         }
     }
 
+    const stopFrame = snapshot(
+        `Converged after ${iterations} iteration(s) with residual ${residual.toExponential(2)}.`,
+        3,
+    );
+    stopFrame.stepNumber = step;
+    yield stopFrame;
+    step += 1;
+
     clusters = extractClusters(matrix);
     paint(clusters);
+    const clusterFrame = snapshot(
+        `Extracted ${clusters.length} cluster(s) from the matrix support.`,
+        4,
+    );
+    clusterFrame.stepNumber = step;
+    yield clusterFrame;
+    step += 1;
     const final = snapshot(
         `Settled after ${iterations} iteration(s): ${clusters.length} cluster(s) [${clusters.map((group) => group.map((member) => labels[member]).join("")).join(" | ")}].`,
-        6,
+        5,
     );
     final.stepNumber = step;
     yield final;
@@ -282,7 +333,15 @@ const module: AlgorithmModule = {
     category: "graph",
     complexity: { time: "O(t * V^3)", space: "O(V^2)" },
     defaultInput: {
-        edges: [["A", "B"], ["B", "C"], ["A", "C"], ["C", "D"], ["D", "E"], ["E", "F"], ["D", "F"]],
+        edges: [
+            ["A", "B"],
+            ["B", "C"],
+            ["A", "C"],
+            ["C", "D"],
+            ["D", "E"],
+            ["E", "F"],
+            ["D", "F"],
+        ],
         inflation: 2,
         iterations: 24,
     },
@@ -291,8 +350,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build a column-stochastic matrix with self-loops",
         "expand by squaring the matrix",
-        "inflate by raising entries to a power and renormalizing columns",
-        "measure the change since the previous matrix",
+        "inflate by raising entries to a power, renormalize, and measure the change",
         "repeat expansion and inflation until the change is tiny",
         "find components of the matrix support as clusters",
         "done: report the final clusters",

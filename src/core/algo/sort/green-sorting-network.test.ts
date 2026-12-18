@@ -74,9 +74,9 @@ describe("Green's 16-input sorting network", () => {
 
     it("is deterministic for the same input", () => {
         expect(JSON.stringify(collect())).toBe(JSON.stringify(collect()));
-        expect(JSON.stringify(collect([5, 4, 3, 2, 1, 0, 9, 8, 7, 6, 15, 14, 13, 12, 11, 10]))).toBe(
+        expect(
             JSON.stringify(collect([5, 4, 3, 2, 1, 0, 9, 8, 7, 6, 15, 14, 13, 12, 11, 10])),
-        );
+        ).toBe(JSON.stringify(collect([5, 4, 3, 2, 1, 0, 9, 8, 7, 6, 15, 14, 13, 12, 11, 10])));
     });
 
     it("never throws on malformed input and still emits 16 wires", () => {

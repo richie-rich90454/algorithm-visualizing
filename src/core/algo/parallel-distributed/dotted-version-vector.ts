@@ -44,9 +44,14 @@ const DEFAULT_REPLICAS: Replica[] = [
 
 function normalizeReplicas(replicas: Replica[]): History[] {
     return replicas.map((replica) => {
-        const actor = typeof replica?.actor === "string" && replica.actor.length > 0 ? replica.actor : "unknown";
+        const actor =
+            typeof replica?.actor === "string" && replica.actor.length > 0
+                ? replica.actor
+                : "unknown";
         const counters = Array.isArray(replica?.counters)
-            ? replica.counters.filter((c) => Number.isInteger(c) && c >= 1 && c <= 16).map((c) => c as number)
+            ? replica.counters
+                  .filter((c) => Number.isInteger(c) && c >= 1 && c <= 16)
+                  .map((c) => c as number)
             : [];
         return { [actor]: [...new Set(counters)].sort((a, b) => a - b) };
     });
@@ -65,7 +70,9 @@ function merge(a: History, b: History): History {
     const actors = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
     const result: History = {};
     for (const actor of actors) {
-        result[actor] = [...new Set([...(a[actor] ?? []), ...(b[actor] ?? [])])].sort((x, y) => x - y);
+        result[actor] = [...new Set([...(a[actor] ?? []), ...(b[actor] ?? [])])].sort(
+            (x, y) => x - y,
+        );
     }
     return result;
 }
@@ -108,15 +115,19 @@ function makeCells(history: History, actors: string[], maxCounter: number): Visu
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { replicas?: Replica[] } | null) ?? {};
-    const raw = Array.isArray(task.replicas) && task.replicas.length >= 2 ? task.replicas : DEFAULT_REPLICAS;
+    const raw =
+        Array.isArray(task.replicas) && task.replicas.length >= 2
+            ? task.replicas
+            : DEFAULT_REPLICAS;
     const replicas = normalizeReplicas(raw).slice(0, 4);
     let union: History = {};
     const actors = [...new Set(replicas.flatMap((r) => Object.keys(r)))].sort();
     const maxCounter = Math.max(1, ...replicas.flatMap((r) => Object.values(r).flat()));
-    const describe = (history: History) => actors.map((actor) => {
-        const { version, dots } = compress(history[actor] ?? []);
-        return `${actor}:${version}${dots.length > 0 ? `+${dots.join(",")}` : ""}`;
-    });
+    const describe = (history: History) =>
+        actors.map((actor) => {
+            const { version, dots } = compress(history[actor] ?? []);
+            return `${actor}:${version}${dots.length > 0 ? `+${dots.join(",")}` : ""}`;
+        });
     const meta = (stage: string, history: History, done: boolean) => {
         const compressed: Record<string, { version: number; dots: number[] }> = {};
         for (const actor of actors) compressed[actor] = compress(history[actor] ?? []);
@@ -140,7 +151,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             done,
         };
     };
-    const emit = function* (stage: string, step: number, history: History, done: boolean): Generator<VisualFrame, void, unknown> {
+    const emit = function* (
+        stage: string,
+        step: number,
+        history: History,
+        done: boolean,
+    ): Generator<VisualFrame, void, unknown> {
         yield {
             stepNumber: step,
             entities: makeCells(history, actors, maxCounter),
@@ -148,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: done
                 ? `Merged vector ${describe(history).join(" ")}; merge is commutative, associative, and idempotent.`
                 : `${stage}: ${describe(history).join(" ")}.`,
-            codeLineNumber: done ? 5 : step === 0 ? 0 : 2,
+            codeLineNumber: done ? 4 : step === 0 ? 0 : 1 + ((step - 1) % 3),
             layout: "grid",
             meta: meta(stage, history, done),
         };
@@ -201,9 +217,7 @@ const module: AlgorithmModule = {
         "collect the per-actor update counters from each replica",
         "compress each replica into a prefix version and explicit dots",
         "union the counters of all replicas per actor",
-        "recompress the union from counter one upward",
-        "advance the prefix while the next counter is present",
-        "keep every remaining counter as a dot",
+        "recompress the union: advance the prefix, keep the rest as dots",
         "done: report the merged vector and its algebraic laws",
     ],
 };

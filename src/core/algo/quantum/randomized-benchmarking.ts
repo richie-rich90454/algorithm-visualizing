@@ -49,7 +49,11 @@ const LENGTHS = [1, 2, 4, 8, 16];
 /** Compose two Cliffords: apply a, then b. */
 function compose(a: Clifford, b: Clifford): Clifford {
     const perm = a.perm.map((target) => b.perm[target] ?? 0) as [number, number, number];
-    const sign = a.perm.map((target, i) => (a.sign[i] ?? 1) * (b.sign[target] ?? 1)) as [number, number, number];
+    const sign = a.perm.map((target, i) => (a.sign[i] ?? 1) * (b.sign[target] ?? 1)) as [
+        number,
+        number,
+        number,
+    ];
     return { perm, sign };
 }
 
@@ -120,7 +124,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeBars(LENGTHS.map(() => 0), -1, false),
+        entities: makeBars(
+            LENGTHS.map(() => 0),
+            -1,
+            false,
+        ),
         edges: [],
         description: `Benchmarking the 24 Cliffords with depolarizing parameter ${p.toFixed(4)}.`,
         codeLineNumber: 0,
@@ -136,19 +144,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             seed = nextSeed;
             product = compose(product, group[index] ?? IDENTITY);
         }
-        const sequence = compose(product, inverseOf(product));
-        const returnsIdentity = isIdentity(sequence);
-        const fidelity = returnsIdentity ? (1 + p ** (m + 1)) / 2 : 0;
-        fidelities.push(fidelity);
-
         yield {
-            stepNumber: i + 1,
-            entities: makeBars([...fidelities, ...LENGTHS.slice(fidelities.length).map(() => 0)], i, false),
+            stepNumber: 3 * i + 1,
+            entities: makeBars(
+                [...fidelities, ...LENGTHS.slice(fidelities.length).map(() => 0)],
+                i,
+                false,
+            ),
             edges: [],
-            description: `Sequence length ${m}: the inverse restores the identity and return probability is ${fidelity.toFixed(4)}.`,
+            description: `Sequence length ${m}: drew ${m} random Clifford gate(s) from the seeded stream.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { p, groupSize: group.length, fidelities: [...fidelities], fittedP: 0, length: m, returnsIdentity },
+            meta: {
+                p,
+                groupSize: group.length,
+                fidelities: [...fidelities],
+                fittedP: 0,
+                length: m,
+            },
+        };
+        const sequence = compose(product, inverseOf(product));
+        const returnsIdentity = isIdentity(sequence);
+        yield {
+            stepNumber: 3 * i + 2,
+            entities: makeBars(
+                [...fidelities, ...LENGTHS.slice(fidelities.length).map(() => 0)],
+                i,
+                false,
+            ),
+            edges: [],
+            description: `Sequence length ${m}: appended the inverse; the product ${returnsIdentity ? "is" : "is not"} the identity.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                p,
+                groupSize: group.length,
+                fidelities: [...fidelities],
+                fittedP: 0,
+                length: m,
+                returnsIdentity,
+            },
+        };
+        const fidelity = returnsIdentity ? (1 + p ** (m + 1)) / 2 : 0;
+        fidelities.push(fidelity);
+        yield {
+            stepNumber: 3 * i + 3,
+            entities: makeBars(
+                [...fidelities, ...LENGTHS.slice(fidelities.length).map(() => 0)],
+                i,
+                false,
+            ),
+            edges: [],
+            description: `Sequence length ${m}: applied depolarizing noise after every gate; recorded return probability ${fidelity.toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                p,
+                groupSize: group.length,
+                fidelities: [...fidelities],
+                fittedP: 0,
+                length: m,
+                returnsIdentity,
+            },
         };
     }
 
@@ -159,11 +216,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const gateFidelity = (1 + fittedP) / 2;
 
     yield {
-        stepNumber: LENGTHS.length + 1,
+        stepNumber: 3 * LENGTHS.length + 1,
+        entities: makeBars(fidelities, -1, false),
+        edges: [],
+        description: `Fitted the exponential decay: depolarizing parameter ${fittedP.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            p,
+            groupSize: group.length,
+            fidelities: [...fidelities],
+            fittedP,
+            gateFidelity,
+            lengths: [...LENGTHS],
+        },
+    };
+
+    yield {
+        stepNumber: 3 * LENGTHS.length + 2,
         entities: makeBars(fidelities, -1, true),
         edges: [],
-        description: `Fitted depolarizing parameter ${fittedP.toFixed(4)}, giving an average gate fidelity of ${gateFidelity.toFixed(4)}.`,
-        codeLineNumber: 2,
+        description: `Done: fitted depolarizing parameter ${fittedP.toFixed(4)}, giving an average gate fidelity of ${gateFidelity.toFixed(4)}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             p,
@@ -212,8 +286,7 @@ const module: AlgorithmModule = {
         "generate the single-qubit Clifford group",
         "for each sequence length draw random Cliffords",
         "append the inverse of their product",
-        "apply depolarizing noise after every gate",
-        "record the return probability for that length",
+        "apply depolarizing noise after every gate and record the return probability",
         "fit the exponential decay to estimate p",
         "done: report gate fidelity from the fitted slope",
     ],

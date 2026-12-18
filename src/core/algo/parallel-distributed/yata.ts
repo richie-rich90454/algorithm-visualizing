@@ -80,7 +80,7 @@ function integrateAll(elements: YataElement[]): YataElement[] {
     const pending = [...elements];
     while (pending.length > 0) {
         let progressed = false;
-        for (let i = 0; i < pending.length; ) {
+        for (let i = 0; i < pending.length;) {
             if (integrate(sequence, pending[i]!)) {
                 pending.splice(i, 1);
                 progressed = true;
@@ -122,12 +122,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? task.elements
                   .filter(
                       (item): item is YataElement =>
-                          !!item && Array.isArray(item.id) && item.id.length === 2 &&
+                          !!item &&
+                          Array.isArray(item.id) &&
+                          item.id.length === 2 &&
                           typeof item.value === "number",
                   )
                   .map((item) => ({
                       id: [item.id[0], item.id[1]] as Id,
-                      origin: Array.isArray(item.origin) ? ([item.origin[0], item.origin[1]] as Id) : null,
+                      origin: Array.isArray(item.origin)
+                          ? ([item.origin[0], item.origin[1]] as Id)
+                          : null,
                       value: item.value,
                   }))
             : [
@@ -148,12 +152,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting YATA integration of ${elements.length} character(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: 1, sequence: [] as string[], pending: pending.length, converged: false },
+        meta: {
+            rows: 1,
+            cols: 1,
+            sequence: [] as string[],
+            pending: pending.length,
+            converged: false,
+        },
+    };
+
+    const meta = () => ({
+        rows: 1,
+        cols: Math.max(1, sequence.length),
+        sequence: sequence.map((item) => String(item.value)),
+        pending: pending.length,
+        converged: false,
+    });
+    yield {
+        stepNumber: step++,
+        entities: makeCells(sequence, null),
+        edges: [],
+        description: `Every character has a (replica, counter) identifier: ${elements.map((e) => `${e.value}(${e.id.join(",")})`).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: meta(),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(sequence, null),
+        edges: [],
+        description: `Characters whose origin has not arrived wait in the buffer (${pending.length} pending).`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: meta(),
     };
 
     while (pending.length > 0) {
         let progressed = false;
-        for (let i = 0; i < pending.length; ) {
+        for (let i = 0; i < pending.length;) {
             const element = pending[i]!;
             if (integrate(sequence, element)) {
                 pending.splice(i, 1);
@@ -162,16 +198,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     stepNumber: step++,
                     entities: makeCells(sequence, element.id),
                     edges: [],
-                    description: `Integrated character ${element.value} from replica ${element.id[0]}, counter ${element.id[1]}.`,
-                    codeLineNumber: 2,
+                    description: `Find the position immediately after the origin of ${element.value}.`,
+                    codeLineNumber: 3,
                     layout: "grid",
-                    meta: {
-                        rows: 1,
-                        cols: Math.max(1, sequence.length),
-                        sequence: sequence.map((item) => String(item.value)),
-                        pending: pending.length,
-                        converged: false,
-                    },
+                    meta: meta(),
+                };
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(sequence, element.id),
+                    edges: [],
+                    description: `Skip concurrent siblings with a larger identifier: ${element.id.join(",")}.`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: meta(),
+                };
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(sequence, element.id),
+                    edges: [],
+                    description: `Insert ${element.value} at the first smaller sibling; sequence [${sequence.map((item) => item.value).join(", ")}].`,
+                    codeLineNumber: 5,
+                    layout: "grid",
+                    meta: meta(),
                 };
             } else {
                 i += 1;
@@ -183,11 +231,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeCells(sequence, null),
+        edges: [],
+        description: `Repeat until the buffer is empty (${pending.length} left).`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { ...meta(), converged: pending.length === 0 },
+    };
+    yield {
         stepNumber: step,
         entities: makeCells(sequence, null),
         edges: [],
-        description: `Sequence converged to [${sequence.map((item) => item.value).join(", ")}] with ${pending.length} buffered element(s).`,
-        codeLineNumber: 4,
+        description: `Done: sequence converged to [${sequence.map((item) => item.value).join(", ")}] with ${pending.length} buffered element(s).`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: 1,

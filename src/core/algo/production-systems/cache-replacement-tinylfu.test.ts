@@ -99,7 +99,14 @@ describe("TinyLFU Cache Replacement", () => {
         checkFrames(frames, input.accesses.length + input.capacity);
         const expected = reference(input.capacity, input.accesses);
         const meta = frames[frames.length - 1]?.meta;
-        for (const field of ["hits", "misses", "admits", "rejects", "evictions", "resets"] as const) {
+        for (const field of [
+            "hits",
+            "misses",
+            "admits",
+            "rejects",
+            "evictions",
+            "resets",
+        ] as const) {
             expect(meta?.[field]).toBe(expected[field]);
         }
         expect(meta?.["cache"]).toEqual(expected.cache);
@@ -127,7 +134,9 @@ describe("TinyLFU Cache Replacement", () => {
             const rejects = meta["rejects"] as number;
             expect(misses).toBe(admits + rejects);
             expect(hits + misses).toBe((meta["decisions"] as string[]).length);
-            expect((meta["cache"] as number[]).length).toBeLessThanOrEqual(meta["capacity"] as number);
+            expect((meta["cache"] as number[]).length).toBeLessThanOrEqual(
+                meta["capacity"] as number,
+            );
         }
     });
 

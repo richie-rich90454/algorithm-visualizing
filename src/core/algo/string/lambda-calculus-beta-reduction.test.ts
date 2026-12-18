@@ -29,6 +29,7 @@ describe("Lambda Calculus (Beta Reduction)", () => {
         const text = String(last?.meta["term"]);
         expect(text).toBe("λy'. y");
         expect(text.endsWith(" y")).toBe(true);
+        expect(normalize("(\\x. \\y. \\y'. x y) y")).toBe("λy''. λy'. y y''");
     });
 
     it("stops at the step limit for a divergent term", () => {
@@ -59,7 +60,9 @@ describe("Lambda Calculus (Beta Reduction)", () => {
         const first = collect(mod.defaultInput);
         const second = collect(mod.defaultInput);
         expect(first.length).toBe(second.length);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
         const generator = mod.run(mod.defaultInput);
         for (const _frame of generator) {
             // drain

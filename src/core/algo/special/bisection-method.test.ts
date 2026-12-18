@@ -18,4 +18,13 @@ describe("BisectionMethod", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: final bracket still contains the root of x^3-x-2", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const last = frames[frames.length - 1]!;
+        const { a, b, width } = last.meta as { a: number; b: number; width: number };
+        expect(a).toBeLessThanOrEqual(1.5214);
+        expect(b).toBeGreaterThanOrEqual(1.5214);
+        expect(width).toBeLessThan(0.01);
+    });
 });

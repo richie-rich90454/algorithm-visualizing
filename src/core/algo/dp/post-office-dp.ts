@@ -33,7 +33,10 @@ interface Task {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const positions = [...(task.positions ?? [1, 2, 4, 7, 10, 14])].sort((a, b) => a - b);
+    const positions = (Array.isArray(task.positions) ? task.positions : [1, 2, 4, 7, 10, 14])
+        .slice(0, 50)
+        .map((v) => Number(v) || 0)
+        .sort((a, b) => a - b);
     const n = positions.length;
     if (n === 0) {
         yield {
@@ -64,7 +67,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Array<number>(cols).fill(Infinity),
     );
     (dp[0] as number[])[0] = 0;
-    const choice: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(cols).fill(-1));
+    const choice: number[][] = Array.from({ length: n + 1 }, () =>
+        new Array<number>(cols).fill(-1),
+    );
     let step = 0;
     const cellId = (row: number, col: number): string => `cell-${row}-${col}`;
     const snap = (
@@ -82,7 +87,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell" as const,
                     label: Number.isFinite(value) ? String(value) : "-",
                     value: Number.isFinite(value) ? value : 0,
-                    state: active ? ("comparing" as EntityState) : Number.isFinite(value) ? ("sorted" as EntityState) : ("idle" as EntityState),
+                    state: active
+                        ? ("comparing" as EntityState)
+                        : Number.isFinite(value)
+                          ? ("sorted" as EntityState)
+                          : ("idle" as EntityState),
                     x: 0,
                     y: 0,
                     width: 0,
@@ -146,7 +155,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const optimal = (dp[n] as number[])[offices] as number;
     yield {
         stepNumber: step,
-        entities: snap("", 6).entities.map((entity) => ({ ...entity, state: "sorted" as EntityState })),
+        entities: snap("", 6).entities.map((entity) => ({
+            ...entity,
+            state: "sorted" as EntityState,
+        })),
         edges: [],
         description: `Minimum total walking distance is ${optimal} with ${offices} post office(s).`,
         codeLineNumber: 6,

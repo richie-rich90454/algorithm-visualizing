@@ -27,6 +27,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import { breakParentCycles } from "./tree-util";
 
 type TreeSpec = {
     ids?: string[];
@@ -50,6 +51,7 @@ function numberTree(spec: TreeSpec | undefined, fallback: TreeSpec): NumberedTre
     for (const id of ids) {
         parentOf.set(id, source.parentMap?.[id] ?? null);
     }
+    breakParentCycles(parentOf);
     const childrenOf = new Map<string, string[]>();
     for (const id of ids) {
         childrenOf.set(id, []);
@@ -94,16 +96,13 @@ function numberTree(spec: TreeSpec | undefined, fallback: TreeSpec): NumberedTre
 }
 
 function keyroots(tree: NumberedTree): number[] {
-    const seen = new Set<number>();
-    const roots: number[] = [];
+    // A keyroot is the highest node for its leftmost leaf, i.e. the last index
+    // in postorder sharing that left value.
+    const lastForLeft = new Map<number, number>();
     for (let i = 1; i < tree.left.length; i += 1) {
-        const l = tree.left[i] ?? i;
-        if (!seen.has(l)) {
-            seen.add(l);
-            roots.push(i);
-        }
+        lastForLeft.set(tree.left[i] ?? i, i);
     }
-    return roots;
+    return [...lastForLeft.values()].sort((a, b) => a - b);
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -163,7 +162,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const nodesFor = (tree: NumberedTree, hi: Set<number>, lo: Set<number>, states: Map<number, EntityState>): VisualEntity[] => {
+    const nodesFor = (
+        tree: NumberedTree,
+        hi: Set<number>,
+        lo: Set<number>,
+        states: Map<number, EntityState>,
+    ): VisualEntity[] => {
         const result: VisualEntity[] = [];
         for (let i = 1; i <= tree.ids.length; i += 1) {
             const id = tree.ids[i - 1] ?? `n${i}`;
@@ -173,7 +177,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "node" as const,
                 label: `${id}:${tree.labels[i] ?? id}`,
                 value: tree.labels[i] ?? id,
-                state: states.get(i) ?? (hi.has(i) ? "active" : lo.has(i) ? "comparing" : "unvisited"),
+                state:
+                    states.get(i) ?? (hi.has(i) ? "active" : lo.has(i) ? "comparing" : "unvisited"),
                 x: 0,
                 y: 0,
                 width: 0,
@@ -203,9 +208,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return result;
     };
 
-    const frame = (hiA: Set<number>, hiB: Set<number>, description: string, line: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const frame = (
+        hiA: Set<number>,
+        hiB: Set<number>,
+        description: string,
+        line: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step,
-        entities: [...nodesFor(treeA, hiA, new Set(), new Map()), ...nodesFor(treeB, hiB, new Set(), new Map())],
+        entities: [
+            ...nodesFor(treeA, hiA, new Set(), new Map()),
+            ...nodesFor(treeB, hiB, new Set(), new Map()),
+        ],
         edges: [...edgesFor(treeA), ...edgesFor(treeB)],
         description,
         codeLineNumber: line,
@@ -213,11 +227,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(new Set(), new Set(), `Computing ordered tree edit distance for ${n} and ${m} nodes.`, 0, {
-        phase: "start",
-        nodesA: n,
-        nodesB: m,
-    });
+    yield frame(
+        new Set(),
+        new Set(),
+        `Computing ordered tree edit distance for ${n} and ${m} nodes.`,
+        0,
+        {
+            phase: "start",
+            nodesA: n,
+            nodesB: m,
+        },
+    );
     step += 1;
 
     const rootsA = keyroots(treeA);
@@ -252,7 +272,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             loA,
             loB,
             `Compared subtrees rooted at ${treeA.ids[event.i - 1]} and ${treeB.ids[event.j - 1]}: distance ${event.value}.`,
-            2,
+            cellEvents.indexOf(event) === 0 ? 2 : 3,
             {
                 phase: "cell",
                 cellA: event.i,
@@ -264,7 +284,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const distance = dist(treeA.left[treeA.root] ?? treeA.root, treeA.root, treeB.left[treeB.root] ?? treeB.root, treeB.root);
+    const distance = dist(
+        treeA.left[treeA.root] ?? treeA.root,
+        treeA.root,
+        treeB.left[treeB.root] ?? treeB.root,
+        treeB.root,
+    );
     const finalA = new Set<number>();
     const finalB = new Set<number>();
     for (let i = 1; i <= treeA.ids.length; i += 1) {
@@ -277,7 +302,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         finalA,
         finalB,
         `Tree edit distance = ${distance} (relabel, insert and delete operations).`,
-        3,
+        4,
         { phase: "done", distance, cells: cells.slice(-8) },
     );
 
@@ -332,10 +357,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "number every node in postorder across each tree",
         "for each node store left, its leftmost leaf descendant index",
-        "collect keyroots: nodes whose left value appears for the first time",
-        "for every keyroot pair initialize the forest DP boundary to zero",
-        "fill the minimum of delete, insert and rename plus children distance",
-        "the children distance is the memoized value for the two child forests",
+        "collect keyroots: the highest node for each leftmost-leaf value",
+        "for every keyroot pair initialize the boundary and fill the minima of delete, insert, rename plus children distance",
         "done: the cell for both full roots is the tree edit distance",
     ],
 };

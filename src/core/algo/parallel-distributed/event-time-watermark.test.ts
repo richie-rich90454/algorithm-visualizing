@@ -23,7 +23,9 @@ function reference(events: StreamEvent[], ws: number, lateness: number) {
     const fired: string[] = [];
 
     const fire = () => {
-        for (const w of [...windows.values()].filter((x) => x.end <= wm).sort((a, b) => a.end - b.end)) {
+        for (const w of [...windows.values()]
+            .filter((x) => x.end <= wm)
+            .sort((a, b) => a.end - b.end)) {
             windows.delete(w.end);
             fired.push(`[${w.start},${w.end}) count=${w.count} sum=${w.sum}`);
         }
@@ -36,10 +38,11 @@ function reference(events: StreamEvent[], ws: number, lateness: number) {
         }
         maxTs = Math.max(maxTs, e.timestamp);
         wm = Math.max(wm, maxTs - lateness);
-        const end = Math.ceil(e.timestamp / ws) * ws;
+        const start = Math.floor(e.timestamp / ws) * ws;
+        const end = start + ws;
         let w = windows.get(end);
         if (!w) {
-            w = { start: end - ws, end, count: 0, sum: 0 };
+            w = { start, end, count: 0, sum: 0 };
             windows.set(end, w);
         }
         w.count += 1;
@@ -68,7 +71,11 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("Event-Time Watermark", () => {
     it("matches the reference on late drops and fired windows", () => {
-        const input = mod.defaultInput as { events: StreamEvent[]; windowSize: number; allowedLateness: number };
+        const input = mod.defaultInput as {
+            events: StreamEvent[];
+            windowSize: number;
+            allowedLateness: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const finalMeta = frames[frames.length - 1]?.meta;
@@ -100,7 +107,7 @@ describe("Event-Time Watermark", () => {
         const frames = [...mod.run({ events, windowSize: 100, allowedLateness: 0 })];
         const finalMeta = frames[frames.length - 1]?.meta;
         expect(finalMeta["lateCount"]).toBe(2);
-        expect(finalMeta["fired"]).toContain("[0,100) count=1 sum=1");
+        expect(finalMeta["fired"]).toContain("[100,200) count=1 sum=1");
     });
 
     it("terminates cleanly", () => {

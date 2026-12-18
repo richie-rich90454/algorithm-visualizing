@@ -7,7 +7,12 @@ import type { VisualFrame } from "@/types";
 type Sender = { cwnd: number; ssthresh: number; bandwidth: number; rttMin: number };
 
 function reference(acked: number[], rtts: number[], losses: LossType[], initial: number) {
-    let sender: Sender = { cwnd: 1, ssthresh: initial, bandwidth: 0, rttMin: Number.POSITIVE_INFINITY };
+    let sender: Sender = {
+        cwnd: 1,
+        ssthresh: initial,
+        bandwidth: 0,
+        rttMin: Number.POSITIVE_INFINITY,
+    };
     return acked.map((a, i) => {
         const rtt = rtts[i] ?? 10;
         const rttMin = Math.min(sender.rttMin, rtt);
@@ -49,9 +54,15 @@ describe("TCP Westwood", () => {
             const acked = Array.from({ length: rounds }, (_, i) => 2 + ((trial + i * 3) % 12));
             const rtts = Array.from({ length: rounds }, (_, i) => 5 + ((trial + i * 2) % 8));
             const losses: LossType[] = Array.from({ length: rounds }, (_, i) =>
-                i === 3 ? "dupack" : i === 6 ? "timeout" : "none");
+                i === 3 ? "dupack" : i === 6 ? "timeout" : "none",
+            );
             const expected = reference(acked, rtts, losses, 8);
-            let sender: Sender = { cwnd: 1, ssthresh: 8, bandwidth: 0, rttMin: Number.POSITIVE_INFINITY };
+            let sender: Sender = {
+                cwnd: 1,
+                ssthresh: 8,
+                bandwidth: 0,
+                rttMin: Number.POSITIVE_INFINITY,
+            };
             acked.forEach((a, i) => {
                 const result = westwoodStep(i, a, rtts[i]!, losses[i]!, sender);
                 sender = result.next;

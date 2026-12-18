@@ -54,7 +54,15 @@ describe("Power Iteration", () => {
     });
 
     it("matches the analytic dominant eigenvalue on the default matrix", () => {
-        const frames = [...mod.run({ A: [[2, 1], [1, 2]], iterations: 100 })];
+        const frames = [
+            ...mod.run({
+                A: [
+                    [2, 1],
+                    [1, 2],
+                ],
+                iterations: 100,
+            }),
+        ];
         const finalMeta = frames[frames.length - 1]!.meta;
         expect(Number(finalMeta["eigenvalue"])).toBeCloseTo(3, 6);
     });

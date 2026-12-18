@@ -105,7 +105,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     phase = "whole";
-    yield frame(new Map(), `Reverse the whole array (indices 0..${n - 1}).`, 1, { lo: 0, hi: n - 1 });
+    yield frame(new Map(), `Reverse the whole array (indices 0..${n - 1}).`, 1, {
+        lo: 0,
+        hi: n - 1,
+    });
     step += 1;
     for (const next of reverseRange(0, n - 1)) {
         yield next;
@@ -113,7 +116,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     phase = "prefix";
-    yield frame(new Map(), `Reverse the first ${k} elements (indices 0..${k - 1}).`, 2, { lo: 0, hi: k - 1 });
+    yield frame(new Map(), `Reverse the first ${k} elements (indices 0..${k - 1}).`, 2, {
+        lo: 0,
+        hi: k - 1,
+    });
     step += 1;
     for (const next of reverseRange(0, k - 1)) {
         yield next;

@@ -40,11 +40,13 @@ function makeBars(density: number[], current: number, done: boolean): VisualEnti
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { mu?: number; s?: number; steps?: number; halfWidth?: number } | null) ?? {};
+    const task =
+        (input as { mu?: number; s?: number; steps?: number; halfWidth?: number } | null) ?? {};
     const mu = typeof task.mu === "number" ? task.mu : 0;
     const s = typeof task.s === "number" && task.s > 0 ? task.s : 1;
     const steps = typeof task.steps === "number" ? Math.max(2, Math.floor(task.steps)) : 16;
-    const halfWidth = typeof task.halfWidth === "number" && task.halfWidth > 0 ? task.halfWidth : 6 * s;
+    const halfWidth =
+        typeof task.halfWidth === "number" && task.halfWidth > 0 ? task.halfWidth : 6 * s;
     const lo = mu - halfWidth;
     const hi = mu + halfWidth;
     const xs = Array.from({ length: steps + 1 }, (_, i) => lo + ((hi - lo) * i) / steps);
@@ -68,36 +70,142 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating a logistic density with location ${mu.toFixed(3)} and scale ${s.toFixed(3)} on ${steps + 1} grid points.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { mu, s, steps, xs, pdf: [], cdf: [], mean, variance, median: mu, q90: quantile(0.9), area: 0 },
+        meta: {
+            mu,
+            s,
+            steps,
+            xs,
+            pdf: [],
+            cdf: [],
+            mean,
+            variance,
+            median: mu,
+            q90: quantile(0.9),
+            area: 0,
+        },
     };
     let step = 1;
     for (let i = 0; i < xs.length; i += 1) {
         const x = xs[i]!;
+        const z = (x - mu) / s;
         const d = density(x);
         const f = cdf(x);
         pdf.push(d);
         cumulative.push(f);
         const display = [...pdf, ...new Array<number>(steps - i).fill(0)];
-        const area = pdf.reduce((total, value, k) => total + (k === 0 || k === pdf.length - 1 ? value / 2 : value), 0) * ((hi - lo) / steps);
+        const area =
+            pdf.reduce(
+                (total, value, k) => total + (k === 0 || k === pdf.length - 1 ? value / 2 : value),
+                0,
+            ) *
+            ((hi - lo) / steps);
+        const meta = {
+            mu,
+            s,
+            steps,
+            xs,
+            pdf: [...pdf],
+            cdf: [...cumulative],
+            mean,
+            variance,
+            median: mu,
+            q90: quantile(0.9),
+            area,
+        };
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(display, i, false),
+                edges: [],
+                description: `At x = ${x.toFixed(3)}: z = (x - mu) / s = ${z.toFixed(4)}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta,
+            };
+        }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(display, i, false),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${d.toFixed(5)}, cumulative ${f.toFixed(5)}.`,
+            description: `At x = ${x.toFixed(3)}: density from the exponential form ${d.toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { mu, s, steps, xs, pdf: [...pdf], cdf: [...cumulative], mean, variance, median: mu, q90: quantile(0.9), area },
+            meta,
         };
-        step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(display, i, false),
+                edges: [],
+                description: `At x = ${x.toFixed(3)}: cumulative logistic 1 / (1 + exp(-z)) = ${f.toFixed(5)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(display, i, false),
+                edges: [],
+                description: `Trapezoid area under the density so far: ${area.toFixed(5)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta,
+            };
+        }
     }
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pdf, steps, true),
+        edges: [],
+        description: `Mean is mu = ${mean.toFixed(4)} and variance is pi^2 s^2 / 3 = ${variance.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            mu,
+            s,
+            steps,
+            xs,
+            pdf,
+            cdf: cumulative,
+            mean,
+            variance,
+            median: mu,
+            q90: quantile(0.9),
+            area:
+                pdf.reduce(
+                    (total, value, k) =>
+                        total + (k === 0 || k === pdf.length - 1 ? value / 2 : value),
+                    0,
+                ) *
+                ((hi - lo) / steps),
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(pdf, steps, true),
         edges: [],
         description: `Logistic distribution complete: mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}, 90th percentile ${quantile(0.9).toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { mu, s, steps, xs, pdf, cdf: cumulative, mean, variance, median: mu, q90: quantile(0.9), area: pdf.reduce((total, value, k) => total + (k === 0 || k === pdf.length - 1 ? value / 2 : value), 0) * ((hi - lo) / steps) },
+        meta: {
+            mu,
+            s,
+            steps,
+            xs,
+            pdf,
+            cdf: cumulative,
+            mean,
+            variance,
+            median: mu,
+            q90: quantile(0.9),
+            area:
+                pdf.reduce(
+                    (total, value, k) =>
+                        total + (k === 0 || k === pdf.length - 1 ? value / 2 : value),
+                    0,
+                ) *
+                ((hi - lo) / steps),
+        },
     };
 }
 

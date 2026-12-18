@@ -15,7 +15,10 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 /** Butterfly shuffle reduction; returns every round for verification. */
-export function shuffleReduce(values: number[]): { result: number; rounds: Array<{ offset: number; values: number[] }> } {
+export function shuffleReduce(values: number[]): {
+    result: number;
+    rounds: Array<{ offset: number; values: number[] }>;
+} {
     const work = values.slice();
     const rounds: Array<{ offset: number; values: number[] }> = [];
     const n = work.length;
@@ -56,7 +59,9 @@ function makeBars(values: number[], highlightOffset: number | null, done: boolea
 /** The warp shuffle reduction generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; lanes?: number } | null) ?? {};
-    const raw = Array.isArray(task.values) ? task.values.map((v) => Number(v) || 0) : [1, 2, 3, 4, 5, 6, 7, 8];
+    const raw = Array.isArray(task.values)
+        ? task.values.map((v) => Number(v) || 0)
+        : [1, 2, 3, 4, 5, 6, 7, 8];
     const lanes = typeof task.lanes === "number" && task.lanes > 0 ? Math.floor(task.lanes) : 8;
     const values = raw.slice(0, lanes);
     while (values.length < lanes) values.push(0);
@@ -74,27 +79,117 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, null, false),
+        edges: [],
+        description: `Shuffle offset starts at half the lane count, ${reduced.rounds[0]?.offset ?? 0}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            phase: "offset",
+            lanes,
+            values: [...values],
+            offset: reduced.rounds[0]?.offset ?? 0,
+            result: 0,
+        },
+    };
     for (const round of reduced.rounds) {
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(round.values, round.offset, false),
             edges: [],
             description: `Offset ${round.offset}: lanes 0..${round.offset - 1} add the value ${round.offset} lane(s) away.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { phase: "shuffle", lanes, values: round.values, offset: round.offset, result: round.values[0] ?? 0 },
+            meta: {
+                phase: "shuffle",
+                lanes,
+                values: round.values,
+                offset: round.offset,
+                result: round.values[0] ?? 0,
+            },
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(round.values, round.offset, false),
+            edges: [],
+            description: `Halve the offset to ${Math.floor(round.offset / 2)} and repeat until zero.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                phase: "halve",
+                lanes,
+                values: round.values,
+                offset: Math.floor(round.offset / 2),
+                result: round.values[0] ?? 0,
+            },
+        };
     }
 
     yield {
-        stepNumber: step,
-        entities: makeBars(reduced.rounds.length > 0 ? (reduced.rounds[reduced.rounds.length - 1] as { values: number[] }).values : values, null, true),
+        stepNumber: step++,
+        entities: makeBars(
+            reduced.rounds.length > 0
+                ? (reduced.rounds[reduced.rounds.length - 1] as { values: number[] }).values
+                : values,
+            null,
+            true,
+        ),
         edges: [],
-        description: `Reduction complete after ${reduced.rounds.length} shuffle round(s): lane 0 = ${reduced.result}.`,
+        description: `Lane 0 holds ${reduced.result}, the sum of all lanes.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { phase: "done", lanes, values: [...values], offset: 0, result: reduced.result, rounds: reduced.rounds.length },
+        meta: {
+            phase: "result",
+            lanes,
+            values: [...values],
+            offset: 0,
+            result: reduced.result,
+            rounds: reduced.rounds.length,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(
+            reduced.rounds.map((round) => round.offset),
+            null,
+            false,
+        ),
+        edges: [],
+        description: `Offsets used: ${reduced.rounds.map((round) => round.offset).join(", ")}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            phase: "report",
+            lanes,
+            values: [...values],
+            offset: 0,
+            result: reduced.result,
+            rounds: reduced.rounds.length,
+        },
+    };
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            reduced.rounds.length > 0
+                ? (reduced.rounds[reduced.rounds.length - 1] as { values: number[] }).values
+                : values,
+            null,
+            true,
+        ),
+        edges: [],
+        description: `Done: reduction complete after ${reduced.rounds.length} shuffle round(s); lane 0 = ${reduced.result}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            phase: "done",
+            lanes,
+            values: [...values],
+            offset: 0,
+            result: reduced.result,
+            rounds: reduced.rounds.length,
+        },
     };
 }
 

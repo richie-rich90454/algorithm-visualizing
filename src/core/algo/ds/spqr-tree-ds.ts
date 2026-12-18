@@ -177,6 +177,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: initial.entities,
+        edges: initial.edges,
+        description: `Create a leaf node for each of ${edges.length} original edge(s).`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: { edges: edges.length, reductions: 0, s, t, complete: false },
+    };
+    step += 1;
+
     while (edges.length > 1 && step < 80) {
         let highlight = "";
         let reduced = false;
@@ -251,7 +262,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Reduction ${counter}: ${highlight.startsWith("P") ? "merge parallel edges" : "contract a degree-two vertex"} into node ${highlight}.`,
             codeLineNumber: 2,
             layout: "graph",
-            meta: { edges: edges.length, reductions: counter, s, t, last: highlight, complete: false },
+            meta: {
+                edges: edges.length,
+                reductions: counter,
+                s,
+                t,
+                last: highlight,
+                complete: false,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: current.entities,
+            edges: current.edges,
+            description: highlight.startsWith("P")
+                ? `Merged a parallel group into P node ${highlight}.`
+                : `Contracted a degree-two internal vertex into S node ${highlight}.`,
+            codeLineNumber: highlight.startsWith("P") ? 3 : 4,
+            layout: "graph",
+            meta: {
+                edges: edges.length,
+                reductions: counter,
+                s,
+                t,
+                last: highlight,
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -264,10 +301,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: tree.entities,
         edges: tree.edges,
+        description: `Record the new edge and repeat until one edge is left: ${edges.length} edge(s) remain.`,
+        codeLineNumber: 5,
+        layout: "graph",
+        meta: {
+            edges: edges.length,
+            reductions: counter,
+            s,
+            t,
+            complete: complete ? 1 : 0,
+            pathCount,
+            treeNodes: nodes.size,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: tree.entities,
+        edges: tree.edges,
+        description: `Evaluate the tree by summing at P nodes and multiplying at S nodes: ${pathCount} path(s).`,
+        codeLineNumber: 6,
+        layout: "graph",
+        meta: {
+            edges: edges.length,
+            reductions: counter,
+            s,
+            t,
+            complete: complete ? 1 : 0,
+            pathCount,
+            treeNodes: nodes.size,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: tree.entities,
+        edges: tree.edges,
         description: complete
-            ? `SP tree complete with root ${root}; the tree represents ${pathCount} simple ${s}-to-${t} paths.`
-            : `The graph is not series-parallel within the S/P model; rigid R nodes would be required.`,
-        codeLineNumber: 4,
+            ? `Done: root ${root} represents ${pathCount} simple ${s}-to-${t} paths.`
+            : `Done: the graph is not series-parallel within the S/P model; rigid R nodes would be required.`,
+        codeLineNumber: 7,
         layout: "graph",
         meta: {
             edges: edges.length,

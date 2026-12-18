@@ -25,12 +25,15 @@ describe("Proof of Elapsed Time", () => {
     it("matches an independent argmin and ignores invalid waits", () => {
         for (let n = 1; n <= 7; n += 1) {
             for (let trial = 0; trial < 120; trial += 1) {
-                const waits = Array.from({ length: n }, (_, i) => (trial === 0 && i === 0 ? -1 : ((trial * 7 + i * 3) % 11) / 4));
+                const waits = Array.from({ length: n }, (_, i) =>
+                    trial === 0 && i === 0 ? -1 : ((trial * 7 + i * 3) % 11) / 4,
+                );
                 const data = simulateProofOfElapsedTime(waits);
                 const valid = waits.map((w) => Number.isFinite(w) && w >= 0);
                 let expected = -1;
                 waits.forEach((w, i) => {
-                    if (valid[i] && (expected < 0 || w < (waits[expected] ?? Infinity))) expected = i;
+                    if (valid[i] && (expected < 0 || w < (waits[expected] ?? Infinity)))
+                        expected = i;
                 });
                 expect(data.verified).toEqual(valid);
                 expect(data.winner).toBe(expected);

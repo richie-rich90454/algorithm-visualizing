@@ -69,11 +69,30 @@ describe("FedProx", () => {
     });
 
     it("produces well-formed frames and terminates", () => {
-        const input = mod.defaultInput as { globalWeights: number[] };
+        const input = mod.defaultInput as {
+            globalWeights: number[];
+            clientTargets: number[][];
+            learningRate: number;
+            mu: number;
+            rounds: number;
+            localSteps: number;
+        };
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames, input.globalWeights.length);
         const final = frames[frames.length - 1]!;
         expect(final.meta["converged"]).toBe(true);
+        let expected = [...input.globalWeights];
+        for (let round = 0; round < input.rounds; round += 1) {
+            expected = referenceRound(
+                expected,
+                input.clientTargets,
+                input.learningRate,
+                input.mu,
+                input.localSteps,
+            );
+        }
+        const got = final.meta["weights"] as number[];
+        expected.forEach((value, i) => expect(got[i]).toBeCloseTo(value, 10));
         const gen = mod.run(mod.defaultInput);
         let count = 0;
         for (const _f of gen) count += 1;

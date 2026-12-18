@@ -60,15 +60,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["C", "E"],
         E: ["D", "A"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const vertices = labels.length > 0 ? labels : ["A"];
     const n = vertices.length;
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
-    const neighbors = new Map<string, Set<string>>(
-        vertices.map((v) => [v, new Set(adjacency[v] ?? [])]),
-    );
+    const neighbors = new Map<string, Set<string>>(vertices.map((v) => [v, new Set<string>()]));
+    for (const edge of edges) {
+        const from = edge.sourceId.replace("node-", "");
+        const to = edge.targetId.replace("node-", "");
+        neighbors.get(from)?.add(to);
+        neighbors.get(to)?.add(from);
+    }
 
     const color = new Map<string, number>();
 
@@ -81,7 +87,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const v of vertices) {
             const c = color.get(v);
             const node = byId.get(`node-${v}`);
-            if (node) node.state = c === undefined ? "unvisited" : COLOR_STATES[c % COLOR_STATES.length];
+            if (node)
+                node.state = c === undefined ? "unvisited" : COLOR_STATES[c % COLOR_STATES.length];
         }
         const used = color.size > 0 ? Math.max(...color.values()) + 1 : 0;
         for (const e of edges) {
@@ -111,6 +118,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let witness: number[] = [];
     let stop = false;
 
+    // shortcut: the exact search enumerates Bell(V) colorings.
+    if (n > 12) {
+        yield snap(`Input has ${n} vertices; the exact search is capped at 12.`, 0, {
+            bChromatic: "undecided",
+            capped: true,
+        });
+        return;
+    }
+
     for (let k = n; k >= 1 && !stop; k -= 1) {
         color.clear();
         yield snap(`Try to build a b-coloring with ${k} colors.`, 0, { target: k });
@@ -120,9 +136,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (used > k) return false;
             if (index === n) {
                 if (used !== k) return false;
-                yield snap(`Complete ${k}-coloring: ${vertices.map((v) => color.get(v)).join(",")}.`, 3, {
-                    target: k,
-                });
+                yield snap(
+                    `Complete ${k}-coloring: ${vertices.map((v) => color.get(v)).join(",")}.`,
+                    3,
+                    {
+                        target: k,
+                    },
+                );
                 step += 1;
                 const bVertices: string[] = [];
                 for (let c = 0; c < k; c += 1) {
@@ -192,7 +212,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     vertices.forEach((v, i) => color.set(v, witness[i] ?? 0));
     for (const v of vertices) {
         const node = byId.get(`node-${v}`);
-        if (node) node.state = best > 0 ? COLOR_STATES[(color.get(v) ?? 0) % COLOR_STATES.length] : "unvisited";
+        if (node)
+            node.state =
+                best > 0 ? COLOR_STATES[(color.get(v) ?? 0) % COLOR_STATES.length] : "unvisited";
     }
     yield snap(
         best > 0

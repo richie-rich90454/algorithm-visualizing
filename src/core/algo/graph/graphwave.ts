@@ -95,12 +95,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let vector = new Array<number>(n).fill(0);
     vector[source] = 1;
     let step = 0;
-    const snap = (description: string, codeLineNumber: number, round: number, mass: number): VisualFrame => {
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        round: number,
+        mass: number,
+    ): VisualFrame => {
         for (const node of nodes) {
             const index = labels.indexOf(String(node.value));
             const share = vector[index] ?? 0;
             node.label = `${String(node.value)}:${share.toFixed(2)}`;
-            node.state = index === source ? "sorted" : share > 0 ? "highlight" : ("unvisited" as EntityState);
+            node.state =
+                index === source
+                    ? "sorted"
+                    : share > 0
+                      ? "highlight"
+                      : ("unvisited" as EntityState);
         }
         return {
             stepNumber: step,
@@ -119,24 +129,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(
-        `Source ${labels[source]} holds all mass at scale 0 of ${steps}.`,
-        0,
-        0,
-        1,
-    );
+    yield snap(`Symmetrized the graph into undirected neighbor sets for ${n} node(s).`, 0, 0, 1);
+    step += 1;
+    yield snap("Built the row-stochastic random-walk transition matrix.", 1, 0, 1);
+    step += 1;
+    yield snap(`Source ${labels[source]} holds all mass at scale 0 of ${steps}.`, 2, 0, 1);
     step += 1;
     for (let round = 1; round <= steps; round += 1) {
         vector = spread(vector);
+        yield snap(
+            `Scale ${round}: multiplied the mass vector by the transition matrix.`,
+            3,
+            round,
+            Math.round(vector.reduce((sum, x) => sum + x, 0) * 1e6) / 1e6,
+        );
+        step += 1;
         const mass = vector.reduce((sum, x) => sum + x, 0);
         yield snap(
             `Scale ${round}: mass has spread to ${vector.filter((x) => x > 0).length} node(s), total mass ${mass.toFixed(6)}.`,
-            3,
+            4,
             round,
             Math.round(mass * 1e6) / 1e6,
         );
         step += 1;
     }
+    yield snap(
+        `Requested ${steps} scale(s) complete; stopping diffusion.`,
+        5,
+        steps,
+        Math.round(vector.reduce((sum, x) => sum + x, 0) * 1e6) / 1e6,
+    );
+    step += 1;
 
     const finalMass = vector.reduce((sum, x) => sum + x, 0);
     yield {
@@ -174,10 +197,7 @@ const module: AlgorithmModule = {
             " multi-scale community detection",
             " smoothing signals over irregular domains",
         ],
-        references: [
-            "Coifman and Lafon, Diffusion Maps (2006)",
-            "Chung, Spectral Graph Theory",
-        ],
+        references: ["Coifman and Lafon, Diffusion Maps (2006)", "Chung, Spectral Graph Theory"],
         workedExample:
             "On the path A-B-C with mass 1 at A, one random-walk step puts 1 on B (in the undirected symmetrized graph A has only neighbor B). The next step splits B's mass between A and C, giving 0.5, 0, 0.5. The total remains 1 after every step.",
     },

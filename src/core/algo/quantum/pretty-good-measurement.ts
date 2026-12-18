@@ -92,26 +92,49 @@ function inverseSquareRoot(m: Mat2): Mat2 {
         ];
     }
     const raw: Vec2 = [b, high - a];
-    const length = Math.hypot(raw[0], raw[1]) || 1;
-    const first: Vec2 = [raw[0] / length, raw[1] / length];
+    const length = Math.hypot(raw[0], raw[1]);
+    const first: Vec2 =
+        length > 1e-12 ? [raw[0] / length, raw[1] / length] : a >= d ? [1, 0] : [0, 1];
     const second: Vec2 = [-first[1], first[0]];
     const one = scale(projector(first), 1 / Math.sqrt(Math.max(high, 1e-12)));
-    const two = scale(projector(second), 1 / Math.sqrt(Math.max(low, 1e-12)));
+    const two =
+        low > 1e-12
+            ? scale(projector(second), 1 / Math.sqrt(low))
+            : ([
+                  [0, 0],
+                  [0, 0],
+              ] as Mat2);
     return add(one, two);
 }
 
 /** Parse the angles and priors, falling back to three evenly spread states. */
 function parseInput(input: unknown): { angles: number[]; priors: number[] } {
     const task = (input as { angles?: unknown; priors?: unknown } | null) ?? {};
-    const angles = Array.isArray(task.angles) ? task.angles.map((a) => (Number(a) * Math.PI) / 180) : [0, Math.PI / 3, (2 * Math.PI) / 3];
-    const rawPriors = Array.isArray(task.priors) ? task.priors.map((p) => Math.max(0, Number(p) || 0)) : angles.map(() => 1 / Math.max(1, angles.length));
+    const angles = Array.isArray(task.angles)
+        ? task.angles.map((a) => (Number(a) * Math.PI) / 180)
+        : [0, Math.PI / 3, (2 * Math.PI) / 3];
+    const rawPriors = Array.isArray(task.priors)
+        ? task.priors.map((p) => Math.max(0, Number(p) || 0))
+        : angles.map(() => 1 / Math.max(1, angles.length));
     const total = rawPriors.reduce((sum, p) => sum + p, 0) || 1;
-    const priors = rawPriors.length === angles.length ? rawPriors.map((p) => p / total) : angles.map(() => 1 / angles.length);
-    return { angles: angles.length > 0 ? angles : [0], priors };
+    const priors =
+        rawPriors.length === angles.length
+            ? rawPriors.map((p) => p / total)
+            : angles.map(() => 1 / angles.length);
+    const finalAngles = angles.length > 0 ? angles : [0];
+    const finalPriors =
+        priors.length === finalAngles.length
+            ? priors
+            : finalAngles.map(() => 1 / finalAngles.length);
+    return { angles: finalAngles, priors: finalPriors };
 }
 
 /** Bars for the per-state success contributions. */
-function makeBars(contributions: number[], active: number, state: EntityState = "idle"): VisualEntity[] {
+function makeBars(
+    contributions: number[],
+    active: number,
+    state: EntityState = "idle",
+): VisualEntity[] {
     return contributions.map((value, index) => ({
         id: `state-${index}`,
         type: "bar" as const,
@@ -168,24 +191,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(-1, `Starting with a zero mixture over ${count} states with priors ${priors.map((p) => p.toFixed(3)).join(", ")}.`, 0, {
-        phase: "setup",
-    });
+    yield frame(
+        -1,
+        `Starting with a zero mixture over ${count} states with priors ${priors.map((p) => p.toFixed(3)).join(", ")}.`,
+        0,
+        {
+            phase: "setup",
+        },
+    );
     step += 1;
 
     for (let i = 0; i < count; i += 1) {
         mixture = add(mixture, scale(projector(vectors[i]!), priors[i]!));
-        yield frame(i, `Adding prior ${priors[i]!.toFixed(4)} times the projector of state ${i} to the mixture.`, 1, {
-            phase: "mixture",
-            state: i,
-        });
+        yield frame(
+            i,
+            `Adding prior ${priors[i]!.toFixed(4)} times the projector of state ${i} to the mixture.`,
+            1,
+            {
+                phase: "mixture",
+                state: i,
+            },
+        );
         step += 1;
     }
 
     root = inverseSquareRoot(mixture);
-    yield frame(-1, `The inverse square root of the mixture has diagonal ${root[0][0].toFixed(4)} and ${root[1][1].toFixed(4)}.`, 2, {
-        phase: "root",
-    });
+    yield frame(
+        -1,
+        `The inverse square root of the mixture has diagonal ${root[0][0].toFixed(4)} and ${root[1][1].toFixed(4)}.`,
+        2,
+        {
+            phase: "root",
+        },
+    );
     step += 1;
 
     for (let i = 0; i < count; i += 1) {
@@ -199,19 +237,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         contributions[i] = priors[i]! * quadratic(operator, vectors[i]!);
-        yield frame(i, `Weighting by the prior and overlapping with state ${i} gives ${contributions[i]!.toFixed(6)}.`, 4, {
-            phase: "weight",
-            state: i,
-        });
+        yield frame(
+            i,
+            `Weighting by the prior and overlapping with state ${i} gives ${contributions[i]!.toFixed(6)}.`,
+            4,
+            {
+                phase: "weight",
+                state: i,
+            },
+        );
         step += 1;
     }
 
     const total = contributions.reduce((sum, value) => sum + value, 0);
-    yield frame(-1, `Summing the contributions gives a success probability of ${total.toFixed(6)}.`, 5, {
-        phase: "total",
-        total,
-        operators: operators.map((m) => [m[0][0], m[0][1], m[1][0], m[1][1]]),
-    });
+    yield frame(
+        -1,
+        `Summing the contributions gives a success probability of ${total.toFixed(6)}.`,
+        5,
+        {
+            phase: "total",
+            total,
+            operators: operators.map((m) => [m[0][0], m[0][1], m[1][0], m[1][1]]),
+        },
+    );
     step += 1;
 
     const baseline = Math.max(...priors);

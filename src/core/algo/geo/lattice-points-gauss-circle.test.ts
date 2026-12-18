@@ -19,4 +19,10 @@ describe("LatticePointsGaussCircle", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("counts the 13 lattice points of the radius-2 disk", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        // Hand count: 5 on x=0, 3 each on x=±1, 1 each on x=±2.
+        expect(frames[frames.length - 1]!.meta.count).toBe(13);
+    });
 });

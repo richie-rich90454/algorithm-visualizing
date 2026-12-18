@@ -68,38 +68,112 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Start sample at ${x.toFixed(3)} with ${sigmas.length} decreasing noise level(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { scores: [], trajectory: trajectory.slice(), sigma: sigmas[0] ?? 1, x, error: Math.abs(x - mu) },
+        meta: {
+            scores: [],
+            trajectory: trajectory.slice(),
+            sigma: sigmas[0] ?? 1,
+            x,
+            error: Math.abs(x - mu),
+        },
     };
 
+    let step = 1;
     for (let level = 0; level < sigmas.length; level += 1) {
         const sigma = sigmas[level] ?? 1;
         const safeSigma = Math.abs(sigma) < 1e-6 ? 1e-6 : sigma;
-        const score = (mu - x) / (safeSigma * safeSigma);
-        const z = noise[level] ?? 0;
-        x = x + (stepSize / 2) * score + Math.sqrt(stepSize) * z;
-        scores.push(score);
-        trajectory.push(x);
 
         yield {
-            stepNumber: level + 1,
+            stepNumber: step,
+            entities: bars([x], ["comparing"]),
+            edges: [],
+            description: `Entering noise level ${level + 1} of ${sigmas.length} with sigma ${sigma.toFixed(2)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                scores: scores.slice(),
+                trajectory: trajectory.slice(),
+                sigma,
+                x,
+                error: Math.abs(x - mu),
+            },
+        };
+        step += 1;
+
+        const score = (mu - x) / (safeSigma * safeSigma);
+        yield {
+            stepNumber: step,
+            entities: bars([score, x], ["comparing", "idle"]),
+            edges: [],
+            description: `Score at sigma ${sigma.toFixed(2)} is (${mu} - ${x.toFixed(3)}) / ${(safeSigma * safeSigma).toFixed(3)} = ${score.toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                scores: scores.slice(),
+                trajectory: trajectory.slice(),
+                sigma,
+                x,
+                error: Math.abs(x - mu),
+            },
+        };
+        step += 1;
+
+        const z = noise[level] ?? 0;
+        x = x + (stepSize / 2) * score + Math.sqrt(stepSize) * z;
+        yield {
+            stepNumber: step,
             entities: bars([score, x], ["comparing", "active"]),
             edges: [],
-            description: `Noise level ${level + 1}, sigma ${sigma.toFixed(2)}: score ${score.toFixed(4)} moves the sample to ${x.toFixed(4)}.`,
-            codeLineNumber: level === 0 ? 2 : 3,
+            description: `Step along the score by ${((stepSize / 2) * score).toFixed(4)} and add noise ${(Math.sqrt(stepSize) * z).toFixed(4)}: sample is now ${x.toFixed(4)}.`,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { scores: scores.slice(), trajectory: trajectory.slice(), sigma, x, error: Math.abs(x - mu) },
+            meta: {
+                scores: scores.slice(),
+                trajectory: trajectory.slice(),
+                sigma,
+                x,
+                error: Math.abs(x - mu),
+            },
         };
+        step += 1;
+
+        scores.push(score);
+        trajectory.push(x);
+        yield {
+            stepNumber: step,
+            entities: bars(
+                scores,
+                scores.map(() => "sorted" as EntityState),
+            ),
+            edges: [],
+            description: `Recorded score ${score.toFixed(4)} and sample ${x.toFixed(4)}; ${scores.length} level(s) stored.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                scores: scores.slice(),
+                trajectory: trajectory.slice(),
+                sigma,
+                x,
+                error: Math.abs(x - mu),
+            },
+        };
+        step += 1;
     }
 
     const error = Math.abs(x - mu);
     yield {
-        stepNumber: sigmas.length + 1,
+        stepNumber: step,
         entities: bars([x, mu], ["sorted", "sorted"]),
         edges: [],
         description: `Endpoint ${x.toFixed(4)} versus data mean ${mu.toFixed(4)}; absolute error ${error.toFixed(4)}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { scores: scores.slice(), trajectory: trajectory.slice(), sigma: sigmas[sigmas.length - 1] ?? 0, x, error },
+        meta: {
+            scores: scores.slice(),
+            trajectory: trajectory.slice(),
+            sigma: sigmas[sigmas.length - 1] ?? 0,
+            x,
+            error,
+        },
     };
 }
 

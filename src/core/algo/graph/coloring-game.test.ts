@@ -38,7 +38,9 @@ function oracleWinner(graph: Record<string, string[]>, k: number): "Alice" | "Bo
     const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])];
     const index = new Map(labels.map((label, i) => [label, i]));
     const n = labels.length;
-    const adjacent: boolean[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => false));
+    const adjacent: boolean[][] = Array.from({ length: n }, () =>
+        Array.from({ length: n }, () => false),
+    );
     for (const [u, neighbors] of Object.entries(graph)) {
         for (const v of neighbors) {
             adjacent[index.get(u) as number][index.get(v) as number] = true;
@@ -75,7 +77,12 @@ function oracleWinner(graph: Record<string, string[]>, k: number): "Alice" | "Bo
         }
         return turn === 0 ? next.some((b) => solve(b, 1)) : next.every((b) => solve(b, 0));
     };
-    return solve(Array.from({ length: n }, () => -1), 0) ? "Alice" : "Bob";
+    return solve(
+        Array.from({ length: n }, () => -1),
+        0,
+    )
+        ? "Alice"
+        : "Bob";
 }
 
 describe("ColoringGame", () => {

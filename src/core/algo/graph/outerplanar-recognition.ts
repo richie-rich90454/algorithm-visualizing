@@ -45,7 +45,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["C", "E", "A"],
         E: ["D", "A"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const vertices = labels.length > 0 ? labels : ["A"];
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
@@ -101,6 +103,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
 
+    // The search budget below can visit many placements; keep the frame stream bounded.
+    const MAX_FRAMES = 2000;
+    let emitted = 0;
+    function* emit(
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): Generator<VisualFrame, void, unknown> {
+        if (emitted >= MAX_FRAMES) return;
+        emitted += 1;
+        yield snap(description, codeLineNumber, extra);
+        step += 1;
+    }
+
     for (const v of vertices) setN(v, "unvisited");
     yield snap("Start with an empty spine order.", 0);
     step += 1;
@@ -119,12 +135,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const u of placed) {
             if (u !== v && isAdjacent(u, v)) markPair(u, v, "active");
         }
-        yield snap(`Place ${v} at position ${depth + 1}.`, 1);
-        step += 1;
+        yield* emit(`Place ${v} at position ${depth + 1}.`, 1);
 
         const earlier = [...placed].filter((u) => u !== v && isAdjacent(u, v));
-        yield snap(`Test ${earlier.length} edge(s) from ${v} to earlier vertices.`, 2);
-        step += 1;
+        yield* emit(`Test ${earlier.length} edge(s) from ${v} to earlier vertices.`, 2);
 
         let crossing: [string, string, string, string] | null = null;
         for (const u of earlier) {
@@ -149,10 +163,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const [u, v2, a, b] = crossing;
             markPair(u, v2, "swapped");
             markPair(a, b, "swapped");
-            yield snap(`Edge ${u}-${v2} crosses edge ${a}-${b}; reject this order.`, 3, {
+            yield* emit(`Edge ${u}-${v2} crosses edge ${a}-${b}; reject this order.`, 3, {
                 crossing: `${u}${v2}/${a}${b}`,
             });
-            step += 1;
             // Undo the placement before returning to the caller.
             setN(v, "unvisited");
             placed.delete(v);
@@ -162,15 +175,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return false;
         }
 
-        yield snap("No crossing among the placed edges.", 3);
-        step += 1;
+        yield* emit("No crossing among the placed edges.", 3);
 
         if (depth + 1 === vertices.length) {
             found = true;
             finalOrder = order.join("");
             for (const x of placed) setN(x, "sorted");
-            yield snap(`Crossing-free spine order found: ${finalOrder}.`, 4, { outerplanar: true });
-            step += 1;
+            yield* emit(`Crossing-free spine order found: ${finalOrder}.`, 4, {
+                outerplanar: true,
+            });
             return true;
         }
 
@@ -205,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? `Outerplanar: the one-page embedding is ${finalOrder}.`
             : "No crossing-free spine order exists within the search budget.",
         5,
-        { outerplanar: found, exhausted: budget <= 0 },
+        { outerplanar: found ? true : budget <= 0 ? "undecided" : false, exhausted: budget <= 0 },
     );
 }
 

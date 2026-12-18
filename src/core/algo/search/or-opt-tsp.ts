@@ -33,7 +33,14 @@
  *   - The final tour is Or-opt optimal: no segment relocation improves it.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 const DEFAULT_CITIES = ["A", "B", "C", "D", "E", "F"];
 const DEFAULT_DISTANCES: number[][] = [
@@ -47,9 +54,10 @@ const DEFAULT_DISTANCES: number[][] = [
 
 function readInput(input: unknown): { cities: string[]; distances: number[][] } {
     const task = (input as { cities?: unknown; distances?: unknown } | null) ?? {};
-    const cities = Array.isArray(task.cities) && task.cities.length >= 2
-        ? task.cities.map(String)
-        : DEFAULT_CITIES;
+    const cities =
+        Array.isArray(task.cities) && task.cities.length >= 2
+            ? task.cities.map(String)
+            : DEFAULT_CITIES;
     const n = cities.length;
     const raw = task.distances;
     const valid =
@@ -92,7 +100,8 @@ function nearestNeighborTour(distances: number[][]): number[] {
         const last = tour[tour.length - 1] as number;
         let best = -1;
         for (const v of unvisited) {
-            if (best === -1 || (distances[last]?.[v] ?? 0) < (distances[last]?.[best] ?? 0)) best = v;
+            if (best === -1 || (distances[last]?.[v] ?? 0) < (distances[last]?.[best] ?? 0))
+                best = v;
         }
         tour.push(best);
         unvisited.delete(best);
@@ -222,7 +231,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         guard += 1;
         iteration += 1;
         let currentLength = tourLength(tour, distances);
-        let best: { delta: number; size: number; start: number; gap: number; reversed: boolean } | null = null;
+        let best: {
+            delta: number;
+            size: number;
+            start: number;
+            gap: number;
+            reversed: boolean;
+        } | null = null;
 
         for (let size = 1; size <= maxSegment; size += 1) {
             segmentLength = size;
@@ -273,7 +288,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (best && best.delta < -1e-9) {
-            const move = best as { delta: number; size: number; start: number; gap: number; reversed: boolean };
+            const move = best as {
+                delta: number;
+                size: number;
+                start: number;
+                gap: number;
+                reversed: boolean;
+            };
             const segment = segmentOf(tour, move.start, move.size);
             const rest = withoutSegment(tour, move.start, move.size);
             tour = withSegment(rest, segment, move.gap, move.reversed);
@@ -290,7 +311,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
 
-        yield snap("No relocation shortens the tour, so it is Or-opt optimal.", 6, { localOptimum: true });
+        yield snap("No relocation shortens the tour, so it is Or-opt optimal.", 6, {
+            localOptimum: true,
+        });
         break;
     }
 

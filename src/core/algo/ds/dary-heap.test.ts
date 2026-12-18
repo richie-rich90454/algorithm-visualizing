@@ -22,4 +22,16 @@ describe("DaryHeap", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("extracts the minimum and leaves a valid d-ary min-heap", () => {
+        const input = daryHeap.defaultInput as { values: number[]; degree: number };
+        const frames = [...daryHeap.run(daryHeap.defaultInput)];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta.extractedMin).toBe(Math.min(...input.values));
+        const values = last.entities.map((entity) => entity.value as number);
+        for (let i = 1; i < values.length; i += 1) {
+            const parent = values[Math.floor((i - 1) / input.degree)] as number;
+            expect(parent).toBeLessThanOrEqual(values[i] as number);
+        }
+    });
 });

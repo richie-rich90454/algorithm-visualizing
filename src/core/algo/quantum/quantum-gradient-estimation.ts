@@ -37,7 +37,8 @@ interface Complex {
 /** Evaluate an ascending-coefficient polynomial. */
 export function evaluatePolynomial(coefficients: number[], x: number): number {
     let result = 0;
-    for (let i = coefficients.length - 1; i >= 0; i -= 1) result = result * x + (coefficients[i] ?? 0);
+    for (let i = coefficients.length - 1; i >= 0; i -= 1)
+        result = result * x + (coefficients[i] ?? 0);
     return result;
 }
 
@@ -113,7 +114,13 @@ export function estimateGradient(
 function makeBars(probabilities: number[], peak: number, highlightAll: boolean): VisualEntity[] {
     return probabilities.map((probability, index) => {
         const state: EntityState =
-            index === peak ? "sorted" : highlightAll ? "comparing" : probability > 1e-9 ? "visited" : "idle";
+            index === peak
+                ? "sorted"
+                : highlightAll
+                  ? "comparing"
+                  : probability > 1e-9
+                    ? "visited"
+                    : "idle";
         return {
             id: `frequency-${index}`,
             type: "bar" as const,
@@ -130,12 +137,15 @@ function makeBars(probabilities: number[], peak: number, highlightAll: boolean):
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { coefficients?: number[]; size?: number; offset?: number } | null) ?? {};
-    const coefficients = Array.isArray(task.coefficients) && task.coefficients.length > 1
-        ? task.coefficients.map((value) => Number(value) || 0)
-        : [0, 0.25];
+    const task =
+        (input as { coefficients?: number[]; size?: number; offset?: number } | null) ?? {};
+    const coefficients =
+        Array.isArray(task.coefficients) && task.coefficients.length > 1
+            ? task.coefficients.slice(0, 16).map((value) => Number(value) || 0)
+            : [0, 0.25];
     const requested = Math.max(2, Math.floor(Number(task.size ?? 8)) || 8);
-    const size = 2 ** Math.round(Math.log2(requested));
+    // The inverse QFT is O(N^2) here, so cap the register at 64 points.
+    const size = Math.min(64, 2 ** Math.round(Math.log2(requested)));
     const offset = Number(task.offset ?? 0) || 0;
     const result = estimateGradient(coefficients, size, offset);
     const base = {

@@ -29,8 +29,14 @@ describe("Quantum Amplitude Estimation", () => {
                 const frames = [...mod.run({ t, k })];
                 const final = frames[frames.length - 1]!.meta;
                 expect(final["measured"]).toBe(k);
-                expect(Number(final["estimate"])).toBeCloseTo(Math.sin((Math.PI * k) / dimension) ** 2, 8);
-                expect(Number(final["amplitude"])).toBeCloseTo(Math.sin((Math.PI * k) / dimension) ** 2, 8);
+                expect(Number(final["estimate"])).toBeCloseTo(
+                    Math.sin((Math.PI * k) / dimension) ** 2,
+                    8,
+                );
+                expect(Number(final["amplitude"])).toBeCloseTo(
+                    Math.sin((Math.PI * k) / dimension) ** 2,
+                    8,
+                );
                 expect(Number(final["probability"])).toBeGreaterThan(0.999);
             }
         }

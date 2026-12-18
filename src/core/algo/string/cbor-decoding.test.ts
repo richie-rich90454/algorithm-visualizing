@@ -63,10 +63,9 @@ function oracle(hex: string): MetaValue {
             return value;
         }
         if (major === 3) {
-            const value = bytes
-                .slice(position, position + argument)
-                .map((byte) => String.fromCharCode(byte))
-                .join("");
+            const value = new TextDecoder("utf-8").decode(
+                new Uint8Array(bytes.slice(position, position + argument)),
+            );
             position += argument;
             return value;
         }
@@ -84,7 +83,13 @@ function oracle(hex: string): MetaValue {
             return map;
         }
         if (major === 6) return { tag: argument, value: read() };
-        return argument === 20 ? false : argument === 21 ? true : argument === 22 ? null : `simple-${argument}`;
+        return argument === 20
+            ? false
+            : argument === 21
+              ? true
+              : argument === 22
+                ? null
+                : `simple-${argument}`;
     };
     return read();
 }
@@ -99,6 +104,7 @@ describe("CBOR Decoding", () => {
         "a2 61 61 01 61 62 f5",
         "c1 01",
         "43 01 02 03",
+        "66 68 c3 a9 6c 6c 6f",
     ];
 
     for (const hex of cases) {

@@ -43,9 +43,10 @@ function makeCells(values: number[], foundIndex: number | null): VisualEntity[] 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.slice().map(Number)
-        : [1, 3, 5, 7, 9, 11, 13, 15];
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.slice().map(Number)
+            : [1, 3, 5, 7, 9, 11, 13, 15];
     const target = Number.isFinite(task.target) ? Number(task.target) : 11;
     const n = values.length;
     let step = 0;
@@ -74,7 +75,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, null),
         edges: [],
         description: `The oracle marks ${marked} index for target ${target}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { n, target, marked, markedIndex, found: marked === 1 },
     };
@@ -86,7 +87,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(values, null),
             edges: [],
             description: `Target ${target} is absent from the sorted list.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { n, target, marked: 0, found: false, iterations: 0 },
         };
@@ -102,9 +103,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, null),
         edges: [],
         description: `Amplification uses ${iterations} Grover iteration(s) with success probability ${(probability * 100).toFixed(1)} percent.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
-        meta: { n, target, marked: 1, iterations, sinTheta, probability, idealQueries: Math.ceil(Math.sqrt(n)) },
+        meta: {
+            n,
+            target,
+            marked: 1,
+            iterations,
+            sinTheta,
+            probability,
+            idealQueries: Math.ceil(Math.sqrt(n)),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, markedIndex),
+        edges: [],
+        description: `After amplification the marked index ${markedIndex} carries probability ${(probability * 100).toFixed(1)} percent.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { n, target, marked: 1, iterations, probability, found: true },
     };
     step += 1;
 
@@ -113,9 +133,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, markedIndex),
         edges: [],
         description: `Measured index ${markedIndex}, which holds the target value ${target}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { n, target, marked: 1, found: true, index: markedIndex, value: values[markedIndex], iterations, probability },
+        meta: {
+            n,
+            target,
+            marked: 1,
+            found: true,
+            index: markedIndex,
+            value: values[markedIndex],
+            iterations,
+            probability,
+        },
     };
 }
 
@@ -153,11 +182,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the sorted values and the target",
-        "scan the list to find a matching index",
-        "mark that index when the target is present",
-        "if nothing is marked report that the target is absent",
+        "scan the list for a matching index, marking it (if none, the target is absent)",
         "compute the Grover count from the marked fraction",
-        "amplify the marked state with that many iterations",
+        "amplify the marked state to raise its probability",
         "measure and report the matching index",
     ],
 };

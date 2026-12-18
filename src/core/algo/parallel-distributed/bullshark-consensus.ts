@@ -41,7 +41,13 @@ interface BullsharkInput {
 type Role = "leader" | "follower" | "crashed" | "voter" | "decided";
 
 /** Build the replica nodes for one frame. */
-function makeNodes(n: number, leader: number, crashed: Set<number>, voted: Set<number>, decided: boolean): VisualEntity[] {
+function makeNodes(
+    n: number,
+    leader: number,
+    crashed: Set<number>,
+    voted: Set<number>,
+    decided: boolean,
+): VisualEntity[] {
     const color: Record<Role, EntityState> = {
         leader: "active",
         follower: "idle",
@@ -53,12 +59,12 @@ function makeNodes(n: number, leader: number, crashed: Set<number>, voted: Set<n
         const role: Role = crashed.has(i)
             ? "crashed"
             : decided
-                ? "decided"
-                : i === leader
-                    ? "leader"
-                    : voted.has(i)
-                        ? "voter"
-                        : "follower";
+              ? "decided"
+              : i === leader
+                ? "leader"
+                : voted.has(i)
+                  ? "voter"
+                  : "follower";
         return {
             id: `replica-${i}`,
             type: "node" as const,
@@ -89,21 +95,24 @@ function message(from: number, to: number, label: string): VisualEdge {
 /** Run the Bullshark wave simulation. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BullsharkInput | null) ?? {};
-    const requested = typeof task.nodes === "number" && task.nodes >= 4 ? Math.floor(task.nodes) : 4;
+    const requested =
+        typeof task.nodes === "number" && task.nodes >= 4 ? Math.floor(task.nodes) : 4;
     const n = requested <= 4 ? 4 : 7;
     const f = Math.floor((n - 1) / 3);
     const quorum = 2 * f + 1;
     const crashList = Array.isArray(task.crash)
         ? task.crash
         : typeof task.crash === "number" && task.crash >= 0
-            ? [task.crash]
-            : [];
+          ? [task.crash]
+          : [];
     const crashed = new Set<number>(
         crashList.filter((i) => Number.isFinite(i) && i >= 0 && i < n).map((i) => Math.floor(i)),
     );
     const value = typeof task.value === "string" && task.value.length > 0 ? task.value : "block-1";
-    const coin = typeof task.coin === "number" && Number.isFinite(task.coin) ? Math.floor(task.coin) : 0;
-    const maxWaves = typeof task.maxWaves === "number" ? Math.max(1, Math.min(4, Math.floor(task.maxWaves))) : 2;
+    const coin =
+        typeof task.coin === "number" && Number.isFinite(task.coin) ? Math.floor(task.coin) : 0;
+    const maxWaves =
+        typeof task.maxWaves === "number" ? Math.max(1, Math.min(4, Math.floor(task.maxWaves))) : 2;
     const alive = Array.from({ length: n }, (_, i) => i).filter((i) => !crashed.has(i));
     let step = 0;
 
@@ -140,23 +149,75 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(alive[0] ?? 0, new Set(), [], `Bullshark on ${n} replicas tolerates f = ${f} faults; a certificate needs ${quorum} votes.`, 0, 0, 0, 0, false);
+    yield frame(
+        alive[0] ?? 0,
+        new Set(),
+        [],
+        `Bullshark on ${n} replicas tolerates f = ${f} faults; a certificate needs ${quorum} votes.`,
+        0,
+        0,
+        0,
+        0,
+        false,
+    );
 
     if (alive.length < quorum) {
-        yield frame(alive[0] ?? 0, new Set(), [], `Only ${alive.length} replicas are live, below the ${quorum} quorum; no certificate can form.`, 1, 0, 0, 0, false);
-        yield frame(alive[0] ?? 0, new Set(), [], `No wave can decide "${value}"; the view must be reconfigured.`, 7, 0, 0, 0, false);
+        yield frame(
+            alive[0] ?? 0,
+            new Set(),
+            [],
+            `Only ${alive.length} replicas are live, below the ${quorum} quorum; no certificate can form.`,
+            1,
+            0,
+            0,
+            0,
+            false,
+        );
+        yield frame(
+            alive[0] ?? 0,
+            new Set(),
+            [],
+            `No wave can decide "${value}"; the view must be reconfigured.`,
+            5,
+            0,
+            0,
+            0,
+            false,
+        );
         return;
     }
 
     let certificates = 0;
     for (let wave = 1; wave <= maxWaves; wave += 1) {
         const leader = alive[(coin + wave - 1) % alive.length] ?? alive[0] ?? 0;
-        const proposal = alive.filter((i) => i !== leader).map((i) => message(leader, i, `wave ${wave} proposal`));
-        yield frame(leader, new Set(), proposal, `Wave ${wave}: leader ${leader} proposes "${value}" and references it in the DAG.`, 2, wave, 0, certificates, false);
+        const proposal = alive
+            .filter((i) => i !== leader)
+            .map((i) => message(leader, i, `wave ${wave} proposal`));
+        yield frame(
+            leader,
+            new Set(),
+            proposal,
+            `Wave ${wave}: leader ${leader} proposes "${value}" and references it in the DAG.`,
+            2,
+            wave,
+            0,
+            certificates,
+            false,
+        );
 
         const voted = new Set<number>([leader]);
         let votes = 1;
-        yield frame(leader, new Set(voted), [message(leader, leader, "self vote")], `Leader ${leader} votes for its own block.`, 3, wave, votes, certificates, false);
+        yield frame(
+            leader,
+            new Set(voted),
+            [message(leader, leader, "self vote")],
+            `Leader ${leader} votes for its own block.`,
+            1,
+            wave,
+            votes,
+            certificates,
+            false,
+        );
 
         for (const replica of alive) {
             if (replica === leader || votes >= quorum) {
@@ -164,20 +225,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             voted.add(replica);
             votes += 1;
-            yield frame(leader, new Set(voted), [message(replica, leader, `wave ${wave} vote`)], `Replica ${replica} references the leader block; ${votes} of ${quorum} votes collected.`, 3, wave, votes, certificates, false);
+            yield frame(
+                leader,
+                new Set(voted),
+                [message(replica, leader, `wave ${wave} vote`)],
+                `Replica ${replica} references the leader block; ${votes} of ${quorum} votes collected.`,
+                3,
+                wave,
+                votes,
+                certificates,
+                false,
+            );
         }
 
         if (votes >= quorum) {
             certificates += 1;
-            yield frame(leader, new Set(voted), [], `Leader ${leader} has a certificate of ${votes} votes; decision is safe.`, 4, wave, votes, certificates, false);
-            yield frame(leader, new Set(alive), [], `Bullshark decides "${value}" in wave ${wave} from one quorum certificate.`, 6, wave, votes, certificates, true);
+            yield frame(
+                leader,
+                new Set(voted),
+                [],
+                `Leader ${leader} has a certificate of ${votes} votes; decision is safe.`,
+                4,
+                wave,
+                votes,
+                certificates,
+                false,
+            );
+            yield frame(
+                leader,
+                new Set(alive),
+                [],
+                `Bullshark decides "${value}" in wave ${wave} from one quorum certificate.`,
+                5,
+                wave,
+                votes,
+                certificates,
+                true,
+            );
             return;
         }
 
-        yield frame(leader, new Set(voted), [], `Wave ${wave} gathered only ${votes} votes, below ${quorum}; the coin picks a new leader.`, 5, wave, votes, certificates, false);
+        yield frame(
+            leader,
+            new Set(voted),
+            [],
+            `Wave ${wave} gathered only ${votes} votes, below ${quorum}; the coin picks a new leader.`,
+            4,
+            wave,
+            votes,
+            certificates,
+            false,
+        );
     }
 
-    yield frame(alive[0] ?? 0, new Set(), [], `After ${maxWaves} waves Bullshark has no certificate and has not decided "${value}".`, 7, maxWaves, 0, certificates, false);
+    yield frame(
+        alive[0] ?? 0,
+        new Set(),
+        [],
+        `After ${maxWaves} waves Bullshark has no certificate and has not decided "${value}".`,
+        5,
+        maxWaves,
+        0,
+        certificates,
+        false,
+    );
 }
 
 /** The Bullshark teaching-core module. */
@@ -218,10 +329,8 @@ const module: AlgorithmModule = {
         "set the certificate quorum to two f plus one votes",
         "for each wave choose a leader using the shared coin",
         "leader proposes a block and replicas reference it in the DAG",
-        "count the votes gathered for the leader block",
-        "if votes reach the quorum form a certificate and decide the value",
-        "otherwise continue to the next wave with a new leader",
-        "done: report the decision or the absence of one",
+        "count the votes gathered for the leader block; if votes reach the quorum form a certificate and decide the value",
+        "otherwise continue to the next wave with a new leader; done: report the decision or the absence of one",
     ],
 };
 

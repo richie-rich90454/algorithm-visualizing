@@ -33,14 +33,18 @@ interface Proc {
 }
 
 function normalize(input: unknown): Proc[] {
-    const task = (input as { processes?: Array<{ id?: string; tickets?: number; burst?: number }> } | null) ?? {};
-    const specs = Array.isArray(task.processes) && task.processes.length > 0
-        ? task.processes
-        : [
-              { id: "P1", tickets: 4, burst: 5 },
-              { id: "P2", tickets: 2, burst: 3 },
-              { id: "P3", tickets: 1, burst: 2 },
-          ];
+    const task =
+        (input as {
+            processes?: Array<{ id?: string; tickets?: number; burst?: number }>;
+        } | null) ?? {};
+    const specs =
+        Array.isArray(task.processes) && task.processes.length > 0
+            ? task.processes
+            : [
+                  { id: "P1", tickets: 4, burst: 5 },
+                  { id: "P2", tickets: 2, burst: 3 },
+                  { id: "P3", tickets: 1, burst: 2 },
+              ];
     return specs.map((spec, index) => ({
         id: String(spec.id ?? `P${index + 1}`),
         tickets: Math.max(1, Math.floor(Number(spec.tickets) || 1)),
@@ -106,6 +110,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeCells(procs, remaining, -1),
+        edges: [],
+        description: `Handed out ${cursor - 1} ticket(s) over spans [${spanStarts.join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: procs.length,
+            seed,
+            totalTickets: cursor - 1,
+            spans: spanStarts,
+            tickets: procs.map((proc) => proc.tickets),
+            wins,
+            winLog: [...winLog],
+        },
+    };
 
     const maxQuanta = remaining.reduce((sum, value) => sum + value, 0);
     for (let tick = 0; tick < maxQuanta; tick += 1) {
@@ -117,6 +139,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (total <= 0) {
             break;
+        }
+        if (tick === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(procs, remaining, -1),
+                edges: [],
+                description: `Summed the ${total} ticket(s) held by the runnable processes.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: procs.length,
+                    seed,
+                    totalTickets: total,
+                    spans: spanStarts,
+                    tickets: procs.map((proc) => proc.tickets),
+                    wins: [...wins],
+                    winLog: [...winLog],
+                },
+            };
         }
         rng = (Math.imul(1103515245, rng) + 12345) >>> 1;
         const ticket = (rng % total) + 1;
@@ -160,6 +202,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (tick === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(procs, remaining, winner),
+                edges: [],
+                description: `Ticket ${ticket} fell in the interval of ${procs[winner]?.id}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: procs.length,
+                    seed,
+                    totalTickets: total,
+                    spans: spanStarts,
+                    tickets: procs.map((proc) => proc.tickets),
+                    wins: [...wins],
+                    winLog: [...winLog],
+                    ticket,
+                    winner,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeCells(procs, remaining, winner),
+                edges: [],
+                description: `Ran ${procs[winner]?.id} for one quantum and decremented its burst to ${remaining[winner]}.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: procs.length,
+                    seed,
+                    totalTickets: total,
+                    spans: spanStarts,
+                    tickets: procs.map((proc) => proc.tickets),
+                    wins: [...wins],
+                    winLog: [...winLog],
+                    ticket,
+                    winner,
+                },
+            };
+        }
+        if ((remaining[winner] ?? 0) === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(procs, remaining, winner),
+                edges: [],
+                description: `${procs[winner]?.id} finished and left the ticket pool.`,
+                codeLineNumber: 6,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: procs.length,
+                    seed,
+                    totalTickets: total,
+                    spans: spanStarts,
+                    tickets: procs.map((proc) => proc.tickets),
+                    wins: [...wins],
+                    winLog: [...winLog],
+                    ticket,
+                    winner,
+                },
+            };
+        }
     }
 
     yield {

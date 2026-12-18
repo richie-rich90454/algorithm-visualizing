@@ -14,7 +14,7 @@ describe("MultiPivotQuickSort", () => {
         };
         for (let t = 0; t < 50; t += 1) {
             const len = 1 + (rand() % 25);
-            const arr = Array.from({ length: len }, () => rand() % 50 - 25);
+            const arr = Array.from({ length: len }, () => (rand() % 50) - 25);
             const k = 1 + (rand() % 5);
             const expected = [...arr].sort((a, b) => a - b);
             const frames = [...multiPivot.run({ array: arr, k })];

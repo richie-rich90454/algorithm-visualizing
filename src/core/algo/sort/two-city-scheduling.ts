@@ -60,7 +60,9 @@ const DEFAULT_INPUT: SchedulingInput = {
 
 function readInput(input: unknown): Worker[] {
     const source =
-        input && typeof input === "object" && Array.isArray((input as Partial<SchedulingInput>).costs)
+        input &&
+        typeof input === "object" &&
+        Array.isArray((input as Partial<SchedulingInput>).costs)
             ? ((input as SchedulingInput).costs as unknown[])
             : DEFAULT_INPUT.costs;
     const workers: Worker[] = [];
@@ -157,8 +159,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         4,
         sorted,
         new Map<number, EntityState>([
-            ...sorted.slice(0, half).map((_, index) => [index, "highlight"] as [number, EntityState]),
-            ...sorted.slice(half).map((_, offset) => [half + offset, "visited"] as [number, EntityState]),
+            ...sorted
+                .slice(0, half)
+                .map((_, index) => [index, "highlight"] as [number, EntityState]),
+            ...sorted
+                .slice(half)
+                .map((_, offset) => [half + offset, "visited"] as [number, EntityState]),
         ]),
     );
     step += 1;
@@ -166,15 +172,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     total =
         sorted.slice(0, half).reduce((sum, worker) => sum + worker.toA, 0) +
         sorted.slice(half).reduce((sum, worker) => sum + worker.toB, 0);
-    yield frame(`Total cost: ${total}.`, 5, sorted,
-        new Map<number, EntityState>(sorted.map((_, index) => [index, "comparing"] as [number, EntityState])));
+    yield frame(
+        `Total cost: ${total}.`,
+        5,
+        sorted,
+        new Map<number, EntityState>(
+            sorted.map((_, index) => [index, "comparing"] as [number, EntityState]),
+        ),
+    );
     step += 1;
 
     yield frame(
         `Done: the minimum total cost is ${total}.`,
         6,
         sorted,
-        new Map<number, EntityState>(sorted.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            sorted.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
     );
 }
 

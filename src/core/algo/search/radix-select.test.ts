@@ -49,6 +49,11 @@ describe("MSD Radix Select", () => {
         expect(last?.meta.answer).toBe(radixSelect([170, 45, 75, 90, 802, 24, 2, 66], 3));
     });
 
+    it("clamps an out-of-range k in the generator too", () => {
+        const frames = [...mod.run({ array: [3, 1, 4], k: 0 })];
+        expect(frames.at(-1)?.meta.answer).toBe(4);
+    });
+
     it("terminates and is deterministic", () => {
         const first = [...mod.run(mod.defaultInput)].map((f) => f.description);
         const second = [...mod.run(mod.defaultInput)].map((f) => f.description);

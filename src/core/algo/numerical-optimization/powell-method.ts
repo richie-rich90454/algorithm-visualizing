@@ -125,9 +125,12 @@ function makePoints(trace: number[][], best: number[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { func?: ObjectiveName; start?: number[]; iterations?: number } | null) ?? {};
+    const task =
+        (input as { func?: ObjectiveName; start?: number[]; iterations?: number } | null) ?? {};
     const name: ObjectiveName =
-        task.func && ["quadratic", "sphere", "rosenbrock"].includes(task.func) ? task.func : "quadratic";
+        task.func && ["quadratic", "sphere", "rosenbrock"].includes(task.func)
+            ? task.func
+            : "quadratic";
     const start = Array.isArray(task.start) && task.start.length >= 2 ? [...task.start] : [0, 0];
     const iterations = Math.min(40, Math.max(1, Math.floor(Number(task.iterations ?? 12)) || 12));
     const f = (p: number[]): number => objective(name, p[0] ?? 0, p[1] ?? 0);
@@ -141,29 +144,113 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Powell's method minimizing ${name} from (${start[0]}, ${start[1]}) with an initial direction set.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { iterations, iteration: 0, best: [...(result.trace[0] as number[])], value: values[0] ?? 0, history: values },
+        meta: {
+            iterations,
+            iteration: 0,
+            best: [...(result.trace[0] as number[])],
+            value: values[0] ?? 0,
+            history: values,
+        },
+    };
+
+    let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makePoints([result.trace[0] as number[]], result.trace[0] as number[]),
+        edges: [],
+        description: `Sweep loop: up to ${iterations} sweeps over the current direction set.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: {
+            iterations,
+            iteration: 0,
+            best: [...(result.trace[0] as number[])],
+            value: values[0] ?? 0,
+            history: values,
+        },
     };
 
     for (let i = 1; i < result.trace.length; i += 1) {
+        if (i === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makePoints(result.trace.slice(0, i + 1), result.best),
+                edges: [],
+                description: `Minimized along each axial direction in turn.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: {
+                    iterations,
+                    iteration: i,
+                    best: [...(result.trace[i] as number[])],
+                    value: values[i] ?? 0,
+                    history: values,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makePoints(result.trace.slice(0, i + 1), result.best),
+                edges: [],
+                description: `Net displacement of the sweep recorded.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    iterations,
+                    iteration: i,
+                    best: [...(result.trace[i] as number[])],
+                    value: values[i] ?? 0,
+                    history: values,
+                },
+            };
+        }
         yield {
-            stepNumber: i,
+            stepNumber: step++,
             entities: makePoints(result.trace.slice(0, i + 1), result.best),
             edges: [],
             description: `Sweep ${i}: moved to (${(result.trace[i]?.[0] ?? 0).toFixed(4)}, ${(result.trace[i]?.[1] ?? 0).toFixed(4)}) with objective ${(values[i] ?? 0).toFixed(6)}.`,
             codeLineNumber: i === result.trace.length - 1 ? 6 : 4,
             layout: "point",
-            meta: { iterations, iteration: i, best: [...(result.trace[i] as number[])], value: values[i] ?? 0, history: values },
+            meta: {
+                iterations,
+                iteration: i,
+                best: [...(result.trace[i] as number[])],
+                value: values[i] ?? 0,
+                history: values,
+            },
         };
+        if (i === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makePoints(result.trace.slice(0, i + 1), result.best),
+                edges: [],
+                description: `Replaced an old direction with the normalized sweep displacement.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: {
+                    iterations,
+                    iteration: i,
+                    best: [...(result.trace[i] as number[])],
+                    value: values[i] ?? 0,
+                    history: values,
+                },
+            };
+        }
     }
 
     yield {
-        stepNumber: result.trace.length,
+        stepNumber: step,
         entities: makePoints(result.trace, result.best),
         edges: [],
         description: `Converged to (${result.best[0]?.toFixed(5)}, ${result.best[1]?.toFixed(5)}) with objective ${result.value.toFixed(8)}.`,
         codeLineNumber: 7,
         layout: "point",
-        meta: { iterations, iteration: result.trace.length - 1, best: result.best, value: result.value, history: values },
+        meta: {
+            iterations,
+            iteration: result.trace.length - 1,
+            best: result.best,
+            value: result.value,
+            history: values,
+        },
     };
 }
 

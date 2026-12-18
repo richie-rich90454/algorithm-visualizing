@@ -114,8 +114,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: pileCells(piles, chosen),
         edges: [],
+        description: `Search finds odd pile ${chosen + 1}: ${piles[chosen] ?? 0} ⊕ ${x} = ${target} < ${piles[chosen] ?? 0}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { piles: [...piles], xor: x, chosen, target },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: pileCells(piles, chosen),
+        edges: [],
         description: `Winning Staircase move: shift ${(piles[chosen] ?? 0) - target} stone${(piles[chosen] ?? 0) - target > 1 ? "s" : ""} from odd pile ${chosen + 1} down (pile ${chosen + 1}: ${piles[chosen] ?? 0} -> ${target}).`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { piles: [...piles], xor: x, chosen, target, winning: true },
     };
@@ -129,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: pileCells(after),
         edges: [],
         description: `After the shift piles [${after.join(", ")}] – odd-position xor = ${x2}, a P-position.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { piles: [...after], xor: x2, winning: true },
     };
@@ -139,33 +149,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: pileCells(after),
         edges: [],
         description: `First player wins Staircase Nim [${piles.join(", ")}] by shifting pile ${chosen + 1} to ${target}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { piles: [...after], xor: x2, chosen, target, winning: true },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Staircase Nim arranges piles as stairs and a move shifts stones from one stair down to the next, with stones falling off the bottom stair disappearing. The surprising result is that only the odd-numbered stairs matter: the game is ordinary Nim on those piles.",
-        "invariants": [
+        intuition:
+            "Staircase Nim arranges piles as stairs and a move shifts stones from one stair down to the next, with stones falling off the bottom stair disappearing. The surprising result is that only the odd-numbered stairs matter: the game is ordinary Nim on those piles.",
+        invariants: [
             "Only piles in odd positions contribute to the game value.",
             "The value is the xor of the odd-position pile sizes.",
-            "Moving stones from an even stair to an odd stair can be answered by moving them down again."
+            "Moving stones from an even stair to an odd stair can be answered by moving them down again.",
         ],
-        "correctness": "Stones on even stairs are irrelevant because any move from an even to an odd stair can be mirrored by the opponent moving those same stones to the next even stair, restoring the odd-pile xor. Moves from odd to even stairs reduce an odd pile exactly like a Nim move. Therefore the odd piles form an equivalent Nim game and the xor rule decides the winner.",
-        "complexityRationale": "Scanning p piles to xor the odd positions and find a reducible one costs O(p) time with O(1) extra space.",
-        "uses": [
+        correctness:
+            "Stones on even stairs are irrelevant because any move from an even to an odd stair can be mirrored by the opponent moving those same stones to the next even stair, restoring the odd-pile xor. Moves from odd to even stairs reduce an odd pile exactly like a Nim move. Therefore the odd piles form an equivalent Nim game and the xor rule decides the winner.",
+        complexityRationale:
+            "Scanning p piles to xor the odd positions and find a reducible one costs O(p) time with O(1) extra space.",
+        uses: [
             "A Nim variant demonstrating position-parity invariants",
             "Teaching how dominated moves can be ignored",
-            "A small solved game for strategy discussions"
+            "A small solved game for strategy discussions",
         ],
-        "references": [
+        references: [
             "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
-            "Conway, On Numbers and Games"
+            "Conway, On Numbers and Games",
         ],
-        "workedExample": "Piles [2,1,3] use only stairs 1 and 3, whose xor is 2 xor 3 = 1. Since pile 3 can be reduced to 3 xor 1 = 2, shift one stone down to make piles [2,1,2]. The odd-position xor is now 2 xor 2 = 0, a losing position for the opponent."
+        workedExample:
+            "Piles [2,1,3] use only stairs 1 and 3, whose xor is 2 xor 3 = 1. Since pile 3 can be reduced to 3 xor 1 = 2, shift one stone down to make piles [2,1,2]. The odd-position xor is now 2 xor 2 = 0, a losing position for the opponent.",
     },
     id: "staircase-nim",
     name: "Staircase Nim",
@@ -175,11 +188,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "stack piles [p0, p1, …] as stairs, only odd positions matter",
-        "xor ← p0 ⊕ p2 ⊕ p4 ⊕ … over odd-position piles only",
-        "if xor = 0: losing P-position for the player to move",
+        "stack piles [p0, p1, …] as stairs and xor the odd-position piles; xor = 0 is a losing P-position",
         "else find odd pile i with (pile[i] ⊕ xor) < pile[i]",
         "shift stones from pile i down one step to reach target size",
+        "show the resulting piles with zero odd-position xor",
         "winner empties odd piles first and wins the staircase",
     ],
 };

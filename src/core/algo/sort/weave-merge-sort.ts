@@ -128,7 +128,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const split = new Map<number, EntityState>();
         for (let i = lo; i < mid; i += 1) split.set(i, "highlight");
         for (let i = mid; i < hi; i += 1) split.set(i, "visited");
-        yield emit(split, `Split [${lo}, ${hi}) at ${mid} and sort both halves.`, 1, { lo, hi, mid });
+        yield emit(split, `Split [${lo}, ${hi}) at ${mid} and sort both halves.`, 1, {
+            lo,
+            hi,
+            mid,
+        });
         yield* weaveSort(lo, mid);
         yield* weaveSort(mid, hi);
 

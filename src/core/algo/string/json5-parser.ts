@@ -67,7 +67,12 @@ function isIdentPart(char: string): boolean {
  * @param activeEnd One past the last source index to highlight.
  * @param result Compact summary shown after the arrow.
  */
-function view(source: string, activeStart: number, activeEnd: number, result: string): VisualEntity[] {
+function view(
+    source: string,
+    activeStart: number,
+    activeEnd: number,
+    result: string,
+): VisualEntity[] {
     const display = `${source} => ${result}`;
     return makeCharacters(display).map((char) => {
         const index = Number(char.metadata["index"]);
@@ -88,11 +93,20 @@ function view(source: string, activeStart: number, activeEnd: number, result: st
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = typeof task.text === "string" ? task.text : "{a: 1, b: [2, 3,], c: 'x',} // note";
+    const text = (
+        typeof task.text === "string" ? task.text : "{a: 1, b: [2, 3,], c: 'x',} // note"
+    ).slice(0, 400);
 
     const frames: VisualFrame[] = [];
     let step = 0;
-    const push = (description: string, codeLineNumber: number, meta: Record<string, MetaValue>, activeStart = -1, activeEnd = -1, result = ""): void => {
+    const push = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, MetaValue>,
+        activeStart = -1,
+        activeEnd = -1,
+        result = "",
+    ): void => {
         frames.push({
             stepNumber: step,
             entities: view(text, activeStart, activeEnd, result),
@@ -116,15 +130,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             if (/\s/.test(char) || EXTRA_SPACE.has(char)) {
                 const start = i;
-                while (i < text.length && (/\s/.test(text[i] as string) || EXTRA_SPACE.has(text[i] as string))) i += 1;
-                push(`Skip whitespace at ${start}.`, 1, { kind: "space", start, end: i }, start, i, "space");
+                while (
+                    i < text.length &&
+                    (/\s/.test(text[i] as string) || EXTRA_SPACE.has(text[i] as string))
+                )
+                    i += 1;
+                push(
+                    `Skip whitespace at ${start}.`,
+                    1,
+                    { kind: "space", start, end: i },
+                    start,
+                    i,
+                    "space",
+                );
                 continue;
             }
 
             if (char === "/" && text[i + 1] === "/") {
                 const start = i;
                 while (i < text.length && text[i] !== "\n") i += 1;
-                push(`Skip the line comment at ${start}.`, 1, { kind: "comment", start, end: i }, start, i, "comment");
+                push(
+                    `Skip the line comment at ${start}.`,
+                    1,
+                    { kind: "comment", start, end: i },
+                    start,
+                    i,
+                    "comment",
+                );
                 continue;
             }
 
@@ -133,7 +165,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 i += 2;
                 while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) i += 1;
                 i = Math.min(text.length, i + 2);
-                push(`Skip the block comment at ${start}.`, 1, { kind: "comment", start, end: i }, start, i, "comment");
+                push(
+                    `Skip the block comment at ${start}.`,
+                    1,
+                    { kind: "comment", start, end: i },
+                    start,
+                    i,
+                    "comment",
+                );
                 continue;
             }
 
@@ -161,7 +200,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                             "/": "/",
                         };
                         if (escape === "x") {
-                            value += String.fromCodePoint(Number.parseInt(text.slice(i, i + 2), 16) || 0);
+                            value += String.fromCodePoint(
+                                Number.parseInt(text.slice(i, i + 2), 16) || 0,
+                            );
                             i += 2;
                         } else if (escape === "u") {
                             if (text[i] === "{") {
@@ -170,7 +211,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                                 value += String.fromCodePoint(code);
                                 i = close + 1;
                             } else {
-                                value += String.fromCodePoint(Number.parseInt(text.slice(i, i + 4), 16) || 0);
+                                value += String.fromCodePoint(
+                                    Number.parseInt(text.slice(i, i + 4), 16) || 0,
+                                );
                                 i += 4;
                             }
                         } else if (escape === "\n") {
@@ -183,10 +226,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         i += 1;
                     }
                 }
-                i = Math.min(text.length, i + 1);
-                const token: Token = { kind: "string", text: text.slice(start, i), value, start, end: i };
+                if (i >= text.length) throw new Error("unterminated string");
+                i += 1;
+                const token: Token = {
+                    kind: "string",
+                    text: text.slice(start, i),
+                    value,
+                    start,
+                    end: i,
+                };
                 tokens.push(token);
-                push(`Read the string ${JSON.stringify(value)}.`, 2, { kind: "string", value }, start, i, JSON.stringify(value));
+                push(
+                    `Read the string ${JSON.stringify(value)}.`,
+                    2,
+                    { kind: "string", value },
+                    start,
+                    i,
+                    JSON.stringify(value),
+                );
                 continue;
             }
 
@@ -224,9 +281,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const body = text.slice(digitsStart, i);
                     value = sign * (body === "" ? 0 : Number(body));
                 }
-                const token: Token = { kind: "number", text: text.slice(start, i), value, start, end: i };
+                const token: Token = {
+                    kind: "number",
+                    text: text.slice(start, i),
+                    value,
+                    start,
+                    end: i,
+                };
                 tokens.push(token);
-                push(`Read the number ${String(value)}.`, 3, { kind: "number", value }, start, i, String(value));
+                push(
+                    `Read the number ${String(value)}.`,
+                    3,
+                    { kind: "number", value },
+                    start,
+                    i,
+                    String(value),
+                );
                 continue;
             }
 
@@ -235,14 +305,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 while (i < text.length && isIdentPart(text[i] as string)) i += 1;
                 const word = text.slice(start, i);
                 tokens.push({ kind: "identifier", text: word, value: word, start, end: i });
-                push(`Read the identifier "${word}".`, 4, { kind: "identifier", value: word }, start, i, word);
+                push(
+                    `Read the identifier "${word}".`,
+                    4,
+                    { kind: "identifier", value: word },
+                    start,
+                    i,
+                    word,
+                );
                 continue;
             }
 
             const start = i;
             i += 1;
             tokens.push({ kind: "punct", text: char, value: char, start, end: i });
-            push(`Read the punctuation "${char}".`, 4, { kind: "punct", value: char }, start, i, char);
+            push(
+                `Read the punctuation "${char}".`,
+                4,
+                { kind: "punct", value: char },
+                start,
+                i,
+                char,
+            );
         }
     } catch (error) {
         push(`Tokenization failed: ${(error as Error).message}`, 4, { ok: false }, -1, -1, "error");
@@ -254,7 +338,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // ---- Recursive-descent parser --------------------------------------
     let index = 0;
-    const peek = (): Token => tokens[index] ?? { kind: "eof", text: "", value: "", start: text.length, end: text.length };
+    const peek = (): Token =>
+        tokens[index] ?? { kind: "eof", text: "", value: "", start: text.length, end: text.length };
     const next = (): Token => {
         const token = peek();
         index += 1;
@@ -274,28 +359,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (token.kind === "punct" && token.text === "[") return parseArray(depth);
         if (token.kind === "string") {
             next();
-            push(`Use the string ${JSON.stringify(token.value)} as a value.`, 5, { kind: "value", value: token.value, depth }, token.start, token.end, summary(token.value as string));
+            push(
+                `Use the string ${JSON.stringify(token.value)} as a value.`,
+                5,
+                { kind: "value", value: token.value, depth },
+                token.start,
+                token.end,
+                summary(token.value as string),
+            );
             return token.value as string;
         }
         if (token.kind === "number") {
             next();
-            push(`Use the number ${String(token.value)} as a value.`, 5, { kind: "value", value: token.value, depth }, token.start, token.end, String(token.value));
+            push(
+                `Use the number ${String(token.value)} as a value.`,
+                5,
+                { kind: "value", value: token.value, depth },
+                token.start,
+                token.end,
+                String(token.value),
+            );
             return token.value as number;
         }
         if (token.kind === "identifier") {
             next();
             if (token.text === "true" || token.text === "false") {
                 const value = token.text === "true";
-                push(`Use the boolean ${value}.`, 5, { kind: "value", value, depth }, token.start, token.end, String(value));
+                push(
+                    `Use the boolean ${value}.`,
+                    5,
+                    { kind: "value", value, depth },
+                    token.start,
+                    token.end,
+                    String(value),
+                );
                 return value;
             }
             if (token.text === "null") {
-                push("Use the null value.", 5, { kind: "value", value: "null", depth }, token.start, token.end, "null");
+                push(
+                    "Use the null value.",
+                    5,
+                    { kind: "value", value: "null", depth },
+                    token.start,
+                    token.end,
+                    "null",
+                );
                 return null;
             }
             if (token.text === "Infinity" || token.text === "NaN") {
                 const value = token.text === "Infinity" ? Infinity : NaN;
-                push(`Use the special number ${token.text}.`, 5, { kind: "value", value: token.text, depth }, token.start, token.end, token.text);
+                push(
+                    `Use the special number ${token.text}.`,
+                    5,
+                    { kind: "value", value: token.text, depth },
+                    token.start,
+                    token.end,
+                    token.text,
+                );
                 return value;
             }
             return fail(`unexpected identifier "${token.text}"`);
@@ -305,8 +425,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const parseObject = (depth: number): { [key: string]: Json5Value } => {
         const open = next();
-        push("Open an object and read its members.", 6, { kind: "object", depth, keys: 0 }, open.start, open.end, "{");
-        const object: { [key: string]: Json5Value } = {};
+        push(
+            "Open an object and read its members.",
+            6,
+            { kind: "object", depth, keys: 0 },
+            open.start,
+            open.end,
+            "{",
+        );
+        const object: { [key: string]: Json5Value } = Object.create(null);
         let keys = 0;
         while (!(peek().kind === "punct" && peek().text === "}")) {
             const keyToken = peek();
@@ -315,7 +442,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             next();
             const key = String(keyToken.value);
-            push(`Read the object key "${key}".`, 6, { kind: "key", key, depth }, keyToken.start, keyToken.end, `${key}:`);
+            push(
+                `Read the object key "${key}".`,
+                6,
+                { kind: "key", key, depth },
+                keyToken.start,
+                keyToken.end,
+                `${key}:`,
+            );
 
             const colon = peek();
             if (!(colon.kind === "punct" && colon.text === ":")) fail("expected ':' after the key");
@@ -323,36 +457,85 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             object[key] = parseValue(depth + 1);
             keys += 1;
-            push(`Stored "${key}".`, 6, { kind: "member", key, depth, keys }, keyToken.start, keyToken.end, summary(object));
+            push(
+                `Stored "${key}".`,
+                6,
+                { kind: "member", key, depth, keys },
+                keyToken.start,
+                keyToken.end,
+                summary(object),
+            );
 
             if (peek().kind === "punct" && peek().text === ",") {
                 const comma = next();
-                push("A comma allows another member.", 8, { kind: "comma", depth, keys }, comma.start, comma.end, ",");
+                push(
+                    "A comma allows another member.",
+                    8,
+                    { kind: "comma", depth, keys },
+                    comma.start,
+                    comma.end,
+                    ",",
+                );
             } else if (!(peek().kind === "punct" && peek().text === "}")) {
                 fail("expected ',' or '}' after a member");
             }
         }
         const close = next();
-        push(`Close the object with ${keys} member(s).`, 6, { kind: "object-end", depth, keys }, close.start, close.end, summary(object));
+        push(
+            `Close the object with ${keys} member(s).`,
+            6,
+            { kind: "object-end", depth, keys },
+            close.start,
+            close.end,
+            summary(object),
+        );
         return object;
     };
 
     const parseArray = (depth: number): Json5Value[] => {
         const open = next();
-        push("Open an array and read its elements.", 7, { kind: "array", depth, items: 0 }, open.start, open.end, "[");
+        push(
+            "Open an array and read its elements.",
+            7,
+            { kind: "array", depth, items: 0 },
+            open.start,
+            open.end,
+            "[",
+        );
         const array: Json5Value[] = [];
         while (!(peek().kind === "punct" && peek().text === "]")) {
             array.push(parseValue(depth + 1));
-            push(`Stored element ${array.length}.`, 7, { kind: "element", depth, items: array.length }, open.start, open.end, summary(array));
+            push(
+                `Stored element ${array.length}.`,
+                7,
+                { kind: "element", depth, items: array.length },
+                open.start,
+                open.end,
+                summary(array),
+            );
             if (peek().kind === "punct" && peek().text === ",") {
                 const comma = next();
-                push("A comma allows another element.", 8, { kind: "comma", depth, items: array.length }, comma.start, comma.end, ",");
+                push(
+                    "A comma allows another element.",
+                    8,
+                    { kind: "comma", depth, items: array.length },
+                    comma.start,
+                    comma.end,
+                    ",",
+                );
             } else if (!(peek().kind === "punct" && peek().text === "]")) {
                 fail("expected ',' or ']' after an element");
             }
         }
         const close = next();
-        push(`Close the array with ${array.length} element(s).`, 7, { kind: "array-end", depth, items: array.length }, close.start, close.end, summary(array));
+        push(
+            `Close the array with ${array.length} element(s).`,
+            7,
+            { kind: "array-end", depth, items: array.length },
+            close.start,
+            close.end,
+            summary(array),
+        );
         return array;
     };
 
@@ -361,11 +544,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     try {
         value = parseValue(0);
         if (peek().kind !== "eof") fail(`unexpected trailing token "${peek().text}"`);
-        push("The whole document was consumed.", 9, { ok: true }, text.length, text.length, summary(value));
+        push(
+            "The whole document was consumed.",
+            9,
+            { ok: true },
+            text.length,
+            text.length,
+            summary(value),
+        );
     } catch (error) {
         ok = false;
         const token = peek();
-        push(`Parse error: ${(error as Error).message}`, 9, { ok: false }, token.start, token.end, "error");
+        push(
+            `Parse error: ${(error as Error).message}`,
+            9,
+            { ok: false },
+            token.start,
+            token.end,
+            "error",
+        );
     }
 
     push(

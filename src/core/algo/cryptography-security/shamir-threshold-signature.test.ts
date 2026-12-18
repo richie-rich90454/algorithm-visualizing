@@ -49,13 +49,13 @@ function subsets<T>(items: T[], size: number): T[][] {
 }
 
 function checkFrames(frames: VisualFrame[], count: number, threshold: number): void {
-    expect(frames.length).toBe(count + 2);
+    expect(frames.length).toBe(count + 6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
         expect(frame.entities.length).toBe(count + 1);
         expect(frame.entities.every((e) => e.type === "node")).toBe(true);
-        expect(frame.edges.length).toBe(index === count + 1 ? threshold : 0);
+        expect(frame.edges.length).toBe(index === count + 3 ? threshold : 0);
         expect(frame.description.length).toBeGreaterThan(0);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);

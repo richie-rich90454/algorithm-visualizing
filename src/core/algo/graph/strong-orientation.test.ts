@@ -123,7 +123,12 @@ describe("Strong orientation", () => {
     });
 
     it("orients every undirected edge exactly once and verifies reachability", () => {
-        const graph: Graph = { A: ["B", "D"], B: ["A", "C", "D"], C: ["B", "D"], D: ["A", "B", "C"] };
+        const graph: Graph = {
+            A: ["B", "D"],
+            B: ["A", "C", "D"],
+            C: ["B", "D"],
+            D: ["A", "B", "C"],
+        };
         const meta = finalMeta({ graph });
         const directed = String(meta["directed"] ?? "")
             .split("|")
@@ -133,9 +138,7 @@ describe("Strong orientation", () => {
         expect(directed.length).toBe(undirected.length);
         for (const [from, to] of directed) {
             const keys = undirected.map(([a, b]) => (a < b ? `${a}-${b}` : `${b}-${a}`));
-            const key = (from as string) < (to as string)
-                ? `${from}-${to}`
-                : `${to}-${from}`;
+            const key = (from as string) < (to as string) ? `${from}-${to}` : `${to}-${from}`;
             expect(keys).toContain(key);
         }
         if (meta["stronglyConnected"] === true) {

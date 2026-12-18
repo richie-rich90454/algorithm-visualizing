@@ -20,12 +20,15 @@ function bruteForce(lambda: number, claims: number[], maxS: number): number[] {
     conv[0] = 1;
     let poissonWeight = Math.exp(-lambda);
     for (let n = 0; n <= 60; n += 1) {
-        for (let s = 0; s <= maxS; s += 1) result[s] = result[s] as number + poissonWeight * (conv[s] as number);
+        for (let s = 0; s <= maxS; s += 1)
+            result[s] = (result[s] as number) + poissonWeight * (conv[s] as number);
         if (n === 60) break;
         const next = new Array<number>(maxS + 1).fill(0);
         for (let s = 0; s <= maxS; s += 1) {
             for (let j = 1; j <= claims.length; j += 1) {
-                if (s - j >= 0) next[s] = next[s] as number + (claims[j - 1] as number) * (conv[s - j] as number);
+                if (s - j >= 0)
+                    next[s] =
+                        (next[s] as number) + (claims[j - 1] as number) * (conv[s - j] as number);
             }
         }
         conv = next;
@@ -74,7 +77,9 @@ describe("Compound Poisson Distribution", () => {
         expect(final?.meta["mean"] as number).toBeCloseTo(lambda * claimMean, 10);
         expect(final?.meta["variance"] as number).toBeCloseTo(lambda * claimSecond, 10);
         expect(pmf.every((value) => value >= 0)).toBe(true);
-        expect(bruteForce(lambda, claims, 24).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1.0000001);
+        expect(bruteForce(lambda, claims, 24).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(
+            1.0000001,
+        );
     });
 
     it("terminates cleanly", () => {

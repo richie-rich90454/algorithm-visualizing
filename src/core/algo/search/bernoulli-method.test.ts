@@ -49,9 +49,10 @@ describe("Bernoulli's Method", () => {
         for (const [coefficients, root] of cases) {
             const frames = collect({ coefficients, steps: 70, tolerance: 1e-9 });
             const last = frames[frames.length - 1];
-            expect(Math.abs((last?.meta["ratio"] as number) - root), `${coefficients.join(",")}`).toBeLessThan(
-                1e-3,
-            );
+            expect(
+                Math.abs((last?.meta["ratio"] as number) - root),
+                `${coefficients.join(",")}`,
+            ).toBeLessThan(1e-3);
         }
     });
 

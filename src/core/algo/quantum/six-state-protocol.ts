@@ -70,7 +70,14 @@ function makeRounds(count: number): Round[] {
         const sifted = aliceBasis === bobBasis;
         const evesCorrectBasis = evesBasis === aliceBasis;
         const bobBit = evesCorrectBasis ? aliceBit : (aliceBit + (seed % 2)) % 2;
-        result.push({ aliceBasis, aliceBit, bobBasis, evesBasis, sifted, error: sifted && bobBit !== aliceBit });
+        result.push({
+            aliceBasis,
+            aliceBit,
+            bobBasis,
+            evesBasis,
+            sifted,
+            error: sifted && bobBit !== aliceBit,
+        });
     }
     return result;
 }
@@ -98,7 +105,13 @@ function exactRates(): { sift: number; error: number } {
 function makeBars(rounds: Round[], shown: number): VisualEntity[] {
     return rounds.map((round, index) => {
         const visible = index < shown;
-        const state: EntityState = !visible ? "idle" : round.error ? "error" : round.sifted ? "sorted" : "comparing";
+        const state: EntityState = !visible
+            ? "idle"
+            : round.error
+              ? "error"
+              : round.sifted
+                ? "sorted"
+                : "comparing";
         return {
             id: `bar-${index}`,
             type: "bar" as const,
@@ -111,7 +124,13 @@ function makeBars(rounds: Round[], shown: number): VisualEntity[] {
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, aliceBasis: BASES[round.aliceBasis] ?? "", bobBasis: BASES[round.bobBasis] ?? "", sifted: round.sifted, error: round.error },
+            metadata: {
+                index,
+                aliceBasis: BASES[round.aliceBasis] ?? "",
+                bobBasis: BASES[round.bobBasis] ?? "",
+                sifted: round.sifted,
+                error: round.error,
+            },
         };
     });
 }
@@ -144,24 +163,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: metaOf(0),
     };
 
+    yield {
+        stepNumber: 1,
+        entities: makeBars(rounds, 0),
+        edges: [],
+        description:
+            "Modeling an intercept-resend eavesdropper who measures in a random basis and resends the result.",
+        codeLineNumber: 3,
+        layout: "array",
+        meta: metaOf(0),
+    };
+
     for (let i = 0; i < count; i += 1) {
         yield {
-            stepNumber: i + 1,
+            stepNumber: 2 * i + 2,
             entities: makeBars(rounds, i + 1),
             edges: [],
-            description: `Round ${i + 1}: Alice used ${BASES[rounds[i]?.aliceBasis ?? 0]}, Bob used ${BASES[rounds[i]?.bobBasis ?? 0]}; ${rounds[i]?.sifted ? (rounds[i]?.error ? "an error was introduced" : "the round is kept") : "the round is discarded"}.`,
+            description: `Round ${i + 1}: Alice sent a signal in base ${BASES[rounds[i]?.aliceBasis ?? 0]}.`,
             codeLineNumber: 1,
+            layout: "array",
+            meta: metaOf(i + 1),
+        };
+        yield {
+            stepNumber: 2 * i + 3,
+            entities: makeBars(rounds, i + 1),
+            edges: [],
+            description: `Round ${i + 1}: Bob measured in ${BASES[rounds[i]?.bobBasis ?? 0]}; ${rounds[i]?.sifted ? (rounds[i]?.error ? "an error was introduced" : "the round is kept") : "the round is discarded"}.`,
+            codeLineNumber: 2,
             layout: "array",
             meta: metaOf(i + 1),
         };
     }
 
     yield {
-        stepNumber: count + 1,
+        stepNumber: 2 * count + 2,
+        entities: makeBars(rounds, count),
+        edges: [],
+        description: `Estimated the sifted error rate from ${metaOf(count).siftedCount} kept bit(s): ${(metaOf(count).errorProbability * 100).toFixed(2)} percent.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: metaOf(count),
+    };
+
+    yield {
+        stepNumber: 2 * count + 3,
         entities: makeBars(rounds, count),
         edges: [],
         description: `Exact rates: bases match with probability ${rates.sift.toFixed(4)} and an intercept-resend attack errors ${(rates.error * 100).toFixed(2)} percent of sifted bits.`,
-        codeLineNumber: 2,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...metaOf(count), done: true },
     };
@@ -202,8 +251,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose the three signal bases X, Y, and Z",
         "for each round pick a random signal and basis",
-        "let Bob measure in a random basis",
-        "keep only rounds with matching bases",
+        "let Bob measure in a random basis and keep only rounds with matching bases",
         "model an intercept-resend eavesdropper",
         "estimate the sifted error rate",
         "done: report sifting and error probabilities",

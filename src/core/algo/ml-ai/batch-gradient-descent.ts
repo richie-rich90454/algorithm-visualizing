@@ -101,7 +101,8 @@ const fitEdge: VisualEdge = {
 
 /** The batch gradient descent generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { points?: Point[]; learningRate?: number; epochs?: number } | null) ?? {};
+    const task =
+        (input as { points?: Point[]; learningRate?: number; epochs?: number } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -111,7 +112,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.05;
-    const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 200;
+    const rawEpochs = Math.floor(typeof task.epochs === "number" ? task.epochs : 200);
+    const epochs = Math.min(1000, Math.max(1, Number.isFinite(rawEpochs) ? rawEpochs : 200));
 
     let w = 0;
     let b = 0;
@@ -132,15 +134,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
         const grad = gradient(points, w, b);
-        w -= learningRate * grad.dw;
-        b -= learningRate * grad.db;
+        w = Math.max(-1e6, Math.min(1e6, w - learningRate * grad.dw));
+        b = Math.max(-1e6, Math.min(1e6, b - learningRate * grad.db));
         loss = gradient(points, w, b).loss;
         yield {
             stepNumber: step,
             entities: makeEntities(points, w, b, loss < start),
             edges: [fitEdge],
             description: `Epoch ${epoch}: gradient (${grad.dw.toFixed(3)}, ${grad.db.toFixed(3)}), line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1 + ((epoch - 1) % 4),
             layout: "point",
             meta: { epoch, w, b, loss, learningRate, epochs, initialLoss: start },
         };

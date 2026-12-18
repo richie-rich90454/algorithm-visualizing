@@ -26,7 +26,7 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number } | null) ?? {};
-    const n = typeof t.n === "number" ? Math.trunc(t.n) : 20;
+    const n = Math.min(100000, typeof t.n === "number" ? Math.trunc(t.n) : 20);
     let step = 0;
     if (!(n >= 4) || n % 2 !== 0) {
         yield {
@@ -58,36 +58,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     const parts: Array<[number, number]> = [];
+    let shown = 0;
+    const SHOW_LIMIT = 12;
     for (const p of primes) {
         if (p > n / 2) break;
         const q = n - p;
-        if (isP[q]) {
-            parts.push([p, q]);
-            if (parts.length <= 3) {
-                yield {
-                    stepNumber: step,
-                    entities: [C(0, 0, `${p}`, p, "comparing"), C(0, 1, `${q}`, q, "sorted")],
-                    edges: [],
-                    description: `${n} - ${p} = ${q}, prime – partition ${parts.length}.`,
-                    codeLineNumber: 1,
-                    layout: "grid",
-                    meta: { step },
-                };
-                step += 1;
-            }
-        } else if (p <= 7) {
+        const show = shown < SHOW_LIMIT;
+        if (show) {
             yield {
                 stepNumber: step,
                 entities: [C(0, 0, `${p}`, p, "comparing"), C(0, 1, `${q}`, q, "idle")],
                 edges: [],
-                description: `${n} - ${p} = ${q}, composite – skip.`,
+                description: `Test ${p} + ${q} = ${n}.`,
                 codeLineNumber: 1,
                 layout: "grid",
-                meta: { step },
+                meta: { step, p, q },
             };
             step += 1;
+            shown += 1;
         }
-        if (step > 12) break;
+        if (isP[q]) {
+            parts.push([p, q]);
+            if (show) {
+                yield {
+                    stepNumber: step,
+                    entities: [C(0, 0, `${p}`, p, "comparing"), C(0, 1, `${q}`, q, "sorted")],
+                    edges: [],
+                    description: `${q} is prime – partition ${parts.length}: ${p} + ${q}.`,
+                    codeLineNumber: 2,
+                    layout: "grid",
+                    meta: { step, p, q },
+                };
+                step += 1;
+                shown += 1;
+            }
+        } else if (show) {
+            yield {
+                stepNumber: step,
+                entities: [C(0, 0, `${p}`, p, "comparing"), C(0, 1, `${q}`, q, "idle")],
+                edges: [],
+                description: `${q} is composite – skip ${p}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { step, p, q },
+            };
+            step += 1;
+            shown += 1;
+        }
     }
     yield {
         stepNumber: step,
@@ -97,32 +114,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ]),
         edges: [],
         description: `${n} has ${parts.length} partition(s): ${parts.map(([p, q]) => `${p}+${q}`).join(", ")}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { count: parts.length },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Goldbach's conjecture says every even integer greater than 2 is the sum of two primes. This visualization sieves the primes up to n, then for each prime p tests whether n - p is also prime. Each such pair is one Goldbach partition, and counting them shows how the number of representations tends to grow with n.",
-        "invariants": [
+        intuition:
+            "Goldbach's conjecture says every even integer greater than 2 is the sum of two primes. This visualization sieves the primes up to n, then for each prime p tests whether n - p is also prime. Each such pair is one Goldbach partition, and counting them shows how the number of representations tends to grow with n.",
+        invariants: [
             "The sieve marks exactly the primes up to n.",
             "A recorded pair (p, n-p) consists of two primes summing to n.",
-            "Each partition is counted once by iterating primes in increasing order."
+            "Each partition is counted once by iterating primes in increasing order.",
         ],
-        "correctness": "The sieve correctly identifies primes, so testing n-p for primality is reliable. Any pair found genuinely sums to n, and because p ranges over all primes up to n every distinct partition is examined. The reported count and list therefore enumerate exactly the Goldbach partitions of n.",
-        "complexityRationale": "Sieving to n costs O(n log log n), and testing each of the O(n / log n) primes with a table lookup is O(1), so the sieve dominates. The prime table uses O(n) space.",
-        "uses": [
+        correctness:
+            "The sieve correctly identifies primes, so testing n-p for primality is reliable. Any pair found genuinely sums to n, and because p ranges over all primes up to n every distinct partition is examined. The reported count and list therefore enumerate exactly the Goldbach partitions of n.",
+        complexityRationale:
+            "Sieving to n costs O(n log log n), and testing each of the O(n / log n) primes with a table lookup is O(1), so the sieve dominates. The prime table uses O(n) space.",
+        uses: [
             "Exploring Goldbach's conjecture empirically",
             "Generating prime-pair decompositions for even numbers",
-            "Teaching sieve reuse for additive number theory"
+            "Teaching sieve reuse for additive number theory",
         ],
-        "references": [
+        references: [
             "Goldbach, letter to Euler (1742)",
-            "Niven and Zuckerman, An Introduction to the Theory of Numbers, Chapter 2"
+            "Niven and Zuckerman, An Introduction to the Theory of Numbers, Chapter 2",
         ],
-        "workedExample": "For n = 20 the prime pairs are 3+17 and 7+13, giving two partitions. Both entries are prime and sum to 20, so the Goldbach partition count is 2."
+        workedExample:
+            "For n = 20 the prime pairs are 3+17 and 7+13, giving two partitions. Both entries are prime and sum to 20, so the Goldbach partition count is 2.",
     },
     id: "goldbach-partitions-sieve",
     name: "Goldbach Partitions",
@@ -133,9 +153,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "sieve the primes up to n",
-        "for each prime p test q = n − p for primality",
-        "done: every n = p + q partition listed",
-        "a prime q records one more partition",
+        "for each prime p up to n/2, test q = n - p",
+        "if q is prime, record the partition p + q",
+        "otherwise skip that p",
         "done: count partitions with every pair shown",
     ],
 };

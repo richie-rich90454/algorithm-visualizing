@@ -105,7 +105,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Key ${event.key}: shifted ${event.shifts} larger value(s) right; the sentinel guarded the scan.`,
                 codeLineNumber: 1,
                 layout: "array",
-                meta: { sentinel: event.sentinel, shifts, key: event.key, insertAt: event.insertAt },
+                meta: {
+                    sentinel: event.sentinel,
+                    shifts,
+                    key: event.key,
+                    insertAt: event.insertAt,
+                },
             };
             step += 1;
         }

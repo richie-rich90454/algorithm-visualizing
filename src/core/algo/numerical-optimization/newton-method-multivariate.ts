@@ -41,7 +41,11 @@ interface NewtonInput {
 /** Evaluate the two quadratic equations at (x, y). */
 function evaluate(coefficients: number[][], x: number, y: number): Vec2 {
     const value = (row: number[]) =>
-        (row[0] ?? 0) * x * x + (row[1] ?? 0) * y * y + (row[2] ?? 0) * x + (row[3] ?? 0) * y + (row[4] ?? 0);
+        (row[0] ?? 0) * x * x +
+        (row[1] ?? 0) * y * y +
+        (row[2] ?? 0) * x +
+        (row[3] ?? 0) * y +
+        (row[4] ?? 0);
     return [value(coefficients[0] ?? []), value(coefficients[1] ?? [])];
 }
 
@@ -64,19 +68,17 @@ function solve2(matrix: number[][], rhs: Vec2): Vec2 | null {
     if (Math.abs(determinant) < 1e-14) {
         return null;
     }
-    return [
-        (rhs[0] * d - b * rhs[1]) / determinant,
-        (a * rhs[1] - c * rhs[0]) / determinant,
-    ];
+    return [(rhs[0] * d - b * rhs[1]) / determinant, (a * rhs[1] - c * rhs[0]) / determinant];
 }
 
 function makePoints(trajectory: Vec2[], active: number, converged: boolean): VisualEntity[] {
     return trajectory.map(([x, y], index) => {
-        const state: EntityState = converged && index === trajectory.length - 1
-            ? "sorted"
-            : index === active
-                ? "active"
-                : "visited";
+        const state: EntityState =
+            converged && index === trajectory.length - 1
+                ? "sorted"
+                : index === active
+                  ? "active"
+                  : "visited";
         return {
             id: `iterate-${index}`,
             type: "node" as const,
@@ -94,12 +96,15 @@ function makePoints(trajectory: Vec2[], active: number, converged: boolean): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NewtonInput | null) ?? {};
-    const coefficients: number[][] = Array.isArray(task.coefficients) && task.coefficients.length === 2
-        ? task.coefficients.map((row) => Array.isArray(row) ? row.map((value) => Number(value) || 0) : [])
-        : [
-              [1, 1, 0, 0, -5],
-              [0, 0, 1, -1, -1],
-          ];
+    const coefficients: number[][] =
+        Array.isArray(task.coefficients) && task.coefficients.length === 2
+            ? task.coefficients.map((row) =>
+                  Array.isArray(row) ? row.map((value) => Number(value) || 0) : [],
+              )
+            : [
+                  [1, 1, 0, 0, -5],
+                  [0, 0, 1, -1, -1],
+              ];
     const startRaw = Array.isArray(task.start) ? task.start : [2.5, 0.8];
     let x = Number(startRaw[0] ?? 0);
     let y = Number(startRaw[1] ?? 0);
@@ -121,23 +126,106 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Begin at (${x.toFixed(3)}, ${y.toFixed(3)}) with residual ${residualAt(x, y).toExponential(2)}.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { x, y, residual: residualAt(x, y), iteration: 0, converged: false, trajectory: trajectory.flat() },
+        meta: {
+            x,
+            y,
+            residual: residualAt(x, y),
+            iteration: 0,
+            converged: false,
+            trajectory: trajectory.flat(),
+        },
     };
     step += 1;
 
     for (let iteration = 0; iteration < iterations; iteration += 1) {
         const [f1, f2] = evaluate(coefficients, x, y);
         const j = jacobian(coefficients, x, y);
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makePoints(trajectory, trajectory.length - 1, false),
+                edges: [],
+                description: `Evaluated the system F = (${f1.toFixed(4)}, ${f2.toFixed(4)}) at the current guess.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: {
+                    x,
+                    y,
+                    residual: Math.hypot(f1, f2),
+                    iteration: 0,
+                    converged: false,
+                    trajectory: trajectory.flat(),
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makePoints(trajectory, trajectory.length - 1, false),
+                edges: [],
+                description: `Assembled the Jacobian [[${j[0]![0]!.toFixed(3)}, ${j[0]![1]!.toFixed(3)}], [${j[1]![0]!.toFixed(3)}, ${j[1]![1]!.toFixed(3)}]].`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: {
+                    x,
+                    y,
+                    residual: Math.hypot(f1, f2),
+                    iteration: 0,
+                    converged: false,
+                    trajectory: trajectory.flat(),
+                },
+            };
+        }
         const delta = solve2(j, [f1, f2]);
+        if (iteration === 0 && delta !== null) {
+            yield {
+                stepNumber: step++,
+                entities: makePoints(trajectory, trajectory.length - 1, false),
+                edges: [],
+                description: `Solved J delta = -F for delta = (${delta[0].toFixed(4)}, ${delta[1].toFixed(4)}).`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    x,
+                    y,
+                    residual: Math.hypot(f1, f2),
+                    iteration: 0,
+                    converged: false,
+                    trajectory: trajectory.flat(),
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makePoints(trajectory, trajectory.length - 1, false),
+                edges: [],
+                description: `Jacobian determinant is nonzero, so the Newton step exists.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: {
+                    x,
+                    y,
+                    residual: Math.hypot(f1, f2),
+                    iteration: 0,
+                    converged: false,
+                    trajectory: trajectory.flat(),
+                },
+            };
+        }
         if (delta === null) {
             yield {
                 stepNumber: step,
                 entities: makePoints(trajectory, trajectory.length - 1, false),
                 edges: [],
                 description: "The Jacobian is singular, so the Newton step cannot be computed.",
-                codeLineNumber: 3,
+                codeLineNumber: 4,
                 layout: "point",
-                meta: { x, y, residual: Math.hypot(f1, f2), iteration: iteration + 1, converged: false, singular: true, trajectory: trajectory.flat() },
+                meta: {
+                    x,
+                    y,
+                    residual: Math.hypot(f1, f2),
+                    iteration: iteration + 1,
+                    converged: false,
+                    singular: true,
+                    trajectory: trajectory.flat(),
+                },
             };
             return;
         }
@@ -153,7 +241,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Iteration ${iteration + 1}: step (${delta[0].toFixed(4)}, ${delta[1].toFixed(4)}) reaches (${x.toFixed(6)}, ${y.toFixed(6)}) with residual ${residual.toExponential(2)}.`,
             codeLineNumber: converged ? 6 : 5,
             layout: "point",
-            meta: { x, y, residual, iteration: iteration + 1, converged, trajectory: trajectory.flat() },
+            meta: {
+                x,
+                y,
+                residual,
+                iteration: iteration + 1,
+                converged,
+                trajectory: trajectory.flat(),
+            },
         };
         step += 1;
         if (converged) {
@@ -170,7 +265,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Stopped after ${trajectory.length - 1} step(s) with residual ${residualAt(x, y).toExponential(2)}.`,
         codeLineNumber: 7,
         layout: "point",
-        meta: { x, y, residual: residualAt(x, y), iteration: trajectory.length - 1, converged, root: [x, y], trajectory: trajectory.flat() },
+        meta: {
+            x,
+            y,
+            residual: residualAt(x, y),
+            iteration: trajectory.length - 1,
+            converged,
+            root: [x, y],
+            trajectory: trajectory.flat(),
+        },
     };
 }
 

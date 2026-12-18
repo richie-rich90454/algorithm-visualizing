@@ -43,8 +43,13 @@ describe("Lookup Table Decoder", () => {
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);
         const table = referenceTable();
-        const all = [[0, 0], [1, 1], [1, 0], [0, 1]];
-        const lookups = frames.slice(1, -1);
+        const all = [
+            [0, 0],
+            [1, 1],
+            [1, 0],
+            [0, 1],
+        ];
+        const lookups = frames.filter((frame) => frame.meta["correction"] !== undefined);
         expect(lookups).toHaveLength(all.length);
         lookups.forEach((frame, i) => {
             const key = all[i]!.join("");
@@ -64,9 +69,14 @@ describe("Lookup Table Decoder", () => {
     });
 
     it("handles repeated syndromes without losing the mapping", () => {
-        const syndromes = [[1, 0], [0, 1], [1, 0], [0, 0]];
+        const syndromes = [
+            [1, 0],
+            [0, 1],
+            [1, 0],
+            [0, 0],
+        ];
         const frames = [...mod.run({ syndromes })];
-        const lookups = frames.slice(1, -1);
+        const lookups = frames.filter((frame) => frame.meta["correction"] !== undefined);
         expect(lookups.map((f) => f.meta["correction"])).toEqual([
             [1, 0, 0],
             [0, 0, 1],

@@ -16,4 +16,14 @@ describe("LucasLehmerMersenne", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("classifies Mersenne numbers by known primality", () => {
+        for (const p of [3, 5, 7, 13, 17, 19]) {
+            const frames = [...mod.run({ p })];
+            expect(frames.at(-1)?.meta["prime"]).toBe(true);
+        }
+        for (const p of [11, 23]) {
+            const frames = [...mod.run({ p })];
+            expect(frames.at(-1)?.meta["prime"]).toBe(false);
+        }
+    });
 });

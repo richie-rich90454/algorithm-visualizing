@@ -72,13 +72,18 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { nums?: number[] } | null) ?? {};
-    const nums = Array.isArray(task.nums) && task.nums.length > 0 ? task.nums : DEFAULT_NUMS;
+    const nums = (Array.isArray(task.nums) && task.nums.length > 0 ? task.nums : DEFAULT_NUMS)
+        .slice(0, 12)
+        .map((v) => Number(v) || 0);
     const n = nums.length;
     const maxTable: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
     const minTable: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
     let step = 0;
 
-    const display = (): number[][] => [...maxTable.map((r) => [...r]), ...minTable.map((r) => [...r])];
+    const display = (): number[][] => [
+        ...maxTable.map((r) => [...r]),
+        ...minTable.map((r) => [...r]),
+    ];
     const frame = (
         line: number,
         states: Map<string, EntityState>,
@@ -106,10 +111,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let length = 2; length <= n; length += 1) {
         yield frame(1, new Map(), `Consider intervals of length ${length}.`, { length });
         for (let i = 0; i + length - 1 < n; i += 1) {
-            yield frame(2, new Map<string, EntityState>([[`${i},${i}`, "active"]]), `Start interval at index ${i}.`, {
-                i,
-                length,
-            });
+            yield frame(
+                2,
+                new Map<string, EntityState>([[`${i},${i}`, "active"]]),
+                `Start interval at index ${i}.`,
+                {
+                    i,
+                    length,
+                },
+            );
             const j = i + length - 1;
             yield frame(
                 3,

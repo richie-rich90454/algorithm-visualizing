@@ -91,9 +91,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(tree.slice(1)),
+        edges: [],
+        description: `Build parents bottom-up: each node holds the sum of its children.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { size },
+    };
+    step += 1;
+
     // Iterative range sum query.
     let l = ql + size;
     let r = qr + size;
+    yield {
+        stepNumber: step,
+        entities: makeCells(tree.slice(1)),
+        edges: [],
+        description: `Walk two pointers inward from leaves ${l} and ${r}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { size, left: l, right: r },
+    };
+    step += 1;
     const touched = new Set<number>();
     let sum = 0;
     while (l <= r) {
@@ -119,8 +140,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(tree.slice(1), states),
         edges: [],
-        description: `Range [${ql}, ${qr}] sum = ${sum} using the flat tree.`,
-        codeLineNumber: 2,
+        description: `Take fully covered nodes [${[...touched].join(", ")}] and step inward.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { size, sum, taken: [...touched] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(tree.slice(1), states),
+        edges: [],
+        description: `Accumulate the taken segments into one range sum: ${sum}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { size, sum },
     };
@@ -130,8 +162,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(tree.slice(1)),
         edges: [],
-        description: `Iterative query complete in O(log n) with no recursion.`,
-        codeLineNumber: 3,
+        description: `No recursion is used, only index arithmetic on the flat tree.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { size, sum },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(tree.slice(1)),
+        edges: [],
+        description: `Done: flat tree holds all sums and range [${ql}, ${qr}] answers ${sum}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { size, sum },
     };
@@ -139,26 +182,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Segment Tree (iterative) module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The iterative segment tree pads the array to a power of two and stores the tree in a flat array where node i has children 2i and 2i+1. A range query walks two pointers inward from the leaves, taking a node whenever it is fully inside the range.",
-        "invariants": [
+        intuition:
+            "The iterative segment tree pads the array to a power of two and stores the tree in a flat array where node i has children 2i and 2i+1. A range query walks two pointers inward from the leaves, taking a node whenever it is fully inside the range.",
+        invariants: [
             "Each node stores the aggregate of its segment.",
             "Padded leaves cover the whole array.",
-            "The taken query nodes are disjoint and cover the range exactly."
+            "The taken query nodes are disjoint and cover the range exactly.",
         ],
-        "correctness": "Every internal node equals the combination of its children, so a taken node contributes exactly its segment aggregate. The two pointers stop at canonical nodes that partition the query range, so summing them gives the correct answer with no double counting.",
-        "complexityRationale": "Building fills O(n) nodes bottom-up and a query or update touches O(log n) levels. The flat array holds at most twice the next power of two leaves, O(n) space.",
-        "uses": [
+        correctness:
+            "Every internal node equals the combination of its children, so a taken node contributes exactly its segment aggregate. The two pointers stop at canonical nodes that partition the query range, so summing them gives the correct answer with no double counting.",
+        complexityRationale:
+            "Building fills O(n) nodes bottom-up and a query or update touches O(log n) levels. The flat array holds at most twice the next power of two leaves, O(n) space.",
+        uses: [
             "Fast range sum and range minimum queries",
             "Competitive programming range templates",
-            "Bottom-up aggregation for suffix structures"
+            "Bottom-up aggregation for suffix structures",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 14 on augmenting data structures",
-            "cp-algorithms, Segment Tree (iterative variant)"
+            "cp-algorithms, Segment Tree (iterative variant)",
         ],
-        "workedExample": "Array [2,1,3,4,5] padded to eight leaves with parents holding sums. Query [1,3] takes canonical nodes for indices 1, 2, 3 and sums them to 1+3+4=8 without recursion."
+        workedExample:
+            "Array [2,1,3,4,5] padded to eight leaves with parents holding sums. Query [1,3] takes canonical nodes for indices 1, 2, 3 and sums them to 1+3+4=8 without recursion.",
     },
     id: "segment-tree-iterative",
     name: "Segment Tree (Iterative)",

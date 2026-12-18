@@ -89,9 +89,16 @@ function splitInternal(parent: BNode, node: BNode, idx: number): void {
     parent.keys.splice(idx, 0, promoted);
 }
 
+let lastAction: "none" | "borrow" | "split" = "none";
+
+function lineForAction(action: "none" | "borrow" | "split"): number {
+    return action === "borrow" ? 2 : action === "split" ? 3 : 1;
+}
+
 function fixOverflow(tree: { root: BNode }, node: BNode, parent: BNode | null): void {
     if (!parent) {
         tree.root = splitRoot(node);
+        lastAction = "split";
         return;
     }
     const idx = parent.children.indexOf(node);
@@ -109,6 +116,7 @@ function fixOverflow(tree: { root: BNode }, node: BNode, parent: BNode | null): 
             right.children.unshift(node.children.pop() ?? makeNode(true));
             parent.keys[idx] = promoted;
         }
+        lastAction = "borrow";
         return;
     }
     if (left && left.keys.length < MAX) {
@@ -123,17 +131,21 @@ function fixOverflow(tree: { root: BNode }, node: BNode, parent: BNode | null): 
             left.children.push(node.children.shift() ?? makeNode(true));
             parent.keys[idx - 1] = promoted;
         }
+        lastAction = "borrow";
         return;
     }
     if (node.leaf && right) {
         splitPair(parent, idx, node, right);
+        lastAction = "split";
         return;
     }
     if (node.leaf && left) {
         splitPair(parent, idx - 1, left, node);
+        lastAction = "split";
         return;
     }
     splitInternal(parent, node, idx);
+    lastAction = "split";
 }
 
 /** Insert a key, returning the id of the node that was changed last. */
@@ -184,7 +196,13 @@ function toFrame(
             y: 0,
             width: 0,
             height: 0,
-            metadata: { parentId: parentId ?? "root", row, col, fill: node.keys.length / MAX, leaf: node.leaf },
+            metadata: {
+                parentId: parentId ?? "root",
+                row,
+                col,
+                fill: node.keys.length / MAX,
+                leaf: node.leaf,
+            },
         });
         if (parentId !== null) {
             edges.push({
@@ -206,31 +224,77 @@ function toFrame(
         description: message,
         codeLineNumber: line,
         layout: "tree",
-        meta: { query, found: found === null ? "pending" : found, inserted, maxKeys: MAX, minKeys: MIN },
+        meta: {
+            query,
+            found: found === null ? "pending" : found,
+            inserted,
+            maxKeys: MAX,
+            minKeys: MIN,
+        },
     };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { keys?: number[]; query?: number } | null) ?? {};
-    const keys = Array.isArray(task.keys) ? task.keys : [10, 20, 5, 6, 12, 30, 7, 17, 3, 4, 2, 1, 8, 9, 11];
+    const keys = Array.isArray(task.keys)
+        ? task.keys
+        : [10, 20, 5, 6, 12, 30, 7, 17, 3, 4, 2, 1, 8, 9, 11];
     const query = typeof task.query === "number" ? task.query : 12;
     nextId = 0;
     const tree: { root: BNode } = { root: makeNode(true) };
     let step = 0;
     let last = tree.root.id;
 
-    yield toFrame(tree.root, step, `Empty B* tree: non-root nodes stay at least ${MIN}/${MAX} full.`, 0, last, query, null, 0);
+    yield toFrame(
+        tree.root,
+        step,
+        `Empty B* tree: non-root nodes stay at least ${MIN}/${MAX} full.`,
+        0,
+        last,
+        query,
+        null,
+        0,
+    );
     step += 1;
 
     for (const key of keys) {
+        lastAction = "none";
         last = insert(tree, key);
-        yield toFrame(tree.root, step, `Insert ${key}: borrow from a light sibling before splitting.`, 1, last, query, null, key);
+        const line = lineForAction(lastAction);
+        yield toFrame(
+            tree.root,
+            step,
+            `Insert ${key}: borrow from a light sibling before splitting.`,
+            line,
+            last,
+            query,
+            null,
+            key,
+        );
         step += 1;
     }
     const found = contains(tree.root, query);
-    yield toFrame(tree.root, step, `Search ${query}: ${found ? "found" : "absent"} after O(log n) comparisons.`, 4, -1, query, found, -1);
+    yield toFrame(
+        tree.root,
+        step,
+        `Search ${query}: ${found ? "found" : "absent"} after O(log n) comparisons.`,
+        4,
+        -1,
+        query,
+        found,
+        -1,
+    );
     step += 1;
-    yield toFrame(tree.root, step, `Done: ${keys.length} keys stored with delayed three-way splits.`, 7, -1, query, found, -1);
+    yield toFrame(
+        tree.root,
+        step,
+        `Done: ${keys.length} keys stored with delayed three-way splits.`,
+        5,
+        -1,
+        query,
+        found,
+        -1,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -267,12 +331,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with a single empty root leaf",
-        "for each key descend to the leaf whose range contains it",
-        "insert the key into the leaf in sorted order",
-        "if the node overflows try lending a key to a light sibling",
+        "descend and insert each key into its leaf in sorted order",
+        "borrow a key from a light sibling when a node overflows",
         "otherwise split two full siblings into three nodes",
-        "refresh parent separators to the new first keys",
-        "if the root overflows split it and grow a new root",
         "search the query by routing through separators",
         "done: report whether the query key is present",
     ],

@@ -26,7 +26,10 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 function egcd(a: bigint, b: bigint): { g: bigint; x: bigint } {
-    let oldR = a; let r = b; let oldS = 1n; let s = 0n;
+    let oldR = a;
+    let r = b;
+    let oldS = 1n;
+    let s = 0n;
     while (r !== 0n) {
         const q = oldR / r;
         [oldR, r] = [r, oldR - q * r];
@@ -61,7 +64,7 @@ function combine(residues: bigint[], moduli: bigint[]): bigint {
         const mi = moduli[i]!;
         const ci = residues[i]!;
         const factor = modInverse(product % mi, mi);
-        const t = (((ci - x) % mi + mi) % mi) * factor % mi;
+        const t = (((((ci - x) % mi) + mi) % mi) * factor) % mi;
         x += product * t;
         product *= mi;
     }
@@ -82,7 +85,9 @@ function integerRoot(value: bigint, exponent: bigint): bigint {
     return low;
 }
 
-function bars(entries: Array<{ id: string; label: string; value: number; state: EntityState }>): VisualEntity[] {
+function bars(
+    entries: Array<{ id: string; label: string; value: number; state: EntityState }>,
+): VisualEntity[] {
     return entries.map((entry, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -99,16 +104,54 @@ function bars(entries: Array<{ id: string; label: string; value: number; state: 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { moduli?: number[]; exponent?: number; message?: number } | null) ?? {};
-    const moduli = (task.moduli ?? [101, 103, 107]).map((n) => BigInt(n));
-    const exponent = BigInt(task.exponent ?? 3);
-    const message = BigInt(task.message ?? 42);
+    const rawModuli = Array.isArray(task.moduli) ? task.moduli : [101, 103, 107];
+    const moduli = [...new Set(rawModuli)]
+        .filter((n) => typeof n === "number" && Number.isFinite(n) && n > 1)
+        .map((n) => BigInt(Math.trunc(n)));
+    if (moduli.length === 0) moduli.push(101n, 103n, 107n);
+    const rawExponent =
+        typeof task.exponent === "number" && Number.isFinite(task.exponent)
+            ? Math.trunc(task.exponent)
+            : 3;
+    const exponent = BigInt(Math.max(1, Math.min(64, rawExponent)));
+    const message = BigInt(
+        typeof task.message === "number" && Number.isFinite(task.message)
+            ? Math.trunc(task.message)
+            : 42,
+    );
+    if (!moduli.every((a, i) => moduli.every((b, j) => i >= j || egcd(a, b).g === 1n))) {
+        yield {
+            stepNumber: 0,
+            entities: bars(
+                moduli.map((n, i) => ({
+                    id: `bar-${i}`,
+                    label: `n${i}=${n}`,
+                    value: Number(n % 100000n),
+                    state: "error" as EntityState,
+                })),
+            ),
+            edges: [],
+            description: "The moduli must be pairwise coprime for the CRT reconstruction.",
+            codeLineNumber: 0,
+            layout: "array",
+            meta: { moduli: moduli.map(String), coprime: false },
+        };
+        return;
+    }
     const product = moduli.reduce((acc, n) => acc * n, 1n);
     const ciphertexts = moduli.map((n) => modPow(message, exponent, n));
 
     let step = 0;
     yield {
         stepNumber: step++,
-        entities: bars(ciphertexts.map((c, i) => ({ id: `bar-${i}`, label: `c${i}=${c}`, value: Number(c), state: "comparing" }))),
+        entities: bars(
+            ciphertexts.map((c, i) => ({
+                id: `bar-${i}`,
+                label: `c${i}=${c}`,
+                value: Number(c),
+                state: "comparing",
+            })),
+        ),
         edges: [],
         description: `The same message was broadcast to ${moduli.length} recipients under exponent ${exponent}.`,
         codeLineNumber: 0,
@@ -120,12 +163,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: bars(
+            ciphertexts.map((c, i) => ({
+                id: `bar-${i}`,
+                label: `c${i}=${c}`,
+                value: Number(c),
+                state: "comparing",
+            })),
+        ),
+        edges: [],
+        description: `Each c${"i"} = m^${exponent} mod n${"i"} is the residue of the same m^e.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ciphertexts: ciphertexts.map(String), moduli: moduli.map(String) },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: bars(
+            moduli.map((n, i) => ({
+                id: `bar-${i}`,
+                label: `n${i}=${n}`,
+                value: Number(n % 100000n),
+                state: "idle",
+            })),
+        ),
+        edges: [],
+        description: "Set x = 0 and product = 1 before folding in each recipient.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { moduli: moduli.map(String) },
+    };
+
     const combined = combine(ciphertexts, moduli);
     yield {
         stepNumber: step++,
         entities: bars([
-            ...ciphertexts.map((c, i) => ({ id: `bar-${i}`, label: `c${i}=${c}`, value: Number(c), state: "visited" as EntityState })),
-            { id: "bar-combined", label: `x=${combined}`, value: Number(combined % 100000n), state: "active" as EntityState },
+            ...ciphertexts.map((c, i) => ({
+                id: `bar-${i}`,
+                label: `c${i}=${c}`,
+                value: Number(c),
+                state: "visited" as EntityState,
+            })),
+            {
+                id: "bar-combined",
+                label: `x=${combined}`,
+                value: Number(combined % 100000n),
+                state: "active" as EntityState,
+            },
         ]),
         edges: [],
         description: `Chinese remaindering gives x = ${combined.toString()} modulo the product of the moduli.`,
@@ -145,7 +232,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         entities: bars([
-            { id: "bar-root", label: `root=${root}`, value: Number(root % 100000n), state: verified ? "sorted" : "error" },
+            {
+                id: "bar-root",
+                label: `root=${root}`,
+                value: Number(root % 100000n),
+                state: verified ? "sorted" : "error",
+            },
         ]),
         edges: [],
         description: verified
@@ -199,10 +291,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "given e pairwise coprime moduli and e ciphertexts",
         "compute each c_i := m^e mod n_i",
-        "set x := 0 and product := 1",
-        "for each recipient i",
-        "set x := x + product*t and product := product*n_i; choose t so x + product*t is congruent to c_i mod n_i; compute the integer e-th root of x and verify it",
-        ],
+        "set x := 0 and product := 1; for each recipient choose t so x + product*t equals c_i mod n_i",
+        "set x := x + product*t and product := product*n_i",
+        "compute the integer e-th root of x and verify it",
+    ],
 };
 
 export default module;

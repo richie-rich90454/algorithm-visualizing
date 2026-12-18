@@ -7,7 +7,7 @@ import mod from "./dynamical-decoupling";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(7);
+    expect(frames.length).toBe(13);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -27,7 +27,12 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 /** Independent analytic zero-pulse phase: 2 * integral of delta0 + A cos(omega t). */
-function analyticFreePhase(delta0: number, amplitude: number, omega: number, total: number): number {
+function analyticFreePhase(
+    delta0: number,
+    amplitude: number,
+    omega: number,
+    total: number,
+): number {
     return 2 * (delta0 * total + (amplitude / omega) * Math.sin(omega * total));
 }
 
@@ -57,7 +62,9 @@ describe("DynamicalDecoupling", () => {
     });
 
     it("reports finite coherence for a modulation ensemble", () => {
-        const frames = [...mod.run({ delta0: 0.4, amplitude: 1, omega: 2 * Math.PI, totalTime: 1 })];
+        const frames = [
+            ...mod.run({ delta0: 0.4, amplitude: 1, omega: 2 * Math.PI, totalTime: 1 }),
+        ];
         const meta = frames[frames.length - 1]?.meta;
         const coherences = meta?.["coherences"] as number[];
         expect(coherences.length).toBe(5);
@@ -73,7 +80,7 @@ describe("DynamicalDecoupling", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(7);
+        expect(count).toBe(13);
         expect(generator.next().done).toBe(true);
     });
 });

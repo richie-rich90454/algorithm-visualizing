@@ -27,6 +27,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import { breakParentCycles } from "./tree-util";
 
 type TreeSpec = {
     parentMap?: Record<string, string | null>;
@@ -47,6 +48,7 @@ function readTree(spec: TreeSpec | undefined, prefix: string, fallback: TreeSpec
     for (const id of ids) {
         parent.set(id, source.parentMap?.[id] ?? null);
     }
+    breakParentCycles(parent);
     const children = new Map<string, string[]>();
     for (const id of ids) {
         children.set(id, []);
@@ -86,13 +88,23 @@ function findCenters(tree: Tree): string[] {
 /** Canonical AHU string when the free tree is rooted at `root`. */
 function canonicalAt(tree: Tree, root: string): { code: string; codes: Map<string, string> } {
     const codes = new Map<string, string>();
-    const encode = (id: string): string => {
-        const parts = (tree.children.get(id) ?? []).map(encode).sort();
+    const neighbors = (id: string): string[] => {
+        const out: string[] = [];
+        const parent = tree.parent.get(id) ?? null;
+        if (parent !== null) out.push(parent);
+        for (const child of tree.children.get(id) ?? []) out.push(child);
+        return out;
+    };
+    const encode = (id: string, from: string | null): string => {
+        const parts = neighbors(id)
+            .filter((next) => next !== from)
+            .map((next) => encode(next, id))
+            .sort();
         const code = `(${parts.join("")})`;
         codes.set(id, code);
         return code;
     };
-    return { code: encode(root), codes };
+    return { code: encode(root, null), codes };
 }
 
 /** The root-independent canonical form of an unrooted tree. */
@@ -119,7 +131,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const codeA = new Map<string, string>();
     const codeB = new Map<string, string>();
 
-    const nodesFor = (tree: Tree, states: Map<string, EntityState>, codes: Map<string, string>): VisualEntity[] =>
+    const nodesFor = (
+        tree: Tree,
+        states: Map<string, EntityState>,
+        codes: Map<string, string>,
+    ): VisualEntity[] =>
         tree.ids.map((id) => ({
             id: `node-${id}`,
             type: "node" as const,
@@ -175,7 +191,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const degree = new Map<string, number>();
         for (const id of tree.ids) {
             const p = tree.parent.get(id);
-            degree.set(id, (tree.children.get(id)?.length ?? 0) + (p && tree.ids.includes(p) ? 1 : 0));
+            degree.set(
+                id,
+                (tree.children.get(id)?.length ?? 0) + (p && tree.ids.includes(p) ? 1 : 0),
+            );
         }
         let alive = new Set(tree.ids);
         const layers: string[][] = [];
@@ -251,18 +270,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const sb = new Map<string, EntityState>();
                 const states = tree === treeA ? sa : sb;
                 states.set(id, "active");
-                yield frame(
-                    sa,
-                    sb,
-                    `Rooted at ${center}: encode ${id} as ${codes.get(id)}.`,
-                    3,
-                    {
-                        phase: "encode",
-                        root: center,
-                        node: id,
-                        code: codes.get(id) ?? "",
-                    },
-                );
+                yield frame(sa, sb, `Rooted at ${center}: encode ${id} as ${codes.get(id)}.`, 3, {
+                    phase: "encode",
+                    root: center,
+                    node: id,
+                    code: codes.get(id) ?? "",
+                });
                 step += 1;
             }
         }
@@ -340,12 +353,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute the degree of every vertex",
-        "repeat: collect current leaves and delete them until one or two vertices remain",
-        "the remaining vertices are the tree centers",
+        "strip leaves layer by layer until one or two vertices remain: the tree centers",
         "for each center, encode nodes in postorder as parenthesized sorted child codes",
         "take the smallest code over all centers as the canonical form",
-        "compare the canonical forms of the two trees",
-        "done: equal forms mean the free trees are isomorphic",
+        "compare the canonical forms; equal means the free trees are isomorphic",
     ],
 };
 

@@ -42,7 +42,8 @@ describe("BrierScore", () => {
     });
 
     it("reproduces known values and baselines", () => {
-        const score = (p: number[], y: number[]) => Number([...mod.run({ predictions: p, outcomes: y })].at(-1)?.meta["score"]);
+        const score = (p: number[], y: number[]) =>
+            Number([...mod.run({ predictions: p, outcomes: y })].at(-1)?.meta["score"]);
         expect(score([0.9, 0.7, 0.2, 0.6], [1, 1, 0, 0])).toBeCloseTo(0.125, 10);
         expect(score([1, 0, 1], [1, 0, 1])).toBeCloseTo(0, 10);
         expect(score([0.5, 0.5], [1, 0])).toBeCloseTo(0.25, 10);
@@ -50,13 +51,15 @@ describe("BrierScore", () => {
 
     it("clamps probabilities to the unit interval", () => {
         const p = [-0.4, 1.8];
-        expect(Number([...mod.run({ predictions: p, outcomes: [0, 1] })].at(-1)?.meta["score"])).toBeCloseTo(0, 10);
+        expect(
+            Number([...mod.run({ predictions: p, outcomes: [0, 1] })].at(-1)?.meta["score"]),
+        ).toBeCloseTo(0, 10);
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         const frames = [...generator];
-        expect(frames.length).toBe(6);
+        expect(frames.length).toBe(7);
         expect(generator.next().done).toBe(true);
     });
 });

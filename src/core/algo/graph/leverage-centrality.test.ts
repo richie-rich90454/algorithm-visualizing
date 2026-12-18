@@ -53,7 +53,9 @@ describe("Leverage Centrality", () => {
 
     it("gives the star center a positive score and its leaves negative scores", () => {
         const edges: Array<[string, string]> = [
-            ["C", "L1"], ["C", "L2"], ["C", "L3"],
+            ["C", "L1"],
+            ["C", "L2"],
+            ["C", "L3"],
         ];
         const last = collect({ edges }).at(-1)!;
         const scores = last.meta["scores"] as Record<string, number>;

@@ -68,7 +68,12 @@ function pointEntity(
 }
 
 /** Build the full set of entities for a given phase of the flow. */
-function makeEntities(pairs: Pair[], steps: number, phase: string, activeT: number): VisualEntity[] {
+function makeEntities(
+    pairs: Pair[],
+    steps: number,
+    phase: string,
+    activeT: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let p = 0; p < pairs.length; p += 1) {
         const pair = pairs[p]!;
@@ -78,7 +83,8 @@ function makeEntities(pairs: Pair[], steps: number, phase: string, activeT: numb
         for (let q = 0; q < TS.length; q += 1) {
             const t = TS[q]!;
             const position: Vec2 = [pair.x0[0] + t * v[0], pair.x0[1] + t * v[1]];
-            const state: EntityState = phase === "interp" && t === activeT ? "highlight" : "comparing";
+            const state: EntityState =
+                phase === "interp" && t === activeT ? "highlight" : "comparing";
             entities.push(pointEntity(`p-${p}-${q}`, position, `t=${t}`, state, "interp", p));
         }
         if (phase === "sample" || phase === "done") {
@@ -122,7 +128,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   { x0: [-2, -1], x1: [2, 1] },
                   { x0: [-1, 2], x1: [3, -2] },
               ];
-    const steps = Math.max(1, Math.min(typeof task.steps === "number" ? Math.trunc(task.steps) : 4, 50));
+    const steps = Math.max(
+        1,
+        Math.min(typeof task.steps === "number" ? Math.trunc(task.steps) : 4, 50),
+    );
 
     const velocities = pairs.map((pair) => pt(pair.x1[0] - pair.x0[0], pair.x1[1] - pair.x0[1]));
     const flatVelocities = velocities.flat();
@@ -146,7 +155,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Rectified flow over ${pairs.length} source-target pair(s); velocity is the straight-line displacement.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { pairs: pairs.length, steps, velocities: flatVelocities, endpoints: [], reachedTarget: false },
+        meta: {
+            pairs: pairs.length,
+            steps,
+            velocities: flatVelocities,
+            endpoints: [],
+            reachedTarget: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(pairs, steps, "setup", -1),
+        edges: [],
+        description: `Target velocity of each pair is x1 minus x0: ${velocities.map((v) => `(${v[0]}, ${v[1]})`).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: {
+            pairs: pairs.length,
+            steps,
+            velocities: flatVelocities,
+            endpoints: [],
+            reachedTarget: false,
+        },
     };
     step += 1;
 
@@ -159,21 +191,75 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Interpolation at t = ${t}: x_t = (1 - t) x0 + t x1 lies on the straight line between the pair.`,
             codeLineNumber: 2,
             layout: "point",
-            meta: { pairs: pairs.length, steps, velocities: flatVelocities, t, endpoints: [], reachedTarget: false },
+            meta: {
+                pairs: pairs.length,
+                steps,
+                velocities: flatVelocities,
+                t,
+                endpoints: [],
+                reachedTarget: false,
+            },
         };
         step += 1;
     }
 
     yield {
         stepNumber: step,
-        entities: makeEntities(pairs, steps, "sample", -1),
-        edges: makeEdges(pairs, steps),
-        description: `Sampling: integrate the constant velocity with ${steps} Euler steps of size 1/${steps}.`,
-        codeLineNumber: 4,
+        entities: makeEntities(pairs, steps, "interp", -1),
+        edges: [],
+        description: `Regress the model onto the velocity field: a perfect model predicts x1 minus x0 from x_t.`,
+        codeLineNumber: 3,
         layout: "point",
-        meta: { pairs: pairs.length, steps, velocities: flatVelocities, endpoints: [], reachedTarget: false },
+        meta: {
+            pairs: pairs.length,
+            steps,
+            velocities: flatVelocities,
+            endpoints: [],
+            reachedTarget: false,
+        },
     };
     step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(pairs, steps, "sample", -1),
+        edges: makeEdges(pairs, steps),
+        description: `Sampling: start each walker at x0 and integrate the constant velocity with ${steps} Euler steps of size 1/${steps}.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: {
+            pairs: pairs.length,
+            steps,
+            velocities: flatVelocities,
+            endpoints: [],
+            reachedTarget: false,
+        },
+    };
+    step += 1;
+
+    for (let k = 1; k <= steps; k += 1) {
+        const positions = pairs.map((pair) => [
+            pair.x0[0] + ((pair.x1[0] - pair.x0[0]) * k) / steps,
+            pair.x0[1] + ((pair.x1[1] - pair.x0[1]) * k) / steps,
+        ]);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(pairs, steps, "sample", -1),
+            edges: makeEdges(pairs, steps),
+            description: `Euler step ${k}/${steps}: walkers advance by velocity/${steps}; pair 0 is at (${positions[0]?.[0]?.toFixed(3)}, ${positions[0]?.[1]?.toFixed(3)}).`,
+            codeLineNumber: 5,
+            layout: "point",
+            meta: {
+                pairs: pairs.length,
+                steps,
+                velocities: flatVelocities,
+                eulerStep: k,
+                endpoints: [],
+                reachedTarget: false,
+            },
+        };
+        step += 1;
+    }
 
     const reached = endpoints.every((end, p) => {
         const target = pairs[p]!.x1;
@@ -188,7 +274,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Done: Euler endpoints deviate from targets because of rounding.`,
         codeLineNumber: 6,
         layout: "point",
-        meta: { pairs: pairs.length, steps, velocities: flatVelocities, endpoints: endpoints.flat(), reachedTarget: reached },
+        meta: {
+            pairs: pairs.length,
+            steps,
+            velocities: flatVelocities,
+            endpoints: endpoints.flat(),
+            reachedTarget: reached,
+        },
     };
 }
 

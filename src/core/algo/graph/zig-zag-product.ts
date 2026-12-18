@@ -70,7 +70,9 @@ const DEFAULT_H: Record<string, string[]> = {
 };
 
 const degrees = (adj: Record<string, string[]>): number[] =>
-    Object.keys(adj).map((vertex) => new Set((adj[vertex] ?? []).filter((next) => next !== vertex)).size);
+    Object.keys(adj).map(
+        (vertex) => new Set((adj[vertex] ?? []).filter((next) => next !== vertex)).size,
+    );
 
 const isRegular = (adj: Record<string, string[]>): boolean => {
     const list = degrees(adj);
@@ -84,7 +86,9 @@ const isRegular = (adj: Record<string, string[]>): boolean => {
 function buildRotation(adj: Record<string, string[]>): { labels: string[]; rot: RotationStep[][] } {
     const labels = Object.keys(adj).sort();
     const index = new Map(labels.map((label, i) => [label, i]));
-    const neighbors = labels.map((label) => [...new Set(adj[label] ?? [])].filter((next) => index.has(next) && next !== label));
+    const neighbors = labels.map((label) =>
+        [...new Set(adj[label] ?? [])].filter((next) => index.has(next) && next !== label),
+    );
     const localLabel = new Map<string, Map<string, number>>();
     labels.forEach((label, i) => {
         const map = new Map<string, number>();
@@ -114,10 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const gDegree = gData.labels.length > 0 ? new Set(rawG[gData.labels[0]!] ?? []).size : 0;
     const hDegree = hData.labels.length > 0 ? new Set(rawH[hData.labels[0]!] ?? []).size : 0;
     const valid =
-        isRegular(rawG) &&
-        isRegular(rawH) &&
-        gDegree === hData.labels.length &&
-        hDegree > 0;
+        isRegular(rawG) && isRegular(rawH) && gDegree === hData.labels.length && hDegree > 0;
 
     const G = valid ? gData : buildRotation(DEFAULT_G);
     const H = valid ? hData : buildRotation(DEFAULT_H);
@@ -226,17 +227,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     yield snap(`Expand ${source} with the label pair (${i}, ${j}).`, 2, source);
 
                     const h1 = H.rot[ai]?.[i] ?? { to: ai, label: i };
-                    yield snap(`Zig in H: (${a}, ${i}) leads to (${cloud[h1.to]}, ${h1.label}).`, 3, source);
+                    yield snap(
+                        `Zig in H: (${a}, ${i}) leads to (${cloud[h1.to]}, ${h1.label}).`,
+                        3,
+                        source,
+                    );
 
                     const gStep = G.rot[vi]?.[h1.to] ?? { to: vi, label: 0 };
-                    yield snap(`Zag in G: (${v}, ${h1.to}) leads to (${G.labels[gStep.to]}, ${gStep.label}).`, 4, source);
+                    yield snap(
+                        `Zag in G: (${v}, ${h1.to}) leads to (${G.labels[gStep.to]}, ${gStep.label}).`,
+                        4,
+                        source,
+                    );
 
                     const h2 = H.rot[gStep.label]?.[j] ?? { to: gStep.label, label: j };
-                    yield snap(`Zig in H: (${cloud[gStep.label] ?? gStep.label}, ${j}) leads to (${cloud[h2.to]}, ${h2.label}).`, 5, source);
+                    yield snap(
+                        `Zig in H: (${cloud[gStep.label] ?? gStep.label}, ${j}) leads to (${cloud[h2.to]}, ${h2.label}).`,
+                        5,
+                        source,
+                    );
 
                     const target = `${G.labels[gStep.to]}-${cloud[h2.to]}`;
                     if (source === target) {
-                        yield snap(`The walk returns to ${source}; skip the self-loop.`, 6, source);
+                        yield snap(`The walk returns to ${source}; skip the self-loop.`, 5, source);
                         continue;
                     }
                     if (!productSet.has(source) || !productSet.has(target)) {
@@ -246,8 +259,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const already = edgeSet.has(key);
                     edgeSet.add(key);
                     yield snap(
-                        already ? `Product edge ${key} is already present; skip the duplicate.` : `Add product edge ${key}.`,
-                        6,
+                        already
+                            ? `Product edge ${key} is already present; skip the duplicate.`
+                            : `Add product edge ${key}.`,
+                        5,
                         source,
                         target,
                         key,
@@ -257,7 +272,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield snap(`Done: the zig-zag product has ${productLabels.length} vertices and is ${dFinal * dFinal}-regular.`, 7);
+    yield snap(
+        `Done: the zig-zag product has ${productLabels.length} vertices and is ${dFinal * dFinal}-regular.`,
+        6,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -300,8 +318,7 @@ const module: AlgorithmModule = {
         "for each product vertex and each pair (i, j)",
         "zig in H: follow label i to get (a', i')",
         "zag in G: follow label a' to get (w, b')",
-        "zig in H: follow label j from b' to get (b, j')",
-        "add the product edge from (v, a) to (w, b)",
+        "zig in H: follow label j from b' to get (b, j') and add the product edge from (v, a) to (w, b)",
         "done: the product is d²-regular",
     ],
 };

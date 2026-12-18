@@ -84,7 +84,7 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
     const requested = task.n ?? 5;
-    const n = Number.isFinite(requested) ? Math.max(0, Math.floor(requested)) : 5;
+    const n = Number.isFinite(requested) ? Math.max(0, Math.min(12, Math.floor(requested))) : 5;
     let step = 0;
 
     const size = n + 1;
@@ -139,7 +139,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(
                 table,
-                new Map(Array.from({ length: row }, (_, k) => [`${row},${k}`, "sorted"] as [string, EntityState])),
+                new Map(
+                    Array.from(
+                        { length: row },
+                        (_, k) => [`${row},${k}`, "sorted"] as [string, EntityState],
+                    ),
+                ),
             ),
             edges: [],
             description: `Row ${row} sums to ${row}!.`,

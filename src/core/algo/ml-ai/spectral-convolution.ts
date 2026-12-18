@@ -116,7 +116,9 @@ export function jacobiEigen(matrix: Matrix, sweeps = 60): { values: number[]; ve
 function transpose(matrix: Matrix): Matrix {
     const rows = matrix.length;
     const cols = matrix[0]?.length ?? 0;
-    return Array.from({ length: cols }, (_, i) => Array.from({ length: rows }, (_, j) => matrix[j]?.[i] ?? 0));
+    return Array.from({ length: cols }, (_, i) =>
+        Array.from({ length: rows }, (_, j) => matrix[j]?.[i] ?? 0),
+    );
 }
 
 /** Apply a piecewise spectral gain to a signal. */
@@ -140,10 +142,7 @@ export function spectralConvolve(
     return { values: eigen.values, gains, output, contributions };
 }
 
-function makeNodes(
-    output: number[],
-    active: boolean,
-): VisualEntity[] {
+function makeNodes(output: number[], active: boolean): VisualEntity[] {
     const n = output.length;
     return output.map((value, i) => {
         const angle = (2 * Math.PI * i) / n;
@@ -228,27 +227,101 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const laplacian = normalizedLaplacian(adjacency);
+    yield {
+        stepNumber: step,
+        entities: makeNodes(zeros, false),
+        edges,
+        description: `Normalized Laplacian L = I - D^-1/2 A D^-1/2 with ${signal.length} nodes.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: {
+            eigenvalues: result.values,
+            gains: result.gains,
+            output: zeros,
+            contributions: result.contributions,
+            laplacian: laplacian.flat(),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeNodes(zeros, false),
+        edges,
+        description: `Jacobi rotations diagonalize L: eigenvalues [${result.values.map((v) => v.toFixed(4)).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "graph",
+        meta: {
+            eigenvalues: result.values,
+            gains: result.gains,
+            output: zeros,
+            contributions: result.contributions,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeNodes(zeros, false),
+        edges,
+        description: `Gain per eigenvalue: [${result.gains.map((g) => g.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: {
+            eigenvalues: result.values,
+            gains: result.gains,
+            output: zeros,
+            contributions: result.contributions,
+        },
+    };
+    step += 1;
+
     for (let k = 0; k < result.values.length; k += 1) {
         const current = result.contributions[k] ?? zeros;
-        yield {
-            stepNumber: step,
-            entities: makeNodes(current, true),
-            edges,
-            description: `Frequency ${k}: eigenvalue ${result.values[k]?.toFixed(4)}, gain ${result.gains[k]?.toFixed(3)} added to every node.`,
-            codeLineNumber: 1 + (k % 5),
-            layout: "graph",
-            meta: {
-                frequency: k,
-                eigenvalue: result.values[k] ?? 0,
-                gain: result.gains[k] ?? 0,
-                eigenvalues: result.values,
-                gains: result.gains,
-                output: current,
-                contributions: result.contributions,
-            },
+        const meta = {
+            frequency: k,
+            eigenvalue: result.values[k] ?? 0,
+            gain: result.gains[k] ?? 0,
+            eigenvalues: result.values,
+            gains: result.gains,
+            output: current,
+            contributions: result.contributions,
         };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [4, `Frequency ${k}: project the signal onto eigenvector ${k}.`],
+            [5, `Frequency ${k}: scale the projection by gain ${result.gains[k]?.toFixed(3)}.`],
+            [6, `Frequency ${k}: reconstruct that contribution at every node.`],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeNodes(current, true),
+                edges,
+                description,
+                codeLineNumber: line,
+                layout: "graph",
+                meta,
+            };
+            step += 1;
+        }
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeNodes(result.output, false),
+        edges,
+        description: `Sum all ${result.values.length} frequency contributions into the output.`,
+        codeLineNumber: 6,
+        layout: "graph",
+        meta: {
+            eigenvalues: result.values,
+            gains: result.gains,
+            output: result.output,
+            contributions: result.contributions,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

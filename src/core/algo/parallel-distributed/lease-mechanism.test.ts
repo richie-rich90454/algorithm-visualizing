@@ -70,8 +70,9 @@ describe("Lease mechanism (teaching model)", () => {
             const owners = [...new Set(attempts.map((a) => a.owner))];
             checkFrames(frames, owners.length);
             const want = reference(attempts);
+            const decisions = frames.filter((f) => f.meta["owner"] !== undefined);
             for (let i = 0; i < attempts.length; i += 1) {
-                expect(frames[i + 1]?.meta["accepted"]).toBe(want.acceptedFlags[i]);
+                expect(decisions[i]?.meta["accepted"]).toBe(want.acceptedFlags[i]);
             }
             const last = frames[frames.length - 1]?.meta;
             const clock = attempts.length > 0 ? Math.max(...attempts.map((a) => a.time)) : 0;
@@ -90,7 +91,9 @@ describe("Lease mechanism (teaching model)", () => {
         const frames = [...mod.run({ attempts })];
         checkFrames(frames, 2);
         for (const frame of frames) {
-            const holders = frame.entities.filter((e) => e.state === "sorted" || e.state === "active");
+            const holders = frame.entities.filter(
+                (e) => e.state === "sorted" || e.state === "active",
+            );
             expect(holders.length).toBeLessThanOrEqual(1);
         }
     });

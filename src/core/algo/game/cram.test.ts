@@ -18,4 +18,13 @@ describe("Cram", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("leaves one stranded cell and awards the win to the last mover", () => {
+        const frames = [...cram.run(cram.defaultInput)];
+        const last = frames.at(-1)!;
+        const placed = last.entities.filter((e) => e.label !== "").length;
+        expect(placed).toBe(8);
+        expect(last.meta?.free).toBe(1);
+        expect(last.meta?.winner).toBe((placed / 2) % 2 === 0 ? "Second" : "First");
+    });
 });

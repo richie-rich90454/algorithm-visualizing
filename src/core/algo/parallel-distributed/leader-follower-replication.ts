@@ -41,11 +41,7 @@ type ReplicationInput = {
     ackOrder?: number[];
 };
 
-function makeCells(
-    logs: number[][],
-    commitIndex: number,
-    highlight: string,
-): VisualEntity[] {
+function makeCells(logs: number[][], commitIndex: number, highlight: string): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let replica = 0; replica < logs.length; replica += 1) {
         for (let slot = 0; slot < (logs[replica] as number[]).length; slot += 1) {
@@ -71,11 +67,14 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ReplicationInput | null) ?? {};
     const entries: number[] = Array.isArray(task.entries) ? [...task.entries] : [10, 20, 30, 40];
-    const followers = typeof task.followers === "number" ? Math.max(1, Math.min(5, task.followers)) : 2;
-    const quorum = typeof task.quorum === "number" ? Math.max(1, Math.min(followers + 1, task.quorum)) : 2;
-    const ackOrder: number[] = Array.isArray(task.ackOrder) && task.ackOrder.length > 0
-        ? task.ackOrder
-        : Array.from({ length: followers }, (_, i) => i + 1);
+    const followers =
+        typeof task.followers === "number" ? Math.max(1, Math.min(5, task.followers)) : 2;
+    const quorum =
+        typeof task.quorum === "number" ? Math.max(1, Math.min(followers + 1, task.quorum)) : 2;
+    const ackOrder: number[] =
+        Array.isArray(task.ackOrder) && task.ackOrder.length > 0
+            ? task.ackOrder
+            : Array.from({ length: followers }, (_, i) => i + 1);
 
     const replicas = followers + 1;
     const logs: number[][] = Array.from({ length: replicas }, () => []);
@@ -103,9 +102,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(logs, commitIndex, `log-0-${e}`),
             edges: [],
             description: `Leader appends entry ${entry} at index ${e}; ${acks} acknowledgment(s) counted.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { replicas, quorum, entries: entries.length, commitIndex, committed: commitIndex, acks, entry },
+            meta: {
+                replicas,
+                quorum,
+                entries: entries.length,
+                commitIndex,
+                committed: commitIndex,
+                acks,
+                entry,
+            },
         };
         step += 1;
 
@@ -122,9 +129,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(logs, commitIndex, `log-${index}-${e}`),
                 edges: [],
                 description: `Follower ${index} appended entry ${entry}; ${acks} acknowledgment(s)${justCommitted ? ", quorum reached, entry committed" : ", waiting for quorum"}.`,
-                codeLineNumber: justCommitted ? 5 : 4,
+                codeLineNumber: justCommitted ? 3 : 2,
                 layout: "grid",
-                meta: { replicas, quorum, entries: entries.length, commitIndex, committed: commitIndex, acks, entry },
+                meta: {
+                    replicas,
+                    quorum,
+                    entries: entries.length,
+                    commitIndex,
+                    committed: commitIndex,
+                    acks,
+                    entry,
+                },
             };
             step += 1;
         }
@@ -135,9 +150,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(logs, commitIndex, ""),
                 edges: [],
                 description: `Entry ${entry} was not committed; quorum of ${quorum} was not reached.`,
-                codeLineNumber: 6,
+                codeLineNumber: 3,
                 layout: "grid",
-                meta: { replicas, quorum, entries: entries.length, commitIndex, committed: commitIndex, acks, entry },
+                meta: {
+                    replicas,
+                    quorum,
+                    entries: entries.length,
+                    commitIndex,
+                    committed: commitIndex,
+                    acks,
+                    entry,
+                },
             };
             step += 1;
         }
@@ -148,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(logs, commitIndex, ""),
         edges: [],
         description: `Replication finished: ${commitIndex} of ${entries.length} entries committed across ${replicas} replicas.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             replicas,
@@ -196,12 +219,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "leader waits for client commands",
-        "append the new entry to the leader log",
         "send the entry to every follower",
-        "each follower appends and acknowledges",
         "when acknowledgments reach the quorum commit the entry",
         "send the commit index to followers",
-        "apply committed entries to the state machine",
         "done: all replicas share the committed log",
     ],
 };

@@ -10,9 +10,10 @@ const A = [0, Math.PI / 2];
 const B = [Math.PI / 4, (3 * Math.PI) / 4];
 
 function referenceS(phi?: number) {
-    const f = phi === undefined
-        ? (a: number, b: number) => Math.cos(a - b)
-        : (a: number, b: number) => Math.cos(a - phi) * Math.cos(phi - b);
+    const f =
+        phi === undefined
+            ? (a: number, b: number) => Math.cos(a - b)
+            : (a: number, b: number) => Math.cos(a - phi) * Math.cos(phi - b);
     const e = [f(A[0]!, B[0]!), f(A[0]!, B[1]!), f(A[1]!, B[0]!), f(A[1]!, B[1]!)];
     return e[0]! - e[1]! + e[2]! + e[3]!;
 }

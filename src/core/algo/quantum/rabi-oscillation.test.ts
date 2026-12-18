@@ -9,7 +9,9 @@ import type { VisualFrame } from "@/types";
 
 function closedForm(omega: number, detuning: number, time: number): number {
     const effective = Math.hypot(omega, detuning);
-    return effective === 0 ? 0 : (omega * omega) / (effective * effective) * Math.sin((effective * time) / 2) ** 2;
+    return effective === 0
+        ? 0
+        : ((omega * omega) / (effective * effective)) * Math.sin((effective * time) / 2) ** 2;
 }
 
 function checkFrames(frames: VisualFrame[]): void {
@@ -42,7 +44,10 @@ describe("Rabi oscillation", () => {
             const frames = [...mod.run(input)];
             checkFrames(frames);
             const last = frames[frames.length - 1]!.meta;
-            expect(last["p1"] as number).toBeCloseTo(closedForm(input.omega, input.detuning, input.duration), 9);
+            expect(last["p1"] as number).toBeCloseTo(
+                closedForm(input.omega, input.detuning, input.duration),
+                9,
+            );
             expect(last["error"] as number).toBeLessThan(1e-9);
         }
     });

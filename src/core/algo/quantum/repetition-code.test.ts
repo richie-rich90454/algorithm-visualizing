@@ -49,7 +49,12 @@ function flip(state: number[], q: number): number[] {
 
 describe("RepetitionCode", () => {
     it("recovers the exact encoding for every single-qubit error", () => {
-        for (const [a, b] of [[1, 0], [0, 1], [0.6, 0.8], [Math.SQRT1_2, Math.SQRT1_2]]) {
+        for (const [a, b] of [
+            [1, 0],
+            [0, 1],
+            [0.6, 0.8],
+            [Math.SQRT1_2, Math.SQRT1_2],
+        ]) {
             for (const error of [-1, 0, 1, 2]) {
                 const frames = [...mod.run({ a, b, error })];
                 checkFrames(frames);

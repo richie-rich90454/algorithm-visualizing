@@ -35,12 +35,25 @@ function eigenvalues(a: number[][]): number[] {
 describe("RayleighQuotientIteration", () => {
     it("converges to a true eigenvalue on several symmetric matrices", () => {
         const matrices: number[][][] = [
-            [[2, 1], [1, 3]],
-            [[5, 1], [1, 4]],
-            [[3, 0.5], [0.5, 2]],
+            [
+                [2, 1],
+                [1, 3],
+            ],
+            [
+                [5, 1],
+                [1, 4],
+            ],
+            [
+                [3, 0.5],
+                [0.5, 2],
+            ],
         ];
         for (const a of matrices) {
-            for (const x0 of [[1, 0], [1, 1], [0, 1]]) {
+            for (const x0 of [
+                [1, 0],
+                [1, 1],
+                [0, 1],
+            ]) {
                 const frames = [...mod.run({ a, x0, maxIter: 30, tol: 1e-13 })];
                 checkFrames(frames);
                 const final = frames[frames.length - 1]?.meta;

@@ -41,7 +41,8 @@ function pdfAt(x: number, weights: number[], rates: number[]): number {
     if (x < 0) return 0;
     let total = 0;
     for (let i = 0; i < rates.length; i += 1) {
-        total += (weights[i] as number) * (rates[i] as number) * Math.exp(-(rates[i] as number) * x);
+        total +=
+            (weights[i] as number) * (rates[i] as number) * Math.exp(-(rates[i] as number) * x);
     }
     return total;
 }
@@ -75,11 +76,15 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { weights?: number[]; rates?: number[]; points?: number } | null) ?? {};
-    const rawWeights = task.weights ?? [0.7, 0.3];
-    const rates = task.rates ?? [4, 0.5];
-    const weightSum = rawWeights.reduce((a, b) => a + Math.max(0, b), 0) || 1;
-    const weights = rawWeights.map((w) => Math.max(0, w) / weightSum);
-    const points = typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 60;
+    const rates = (Array.isArray(task.rates) ? task.rates : [4, 0.5]).map((r) =>
+        Number(r) > 0 ? Number(r) : 1,
+    );
+    const rawWeights = Array.isArray(task.weights) ? task.weights : [0.7, 0.3];
+    const positiveWeights = rates.map((_, i) => Math.max(0, Number(rawWeights[i]) || 0));
+    const weightSum = positiveWeights.reduce((a, b) => a + b, 0) || 1;
+    const weights = positiveWeights.map((w) => w / weightSum);
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 60;
     const slowest = Math.min(...rates, 0.1);
     const xMax = 8 / slowest;
     const xs = Array.from({ length: points + 1 }, (_, i) => (xMax * i) / points);
@@ -88,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let secondMoment = 0;
     for (let i = 0; i < rates.length; i += 1) {
         mean += (weights[i] as number) / (rates[i] as number);
-        secondMoment += ((2 * (weights[i] as number)) / Math.pow(rates[i] as number, 2));
+        secondMoment += (2 * (weights[i] as number)) / Math.pow(rates[i] as number, 2);
     }
     const variance = Math.max(0, secondMoment - mean * mean);
 
@@ -99,25 +104,96 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Building a hyperexponential density from ${rates.length} exponential component(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { weights, rates, points, xs, pdf: [], cdf: [], mean, variance, quantiles: [], complete: false },
+        meta: {
+            weights,
+            rates,
+            points,
+            xs,
+            pdf: [],
+            cdf: [],
+            mean,
+            variance,
+            quantiles: [],
+            complete: false,
+        },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Weights normalized to sum to one: ${weights.map((w) => w.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            weights,
+            rates,
+            points,
+            xs,
+            pdf: [],
+            cdf: [],
+            mean,
+            variance,
+            quantiles: [],
+            complete: false,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Exact mean ${mean.toFixed(4)} and variance ${variance.toFixed(4)} from the component rates.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            weights,
+            rates,
+            points,
+            xs,
+            pdf: [],
+            cdf: [],
+            mean,
+            variance,
+            quantiles: [],
+            complete: false,
+        },
+    };
     const pdf: number[] = [];
     const cdf: number[] = [];
     for (let i = 0; i < xs.length; i += 1) {
         const x = xs[i] as number;
         pdf.push(pdfAt(x, weights, rates));
         cdf.push(cdfAt(x, weights, rates));
+        const meta = {
+            weights,
+            rates,
+            points,
+            xs,
+            pdf: [...pdf],
+            cdf: [...cdf],
+            mean,
+            variance,
+            quantiles: [],
+            complete: false,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars([...pdf, ...new Array<number>(points - i).fill(0)], i, false),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${(pdf[i] as number).toFixed(5)}, cumulative ${(cdf[i] as number).toFixed(5)}.`,
+            description: `At x = ${x.toFixed(3)}: density sum p_i rate_i exp(-rate_i x) = ${(pdf[i] as number).toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { weights, rates, points, xs, pdf: [...pdf], cdf: [...cdf], mean, variance, quantiles: [], complete: false },
+            meta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars([...pdf, ...new Array<number>(points - i).fill(0)], i, false),
+            edges: [],
+            description: `At the same x = ${x.toFixed(3)}: cumulative sum p_i (1 - exp(-rate_i x)) = ${(cdf[i] as number).toFixed(5)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta,
+        };
     }
 
     const quantiles = [0.1, 0.5, 0.9].map((u) => quantileAt(u, weights, rates, xMax));

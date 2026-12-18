@@ -35,7 +35,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface LayoutInput {
     parentMap?: Record<string, string | null>;
@@ -60,6 +60,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ),
     );
+    breakParentCycles(parentMap);
     const ids = [...(task.ids ?? ["A", "B", "C", "D", "E", "F", "G"])];
     for (const [child, parent] of parentMap) {
         if (!ids.includes(child)) {
@@ -197,12 +198,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             const width = kids.reduce((sum, child) => sum + (leafWidth.get(child) ?? 0), 0);
             leafWidth.set(u, width);
-            yield snap(
-                `Internal node ${u} sums its children to ${width} unit(s).`,
-                3,
-                u,
-                { node: u, width },
-            );
+            yield snap(`Internal node ${u} sums its children to ${width} unit(s).`, 3, u, {
+                node: u,
+                width,
+            });
         }
     }
 

@@ -74,7 +74,7 @@ function buildNeighbors(nodeCount: number): number[][] {
     const sets = Array.from({ length: nodeCount }, () => new Set<number>());
     for (let u = 0; u < nodeCount; u += 1) {
         for (const offset of [1, -1, 3]) {
-            const v = ((u + offset) % nodeCount + nodeCount) % nodeCount;
+            const v = (((u + offset) % nodeCount) + nodeCount) % nodeCount;
             if (v !== u) {
                 sets[u]!.add(v);
                 sets[v]!.add(u);
@@ -105,12 +105,14 @@ export function simulatePlumtree(nodeCount: number): PlumtreeResult {
 
     // Simulate churn: one leaf lost its eager parent, one chord is redundant,
     // and one tree link is missing, so the lazy mesh has real repairs to make.
-    eager[0]!.delete(5);
-    lazy[0]!.add(5);
-    eager[1]!.delete(4);
-    lazy[1]!.add(4);
-    eager[3]!.add(4);
-    lazy[3]!.delete(4);
+    if (n >= 6) {
+        eager[0]!.delete(5);
+        lazy[0]!.add(5);
+        eager[1]!.delete(4);
+        lazy[1]!.add(4);
+        eager[3]!.add(4);
+        lazy[3]!.delete(4);
+    }
     const delivered = Array.from({ length: n }, () => new Set<number>());
     const requested = new Array<boolean>(n).fill(false);
     delivered[0]!.add(0);
@@ -150,8 +152,10 @@ export function simulatePlumtree(nodeCount: number): PlumtreeResult {
 
     record(0, "source", -1, 0);
     const events: PlumtreeEvent[] = [];
-    for (const v of [...eager[0]!].sort((a, b) => a - b)) events.push({ from: 0, to: v, kind: "eager" });
-    for (const v of [...lazy[0]!].sort((a, b) => a - b)) events.push({ from: 0, to: v, kind: "lazy" });
+    for (const v of [...eager[0]!].sort((a, b) => a - b))
+        events.push({ from: 0, to: v, kind: "eager" });
+    for (const v of [...lazy[0]!].sort((a, b) => a - b))
+        events.push({ from: 0, to: v, kind: "lazy" });
 
     let round = 1;
     while (events.length > 0 && round <= 200) {
@@ -217,10 +221,7 @@ export function simulatePlumtree(nodeCount: number): PlumtreeResult {
 }
 
 /** Node and link entities for one step. */
-function makeEntities(
-    nodeCount: number,
-    step: PlumtreeStep,
-): VisualEntity[] {
+function makeEntities(nodeCount: number, step: PlumtreeStep): VisualEntity[] {
     const delivered = new Set(step.deliveredNodes);
     const entities: VisualEntity[] = [];
     for (let node = 0; node < nodeCount; node += 1) {
@@ -308,7 +309,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let description = "";
         if (record.kind === "source") {
             line = 1;
-            description = "The source delivers the message and prepares to push it to its eager children.";
+            description =
+                "The source delivers the message and prepares to push it to its eager children.";
         } else if (record.kind === "deliver") {
             line = 3;
             description = `Peer ${record.to} receives a new message from ${record.from}, forwards it eagerly, and announces it lazily.`;

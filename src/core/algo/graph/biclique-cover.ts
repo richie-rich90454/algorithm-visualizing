@@ -87,6 +87,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edgeIndex = new Map(pairs.map(([u, v], index) => [`${u}-${v}`, index]));
     const full = (1 << pairs.length) - 1;
 
+    // shortcut: the split enumeration is 3^V and the cover is 2^E.
+    if (labels.length > 12) {
+        yield {
+            stepNumber: 0,
+            entities: labels.map((label) => ({
+                id: `node-${label}`,
+                type: "node" as const,
+                label,
+                value: label,
+                state: "unvisited" as const,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: { label },
+            })),
+            edges: [],
+            description: `Input has ${labels.length} vertices; the exact search is capped at 12, so no biclique cover is computed.`,
+            codeLineNumber: 0,
+            layout: "graph",
+            meta: { bicliqueCover: "undecided", capped: true },
+        };
+        return;
+    }
+
     // Enumerate every complete bipartite subgraph: each vertex is on the left,
     // on the right, or absent.
     const seen = new Map<number, Biclique>();
@@ -127,7 +152,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const all = [...seen.values()];
     const maximal = all.filter(
-        (candidate) => !all.some((other) => other.mask !== candidate.mask && (other.mask & candidate.mask) === candidate.mask),
+        (candidate) =>
+            !all.some(
+                (other) =>
+                    other.mask !== candidate.mask &&
+                    (other.mask & candidate.mask) === candidate.mask,
+            ),
     );
     maximal.sort((a, b) => {
         const sizeA = popcount(a.mask);
@@ -196,7 +226,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         directed: false,
     }));
 
-    const coverText = (cover: Biclique[]): string => cover.map((biclique) => biclique.key).join(";");
+    const coverText = (cover: Biclique[]): string =>
+        cover.map((biclique) => biclique.key).join(";");
 
     const snapshot = (
         description: string,
@@ -301,7 +332,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (edge < pairs.length && (covered & (1 << edge)) !== 0) edge += 1;
         branchEdge = edge;
         const [u, v] = pairs[edge] as [string, string];
-        yield snapshot(`Lowest uncovered edge is ${u}-${v}; branch on a biclique covering it.`, 3, covered);
+        yield snapshot(
+            `Lowest uncovered edge is ${u}-${v}; branch on a biclique covering it.`,
+            3,
+            covered,
+        );
         for (const candidate of maximal) {
             if (!containsEdge(candidate, edge)) continue;
             if ((candidate.mask & ~covered) === 0) continue;

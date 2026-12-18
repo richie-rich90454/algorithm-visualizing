@@ -88,11 +88,15 @@ describe("Waxman Model", () => {
             }
         }
         for (const frame of frames) {
-            if (typeof frame.meta.probability !== "number" || typeof frame.meta.distance !== "number") {
+            if (
+                typeof frame.meta.probability !== "number" ||
+                typeof frame.meta.distance !== "number"
+            ) {
                 continue;
             }
             const expected =
-                input.beta * Math.exp(-(frame.meta.distance as number) / (input.alpha * (longest || 1)));
+                input.beta *
+                Math.exp(-(frame.meta.distance as number) / (input.alpha * (longest || 1)));
             expect(frame.meta.probability).toBeCloseTo(expected, 2);
         }
     });

@@ -99,6 +99,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const x = new Map<string, number>();
     const depth = new Map<string, number>([[root, 0]]);
     const done = new Set<string>();
+    const queue = [root];
+    while (queue.length > 0) {
+        const u = queue.shift() as string;
+        for (const c of children.get(u) ?? []) {
+            depth.set(c, (depth.get(u) as number) + 1);
+            queue.push(c);
+        }
+    }
     if (labels.length === 0) {
         yield frame("Empty tree - nothing to embed.", 0, x, depth, done, false, { nodes: 0 });
         return;
@@ -127,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             x.set(v, 0);
             done.add(v);
             finished.push(
-                frame(`Leaf ${v} fixes its coordinate at 0.`, 2, x, depth, done, false, {
+                frame(`Leaf ${v} fixes its coordinate at 0.`, 1, x, depth, done, false, {
                     nodes: labels.length,
                     placed: done.size,
                 }),
@@ -162,17 +170,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let i = 0; i < infos.length; i += 1) {
                 const info = infos[i] as Info;
                 const shift = offsets[i] as number;
-                if (d - 1 < info.left.length) lo = Math.min(lo, shift + (info.left[d - 1] as number));
-                if (d - 1 < info.right.length) hi = Math.max(hi, shift + (info.right[d - 1] as number));
+                if (d - 1 < info.left.length)
+                    lo = Math.min(lo, shift + (info.left[d - 1] as number));
+                if (d - 1 < info.right.length)
+                    hi = Math.max(hi, shift + (info.right[d - 1] as number));
             }
             left.push(lo);
             right.push(hi);
         }
+        finished.push(
+            frame(
+                `Node ${v}: slid ${kids.length} child subtree(s) by [${offsets.join(", ")}] to clear outlines.`,
+                2,
+                x,
+                depth,
+                done,
+                false,
+                { nodes: labels.length, placed: done.size },
+            ),
+        );
+        step += 1;
         done.add(v);
         finished.push(
             frame(
-                `Node ${v} centered at ${x.get(v)} after sliding ${kids.length} child subtree(s).`,
-                6,
+                `Node ${v} centered at ${x.get(v)} over ${kids.length} child subtree(s).`,
+                3,
                 x,
                 depth,
                 done,
@@ -185,14 +207,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     build(root);
-    const queue = [root];
-    while (queue.length > 0) {
-        const u = queue.shift() as string;
-        for (const c of children.get(u) ?? []) {
-            depth.set(c, (depth.get(u) as number) + 1);
-            queue.push(c);
-        }
-    }
 
     for (const f of finished) yield f;
 
@@ -202,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const positions = labels.map((v) => `${v}:${x.get(v)}@${depth.get(v)}`).join("|");
     yield frame(
         `Tidy embedding complete: ${labels.length} node(s) over ${maxDepth + 1} depth level(s) without overlap.`,
-        8,
+        4,
         x,
         depth,
         done,
@@ -257,15 +271,11 @@ const module: AlgorithmModule = {
     visualType: "point",
     run,
     pseudocode: [
-        "build the child lists from the parent-child edge pairs",
-        "visit nodes in post-order so children are laid out first",
+        "build the child lists and visit nodes in post-order",
         "give a leaf a single outline entry at coordinate zero",
-        "for each child subtree compute the shift that clears placed outlines",
-        "add the shift to every coordinate inside that subtree",
-        "merge child outlines into the parent's left and right outline",
-        "place the parent at the middle of its outermost children",
-        "compute depths from the root and shift all coordinates to start at zero",
-        "done: emit the overlap-free tidy embedding",
+        "slide each child subtree right until its outline clears the placed outlines",
+        "merge child outlines and place the parent at the middle of its outermost children",
+        "compute depths, shift coordinates to start at zero, and emit the embedding",
     ],
 };
 

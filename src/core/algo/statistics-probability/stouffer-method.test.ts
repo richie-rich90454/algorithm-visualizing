@@ -8,7 +8,7 @@ import mod from "./stouffer-method";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], k: number): void {
-    expect(frames.length).toBe(k + 3);
+    expect(frames.length).toBe(2 * k + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -90,7 +90,7 @@ describe("StoufferMethod", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(6);
+        expect(count).toBe(11);
         expect(generator.next().done).toBe(true);
     });
 });

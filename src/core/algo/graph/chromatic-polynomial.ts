@@ -42,7 +42,10 @@ interface LogEntry {
     u: number;
     v: number;
     names: string[];
+    kind: "delete" | "contract" | "base";
 }
+
+const MAX_EDGES = 20;
 
 const DEFAULT_GRAPH: Record<string, string[]> = {
     A: ["B", "E"],
@@ -81,6 +84,7 @@ function expand(
     const cached = memo.get(key);
     if (cached) return cached;
     if (edges.length === 0) {
+        if (log.length < 160) log.push({ depth, u: -1, v: -1, names: [...names], kind: "base" });
         const poly = new Array<number>(n + 1).fill(0);
         poly[n] = 1;
         memo.set(key, poly);
@@ -88,7 +92,7 @@ function expand(
     }
     const [u, v] = edges[0];
     const rest = edges.slice(1);
-    if (log.length < 160) log.push({ depth, u, v, names: [...names] });
+    if (log.length < 160) log.push({ depth, u, v, names: [...names], kind: "delete" });
 
     const deleted = expand(n, rest, names, depth + 1, memo, log);
 
@@ -104,6 +108,7 @@ function expand(
         const nb = b === v ? merged : (remap.get(b) as number);
         if (na !== nb) contractedRaw.push([na, nb]);
     }
+    if (log.length < 160) log.push({ depth, u, v, names: [...names], kind: "contract" });
     const contracted = expand(
         n - 1,
         contractedRaw,
@@ -143,7 +148,9 @@ function polyToString(poly: Poly): string {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
     const adjacency = task.graph ?? DEFAULT_GRAPH;
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -180,7 +187,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield snap("Expand P(G) = P(G − e) − P(G / e) on the first edge.", 0, { vertices: labels.length });
+    const distinctEdges = new Set(raw.map(([a, b]) => (a < b ? `${a}-${b}` : `${b}-${a}`)));
+    if (distinctEdges.size > MAX_EDGES) {
+        yield snap(
+            `Input has ${distinctEdges.size} edges; the exact deletion–contraction expansion is capped at ${MAX_EDGES}, so the chromatic polynomial is undecided.`,
+            0,
+            { capped: true, coefficients: "", chromaticNumber: "undecided" },
+        );
+        return;
+    }
+
+    yield snap("Expand P(G) = P(G − e) − P(G / e) on the first edge.", 0, {
+        vertices: labels.length,
+    });
     step += 1;
     const log: LogEntry[] = [];
     const poly = expand(labels.length, raw, labels, 0, new Map(), log);
@@ -188,37 +207,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const entry of log) {
         for (const n of nodes) n.state = "unvisited";
         for (const e of edges) e.state = "idle";
-        const a = entry.names[entry.u];
-        const b = entry.names[entry.v];
-        const na = byId.get(`node-${a}`);
-        const nb = byId.get(`node-${b}`);
+        const a = entry.u >= 0 ? entry.names[entry.u] : undefined;
+        const b = entry.v >= 0 ? entry.names[entry.v] : undefined;
+        const na = a !== undefined ? byId.get(`node-${a}`) : undefined;
+        const nb = b !== undefined ? byId.get(`node-${b}`) : undefined;
         if (na) na.state = "comparing";
         if (nb) nb.state = "comparing";
-        const e = edges.find(
-            (x) =>
-                (x.sourceId === `node-${a}` && x.targetId === `node-${b}`) ||
-                (x.sourceId === `node-${b}` && x.targetId === `node-${a}`),
+        if (a !== undefined && b !== undefined) {
+            const e = edges.find(
+                (x) =>
+                    (x.sourceId === `node-${a}` && x.targetId === `node-${b}`) ||
+                    (x.sourceId === `node-${b}` && x.targetId === `node-${a}`),
+            );
+            if (e) e.state = "highlight";
+        }
+        yield snap(
+            entry.kind === "base"
+                ? `Base case at depth ${entry.depth}: edgeless graph on ${entry.names.length} vertices.`
+                : `Depth ${entry.depth}: ${entry.kind === "contract" ? "contract" : "delete"} edge ${a}–${b}.`,
+            entry.kind === "base" ? 4 : entry.kind === "contract" ? 2 : 1,
+            {
+                depth: entry.depth,
+                edge: entry.kind === "base" ? "" : `${a}-${b}`,
+                kind: entry.kind,
+            },
         );
-        if (e) e.state = "highlight";
-        yield snap(`Depth ${entry.depth}: branch on edge ${a}–${b}.`, 1, {
-            depth: entry.depth,
-            edge: `${a}-${b}`,
-        });
         step += 1;
     }
+
+    yield snap(
+        `Expansion complete: branch polynomials combined by coefficient-wise subtraction.`,
+        3,
+        { terms: poly.length },
+    );
+    step += 1;
 
     let chromatic = 1;
     while (chromatic <= labels.length && evaluate(poly, chromatic) <= 0) chromatic += 1;
     for (const n of nodes) n.state = "sorted";
-    yield snap(
-        `P(G, k) = ${polyToString(poly)}; chromatic number ${chromatic}.`,
-        4,
-        {
-            polynomial: polyToString(poly),
-            coefficients: poly.join(","),
-            chromaticNumber: chromatic,
-        },
-    );
+    yield snap(`P(G, k) = ${polyToString(poly)}; chromatic number ${chromatic}.`, 5, {
+        polynomial: polyToString(poly),
+        coefficients: poly.join(","),
+        chromaticNumber: chromatic,
+    });
 }
 
 const module: AlgorithmModule = {

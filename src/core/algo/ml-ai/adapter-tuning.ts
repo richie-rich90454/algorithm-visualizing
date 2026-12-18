@@ -60,21 +60,24 @@ function bars(values: number[], state: EntityState): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AdapterInput | null) ?? {};
-    const x: number[] = Array.isArray(task.x) && task.x.length > 0 ? task.x.slice() : [1, 2, -1, 0.5];
-    const down: number[][] = Array.isArray(task.down) && task.down.length > 0
-        ? task.down.map((row) => [...row])
-        : [
-              [1, 0.5, -0.5, 1],
-              [-0.5, 1, 1, 0.5],
-          ];
-    const up: number[][] = Array.isArray(task.up) && task.up.length === x.length
-        ? task.up.map((row) => [...row])
-        : [
-              [0.5, -0.5],
-              [0.4, 0.3],
-              [0.2, 0.6],
-              [0.1, -0.2],
-          ];
+    const x: number[] =
+        Array.isArray(task.x) && task.x.length > 0 ? task.x.slice() : [1, 2, -1, 0.5];
+    const down: number[][] =
+        Array.isArray(task.down) && task.down.length > 0
+            ? task.down.map((row) => [...row])
+            : [
+                  [1, 0.5, -0.5, 1],
+                  [-0.5, 1, 1, 0.5],
+              ];
+    const up: number[][] =
+        Array.isArray(task.up) && task.up.length === x.length
+            ? task.up.map((row) => [...row])
+            : [
+                  [0.5, -0.5],
+                  [0.4, 0.3],
+                  [0.2, 0.6],
+                  [0.1, -0.2],
+              ];
     const r = adapterForward(x, down, up);
     const trainable = down.length * (down[0]?.length ?? 0) + up.length * (up[0]?.length ?? 0);
     const frozen = x.length * x.length;
@@ -119,6 +122,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Add the adapter delta to the frozen base features; ${trainable} adapter parameters are trainable.`,
         codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            x,
+            hidden: r.hidden,
+            delta: r.delta,
+            output: r.output,
+            trainable,
+            frozen,
+            phase: "done",
+            converged: true,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(r.output, "sorted"),
+        edges: [],
+        description: `Done: ${trainable} trainable adapter parameters versus ${frozen} frozen base parameters.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             x,
@@ -180,11 +203,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "freeze the base layer features",
         "project features down to a narrow bottleneck",
-        "apply a nonlinearity in the bottleneck",
-        "project the bottleneck back up to the feature width",
+        "apply a nonlinearity in the bottleneck and project back up to the feature width",
         "add the adapter delta to the frozen base features",
-        "update only the adapter matrices during training",
-        "done: report the adapted features and parameter counts",
+        "done: report the adapted features and trainable parameter counts",
     ],
 };
 

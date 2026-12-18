@@ -80,14 +80,30 @@ function makeCells(
 
 /** The CUDA hierarchy generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { gridDim?: number; blockDim?: number; warpSize?: number; values?: number[] } | null) ?? {};
-    const gridDim = typeof task.gridDim === "number" && task.gridDim > 0 ? Math.floor(task.gridDim) : 2;
-    const blockDim = typeof task.blockDim === "number" && task.blockDim > 0 ? Math.floor(task.blockDim) : 8;
-    const warpSize = typeof task.warpSize === "number" && task.warpSize > 0 ? Math.floor(task.warpSize) : 4;
+    const task =
+        (input as {
+            gridDim?: number;
+            blockDim?: number;
+            warpSize?: number;
+            values?: number[];
+        } | null) ?? {};
+    const gridDim =
+        typeof task.gridDim === "number" && task.gridDim > 0
+            ? Math.min(8, Math.floor(task.gridDim))
+            : 2;
+    const blockDim =
+        typeof task.blockDim === "number" && task.blockDim > 0
+            ? Math.min(64, Math.floor(task.blockDim))
+            : 8;
+    const warpSize =
+        typeof task.warpSize === "number" && task.warpSize > 0
+            ? Math.min(32, Math.floor(task.warpSize))
+            : 4;
     const total = gridDim * blockDim;
-    const values: number[] = Array.isArray(task.values) && task.values.length === total
-        ? task.values.map((v) => Number(v) || 0)
-        : Array.from({ length: total }, (_, i) => i + 1);
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length === total
+            ? task.values.map((v) => Number(v) || 0)
+            : Array.from({ length: total }, (_, i) => i + 1);
     const globalIds = Array.from({ length: total }, (_, i) => i);
     const results: WarpResult[] = [];
     let step = 0;
@@ -102,6 +118,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: gridDim, cols: blockDim, gridDim, blockDim, warpSize, total, results: [] },
     };
     step += 1;
+
+    yield {
+        stepNumber: step++,
+        entities: makeCells(gridDim, blockDim, warpSize, globalIds, null, null),
+        edges: [],
+        description:
+            "Each thread gets globalId = blockIdx * blockDim + threadIdx, warpId = floor(threadIdx / warpSize), and lane = threadIdx mod warpSize.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: gridDim, cols: blockDim, gridDim, blockDim, warpSize, total, results: [] },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(gridDim, blockDim, warpSize, globalIds, null, null),
+        edges: [],
+        description: `Consecutive threads form ${Math.ceil(blockDim / warpSize)} warp(s) of ${warpSize} lanes per block.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: gridDim, cols: blockDim, gridDim, blockDim, warpSize, total, results: [] },
+    };
 
     for (let block = 0; block < gridDim; block += 1) {
         const warps = Math.ceil(blockDim / warpSize);
@@ -124,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(gridDim, blockDim, warpSize, globalIds, highlight, activeSet),
                 edges: [],
                 description: `Block ${block}, warp ${warp}: divergent branch keeps ${activeLanes.length} of ${lanes.length} lanes active.`,
-                codeLineNumber: 2,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: {
                     rows: gridDim,
@@ -147,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(gridDim, blockDim, warpSize, globalIds, highlight, activeSet),
                 edges: [],
                 description: `Warp ${warp} butterfly reduction over [${laneValues.join(", ")}] yields ${reduced.result}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: {
                     rows: gridDim,
@@ -175,9 +211,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(gridDim, blockDim, warpSize, globalIds, null, null),
         edges: [],
         description: `Hierarchy complete: ${results.length} warp reduction(s) computed from ${total} global thread ids.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: gridDim, cols: blockDim, gridDim, blockDim, warpSize, total, results: serializeResults(results) },
+        meta: {
+            rows: gridDim,
+            cols: blockDim,
+            gridDim,
+            blockDim,
+            warpSize,
+            total,
+            results: serializeResults(results),
+        },
     };
 }
 
@@ -214,13 +258,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read grid dimension block dimension and warp size",
-        "for each block compute its thread base index",
-        "for each thread compute global id warp id and lane",
+        "read grid dimension, block dimension, and warp size",
+        "assign each thread a global id, warp id, and lane",
         "group consecutive threads into warps of warpSize lanes",
         "apply the divergent branch to build the active lane mask",
-        "butterfly add lane k plus lane k+offset while halving offset",
-        "store the sum left in lane zero for each warp",
+        "butterfly add lane k plus lane k+offset, halving offset, until lane zero holds the warp sum",
         "done: report every global id and warp reduction",
     ],
 };

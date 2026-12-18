@@ -103,26 +103,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const child of kids) aValue += b.get(child) ?? 0;
         a.set(vertex, aValue);
         labels.set(vertex, `${vertex} A=${aValue}`);
-        yield snapshot(vertex, `A[${vertex}] = ${aValue}: ${vertex} is matched to its parent, so each child stays unmatched.`, 2, {
+        yield snapshot(
             vertex,
-            a: aValue,
-        });
+            `A[${vertex}] = ${aValue}: ${vertex} is matched to its parent, so each child stays unmatched.`,
+            2,
+            {
+                vertex,
+                a: aValue,
+            },
+        );
 
         let bValue = 0;
         for (const child of kids) bValue += Math.max(b.get(child) ?? 0, c.get(child) ?? NEG_INF);
         b.set(vertex, bValue);
         labels.set(vertex, `${vertex} A=${aValue} B=${bValue}`);
-        yield snapshot(vertex, `B[${vertex}] = ${bValue}: ${vertex} is unmatched, so each child takes its better state.`, 3, {
+        yield snapshot(
             vertex,
-            b: bValue,
-        });
+            `B[${vertex}] = ${bValue}: ${vertex} is unmatched, so each child takes its better state.`,
+            3,
+            {
+                vertex,
+                b: bValue,
+            },
+        );
 
         let cValue = NEG_INF;
         let chosen = "";
-        const base = bValue;
+        // When v matches child c, every other child must stay unmatched (B):
+        // any edge in another child would be adjacent to the chosen edge.
+        const baseB = kids.reduce((sum, child) => sum + (b.get(child) ?? 0), 0);
         for (const child of kids) {
-            const contribution = Math.max(b.get(child) ?? 0, c.get(child) ?? NEG_INF);
-            const candidate = 1 + (a.get(child) ?? 0) + (base - contribution);
+            const candidate = 1 + (a.get(child) ?? 0) + (baseB - (b.get(child) ?? 0));
             if (candidate > cValue) {
                 cValue = candidate;
                 chosen = child;
@@ -130,18 +141,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         c.set(vertex, cValue);
         if (chosen !== "") bestChild.set(vertex, chosen);
-        labels.set(vertex, `${vertex} A=${aValue} B=${bValue} C=${cValue === NEG_INF ? "-inf" : cValue}`);
-        yield snapshot(vertex, `C[${vertex}] = ${cValue === NEG_INF ? "-infinity" : cValue}: match ${vertex} to the best child.`, 4, {
+        labels.set(
             vertex,
-            c: cValue === NEG_INF ? -1 : cValue,
-        });
+            `${vertex} A=${aValue} B=${bValue} C=${cValue === NEG_INF ? "-inf" : cValue}`,
+        );
+        yield snapshot(
+            vertex,
+            `C[${vertex}] = ${cValue === NEG_INF ? "-infinity" : cValue}: match ${vertex} to the best child.`,
+            4,
+            {
+                vertex,
+                c: cValue === NEG_INF ? -1 : cValue,
+            },
+        );
 
         if (chosen !== "") {
             matched.add(`edge-${vertex}-${chosen}`);
-            yield snapshot(chosen, `Best child of ${vertex} is ${chosen}; the edge ${vertex}-${chosen} joins the matching.`, 5, {
-                vertex,
-                child: chosen,
-            });
+            yield snapshot(
+                chosen,
+                `Best child of ${vertex} is ${chosen}; the edge ${vertex}-${chosen} joins the matching.`,
+                5,
+                {
+                    vertex,
+                    child: chosen,
+                },
+            );
         }
 
         processed.add(vertex);

@@ -89,7 +89,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const trials = typeof task.trials === "number" ? Math.max(1, task.trials) : 100;
     const confidence = typeof task.confidence === "number" ? task.confidence : 0.95;
 
-    const phat = successes / trials;
+    const phat = Math.min(1, Math.max(0, successes / trials));
     const se = Math.sqrt((phat * (1 - phat)) / trials);
     const z = inverseNormal((1 + confidence) / 2);
     const margin = z * se;
@@ -121,10 +121,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(lower, phat, upper, new Map([["lower", "active"], ["phat", "sorted"], ["upper", "active"]])),
+        entities: makeBars(lower, phat, upper, new Map([["phat", "sorted"]])),
         edges: [],
-        description: `With z = ${z.toFixed(4)}, the margin is ${margin.toFixed(4)} and the interval is [${lower.toFixed(4)}, ${upper.toFixed(4)}].`,
+        description: `The ${(confidence * 100).toFixed(1)} percent normal quantile is z = ${z.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { phat, se, z },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            lower,
+            phat,
+            upper,
+            new Map([
+                ["lower", "active"],
+                ["phat", "sorted"],
+                ["upper", "active"],
+            ]),
+        ),
+        edges: [],
+        description: `Margin of error z times the standard error is ${margin.toFixed(4)}.`,
         codeLineNumber: 3,
+        layout: "array",
+        meta: { phat, se, z, margin },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            lower,
+            phat,
+            upper,
+            new Map([
+                ["lower", "active"],
+                ["phat", "sorted"],
+                ["upper", "active"],
+            ]),
+        ),
+        edges: [],
+        description: `The Wald interval is [${lower.toFixed(4)}, ${upper.toFixed(4)}] around p-hat = ${phat.toFixed(4)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { successes, trials, confidence, phat, se, z, lower, upper, margin },
     };

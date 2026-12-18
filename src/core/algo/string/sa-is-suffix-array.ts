@@ -117,7 +117,9 @@ function saisCore(data: number[], alphabetSize: number): number[] {
             k += 1;
         }
     };
-    const summarise = (sa: number[]): { summary: number[]; offsets: number[]; alphabet: number } => {
+    const summarise = (
+        sa: number[],
+    ): { summary: number[]; offsets: number[]; alphabet: number } => {
         const names = new Array<number>(n + 1).fill(-1);
         let name = 0;
         names[sa[0]!] = 0;
@@ -199,10 +201,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame([], "Empty text has an empty suffix array.", 0, { suffixArray: [] });
         return;
     }
-    const codes = [...text].map((c) => c.charCodeAt(0) + 1);
+    // Index by UTF-16 code unit so suffix indices line up with text.slice.
+    const codes = Array.from({ length: text.length }, (_, i) => text.charCodeAt(i) + 1);
     const alphabet = Math.max(0, ...codes) + 1;
     const suffixArray = sais(codes, alphabet);
-    yield frame(makeSuffixGrid(text), `Building the suffix array of "${text}" by induced sorting.`, 0);
+    yield frame(
+        makeSuffixGrid(text),
+        `Building the suffix array of "${text}" by induced sorting.`,
+        0,
+    );
     step += 1;
     const isS = new Array<boolean>(codes.length + 1).fill(false);
     isS[codes.length] = true;
@@ -212,10 +219,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         else if (codes[i] === codes[i + 1] && !isS[i + 1]!) isS[i] = false;
         else isS[i] = true;
     }
-    const types = isS.slice(0, text.length).map((s) => (s ? "S" : "L")).join("");
-    yield frame(makeSuffixGrid(text), `Classified positions as ${types} with a sentinel at the end.`, 1, {
-        types,
-    });
+    const types = isS
+        .slice(0, text.length)
+        .map((s) => (s ? "S" : "L"))
+        .join("");
+    yield frame(
+        makeSuffixGrid(text),
+        `Classified positions as ${types} with a sentinel at the end.`,
+        1,
+        {
+            types,
+        },
+    );
     step += 1;
     yield frame(
         makeSuffixGrid(text),
@@ -231,12 +246,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { suffixArray: [...suffixArray] },
     );
     step += 1;
-    yield frame(
-        makeSuffixGrid(text),
-        `Final suffix array: [${suffixArray.join(", ")}].`,
-        4,
-        { suffixArray: [...suffixArray], suffixes: suffixArray.map((i) => text.slice(i)) },
-    );
+    yield frame(makeSuffixGrid(text), `Final suffix array: [${suffixArray.join(", ")}].`, 4, {
+        suffixArray: [...suffixArray],
+        suffixes: suffixArray.map((i) => text.slice(i)),
+    });
 }
 
 const module: AlgorithmModule = {
@@ -277,7 +290,7 @@ const module: AlgorithmModule = {
         "collect left-to-small transition positions",
         "induce sort those positions with bucket scans",
         "rename the transition substrings and solve recursively; induce the full suffix array from the sorted order; drop the sentinel and report the suffix array",
-        ],
+    ],
 };
 
 export default module;

@@ -36,13 +36,7 @@ interface SortMergeInput {
     right?: Row[];
 }
 
-function makeCells(
-    left: Row[],
-    right: Row[],
-    i: number,
-    j: number,
-    phase: string,
-): VisualEntity[] {
+function makeCells(left: Row[], right: Row[], i: number, j: number, phase: string): VisualEntity[] {
     const width = Math.max(left.length, right.length, 1);
     const entities: VisualEntity[] = [];
     for (let row = 0; row < 2; row += 1) {
@@ -74,9 +68,9 @@ function makeCells(
     return entities;
 }
 
-/** Merge sort that records the key order after each merge. */
-function mergeSortWithSnapshots(rows: Row[]): { sorted: Row[]; snapshots: number[][] } {
-    const snapshots: number[][] = [];
+/** Merge sort that records the row order after each merge. */
+function mergeSortWithSnapshots(rows: Row[]): { sorted: Row[]; snapshots: Row[][] } {
+    const snapshots: Row[][] = [];
     const sort = (values: Row[]): Row[] => {
         if (values.length <= 1) return [...values];
         const middle = Math.floor(values.length / 2);
@@ -103,7 +97,7 @@ function mergeSortWithSnapshots(rows: Row[]): { sorted: Row[]; snapshots: number
             merged.push(right[j] as Row);
             j += 1;
         }
-        if (snapshots.length < 40) snapshots.push(merged.map((row) => row.key));
+        if (snapshots.length < 40) snapshots.push(merged.map((row) => ({ ...row })));
         return merged;
     };
     return { sorted: sort(rows), snapshots };
@@ -112,19 +106,35 @@ function mergeSortWithSnapshots(rows: Row[]): { sorted: Row[]; snapshots: number
 /** The sort-merge join generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SortMergeInput | null) ?? {};
-    const toRows = (value: unknown): Row[] => Array.isArray(value)
-        ? value
-            .filter((row) => row && typeof row === "object")
-            .map((row) => ({ key: Math.floor(Number((row as Row).key) || 0), value: Math.floor(Number((row as Row).value) || 0) }))
-        : [];
+    const toRows = (value: unknown): Row[] =>
+        Array.isArray(value)
+            ? value
+                  .filter((row) => row && typeof row === "object")
+                  .map((row) => ({
+                      key: Math.floor(Number((row as Row).key) || 0),
+                      value: Math.floor(Number((row as Row).value) || 0),
+                  }))
+            : [];
     const leftInput = toRows(task.left);
     const rightInput = toRows(task.right);
-    const left = leftInput.length > 0 ? leftInput : [
-        { key: 1, value: 10 }, { key: 2, value: 20 }, { key: 2, value: 21 }, { key: 4, value: 40 },
-    ];
-    const right = rightInput.length > 0 ? rightInput : [
-        { key: 2, value: 200 }, { key: 3, value: 300 }, { key: 4, value: 400 }, { key: 4, value: 401 },
-    ];
+    const left =
+        leftInput.length > 0
+            ? leftInput
+            : [
+                  { key: 1, value: 10 },
+                  { key: 2, value: 20 },
+                  { key: 2, value: 21 },
+                  { key: 4, value: 40 },
+              ];
+    const right =
+        rightInput.length > 0
+            ? rightInput
+            : [
+                  { key: 2, value: 200 },
+                  { key: 3, value: 300 },
+                  { key: 4, value: 400 },
+                  { key: 4, value: 401 },
+              ];
 
     const leftSort = mergeSortWithSnapshots(left);
     const rightSort = mergeSortWithSnapshots(right);
@@ -142,28 +152,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Sort-merge join starting with ${left.length} left and ${right.length} right rows; sorting both sides first.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { leftKeys: left.map((r) => r.key), rightKeys: right.map((r) => r.key), i: 0, j: 0, matches: [], matchLabels: [], comparisons, phase: "sort", complete: false },
+        meta: {
+            leftKeys: left.map((r) => r.key),
+            rightKeys: right.map((r) => r.key),
+            i: 0,
+            j: 0,
+            matches: [],
+            matchLabels: [],
+            comparisons,
+            phase: "sort",
+            complete: false,
+        },
     };
     step += 1;
 
     const totalSnapshots = Math.max(leftSort.snapshots.length, rightSort.snapshots.length);
     for (let index = 0; index < totalSnapshots; index += 1) {
-        const leftView = leftSort.snapshots[index] ?? leftSort.snapshots[leftSort.snapshots.length - 1] ?? left.map((r) => r.key);
-        const rightView = rightSort.snapshots[index] ?? rightSort.snapshots[rightSort.snapshots.length - 1] ?? right.map((r) => r.key);
+        const leftView =
+            leftSort.snapshots[index] ?? leftSort.snapshots[leftSort.snapshots.length - 1] ?? left;
+        const rightView =
+            rightSort.snapshots[index] ??
+            rightSort.snapshots[rightSort.snapshots.length - 1] ??
+            right;
+        const leftKeys = leftView.map((r) => r.key);
+        const rightKeys = rightView.map((r) => r.key);
         yield {
             stepNumber: step,
-            entities: makeCells(
-                leftView.map((key, at) => ({ key, value: left[at]?.value ?? 0 })),
-                rightView.map((key, at) => ({ key, value: right[at]?.value ?? 0 })),
-                0,
-                0,
-                "sort",
-            ),
+            entities: makeCells(leftView, rightView, 0, 0, "sort"),
             edges: [],
-            description: `Merge-sort pass ${index + 1}: left keys [${leftView.join(", ")}], right keys [${rightView.join(", ")}].`,
+            description: `Merge-sort pass ${index + 1}: left keys [${leftKeys.join(", ")}], right keys [${rightKeys.join(", ")}].`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { leftKeys: leftView, rightKeys: rightView, i: 0, j: 0, matches: [], matchLabels: [], comparisons, phase: "sort", complete: false },
+            meta: {
+                leftKeys,
+                rightKeys,
+                i: 0,
+                j: 0,
+                matches: [],
+                matchLabels: [],
+                comparisons,
+                phase: "sort",
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -181,15 +211,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Comparing left key ${leftKey} with right key ${rightKey}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { leftKeys: sortedLeft.map((r) => r.key), rightKeys: sortedRight.map((r) => r.key), i, j, matches: [...matches], matchLabels: [...matchLabels], comparisons, phase: "merge", complete: false },
+            meta: {
+                leftKeys: sortedLeft.map((r) => r.key),
+                rightKeys: sortedRight.map((r) => r.key),
+                i,
+                j,
+                matches: [...matches],
+                matchLabels: [...matchLabels],
+                comparisons,
+                phase: "merge",
+                complete: false,
+            },
         };
         step += 1;
 
         if (leftKey === rightKey) {
             let leftEnd = i;
-            while (leftEnd < sortedLeft.length && (sortedLeft[leftEnd] as Row).key === leftKey) leftEnd += 1;
+            while (leftEnd < sortedLeft.length && (sortedLeft[leftEnd] as Row).key === leftKey)
+                leftEnd += 1;
             let rightEnd = j;
-            while (rightEnd < sortedRight.length && (sortedRight[rightEnd] as Row).key === rightKey) rightEnd += 1;
+            while (rightEnd < sortedRight.length && (sortedRight[rightEnd] as Row).key === rightKey)
+                rightEnd += 1;
             for (let a = i; a < leftEnd; a += 1) {
                 for (let b = j; b < rightEnd; b += 1) {
                     const lrow = sortedLeft[a] as Row;
@@ -207,7 +249,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Matched key ${leftKey}: emitted the cross product of the equal-key groups, now ${matchLabels.length} pair(s).`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: { leftKeys: sortedLeft.map((r) => r.key), rightKeys: sortedRight.map((r) => r.key), i, j, matches: [...matches], matchLabels: [...matchLabels], comparisons, phase: "merge", complete: false },
+                meta: {
+                    leftKeys: sortedLeft.map((r) => r.key),
+                    rightKeys: sortedRight.map((r) => r.key),
+                    i,
+                    j,
+                    matches: [...matches],
+                    matchLabels: [...matchLabels],
+                    comparisons,
+                    phase: "merge",
+                    complete: false,
+                },
             };
             step += 1;
         } else if (leftKey < rightKey) {
@@ -224,7 +276,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Sort-merge join complete after ${comparisons} comparison(s): ${matchLabels.length} matching row pair(s).`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { leftKeys: sortedLeft.map((r) => r.key), rightKeys: sortedRight.map((r) => r.key), i, j, matches, matchLabels, comparisons, phase: "done", complete: true },
+        meta: {
+            leftKeys: sortedLeft.map((r) => r.key),
+            rightKeys: sortedRight.map((r) => r.key),
+            i,
+            j,
+            matches,
+            matchLabels,
+            comparisons,
+            phase: "done",
+            complete: true,
+        },
     };
 }
 

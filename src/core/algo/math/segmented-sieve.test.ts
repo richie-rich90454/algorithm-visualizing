@@ -16,4 +16,25 @@ describe("SegmentedSieve", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("lists the same primes as trial division", () => {
+        const naive = (limit: number): number[] => {
+            const out: number[] = [];
+            for (let n = 2; n <= limit; n += 1) {
+                let prime = true;
+                for (let d = 2; d * d <= n; d += 1)
+                    if (n % d === 0) {
+                        prime = false;
+                        break;
+                    }
+                if (prime) out.push(n);
+            }
+            return out;
+        };
+        for (const limit of [2, 3, 10, 30, 97]) {
+            const frames = [...mod.run({ limit })];
+            const last = frames[frames.length - 1]!;
+            expect(last.meta["count"]).toBe(naive(limit).length);
+            expect(last.entities.map((entity) => Number(entity.value))).toEqual(naive(limit));
+        }
+    });
 });

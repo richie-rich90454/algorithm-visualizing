@@ -51,9 +51,13 @@ function parseInput(input: unknown): { coins: number; takes: number[] } {
     const task = (input as { coins?: number; takes?: unknown } | null) ?? {};
     const coins = Math.max(1, Math.min(9, Math.floor(Number(task.coins ?? 6)) || 6));
     const raw = Array.isArray(task.takes) ? task.takes : [1, 2];
-    const takes = [...new Set(raw.map((take) => Math.floor(Number(take))).filter((take) => take >= 1 && take <= coins))].sort(
-        (a, b) => a - b,
-    );
+    const takes = [
+        ...new Set(
+            raw
+                .map((take) => Math.floor(Number(take)))
+                .filter((take) => take >= 1 && take <= coins),
+        ),
+    ].sort((a, b) => a - b);
     return { coins, takes: takes.length > 0 ? takes : [1] };
 }
 
@@ -93,18 +97,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    function* search(remaining: number, scores: number[], player: number, depth: number): Generator<VisualFrame, number[], unknown> {
+    function* search(
+        remaining: number,
+        scores: number[],
+        player: number,
+        depth: number,
+    ): Generator<VisualFrame, number[], unknown> {
         nodes += 1;
         if (remaining === 0) {
-            yield frame(scores, player, depth, remaining, `Terminal node at depth ${depth}: scores ${scores.join(", ")}.`, 1, {
-                phase: "terminal",
-            }, "sorted");
+            yield frame(
+                scores,
+                player,
+                depth,
+                remaining,
+                `Terminal node at depth ${depth}: scores ${scores.join(", ")}.`,
+                1,
+                {
+                    phase: "terminal",
+                },
+                "sorted",
+            );
             return [...scores];
         }
 
-        yield frame(scores, player, depth, remaining, `Player ${player} to move with ${remaining} coin(s) left.`, 2, {
-            phase: "enter",
-        });
+        yield frame(
+            scores,
+            player,
+            depth,
+            remaining,
+            `Player ${player} to move with ${remaining} coin(s) left.`,
+            2,
+            {
+                phase: "enter",
+            },
+        );
 
         let best: number[] | null = null;
         let bestTake = 0;
@@ -115,12 +141,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             next[player] = (next[player] ?? 0) + take;
             const child = yield* search(remaining - take, next, (player + 1) % PLAYERS, depth + 1);
             tried.push(child);
-            yield frame(child, player, depth, remaining, `Taking ${take} returns ${child.join(", ")} to player ${player}.`, 3, {
-                phase: "child",
-                take,
-                tried: tried.map((vector) => [...vector]),
-                best: best ? [...best] : [],
-            });
+            yield frame(
+                child,
+                player,
+                depth,
+                remaining,
+                `Taking ${take} returns ${child.join(", ")} to player ${player}.`,
+                3,
+                {
+                    phase: "child",
+                    take,
+                    tried: tried.map((vector) => [...vector]),
+                    best: best ? [...best] : [],
+                },
+            );
             if (best === null || child[player]! > best[player]!) {
                 best = child;
                 bestTake = take;
@@ -128,11 +162,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const value = best ?? [...scores];
-        yield frame(value, player, depth, remaining, `Player ${player} keeps ${value.join(", ")} after taking ${bestTake}.`, 4, {
-            phase: "best",
-            take: bestTake,
-            best: [...value],
-        }, "active");
+        yield frame(
+            value,
+            player,
+            depth,
+            remaining,
+            `Player ${player} keeps ${value.join(", ")} after taking ${bestTake}.`,
+            4,
+            {
+                phase: "best",
+                take: bestTake,
+                best: [...value],
+            },
+            "active",
+        );
         return value;
     }
 
@@ -143,7 +186,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting Max^n over a ${PLAYERS}-player take-away game with ${coins} coins and takes ${takes.join(", ")}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { depth: 0, remaining: coins, player: 0, vector: [0, 0, 0], nodes: 0, phase: "setup" },
+        meta: {
+            depth: 0,
+            remaining: coins,
+            player: 0,
+            vector: [0, 0, 0],
+            nodes: 0,
+            phase: "setup",
+        },
     };
     step += 1;
 

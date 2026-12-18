@@ -24,7 +24,9 @@ function setup(adjacency: Adjacency): { labels: string[]; closed: Map<string, st
             neighbors.get(target)?.add(from);
         }
     }
-    const closed = new Map(labels.map((label) => [label, [label, ...(neighbors.get(label) ?? [])].sort()]));
+    const closed = new Map(
+        labels.map((label) => [label, [label, ...(neighbors.get(label) ?? [])].sort()]),
+    );
     return { labels, closed };
 }
 
@@ -34,16 +36,24 @@ function bruteForce(adjacency: Adjacency): number {
     for (let mask = 0; mask < 1 << labels.length; mask += 1) {
         const signs = new Map(labels.map((label, i) => [label, (mask & (1 << i)) !== 0 ? 1 : -1]));
         const valid = labels.every(
-            (label) => (closed.get(label) ?? []).reduce((sum, v) => sum + (signs.get(v) ?? 0), 0) >= 1,
+            (label) =>
+                (closed.get(label) ?? []).reduce((sum, v) => sum + (signs.get(v) ?? 0), 0) >= 1,
         );
         if (valid) {
-            best = Math.min(best, [...signs.values()].reduce((sum, value) => sum + value, 0));
+            best = Math.min(
+                best,
+                [...signs.values()].reduce((sum, value) => sum + value, 0),
+            );
         }
     }
     return best;
 }
 
-function isValidWitness(adjacency: Adjacency, signs: Record<string, number>, weight: number): boolean {
+function isValidWitness(
+    adjacency: Adjacency,
+    signs: Record<string, number>,
+    weight: number,
+): boolean {
     const { labels, closed } = setup(adjacency);
     if (Object.values(signs).reduce((sum, value) => sum + value, 0) !== weight) return false;
     return labels.every(
@@ -64,7 +74,9 @@ describe("Signed Domination Number", () => {
             const last = frames.at(-1)!;
             const weight = last.meta["bestWeight"] as number;
             expect(weight).toBe(bruteForce(adjacency));
-            expect(isValidWitness(adjacency, last.meta["bestSigns"] as Record<string, number>, weight)).toBe(true);
+            expect(
+                isValidWitness(adjacency, last.meta["bestSigns"] as Record<string, number>, weight),
+            ).toBe(true);
         }
     });
 

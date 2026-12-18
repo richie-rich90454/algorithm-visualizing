@@ -67,10 +67,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const arr = Array.isArray(task.array)
         ? [...(task.array as number[])]
         : [1, 3, 5, 7, 9, 11, 13, 15];
-    const target = typeof task.target === "number" ? task.target : 7;
+    const target = typeof task.target === "number" ? task.target : 13;
 
     let step = 0;
     let comparisons = 0;
+    let foundIndex = -1;
 
     // Frame 0: the untouched initial state.
     yield {
@@ -128,7 +129,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 layout: "array",
                 meta: { comparisons, target, foundIndex: mid },
             };
-            return;
+            foundIndex = mid;
+            step += 1;
+            break;
         }
 
         const wentRight = midValue < target;
@@ -143,7 +146,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(
                 arr,
-                new Map<number, EntityState>([[low, "highlight"], [high, "highlight"]]),
+                new Map<number, EntityState>([
+                    [low, "highlight"],
+                    [high, "highlight"],
+                ]),
             ),
             edges: [],
             description: wentRight
@@ -156,45 +162,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    // The interval emptied without finding the target.
+    // The interval emptied or the target was found.
     yield {
         stepNumber: step,
-        entities: makeBars(arr),
+        entities: makeBars(
+            arr,
+            foundIndex >= 0 ? new Map<number, EntityState>([[foundIndex, "sorted"]]) : new Map(),
+        ),
         edges: [],
-        description: `${target} is not in the array after ${comparisons} comparisons.`,
+        description:
+            foundIndex >= 0
+                ? `Done: ${target} found at index ${foundIndex} after ${comparisons} comparisons.`
+                : `Done: ${target} is not in the array after ${comparisons} comparisons.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { comparisons, target },
+        meta: { comparisons, target, ...(foundIndex >= 0 ? { foundIndex } : {}) },
     };
 }
 
 /** The Binary Search (Iterative) module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Keep two bounds around the possible location of a target in a sorted array. Compare the middle element and discard half of the remaining range each time.",
-        "invariants": [
-            "If the target is present, its index lies within the current low and high bounds."
+        intuition:
+            "Keep two bounds around the possible location of a target in a sorted array. Compare the middle element and discard half of the remaining range each time.",
+        invariants: [
+            "If the target is present, its index lies within the current low and high bounds.",
         ],
-        "correctness": "Because the array is sorted, comparing the target with the middle element proves which half cannot contain it. Discarding that half preserves the invariant; when the bounds meet, only one candidate remains.",
-        "complexityRationale": "Each step halves the search range, so at most ceil(log2(n + 1)) comparisons: O(log n) time and O(1) space with the iterative form.",
-        "uses": [
+        correctness:
+            "Because the array is sorted, comparing the target with the middle element proves which half cannot contain it. Discarding that half preserves the invariant; when the bounds meet, only one candidate remains.",
+        complexityRationale:
+            "Each step halves the search range, so at most ceil(log2(n + 1)) comparisons: O(log n) time and O(1) space with the iterative form.",
+        uses: [
             "Lookup in sorted arrays and indexes",
             "Guessing a threshold in a monotone predicate",
-            "The inner step of many divide-and-conquer routines"
+            "The inner step of many divide-and-conquer routines",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 2",
-            "Knuth, The Art of Computer Programming, Vol. 3, Section 6.2.1"
+            "Knuth, The Art of Computer Programming, Vol. 3, Section 6.2.1",
         ],
-        "workedExample": "Search 9 in [1, 3, 5, 7, 9, 11]. Middle index 2 holds 5, so search the upper half [7, 9, 11]. Middle holds 9, return index 4."
+        workedExample:
+            "Search 9 in [1, 3, 5, 7, 9, 11]. Middle index 2 holds 5, so search the upper half [7, 9, 11]. Middle holds 9, return index 4.",
     },
     id: "binary-search-iterative",
     name: "Binary Search (Iterative)",
     category: "searching",
     complexity: { time: "O(log n)", space: "O(1)" },
     // A sorted array with the target (7) sitting right in the middle.
-    defaultInput: { array: [1, 3, 5, 7, 9, 11, 13, 15], target: 7 },
+    defaultInput: { array: [1, 3, 5, 7, 9, 11, 13, 15], target: 13 },
     visualType: "array",
     run,
     pseudocode: [
@@ -202,7 +217,7 @@ const module: AlgorithmModule = {
         "while lo ≤ hi: mid ← ⌊(lo+hi)/2⌋; compare A[mid] with target",
         "if A[mid] = target: return mid as the match",
         "if A[mid] < target: lo ← mid+1 else hi ← mid-1",
-        "done: report target absent when the interval is empty",
+        "done: report the match index or that the target is absent",
     ],
 };
 

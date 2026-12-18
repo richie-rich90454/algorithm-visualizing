@@ -81,7 +81,11 @@ function makeCells(
 /** The NeuMF generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<NcfInput> | null) ?? {};
-    const user: [number, number] = task.userEmbedding ?? [0.8, -0.4];
+    const rawUser = task.userEmbedding;
+    const user: [number, number] =
+        Array.isArray(rawUser) && rawUser.length >= 2
+            ? [Number(rawUser[0]) || 0, Number(rawUser[1]) || 0]
+            : [0.8, -0.4];
     const items: Item[] = task.items ?? [
         { label: "A", embedding: [0.9, 0.2] },
         { label: "B", embedding: [-0.3, 0.8] },
@@ -135,12 +139,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `GMF score = (${(user[0] * q0).toFixed(3)}) * ${gmfWeights[0]} + (${(user[1] * q1).toFixed(3)}) * ${gmfWeights[1]} = ${gmf.toFixed(4)}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { rows: items.length, cols: COLUMNS.length, item: index, gmf, scores: [...scores] },
+            meta: {
+                rows: items.length,
+                cols: COLUMNS.length,
+                item: index,
+                gmf,
+                scores: [...scores],
+            },
         };
         step += 1;
 
         const z = [user[0], user[1], q0, q1];
-        const hidden = W1.map((row, r) => Math.max(0, row.reduce((acc, weight, c) => acc + weight * z[c]!, 0) + (b1[r] ?? 0)));
+        const hidden = W1.map((row, r) =>
+            Math.max(0, row.reduce((acc, weight, c) => acc + weight * z[c]!, 0) + (b1[r] ?? 0)),
+        );
         for (let r = 0; r < hidden.length; r += 1) rows[index]![1 + r] = hidden[r]!;
         yield {
             stepNumber: step,
@@ -149,7 +161,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Hidden ReLU layer = [${hidden.map((value) => value.toFixed(3)).join(", ")}].`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: items.length, cols: COLUMNS.length, item: index, hidden, scores: [...scores] },
+            meta: {
+                rows: items.length,
+                cols: COLUMNS.length,
+                item: index,
+                hidden,
+                scores: [...scores],
+            },
         };
         step += 1;
 
@@ -165,7 +183,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `MLP score ${mlp.toFixed(4)}; fused = sigmoid(GMF + MLP) = ${fused.toFixed(4)}.`,
             codeLineNumber: 4,
             layout: "grid",
-            meta: { rows: items.length, cols: COLUMNS.length, item: index, mlp, fused, scores: [...scores] },
+            meta: {
+                rows: items.length,
+                cols: COLUMNS.length,
+                item: index,
+                mlp,
+                fused,
+                scores: [...scores],
+            },
         };
         step += 1;
     }

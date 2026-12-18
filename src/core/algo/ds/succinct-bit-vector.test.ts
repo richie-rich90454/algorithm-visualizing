@@ -26,7 +26,10 @@ describe("Succinct Bit Vector", () => {
             [1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0],
             [0, 0, 0, 0],
             [1, 1, 1, 1],
-            [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+            [
+                1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0,
+                1, 0, 1, 0, 1, 0, 1,
+            ],
             [1],
         ];
         for (const bits of cases) {
@@ -46,6 +49,16 @@ describe("Succinct Bit Vector", () => {
             expect(last.meta.ranks).toEqual(naiveRanks);
             expect(last.meta.selects).toEqual(naiveSelects);
             expect(last.meta.totalOnes).toBe(bits.reduce((a, b) => a + b, 0));
+
+            const selectFrames = frames.filter((frame) => frame.description.startsWith("select("));
+            if (naiveSelects.length > 0) expect(selectFrames.length).toBeGreaterThan(0);
+            for (const frame of selectFrames) {
+                const match = /^select\((\d+)\) = (-?\d+)/.exec(
+                    frame.description,
+                ) as RegExpExecArray;
+                const k = Number(match[1]);
+                expect(Number(match[2])).toBe(naiveSelects[k - 1]);
+            }
         }
     });
 });

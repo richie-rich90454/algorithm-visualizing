@@ -19,8 +19,13 @@ function lgamma(z: number): number {
     const inv = 1 / shifted;
     const inv2 = inv * inv;
     return (
-        (shifted - 0.5) * Math.log(shifted) - shifted + 0.5 * Math.log(TWO_PI) +
-        inv / 12 - (inv * inv2) / 360 + (inv * inv2 * inv2) / 1260 + correction
+        (shifted - 0.5) * Math.log(shifted) -
+        shifted +
+        0.5 * Math.log(TWO_PI) +
+        inv / 12 -
+        (inv * inv2) / 360 +
+        (inv * inv2 * inv2) / 1260 +
+        correction
     );
 }
 
@@ -31,7 +36,8 @@ function logLikelihood(xs: number[], ys: number[], b0: number, b1: number, phi: 
         const y = ys[i]!;
         const a = mu * phi;
         const b = (1 - mu) * phi;
-        total += lgamma(phi) - lgamma(a) - lgamma(b) + (a - 1) * Math.log(y) + (b - 1) * Math.log(1 - y);
+        total +=
+            lgamma(phi) - lgamma(a) - lgamma(b) + (a - 1) * Math.log(y) + (b - 1) * Math.log(1 - y);
     }
     return total;
 }
@@ -81,7 +87,8 @@ describe("BetaRegression", () => {
         const values = frames
             .filter((frame) => frame.codeLineNumber === 7 || frame.codeLineNumber === 8)
             .map((frame) => Number(frame.meta["loglik"]));
-        for (let i = 1; i < values.length; i += 1) expect(values[i]!).toBeGreaterThanOrEqual(values[i - 1]! - 1e-9);
+        for (let i = 1; i < values.length; i += 1)
+            expect(values[i]!).toBeGreaterThanOrEqual(values[i - 1]! - 1e-9);
     });
 
     it("produces identical frames on repeated runs", () => {

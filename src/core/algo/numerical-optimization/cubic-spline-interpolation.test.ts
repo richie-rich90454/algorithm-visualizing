@@ -37,7 +37,9 @@ function referenceM(points: Point[]): number[] {
     for (let i = 0; i < n - 1; i += 1) {
         h.push(points[i + 1]!.x - points[i]!.x);
     }
-    const rows: number[][] = Array.from({ length: size }, () => Array.from({ length: size + 1 }, () => 0));
+    const rows: number[][] = Array.from({ length: size }, () =>
+        Array.from({ length: size + 1 }, () => 0),
+    );
     for (let i = 0; i < size; i += 1) {
         rows[i]![i] = 2 * (h[i]! + h[i + 1]!);
         if (i > 0) {
@@ -91,28 +93,20 @@ function evaluate(points: Point[], m: number[], t: number): number {
     const a = (xi1 - t) / h;
     const b = (t - xi) / h;
     return (
-        (m[i]! * a * a * a + m[i + 1]! * b * b * b) * h * h / 6 +
-        (points[i]!.y - m[i]! * h * h / 6) * a +
-        (points[i + 1]!.y - m[i + 1]! * h * h / 6) * b
+        ((m[i]! * a * a * a + m[i + 1]! * b * b * b) * h * h) / 6 +
+        (points[i]!.y - (m[i]! * h * h) / 6) * a +
+        (points[i + 1]!.y - (m[i + 1]! * h * h) / 6) * b
     );
 }
 
 function slopeLeft(points: Point[], m: number[], i: number): number {
     const h = points[i]!.x - points[i - 1]!.x;
-    return (
-        m[i]! * h / 2 +
-        (points[i]!.y - points[i - 1]!.y) / h -
-        (m[i]! - m[i - 1]!) * h / 6
-    );
+    return (m[i]! * h) / 2 + (points[i]!.y - points[i - 1]!.y) / h - ((m[i]! - m[i - 1]!) * h) / 6;
 }
 
 function slopeRight(points: Point[], m: number[], i: number): number {
     const h = points[i + 1]!.x - points[i]!.x;
-    return (
-        -m[i]! * h / 2 +
-        (points[i + 1]!.y - points[i]!.y) / h -
-        (m[i + 1]! - m[i]!) * h / 6
-    );
+    return (-m[i]! * h) / 2 + (points[i + 1]!.y - points[i]!.y) / h - ((m[i + 1]! - m[i]!) * h) / 6;
 }
 
 describe("Cubic spline interpolation", () => {
@@ -165,7 +159,9 @@ describe("Cubic spline interpolation", () => {
             { x: 2, y: 0 },
             { x: 3, y: 2 },
         ];
-        const frames = [...mod.run({ points: points.map((p) => [p.x, p.y] as [number, number]), samples: 9 })];
+        const frames = [
+            ...mod.run({ points: points.map((p) => [p.x, p.y] as [number, number]), samples: 9 }),
+        ];
         checkFrames(frames, 9);
         const m = frames[frames.length - 1]?.meta["secondDerivatives"] as number[];
         for (const point of points) {

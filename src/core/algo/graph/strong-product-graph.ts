@@ -98,18 +98,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "node" as const,
             label: vertex.label,
             value: vertex.label,
-            state: active.has(i) ? "comparing" : i < created ? (nodeState.get(vertex.label) ?? "visited") : "unvisited",
+            state: active.has(i)
+                ? "comparing"
+                : i < created
+                  ? (nodeState.get(vertex.label) ?? "visited")
+                  : "unvisited",
             x: 0,
             y: 0,
             width: 0,
             height: 0,
             metadata: { left: vertex.left, right: vertex.right },
         }));
-        const activeId = activePair === undefined ? "" : `edge-${Math.min(...activePair)}-${Math.max(...activePair)}`;
-        const frameEdges = edges.map((edge) => ({
-            ...edge,
-            state: edge.id === activeId ? "active" : (edgeState.get(edge.id) ?? "path"),
-        }) as VisualEdge);
+        const activeId =
+            activePair === undefined
+                ? ""
+                : `edge-${Math.min(...activePair)}-${Math.max(...activePair)}`;
+        const frameEdges = edges.map(
+            (edge) =>
+                ({
+                    ...edge,
+                    state: edge.id === activeId ? "active" : (edgeState.get(edge.id) ?? "path"),
+                }) as VisualEdge,
+        );
         return {
             stepNumber: step++,
             entities,
@@ -130,16 +140,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ...extra,
     });
 
-    yield emit(`Read |V(G)| = ${leftLabels.length} and |V(H)| = ${rightLabels.length}; the product has ${product.length} vertices.`, 0, meta());
+    yield emit(
+        `Read |V(G)| = ${leftLabels.length} and |V(H)| = ${rightLabels.length}; the product has ${product.length} vertices.`,
+        0,
+        meta(),
+    );
 
     for (const vertex of product) {
         created += 1;
         nodeState.set(vertex.label, "comparing");
-        yield emit(`Create product vertex ${vertex.label} from (${vertex.left}, ${vertex.right}).`, 1, meta({
-            vertex: vertex.label,
-            left: vertex.left,
-            right: vertex.right,
-        }));
+        yield emit(
+            `Create product vertex ${vertex.label} from (${vertex.left}, ${vertex.right}).`,
+            1,
+            meta({
+                vertex: vertex.label,
+                left: vertex.left,
+                right: vertex.right,
+            }),
+        );
         nodeState.set(vertex.label, "visited");
     }
 
@@ -148,10 +166,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const a = product[i] as { left: string; right: string; label: string };
             const b = product[j] as { left: string; right: string; label: string };
             const leftAdjacent = a.left !== b.left && (leftSet.get(a.left)?.has(b.left) ?? false);
-            const rightAdjacent = a.right !== b.right && (rightSet.get(a.right)?.has(b.right) ?? false);
+            const rightAdjacent =
+                a.right !== b.right && (rightSet.get(a.right)?.has(b.right) ?? false);
             const sameLeft = a.left === b.left;
             const sameRight = a.right === b.right;
-            yield emit(`Consider ${a.label} and ${b.label}.`, 2, meta({ pair: `${a.label},${b.label}` }), [i, j]);
+            yield emit(
+                `Consider ${a.label} and ${b.label}.`,
+                2,
+                meta({ pair: `${a.label},${b.label}` }),
+                [i, j],
+            );
 
             let rule = 0;
             if (sameLeft && rightAdjacent) {

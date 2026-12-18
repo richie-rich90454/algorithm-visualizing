@@ -39,18 +39,24 @@ function oracle(input: Input): { weights: number[]; ranking: number[] } {
     const weights = [(random() * 2 - 1) * 0.5, (random() * 2 - 1) * 0.5];
     const target = softmax(input.documents.map((document) => document.grade));
     for (let round = 0; round < input.steps; round += 1) {
-        const scores = input.documents.map((document) => weights[0]! * document.features[0] + weights[1]! * document.features[1]);
+        const scores = input.documents.map(
+            (document) => weights[0]! * document.features[0] + weights[1]! * document.features[1],
+        );
         const predicted = softmax(scores);
         for (let feature = 0; feature < 2; feature += 1) {
             const gradient = input.documents.reduce(
-                (sum, document, index) => sum + (predicted[index]! - target[index]!) * document.features[feature]!,
+                (sum, document, index) =>
+                    sum + (predicted[index]! - target[index]!) * document.features[feature]!,
                 0,
             );
             weights[feature] = weights[feature]! - input.learningRate * gradient;
         }
     }
-    const scores = input.documents.map((document) => weights[0]! * document.features[0] + weights[1]! * document.features[1]);
-    const ranking = scores.map((score, index) => ({ score, index }))
+    const scores = input.documents.map(
+        (document) => weights[0]! * document.features[0] + weights[1]! * document.features[1],
+    );
+    const ranking = scores
+        .map((score, index) => ({ score, index }))
         .sort((a, b) => b.score - a.score || a.index - b.index)
         .map((entry) => entry.index);
     return { weights, ranking };
@@ -82,13 +88,18 @@ describe("ListNet", () => {
         checkFrames(frames, input.documents.length);
         const expected = oracle(input);
         const final = frames[frames.length - 1]!.meta;
-        (final["weights"] as number[]).forEach((value, index) => expect(value).toBeCloseTo(expected.weights[index]!, 9));
+        (final["weights"] as number[]).forEach((value, index) =>
+            expect(value).toBeCloseTo(expected.weights[index]!, 9),
+        );
         expect(final["ranking"]).toEqual(expected.ranking);
 
         const target = softmax(input.documents.map((document) => document.grade));
-        for (const frame of frames.filter((entry) => entry.codeLineNumber === 5)) {
+        for (const frame of frames.filter((entry) => entry.meta["loss"] !== undefined)) {
             const predicted = frame.meta["predicted"] as number[];
-            const expectedLoss = -target.reduce((sum, value, index) => sum + value * Math.log(Math.max(1e-12, predicted[index]!)), 0);
+            const expectedLoss = -target.reduce(
+                (sum, value, index) => sum + value * Math.log(Math.max(1e-12, predicted[index]!)),
+                0,
+            );
             expect(frame.meta["loss"] as number).toBeCloseTo(expectedLoss, 9);
         }
     });

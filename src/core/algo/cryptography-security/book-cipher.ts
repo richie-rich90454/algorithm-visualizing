@@ -88,6 +88,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { mode, output: "", input: text, bookLines: book.length, phase: "start" },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities([...text], states),
+        edges: [],
+        description: `Indexed ${lookup.size} distinct book word(s) across ${book.length} line(s).`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: {
+            mode,
+            output: "",
+            input: text,
+            bookLines: book.length,
+            indexed: lookup.size,
+            phase: "index",
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities([...text], states),
+        edges: [],
+        description: `Processing ${words.length} message word(s) in ${mode} mode.`,
+        codeLineNumber: 2,
+        layout: "text",
+        meta: { mode, output: "", input: text, bookLines: book.length, phase: "loop" },
+    };
+
     if (mode === "encode") {
         const tokens: string[] = [];
         for (let i = 0; i < words.length; i += 1) {
@@ -107,7 +134,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     : `Word ${word} is not in the book; sent literally as ${token}.`,
                 codeLineNumber: 3,
                 layout: "text",
-                meta: { mode, output, input: text, bookLines: book.length, phase: "step", index: i, token },
+                meta: {
+                    mode,
+                    output,
+                    input: text,
+                    bookLines: book.length,
+                    phase: "step",
+                    index: i,
+                    token,
+                },
             };
         }
         output = tokens.join(" ");
@@ -135,9 +170,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: buildEntities([...text], states),
                 edges: [],
                 description: `Token ${token} resolves to the book word ${word}.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "text",
-                meta: { mode, output, input: text, bookLines: book.length, phase: "step", index: i, word },
+                meta: {
+                    mode,
+                    output,
+                    input: text,
+                    bookLines: book.length,
+                    phase: "step",
+                    index: i,
+                    word,
+                },
             };
         }
     }
@@ -147,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities([...text], states),
         edges: [],
         description: `Book cipher ${mode} complete: "${output}".`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "text",
         meta: { mode, output, input: text, bookLines: book.length, phase: "done" },
     };
@@ -157,26 +200,23 @@ const module: AlgorithmModule = {
     education: {
         intuition:
             "Instead of sending a secret word, send where to find it in a book you both own. The first word that matches is recorded by its line and position. Because the book never travels with the message, an interceptor who lacks the book sees only harmless coordinates.",
-    invariants: [
-        "A word found in the book maps to the coordinates of its first occurrence.",
-        "Words absent from the book are sent with a literal marker.",
-        "Decoding resolves each coordinate back to the same book word.",
-    ],
-    correctness:
-        "The lookup records the first occurrence of each normalized word, so encoding is deterministic and repeatable. A coordinate (line, word) always points to the exact word used to create it, because the same book is used on both sides. Literal markers carry words that do not occur in the book unchanged through the round trip. Therefore decode(encode(text)) reproduces the original words.",
-    complexityRationale:
-        "Indexing visits every book word once, O(b), and encoding or decoding processes each message word once, O(n). The lookup table and the displayed tokens use O(b + n) space.",
-    uses: [
-        "Historical espionage and one-time-book messaging",
-        "Teaching lookup-based ciphers and shared keys",
-        "Understanding why key distribution matters in cryptography",
-    ],
-    references: [
-        "Kahn, The Codebreakers",
-        "Wikipedia, Book cipher",
-    ],
-    workedExample:
-        "If the book's first line is 'THE ATTACK WILL BEGIN AT DAWN', the word ATTACK is at line 1, word 2, and encodes as 1.2. Decoding 1.2 returns ATTACK.",
+        invariants: [
+            "A word found in the book maps to the coordinates of its first occurrence.",
+            "Words absent from the book are sent with a literal marker.",
+            "Decoding resolves each coordinate back to the same book word.",
+        ],
+        correctness:
+            "The lookup records the first occurrence of each normalized word, so encoding is deterministic and repeatable. A coordinate (line, word) always points to the exact word used to create it, because the same book is used on both sides. Literal markers carry words that do not occur in the book unchanged through the round trip. Therefore decode(encode(text)) reproduces the original words.",
+        complexityRationale:
+            "Indexing visits every book word once, O(b), and encoding or decoding processes each message word once, O(n). The lookup table and the displayed tokens use O(b + n) space.",
+        uses: [
+            "Historical espionage and one-time-book messaging",
+            "Teaching lookup-based ciphers and shared keys",
+            "Understanding why key distribution matters in cryptography",
+        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Book cipher"],
+        workedExample:
+            "If the book's first line is 'THE ATTACK WILL BEGIN AT DAWN', the word ATTACK is at line 1, word 2, and encodes as 1.2. Decoding 1.2 returns ATTACK.",
     },
     id: "book-cipher",
     name: "Book Cipher (Coordinate Lookup)",
@@ -196,10 +236,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the message, the book lines and the direction",
         "index each book word by its first line and word position",
-        "for encoding, replace each word with its coordinates",
-        "mark words that are not in the book as literals",
-        "for decoding, look up each coordinate in the book",
-        "restore literal-marked words unchanged",
+        "for each message word",
+        "replace it with its coordinates, or mark it literal if it is absent",
         "done: return the transformed message",
     ],
 };

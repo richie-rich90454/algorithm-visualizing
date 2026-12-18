@@ -85,7 +85,9 @@ function phaseDistribution(theta: number): number[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SveInput | null) ?? {};
     const clamp = (value: unknown, fallback: number): number =>
-        typeof value === "number" && Number.isFinite(value) ? Math.max(-3, Math.min(3, value)) : fallback;
+        typeof value === "number" && Number.isFinite(value)
+            ? Math.max(-3, Math.min(3, value))
+            : fallback;
     const a = clamp(task.a, 1);
     const b = clamp(task.b, 0);
     const c = clamp(task.c, 0);
@@ -103,7 +105,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const mixture = d0.map((value, index) => (value + d1[index]!) / 2);
     const peak0 = d0.indexOf(Math.max(...d0));
     const peak1 = d1.indexOf(Math.max(...d1));
-    const estimates = [peak0, peak1].map((outcome) => Math.sqrt(Math.max(0, (2 * scale * outcome) / OUTCOMES)));
+    const estimates = [peak0, peak1].map((outcome) =>
+        Math.sqrt(Math.max(0, (2 * scale * outcome) / OUTCOMES)),
+    );
 
     const metaBase = {
         bits: BITS,
@@ -120,7 +124,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeBars([a, b, c, d], new Map([[0, "comparing"], [3, "comparing"]])),
+        entities: makeBars(
+            [a, b, c, d],
+            new Map([
+                [0, "comparing"],
+                [3, "comparing"],
+            ]),
+        ),
         edges: [],
         description: `Loaded the real two-by-two matrix with entries ${a}, ${b}, ${c}, ${d}.`,
         codeLineNumber: 0,

@@ -49,7 +49,10 @@ describe("Session Window", () => {
         };
         for (let trial = 0; trial < 80; trial += 1) {
             const count = 1 + rand(15);
-            const events: Event[] = Array.from({ length: count }, (_, i) => ({ id: `e${i}`, time: rand(60) }));
+            const events: Event[] = Array.from({ length: count }, (_, i) => ({
+                id: `e${i}`,
+                time: rand(60),
+            }));
             const gap = rand(10);
             const frames = [...mod.run({ events, gap })];
             const last = frames[frames.length - 1];

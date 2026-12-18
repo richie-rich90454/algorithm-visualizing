@@ -49,7 +49,11 @@ function makeBars(probabilities: number[], peak: number, done: boolean): VisualE
         type: "bar" as const,
         label: `y=${index}: ${p.toFixed(4)}`,
         value: p,
-        state: done ? "sorted" as EntityState : index === peak ? "comparing" as EntityState : "active" as EntityState,
+        state: done
+            ? ("sorted" as EntityState)
+            : index === peak
+              ? ("comparing" as EntityState)
+              : ("active" as EntityState),
         x: 0,
         y: 0,
         width: 0,
@@ -61,7 +65,10 @@ function makeBars(probabilities: number[], peak: number, done: boolean): VisualE
 /** The quantum Monte Carlo generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as QmcInput | null) ?? {};
-    const trueA = typeof task.a === "number" && Number.isFinite(task.a) ? Math.min(1, Math.max(0, task.a)) : 0.25;
+    const trueA =
+        typeof task.a === "number" && Number.isFinite(task.a)
+            ? Math.min(1, Math.max(0, task.a))
+            : 0.25;
     const m = Math.max(1, Math.min(8, Math.floor(task.precision ?? 4)));
     const outcomes = 1 << m;
     const theta = Math.asin(Math.sqrt(trueA));
@@ -93,7 +100,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    const frame = (stage: string, estimate: number, peak: number, done: boolean, description: string, line: number): VisualFrame => ({
+    const frame = (
+        stage: string,
+        estimate: number,
+        peak: number,
+        done: boolean,
+        description: string,
+        line: number,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeBars(distribution(), peak, done),
         edges: [],
@@ -103,7 +117,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(stage, estimate, peak, done),
     });
 
-    yield frame("prepared", trueA, 0, false, `Encoded a = ${trueA.toFixed(4)} as sin squared of angle ${theta.toFixed(4)} on the work qubit.`, 0);
+    yield frame(
+        "prepared",
+        trueA,
+        0,
+        false,
+        `Encoded a = ${trueA.toFixed(4)} as sin squared of angle ${theta.toFixed(4)} on the work qubit.`,
+        0,
+    );
 
     const S = Math.SQRT1_2;
     for (let q = 0; q < m; q += 1) {
@@ -121,7 +142,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    yield frame("superposition", trueA, -1, false, `Hadamards put the ${m} ancilla qubits in an equal superposition over ${outcomes} outcomes.`, 2);
+    yield frame(
+        "superposition",
+        trueA,
+        -1,
+        false,
+        `Hadamards put the ${m} ancilla qubits in an equal superposition over ${outcomes} outcomes.`,
+        1,
+    );
 
     for (let j = 0; j < m; j += 1) {
         const bit = 1 << j;
@@ -138,7 +166,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state[i1] = [sp * t0[0] + cp * t1[0], sp * t0[1] + cp * t1[1]];
         }
     }
-    yield frame("phase-kicks", trueA, -1, false, `Applied controlled powers Q, Q^2, ... Q^(${m}) to imprint the phase 2 theta on the ancilla.`, 4);
+    yield frame(
+        "phase-kicks",
+        trueA,
+        -1,
+        false,
+        `Applied controlled powers Q, Q^2, ... Q^(${m}) to imprint the phase 2 theta on the ancilla.`,
+        2,
+    );
 
     const invQft: C[][] = Array.from({ length: outcomes }, (_, y) =>
         Array.from({ length: outcomes }, (_, x) => {
@@ -163,7 +198,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < next.length; i += 1) {
         state[i] = next[i] ?? [0, 0];
     }
-    yield frame("qft", trueA, -1, false, "The inverse quantum Fourier transform concentrates the amplitude into a few measurement outcomes.", 6);
+    yield frame(
+        "qft",
+        trueA,
+        -1,
+        false,
+        "The inverse quantum Fourier transform concentrates the amplitude into a few measurement outcomes.",
+        3,
+    );
 
     const probs = distribution();
     let peak = 0;
@@ -171,7 +213,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if ((probs[y] ?? 0) > (probs[peak] ?? 0)) peak = y;
     }
     const estimate = Math.sin((Math.PI * peak) / outcomes) ** 2;
-    yield frame("measured", estimate, peak, true, `Most likely outcome y=${peak} gives estimate ${estimate.toFixed(6)} for the true value ${trueA.toFixed(6)}.`, 7);
+    yield frame(
+        "measured",
+        estimate,
+        peak,
+        true,
+        `Most likely outcome y=${peak} gives estimate ${estimate.toFixed(6)} for the true value ${trueA.toFixed(6)}.`,
+        4,
+    );
 }
 
 /** The quantum Monte Carlo module. */
@@ -208,14 +257,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "encode the value a as sin squared of a rotation angle theta",
-        "prepare the work qubit with that rotation",
+        "encode a as sin squared theta and prepare the work qubit with that rotation",
         "apply Hadamards to all m ancilla qubits",
         "for each ancilla qubit apply a controlled power of the Grover rotation",
-        "apply the inverse quantum Fourier transform to the ancilla",
-        "compute the probability of every measurement outcome",
-        "choose the most likely outcome y as the estimate",
-        "done: report sin squared of pi y over 2 to the m",
+        "apply the inverse quantum Fourier transform and compute outcome probabilities",
+        "choose the most likely outcome; done: report the estimate",
     ],
 };
 

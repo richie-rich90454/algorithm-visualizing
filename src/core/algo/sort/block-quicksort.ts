@@ -48,8 +48,11 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (Array.isArray(input) ? { values: input as number[] } : (input as BlockTask | null)) ?? {};
-    const arr = Array.isArray(task.values) ? [...(task.values as number[])] : [7, 2, 9, 4, 1, 6, 3, 8, 5];
+    const task =
+        (Array.isArray(input) ? { values: input as number[] } : (input as BlockTask | null)) ?? {};
+    const arr = Array.isArray(task.values)
+        ? [...(task.values as number[])]
+        : [7, 2, 9, 4, 1, 6, 3, 8, 5];
     const blockSize = Math.max(1, Math.min(8, Math.floor(task.blockSize ?? 4)));
 
     let step = 0;
@@ -71,7 +74,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, flushes, partitions, blockSize, size: arr.length },
     });
 
-    yield frame(new Map(), `Block quicksort on ${arr.length} bars with block size ${blockSize}.`, 0);
+    yield frame(
+        new Map(),
+        `Block quicksort on ${arr.length} bars with block size ${blockSize}.`,
+        0,
+    );
     step += 1;
 
     function* partition(lo: number, hi: number): Generator<VisualFrame, number, unknown> {

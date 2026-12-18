@@ -33,9 +33,7 @@ interface DecisionTransformerInput {
 }
 
 function matVec(matrix: number[][], vector: number[]): number[] {
-    return matrix.map((row) =>
-        row.reduce((sum, weight, i) => sum + weight * (vector[i] ?? 0), 0),
-    );
+    return matrix.map((row) => row.reduce((sum, weight, i) => sum + weight * (vector[i] ?? 0), 0));
 }
 
 function softmax(row: number[]): number[] {
@@ -76,9 +74,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0.5, 0.5],
         [0.2, 0.9],
     ];
-    const wq = task.wq ?? [[1, 0], [0, 1]];
-    const wk = task.wk ?? [[1, 0], [0, 1]];
-    const wv = task.wv ?? [[1, 0], [0, 1]];
+    const wq = task.wq ?? [
+        [1, 0],
+        [0, 1],
+    ];
+    const wk = task.wk ?? [
+        [1, 0],
+        [0, 1],
+    ];
+    const wv = task.wv ?? [
+        [1, 0],
+        [0, 1],
+    ];
     const d = Math.max(1, tokens[0]?.length ?? 1);
 
     const q = tokens.map((token) => matVec(wq, token));
@@ -87,15 +94,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = tokens.length;
     const attention: number[][] = [];
     const masked: boolean[][] = [];
+    const rawScores: number[][] = [];
     for (let i = 0; i < t; i += 1) {
         const row: number[] = [];
+        const rawRow: number[] = [];
         const maskRow: boolean[] = [];
         for (let j = 0; j < t; j += 1) {
             const isFuture = j > i;
-            const score = q[i]!.reduce((s, val, dim) => s + val * (k[j]?.[dim] ?? 0), 0) / Math.sqrt(d);
+            const score =
+                q[i]!.reduce((s, val, dim) => s + val * (k[j]?.[dim] ?? 0), 0) / Math.sqrt(d);
+            rawRow.push(score);
             row.push(isFuture ? -Infinity : score);
             maskRow.push(isFuture);
         }
+        rawScores.push(rawRow);
         attention.push(softmax(row));
         masked.push(maskRow);
     }
@@ -115,7 +127,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(attention, masked, false),
+        edges: [],
+        description: `Project the ${t} tokens into queries, keys, and values of width ${d}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { step, rows: t, cols: t, q: q.flat(), k: k.flat(), v: v.flat() },
+    };
+    step += 1;
+
     for (let i = 0; i < t; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(attention, masked, false),
+            edges: [],
+            description: `Query ${i}: scaled query-key scores [${(rawScores[i] ?? []).map((s) => s.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { step, rows: t, cols: t, query: i, rawRow: rawScores[i] ?? [] },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: makeCells(attention, masked, false),
@@ -133,7 +166,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(attention, masked, false),
+            edges: [],
+            description: `Query ${i}: softmax over the visible scores gives weights [${(attention[i] ?? []).map((w) => w.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { step, rows: t, cols: t, query: i, row: attention[i]?.slice() ?? [] },
+        };
+        step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(attention, masked, true),
+        edges: [],
+        description: `Multiply the attention weights by the value vectors: outputs [${output.map((o) => o.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { step, rows: t, cols: t, output, flatAttention: attention.flat() },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -182,9 +236,18 @@ const module: AlgorithmModule = {
             [0.5, 0.5],
             [0.2, 0.9],
         ],
-        wq: [[1, 0], [0, 1]],
-        wk: [[1, 0], [0, 1]],
-        wv: [[1, 0], [0, 1]],
+        wq: [
+            [1, 0],
+            [0, 1],
+        ],
+        wk: [
+            [1, 0],
+            [0, 1],
+        ],
+        wv: [
+            [1, 0],
+            [0, 1],
+        ],
     },
     visualType: "grid",
     run,

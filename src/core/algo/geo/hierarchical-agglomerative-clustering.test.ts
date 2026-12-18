@@ -19,4 +19,17 @@ describe("HierarchicalAgglomerativeClustering", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("splits the default points into the two nearest-pair clusters", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const final = frames[frames.length - 1]!;
+        const clusters = (final.meta.clusters as string[]).map((c) =>
+            c
+                .split(",")
+                .map(Number)
+                .sort((a, b) => a - b),
+        );
+        const key = (c: number[]) => c.join(",");
+        expect(clusters.map(key).sort()).toEqual(["0,1", "2,3"]);
+    });
 });

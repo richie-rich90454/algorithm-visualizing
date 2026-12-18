@@ -34,7 +34,11 @@ describe("Noisy Comparison Sort", () => {
         for (let trial = 0; trial < 20; trial += 1) {
             const n = 2 + Math.floor(rng() * 6);
             const values = Array.from({ length: n }, () => Math.floor(rng() * 20));
-            const trace = noisySortTrace(values, { epsilon: 0.05, repetitions: 11, seed: trial + 1 });
+            const trace = noisySortTrace(values, {
+                epsilon: 0.05,
+                repetitions: 11,
+                seed: trial + 1,
+            });
             expect(reference(trace.result)).toEqual(reference(values));
             expect(trace.result).toEqual(reference(values));
         }

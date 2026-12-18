@@ -81,7 +81,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rawIds = Array.isArray(task.ids)
         ? task.ids.filter((id): id is string => typeof id === "string")
         : [];
-    const ids = [...new Set([...rawIds, ...(rawIds.length === 0 ? DEFAULT_IDS : []), ...pairs.flat()])];
+    const ids = [
+        ...new Set([...rawIds, ...(rawIds.length === 0 ? DEFAULT_IDS : []), ...pairs.flat()]),
+    ];
     const n = ids.length;
     const index = new Map(ids.map((id, i) => [id, i]));
 
@@ -147,7 +149,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ...edge,
                 state:
                     interval !== 0 &&
-                    (interval & (1 << (index.get(edge.sourceId.replace("node-", "")) ?? 0))) !== 0 &&
+                    (interval & (1 << (index.get(edge.sourceId.replace("node-", "")) ?? 0))) !==
+                        0 &&
                     (interval & (1 << (index.get(edge.targetId.replace("node-", "")) ?? 0))) !== 0
                         ? "active"
                         : "idle",
@@ -163,10 +166,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(null, null, 0, 0, `Read a poset on ${n} elements with ${pairs.length} relation(s).`, {
-        elements: n,
-        relations: pairs.length,
-    });
+    yield snap(
+        null,
+        null,
+        0,
+        0,
+        `Read a poset on ${n} elements with ${pairs.length} relation(s).`,
+        {
+            elements: n,
+            relations: pairs.length,
+        },
+    );
 
     yield snap(null, null, 0, 1, "Computed reachability: x <= y is now known for every pair.", {
         comparablePairs: ids.reduce((sum, _, i) => sum + popcount(reach[i]), 0),

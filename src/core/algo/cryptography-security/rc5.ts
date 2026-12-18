@@ -128,22 +128,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    yield snap(`Added round words 0 and 1 to the data words.`, 1, null);
+    step += 1;
+
+    yield snap(`For each of ${rounds} round(s):`, 2, null);
+    step += 1;
+
     for (let r = 1; r <= rounds; r += 1) {
         a = rotl(wrap(a ^ b), b) + (s[2 * r] ?? 0);
         a = wrap(a);
-        yield snap(`Round ${r}: rotate (v0 xor v1) left by v1 and add round word ${2 * r}.`, 2, 0);
+        yield snap(`Round ${r}: rotate (v0 xor v1) left by v1 and add round word ${2 * r}.`, 3, 0);
         step += 1;
         b = rotl(wrap(b ^ a), a) + (s[2 * r + 1] ?? 0);
         b = wrap(b);
-        yield snap(`Round ${r}: rotate (v1 xor v0) left by v0 and add round word ${2 * r + 1}.`, 3, 1);
+        yield snap(
+            `Round ${r}: rotate (v1 xor v0) left by v0 and add round word ${2 * r + 1}.`,
+            4,
+            1,
+        );
         step += 1;
     }
 
+    yield snap(`Both 32-bit words stay wrapped modulo 2^32.`, 5, null);
+    step += 1;
+
     yield snap(
-        `Encryption complete after ${rounds} rounds; ciphertext 0x${wrap(a).toString(16).padStart(8, "0")}${wrap(b).toString(16).padStart(8, "0")}.`,
-        5,
+        `After ${rounds} rounds report the two ciphertext words 0x${wrap(a).toString(16).padStart(8, "0")}${wrap(b).toString(16).padStart(8, "0")}.`,
+        6,
         null,
     );
+    step += 1;
+
+    yield snap(`Done: decryption reverses the rounds and subtractions.`, 7, null);
 }
 
 const module: AlgorithmModule = {

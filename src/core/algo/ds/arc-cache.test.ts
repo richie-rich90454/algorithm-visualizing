@@ -22,4 +22,15 @@ describe("ArcCache", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches a hand-simulated ARC state for the default accesses", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta.hits).toBe(1);
+        expect(last.meta.target).toBe(1);
+        const labels = last.entities.map((entity) => entity.label);
+        expect(labels).toContain("T1:c");
+        expect(labels).toContain("T2:b");
+        expect(labels).not.toContain("T1:b");
+    });
 });

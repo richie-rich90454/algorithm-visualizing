@@ -48,9 +48,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, target, ...extra },
     });
 
-    yield frame(new Map(), `Counting occurrences of ${target} in a sorted array of ${arr.length} values.`, 0, {
-        n: arr.length,
-    });
+    yield frame(
+        new Map(),
+        `Counting occurrences of ${target} in a sorted array of ${arr.length} values.`,
+        0,
+        {
+            n: arr.length,
+        },
+    );
     step += 1;
 
     // First binary search: leftmost index whose value is >= target.
@@ -67,7 +72,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             states,
             `Lower-bound probe at ${mid} (value ${value}) while searching for the first ${target}.`,
-            2,
+            1,
             { lo, hi, mid, phase: "lower" },
         );
         step += 1;
@@ -75,7 +80,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         else hi = mid;
     }
     const lower = lo;
-    yield frame(new Map(), `Lower bound is ${lower}: the first value >= ${target} sits there.`, 3, { lower });
+    yield frame(new Map(), `Lower bound is ${lower}: the first value >= ${target} sits there.`, 2, {
+        lower,
+    });
     step += 1;
 
     // Second binary search: leftmost index whose value is > target.
@@ -92,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             states,
             `Upper-bound probe at ${mid} (value ${value}) while searching past ${target}.`,
-            5,
+            3,
             { lo, hi, mid, phase: "upper" },
         );
         step += 1;
@@ -111,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         range,
         `Upper bound is ${upper}, so ${target} occurs ${count} time(s) at indices ${lower}..${upper - 1}.`,
-        7,
+        4,
         { lower, upper, count, comparisons },
     );
 }
@@ -150,12 +157,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with lo at zero and hi at the array length",
-        "probe the middle and compare it with the target",
-        "for the lower bound move hi left when the value is large",
+        "for the lower bound, probe the middle and move hi left when the value is at least target",
         "the final lo is the first position with value >= target",
-        "restart from that lo for the upper bound",
-        "move lo right while the value is <= target",
-        "the final lo is the first position with value > target",
+        "restart at that lo and for the upper bound move lo right while the value is at most target",
         "done: count = upper bound minus lower bound",
     ],
 };

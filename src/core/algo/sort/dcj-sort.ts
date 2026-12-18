@@ -46,7 +46,8 @@ const DEFAULT_PERMUTATION = [3, -1, 4, -2];
 function readPermutation(input: unknown): number[] {
     if (Array.isArray(input)) {
         const values = (input as unknown[]).filter(
-            (value): value is number => typeof value === "number" && Number.isInteger(value) && value !== 0,
+            (value): value is number =>
+                typeof value === "number" && Number.isInteger(value) && value !== 0,
         );
         const magnitudes = values.map((value) => Math.abs(value)).sort((a, b) => a - b);
         if (values.length > 0 && magnitudes.every((magnitude, index) => magnitude === index + 1)) {
@@ -118,9 +119,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (at < n && Math.abs(arr[at] as number) !== target) at += 1;
 
         if (at >= n) {
-            yield frame(1, `Target ${target} is missing; stop at position ${i}.`, new Map([[i, "error"]]), {
-                found: false,
-            });
+            yield frame(
+                1,
+                `Target ${target} is missing; stop at position ${i}.`,
+                new Map([[i, "error"]]),
+                {
+                    found: false,
+                },
+            );
             break;
         }
 
@@ -161,10 +167,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const placedStates = new Map<number, EntityState>();
         for (let k = 0; k <= i; k += 1) placedStates.set(k, "sorted");
-        yield frame(4, `Position ${i} is fixed at ${target}; continue with target ${target + 1}.`, placedStates, {
-            operation: "none",
-            target,
-        });
+        yield frame(
+            4,
+            `Position ${i} is fixed at ${target}; continue with target ${target + 1}.`,
+            placedStates,
+            {
+                operation: "none",
+                target,
+            },
+        );
     }
 
     const doneStates = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted"]));

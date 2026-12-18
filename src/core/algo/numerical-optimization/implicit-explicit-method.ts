@@ -24,19 +24,36 @@ function forcingAt(t: number, amplitude: number, mode: ForcingMode): number {
 }
 
 /** One implicit-explicit Euler step for y' = lambda y + g(t). */
-export function imexStep(y: number, lambda: number, h: number, t: number, amplitude: number, mode: ForcingMode): number {
+export function imexStep(
+    y: number,
+    lambda: number,
+    h: number,
+    t: number,
+    amplitude: number,
+    mode: ForcingMode,
+): number {
     return (y + h * forcingAt(t, amplitude, mode)) / (1 - h * lambda);
 }
 
 /** Exact affine solution when the forcing is constant. */
-export function constantForcingExact(lambda: number, y0: number, amplitude: number, t: number): number {
+export function constantForcingExact(
+    lambda: number,
+    y0: number,
+    amplitude: number,
+    t: number,
+): number {
     const equilibrium = -amplitude / lambda;
     return equilibrium + (y0 - equilibrium) * Math.exp(lambda * t);
 }
 
 /** Independent fine classical RK4 reference for either forcing mode. */
 export function imexReference(
-    lambda: number, h: number, steps: number, y0: number, amplitude: number, mode: ForcingMode,
+    lambda: number,
+    h: number,
+    steps: number,
+    y0: number,
+    amplitude: number,
+    mode: ForcingMode,
 ): number[] {
     const substeps = 40;
     const dt = h / substeps;
@@ -74,10 +91,15 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        lambda?: number; h?: number; steps?: number; y0?: number;
-        amplitude?: number; forcingMode?: ForcingMode;
-    } | null) ?? {};
+    const task =
+        (input as {
+            lambda?: number;
+            h?: number;
+            steps?: number;
+            y0?: number;
+            amplitude?: number;
+            forcingMode?: ForcingMode;
+        } | null) ?? {};
     const lambda = Math.min(-1e-6, Number(task.lambda ?? -8));
     const h = Math.max(1e-6, Number(task.h ?? 0.05));
     const steps = Math.min(200, Math.max(1, Math.floor(Number(task.steps ?? 30)) || 30));
@@ -100,9 +122,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, -1),
+        edges: [],
+        description: `Starting from y0 = ${y0} at t = 0.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { lambda, h, steps, mode, values: [...values], reference: [...reference], error: 0 },
+    };
+
     for (let i = 0; i < steps; i += 1) {
         const t = i * h;
         const explicit = forcingAt(t, amplitude, mode);
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(values, -1),
+                edges: [],
+                description: `Evaluated the explicit forcing g(${t.toFixed(3)}) = ${explicit.toFixed(5)} at the current time.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    lambda,
+                    h,
+                    mode,
+                    active: -1,
+                    values: [...values],
+                    reference: [...reference],
+                    current: y,
+                    explicitForcing: explicit,
+                    error: 0,
+                },
+            };
+        }
         y = imexStep(y, lambda, h, t, amplitude, mode);
         values.push(y);
         const error = Math.abs(y - (reference[i + 1] as number));
@@ -114,7 +167,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 3,
             layout: "array",
             meta: {
-                lambda, h, mode, active: i,
+                lambda,
+                h,
+                mode,
+                active: i,
                 values: [...values],
                 reference: [...reference],
                 current: y,
@@ -123,6 +179,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(values, i),
+                edges: [],
+                description: `Stored y = ${y.toFixed(7)}; reference error ${error.toExponential(2)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    lambda,
+                    h,
+                    mode,
+                    active: i,
+                    values: [...values],
+                    reference: [...reference],
+                    current: y,
+                    explicitForcing: explicit,
+                    error,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(values, i),
+                edges: [],
+                description: `Advanced the time to ${((i + 1) * h).toFixed(3)} and prepared the next step.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    lambda,
+                    h,
+                    mode,
+                    active: i,
+                    values: [...values],
+                    reference: [...reference],
+                    current: y,
+                    explicitForcing: explicit,
+                    error,
+                },
+            };
+        }
     }
 
     const finalError = Math.abs((values[steps] as number) - (reference[steps] as number));
@@ -134,7 +230,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 6,
         layout: "array",
         meta: {
-            lambda, h, steps, mode,
+            lambda,
+            h,
+            steps,
+            mode,
+            values: [...values],
+            reference: [...reference],
+            finalValue: values[steps] as number,
+            finalError,
+            stable: Number.isFinite(y),
+            accurate: finalError < 1e-2,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, -1),
+        edges: [],
+        description: `Done: ${steps} steps of IMEX Euler; stable ${Number.isFinite(y)}, accurate ${finalError < 1e-2}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            lambda,
+            h,
+            steps,
+            mode,
             values: [...values],
             reference: [...reference],
             finalValue: values[steps] as number,

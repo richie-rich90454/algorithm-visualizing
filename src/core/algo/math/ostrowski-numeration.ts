@@ -25,13 +25,15 @@ function normalize(n: number): number {
 
 function partialQuotients(input: unknown): number[] {
     if (!Array.isArray(input)) return [1, 2, 2, 2, 2, 2, 2, 2];
-    const values = input.filter((item): item is number => typeof item === "number" && Number.isInteger(item) && item > 0);
+    const values = input.filter(
+        (item): item is number => typeof item === "number" && Number.isInteger(item) && item > 0,
+    );
     return values.length > 0 ? values : [1, 2, 2, 2, 2, 2, 2, 2];
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; partialQuotients?: number[] } | null) ?? {};
-    const n = normalize(task.n ?? 150);
+    const n = Math.min(1e12, normalize(task.n ?? 150));
     const partial = partialQuotients(task.partialQuotients);
     const a = (index: number): number => partial[index - 1] ?? partial[partial.length - 1] ?? 1;
 
@@ -99,11 +101,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let index = 0;
     while ((denominators[index] as number) <= n) {
-        const next = a(index + 1) * (denominators[index] as number) + (index - 1 >= 0 ? (denominators[index - 1] as number) : 0);
+        const next =
+            a(index + 1) * (denominators[index] as number) +
+            (index - 1 >= 0 ? (denominators[index - 1] as number) : 0);
         denominators.push(next);
         index += 1;
         currentK = index;
-        yield frame(`q${index} = ${a(index)} * ${denominators[index - 1]} + ${index - 2 >= 0 ? denominators[index - 2] : 0} = ${next}.`, 0);
+        yield frame(
+            `q${index} = ${a(index)} * ${denominators[index - 1]} + ${index - 2 >= 0 ? denominators[index - 2] : 0} = ${next}.`,
+            0,
+        );
         if (index > 64) break;
     }
 
@@ -123,7 +130,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const digit = Math.min(raw, quota);
             forceZero = false;
             digits[k] = digit;
-            yield frame(`Digit b${k + 1} = floor(${remainder} / ${denominators[k]}) = ${digit} (at most a${k + 1} = ${quota}).`, 3);
+            yield frame(
+                `Digit b${k + 1} = floor(${remainder} / ${denominators[k]}) = ${digit} (at most a${k + 1} = ${quota}).`,
+                3,
+            );
 
             if (digit > 0) {
                 remainder -= digit * (denominators[k] as number);
@@ -134,18 +144,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             if (digit === quota) {
                 forceZero = true;
-                yield frame(`b${k + 1} equals a${k + 1} = ${quota}, so the next digit must be zero.`, 5);
+                yield frame(
+                    `b${k + 1} equals a${k + 1} = ${quota}, so the next digit must be zero.`,
+                    5,
+                );
             }
         }
     }
 
     currentK = -1;
-    const reconstructed = digits.reduce((sum, digit, k) => sum + (digit ?? 0) * (denominators[k] as number), 0);
+    const reconstructed = digits.reduce(
+        (sum, digit, k) => sum + (digit ?? 0) * (denominators[k] as number),
+        0,
+    );
     yield frame(
-        `Done: ${n} = ${digits
-            .map((digit, k) => (digit > 0 ? `${digit}*q${k}` : ""))
-            .filter((term) => term !== "")
-            .join(" + ") || "0"} (reconstructed ${reconstructed}).`,
+        `Done: ${n} = ${
+            digits
+                .map((digit, k) => (digit > 0 ? `${digit}*q${k}` : ""))
+                .filter((term) => term !== "")
+                .join(" + ") || "0"
+        } (reconstructed ${reconstructed}).`,
         6,
         { valid: true, reconstructed },
     );

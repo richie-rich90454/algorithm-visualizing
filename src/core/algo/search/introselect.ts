@@ -116,28 +116,33 @@ type Extra = Record<string, number | string | boolean | number[] | string[] | nu
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { array?: number[]; k?: number; depthLimit?: number } | null) ?? {};
     const arr = Array.isArray(task.array) ? [...(task.array as number[])] : [7, 2, 9, 1, 5, 6];
-    const k =
-        typeof task.k === "number" && task.k >= 1
-            ? Math.min(Math.floor(task.k), Math.max(arr.length, 1))
-            : 3;
+    const k = Math.min(
+        typeof task.k === "number" && task.k >= 1 ? Math.floor(task.k) : 3,
+        Math.max(arr.length, 1),
+    );
     const n = arr.length;
     const limit =
         typeof task.depthLimit === "number" && task.depthLimit >= 0
             ? Math.floor(task.depthLimit)
             : n >= 2
-                ? 2 * Math.floor(Math.log2(n))
-                : 0;
+              ? 2 * Math.floor(Math.log2(n))
+              : 0;
     let step = 0;
     let comparisons = 0;
     let iterations = 0;
     let usedFallback = false;
 
-    const emit = (desc: string, line: number, states: Map<number, EntityState>, extra: Extra = {}): VisualFrame => ({
+    const emit = (
+        desc: string,
+        line: number,
+        states: Map<number, EntityState>,
+        extra: Extra = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(arr, states),
         edges: [],
         description: desc,
-        codeLineNumber: Math.min(line, 8),
+        codeLineNumber: Math.min(line, 5),
         layout: "array",
         meta: { k, comparisons, iterations, depthLimit: limit, fallback: usedFallback, ...extra },
     });
@@ -150,7 +155,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (n === 0) {
-        yield emit("Empty array has no k-th value; nothing to select.", 8, new Map(), { answer: null });
+        yield emit("Empty array has no k-th value; nothing to select.", 5, new Map(), {
+            answer: null,
+        });
         return;
     }
 
@@ -200,7 +207,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         if (store === k - 1) {
             answerIndex = store;
-            yield emit(`Pivot sits at rank ${k}; the k-th value is ${arr[store]}.`, 2, new Map([[store, "sorted"]]), { answer: arr[store] });
+            yield emit(
+                `Pivot sits at rank ${k}; the k-th value is ${arr[store]}.`,
+                2,
+                new Map([[store, "sorted"]]),
+                { answer: arr[store] },
+            );
             step += 1;
             break;
         }

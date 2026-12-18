@@ -66,6 +66,17 @@ function reference(input: BssInput): number {
     return dist.get(input.target) as number;
 }
 
+function mulberry32(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(0);
     frames.forEach((frame, index) => {
@@ -106,19 +117,20 @@ describe("Beam Stack Search", () => {
 
     it("matches Dijkstra on random weighted graphs regardless of beam width", () => {
         const labels = ["A", "B", "C", "D", "E", "F", "G", "H"];
+        const random = mulberry32(0x5eed);
         for (let t = 0; t < 20; t += 1) {
-            const n = 4 + Math.floor(Math.random() * 5);
+            const n = 4 + Math.floor(random() * 5);
             const nodes = labels.slice(0, n);
             const graph: Record<string, Array<[string, number]>> = {};
             const positions: Record<string, [number, number]> = {};
             for (const node of nodes) {
                 graph[node] = [];
-                positions[node] = [Math.floor(Math.random() * 5), Math.floor(Math.random() * 5)];
+                positions[node] = [Math.floor(random() * 5), Math.floor(random() * 5)];
             }
             for (let i = 0; i < n; i += 1) {
                 for (let j = i + 1; j < n; j += 1) {
-                    if (Math.random() < 0.55) {
-                        const w = 1 + Math.floor(Math.random() * 9);
+                    if (random() < 0.55) {
+                        const w = 1 + Math.floor(random() * 9);
                         graph[nodes[i] as string]?.push([nodes[j] as string, w]);
                         graph[nodes[j] as string]?.push([nodes[i] as string, w]);
                     }
@@ -129,7 +141,7 @@ describe("Beam Stack Search", () => {
                 positions,
                 start: nodes[0] as string,
                 target: nodes[n - 1] as string,
-                beamWidth: 1 + Math.floor(Math.random() * 3),
+                beamWidth: 1 + Math.floor(random() * 3),
             };
             const expected = reference(input);
             if (!Number.isFinite(expected)) {

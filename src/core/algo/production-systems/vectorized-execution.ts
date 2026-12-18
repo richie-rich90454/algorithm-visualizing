@@ -74,12 +74,18 @@ function makeCells(
                     cellState = selected ? "comparing" : "unvisited";
                 }
             } else if (row === 3) {
-                if ((stage === "gather" || stage === "aggregate" || stage === "done") && col < state.gathered.length) {
+                if (
+                    (stage === "gather" || stage === "aggregate" || stage === "done") &&
+                    col < state.gathered.length
+                ) {
                     value = state.gathered[col] ?? 0;
                     label = String(value);
                     cellState = "sorted";
                 }
-            } else if ((stage === "aggregate" || stage === "done") && col < state.aggregate.length) {
+            } else if (
+                (stage === "aggregate" || stage === "done") &&
+                col < state.aggregate.length
+            ) {
                 const entry = state.aggregate[col]!;
                 value = entry[1];
                 label = `R${entry[0]}:${entry[1]}`;
@@ -104,16 +110,32 @@ function makeCells(
 
 /** The vectorized execution generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { amounts?: number[]; regions?: number[]; threshold?: number } | null) ?? {};
+    const task =
+        (input as { amounts?: number[]; regions?: number[]; threshold?: number } | null) ?? {};
     const amounts = Array.isArray(task.amounts) ? task.amounts.map(Number) : AMOUNTS;
     const regions = Array.isArray(task.regions) ? task.regions.map(Number) : REGIONS;
     const threshold = Number(task.threshold ?? THRESHOLD);
     const rows = Math.min(amounts.length, regions.length);
     const totals = new Map<number, number>();
-    const sortedTotals = (): Array<[number, number]> => [...totals.entries()].sort((a, b) => a[0] - b[0]);
+    const sortedTotals = (): Array<[number, number]> =>
+        [...totals.entries()].sort((a, b) => a[0] - b[0]);
 
-    const state: BatchState = { batch: 0, amounts: [], regions: [], mask: [], gathered: [], aggregate: [] };
-    const empty = (): BatchState => ({ batch: 0, amounts: [], regions: [], mask: [], gathered: [], aggregate: sortedTotals() });
+    const state: BatchState = {
+        batch: 0,
+        amounts: [],
+        regions: [],
+        mask: [],
+        gathered: [],
+        aggregate: [],
+    };
+    const empty = (): BatchState => ({
+        batch: 0,
+        amounts: [],
+        regions: [],
+        mask: [],
+        gathered: [],
+        aggregate: sortedTotals(),
+    });
 
     let step = 0;
     yield {
@@ -164,7 +186,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const selected = state.mask.filter(Boolean).length;
-        const fastPath = selected === 0 ? "all-false" : selected === state.mask.length ? "all-true" : "mixed";
+        const fastPath =
+            selected === 0 ? "all-false" : selected === state.mask.length ? "all-true" : "mixed";
         yield {
             stepNumber: step,
             entities: makeCells(state, "fast"),
@@ -172,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description:
                 fastPath === "mixed"
                     ? "The mask is mixed, so the general path runs the gather."
-                    : `The mask is ${fastPath}, so the engine takes the fast path and skips the gather.`,
+                    : `The mask is ${fastPath}, so the engine can take the fast path for this batch.`,
             codeLineNumber: 3,
             layout: "grid",
             meta: { stage: "fast", batch: state.batch, fastPath },
@@ -198,7 +221,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         });
         state.aggregate = sortedTotals();
-        const summary = state.aggregate.map(([region, total]) => `region ${region} = ${total}`).join(", ");
+        const summary = state.aggregate
+            .map(([region, total]) => `region ${region} = ${total}`)
+            .join(", ");
         yield {
             stepNumber: step,
             entities: makeCells(state, "aggregate"),
@@ -206,7 +231,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Hash aggregate absorbs the batch: ${summary}.`,
             codeLineNumber: 5,
             layout: "grid",
-            meta: { stage: "aggregate", batch: state.batch, aggregate: Object.fromEntries(state.aggregate) },
+            meta: {
+                stage: "aggregate",
+                batch: state.batch,
+                aggregate: Object.fromEntries(state.aggregate),
+            },
         };
         step += 1;
     }

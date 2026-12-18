@@ -95,7 +95,11 @@ function makeBytes(bytes: number[], active: Set<number>, consumed: number): Visu
         type: "cell" as const,
         label: hex(value),
         value,
-        state: (active.has(index) ? "comparing" : index < consumed ? "visited" : "idle") as EntityState,
+        state: (active.has(index)
+            ? "comparing"
+            : index < consumed
+              ? "visited"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -116,10 +120,10 @@ function range(start: number, end: number): number[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { bytes?: number[] } | null) ?? {};
     const bytes = Array.isArray(task.bytes)
-        ? task.bytes.map(Number)
+        ? task.bytes.map(Number).slice(0, 256)
         : [
-              0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 0x60,
-              0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, 12, 0, 0x90, 0x3c, 0x64, 0x60, 0x80, 0x3c, 0x40, 0, 0xff, 0x2f, 0,
+              0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 0x60, 0x4d, 0x54, 0x72, 0x6b, 0, 0,
+              0, 12, 0, 0x90, 0x3c, 0x64, 0x60, 0x80, 0x3c, 0x40, 0, 0xff, 0x2f, 0,
           ];
 
     const cursor: Cursor = { pos: 0 };
@@ -158,21 +162,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `Header ${headerId}: format ${format}, ${trackCount} track(s), division ${division}.`,
         0,
-        range(0, 8 + headerLength),
+        range(0, Math.min(bytes.length, 8 + headerLength)),
     );
 
     for (let track = 0; track < trackCount; track += 1) {
         if (cursor.pos + 8 > bytes.length) break;
         const trackId = readAscii(bytes, cursor, 4);
         const trackLength = readUint(bytes, cursor, 4);
-        const trackEnd = cursor.pos + trackLength;
-        yield frame(`Track ${track}: chunk ${trackId} with ${trackLength} byte(s).`, 1, range(cursor.pos - 8, cursor.pos));
+        // A corrupt or hostile length must not walk past the end of the file.
+        const trackEnd = Math.min(bytes.length, cursor.pos + trackLength);
+        yield frame(
+            `Track ${track}: chunk ${trackId} with ${trackLength} byte(s).`,
+            1,
+            range(cursor.pos - 8, cursor.pos),
+        );
 
         let tick = 0;
         let running = 0;
         while (cursor.pos < trackEnd) {
             const delta = readVlq(bytes, cursor);
-            yield frame(`Delta time ${delta.value} encoded in ${delta.end - delta.start} byte(s).`, 2, range(delta.start, delta.end));
+            yield frame(
+                `Delta time ${delta.value} encoded in ${delta.end - delta.start} byte(s).`,
+                2,
+                range(delta.start, delta.end),
+            );
 
             const statusStart = cursor.pos;
             const peek = bytes[cursor.pos] ?? 0;
@@ -199,13 +212,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const data = bytes.slice(cursor.pos, cursor.pos + length.value);
                 cursor.pos += length.value;
                 event = { tick, delta: delta.value, kind: "meta", channel: -1, data, metaType };
-                yield frame(`Meta event 0x${hex(metaType)} with ${length.value} payload byte(s).`, 5, range(statusStart, cursor.pos));
+                yield frame(
+                    `Meta event 0x${hex(metaType)} with ${length.value} payload byte(s).`,
+                    5,
+                    range(statusStart, cursor.pos),
+                );
             } else if (status === 0xf0 || status === 0xf7) {
                 const length = readVlq(bytes, cursor);
                 const data = bytes.slice(cursor.pos, cursor.pos + length.value);
                 cursor.pos += length.value;
-                event = { tick, delta: delta.value, kind: "sysex", channel: -1, data, metaType: null };
-                yield frame(`SysEx event with ${length.value} payload byte(s).`, 5, range(statusStart, cursor.pos));
+                event = {
+                    tick,
+                    delta: delta.value,
+                    kind: "sysex",
+                    channel: -1,
+                    data,
+                    metaType: null,
+                };
+                yield frame(
+                    `SysEx event with ${length.value} payload byte(s).`,
+                    5,
+                    range(statusStart, cursor.pos),
+                );
             } else {
                 const high = status & 0xf0;
                 const count = high === 0xc0 || high === 0xd0 ? 1 : 2;
@@ -233,11 +261,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         cursor.pos = trackEnd;
     }
 
-    yield frame(
-        `Parsed ${events.length} event(s) from ${trackCount} track(s).`,
-        8,
-        [],
-    );
+    yield frame(`Parsed ${events.length} event(s) from ${trackCount} track(s).`, 8, []);
 }
 
 /** The MIDI Parsing module, registered with the engine. */
@@ -248,8 +272,8 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n)", space: "O(e)" },
     defaultInput: {
         bytes: [
-            0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 0x60,
-            0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, 12, 0, 0x90, 0x3c, 0x64, 0x60, 0x80, 0x3c, 0x40, 0, 0xff, 0x2f, 0,
+            0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 0x60, 0x4d, 0x54, 0x72, 0x6b, 0, 0,
+            0, 12, 0, 0x90, 0x3c, 0x64, 0x60, 0x80, 0x3c, 0x40, 0, 0xff, 0x2f, 0,
         ],
     },
     visualType: "grid",

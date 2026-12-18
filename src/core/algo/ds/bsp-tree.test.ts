@@ -18,4 +18,15 @@ describe("BSP Tree", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports the brute-force nearest point", () => {
+        const points = [
+            [2, 3],
+            [5, 1],
+            [7, 6],
+            [1, 7],
+        ];
+        const frames = [...mod.run({ points, query: [4, 2] })];
+        expect(frames.at(-1)?.meta.nearest).toEqual([5, 1]);
+    });
 });

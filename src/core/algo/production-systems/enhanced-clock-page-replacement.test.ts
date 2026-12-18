@@ -52,10 +52,15 @@ function reference(capacity: number, requests: number[], writes: Set<number>) {
         frames[victim] = { page, referenced: 1, modified: writes.has(page) ? 1 : 0 };
         hand = (victim + 1) % capacity;
     }
-    return { hits, faults, frames: frames.map((f) => (f ? `${f.page}:${f.referenced}${f.modified}` : "-")) };
+    return {
+        hits,
+        faults,
+        frames: frames.map((f) => (f ? `${f.page}:${f.referenced}${f.modified}` : "-")),
+    };
 }
 
-const finalMeta = (frames: VisualFrame[]): VisualFrame["meta"] => (frames[frames.length - 1] as VisualFrame).meta;
+const finalMeta = (frames: VisualFrame[]): VisualFrame["meta"] =>
+    (frames[frames.length - 1] as VisualFrame).meta;
 
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(2);

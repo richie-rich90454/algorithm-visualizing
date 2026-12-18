@@ -35,7 +35,10 @@ function checkFrames(frames: VisualFrame[], steps: number): void {
 }
 
 /** Rebuild the Milstein and Euler recursions from the recorded increments. */
-function rebuild(params: Params, increments: number[]): { milstein: number[]; euler: number[]; exact: number[] } {
+function rebuild(
+    params: Params,
+    increments: number[],
+): { milstein: number[]; euler: number[]; exact: number[] } {
     const dt = params.horizon / params.steps;
     const milstein = [params.x0];
     const euler = [params.x0];
@@ -46,9 +49,20 @@ function rebuild(params: Params, increments: number[]): { milstein: number[]; eu
         const x = milstein[i] ?? 0;
         const e = euler[i] ?? 0;
         brownian += dW;
-        milstein.push(x + params.mu * x * dt + params.sigma * x * dW + 0.5 * params.sigma * params.sigma * x * (dW * dW - dt));
+        milstein.push(
+            x +
+                params.mu * x * dt +
+                params.sigma * x * dW +
+                0.5 * params.sigma * params.sigma * x * (dW * dW - dt),
+        );
         euler.push(e + params.mu * e * dt + params.sigma * e * dW);
-        exact.push(params.x0 * Math.exp((params.mu - 0.5 * params.sigma * params.sigma) * (i + 1) * dt + params.sigma * brownian));
+        exact.push(
+            params.x0 *
+                Math.exp(
+                    (params.mu - 0.5 * params.sigma * params.sigma) * (i + 1) * dt +
+                        params.sigma * brownian,
+                ),
+        );
     }
     return { milstein, euler, exact };
 }
@@ -64,7 +78,9 @@ describe("Milstein method", () => {
         const path = final?.["path"] as number[];
         const euler = final?.["euler"] as number[];
         const exact = final?.["exact"] as number[];
-        path.forEach((value, index) => expect(value).toBeCloseTo(rebuilt.milstein[index] ?? NaN, 10));
+        path.forEach((value, index) =>
+            expect(value).toBeCloseTo(rebuilt.milstein[index] ?? NaN, 10),
+        );
         euler.forEach((value, index) => expect(value).toBeCloseTo(rebuilt.euler[index] ?? NaN, 10));
         exact.forEach((value, index) => expect(value).toBeCloseTo(rebuilt.exact[index] ?? NaN, 10));
         expect(Number(final?.["milsteinError"])).toBeCloseTo(
@@ -78,7 +94,9 @@ describe("Milstein method", () => {
             let milstein = 0;
             let euler = 0;
             for (let seed = 0; seed < 20; seed += 1) {
-                const frames = [...mod.run({ mu: 0.1, sigma: 0.4, x0: 1, steps, horizon: 1, seed })];
+                const frames = [
+                    ...mod.run({ mu: 0.1, sigma: 0.4, x0: 1, steps, horizon: 1, seed }),
+                ];
                 const final = frames[frames.length - 1]?.meta;
                 milstein += Number(final?.["milsteinError"]);
                 euler += Number(final?.["eulerError"]);
@@ -94,7 +112,9 @@ describe("Milstein method", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(JSON.stringify([...mod.run(mod.defaultInput)]));
+        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(
+            JSON.stringify([...mod.run(mod.defaultInput)]),
+        );
     });
 
     it("terminates cleanly", () => {

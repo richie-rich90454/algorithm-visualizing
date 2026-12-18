@@ -120,7 +120,12 @@ function parse(tokens: Token[]): { parsed: Parsed; events: Event[] } {
     const comma = (): boolean => {
         const token = tokens[index];
         if (token && token.text === ",") {
-            events.push({ line: 3, description: "Comma separates coordinates.", start: token.start, end: token.end });
+            events.push({
+                line: 3,
+                description: "Comma separates coordinates.",
+                start: token.start,
+                end: token.end,
+            });
             index += 1;
             return true;
         }
@@ -139,11 +144,16 @@ function parse(tokens: Token[]): { parsed: Parsed; events: Event[] } {
         }
         punctuation(")", 5, "Close the geometry.");
         rings.push(points);
-    } else if (type === "POLYGON" || type === "MULTIPOINT") {
+    } else if (type === "POLYGON") {
         if (punctuation("(", 1, "Open the geometry.")) {
             while (tokens[index]?.text === "(") {
                 const open = tokens[index] as Token;
-                events.push({ line: 4, description: "Open a ring.", start: open.start, end: open.end });
+                events.push({
+                    line: 4,
+                    description: "Open a ring.",
+                    start: open.start,
+                    end: open.end,
+                });
                 index += 1;
                 points = [];
                 while (pair(2)) {
@@ -152,6 +162,36 @@ function parse(tokens: Token[]): { parsed: Parsed; events: Event[] } {
                 punctuation(")", 5, "Close the ring.");
                 rings.push(points);
                 if (!comma()) break;
+            }
+            punctuation(")", 5, "Close the geometry.");
+        }
+    } else if (type === "MULTIPOINT") {
+        // Both WKT forms are legal: (10 40, 40 30) and ((10 40), (40 30)).
+        if (punctuation("(", 1, "Open the geometry.")) {
+            if (tokens[index]?.text === "(") {
+                while (tokens[index]?.text === "(") {
+                    const open = tokens[index] as Token;
+                    events.push({
+                        line: 4,
+                        description: "Open a point group.",
+                        start: open.start,
+                        end: open.end,
+                    });
+                    index += 1;
+                    points = [];
+                    while (pair(2)) {
+                        if (!comma()) break;
+                    }
+                    punctuation(")", 5, "Close the point group.");
+                    rings.push(points);
+                    if (!comma()) break;
+                }
+            } else {
+                while (pair(2)) {
+                    rings.push(points);
+                    points = [];
+                    if (!comma()) break;
+                }
             }
             punctuation(")", 5, "Close the geometry.");
         }
@@ -167,17 +207,28 @@ function parse(tokens: Token[]): { parsed: Parsed; events: Event[] } {
             const tail = ring[ring.length - 1] as [number, number];
             return head[0] === tail[0] && head[1] === tail[1];
         });
-    const valid = parsed.error === null && ringsClosed && (type !== "POLYGON" || rings.every((ring) => ring.length >= 4));
+    // Ring closure is a polygon requirement; lines and multipoints need not close.
+    const valid =
+        parsed.error === null &&
+        (type !== "POLYGON" || (ringsClosed && rings.every((ring) => ring.length >= 4)));
     const pointCount = rings.reduce((total, ring) => total + ring.length, 0);
     events.push({
         line: 6,
-        description: valid ? "The geometry is well formed." : "The geometry is malformed or a ring is open.",
+        description: valid
+            ? "The geometry is well formed."
+            : "The geometry is malformed or a ring is open.",
         meta: { closed: ringsClosed, valid, rings: rings.length, points: pointCount },
     });
     events.push({
         line: 7,
         description: `Done: ${type || "unknown"} with ${rings.length} ring(s) and ${pointCount} point(s).`,
-        meta: { type, closed: ringsClosed, valid, ringSizes: rings.map((ring) => ring.length), error: parsed.error },
+        meta: {
+            type,
+            closed: ringsClosed,
+            valid,
+            ringSizes: rings.map((ring) => ring.length),
+            error: parsed.error,
+        },
     });
     return { parsed, events };
 }
@@ -191,7 +242,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const event of events) {
         yield {
             stepNumber: step,
-            entities: tx(text, event.start === undefined || event.end === undefined ? new Map() : span(event.start, event.end, "comparing")),
+            entities: tx(
+                text,
+                event.start === undefined || event.end === undefined
+                    ? new Map()
+                    : span(event.start, event.end, "comparing"),
+            ),
             edges: [],
             description: event.description,
             codeLineNumber: event.line,

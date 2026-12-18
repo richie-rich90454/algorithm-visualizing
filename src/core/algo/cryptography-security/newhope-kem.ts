@@ -89,10 +89,15 @@ export function buildNewHope(n: number, q: number, message: number, seed: number
     return { n, q, a, s, e, b, message, r, e1, e2, u, v, w, center, decoded };
 }
 
-function makeCells(rows: Array<[string, string]>, revealed: number, current: number): VisualEntity[] {
+function makeCells(
+    rows: Array<[string, string]>,
+    revealed: number,
+    current: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     rows.forEach(([label, value], row) => {
-        const state: EntityState = row === current ? "comparing" : row <= revealed ? "sorted" : "idle";
+        const state: EntityState =
+            row === current ? "comparing" : row <= revealed ? "sorted" : "idle";
         for (let col = 0; col < 2; col += 1) {
             entities.push({
                 id: `cell-${row}-${col}`,
@@ -112,11 +117,14 @@ function makeCells(rows: Array<[string, string]>, revealed: number, current: num
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { message?: number; n?: number; q?: number; seed?: number } | null) ?? {};
-    const message = typeof task.message === "number" && (task.message === 0 || task.message === 1)
-        ? task.message
-        : 1;
-    const n = typeof task.n === "number" && task.n >= 4 ? Math.pow(2, Math.floor(Math.log2(task.n))) : 8;
+    const task =
+        (input as { message?: number; n?: number; q?: number; seed?: number } | null) ?? {};
+    const message =
+        typeof task.message === "number" && (task.message === 0 || task.message === 1)
+            ? task.message
+            : 1;
+    const n =
+        typeof task.n === "number" && task.n >= 4 ? Math.pow(2, Math.floor(Math.log2(task.n))) : 8;
     const q = typeof task.q === "number" && task.q > 16 ? Math.floor(task.q) : 97;
     const seed = typeof task.seed === "number" ? task.seed : 20261118;
     const data = buildNewHope(n, q, message, seed);
@@ -157,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rows, i, i),
             edges: [],
             description: `Ring-LWE row ${i + 1}: ${rows[i]?.[0]} computes ${rows[i]?.[1]}.`,
-            codeLineNumber: i < 6 ? 1 : i < 12 ? 3 : 5,
+            codeLineNumber: i === 5 ? 2 : i === 10 ? 4 : i === 11 ? 5 : i >= 12 ? 6 : i < 6 ? 1 : 3,
             layout: "grid",
             meta: { ...metaBase, b: data.b, u: data.u, v: data.v },
         };

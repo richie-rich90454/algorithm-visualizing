@@ -113,7 +113,12 @@ function makeBars(densities: number[][], states: Map<string, EntityState>): Visu
 }
 
 /** Mark the bars whose segment midpoint lies in any of the given intervals. */
-function markBundle(states: Map<string, EntityState>, densities: number[][], player: PlayerIndex, intervals: Interval[]): void {
+function markBundle(
+    states: Map<string, EntityState>,
+    densities: number[][],
+    player: PlayerIndex,
+    intervals: Interval[],
+): void {
     const name = NAMES[player];
     const count = (densities[player] ?? []).length;
     for (let i = 0; i < count; i += 1) {
@@ -157,9 +162,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const ranked = [...bobPieceValues].sort((a, b) => b - a);
     const secondValue = ranked[1] ?? 0;
     const favoriteInterval = pieces[favorite] as Interval;
-    const trimmedHi = bobPieceValues[favorite]! - secondValue > 1e-12
-        ? cutAt(bob, favoriteInterval.lo, favoriteInterval.hi, secondValue)
-        : favoriteInterval.hi;
+    const trimmedHi =
+        bobPieceValues[favorite]! - secondValue > 1e-12
+            ? cutAt(bob, favoriteInterval.lo, favoriteInterval.hi, secondValue)
+            : favoriteInterval.hi;
     const trimmings: Interval = { lo: trimmedHi, hi: favoriteInterval.hi };
     pieces[favorite] = { lo: favoriteInterval.lo, hi: trimmedHi };
 
@@ -171,10 +177,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         bobChoice = favorite;
     } else {
         const remaining = [0, 1, 2].filter((index) => index !== carolChoice);
-        bobChoice = remaining.reduce((best, index) =>
-            pieceValue(bob, pieces[index] as Interval) > pieceValue(bob, pieces[best] as Interval) ? index : best, remaining[0] as number);
+        bobChoice = remaining.reduce(
+            (best, index) =>
+                pieceValue(bob, pieces[index] as Interval) >
+                pieceValue(bob, pieces[best] as Interval)
+                    ? index
+                    : best,
+            remaining[0] as number,
+        );
     }
-    const aliceChoice = [0, 1, 2].find((index) => index !== carolChoice && index !== bobChoice) ?? 0;
+    const aliceChoice =
+        [0, 1, 2].find((index) => index !== carolChoice && index !== bobChoice) ?? 0;
 
     // Among Bob and Carol, X received the trimmed piece and Y did not.
     const xPlayer: PlayerIndex = bobChoice === favorite ? 1 : 2;
@@ -198,8 +211,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ];
         xTrim = argmax(thirds.map((piece) => valueOf(xDensity, piece.lo, piece.hi)));
         const leftForAlice = [0, 1, 2].filter((index) => index !== xTrim);
-        aliceTrim = leftForAlice.reduce((best, index) =>
-            pieceValue(alice, thirds[index] as Interval) > pieceValue(alice, thirds[best] as Interval) ? index : best, leftForAlice[0] as number);
+        aliceTrim = leftForAlice.reduce(
+            (best, index) =>
+                pieceValue(alice, thirds[index] as Interval) >
+                pieceValue(alice, thirds[best] as Interval)
+                    ? index
+                    : best,
+            leftForAlice[0] as number,
+        );
         yTrim = [0, 1, 2].find((index) => index !== xTrim && index !== aliceTrim) ?? 0;
     }
 
@@ -223,14 +242,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Envy compares one player's value of their own bundle with that same
     // player's value of every other bundle, never across different players.
     const valueMatrix: number[][] = densities.map((density) =>
-        NAMES.map((_name, q) => bundleValue(density, bundles[q as PlayerIndex])));
+        NAMES.map((_name, q) => bundleValue(density, bundles[q as PlayerIndex])),
+    );
     const envyFree = NAMES.every((_name, p) =>
-        NAMES.every((_other, q) =>
-            (valueMatrix[p]?.[p] ?? 0) >= (valueMatrix[p]?.[q] ?? 0) - 1e-6));
+        NAMES.every((_other, q) => (valueMatrix[p]?.[p] ?? 0) >= (valueMatrix[p]?.[q] ?? 0) - 1e-6),
+    );
 
     const frames: VisualFrame[] = [];
     let step = 0;
-    const push = (states: Map<string, EntityState>, description: string, line: number, extra: MetaExtra): void => {
+    const push = (
+        states: Map<string, EntityState>,
+        description: string,
+        line: number,
+        extra: MetaExtra,
+    ): void => {
         frames.push({
             stepNumber: step,
             entities: makeBars(densities, states),
@@ -253,7 +278,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     };
 
-    push(new Map(), `Three players divide a ${k}-segment cake; Alice ${alice.map((v) => (v * 100).toFixed(0)).join("/")}, Bob ${bob.map((v) => (v * 100).toFixed(0)).join("/")}, Carol ${carol.map((v) => (v * 100).toFixed(0)).join("/")}.`, 0, { phase: "start" });
+    push(
+        new Map(),
+        `Three players divide a ${k}-segment cake; Alice ${alice.map((v) => (v * 100).toFixed(0)).join("/")}, Bob ${bob.map((v) => (v * 100).toFixed(0)).join("/")}, Carol ${carol.map((v) => (v * 100).toFixed(0)).join("/")}.`,
+        0,
+        { phase: "start" },
+    );
 
     const cutStates = new Map<string, EntityState>();
     for (let i = 0; i < k; i += 1) {
@@ -263,7 +293,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             cutStates.set(`alice-${i}`, "active");
         }
     }
-    push(cutStates, `Alice cuts at ${firstCut.toFixed(2)} and ${secondCut.toFixed(2)}, making three pieces she values at one third each.`, 1, { phase: "cut", firstCut, secondCut });
+    push(
+        cutStates,
+        `Alice cuts at ${firstCut.toFixed(2)} and ${secondCut.toFixed(2)}, making three pieces she values at one third each.`,
+        1,
+        { phase: "cut", firstCut, secondCut },
+    );
 
     const trimStates = new Map<string, EntityState>();
     markBundle(trimStates, densities, 1, pieces);
@@ -276,37 +311,82 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    push(trimStates, `Bob trims his favorite piece ${favorite} so its value ties his second choice, leaving trimmings of width ${(trimmings.hi - trimmings.lo).toFixed(2)}.`, 2, { phase: "trim", favorite, trimmingWidth: trimmings.hi - trimmings.lo });
+    push(
+        trimStates,
+        `Bob trims his favorite piece ${favorite} so its value ties his second choice, leaving trimmings of width ${(trimmings.hi - trimmings.lo).toFixed(2)}.`,
+        2,
+        { phase: "trim", favorite, trimmingWidth: trimmings.hi - trimmings.lo },
+    );
 
     const carolStates = new Map<string, EntityState>();
     markBundle(carolStates, densities, 2, [pieces[carolChoice] as Interval]);
-    push(carolStates, `Carol chooses first and takes piece ${carolChoice}, the one she values most.`, 3, { phase: "carol" });
+    push(
+        carolStates,
+        `Carol chooses first and takes piece ${carolChoice}, the one she values most.`,
+        3,
+        { phase: "carol" },
+    );
 
     const bobStates = new Map<string, EntityState>();
     markBundle(bobStates, densities, 1, [pieces[bobChoice] as Interval]);
-    push(bobStates, carolChoice !== favorite
-        ? `Carol left the trimmed piece, so Bob is required to take piece ${favorite}.`
-        : `Bob takes his favorite of the remaining pieces, piece ${bobChoice}.`, 4, { phase: "bob" });
+    push(
+        bobStates,
+        carolChoice !== favorite
+            ? `Carol left the trimmed piece, so Bob is required to take piece ${favorite}.`
+            : `Bob takes his favorite of the remaining pieces, piece ${bobChoice}.`,
+        4,
+        { phase: "bob" },
+    );
 
     const aliceStates = new Map<string, EntityState>();
     markBundle(aliceStates, densities, 0, [pieces[aliceChoice] as Interval]);
-    push(aliceStates, `Alice receives the last original piece, number ${aliceChoice}, which she values at exactly one third.`, 5, { phase: "alice" });
+    push(
+        aliceStates,
+        `Alice receives the last original piece, number ${aliceChoice}, which she values at exactly one third.`,
+        5,
+        { phase: "alice" },
+    );
 
     const yStates = new Map<string, EntityState>();
     markBundle(yStates, densities, yPlayer, thirds);
-    push(yStates, `${NAMES[yPlayer]} did not receive the trimmed piece, so ${NAMES[yPlayer]} cuts the trimmings into three equal thirds.`, 6, { phase: "y-cuts" });
+    push(
+        yStates,
+        `${NAMES[yPlayer]} did not receive the trimmed piece, so ${NAMES[yPlayer]} cuts the trimmings into three equal thirds.`,
+        6,
+        { phase: "y-cuts" },
+    );
 
     const xStates = new Map<string, EntityState>();
     markBundle(xStates, densities, xPlayer, xTrim >= 0 ? [thirds[xTrim] as Interval] : []);
-    push(xStates, `${NAMES[xPlayer]} received the trimmed piece and chooses a trimming third first${xTrim >= 0 ? ` (third ${xTrim})` : ""}.`, 7, { phase: "x-chooses" });
+    push(
+        xStates,
+        `${NAMES[xPlayer]} received the trimmed piece and chooses a trimming third first${xTrim >= 0 ? ` (third ${xTrim})` : ""}.`,
+        7,
+        { phase: "x-chooses" },
+    );
 
     const aliceTrimStates = new Map<string, EntityState>();
-    markBundle(aliceTrimStates, densities, 0, aliceTrim >= 0 ? [thirds[aliceTrim] as Interval] : []);
-    push(aliceTrimStates, `Alice chooses her favorite remaining trimming third${aliceTrim >= 0 ? ` (third ${aliceTrim})` : ""}.`, 7, { phase: "alice-chooses" });
+    markBundle(
+        aliceTrimStates,
+        densities,
+        0,
+        aliceTrim >= 0 ? [thirds[aliceTrim] as Interval] : [],
+    );
+    push(
+        aliceTrimStates,
+        `Alice chooses her favorite remaining trimming third${aliceTrim >= 0 ? ` (third ${aliceTrim})` : ""}.`,
+        7,
+        { phase: "alice-chooses" },
+    );
 
     const yLastStates = new Map<string, EntityState>();
     markBundle(yLastStates, densities, yPlayer, yTrim >= 0 ? [thirds[yTrim] as Interval] : []);
-    push(yLastStates, `${NAMES[yPlayer]} takes the last trimming third${yTrim >= 0 ? ` (third ${yTrim})` : ""}.`, 7, { phase: "y-chooses" });
+    push(
+        yLastStates,
+        `${NAMES[yPlayer]} takes the last trimming third${yTrim >= 0 ? ` (third ${yTrim})` : ""}.`,
+        7,
+        { phase: "y-chooses" },
+    );
 
     const finalStates = new Map<string, EntityState>();
     markBundle(finalStates, densities, 0, bundles[0]);

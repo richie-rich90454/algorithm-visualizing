@@ -24,7 +24,10 @@ function reference(input: Input): number[] {
         return ((z >>> 1) | ((z << 7) & 255)) & 255;
     };
     const keys = Array.from({ length: input.rounds + 1 }, (_, i) =>
-        Array.from({ length: 8 }, (_, j) => ((input.key[(i * 8 + j) % input.key.length] ?? 0) ^ i * 0x11) & 255),
+        Array.from(
+            { length: 8 },
+            (_, j) => ((input.key[(i * 8 + j) % input.key.length] ?? 0) ^ (i * 0x11)) & 255,
+        ),
     );
     const bytes = input.block.slice();
     if (input.mode === "encrypt") {
@@ -79,7 +82,7 @@ describe("Serpent Teaching Core", () => {
     });
 
     it("uses a bijective byte S-box", () => {
-        const s = (v: number): number => ((((v << 1) | (v >>> 7)) ^ 0x5a) & 255);
+        const s = (v: number): number => (((v << 1) | (v >>> 7)) ^ 0x5a) & 255;
         const seen = new Set(Array.from({ length: 256 }, (_, i) => s(i)));
         expect(seen.size).toBe(256);
     });
@@ -90,7 +93,7 @@ describe("Serpent Teaching Core", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(base.rounds + 2);
+        expect(count).toBe(3 * base.rounds + 2);
         expect(generator.next().done).toBe(true);
     });
 });

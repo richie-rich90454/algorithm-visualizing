@@ -52,13 +52,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         P: ["L", "N"],
     };
     const leafSize = typeof task.leafSize === "number" ? Math.max(1, Math.floor(task.leafSize)) : 2;
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const undirected = new Map<string, Set<string>>(vertices.map((v) => [v, new Set<string>()]));
     const edgeList: Array<[string, string]> = [];
     const seenEdge = new Set<string>();
     for (const a of vertices) {
         for (const b of adjacency[a] ?? []) {
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             undirected.get(a)?.add(b);
             undirected.get(b)?.add(a);
             const key = [a, b].sort().join("|");
@@ -70,11 +72,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     const levels = new Map<string, number>();
-    const frameAt = (description: string, line: number, separator: string[], meta: Meta): VisualFrame => {
+    const frameAt = (
+        description: string,
+        line: number,
+        separator: string[],
+        meta: Meta,
+    ): VisualFrame => {
         const sep = new Set(separator);
         const nodes = makeGraphNodes(vertices).map((n) => {
             const v = String(n.value);
-            n.state = levels.has(v) ? STATE_CYCLE[(levels.get(v) as number) % STATE_CYCLE.length] : "unvisited";
+            n.state = levels.has(v)
+                ? STATE_CYCLE[(levels.get(v) as number) % STATE_CYCLE.length]
+                : "unvisited";
             n.metadata["level"] = levels.get(v) ?? -1;
             n.metadata["separator"] = sep.has(v);
             return n;
@@ -110,8 +119,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const frames: VisualFrame[] = [];
     const records: Array<{ size: number; separator: string[]; components: string[][] }> = [];
     let separatorCount = 0;
-    const emit = (description: string, separator: string[], meta: Meta): void => {
-        frames.push(frameAt(description, 3, separator, meta));
+    const emit = (description: string, separator: string[], meta: Meta, line = 3): void => {
+        frames.push(frameAt(description, line, separator, meta));
         step += 1;
     };
 
@@ -158,7 +167,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const chooseSeparator = (subset: Set<string>, lv: Map<string, number>): string[] => {
         const maxLevel = Math.max(...lv.values());
-        let layer = [...lv.entries()].filter(([, d]) => d === Math.ceil(maxLevel / 2)).map(([v]) => v);
+        let layer = [...lv.entries()]
+            .filter(([, d]) => d === Math.ceil(maxLevel / 2))
+            .map(([v]) => v);
         if (layer.length === 0 || layer.length === subset.size) {
             let bestSize = -1;
             for (let d = 0; d <= maxLevel; d += 1) {
@@ -184,8 +195,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const dissect = (subsetInput: string[], depth: number): string[] => {
         const subset = new Set(subsetInput);
-        if (subset.size <= leafSize) return [...subset].sort();
-        const separator = chooseSeparator(subset, bfsLevels(subset));
+        if (subset.size <= leafSize) {
+            emit(
+                `Leaf of ${subset.size} vertex/vertices appended to the order.`,
+                [],
+                { order: "", separatorCount, orderSize: 0, currentLevel: depth },
+                1,
+            );
+            return [...subset].sort();
+        }
+        const bfs = bfsLevels(subset);
+        emit(
+            `BFS recorded levels for ${subset.size} vertex/vertices (max level ${Math.max(...bfs.values())}).`,
+            [],
+            { order: "", separatorCount, orderSize: 0, currentLevel: depth },
+            2,
+        );
+        const separator = chooseSeparator(subset, bfs);
         for (const v of separator) levels.set(v, depth);
         const remaining = new Set([...subset].filter((v) => !separator.includes(v)));
         const components = componentsOf(remaining);
@@ -194,7 +220,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         emit(
             `Level ${depth}: separator [${separator.join(", ")}] splits ${subset.size} vertices into ${components.length} piece(s).`,
             separator,
-            { order: "", separatorCount, orderSize: 0, currentLevel: depth, separator: separator.join(",") },
+            {
+                order: "",
+                separatorCount,
+                orderSize: 0,
+                currentLevel: depth,
+                separator: separator.join(","),
+            },
+        );
+        emit(
+            `Removed the separator; found ${components.length} connected component(s).`,
+            separator,
+            { order: "", separatorCount, orderSize: 0, currentLevel: depth },
+            4,
         );
         const order: string[] = [];
         for (const component of components) order.push(...dissect(component, depth + 1));
@@ -202,11 +240,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return order;
     };
 
+    frames.push(
+        frameAt("Built the undirected adjacency; starting at the whole graph.", 0, [], {
+            order: "",
+            separatorCount: 0,
+            orderSize: 0,
+        }),
+    );
+    step += 1;
     const order = dissect(vertices, 0);
+    emit(
+        "Ordered each component recursively before the separator.",
+        [],
+        { order: order.join(","), separatorCount, orderSize: order.length },
+        5,
+    );
+    emit(
+        `Recorded ${records.length} separator(s) with their component sizes.`,
+        [],
+        { order: order.join(","), separatorCount, orderSize: order.length },
+        6,
+    );
+    emit(
+        "Every piece was reduced to a leaf; recursion stops.",
+        [],
+        { order: order.join(","), separatorCount, orderSize: order.length },
+        7,
+    );
     for (const frame of frames) yield frame;
     yield frameAt(
-        `Nested dissection produced an ordering of ${order.length} vertices using ${separatorCount} separator(s).`,
-        7,
+        `Done: nested dissection produced an ordering of ${order.length} vertices using ${separatorCount} separator(s).`,
+        8,
         [],
         {
             order: order.join(","),

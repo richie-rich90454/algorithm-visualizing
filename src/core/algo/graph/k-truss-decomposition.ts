@@ -48,13 +48,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         F: ["E"],
     };
     const k = typeof task.k === "number" ? Math.max(2, Math.floor(task.k)) : 3;
-    const vertices = Object.keys(adjacencyInput).sort();
-    const neighbors = new Map<string, Set<string>>(
-        vertices.map((v) => [
-            v,
-            new Set((adjacencyInput[v] ?? []).map(String).filter((u) => vertices.includes(u) && u !== v)),
-        ]),
-    );
+    const vertices = [
+        ...new Set([...Object.keys(adjacencyInput), ...Object.values(adjacencyInput).flat()]),
+    ].sort();
+    const neighbors = new Map<string, Set<string>>(vertices.map((v) => [v, new Set<string>()]));
+    for (const [u, list] of Object.entries(adjacencyInput)) {
+        for (const raw of list) {
+            const v = String(raw);
+            if (u === v || !neighbors.has(u) || !neighbors.has(v)) continue;
+            neighbors.get(u)?.add(v);
+            neighbors.get(v)?.add(u);
+        }
+    }
     const edges: Edge[] = [];
     const seen = new Set<string>();
     for (const a of vertices) {
@@ -70,7 +75,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodes: VisualEntity[] = makeGraphNodes(vertices);
     const support = new Map<string, number>();
     for (const edge of edges) {
-        const shared = [...(neighbors.get(edge.a) ?? [])].filter((v) => (neighbors.get(edge.b) ?? new Set()).has(v));
+        const shared = [...(neighbors.get(edge.a) ?? [])].filter((v) =>
+            (neighbors.get(edge.b) ?? new Set()).has(v),
+        );
         support.set(edge.key, shared.length);
     }
     const alive = new Set(edges.map((edge) => edge.key));
@@ -78,7 +85,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const supportsOf = (): string[] =>
         edges.map((edge) => `${edge.key}:${support.get(edge.key) ?? 0}`);
 
-    const snap = (message: string, line: number, flagged: Set<string>, round: number): VisualFrame => {
+    const snap = (
+        message: string,
+        line: number,
+        flagged: Set<string>,
+        round: number,
+    ): VisualFrame => {
         for (const node of nodes) {
             node.state = "unvisited";
         }
@@ -114,7 +126,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     yield {
-        ...snap(`Peeling the graph down to its ${k}-truss.`, 1, new Set(), 0),
+        ...snap(
+            `Built ${edges.length} undirected edge(s) over ${vertices.length} vertex/vertices.`,
+            0,
+            new Set(),
+            0,
+        ),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap("Computed each edge support as its shared-neighbor count.", 1, new Set(), 0),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(`Live set initialized with all ${edges.length} edge(s).`, 2, new Set(), 0),
         stepNumber: step,
     };
     step += 1;
@@ -128,9 +155,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         if (flagged.size === 0) {
+            yield {
+                ...snap(
+                    `No live edge falls below support ${k - 2}; peeling stops.`,
+                    5,
+                    new Set(),
+                    round,
+                ),
+                stepNumber: step,
+            };
+            step += 1;
             break;
         }
         round += 1;
+        yield {
+            ...snap(
+                `Round ${round}: ${flagged.size} live edge(s) have support below ${k - 2}.`,
+                3,
+                flagged,
+                round,
+            ),
+            stepNumber: step,
+        };
+        step += 1;
         for (const key of flagged) {
             alive.delete(key);
         }
@@ -152,9 +199,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield {
             ...snap(
-                `Round ${round}: removed ${flagged.size} edge(s) whose support fell below ${k - 2}.`,
-                3,
+                `Round ${round}: removed ${flagged.size} edge(s) and decremented affected supports.`,
+                4,
                 flagged,
+                round,
+            ),
+            stepNumber: step,
+        };
+        step += 1;
+        yield {
+            ...snap(
+                `Round ${round}: supports updated; repeating the violation check.`,
+                5,
+                new Set(),
                 round,
             ),
             stepNumber: step,

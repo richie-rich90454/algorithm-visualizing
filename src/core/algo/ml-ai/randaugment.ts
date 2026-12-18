@@ -73,7 +73,7 @@ function apply(grid: Grid, operation: string, magnitude: number): Grid {
         );
     }
     if (operation === "shift") {
-        const offset = ((magnitude % height) + height) % height;
+        const offset = Math.round(((magnitude % height) + height) % height);
         return grid.map((_, row) => [...(grid[(row - offset + height) % height] ?? [])]);
     }
     if (operation === "brightness") {

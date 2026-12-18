@@ -22,7 +22,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["C"],
     };
     const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])].sort();
-    const neighbors = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     for (const [u, vs] of Object.entries(raw)) {
         for (const v of vs) {
             neighbors.get(u)?.add(v);
@@ -63,14 +65,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const uncovered = new Set(labels);
     const chosen: string[] = [];
-    yield snap(`Greedy dominating set: cover ${labels.length} vertices with closed neighborhoods.`, 0, {
-        size: 0,
-        chosen: [],
-        uncovered: uncovered.size,
-    });
+    yield snap(
+        `Greedy dominating set: cover ${labels.length} vertices with closed neighborhoods.`,
+        0,
+        {
+            size: 0,
+            chosen: [],
+            uncovered: uncovered.size,
+        },
+    );
     step += 1;
 
     while (uncovered.size > 0) {
+        yield snap(`Loop check: ${uncovered.size} vertex/vertices still uncovered.`, 5, {
+            uncovered: uncovered.size,
+        });
+        step += 1;
+        yield snap("Scoring every candidate by uncovered vertices in its closed neighborhood.", 1);
+        step += 1;
         let best = "";
         let bestCover = 0;
         for (const v of labels) {
@@ -95,12 +107,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const v of uncovered) setState(v, "unvisited");
         for (const v of newlyCovered) if (!chosen.includes(v)) setState(v, "visited");
         for (const edge of edges) {
-            if (edge.sourceId === `node-${best}` || edge.targetId === `node-${best}`) edge.state = "path";
+            if (edge.sourceId === `node-${best}` || edge.targetId === `node-${best}`)
+                edge.state = "path";
         }
         yield snap(
             `Pick ${best}: its closed neighborhood covers ${bestCover} uncovered vertex/vertices {${newlyCovered.join(", ")}}.`,
             2,
-            { size: chosen.length, chosen: [...chosen], uncovered: uncovered.size, gain: bestCover },
+            {
+                size: chosen.length,
+                chosen: [...chosen],
+                uncovered: uncovered.size,
+                gain: bestCover,
+            },
+        );
+        step += 1;
+        yield snap(`Added ${best} to the dominating set (size ${chosen.length}).`, 3, {
+            size: chosen.length,
+            chosen: [...chosen],
+        });
+        step += 1;
+        yield snap(
+            `Marked ${newlyCovered.length} vertex/vertices as covered; ${uncovered.size} remain.`,
+            4,
+            { covered: newlyCovered, uncovered: uncovered.size },
         );
         step += 1;
     }
@@ -113,8 +142,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (chosen.includes(source) || chosen.includes(target)) edge.state = "active";
     }
     yield snap(
-        `Dominating set {${[...chosen].sort().join(", ")}} of size ${chosen.length} covers every vertex.`,
-        5,
+        `Done: dominating set {${[...chosen].sort().join(", ")}} of size ${chosen.length} covers every vertex.`,
+        6,
         { size: chosen.length, chosen: [...chosen], uncovered: uncovered.size },
     );
 }

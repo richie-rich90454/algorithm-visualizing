@@ -19,7 +19,8 @@ function step(p: number[], energies: number[], beta: number): number[] {
             neighbors.push(i + 1);
         }
         const proposalProb = neighbors.length > 0 ? 0.5 : 1;
-        const selfLoop = neighbors.length === 0 ? (p[i] ?? 0) : neighbors.length === 1 ? (p[i] ?? 0) * 0.5 : 0;
+        const selfLoop =
+            neighbors.length === 0 ? (p[i] ?? 0) : neighbors.length === 1 ? (p[i] ?? 0) * 0.5 : 0;
         next[i] = (next[i] ?? 0) + selfLoop;
         for (const j of neighbors) {
             const delta = (energies[j] ?? 0) - (energies[i] ?? 0);
@@ -63,7 +64,7 @@ describe("Quantum Metropolis", () => {
         let p = [0, 0, 1];
         for (let t = 1; t <= 25; t += 1) {
             p = step(p, input.energies, input.beta);
-            const actual = (frames[t]?.entities ?? []).map((e) => Number(e.value));
+            const actual = (frames[2 + 2 * t]?.entities ?? []).map((e) => Number(e.value));
             actual.forEach((value, i) => {
                 expect(value).toBeCloseTo(p[i] ?? 0, 10);
             });
@@ -95,7 +96,10 @@ describe("Quantum Metropolis", () => {
                 }
                 const a = Math.min(1, Math.exp(-beta * ((energies[j] ?? 0) - (energies[i] ?? 0))));
                 const left = (pi[i] ?? 0) * 0.5 * a;
-                const back = Math.min(1, Math.exp(-beta * ((energies[i] ?? 0) - (energies[j] ?? 0))));
+                const back = Math.min(
+                    1,
+                    Math.exp(-beta * ((energies[i] ?? 0) - (energies[j] ?? 0))),
+                );
                 const right = (pi[j] ?? 0) * 0.5 * back;
                 expect(left).toBeCloseTo(right, 12);
             }

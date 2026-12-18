@@ -118,6 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     state: "path",
                     directed: true,
                 });
+                const treeIndex = directed.length;
                 directed.push({ from: u, to: v, bridge: false });
                 const un = byId.get(`node-${u}`);
                 if (un) un.state = "comparing";
@@ -132,14 +133,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if ((low.get(v) as number) > (tin.get(u) as number)) {
                     const key = undirectedKey(u, v);
                     bridges.push(key);
-                    directed[directed.length - 1] = { from: u, to: v, bridge: true };
+                    directed[treeIndex] = { from: u, to: v, bridge: true };
                     const edge = edges.find((e) => e.id === `dir-${u}-${v}`);
                     if (edge) edge.state = "error";
-                    yield snap(`Edge ${u}-${v} is a bridge: a strong orientation is impossible.`, 4, {
-                        bridges: bridges.length,
-                        stronglyConnected: false,
-                        directed: "",
-                    });
+                    yield snap(
+                        `Edge ${u}-${v} is a bridge: a strong orientation is impossible.`,
+                        4,
+                        {
+                            bridges: bridges.length,
+                            stronglyConnected: false,
+                            directed: "",
+                        },
+                    );
                     step += 1;
                 }
             } else if (onStack.has(v)) {
@@ -175,6 +180,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    yield snap("Low-link values are computed for every visited vertex.", 3, {
+        bridges: bridges.length,
+        components,
+        stronglyConnected: false,
+    });
+    step += 1;
+    yield snap(
+        bridges.length === 0
+            ? "No edge satisfies low[v] > time[u], so no bridge was found."
+            : `${bridges.length} bridge(s) satisfy low[v] > time[u].`,
+        4,
+        { bridges: bridges.length, components, stronglyConnected: false },
+    );
+    step += 1;
+    yield snap(
+        bridges.length === 0
+            ? "No bridge blocks a strong orientation."
+            : "A bridge prevents any strong orientation.",
+        5,
+        { bridges: bridges.length, components, stronglyConnected: false },
+    );
+    step += 1;
+    yield snap(`Every vertex has been visited (${components} component(s)).`, 6, {
+        bridges: bridges.length,
+        components,
+        stronglyConnected: bridges.length === 0 && components === 1,
+    });
+    step += 1;
+
     for (const edge of edges) {
         if (edge.state !== "error") edge.state = "path";
     }
@@ -183,8 +217,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const directedText = directed.map((d) => `${d.from}>${d.to}`).join("|");
     yield snap(
         stronglyConnected
-            ? `No bridges: the orientation is strongly connected (${directed.length} directed edges).`
-            : `Not strongly connected: ${bridges.length} bridge(s) and ${components} component(s).`,
+            ? `Done: no bridges, so the orientation is strongly connected (${directed.length} directed edges).`
+            : `Done: not strongly connected: ${bridges.length} bridge(s) and ${components} component(s).`,
         7,
         {
             bridges: bridges.length,

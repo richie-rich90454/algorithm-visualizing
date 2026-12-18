@@ -80,9 +80,8 @@ function rankNeighbors(points: Point[], labels: number[], query: Point): Neighbo
 
 /** The k-NN generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: Point[]; labels?: number[]; query?: Point; k?: number } | null
-    ) ?? {};
+    const task =
+        (input as { points?: Point[]; labels?: number[]; query?: Point; k?: number } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 0],
         [1, 0],
@@ -93,7 +92,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const labels: number[] = task.labels ?? [-1, -1, -1, 1, 1, 1];
     const query: Point = task.query ?? [1.4, 1.1];
-    const k = Math.max(1, Math.min(typeof task.k === "number" ? task.k : 3, points.length));
+    const k = Math.max(
+        1,
+        Math.min(typeof task.k === "number" ? Math.floor(task.k) : 3, points.length),
+    );
 
     let step = 0;
     yield {
@@ -108,6 +110,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const ranked = rankNeighbors(points, labels, query);
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, labels, query),
+        edges: [],
+        description: `For each of the ${points.length} labeled training points, measure its distance from the query.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { k, measured: 0, prediction: 0 },
+    };
+    step += 1;
     for (let i = 0; i < ranked.length; i += 1) {
         const neighbor = ranked[i];
         if (!neighbor) {
@@ -126,6 +138,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    const sortedStates = new Map<number, EntityState>();
+    for (const neighbor of ranked) {
+        sortedStates.set(neighbor.index, "visited");
+    }
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, labels, query, sortedStates),
+        edges: [],
+        description: `Sorted the ${ranked.length} points by increasing distance: ${ranked.map((neighbor) => neighbor.index).join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { k, measured: ranked.length, prediction: 0 },
+    };
+    step += 1;
+
     const chosen = ranked.slice(0, k);
     const neighborStates = new Map<number, EntityState>();
     const edges: VisualEdge[] = [];
@@ -140,6 +167,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             directed: true,
         });
     }
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, labels, query, neighborStates),
+        edges,
+        description: `Took the first ${k} entries as the neighbors: ${chosen.map((neighbor) => neighbor.index).join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: {
+            k,
+            measured: ranked.length,
+            prediction: 0,
+            neighbors: chosen.map((neighbor) => neighbor.index),
+        },
+    };
+    step += 1;
 
     const counts = new Map<number, number>();
     for (const neighbor of chosen) {
@@ -159,8 +201,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(points, labels, query, neighborStates),
         edges,
-        description: `The ${k} nearest neighbors vote; the query is predicted to be class ${prediction}.`,
+        description: `Vote counts among the neighbors: ${[...counts.entries()].map(([label, count]) => `class ${label}: ${count}`).join(", ")}.`,
         codeLineNumber: 5,
+        layout: "point",
+        meta: { k, measured: ranked.length, prediction, counts: [...counts.entries()] },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(points, labels, query, neighborStates),
+        edges,
+        description: `The ${k} nearest neighbors vote; the query is predicted to be class ${prediction}.`,
+        codeLineNumber: 6,
         layout: "point",
         meta: {
             k,

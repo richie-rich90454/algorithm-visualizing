@@ -120,7 +120,7 @@ describe("Muon Optimizer", () => {
 
     it("drives the orthogonality residual near zero", () => {
         const frames = [...mod.run(input)];
-        const steps = frames.slice(1, -1);
+        const steps = frames.filter((frame) => frame.meta["orthogonalResidual"] !== undefined);
         expect(steps.length).toBeGreaterThan(0);
         for (const frame of steps) {
             const error = Number(frame.meta["orthogonalResidual"]);
@@ -135,7 +135,7 @@ describe("Muon Optimizer", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(input.gradients.length + 2);
+        expect(count).toBe(2 + 5 * input.gradients.length);
         expect(generator.next().done).toBe(true);
     });
 });

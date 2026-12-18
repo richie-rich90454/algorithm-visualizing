@@ -58,7 +58,7 @@ function makeEntities(
     for (let row = 0; row < 3; row += 1) {
         for (let col = 0; col < cols; col += 1) {
             const ringLabel = row === 0 ? sq[col] : row === 1 ? cq[col] : undefined;
-            const label = row === 2 ? String(data[col] ?? 0) : ringLabel ?? "-";
+            const label = row === 2 ? String(data[col] ?? 0) : (ringLabel ?? "-");
             let state: EntityState = "idle";
             if (row === 2 && (data[col] ?? 0) !== 0) state = "sorted";
             if (ringLabel) state = "visited";
@@ -67,7 +67,7 @@ function makeEntities(
                 id: `cell-${row}-${col}`,
                 type: "cell",
                 label,
-                value: row === 2 ? data[col] ?? 0 : ringLabel ?? "",
+                value: row === 2 ? (data[col] ?? 0) : (ringLabel ?? ""),
                 state,
                 x: 0,
                 y: 0,
@@ -82,25 +82,31 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as UringInput | null) ?? {};
-    const rawOps = Array.isArray(task.ops) && task.ops.length > 0
-        ? task.ops.slice(0, 8).map((entry) => {
-              const op: UringOp =
-                  entry?.op === "read" || entry?.op === "fsync" ? { op: entry.op } : { op: "write" };
-              if (op.op !== "fsync") {
-                  op.slot = Math.min(STORAGE_SLOTS - 1, Math.max(0, Math.floor(Number(entry?.slot) || 0)));
-              }
-              if (op.op === "write") {
-                  op.value = Math.floor(Number(entry?.value) || 0);
-              }
-              return op;
-          })
-        : [
-              { op: "write" as const, slot: 2, value: 7 },
-              { op: "read" as const, slot: 2 },
-              { op: "write" as const, slot: 5, value: 9 },
-              { op: "read" as const, slot: 5 },
-              { op: "fsync" as const },
-          ];
+    const rawOps =
+        Array.isArray(task.ops) && task.ops.length > 0
+            ? task.ops.slice(0, 8).map((entry) => {
+                  const op: UringOp =
+                      entry?.op === "read" || entry?.op === "fsync"
+                          ? { op: entry.op }
+                          : { op: "write" };
+                  if (op.op !== "fsync") {
+                      op.slot = Math.min(
+                          STORAGE_SLOTS - 1,
+                          Math.max(0, Math.floor(Number(entry?.slot) || 0)),
+                      );
+                  }
+                  if (op.op === "write") {
+                      op.value = Math.floor(Number(entry?.value) || 0);
+                  }
+                  return op;
+              })
+            : [
+                  { op: "write" as const, slot: 2, value: 7 },
+                  { op: "read" as const, slot: 2 },
+                  { op: "write" as const, slot: 5, value: 9 },
+                  { op: "read" as const, slot: 5 },
+                  { op: "fsync" as const },
+              ];
     const queueSize = Math.max(
         rawOps.length,
         Math.min(8, Math.max(2, Math.floor(Number(task.queueSize) || rawOps.length))),
@@ -183,9 +189,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: makeEntities(sq, cq, data, { row: 2, col: op.slot ?? 0 }),
             edges: [],
-            description: op.op === "fsync"
-                ? "Kernel flushes the backing store; the fsync result is zero."
-                : `Kernel executes ${op.op} on slot ${op.slot}: the result is ${result}.`,
+            description:
+                op.op === "fsync"
+                    ? "Kernel flushes the backing store; the fsync result is zero."
+                    : `Kernel executes ${op.op} on slot ${op.slot}: the result is ${result}.`,
             codeLineNumber: 4,
             layout: "grid",
             meta: meta("execute", i),

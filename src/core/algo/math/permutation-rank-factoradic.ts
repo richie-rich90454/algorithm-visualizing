@@ -31,7 +31,7 @@ function fact(k: number): number {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { perm?: number[] } | null) ?? {};
-    const perm = Array.isArray(t.perm) ? [...(t.perm as number[])] : [2, 0, 1];
+    const perm = Array.isArray(t.perm) ? [...(t.perm as number[])].slice(0, 12) : [2, 0, 1];
     let step = 0;
     const n = perm.length;
     const okShape = n >= 1 && [...perm].sort((u, v) => u - v).every((v, i) => v === i);
@@ -57,11 +57,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { step },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: perm.map((v, i) => C(0, i, `${n - 1 - i}!`, fact(n - 1 - i), "idle")),
+        edges: [],
+        description: `Weights by position are ${perm.map((_, i) => fact(n - 1 - i)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { weights: perm.map((_, i) => fact(n - 1 - i)) },
+    };
+    step += 1;
     let rank = 0;
     for (let i = 0; i < n; i += 1) {
         let smaller = 0;
         for (let j = i + 1; j < n; j += 1)
             if ((perm[j] as number) < (perm[i] as number)) smaller += 1;
+        yield {
+            stepNumber: step,
+            entities: [
+                C(0, 0, `perm[${i}]=${perm[i]}`, perm[i] as number, "comparing"),
+                C(0, 1, `c=${smaller}`, smaller, "comparing"),
+            ],
+            edges: [],
+            description: `Slot ${i} (${perm[i]}): ${smaller} smaller element(s) to the right.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rank, smaller },
+        };
+        step += 1;
         const w = fact(n - 1 - i);
         rank += smaller * w;
         yield {
@@ -72,45 +95,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 C(0, 2, `r=${rank}`, rank, "highlight"),
             ],
             edges: [],
-            description: `Slot ${i} (${perm[i]}): ${smaller} smaller right x ${w}!-weight ${w} – rank ${rank}.`,
-            codeLineNumber: 1,
+            description: `Add ${smaller} × ${w} to the rank, now ${rank}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { rank },
         };
         step += 1;
-        if (step > 10) break;
     }
     yield {
         stepNumber: step,
         entities: [C(0, 0, `rank=${rank}`, rank, "sorted")],
         edges: [],
         description: `[${perm}] is rank ${rank} of ${fact(n)} (0-based).`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rank },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The factoradic rank of a permutation counts how many permutations come before it in lexicographic order. For each position, count how many unused digits are smaller than the current one and multiply by the remaining factorial weight. Summing these contributions gives a number between 0 and n!-1 that uniquely identifies the permutation.",
-        "invariants": [
+        intuition:
+            "The factoradic rank of a permutation counts how many permutations come before it in lexicographic order. For each position, count how many unused digits are smaller than the current one and multiply by the remaining factorial weight. Summing these contributions gives a number between 0 and n!-1 that uniquely identifies the permutation.",
+        invariants: [
             "The digits used at earlier positions are excluded from later counts.",
             "The weight at position i is (n-1-i)!.",
-            "Each position's contribution is strictly less than its weight."
+            "Each position's contribution is strictly less than its weight.",
         ],
-        "correctness": "Choosing a smaller unused digit at a position would place the permutation earlier in lexicographic order, and there are exactly that many choices times the number of arrangements of the remaining digits, which is the factorial weight. Summing over positions therefore counts all predecessors exactly, giving the rank.",
-        "complexityRationale": "For each of n positions the algorithm scans up to n unused digits, costing O(n^2) time. Storing the used flags and permutation uses O(n) space.",
-        "uses": [
+        correctness:
+            "Choosing a smaller unused digit at a position would place the permutation earlier in lexicographic order, and there are exactly that many choices times the number of arrangements of the remaining digits, which is the factorial weight. Summing over positions therefore counts all predecessors exactly, giving the rank.",
+        complexityRationale:
+            "For each of n positions the algorithm scans up to n unused digits, costing O(n^2) time. Storing the used flags and permutation uses O(n) space.",
+        uses: [
             "Permutation unranking and ranking for enumeration",
             "Compact encoding of permutations in combinatorial algorithms",
-            "Generating test cases in lexicographic order"
+            "Generating test cases in lexicographic order",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 4, Section 7.2.1.2",
-            "Comtet, Advanced Combinatorics, Chapter 1"
+            "Comtet, Advanced Combinatorics, Chapter 1",
         ],
-        "workedExample": "For permutation [2, 0, 1] of {0,1,2}: at position 0, one unused digit (0) is smaller, weight 2! = 2, contributing 2; position 1 contributes 0. The rank is 2, matching the third permutation in lexicographic order."
+        workedExample:
+            "For permutation [2, 0, 1] of {0,1,2}: at position 0, one unused digit (0) is smaller, weight 2! = 2, contributing 2; position 1 contributes 0. The rank is 2, matching the third permutation in lexicographic order.",
     },
     id: "permutation-rank-factoradic",
     name: "Permutation Rank (Factoradic)",
@@ -121,9 +146,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "validate the permutation of 0..n−1",
-        "per slot: smaller unused digits × factorial weight",
-        "done: rank of perm among n! orders",
         "weights are factorials (n−1)!, (n−2)!, ...",
+        "per slot: count smaller unused digits to the right",
+        "multiply by the weight and add to the rank",
         "done: rank counts all smaller permutations",
     ],
 };

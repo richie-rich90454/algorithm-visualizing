@@ -93,7 +93,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const bits = new Array<number>(M).fill(0);
     let step = 0;
-    const frame = (description: string, line: number, states: Map<number, EntityState>, meta: VisualFrame["meta"]): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        states: Map<number, EntityState>,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: cells(bits, states),
         edges: [],
@@ -111,16 +116,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    let addIndex = 0;
     for (const key of keys) {
         const pos = positions(key);
         for (const j of pos) bits[j] = 1;
         const runs = compress(bits).length / 2;
         yield frame(
             `Add ${key}: set positions ${pos.join(", ")}; bitmap now has ${runs} run(s).`,
-            1,
+            addIndex % 2 === 0 ? 1 : 2,
             new Map(pos.map((j) => [j, "comparing" as EntityState])),
             { operations: step, added: key, runs },
         );
+        addIndex += 1;
         step += 1;
     }
 
@@ -130,8 +137,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const present = pos.every((j) => decoded[j] === 1);
         yield frame(
             `Query ${key}: decode runs, check ${pos.join(", ")} -> ${present ? "possibly present" : "definitely absent"}.`,
-            2,
-            new Map(pos.map((j) => [j, present ? "sorted" : "error" as EntityState])),
+            3,
+            new Map(pos.map((j) => [j, present ? "sorted" : ("error" as EntityState)])),
             { operations: step, queried: key, present },
         );
         step += 1;
@@ -140,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const encoding = compress(bits);
     yield frame(
         `Done: ${M} bits stored in ${encoding.length / 2} run(s), ${encoding.length} encoded numbers.`,
-        3,
+        4,
         new Map(),
         { operations: step, runs: encoding.length / 2, encodedLength: encoding.length },
     );
@@ -165,11 +172,10 @@ const module: AlgorithmModule = {
             "Sparse permission or feature bitmaps where zeros dominate",
             "Read-mostly filters where decode cost is amortized over many queries",
         ],
-        references:
-            [
-                "Mitzenmacher, Compressed Bloom Filters, IEEE/ACM Transactions on Networking 10 (2002)",
-                "Bloom, Space/Time Trade-offs in Hash Coding with Allowable Errors, 1970",
-            ],
+        references: [
+            "Mitzenmacher, Compressed Bloom Filters, IEEE/ACM Transactions on Networking 10 (2002)",
+            "Bloom, Space/Time Trade-offs in Hash Coding with Allowable Errors, 1970",
+        ],
         workedExample:
             "With 16 bits and hashes key*31+7 and key*131+17, inserting key 5 sets positions 2 and 10. The bitmap [0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0] run-length encodes as 0x2, 1x1, 0x7, 1x1, 0x5, six numbers instead of sixteen bits' worth of separate cells; decoding restores the same vector so querying 5 returns present.",
     },
@@ -182,12 +188,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize m bits to zero",
-        "compress: emit (value, length) for each maximal run of equal bits",
-        "decode: expand each pair back into a stretch of bits",
         "to add key: set each of its k hashed bits",
-        "to query: decode the runs, then test all k hashed bits",
-        "report absent when any tested bit is zero; else possibly present",
-        "done: round-trip decoding restores the exact original bitmap",
+        "re-encode the bitmap as (value, length) runs",
+        "to query: decode runs, test k bits, report absent or possibly present",
+        "done: report runs and the round-trip check",
     ],
 };
 

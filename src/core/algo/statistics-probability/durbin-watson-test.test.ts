@@ -8,7 +8,7 @@ import mod from "./durbin-watson-test";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(2 * n + 1);
+    expect(frames.length).toBe(2 * n + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -40,7 +40,10 @@ describe("DurbinWatsonTest", () => {
         checkFrames(frames, residuals.length);
         const final = frames[frames.length - 1];
         expect(Number(final.meta["statistic"])).toBeCloseTo(reference(residuals), 12);
-        expect(Number(final.meta["numerator"])).toBeCloseTo(3.24 + 1 + 1.96 + 10.89 + 2.56 + 0.25, 10);
+        expect(Number(final.meta["numerator"])).toBeCloseTo(
+            3.24 + 1 + 1.96 + 10.89 + 2.56 + 0.25,
+            10,
+        );
     });
 
     it("reproduces known limiting values", () => {
@@ -61,7 +64,7 @@ describe("DurbinWatsonTest", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(17);
+        expect(count).toBe(19);
         expect(generator.next().done).toBe(true);
     });
 });

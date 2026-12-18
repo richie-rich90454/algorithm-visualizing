@@ -72,8 +72,12 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: number[]; k?: number } | null) ?? {};
-    const raw = Array.isArray(task.points) && task.points.length > 0 ? task.points : DEFAULT_INPUT.points;
-    const points = [...raw].sort((a, b) => a - b);
+    const raw =
+        Array.isArray(task.points) && task.points.length > 0 ? task.points : DEFAULT_INPUT.points;
+    const points = raw
+        .slice(0, 20)
+        .map((v) => Number(v) || 0)
+        .sort((a, b) => a - b);
     const n = points.length;
     const wanted = Number.isInteger(task.k) ? (task.k as number) : DEFAULT_INPUT.k;
     const k = Math.max(1, Math.min(wanted, n));
@@ -93,7 +97,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return sq - (sum * sum) / count;
     };
 
-    const dp: number[][] = Array.from({ length: k + 1 }, () => new Array<number>(n + 1).fill(Infinity));
+    const dp: number[][] = Array.from({ length: k + 1 }, () =>
+        new Array<number>(n + 1).fill(Infinity),
+    );
     dp[0]![0] = 0;
     let step = 0;
 
@@ -112,12 +118,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(0, new Map(), `Sort the ${n} points and build prefix sums and squared prefix sums.`, { n, k });
-    yield frame(1, new Map(), "With prefix sums, the cost of any cluster is one subtraction away.", { n });
-    yield frame(2, new Map<string, EntityState>([["0,0", "sorted"]]), "dp[0][0] = 0; every other cell starts at infinity.", {
-        n,
-        k,
-    });
+    yield frame(
+        0,
+        new Map(),
+        `Sort the ${n} points and build prefix sums and squared prefix sums.`,
+        { n, k },
+    );
+    yield frame(
+        1,
+        new Map(),
+        "With prefix sums, the cost of any cluster is one subtraction away.",
+        { n },
+    );
+    yield frame(
+        2,
+        new Map<string, EntityState>([["0,0", "sorted"]]),
+        "dp[0][0] = 0; every other cell starts at infinity.",
+        {
+            n,
+            k,
+        },
+    );
 
     for (let c = 1; c <= k; c += 1) {
         yield frame(3, new Map(), `Place cluster ${c}.`, { c });

@@ -38,7 +38,11 @@ describe("Voter Model", () => {
         for (const frame of frames) {
             const from = frame.meta.from;
             const to = frame.meta.to;
-            if (typeof from === "string" && typeof to === "string" && typeof frame.meta.opinion === "number") {
+            if (
+                typeof from === "string" &&
+                typeof to === "string" &&
+                typeof frame.meta.opinion === "number"
+            ) {
                 const before = new Map(current);
                 current = new Map(current);
                 current.set(to, before.get(from) ?? 0);

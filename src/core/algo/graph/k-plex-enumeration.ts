@@ -78,7 +78,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
     const neighbors = labels.map((label) =>
-        (adjacency[label] ?? []).map((other) => index.get(other)).filter((v): v is number => v !== undefined),
+        (adjacency[label] ?? [])
+            .map((other) => index.get(other))
+            .filter((v): v is number => v !== undefined),
     );
     const k = Math.max(1, Math.min(n || 1, Math.floor(Number(task.k ?? DEFAULT_K)) || DEFAULT_K));
     const nodes = makeGraphNodes(labels);
@@ -106,7 +108,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < n; i += 1) if ((mask >> i) & 1) list.push(i);
         return list;
     };
-    const labelOf = (mask: number): string => members(mask).map((v) => labels[v]).join("");
+    const labelOf = (mask: number): string =>
+        members(mask)
+            .map((v) => labels[v])
+            .join("");
 
     let currentMask = 0;
     const keptMasks: number[] = [];
@@ -126,7 +131,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: Record<string, MetaValue> = {},
     ): VisualFrame => ({
         stepNumber: step++,
-        entities: nodes.map((node, i) => ({ ...node, state: stateOf(i), metadata: { ...node.metadata } })),
+        entities: nodes.map((node, i) => ({
+            ...node,
+            state: stateOf(i),
+            metadata: { ...node.metadata },
+        })),
         edges: edges.map((edge) => {
             const [a, b] = edge.id.replace("edge-", "").split("-").map(Number) as [number, number];
             const induced = ((currentMask >> a) & 1) === 1 && ((currentMask >> b) & 1) === 1;
@@ -148,6 +157,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(`Read ${n} vertices and k = ${k}; enumerate every nonempty subset.`, 0, meta());
 
+    if (Object.keys(adjacency).length > MAX_VERTICES) {
+        yield emit(
+            `Input has ${Object.keys(adjacency).length} vertices; the exact enumeration is capped at ${MAX_VERTICES}, so the maximal k-plexes are undecided.`,
+            0,
+            { maximal: "undecided", capped: true },
+        );
+        return;
+    }
+
     for (let mask = 1; mask < 1 << n; mask += 1) {
         currentMask = mask;
         const set = members(mask);
@@ -164,7 +182,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (minimum >= threshold) {
             keptMasks.push(mask);
-            yield emit(`${labelOf(mask)} is a k-plex; keep it.`, 3, meta({ mask, size: set.length }));
+            yield emit(
+                `${labelOf(mask)} is a k-plex; keep it.`,
+                3,
+                meta({ mask, size: set.length }),
+            );
         }
     }
 
@@ -173,12 +195,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const container = keptMasks.find((other) => other !== mask && (other & mask) === mask);
         if (container === undefined) {
             maximalMasks.push(mask);
-            yield emit(`${labelOf(mask)} has no larger kept superset; it is maximal.`, 4, meta({ mask }));
+            yield emit(
+                `${labelOf(mask)} has no larger kept superset; it is maximal.`,
+                4,
+                meta({ mask }),
+            );
         } else {
-            yield emit(`${labelOf(mask)} is contained in ${labelOf(container)}; discard it.`, 4, meta({
-                mask,
-                container: labelOf(container),
-            }));
+            yield emit(
+                `${labelOf(mask)} is contained in ${labelOf(container)}; discard it.`,
+                4,
+                meta({
+                    mask,
+                    container: labelOf(container),
+                }),
+            );
         }
     }
 

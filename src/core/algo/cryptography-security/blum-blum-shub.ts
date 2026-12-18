@@ -40,7 +40,11 @@ function makeBars(bits: number[], produced: number): VisualEntity[] {
         type: "bar" as const,
         label: String(bit),
         value: bit,
-        state: (index < produced ? "sorted" : index === produced ? "comparing" : "idle") as EntityState,
+        state: (index < produced
+            ? "sorted"
+            : index === produced
+              ? "comparing"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -52,8 +56,8 @@ function makeBars(bits: number[], produced: number): VisualEntity[] {
 /** The BBS generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GeneratorInput | null) ?? {};
-    const p = typeof task.p === "number" ? task.p : 11;
-    const q = typeof task.q === "number" ? task.q : 23;
+    const p = typeof task.p === "number" && task.p >= 2 ? Math.floor(task.p) : 11;
+    const q = typeof task.q === "number" && task.q >= 2 ? Math.floor(task.q) : 23;
     const n = p * q;
     const count = typeof task.bits === "number" ? Math.max(1, Math.floor(task.bits)) : 16;
     let x = (typeof task.seed === "number" ? task.seed : 7) % n;
@@ -74,6 +78,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(bits, 0),
+        edges: [],
+        description: `Set modulus n = ${p} * ${q} = ${n} and state x = ${x}; now produce ${count} bits.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { p, q, n, x, index: 0, bit: 0, bits: bits.slice(), params: "toy, not secure" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(bits, 0),
+        edges: [],
+        description: `For each of the ${count} requested output bits:`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { p, q, n, x, index: 0, bit: 0, bits: bits.slice(), params: "toy, not secure" },
+    };
+    step += 1;
+
     for (let i = 0; i < count; i += 1) {
         x = (x * x) % n;
         const bit = x & 1;
@@ -82,8 +108,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(bits, i),
             edges: [],
-            description: `Step ${i + 1}: state ${x}, emitted bit ${bit}.`,
-            codeLineNumber: 2,
+            description: `Step ${i + 1}: state squared to ${x}, low bit ${bit} emitted.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { p, q, n, x, index: i + 1, bit, bits: bits.slice(), params: "toy, not secure" },
         };
@@ -94,10 +120,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(bits, count),
         edges: [],
-        description: `Generated ${bits.join("")} from modulus ${n}. Parameters are too small for security.`,
+        description: `Record the ${count} bits and continue: ${bits.join("")}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { p, q, n, x, index: count, bit: bits[count - 1] ?? 0, bits: bits.slice(), params: "toy, not secure" },
+        meta: {
+            p,
+            q,
+            n,
+            x,
+            index: count,
+            bit: bits[count - 1] ?? 0,
+            bits: bits.slice(),
+            params: "toy, not secure",
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(bits, count),
+        edges: [],
+        description: `Done: generated ${bits.join("")} from modulus ${n}. Parameters are too small for security.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            p,
+            q,
+            n,
+            x,
+            index: count,
+            bit: bits[count - 1] ?? 0,
+            bits: bits.slice(),
+            params: "toy, not secure",
+        },
     };
 }
 
@@ -138,8 +193,7 @@ const module: AlgorithmModule = {
         "choose two primes p and q congruent to three mod four",
         "set the modulus n to p times q and the state to the seed",
         "for each requested output bit",
-        "replace the state with state squared modulo n",
-        "emit the low bit of the new state",
+        "replace the state with state squared modulo n and emit its low bit",
         "record the bit and continue",
         "done: report the generated bit string",
     ],

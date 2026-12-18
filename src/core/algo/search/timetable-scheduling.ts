@@ -61,7 +61,9 @@ const DEFAULT_CAPACITY = 2;
 function readInstance(input: unknown): { capacity: number; tasks: Task[] } {
     const raw = (input as { capacity?: number; tasks?: unknown } | null) ?? {};
     const capacity =
-        typeof raw.capacity === "number" && raw.capacity > 0 ? Math.floor(raw.capacity) : DEFAULT_CAPACITY;
+        typeof raw.capacity === "number" && raw.capacity > 0
+            ? Math.floor(raw.capacity)
+            : DEFAULT_CAPACITY;
     const tasks: Task[] = [];
     if (Array.isArray(raw.tasks)) {
         raw.tasks.forEach((item, index) => {
@@ -70,9 +72,13 @@ function readInstance(input: unknown): { capacity: number; tasks: Task[] } {
             const est =
                 typeof record.release === "number" ? Math.max(0, Math.floor(record.release)) : 0;
             const p =
-                typeof record.processing === "number" ? Math.max(1, Math.floor(record.processing)) : 1;
+                typeof record.processing === "number"
+                    ? Math.max(1, Math.floor(record.processing))
+                    : 1;
             const lst =
-                typeof record.latestStart === "number" ? Math.max(est, Math.floor(record.latestStart)) : est;
+                typeof record.latestStart === "number"
+                    ? Math.max(est, Math.floor(record.latestStart))
+                    : est;
             tasks.push({
                 name: typeof record.name === "string" ? record.name : `T${index + 1}`,
                 est,
@@ -205,7 +211,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 forcedStates.set(`task-${row}-${t}`, "active");
             }
         });
-        yield frame(2, "Mark every compulsory slice [lst, est + p) on the Gantt grid.", forcedStates);
+        yield frame(
+            2,
+            "Mark every compulsory slice [lst, est + p) on the Gantt grid.",
+            forcedStates,
+        );
 
         yield frame(3, `Add the compulsory load into the profile row (capacity ${capacity}).`);
 
@@ -215,7 +225,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             profile.forEach((load, t) => {
                 if (load > capacity) overStates.set(`profile-${t}`, "error");
             });
-            yield frame(4, `Overload: some time point needs ${Math.max(...profile)} > ${capacity} tasks at once.`, overStates);
+            yield frame(
+                4,
+                `Overload: some time point needs ${Math.max(...profile)} > ${capacity} tasks at once.`,
+                overStates,
+            );
             yield frame(7, "Done: the instance is infeasible.", overStates, { feasible: false });
             return;
         }
@@ -232,8 +246,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let start = task.est; start <= task.lst; start += 1) {
                 let ok = true;
                 for (let t = start; t < start + task.p && ok; t += 1) {
-                    const others =
-                        (snapshotProfile[t] ?? 0) - (t >= ownFrom && t < ownTo ? 1 : 0);
+                    const others = (snapshotProfile[t] ?? 0) - (t >= ownFrom && t < ownTo ? 1 : 0);
                     if (others + 1 > capacity) ok = false;
                 }
                 if (ok) feasible.push(start);
@@ -246,7 +259,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 testStates.set(`task-${index}-${t}`, "comparing");
             }
             if (first !== undefined) {
-                for (let t = task.est; t < first; t += 1) testStates.set(`task-${index}-${t}`, "error");
+                for (let t = task.est; t < first; t += 1)
+                    testStates.set(`task-${index}-${t}`, "error");
             }
             if (last !== undefined) {
                 for (let t = last + task.p; t < task.lst + task.p; t += 1) {
@@ -261,9 +275,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     testStates,
                     { task: task.name, feasible: 0 },
                 );
-                yield frame(6, `Done: ${task.name} has no feasible start, so no schedule exists.`, testStates, {
-                    feasible: false,
-                });
+                yield frame(
+                    6,
+                    `Done: ${task.name} has no feasible start, so no schedule exists.`,
+                    testStates,
+                    {
+                        feasible: false,
+                    },
+                );
                 return;
             }
 
@@ -304,7 +323,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    yield frame(7, `Done: windows ${tasks.map((task) => `${task.name}[${task.est},${task.lst}]`).join(" ")} after ${tightened} tightening(s).`, new Map(), { feasible: true });
+    yield frame(
+        7,
+        `Done: windows ${tasks.map((task) => `${task.name}[${task.est},${task.lst}]`).join(" ")} after ${tightened} tightening(s); no infeasibility proved, so feasibility is undecided.`,
+        new Map(),
+        { undecided: true },
+    );
 }
 
 const module: AlgorithmModule = {

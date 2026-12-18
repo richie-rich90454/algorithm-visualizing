@@ -83,6 +83,8 @@ describe("Perimeter Search", () => {
             expect(frame.description.length).toBeGreaterThan(0);
             for (const entity of frame.entities) expect(entity.type).toBe("cell");
         }
+        const last = frames[frames.length - 1] as (typeof frames)[number];
+        expect(last.meta["cost"]).toBe(exact.get(key(START[0], START[1])));
     });
 
     it("terminates and is deterministic", () => {

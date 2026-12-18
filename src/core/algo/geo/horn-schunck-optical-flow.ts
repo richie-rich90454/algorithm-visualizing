@@ -41,19 +41,22 @@ const BASE: number[][] = [
     [255, 255, 0, 0, 255, 255, 0, 0],
 ];
 
-const SHIFTED: number[][] = BASE.map((row) => row.map((_, c) => (c === 0 ? (row[0] ?? 0) : (row[c - 1] ?? 0))));
+const SHIFTED: number[][] = BASE.map((row) =>
+    row.map((_, c) => (c === 0 ? (row[0] ?? 0) : (row[c - 1] ?? 0))),
+);
 
 function grid(rows: number, cols: number, value: number): number[][] {
     return Array.from({ length: rows }, () => Array.from({ length: cols }, () => value));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        frame1?: number[][];
-        frame2?: number[][];
-        alpha?: number;
-        iterations?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            frame1?: number[][];
+            frame2?: number[][];
+            alpha?: number;
+            iterations?: number;
+        } | null) ?? {};
     const frame1 = task.frame1 ?? BASE;
     const frame2 = task.frame2 ?? SHIFTED;
     const alpha = Math.max(task.alpha ?? 1, 0.01);
@@ -76,8 +79,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const it = grid(rows, cols, 0);
     for (let r = 0; r < rows; r += 1) {
         for (let c = 0; c < cols; c += 1) {
-            (ix[r] as number[])[c] = (sample(intensity, r, c + 1) - sample(intensity, r, c - 1)) / 2;
-            (iy[r] as number[])[c] = (sample(intensity, r + 1, c) - sample(intensity, r - 1, c)) / 2;
+            (ix[r] as number[])[c] =
+                (sample(intensity, r, c + 1) - sample(intensity, r, c - 1)) / 2;
+            (iy[r] as number[])[c] =
+                (sample(intensity, r + 1, c) - sample(intensity, r - 1, c)) / 2;
             (it[r] as number[])[c] = sample(frame2, r, c) - sample(frame1, r, c);
         }
     }
@@ -96,7 +101,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const uu = u[r]?.[c] ?? 0;
                 const vv = v[r]?.[c] ?? 0;
                 const magnitude = Math.hypot(uu, vv);
-                const state: EntityState = magnitude > 1 ? "highlight" : magnitude > 0.2 ? "visited" : "unvisited";
+                const state: EntityState =
+                    magnitude > 1 ? "highlight" : magnitude > 0.2 ? "visited" : "unvisited";
                 entities.push({
                     id: `cell-${r}-${c}`,
                     type: "cell" as const,
@@ -107,7 +113,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     y: 0,
                     width: 0,
                     height: 0,
-                    metadata: { row: r, col: c, u: Number(uu.toFixed(6)), v: Number(vv.toFixed(6)), magnitude: Number(magnitude.toFixed(6)) },
+                    metadata: {
+                        row: r,
+                        col: c,
+                        u: Number(uu.toFixed(6)),
+                        v: Number(vv.toFixed(6)),
+                        magnitude: Number(magnitude.toFixed(6)),
+                    },
                 });
             }
         }
@@ -122,13 +134,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(`Prepare a ${rows}x${cols} frame pair with smoothing weight alpha = ${alpha}.`, 0);
+    yield snapshot(
+        `Prepare a ${rows}x${cols} frame pair with smoothing weight alpha = ${alpha}.`,
+        0,
+    );
     yield snapshot(`Compute Ix, Iy by central differences and It = I2 - I1.`, 1, {
         maxGradient: Number(
-            Math.max(...ix.flat().map((value, index) => Math.abs(value) + Math.abs(iy.flat()[index] ?? 0))).toFixed(4),
+            Math.max(
+                ...ix
+                    .flat()
+                    .map((value, index) => Math.abs(value) + Math.abs(iy.flat()[index] ?? 0)),
+            ).toFixed(4),
         ),
     });
     yield snapshot(`Initialize the flow field u = v = 0.`, 2);
+    if (rows === 0 || cols === 0) {
+        yield snapshot("Empty image – no pixels to process.", 2);
+        return;
+    }
 
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         const nextU = grid(rows, cols, 0);
@@ -136,8 +159,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let residual = 0;
         for (let r = 0; r < rows; r += 1) {
             for (let c = 0; c < cols; c += 1) {
-                const uAvg = (sample(u, r - 1, c) + sample(u, r + 1, c) + sample(u, r, c - 1) + sample(u, r, c + 1)) / 4;
-                const vAvg = (sample(v, r - 1, c) + sample(v, r + 1, c) + sample(v, r, c - 1) + sample(v, r, c + 1)) / 4;
+                const uAvg =
+                    (sample(u, r - 1, c) +
+                        sample(u, r + 1, c) +
+                        sample(u, r, c - 1) +
+                        sample(u, r, c + 1)) /
+                    4;
+                const vAvg =
+                    (sample(v, r - 1, c) +
+                        sample(v, r + 1, c) +
+                        sample(v, r, c - 1) +
+                        sample(v, r, c + 1)) /
+                    4;
                 const gx = ix[r]?.[c] ?? 0;
                 const gy = iy[r]?.[c] ?? 0;
                 const gt = it[r]?.[c] ?? 0;
@@ -145,29 +178,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const correction = (gx * uAvg + gy * vAvg + gt) / denominator;
                 (nextU[r] as number[])[c] = uAvg - gx * correction;
                 (nextV[r] as number[])[c] = vAvg - gy * correction;
-                residual += Math.abs(gx * (uAvg - gx * correction) + gy * (vAvg - gy * correction) + gt);
+                residual += Math.abs(
+                    gx * (uAvg - gx * correction) + gy * (vAvg - gy * correction) + gt,
+                );
             }
         }
         const meanU = nextU.flat().reduce((a, b) => a + b, 0) / (rows * cols);
         const meanV = nextV.flat().reduce((a, b) => a + b, 0) / (rows * cols);
-        yield snapshot(`Iteration ${iteration}: replace u and v by their four-neighbor averages.`, 3, {
-            iteration,
-            meanU: Number(meanU.toFixed(4)),
-        });
+        yield snapshot(
+            `Iteration ${iteration}: replace u and v by their four-neighbor averages.`,
+            3,
+            {
+                iteration,
+                meanU: Number(meanU.toFixed(4)),
+            },
+        );
         u = nextU;
-        yield snapshot(`Iteration ${iteration}: apply the u correction from the brightness residual.`, 4, {
-            iteration,
-            meanU: Number(meanU.toFixed(4)),
-        });
+        yield snapshot(
+            `Iteration ${iteration}: apply the u correction from the brightness residual.`,
+            4,
+            {
+                iteration,
+                meanU: Number(meanU.toFixed(4)),
+            },
+        );
         v = nextV;
-        yield snapshot(`Iteration ${iteration}: apply the v correction from the brightness residual.`, 5, {
-            iteration,
-            meanV: Number(meanV.toFixed(4)),
-        });
-        yield snapshot(`Iteration ${iteration}: mean residual ${(residual / (rows * cols)).toFixed(4)}.`, 6, {
-            iteration,
-            residual: Number((residual / (rows * cols)).toFixed(4)),
-        });
+        yield snapshot(
+            `Iteration ${iteration}: apply the v correction from the brightness residual.`,
+            5,
+            {
+                iteration,
+                meanV: Number(meanV.toFixed(4)),
+            },
+        );
+        yield snapshot(
+            `Iteration ${iteration}: mean residual ${(residual / (rows * cols)).toFixed(4)}.`,
+            6,
+            {
+                iteration,
+                residual: Number((residual / (rows * cols)).toFixed(4)),
+            },
+        );
     }
 
     yield snapshot(`Flow field finished after ${iterations} iteration(s).`, 7, {

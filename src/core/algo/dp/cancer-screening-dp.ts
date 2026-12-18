@@ -43,10 +43,7 @@ const DEFAULTS = {
 const STATE_NAMES = ["healthy", "preclinical", "early-detected", "clinical", "dead"];
 const QUALITY = [1, 0.95, 0.9, 0.6, 0];
 
-function makeCells(
-    dp: number[][],
-    states: Map<string, EntityState> = new Map(),
-): VisualEntity[] {
+function makeCells(dp: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < dp.length; row += 1) {
         const line = dp[row];
@@ -90,11 +87,20 @@ function normalize(input: unknown): Required<Input> {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cfg = normalize(input);
-    const { horizon, incidence, progression, sensitivity, mortalityEarly, mortalityLate, screenCost, earlyCost, lateCost } = cfg;
+    const {
+        horizon,
+        incidence,
+        progression,
+        sensitivity,
+        mortalityEarly,
+        mortalityLate,
+        screenCost,
+        earlyCost,
+        lateCost,
+    } = cfg;
 
     const reward = (state: number, screen: boolean): number => {
-        const base = (QUALITY[state] ?? 0)
-            - (state === 2 ? earlyCost : state === 3 ? lateCost : 0);
+        const base = (QUALITY[state] ?? 0) - (state === 2 ? earlyCost : state === 3 ? lateCost : 0);
         return screen ? base - screenCost : base;
     };
     const transitions = (state: number, screen: boolean): number[] => {
@@ -123,8 +129,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return next;
     };
 
-    const values: number[][] = Array.from({ length: horizon + 1 }, () => new Array<number>(5).fill(0));
-    const policy: boolean[][] = Array.from({ length: horizon }, () => new Array<boolean>(5).fill(false));
+    const values: number[][] = Array.from({ length: horizon + 1 }, () =>
+        new Array<number>(5).fill(0),
+    );
+    const policy: boolean[][] = Array.from({ length: horizon }, () =>
+        new Array<boolean>(5).fill(false),
+    );
     let step = 0;
 
     yield {
@@ -140,9 +150,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(values, new Map<string, EntityState>(
-            STATE_NAMES.map((_name, s) => [`${horizon},${s}`, "sorted"] as [string, EntityState]),
-        )),
+        entities: makeCells(
+            values,
+            new Map<string, EntityState>(
+                STATE_NAMES.map(
+                    (_name, s) => [`${horizon},${s}`, "sorted"] as [string, EntityState],
+                ),
+            ),
+        ),
         edges: [],
         description: "Terminal row: no reward or cost remains after the last year.",
         codeLineNumber: 1,
@@ -166,7 +181,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let s = 0; s < 5; s += 1) {
             yield {
                 stepNumber: step,
-                entities: makeCells(values, new Map<string, EntityState>([[`${t},${s}`, "comparing"]])),
+                entities: makeCells(
+                    values,
+                    new Map<string, EntityState>([[`${t},${s}`, "comparing"]]),
+                ),
                 edges: [],
                 description: `State ${STATE_NAMES[s]} in year ${t}.`,
                 codeLineNumber: 3,
@@ -176,11 +194,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             const noScreenNext = transitions(s, false);
-            const noScreen = reward(s, false)
-                + noScreenNext.reduce((sum, p, next) => sum + p * (values[t + 1]?.[next] ?? 0), 0);
+            const noScreen =
+                reward(s, false) +
+                noScreenNext.reduce((sum, p, next) => sum + p * (values[t + 1]?.[next] ?? 0), 0);
             yield {
                 stepNumber: step,
-                entities: makeCells(values, new Map<string, EntityState>([[`${t},${s}`, "active"]])),
+                entities: makeCells(
+                    values,
+                    new Map<string, EntityState>([[`${t},${s}`, "active"]]),
+                ),
                 edges: [],
                 description: `No screen: reward ${Math.round(reward(s, false) * 100) / 100} plus continuation ${Math.round((noScreen - reward(s, false)) * 100) / 100} = ${Math.round(noScreen * 100) / 100}.`,
                 codeLineNumber: 4,
@@ -190,11 +212,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             const screenNext = transitions(s, true);
-            const screen = reward(s, true)
-                + screenNext.reduce((sum, p, next) => sum + p * (values[t + 1]?.[next] ?? 0), 0);
+            const screen =
+                reward(s, true) +
+                screenNext.reduce((sum, p, next) => sum + p * (values[t + 1]?.[next] ?? 0), 0);
             yield {
                 stepNumber: step,
-                entities: makeCells(values, new Map<string, EntityState>([[`${t},${s}`, "active"]])),
+                entities: makeCells(
+                    values,
+                    new Map<string, EntityState>([[`${t},${s}`, "active"]]),
+                ),
                 edges: [],
                 description: `Screen: reward ${Math.round(reward(s, true) * 100) / 100} plus continuation ${Math.round((screen - reward(s, true)) * 100) / 100} = ${Math.round(screen * 100) / 100}.`,
                 codeLineNumber: 5,
@@ -207,12 +233,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             policy[t]![s] = screen > noScreen;
             yield {
                 stepNumber: step,
-                entities: makeCells(values, new Map<string, EntityState>([[`${t},${s}`, "sorted"]])),
+                entities: makeCells(
+                    values,
+                    new Map<string, EntityState>([[`${t},${s}`, "sorted"]]),
+                ),
                 edges: [],
                 description: `V[${t}][${STATE_NAMES[s]}] = ${Math.round((values[t]?.[s] ?? 0) * 100) / 100}; screening is ${policy[t]?.[s] ? "optimal" : "not optimal"}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 5,
                 layout: "grid",
-                meta: { year: t, state: s, value: values[t]?.[s] ?? 0, screen: policy[t]?.[s] ?? false },
+                meta: {
+                    year: t,
+                    state: s,
+                    value: values[t]?.[s] ?? 0,
+                    screen: policy[t]?.[s] ?? false,
+                },
             };
             step += 1;
         }
@@ -228,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(values, new Map<string, EntityState>([["0,0", "sorted"]])),
         edges: [],
         description: `Optimal expected quality-adjusted value ${Math.round(answer * 100) / 100}; screening is chosen in years ${screenYears.length > 0 ? screenYears.join(", ") : "none"}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { answer, screenYears, horizon },
     };
@@ -258,8 +292,7 @@ const module: AlgorithmModule = {
         "for year t from last to first",
         "for state s from healthy to dead",
         "noScreen <- reward(s) + sum over s' of P(s'|s, no screen)*V[t+1][s']",
-        "screen <- reward(s) - screenCost + sum over s' of P(s'|s, screen)*V[t+1][s']",
-        "V[t][s] <- max(noScreen, screen); policy[t][s] <- argmax",
+        "screen <- reward(s) - screenCost + sum over s' of P(s'|s, screen)*V[t+1][s']; V[t][s] <- max(noScreen, screen); policy[t][s] <- argmax",
         "report V[0][healthy] and the screening years chosen along the optimal policy",
     ],
     education: {

@@ -91,7 +91,13 @@ function descend(start: number): number[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { start?: number; iterations?: number; step?: number; temperature?: number } | null) ?? {};
+    const task =
+        (input as {
+            start?: number;
+            iterations?: number;
+            step?: number;
+            temperature?: number;
+        } | null) ?? {};
     const start = Math.max(0, Math.min(SIZE - 1, Math.floor(task.start ?? 30)));
     const iterations = Math.max(1, Math.min(10, Math.floor(task.iterations ?? 7)));
     const step = Math.max(1, Math.min(12, Math.floor(task.step ?? 7)));
@@ -135,7 +141,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let current = descend(start).slice(-1)[0] ?? start;
     let best = current;
 
-    yield emit(current, best, start, `Start at x=${start} and relax to the basin minimum x=${current} (E=${energy(current).toFixed(3)}).`, 0);
+    yield emit(
+        current,
+        best,
+        start,
+        `Start at x=${start} and relax to the basin minimum x=${current} (E=${energy(current).toFixed(3)}).`,
+        0,
+    );
 
     for (let round = 0; round < iterations; round += 1) {
         const direction = rand() < 0.5 ? -1 : 1;
@@ -151,9 +163,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const path = descend(perturbed);
         for (const point of path.slice(1)) {
-            yield emit(current, best, point, `Relaxing inside the basin: x=${point} with E=${energy(point).toFixed(3)}.`, 2, {
-                probe: point,
-            });
+            yield emit(
+                current,
+                best,
+                point,
+                `Relaxing inside the basin: x=${point} with E=${energy(point).toFixed(3)}.`,
+                2,
+                {
+                    probe: point,
+                },
+            );
         }
         const candidate = path[path.length - 1] ?? perturbed;
         const delta = energy(candidate) - energy(current);
@@ -169,7 +188,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let accepted: boolean;
         if (delta < 0) {
             accepted = true;
-            yield emit(candidate, best, perturbed, `Downhill hop accepted: x=${candidate} is lower.`, 4);
+            yield emit(
+                candidate,
+                best,
+                perturbed,
+                `Downhill hop accepted: x=${candidate} is lower.`,
+                4,
+            );
         } else {
             const probability = Math.exp(-delta / temperature);
             accepted = rand() < probability;
@@ -186,16 +211,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             current = candidate;
             if (energy(current) < energy(best)) {
                 best = current;
-                yield emit(current, best, perturbed, `New global best x=${best} with E=${energy(best).toFixed(3)}.`, 7);
+                yield emit(
+                    current,
+                    best,
+                    perturbed,
+                    `New global best x=${best} with E=${energy(best).toFixed(3)}.`,
+                    7,
+                );
             }
         } else {
-            yield emit(current, best, perturbed, `Rejected; stay at x=${current} with E=${energy(current).toFixed(3)}.`, 6);
+            yield emit(
+                current,
+                best,
+                perturbed,
+                `Rejected; stay at x=${current} with E=${energy(current).toFixed(3)}.`,
+                6,
+            );
         }
 
         temperature *= 0.9;
     }
 
-    yield emit(current, best, current, `Done: best basin x=${best} with E=${energy(best).toFixed(3)}.`, 8);
+    yield emit(
+        current,
+        best,
+        current,
+        `Done: best basin x=${best} with E=${energy(best).toFixed(3)}.`,
+        8,
+    );
 }
 
 const module: AlgorithmModule = {

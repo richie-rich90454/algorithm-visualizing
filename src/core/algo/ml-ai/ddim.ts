@@ -71,19 +71,26 @@ function makeBars(values: number[], state: EntityState): VisualEntity[] {
 /** The DDIM deterministic sampling generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DdimInput | null) ?? {};
-    const signal = Array.isArray(task.signal) && task.signal.length > 0 ? [...task.signal] : [-2, -1, 0, 1, 2];
-    const alphas = Array.isArray(task.alphas) && task.alphas.length >= 2
-        ? task.alphas.map((a) => Math.min(1, Math.max(1e-6, a)))
-        : [0.04, 0.16, 0.64, 1];
+    const signal =
+        Array.isArray(task.signal) && task.signal.length > 0 ? [...task.signal] : [-2, -1, 0, 1, 2];
+    const alphas =
+        Array.isArray(task.alphas) && task.alphas.length >= 2
+            ? task.alphas.map((a) => Math.min(1, Math.max(1e-6, a)))
+            : [0.04, 0.16, 0.64, 1];
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
     const random = mulberry32(seed);
-    const noise = Array.isArray(task.noise) && task.noise.length === signal.length
-        ? [...task.noise]
-        : signal.map(() => gaussian(random));
+    const noise =
+        Array.isArray(task.noise) && task.noise.length === signal.length
+            ? [...task.noise]
+            : signal.map(() => gaussian(random));
 
     const sqrt = (a: number) => Math.sqrt(a);
-    const sample = signal.map((value, index) => sqrt(alphas[0] ?? 1) * value + sqrt(1 - (alphas[0] ?? 1)) * (noise[index] ?? 0));
-    const maxError = (prediction: number[]) => Math.max(...prediction.map((value, index) => Math.abs(value - (signal[index] ?? 0))), 0);
+    const sample = signal.map(
+        (value, index) =>
+            sqrt(alphas[0] ?? 1) * value + sqrt(1 - (alphas[0] ?? 1)) * (noise[index] ?? 0),
+    );
+    const maxError = (prediction: number[]) =>
+        Math.max(...prediction.map((value, index) => Math.abs(value - (signal[index] ?? 0))), 0);
 
     let step = 0;
     yield {
@@ -93,26 +100,119 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `DDIM sampling from ${alphas.length} timesteps on a ${signal.length}-dimensional signal with eta zero.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, alpha: alphas[0] ?? 1, sample: [...sample], prediction: [...signal], error: 0, eta: 0, timesteps: alphas.length },
+        meta: {
+            step: 0,
+            alpha: alphas[0] ?? 1,
+            sample: [...sample],
+            prediction: [...signal],
+            error: 0,
+            eta: 0,
+            timesteps: alphas.length,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(sample, "active"),
+        edges: [],
+        description: `Form the initial noisy sample at alpha ${(alphas[0] ?? 1).toFixed(3)} from the clean signal and the fixed noise.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            step: 0,
+            alpha: alphas[0] ?? 1,
+            sample: [...sample],
+            prediction: [...signal],
+            error: 0,
+            eta: 0,
+            timesteps: alphas.length,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(sample, "active"),
+        edges: [],
+        description: `Enter the timestep loop over ${alphas.length - 1} step(s).`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            step: 0,
+            alpha: alphas[0] ?? 1,
+            sample: [...sample],
+            prediction: [...signal],
+            error: 0,
+            eta: 0,
+            timesteps: alphas.length,
+        },
     };
     step += 1;
 
     for (let k = 0; k < alphas.length - 1; k += 1) {
         const aT = alphas[k] ?? 1;
         const aPrev = alphas[k + 1] ?? 1;
-        const prediction = sample.map((value, index) => (value - sqrt(1 - aT) * (noise[index] ?? 0)) / sqrt(aT));
-        for (let index = 0; index < sample.length; index += 1) {
-            sample[index] = sqrt(aPrev) * (prediction[index] ?? 0) + sqrt(1 - aPrev) * (noise[index] ?? 0);
-        }
-        const error = maxError(prediction);
+        const prediction = sample.map(
+            (value, index) => (value - sqrt(1 - aT) * (noise[index] ?? 0)) / sqrt(aT),
+        );
         yield {
             stepNumber: step,
             entities: makeBars(prediction, "comparing"),
             edges: [],
-            description: `Timestep ${k + 1}: alpha ${aT.toFixed(3)}, predicted clean signal error ${error.toExponential(2)} using fixed noise.`,
+            description: `Timestep ${k + 1}: invert the forward equation to predict the clean signal at alpha ${aT.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                step: k + 1,
+                alpha: aT,
+                sample: [...sample],
+                prediction: [...prediction],
+                error: 0,
+                eta: 0,
+                timesteps: alphas.length,
+            },
+        };
+        step += 1;
+        for (let index = 0; index < sample.length; index += 1) {
+            sample[index] =
+                sqrt(aPrev) * (prediction[index] ?? 0) + sqrt(1 - aPrev) * (noise[index] ?? 0);
+        }
+        const error = maxError(prediction);
+        yield {
+            stepNumber: step,
+            entities: makeBars(sample, "active"),
+            edges: [],
+            description: `Timestep ${k + 1}: rebuild the next sample at alpha ${aPrev.toFixed(3)} from the prediction and the same noise.`,
             codeLineNumber: 4,
             layout: "array",
-            meta: { step: k + 1, alpha: aT, sample: [...sample], prediction: [...prediction], error, eta: 0, timesteps: alphas.length },
+            meta: {
+                step: k + 1,
+                alpha: aPrev,
+                sample: [...sample],
+                prediction: [...prediction],
+                error,
+                eta: 0,
+                timesteps: alphas.length,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(prediction, "comparing"),
+            edges: [],
+            description: `Timestep ${k + 1}: predicted clean signal error ${error.toExponential(2)}.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: {
+                step: k + 1,
+                alpha: aT,
+                sample: [...sample],
+                prediction: [...prediction],
+                error,
+                eta: 0,
+                timesteps: alphas.length,
+            },
         };
         step += 1;
     }
@@ -125,7 +225,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Final DDIM sample matches the clean signal with maximum error ${finalError.toExponential(2)}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { step: alphas.length - 1, alpha: alphas[alphas.length - 1] ?? 1, sample: [...sample], prediction: [...sample], error: finalError, eta: 0, timesteps: alphas.length, converged: finalError < 1e-8 },
+        meta: {
+            step: alphas.length - 1,
+            alpha: alphas[alphas.length - 1] ?? 1,
+            sample: [...sample],
+            prediction: [...sample],
+            error: finalError,
+            eta: 0,
+            timesteps: alphas.length,
+            converged: finalError < 1e-8,
+        },
     };
 }
 

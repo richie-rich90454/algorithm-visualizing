@@ -63,10 +63,17 @@ function normalize(input: unknown): TeamInput {
             return { k: Math.max(0, Math.trunc(Number(raw.k ?? 0))), speed, efficiency };
         }
     }
-    return { k: DEFAULT_INPUT.k, speed: [...DEFAULT_INPUT.speed], efficiency: [...DEFAULT_INPUT.efficiency] };
+    return {
+        k: DEFAULT_INPUT.k,
+        speed: [...DEFAULT_INPUT.speed],
+        efficiency: [...DEFAULT_INPUT.efficiency],
+    };
 }
 
-function makeBars(engineers: Array<{ speed: number; efficiency: number }>, states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    engineers: Array<{ speed: number; efficiency: number }>,
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return engineers.map((engineer, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -84,8 +91,14 @@ function makeBars(engineers: Array<{ speed: number; efficiency: number }>, state
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const data = normalize(input);
     const engineers = data.speed
-        .map((speed, index) => ({ speed, efficiency: data.efficiency[index] ?? 0, original: index }))
-        .sort((a, b) => b.efficiency - a.efficiency || b.speed - a.speed || a.original - b.original);
+        .map((speed, index) => ({
+            speed,
+            efficiency: data.efficiency[index] ?? 0,
+            original: index,
+        }))
+        .sort(
+            (a, b) => b.efficiency - a.efficiency || b.speed - a.speed || a.original - b.original,
+        );
 
     let step = 0;
     let sum = 0;
@@ -117,8 +130,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const left = 2 * parent + 1;
                 const right = 2 * parent + 2;
                 let smallest = parent;
-                if (left < heap.length && speedOf(heap[left] as number) < speedOf(heap[smallest] as number)) smallest = left;
-                if (right < heap.length && speedOf(heap[right] as number) < speedOf(heap[smallest] as number)) smallest = right;
+                if (
+                    left < heap.length &&
+                    speedOf(heap[left] as number) < speedOf(heap[smallest] as number)
+                )
+                    smallest = left;
+                if (
+                    right < heap.length &&
+                    speedOf(heap[right] as number) < speedOf(heap[smallest] as number)
+                )
+                    smallest = right;
                 if (smallest === parent) break;
                 const swap = heap[parent] as number;
                 heap[parent] = heap[smallest] as number;
@@ -155,7 +176,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     yield frame(
-        new Map<number, EntityState>(engineers.map((_, index): [number, EntityState] => [index, "highlight"])),
+        new Map<number, EntityState>(
+            engineers.map((_, index): [number, EntityState] => [index, "highlight"]),
+        ),
         "Sorted by efficiency descending, so the current engineer is the weakest so far.",
         1,
     );
@@ -165,23 +188,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const engineer = engineers[index] as { speed: number; efficiency: number };
         push(index);
         sum += engineer.speed;
-        yield frame(heapStates(new Map([[index, "comparing"]])), `Adding speed ${engineer.speed}; the running sum is ${sum}.`, 2, {
-            index,
-        });
+        yield frame(
+            heapStates(new Map([[index, "comparing"]])),
+            `Adding speed ${engineer.speed}; the running sum is ${sum}.`,
+            2,
+            {
+                index,
+            },
+        );
         step += 1;
 
         if (heap.length > data.k) {
             const evicted = pop();
             sum -= speedOf(evicted);
-            yield frame(heapStates(new Map([[evicted, "swapped"]])), `More than ${data.k} kept: dropping speed ${speedOf(evicted)}; sum falls to ${sum}.`, 3, {
-                index,
-                evicted,
-            });
+            yield frame(
+                heapStates(new Map([[evicted, "swapped"]])),
+                `More than ${data.k} kept: dropping speed ${speedOf(evicted)}; sum falls to ${sum}.`,
+                3,
+                {
+                    index,
+                    evicted,
+                },
+            );
             step += 1;
         } else {
-            yield frame(heapStates(new Map([[index, "comparing"]])), `The team is within the limit of ${data.k}; no engineer is dropped.`, 3, {
-                index,
-            });
+            yield frame(
+                heapStates(new Map([[index, "comparing"]])),
+                `The team is within the limit of ${data.k}; no engineer is dropped.`,
+                3,
+                {
+                    index,
+                },
+            );
             step += 1;
         }
 
@@ -197,7 +235,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        new Map<number, EntityState>(engineers.map((_, index): [number, EntityState] => [index, heap.includes(index) ? "sorted" : "idle"])),
+        new Map<number, EntityState>(
+            engineers.map((_, index): [number, EntityState] => [
+                index,
+                heap.includes(index) ? "sorted" : "idle",
+            ]),
+        ),
         `Done: the best performance is ${best}.`,
         5,
         { result: best },

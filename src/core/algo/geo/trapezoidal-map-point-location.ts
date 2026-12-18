@@ -30,13 +30,15 @@ function yAt(s: Seg, x: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { segments?: Seg[]; query?: Pt } | null) ?? {};
-    const allSegs: Seg[] = (t.segments as Seg[] | undefined) ?? [
-        [
-            [0, 2],
-            [4, 2],
-        ],
-    ];
-    const query: Pt = t.query ?? [3, 3];
+    const allSegs: Seg[] = (
+        (t.segments as Seg[] | undefined) ?? [
+            [
+                [0, 2],
+                [4, 2],
+            ],
+        ]
+    ).map((s) => [s?.[0] ?? [0, 0], s?.[1] ?? [0, 0]]);
+    const query: Pt = [t.query?.[0] ?? 3, t.query?.[1] ?? 3];
     let step = 0;
     const ents: VisualEntity[] = [];
     const edges = allSegs.map((s, i) => {
@@ -99,14 +101,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let slab = xs.length - 1;
     for (let i = 0; i < xs.length - 1; i += 1) {
-        if (query[0] >= (xs[i] as number) && query[0] < (xs[i + 1] as number)) {
+        if (query[0] < (xs[i + 1] as number)) {
             slab = i;
             break;
         }
-        if (query[0] === xs[xs.length - 1]) slab = xs.length - 1;
     }
-    const lo = xs[Math.min(slab, xs.length - 1)],
-        hi = xs[Math.min(slab + 1, xs.length - 1)];
+    const lo = query[0] < (xs[0] as number) ? -Infinity : (xs[slab] as number),
+        hi =
+            query[0] > (xs[xs.length - 1] as number)
+                ? Infinity
+                : (xs[Math.min(slab + 1, xs.length - 1)] as number);
     yield {
         stepNumber: step++,
         entities: snap(),
@@ -167,24 +171,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 const module: AlgorithmModule = {
     education: {
-        "intuition": "A trapezoidal map breaks the plane into vertical slabs at segment endpoints. Inside a slab the segments do not change order, so a query point's cell can be found by locating its slab and then finding which adjacent segments lie above and below it at the query x.",
-        "invariants": [
+        intuition:
+            "A trapezoidal map breaks the plane into vertical slabs at segment endpoints. Inside a slab the segments do not change order, so a query point's cell can be found by locating its slab and then finding which adjacent segments lie above and below it at the query x.",
+        invariants: [
             "Within one slab the vertical order of segments is fixed.",
             "Every cell in a slab is bounded above and below by consecutive segments in that order.",
-            "The query x lies between the slab's two endpoint boundaries."
+            "The query x lies between the slab's two endpoint boundaries.",
         ],
-        "correctness": "Segment endpoints are the only x values where the set or order of crossing segments changes, so a slab's decomposition is constant. Evaluating each segment's y at the query x and sorting them gives the faces stacked vertically, and locating the point between two consecutive segments identifies its trapezoid. Since slabs partition the domain and every face is captured this way, the point location is exact.",
-        "complexityRationale": "Sorting slabs and, within a slab, sorting segments by y costs O(n log n) preprocessing. A query evaluates O(n) segments in this simple demo, with O(n) space for slabs and segments.",
-        "uses": [
+        correctness:
+            "Segment endpoints are the only x values where the set or order of crossing segments changes, so a slab's decomposition is constant. Evaluating each segment's y at the query x and sorting them gives the faces stacked vertically, and locating the point between two consecutive segments identifies its trapezoid. Since slabs partition the domain and every face is captured this way, the point location is exact.",
+        complexityRationale:
+            "Sorting slabs and, within a slab, sorting segments by y costs O(n log n) preprocessing. A query evaluates O(n) segments in this simple demo, with O(n) space for slabs and segments.",
+        uses: [
             "Planar point location in geographic information systems",
             "Face finding for polygon meshes",
-            "Hit testing against sets of non-crossing segments"
+            "Hit testing against sets of non-crossing segments",
         ],
-        "references": [
+        references: [
             "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 6",
-            "Preparata and Shamos, Computational Geometry: An Introduction, Chapter 7"
+            "Preparata and Shamos, Computational Geometry: An Introduction, Chapter 7",
         ],
-        "workedExample": "Segments y = 0 and y = 2 both span x from 0 to 4, giving one slab. A query at (2,1) finds the segments ordered at heights 0 and 2 and is located between them; a query at (2,3) is located above both."
+        workedExample:
+            "Segments y = 0 and y = 2 both span x from 0 to 4, giving one slab. A query at (2,1) finds the segments ordered at heights 0 and 2 and is located between them; a query at (2,3) is located above both.",
     },
 
     id: "trapezoidal-map-point-location",

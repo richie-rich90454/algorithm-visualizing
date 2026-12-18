@@ -60,8 +60,12 @@ describe("Bit-Sliced Index", () => {
             expect(last.meta["equalValues"]).toEqual(equal);
             expect(last.meta["greaterCount"]).toBe(greater.length);
             expect(last.meta["equalCount"]).toBe(equal.length);
-            const eq = String(last.meta["equal"]).split("").filter((bit) => bit === "1").length;
-            const gt = String(last.meta["greater"]).split("").filter((bit) => bit === "1").length;
+            const eq = String(last.meta["equal"])
+                .split("")
+                .filter((bit) => bit === "1").length;
+            const gt = String(last.meta["greater"])
+                .split("")
+                .filter((bit) => bit === "1").length;
             const lt = input.values.filter((value) => value < target).length;
             expect(eq + gt + lt).toBe(input.values.length);
         }

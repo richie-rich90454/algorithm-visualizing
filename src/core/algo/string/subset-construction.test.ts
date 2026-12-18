@@ -22,4 +22,25 @@ describe("Subset Construction", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("builds a DFA whose language matches the regex (independent oracle)", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const meta = frames[frames.length - 1]!.meta as {
+            transitions: Record<string, number>;
+            accepting: number[];
+        };
+        const accepts = (word: string): boolean => {
+            let state = 0;
+            for (const ch of word) {
+                const next = meta.transitions[`${state},${ch}`];
+                if (next === undefined) return false;
+                state = next;
+            }
+            return meta.accepting.includes(state);
+        };
+        const oracle = /^(?:a(b|c))$/;
+        for (const word of ["", "a", "ab", "ac", "abc", "b", "aa", "ca"]) {
+            expect(accepts(word)).toBe(oracle.test(word));
+        }
+    });
 });

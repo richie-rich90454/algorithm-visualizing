@@ -31,8 +31,10 @@ function reference(input: Input): { counts: number[]; reclaimed: number[] } {
         if (thread < 0 || thread >= input.threads) continue;
         if (op === "begin") threadEpoch[thread] = global;
         else if (op === "end") threadEpoch[thread] = -1;
-        else if (op === "retire") { objects.push({ id: nextId, epoch: global, reclaimed: false }); nextId += 1; }
-        else if (op === "advance") global += 1;
+        else if (op === "retire") {
+            objects.push({ id: nextId, epoch: global, reclaimed: false });
+            nextId += 1;
+        } else if (op === "advance") global += 1;
         const cutoff = limit();
         for (const object of objects) {
             if (!object.reclaimed && object.epoch < cutoff) object.reclaimed = true;
@@ -64,8 +66,13 @@ describe("Epoch-Based Reclamation", () => {
         checkFrames(frames);
         const expected = reference(input);
         expect(frames.map((frame) => frame.meta["reclaimedCount"])).toEqual(expected.counts);
-        const final = frames[frames.length - 1]?.meta["retired"] as { id: number; reclaimed: boolean }[];
-        expect(final.filter((object) => object.reclaimed).map((object) => object.id)).toEqual(expected.reclaimed);
+        const final = frames[frames.length - 1]?.meta["retired"] as {
+            id: number;
+            reclaimed: boolean;
+        }[];
+        expect(final.filter((object) => object.reclaimed).map((object) => object.id)).toEqual(
+            expected.reclaimed,
+        );
     });
 
     it("never reclaims an object at or above the limit active when it is freed", () => {
@@ -73,7 +80,11 @@ describe("Epoch-Based Reclamation", () => {
         const frames = [...mod.run(input)];
         const previously = new Set<number>();
         for (const frame of frames) {
-            const retired = frame.meta["retired"] as { id: number; epoch: number; reclaimed: boolean }[];
+            const retired = frame.meta["retired"] as {
+                id: number;
+                epoch: number;
+                reclaimed: boolean;
+            }[];
             const limit = Number(frame.meta["reclaimLimit"]);
             for (const object of retired) {
                 if (object.reclaimed && !previously.has(object.id)) {
@@ -85,7 +96,17 @@ describe("Epoch-Based Reclamation", () => {
     });
 
     it("keeps a pinned thread from blocking forever once it leaves", () => {
-        const frames = [...mod.run({ threads: 1, events: [{ thread: 0, op: "begin" }, { thread: 0, op: "retire" }, { thread: 0, op: "advance" }, { thread: 0, op: "end" }] })];
+        const frames = [
+            ...mod.run({
+                threads: 1,
+                events: [
+                    { thread: 0, op: "begin" },
+                    { thread: 0, op: "retire" },
+                    { thread: 0, op: "advance" },
+                    { thread: 0, op: "end" },
+                ],
+            }),
+        ];
         const before = frames[3]?.meta["reclaimedCount"];
         const after = frames[frames.length - 1]?.meta["reclaimedCount"];
         expect(before).toBe(0);

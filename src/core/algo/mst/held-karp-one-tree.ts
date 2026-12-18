@@ -60,7 +60,9 @@ function mstOnNonRoot(cost: number[][]): Array<[number, number]> {
 
 function build1Tree(cost: number[][], potentials: number[]): Tree {
     const n = cost.length;
-    const reduced = cost.map((row, i) => row.map((c, j) => c - (potentials[i] ?? 0) - (potentials[j] ?? 0)));
+    const reduced = cost.map((row, i) =>
+        row.map((c, j) => c - (potentials[i] ?? 0) - (potentials[j] ?? 0)),
+    );
     const treeEdges = mstOnNonRoot(reduced);
     const rootEdges: Array<[number, number]> = [];
     for (let k = 0; k < 2; k += 1) {
@@ -85,7 +87,11 @@ function build1Tree(cost: number[][], potentials: number[]): Tree {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Point[]; iterations?: number } | null) ?? {};
     const points: Point[] = task.points ?? [
-        [0, 0], [1, 0], [1, 1], [0, 1], [0.5, 1.8],
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+        [0.5, 1.8],
     ];
     const iterations = Math.max(1, Math.min(12, task.iterations ?? 5));
     const cost = distanceMatrix(points);
@@ -119,7 +125,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return out;
     };
     let step = 0;
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean>): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: allEdges(),
@@ -128,9 +138,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "point",
         meta,
     });
-    const mark = (edges: Array<[number, number]>, state: "path" | "active" | "comparing" | "sorted"): VisualFrame["edges"] => {
+    const mark = (
+        edges: Array<[number, number]>,
+        state: "path" | "active" | "comparing" | "sorted",
+    ): VisualFrame["edges"] => {
         const marked = new Set(edges.map(([a, b]) => `${Math.min(a, b)}-${Math.max(a, b)}`));
-        return allEdges().map((e) => (marked.has(`${e.sourceId.slice(6)}-${e.targetId.slice(6)}`) ? { ...e, state } : e));
+        return allEdges().map((e) =>
+            marked.has(`${e.sourceId.slice(6)}-${e.targetId.slice(6)}`) ? { ...e, state } : e,
+        );
     };
 
     if (n < 3) {
@@ -143,17 +158,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestTree: Tree | null = null;
     const avgDistance = cost.reduce((s, row) => s + row.reduce((a, b) => a + b, 0), 0) / (n * n);
 
+    yield snap(
+        `Complete Euclidean distance matrix built for ${n} points; point 0 is the root.`,
+        0,
+        {
+            points: n,
+        },
+    );
+    step += 1;
+    yield snap("Every node potential starts at zero.", 1, { potentials: potentials.join(",") });
+    step += 1;
+
     const base = build1Tree(cost, potentials);
     bestBound = base.cost;
     bestTree = base;
+    yield snap(
+        "Reduced costs equal the original distances because both endpoint potentials are zero.",
+        2,
+        { bound: base.cost, iteration: 0 },
+    );
+    step += 1;
     yield {
         stepNumber: step,
-        entities: nodes.map((node) => ({ ...node, state: node.id === "node-p0" ? "highlight" : "unvisited" })),
-        edges: mark(base.edges, "path"),
-        description: `Base 1-tree: an MST on all non-root vertices plus the two cheapest edges from the root; cost ${base.cost.toFixed(2)}.`,
-        codeLineNumber: 2,
+        entities: nodes.map((node) => ({
+            ...node,
+            state: node.id === "node-p0" ? "highlight" : "unvisited",
+        })),
+        edges: mark(
+            base.edges.filter(([a, b]) => a !== 0 && b !== 0),
+            "path",
+        ),
+        description: "Prim builds a spanning tree over every vertex except the root.",
+        codeLineNumber: 3,
         layout: "point",
         meta: { bound: base.cost, iteration: 0 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({
+            ...node,
+            state: node.id === "node-p0" ? "highlight" : "unvisited",
+        })),
+        edges: mark(base.edges, "path"),
+        description: `Base 1-tree: an MST on all non-root vertices plus the two cheapest edges from the root; cost ${base.cost.toFixed(2)}.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { bound: base.cost, iteration: 0, rootDegree: base.rootEdges.length },
     };
     step += 1;
 
@@ -166,7 +217,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const totalPot = potentials.reduce((a, b) => a + b, 0);
         const bound = tree.reducedCost + 2 * totalPot;
-        if (bound > bestBound) {
+        const improved = bound > bestBound;
+        if (improved) {
             bestBound = bound;
             bestTree = tree;
         }
@@ -184,13 +236,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
         const stepSize = (0.4 * avgDistance) / (iter + 1);
-        for (let i = 0; i < n; i += 1) potentials[i] = (potentials[i] ?? 0) + stepSize * ((degree[i] ?? 0) - 2);
+        for (let i = 0; i < n; i += 1)
+            potentials[i] = (potentials[i] ?? 0) + stepSize * ((degree[i] ?? 0) - 2);
+        yield snap(
+            `Update potentials by ${stepSize.toFixed(3)} times (degree - 2): now [${potentials.map((p) => p.toFixed(2)).join(", ")}].`,
+            6,
+            { iteration: iter + 1, stepSize },
+        );
+        step += 1;
+        yield snap(
+            improved
+                ? `Keep the new best bound ${bestBound.toFixed(2)}.`
+                : `Bound ${bound.toFixed(2)} does not beat the best ${bestBound.toFixed(2)}; keep the old one.`,
+            7,
+            { bound: bestBound, improved },
+        );
+        step += 1;
     }
 
     const finalTree = bestTree as Tree;
     yield {
         stepNumber: step,
-        entities: nodes.map((node) => ({ ...node, state: node.id === "node-p0" ? "sorted" : "path" })),
+        entities: nodes.map((node) => ({
+            ...node,
+            state: node.id === "node-p0" ? "sorted" : "path",
+        })),
         edges: mark(finalTree.edges, "sorted"),
         description: `Best 1-tree lower bound on the optimal tour is ${bestBound.toFixed(2)}; the root has degree 2 and the rest form a tree.`,
         codeLineNumber: 8,
@@ -229,7 +299,14 @@ const module: AlgorithmModule = {
     category: "mst",
     complexity: { time: "O(k n^2)", space: "O(n^2)" },
     defaultInput: {
-        points: [[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 1.8], [1.5, 1.8]],
+        points: [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+            [0.5, 1.8],
+            [1.5, 1.8],
+        ],
         iterations: 5,
     },
     visualType: "point",

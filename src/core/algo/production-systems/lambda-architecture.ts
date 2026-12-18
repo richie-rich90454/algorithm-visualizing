@@ -12,7 +12,10 @@
 
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
-interface Datum { key: string; value: number }
+interface Datum {
+    key: string;
+    value: number;
+}
 
 function aggregate(records: Datum[]): Record<string, number> {
     const view: Record<string, number> = {};
@@ -23,27 +26,34 @@ function aggregate(records: Datum[]): Record<string, number> {
 }
 
 function makeEntities(view: Record<string, number>, activeKey: string | null): VisualEntity[] {
-    return Object.keys(view).sort().map((key, index) => ({
-        id: `key-${index}`,
-        type: "bar" as const,
-        label: `${key}:${view[key] ?? 0}`,
-        value: view[key] ?? 0,
-        state: key === activeKey ? "active" : "idle",
-        x: 0,
-        y: 0,
-        width: 0,
-        height: 0,
-        metadata: { key },
-    }));
+    return Object.keys(view)
+        .sort()
+        .map((key, index) => ({
+            id: `key-${index}`,
+            type: "bar" as const,
+            label: `${key}:${view[key] ?? 0}`,
+            value: view[key] ?? 0,
+            state: key === activeKey ? "active" : "idle",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { key },
+        }));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { batchData?: Datum[]; streamData?: Datum[]; queryKey?: string } | null) ?? {};
+    const task =
+        (input as { batchData?: Datum[]; streamData?: Datum[]; queryKey?: string } | null) ?? {};
     const batchData = task.batchData ?? [
-        { key: "a", value: 2 }, { key: "b", value: 3 }, { key: "a", value: 5 },
+        { key: "a", value: 2 },
+        { key: "b", value: 3 },
+        { key: "a", value: 5 },
     ];
     const streamData = task.streamData ?? [
-        { key: "a", value: 1 }, { key: "c", value: 4 }, { key: "b", value: 2 },
+        { key: "a", value: 1 },
+        { key: "c", value: 4 },
+        { key: "b", value: 2 },
     ];
     const queryKey = task.queryKey ?? "a";
 
@@ -53,10 +63,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(batchView, null),
         edges: [],
-        description: `Batch layer aggregated ${batchData.length} historical records into its view.`,
-        codeLineNumber: 1,
+        description: `Batch layer read ${batchData.length} historical records and aggregated them into its view.`,
+        codeLineNumber: 0,
         layout: "array",
-        meta: { phase: "batch", batchView: { ...batchView }, speedView: {}, merged: {}, queryKey, answer: null as number | null },
+        meta: {
+            phase: "batch",
+            batchView: { ...batchView },
+            speedView: {},
+            merged: {},
+            queryKey,
+            answer: null as number | null,
+        },
     };
     step += 1;
 
@@ -65,10 +82,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(speedView, null),
         edges: [],
-        description: `Speed layer aggregated ${streamData.length} recent records into its real-time view.`,
-        codeLineNumber: 3,
+        description: `Speed layer read ${streamData.length} recent records and aggregated them into its real-time view.`,
+        codeLineNumber: 1,
         layout: "array",
-        meta: { phase: "speed", batchView: { ...batchView }, speedView: { ...speedView }, merged: {}, queryKey, answer: null },
+        meta: {
+            phase: "speed",
+            batchView: { ...batchView },
+            speedView: { ...speedView },
+            merged: {},
+            queryKey,
+            answer: null,
+        },
     };
     step += 1;
 
@@ -79,12 +103,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = merged[queryKey] ?? 0;
     yield {
         stepNumber: step,
+        entities: makeEntities(merged, null),
+        edges: [],
+        description: `Serving layer merged both views by summing matching keys.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            phase: "merge",
+            batchView: { ...batchView },
+            speedView: { ...speedView },
+            merged: { ...merged },
+            queryKey,
+            answer: null,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: makeEntities(merged, queryKey),
         edges: [],
-        description: `Serving layer merged both views; query ${queryKey} returns ${answer}.`,
-        codeLineNumber: 5,
+        description: `Query ${queryKey} returns ${answer} from the merged view.`,
+        codeLineNumber: 3,
         layout: "array",
-        meta: { phase: "merge", batchView: { ...batchView }, speedView: { ...speedView }, merged: { ...merged }, queryKey, answer },
+        meta: {
+            phase: "answer",
+            batchView: { ...batchView },
+            speedView: { ...speedView },
+            merged: { ...merged },
+            queryKey,
+            answer,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(merged, queryKey),
+        edges: [],
+        description: `Reported batch view, speed view, merged view and the answer ${answer}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            phase: "report",
+            batchView: { ...batchView },
+            speedView: { ...speedView },
+            merged: { ...merged },
+            queryKey,
+            answer,
+        },
     };
 }
 
@@ -111,23 +176,30 @@ const module: AlgorithmModule = {
             "Kleppmann, Designing Data-Intensive Applications, chapter on batch and stream systems",
         ],
         workedExample:
-            "A batch view over two a records and one b record gives a five and b three. A speed view over one a, one c, and one b gives a one, c four, b two. Merging yields a six, b five, c four, so a query for a returns six.",
+            "A batch view over two a records (2 and 5) and one b record gives a seven and b three. A speed view over one a, one c, and one b gives a one, c four, b two. Merging yields a eight, b five, c four, so a query for a returns eight.",
     },
     id: "lambda-architecture",
     name: "Lambda Architecture Batch and Speed Layers",
     category: "production-systems",
     complexity: { time: "O(batch + stream)", space: "O(keys)" },
     defaultInput: {
-        batchData: [{ key: "a", value: 2 }, { key: "b", value: 3 }, { key: "a", value: 5 }],
-        streamData: [{ key: "a", value: 1 }, { key: "c", value: 4 }, { key: "b", value: 2 }],
+        batchData: [
+            { key: "a", value: 2 },
+            { key: "b", value: 3 },
+            { key: "a", value: 5 },
+        ],
+        streamData: [
+            { key: "a", value: 1 },
+            { key: "c", value: 4 },
+            { key: "b", value: 2 },
+        ],
         queryKey: "a",
     },
     visualType: "array",
     run,
     pseudocode: [
-        "read historical batch records and recent stream records",
-        "aggregate batch records by key into the batch view",
-        "aggregate stream records by key into the speed view",
+        "read historical batch records and aggregate them by key into the batch view",
+        "read recent stream records and aggregate them by key into the speed view",
         "merge the two views by summing matching keys",
         "answer the query from the merged view",
         "report both views, the merged view, and the answer",

@@ -33,13 +33,17 @@ interface Input {
     p?: number;
 }
 
-function makeCells(sent: number[][], delivered: boolean[][], pair: [number, number]): VisualEntity[] {
+function makeCells(
+    sent: number[][],
+    delivered: boolean[][],
+    pair: [number, number],
+): VisualEntity[] {
     const p = sent.length;
     const entities: VisualEntity[] = [];
     for (let i = 0; i < p; i += 1) {
         for (let j = 0; j < p; j += 1) {
             const done = delivered[i]![j] ?? false;
-            const active = i === pair[0] && j === pair[1] || i === pair[1] && j === pair[0];
+            const active = (i === pair[0] && j === pair[1]) || (i === pair[1] && j === pair[0]);
             const state: EntityState = done ? "sorted" : active ? "comparing" : "idle";
             entities.push({
                 id: `cell-${i}-${j}`,
@@ -60,12 +64,18 @@ function makeCells(sent: number[][], delivered: boolean[][], pair: [number, numb
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const requested = typeof task.p === "number" && Number.isFinite(task.p) ? Math.floor(task.p) : 4;
+    const requested =
+        typeof task.p === "number" && Number.isFinite(task.p) ? Math.floor(task.p) : 4;
     const p = Math.max(2, Math.min(8, requested));
     const sent: number[][] = Array.from({ length: p }, (_, i) =>
-        Array.from({ length: p }, (_, j) => (i === j ? 0 : i * p + j + 1)));
-    const received: number[][] = Array.from({ length: p }, () => Array.from({ length: p }, () => 0));
-    const delivered: boolean[][] = Array.from({ length: p }, () => Array.from({ length: p }, () => false));
+        Array.from({ length: p }, (_, j) => (i === j ? 0 : i * p + j + 1)),
+    );
+    const received: number[][] = Array.from({ length: p }, () =>
+        Array.from({ length: p }, () => 0),
+    );
+    const delivered: boolean[][] = Array.from({ length: p }, () =>
+        Array.from({ length: p }, () => false),
+    );
     const pairs: Array<[number, number]> = [];
     for (let i = 0; i < p; i += 1) {
         for (let j = i + 1; j < p; j += 1) pairs.push([i, j]);
@@ -104,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(sent, delivered, [i, j]),
             edges: [],
             description: `Processes ${i} and ${j} swap their private messages: ${sent[i]![j]} goes to ${j} and ${sent[j]![i]} goes to ${i}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (index % 3),
             layout: "grid",
             meta: meta(index, false),
         };
@@ -165,10 +175,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "number the processes from zero to p minus one",
-        "prepare a distinct message from each process to each other process",
         "for every unordered pair of processes do one exchange",
-        "copy the message from i to j into the receive buffer of j",
-        "copy the message from j to i into the receive buffer of i",
+        "copy both messages into the partner receive buffers",
         "continue until every pair has exchanged",
         "done: report the received matrix and completeness",
     ],

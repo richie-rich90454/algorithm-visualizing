@@ -33,7 +33,12 @@ function reference(queue: number[], threshold: number, cwnd: number, factor: num
 
 describe("Explicit Congestion Notification", () => {
     it("marks queue crossings and reduces the window on the default input", () => {
-        const input = mod.defaultInput as { queue: number[]; threshold: number; cwnd: number; factor: number };
+        const input = mod.defaultInput as {
+            queue: number[];
+            threshold: number;
+            cwnd: number;
+            factor: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const last = frames[frames.length - 1];

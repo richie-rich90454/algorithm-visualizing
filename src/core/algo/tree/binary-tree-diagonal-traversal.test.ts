@@ -3,8 +3,17 @@ import type { VisualFrame } from "@/types";
 import diagonal from "./binary-tree-diagonal-traversal";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 interface Node {
@@ -92,6 +101,13 @@ describe("BinaryTreeDiagonalTraversal", () => {
         for (let line = 0; line < diagonal.pseudocode!.length; line += 1) {
             expect(seen.has(line)).toBe(true);
         }
+    });
+
+    it("terminates on cyclic right links", () => {
+        const root: Node = { id: "A", right: { id: "B", right: { id: "A" } } };
+        const all = [...diagonal.run({ root })];
+        const last = all[all.length - 1]!;
+        expect(new Set(last.meta.order as string[])).toEqual(new Set(["A", "B"]));
     });
 
     it("terminates and is deterministic", () => {

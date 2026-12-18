@@ -10,7 +10,7 @@ import type { VisualFrame } from "@/types";
 type Pair = [number, number];
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -30,12 +30,21 @@ function reference(pairs: Pair[], populationX: number, f: number) {
     const res = pairs.map((p) => p[1] - r * p[0]);
     const m = res.reduce((a, b) => a + b, 0) / res.length;
     const ss = res.reduce((acc, v) => acc + (v - m) ** 2, 0) / (res.length - 1);
-    return { ratio: r, total: r * populationX, variance: ((1 - f) / res.length) * ss, residuals: res };
+    return {
+        ratio: r,
+        total: r * populationX,
+        variance: ((1 - f) / res.length) * ss,
+        residuals: res,
+    };
 }
 
 describe("RatioEstimation", () => {
     it("matches an independent ratio-estimator computation", () => {
-        const input = mod.defaultInput as { pairs: Pair[]; populationX: number; finiteCorrection: number };
+        const input = mod.defaultInput as {
+            pairs: Pair[];
+            populationX: number;
+            finiteCorrection: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.pairs.length);
         const meta = frames[frames.length - 1]!.meta;
@@ -47,7 +56,12 @@ describe("RatioEstimation", () => {
     });
 
     it("is exact when y is proportional to x", () => {
-        const pairs: Pair[] = [[1, 3], [2, 6], [4, 12], [5, 15]];
+        const pairs: Pair[] = [
+            [1, 3],
+            [2, 6],
+            [4, 12],
+            [5, 15],
+        ];
         const meta = [...mod.run({ pairs, populationX: 100, finiteCorrection: 0 })].pop()!.meta;
         expect(meta["ratio"]).toBeCloseTo(3, 10);
         expect(meta["total"]).toBeCloseTo(300, 10);
@@ -55,12 +69,17 @@ describe("RatioEstimation", () => {
     });
 
     it("has residuals summing to zero and shrinks variance with finite correction", () => {
-        const pairs: Pair[] = [[2, 5], [3, 7], [4, 11]];
+        const pairs: Pair[] = [
+            [2, 5],
+            [3, 7],
+            [4, 11],
+        ];
         const meta = [...mod.run({ pairs, populationX: 50, finiteCorrection: 0 })].pop()!.meta;
         const residuals = meta["residuals"] as number[];
         expect(residuals.reduce((a, b) => a + b, 0)).toBeCloseTo(0, 10);
         const uncorrected = meta["variance"] as number;
-        const corrected = [...mod.run({ pairs, populationX: 50, finiteCorrection: 0.5 })].pop()!.meta["variance"] as number;
+        const corrected = [...mod.run({ pairs, populationX: 50, finiteCorrection: 0.5 })].pop()!
+            .meta["variance"] as number;
         expect(corrected).toBeCloseTo(uncorrected / 2, 10);
     });
 
@@ -72,7 +91,7 @@ describe("RatioEstimation", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe((mod.defaultInput as { pairs: Pair[] }).pairs.length + 2);
+        expect(count).toBe((mod.defaultInput as { pairs: Pair[] }).pairs.length + 6);
         expect(generator.next().done).toBe(true);
     });
 });

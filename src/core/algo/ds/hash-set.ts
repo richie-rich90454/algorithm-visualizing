@@ -46,7 +46,10 @@ function hashKey(key: string, buckets: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { keys?: string[]; buckets?: number } | null) ?? {};
     const keys = task.keys ?? ["cat", "dog", "cat", "bird", "dog"];
-    const buckets = typeof task.buckets === "number" ? task.buckets : 4;
+    const buckets =
+        typeof task.buckets === "number" && Number.isInteger(task.buckets) && task.buckets > 0
+            ? task.buckets
+            : 4;
 
     let step = 0;
 
@@ -86,6 +89,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Insert, rejecting duplicates.
     for (const key of keys) {
         let slot = hashKey(key, buckets);
+        yield {
+            stepNumber: step,
+            entities: makeCells(slot),
+            edges: [],
+            description: `Hash "${key}" to bucket ${slot}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { buckets, unique: inserts.length },
+        };
+        step += 1;
         let found = false;
         let scanned = 0;
         while (table[slot] !== null && scanned < buckets) {
@@ -96,6 +109,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             slot = (slot + 1) % buckets;
             scanned += 1;
         }
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(slot),
+            edges: [],
+            description: `Compare bucket entries for "${key}" after ${scanned} step(s): ${found ? "duplicate" : "absent"}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { buckets, unique: inserts.length },
+        };
+        step += 1;
 
         if (!found && table[slot] === null) {
             table[slot] = key;
@@ -108,13 +132,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: [],
             description: found
                 ? `"${key}" is already present – duplicate rejected.`
-                : `"${key}" inserted at slot ${slot}.`,
-            codeLineNumber: 2,
+                : `"${key}" added at slot ${slot}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { buckets, unique: inserts.length },
         };
         step += 1;
     }
+
+    const lookupKey = keys[0] ?? "";
+    const lookupHit = table.includes(lookupKey);
+    yield {
+        stepNumber: step,
+        entities: makeCells(),
+        edges: [],
+        description: `Look up "${lookupKey}" by checking bucket membership: ${lookupHit}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { buckets, unique: inserts.length },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(),
+        edges: [],
+        description: `Count ${inserts.length} distinct value(s) for the set size.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { buckets, unique: inserts.length },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -129,26 +177,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Hash Set module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A hash set stores unique values using hash-table buckets but no associated values. It answers membership questions in expected constant time and rejects duplicates on insertion. It is the natural structure when you only care whether something has been seen.",
-        "invariants": [
+        intuition:
+            "A hash set stores unique values using hash-table buckets but no associated values. It answers membership questions in expected constant time and rejects duplicates on insertion. It is the natural structure when you only care whether something has been seen.",
+        invariants: [
             "Each distinct value appears in exactly one bucket.",
             "No bucket contains the same value twice.",
-            "Set size equals the number of distinct inserted values."
+            "Set size equals the number of distinct inserted values.",
         ],
-        "correctness": "Hashing maps a value to its bucket, so membership checks only that bucket. Insertion first compares against existing entries and adds the value only if absent, which enforces uniqueness. Deletion removes the value without affecting others in the bucket.",
-        "complexityRationale": "Expected insert, contains, and delete are O(1) with a low load factor; a pathological hash degrades to O(n) in a bucket. Storage is O(n) for values plus O(m) buckets.",
-        "uses": [
+        correctness:
+            "Hashing maps a value to its bucket, so membership checks only that bucket. Insertion first compares against existing entries and adds the value only if absent, which enforces uniqueness. Deletion removes the value without affecting others in the bucket.",
+        complexityRationale:
+            "Expected insert, contains, and delete are O(1) with a low load factor; a pathological hash degrades to O(n) in a bucket. Storage is O(n) for values plus O(m) buckets.",
+        uses: [
             "Duplicate detection and visited sets",
             "Membership tests in graph traversal",
-            "Removing repeats from a stream"
+            "Removing repeats from a stream",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 11",
-            "Robert Sedgewick and Kevin Wayne, Algorithms, Section 3.4"
+            "Robert Sedgewick and Kevin Wayne, Algorithms, Section 3.4",
         ],
-        "workedExample": "Insert cat, dog, cat, bird, dog into four buckets: the second cat and second dog are rejected as duplicates. Query cat checks its bucket and succeeds; the set size is 3, matching the three distinct values."
+        workedExample:
+            "Insert cat, dog, cat, bird, dog into four buckets: the second cat and second dog are rejected as duplicates. Query cat checks its bucket and succeeds; the set size is 3, matching the three distinct values.",
     },
     id: "hash-set",
     name: "Hash Set",

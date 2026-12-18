@@ -53,8 +53,7 @@ function mulberry32(seed: number): () => number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { n?: number; seed?: number } | null) ?? {};
+    const task = (input as { n?: number; seed?: number } | null) ?? {};
     const n = Math.max(2, Math.min(9, Math.floor(task.n ?? 6)));
     const seed = Math.floor(task.seed ?? 20240517);
     const random = mulberry32(seed);

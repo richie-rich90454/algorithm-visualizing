@@ -59,7 +59,8 @@ function lcg(seed: number): () => number {
 }
 
 function clampInt(value: unknown, fallback: number, low: number, high: number): number {
-    const number = typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
+    const number =
+        typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
     return Math.max(low, Math.min(high, number));
 }
 
@@ -157,6 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const improved = objective(candidate) < objective(before);
             if (improved) {
                 positions[i] = candidate;
+                bestValue = Math.min(bestValue, objective(candidate));
             }
             yield frame(
                 new Map<number, EntityState>([[i, improved ? "swapped" : "active"]]),
@@ -197,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     [j, "highlight"],
                 ]),
                 `Candidate ${candidate.toFixed(2)} is ${objective(base) < objective(other) ? "away from the weaker peer" : "toward the stronger peer"}.`,
-                6,
+                5,
                 { learner: i, peer: j },
             );
             step += 1;
@@ -218,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 accepted
                     ? `Learner #${i} moved to ${clamped.toFixed(2)}; best is now f = ${bestValue.toFixed(3)}.`
                     : `Learner #${i} keeps ${base.toFixed(2)}; best is still f = ${bestValue.toFixed(3)}.`,
-                7,
+                5,
                 { learner: i },
             );
             step += 1;
@@ -229,7 +231,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         new Map<number, EntityState>(positions.map((_, index) => [index, "sorted"])),
         `Finished after ${evaluations} evaluations; best is x = ${(positions[bestIndex()] as number).toFixed(2)}, f = ${bestValue.toFixed(3)}.`,
-        8,
+        6,
     );
 }
 
@@ -271,9 +273,7 @@ const module: AlgorithmModule = {
         "teaching factor TF ← 1 or 2 at random",
         "for each learner i: difference ← rand·(teacher - TF·mean)",
         "candidate ← clamp(x_i + difference); replace x_i if f(candidate) < f(x_i)",
-        "for each learner i: pick a different learner j",
-        "candidate ← x_i + rand·(x_i - x_j) if i is better, otherwise x_i + rand·(x_j - x_i)",
-        "replace x_i if the candidate improves; recompute teacher and mean",
+        "for each learner i: pick a different learner j, form the candidate x_i + rand·(x_i - x_j) if i is better or x_i + rand·(x_j - x_i) otherwise, replace x_i if it improves, and recompute teacher and mean",
         "done: return the teacher (best learner)",
     ],
 };

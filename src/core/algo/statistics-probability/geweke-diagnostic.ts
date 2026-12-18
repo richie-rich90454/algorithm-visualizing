@@ -48,19 +48,39 @@ function makeBars(chain: number[], start: number, end: number, done: boolean): V
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { chain?: number[]; firstFraction?: number; lastFraction?: number; threshold?: number } | null) ?? {};
-    const chain: number[] = Array.isArray(task.chain) ? task.chain.filter((value) => Number.isFinite(value)) : Array.from({ length: 200 }, (_, i) => Math.sin(i / 7) + 0.2 * Math.cos(i / 3));
-    const firstFraction = typeof task.firstFraction === "number" && task.firstFraction > 0 && task.firstFraction <= 0.5 ? task.firstFraction : 0.1;
-    const lastFraction = typeof task.lastFraction === "number" && task.lastFraction > 0 && task.lastFraction <= 0.5 ? task.lastFraction : 0.5;
+    const task =
+        (input as {
+            chain?: number[];
+            firstFraction?: number;
+            lastFraction?: number;
+            threshold?: number;
+        } | null) ?? {};
+    const chain: number[] = Array.isArray(task.chain)
+        ? task.chain.filter((value) => Number.isFinite(value))
+        : Array.from({ length: 200 }, (_, i) => Math.sin(i / 7) + 0.2 * Math.cos(i / 3));
+    const firstFraction =
+        typeof task.firstFraction === "number" &&
+        task.firstFraction > 0 &&
+        task.firstFraction <= 0.5
+            ? task.firstFraction
+            : 0.1;
+    const lastFraction =
+        typeof task.lastFraction === "number" && task.lastFraction > 0 && task.lastFraction <= 0.5
+            ? task.lastFraction
+            : 0.5;
     const threshold = typeof task.threshold === "number" && task.threshold > 0 ? task.threshold : 2;
     const n = chain.length;
-    const nA = Math.max(2, Math.min(n - 2, Math.floor(n * firstFraction)));
-    const nB = Math.max(2, Math.min(n - nA, Math.floor(n * lastFraction)));
+    const nA = n > 0 ? Math.min(n, Math.max(2, Math.floor(n * firstFraction))) : 0;
+    const nB = n - nA > 0 ? Math.min(n - nA, Math.max(2, Math.floor(n * lastFraction))) : 0;
 
-    const mean = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
+    const mean = (values: number[]): number =>
+        values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length;
     const variance = (values: number[], mu: number): number => {
         if (values.length < 2) return 0;
-        return values.reduce((sum, value) => sum + (value - mu) * (value - mu), 0) / (values.length - 1);
+        return (
+            values.reduce((sum, value) => sum + (value - mu) * (value - mu), 0) /
+            (values.length - 1)
+        );
     };
     const first = chain.slice(0, nA);
     const last = chain.slice(n - nB);
@@ -68,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const meanB = mean(last);
     const varA = variance(first, meanA);
     const varB = variance(last, meanB);
-    const standardError = Math.sqrt(varA / nA + varB / nB);
+    const standardError = Math.sqrt(varA / Math.max(1, nA) + varB / Math.max(1, nB));
     const zScore = standardError > 0 ? (meanA - meanB) / standardError : 0;
     const converged = Math.abs(zScore) < threshold;
 
@@ -79,28 +99,151 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Checking convergence of a chain with ${n} draw(s) using the Geweke diagnostic.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, nA, nB, meanA, meanB, varA, varB, zScore, converged, threshold, complete: false },
+        meta: {
+            n,
+            nA,
+            nB,
+            meanA,
+            meanB,
+            varA,
+            varB,
+            zScore,
+            converged,
+            threshold,
+            complete: false,
+        },
     };
     yield {
         stepNumber: 1,
         entities: makeBars(chain, 0, nA, false),
         edges: [],
-        description: `Early segment: ${nA} draw(s) with mean ${meanA.toFixed(4)} and variance ${varA.toFixed(4)}.`,
-        codeLineNumber: 2,
+        description: `Select an early prefix of ${nA} draw(s) and a late suffix of ${nB} draw(s).`,
+        codeLineNumber: 1,
         layout: "array",
-        meta: { n, nA, nB, meanA, meanB, varA, varB, zScore, converged, threshold, complete: false },
+        meta: {
+            n,
+            nA,
+            nB,
+            meanA,
+            meanB,
+            varA,
+            varB,
+            zScore,
+            converged,
+            threshold,
+            complete: false,
+        },
     };
     yield {
         stepNumber: 2,
-        entities: makeBars(chain, n - nB, n, false),
+        entities: makeBars(chain, 0, nA, false),
         edges: [],
-        description: `Late segment: ${nB} draw(s) with mean ${meanB.toFixed(4)} and variance ${varB.toFixed(4)}.`,
-        codeLineNumber: 4,
+        description: `Early segment: ${nA} draw(s) with mean ${meanA.toFixed(4)} and variance ${varA.toFixed(4)}.`,
+        codeLineNumber: 2,
         layout: "array",
-        meta: { n, nA, nB, meanA, meanB, varA, varB, zScore, converged, threshold, complete: false },
+        meta: {
+            n,
+            nA,
+            nB,
+            meanA,
+            meanB,
+            varA,
+            varB,
+            zScore,
+            converged,
+            threshold,
+            complete: false,
+        },
     };
     yield {
         stepNumber: 3,
+        entities: makeBars(chain, n - nB, n, false),
+        edges: [],
+        description: `Late segment: ${nB} draw(s) with mean ${meanB.toFixed(4)} and variance ${varB.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            n,
+            nA,
+            nB,
+            meanA,
+            meanB,
+            varA,
+            varB,
+            zScore,
+            converged,
+            threshold,
+            complete: false,
+        },
+    };
+    yield {
+        stepNumber: 4,
+        entities: makeBars(chain, 0, 0, false),
+        edges: [],
+        description: `Standard error = sqrt(${varA.toFixed(4)}/${nA} + ${varB.toFixed(4)}/${nB}) = ${standardError.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            n,
+            nA,
+            nB,
+            meanA,
+            meanB,
+            varA,
+            varB,
+            standardError,
+            zScore,
+            converged,
+            threshold,
+            complete: false,
+        },
+    };
+    yield {
+        stepNumber: 5,
+        entities: makeBars(chain, 0, 0, false),
+        edges: [],
+        description: `z score = (${meanA.toFixed(4)} - ${meanB.toFixed(4)}) / ${standardError.toFixed(4)} = ${zScore.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            n,
+            nA,
+            nB,
+            meanA,
+            meanB,
+            varA,
+            varB,
+            standardError,
+            zScore,
+            converged,
+            threshold,
+            complete: false,
+        },
+    };
+    yield {
+        stepNumber: 6,
+        entities: makeBars(chain, 0, 0, false),
+        edges: [],
+        description: `Absolute score ${Math.abs(zScore).toFixed(4)} is ${Math.abs(zScore) < threshold ? "below" : "not below"} the threshold ${threshold}, so the chain is ${converged ? "declared converged" : "not converged"}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            n,
+            nA,
+            nB,
+            meanA,
+            meanB,
+            varA,
+            varB,
+            standardError,
+            zScore,
+            converged,
+            threshold,
+            complete: false,
+        },
+    };
+    yield {
+        stepNumber: 7,
         entities: makeBars(chain, 0, 0, true),
         edges: [],
         description: `Geweke z score ${zScore.toFixed(4)} versus threshold ${threshold}; ${converged ? "converged" : "not converged"}.`,

@@ -112,7 +112,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ) {
                 length += 1;
             }
+            yield {
+                stepNumber: step,
+                entities: makeText(text, null, []),
+                edges: [],
+                description: `Inner pair ${innerLeft},${innerRight}: mirror extension reaches arm length ${length}.`,
+                codeLineNumber: 1,
+                layout: "text",
+                meta: { count: palindromes.length, minArm, innerLeft, innerRight, armLength: length },
+            };
+            step += 1;
+
             if (length < minArm) {
+                yield {
+                    stepNumber: step,
+                    entities: makeText(text, null, []),
+                    edges: [],
+                    description: `Arm length ${length} is below the minimum ${minArm}; discard.`,
+                    codeLineNumber: 3,
+                    layout: "text",
+                    meta: { count: palindromes.length, minArm, innerLeft, innerRight, armLength: length },
+                };
+                step += 1;
                 continue;
             }
             const item: GappedPalindrome = {
@@ -136,10 +157,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeText(text, item, []),
                 edges: [],
-                description:
-                  `Inner pair ${innerLeft},${innerRight}: arms of length ${length}, gap ${item.gap}, ` +
-                  `spanning ${item.leftStart} to ${item.rightEnd}.`,
-                codeLineNumber: 1,
+                description: `Arms of length ${length} with gap ${item.gap}, spanning ${item.leftStart} to ${item.rightEnd}.`,
+                codeLineNumber: 2,
+                layout: "text",
+                meta: {
+                    count: palindromes.length,
+                    minArm,
+                    innerLeft,
+                    innerRight,
+                    armLength: length,
+                    gap: item.gap,
+                },
+            };
+            step += 1;
+
+            yield {
+                stepNumber: step,
+                entities: makeText(text, item, palindromes),
+                edges: [],
+                description: duplicate
+                    ? `This span and arm length were already recorded; keep the list unchanged.`
+                    : `Recorded: ${palindromes.length} maximal gapped palindrome(s) so far.`,
+                codeLineNumber: 3,
                 layout: "text",
                 meta: {
                     count: palindromes.length,
@@ -164,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             palindromes.length === 0
                 ? `No gapped palindrome with arms of length ${minArm} or more in "${text}".`
                 : `Found ${palindromes.length} maximal gapped palindrome(s) in "${text}".`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "text",
         meta: {
             count: palindromes.length,
@@ -214,12 +253,12 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "for each pair of positions i less than j",
-        "skip the pair when the two characters differ; extend the two arms outward while mirror characters match; record the maximal arms and the gap between them",
-        "discard palindromes with arms shorter than the minimum",
-        "remove duplicates that share the same span and arm length",
+        "for each pair of positions i less than j, skip when the two characters differ",
+        "extend the arms outward while mirror characters match",
+        "record the maximal arms and the gap between them",
+        "discard arms shorter than the minimum and remove duplicates with the same span and length",
         "done: report all maximal gapped palindromes",
-        ],
+    ],
 };
 
 export default module;

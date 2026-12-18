@@ -29,7 +29,9 @@ function expectation(meta: Record<string, MetaValue>, key: string): number[] {
 function estimate(meta: Record<string, MetaValue>): number[][][] {
     const raw = meta["estimate"];
     return Array.isArray(raw)
-        ? raw.map((row) => (row as MetaValue[]).map((z) => (z as MetaValue[]).map((v) => Number(v))))
+        ? raw.map((row) =>
+              (row as MetaValue[]).map((z) => (z as MetaValue[]).map((v) => Number(v))),
+          )
         : [];
 }
 
@@ -42,10 +44,30 @@ describe("Classical shadows", () => {
         expect(m.length).toBe(4);
         for (const row of m) expect(row.length).toBe(4);
         const expected: Array<Array<[number, number]>> = [
-            [[0.5, 0], [0, 0], [0, 0], [0.5, 0]],
-            [[0, 0], [0, 0], [0, 0], [0, 0]],
-            [[0, 0], [0, 0], [0, 0], [0, 0]],
-            [[0.5, 0], [0, 0], [0, 0], [0.5, 0]],
+            [
+                [0.5, 0],
+                [0, 0],
+                [0, 0],
+                [0.5, 0],
+            ],
+            [
+                [0, 0],
+                [0, 0],
+                [0, 0],
+                [0, 0],
+            ],
+            [
+                [0, 0],
+                [0, 0],
+                [0, 0],
+                [0, 0],
+            ],
+            [
+                [0.5, 0],
+                [0, 0],
+                [0, 0],
+                [0.5, 0],
+            ],
         ];
         for (let i = 0; i < 4; i += 1) {
             for (let j = 0; j < 4; j += 1) {

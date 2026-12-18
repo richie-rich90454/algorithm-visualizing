@@ -48,7 +48,10 @@ function bruteCost(text: string): number {
                 }
             }
             if (position < 0) break;
-            best = Math.min(best, 12 + bitLength(length) + bitLength(i - position) + solve(i + length));
+            best = Math.min(
+                best,
+                12 + bitLength(length) + bitLength(i - position) + solve(i + length),
+            );
         }
         memo.set(i, best);
         return best;
@@ -58,21 +61,32 @@ function bruteCost(text: string): number {
 
 describe("Zopfli-Style Optimal Parse", () => {
     it("matches an exhaustive minimum-cost search and round-trips", () => {
-        const texts = ["ABABABAB", "TOBEORNOTTOBEORTOBEORNOT", "AAAAAAAAAAAAAAAA", "abcabcxyzabcxyz"];
+        const texts = [
+            "ABABABAB",
+            "TOBEORNOTTOBEORTOBEORNOT",
+            "AAAAAAAAAAAAAAAA",
+            "abcabcxyzabcxyz",
+        ];
         for (const text of texts) {
             const frames = [...mod.run({ text })];
             checkFrames(frames);
             const meta = frames[frames.length - 1]?.meta;
             expect(meta?.["decoded"]).toBe(text);
             expect(meta?.["totalBits"]).toBe(bruteCost(text));
-            expect(meta?.["totalBits"] as number).toBeLessThanOrEqual(meta?.["greedyBits"] as number);
+            expect(meta?.["totalBits"] as number).toBeLessThanOrEqual(
+                meta?.["greedyBits"] as number,
+            );
         }
     });
 
     it("never emits an impossible match and keeps cumulative costs sorted", () => {
         const frames = [...mod.run({ text: "TOBEORNOTTOBEORTOBEORNOT" })];
         const finalMeta = frames[frames.length - 1]?.meta;
-        const tokens = finalMeta?.["tokens"] as Array<{ type: string; length?: number; distance?: number }>;
+        const tokens = finalMeta?.["tokens"] as Array<{
+            type: string;
+            length?: number;
+            distance?: number;
+        }>;
         let position = 0;
         for (const token of tokens) {
             if (token.type === "match") {
@@ -84,7 +98,7 @@ describe("Zopfli-Style Optimal Parse", () => {
                 position += 1;
             }
         }
-        expect(position).toBe((finalMeta?.["inputLength"] as number));
+        expect(position).toBe(finalMeta?.["inputLength"] as number);
         const cumulative = finalMeta?.["cumulative"] as number[];
         for (let i = 1; i < cumulative.length; i += 1) {
             expect(cumulative[i] as number).toBeGreaterThan(cumulative[i - 1] as number);

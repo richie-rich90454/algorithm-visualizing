@@ -68,8 +68,11 @@ function cladesOf(tree: TreeShape): string[] {
     const roots = ids.filter((id) => !childSet.has(id));
     const out = new Set<string>();
     const allLeaves: string[] = [];
+    const seen = new Set<string>();
 
     const visit = (id: string): string[] => {
+        if (seen.has(id)) return [];
+        seen.add(id);
         const kids = children.get(id) ?? [];
         if (kids.length === 0) {
             return [id];
@@ -231,7 +234,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let best: string | null = null;
             let bestSize = Number.POSITIVE_INFINITY;
             for (const [candidate, candidateSet] of containers) {
-                const contains = set === null ? true : [...set].every((leaf) => candidateSet.has(leaf));
+                const contains =
+                    set === null ? true : [...set].every((leaf) => candidateSet.has(leaf));
                 const strictlyBigger = set === null || candidateSet.size > set.size;
                 if (contains && strictlyBigger && candidateSet.size < bestSize) {
                     best = candidate;

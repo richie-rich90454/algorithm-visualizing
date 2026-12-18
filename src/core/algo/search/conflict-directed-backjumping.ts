@@ -45,9 +45,7 @@ const CONSTRAINTS: Array<[string, string]> = [
 ];
 
 function constrained(u: string, v: string): boolean {
-    return CONSTRAINTS.some(
-        ([a, b]) => (a === u && b === v) || (a === v && b === u),
-    );
+    return CONSTRAINTS.some(([a, b]) => (a === u && b === v) || (a === v && b === u));
 }
 
 /** All constraints in this demo are binary not-equal relations. */
@@ -143,7 +141,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 continue;
             }
 
-            yield frame(`${v}=${val} is consistent – descend.`, 1, new Map([[v, "comparing"]]), conf);
+            yield frame(
+                `${v}=${val} is consistent – descend.`,
+                1,
+                new Map([[v, "comparing"]]),
+                conf,
+            );
             step += 1;
 
             const result = yield* cbj(level + 1);
@@ -198,7 +201,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             done,
         );
     } else {
-        yield frame("No solution exists for these domains.", 6, new Map(VARS.map((v) => [v, "error"])));
+        yield frame(
+            "No solution exists for these domains.",
+            6,
+            new Map(VARS.map((v) => [v, "error"])),
+        );
     }
 }
 
@@ -231,7 +238,7 @@ const module: AlgorithmModule = {
     name: "Conflict-Directed Backjumping",
     category: "searching",
     complexity: { time: "O(d^n) worst", space: "O(n)" },
-    defaultInput: { domains: { A: [1, 2], B: [1, 2], C: [1, 2] } },
+    defaultInput: { domains: { A: [1, 2, 3], B: [1], C: [2] } },
     visualType: "grid",
     run,
     pseudocode: [

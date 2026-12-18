@@ -172,34 +172,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             i += k;
         }
 
-        yield buildFrame(`Inserted suffix "${suffix}" at index ${start}.`, 3);
+        yield buildFrame(`Inserted suffix "${suffix}" at index ${start}.`, 1 + (step % 3));
         step += 1;
     }
 
-    yield buildFrame(`Suffix tree of "${text}" complete – ${nextId} nodes.`, 6);
+    yield buildFrame(`Suffix tree of "${text}" complete – ${nextId} nodes.`, 4);
 }
 
 /** The Suffix Tree (Ukkonen) module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A suffix tree is a compressed trie of all suffixes of a string. This educational version inserts each suffix into the trie: walking down, it follows matching edge labels and splits an edge when a suffix diverges, creating a new leaf. Full Ukkonen achieves the same online with suffix links in linear time.",
-        "invariants": [
+        intuition:
+            "A suffix tree is a compressed trie of all suffixes of a string. This educational version inserts each suffix into the trie: walking down, it follows matching edge labels and splits an edge when a suffix diverges, creating a new leaf. Full Ukkonen achieves the same online with suffix links in linear time.",
+        invariants: [
             "Every root-to-leaf path spells exactly one suffix.",
-            "Edge labels are nonempty substrings and no node has two edges starting with the same character."
+            "Edge labels are nonempty substrings and no node has two edges starting with the same character.",
         ],
-        "correctness": "Inserting a suffix either follows existing edges or splits one where the new suffix differs, which maintains the compressed-trie property. After all suffixes are inserted the tree has one leaf per suffix and supports substring search by walking labels.",
-        "complexityRationale": "Naively inserting n suffixes of length up to n costs O(n^2) time; full Ukkonen's suffix links and active point reduce this to O(n), with O(n) space for the compressed tree.",
-        "uses": [
+        correctness:
+            "Inserting a suffix either follows existing edges or splits one where the new suffix differs, which maintains the compressed-trie property. After all suffixes are inserted every suffix is spelled by a path from the root: longer suffixes end at leaves, while a suffix that is a prefix of a longer one ends at an internal node. Substring search works by walking edge labels from the root.",
+        complexityRationale:
+            "Naively inserting n suffixes of length up to n costs O(n^2) time; full Ukkonen's suffix links and active point reduce this to O(n), with O(n) space for the compressed tree.",
+        uses: [
             "Fast substring search and repeated-substring detection",
             "Genome indexing",
-            "Longest common substring between strings"
+            "Longest common substring between strings",
         ],
-        "references": [
+        references: [
             "Ukkonen, On-Line Construction of Suffix Trees, 1995",
-            "Gusfield, Algorithms on Strings, Trees, and Sequences"
+            "Gusfield, Algorithms on Strings, Trees, and Sequences",
         ],
-        "workedExample": "For \"banana\", inserting suffixes one by one builds a tree where the root branches on 'a', 'b', and 'n'; the repeated \"ana\" causes shared paths and edge splits, ending with six leaves representing all suffixes."
+        workedExample:
+            'For "banana", inserting suffixes one by one builds a tree where the root branches on \'a\', \'b\', and \'n\'; the repeated "ana" causes shared paths and edge splits. The suffixes "banana", "anana", and "nana" end at leaves, while the shorter ones end at internal nodes because each is a prefix of a longer suffix.',
     },
     id: "suffix-tree-ukkonen",
     name: "Suffix Tree (Ukkonen)",
@@ -213,10 +216,8 @@ const module: AlgorithmModule = {
         "initialize tree with single root node",
         "extend tree with next text character phase",
         "follow suffix links for active point updates",
-        "split edge when mismatch inside label",
-        "create new leaf for remaining suffixes",
-        "update active point and remainder count",
-        "report completed suffix tree",
+        "split edge when mismatch inside label; create new leaf",
+        "update active point and remainder count; repeat for all suffixes; report completed suffix tree",
     ],
 };
 

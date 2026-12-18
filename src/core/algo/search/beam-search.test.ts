@@ -22,4 +22,12 @@ describe("BeamSearch", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports the goal as found when it survives the beam", () => {
+        const frames = [...beamSearch.run(beamSearch.defaultInput)];
+        expect(frames[frames.length - 1]?.description).toContain("survived");
+
+        const same = [...beamSearch.run({ start: "G", goal: "G", width: 2 })];
+        expect(same[same.length - 1]?.description).toContain("start node");
+    });
 });

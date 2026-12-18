@@ -55,9 +55,10 @@ function makeCells(servers: string[], assignments: number[], current: number): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DnsInput | null) ?? {};
-    const servers = Array.isArray(task.servers) && task.servers.length > 0
-        ? task.servers.map((name, index) => String(name || `server-${index + 1}`))
-        : ["10.0.0.1", "10.0.0.2", "10.0.0.3"];
+    const servers =
+        Array.isArray(task.servers) && task.servers.length > 0
+            ? task.servers.map((name, index) => String(name || `server-${index + 1}`))
+            : ["10.0.0.1", "10.0.0.2", "10.0.0.3"];
     const requests = Math.max(0, Math.min(200, Math.floor(Number(task.requests) || 9)));
     const assignments: number[] = [];
     const counts = servers.map(() => 0);
@@ -81,6 +82,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let request = 0; request < requests; request += 1) {
         const serverIndex = request % servers.length;
+        if (request === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(servers, assignments, request),
+                edges: [],
+                description: `Request counter starts at zero; the first lookup maps to server ${serverIndex}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: requests,
+                    servers,
+                    assignments: [...assignments],
+                    counts: [...counts],
+                    request,
+                    serverIndex,
+                },
+            };
+            step += 1;
+        }
         assignments.push(serverIndex);
         counts[serverIndex] = (counts[serverIndex] ?? 0) + 1;
         yield {
@@ -88,7 +109,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(servers, assignments, request),
             edges: [],
             description: `Lookup ${request} is answered by ${servers[serverIndex]} because ${request} mod ${servers.length} = ${serverIndex}.`,
-            codeLineNumber: 2,
+            codeLineNumber:
+                request === 1
+                    ? 3
+                    : request === 2
+                      ? 4
+                      : request === 3
+                        ? 5
+                        : request === 4
+                          ? 6
+                          : request === 5
+                            ? 7
+                            : 2,
             layout: "grid",
             meta: {
                 rows: 1,

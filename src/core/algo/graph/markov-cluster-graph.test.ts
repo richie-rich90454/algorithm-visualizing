@@ -25,13 +25,23 @@ const normalize = (m: Matrix): Matrix => {
     const out = m.map((row) => [...row]);
     for (let c = 0; c < out.length; c += 1) {
         const total = out.reduce((sum, row) => sum + (row[c] ?? 0), 0);
-        if (total > 0) out.forEach((row) => { row[c] = (row[c] ?? 0) / total; });
+        if (total > 0)
+            out.forEach((row) => {
+                row[c] = (row[c] ?? 0) / total;
+            });
     }
     return out;
 };
-const square = (m: Matrix): Matrix => m.map((row, i) => m[0]!.map((_, j) => row.reduce((sum, value, k) => sum + value * (m[k]![j] ?? 0), 0)));
+const square = (m: Matrix): Matrix =>
+    m.map((row, i) =>
+        m[0]!.map((_, j) => row.reduce((sum, value, k) => sum + value * (m[k]![j] ?? 0), 0)),
+    );
 const inflate = (m: Matrix): Matrix => normalize(m.map((row) => row.map((v) => Math.pow(v, 2))));
-const diff = (a: Matrix, b: Matrix): number => a.reduce((worst, row, i) => Math.max(worst, ...row.map((v, j) => Math.abs(v - (b[i]![j] ?? 0)))), 0);
+const diff = (a: Matrix, b: Matrix): number =>
+    a.reduce(
+        (worst, row, i) => Math.max(worst, ...row.map((v, j) => Math.abs(v - (b[i]![j] ?? 0)))),
+        0,
+    );
 const components = (m: Matrix): string[][] => {
     const n = m.length;
     const seen = new Set<number>();
@@ -55,16 +65,33 @@ const components = (m: Matrix): string[][] => {
     }
     return groups.sort();
 };
-const canonical = (groups: string[][]): string => groups.map((g) => [...g].sort().join("")).sort().join("|");
+const canonical = (groups: string[][]): string =>
+    groups
+        .map((g) => [...g].sort().join(""))
+        .sort()
+        .join("|");
 
 /** Independent reference implementation of the MCL iteration. */
 function referenceClusters(edges: Array<[string, string]>, iterations = 24): string[][] {
     const labels = [...new Set(edges.flatMap(([a, b]) => [a, b]))].sort();
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
-    let matrix = normalize(Array.from({ length: n }, (_, i) =>
-        Array.from({ length: n }, (_, j) => (i === j ? 1 : 0) + (edges.some(([a, b]) =>
-            (index.get(a) === i && index.get(b) === j) || (index.get(a) === j && index.get(b) === i)) ? 1 : 0))));
+    let matrix = normalize(
+        Array.from({ length: n }, (_, i) =>
+            Array.from(
+                { length: n },
+                (_, j) =>
+                    (i === j ? 1 : 0) +
+                    (edges.some(
+                        ([a, b]) =>
+                            (index.get(a) === i && index.get(b) === j) ||
+                            (index.get(a) === j && index.get(b) === i),
+                    )
+                        ? 1
+                        : 0),
+            ),
+        ),
+    );
     for (let step = 0; step < iterations; step += 1) {
         const next = inflate(square(matrix));
         const residual = diff(next, matrix);
@@ -90,11 +117,18 @@ describe("Markov Cluster Algorithm", () => {
 
     it("separates two triangles joined by a bridge", () => {
         const edges: Array<[string, string]> = [
-            ["A", "B"], ["B", "C"], ["A", "C"], ["C", "D"], ["D", "E"], ["E", "F"], ["D", "F"],
+            ["A", "B"],
+            ["B", "C"],
+            ["A", "C"],
+            ["C", "D"],
+            ["D", "E"],
+            ["E", "F"],
+            ["D", "F"],
         ];
         const frames = [...mod.run({ edges, iterations: 30 })];
         const clusters = frames[frames.length - 1]!.meta["clusters"] as string[][];
-        const clusterOf = (label: string): string[] => clusters.find((group) => group.includes(label)) ?? [];
+        const clusterOf = (label: string): string[] =>
+            clusters.find((group) => group.includes(label)) ?? [];
         expect(clusterOf("A")).toEqual(expect.arrayContaining(["A", "B", "C"]));
         expect(clusterOf("D")).toEqual(expect.arrayContaining(["D", "E", "F"]));
         expect(clusterOf("A")).not.toContain("D");
@@ -104,7 +138,9 @@ describe("Markov Cluster Algorithm", () => {
         const input = mod.defaultInput;
         const first = [...mod.run(input)];
         const second = [...mod.run(input)];
-        expect(JSON.stringify(first[first.length - 1]!.meta)).toBe(JSON.stringify(second[second.length - 1]!.meta));
+        expect(JSON.stringify(first[first.length - 1]!.meta)).toBe(
+            JSON.stringify(second[second.length - 1]!.meta),
+        );
         const generator = mod.run(input);
         let count = 0;
         for (const _frame of generator) count += 1;

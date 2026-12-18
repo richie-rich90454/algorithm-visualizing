@@ -14,7 +14,10 @@ import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFram
 type Segment = [number, number, number]; // [departFrom, departTo, duration]
 type EdgeSpec = [string, string, Segment[]];
 
-function makeNodes(vertices: string[], states: Map<string, EntityState> = new Map()): VisualEntity[] {
+function makeNodes(
+    vertices: string[],
+    states: Map<string, EntityState> = new Map(),
+): VisualEntity[] {
     return vertices.map((label) => ({
         id: `node-${label}`,
         type: "node" as const,
@@ -29,10 +32,7 @@ function makeNodes(vertices: string[], states: Map<string, EntityState> = new Ma
     }));
 }
 
-function makeEdges(
-    edges: EdgeSpec[],
-    states: Map<number, EntityState> = new Map(),
-): VisualEdge[] {
+function makeEdges(edges: EdgeSpec[], states: Map<number, EntityState> = new Map()): VisualEdge[] {
     return edges.map(([a, b, segments], index) => ({
         id: `edge-${index}`,
         sourceId: `node-${a}`,
@@ -63,37 +63,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } | null) ?? {};
     const vertices = task.vertices ?? ["A", "B", "C", "D"];
     const edges: EdgeSpec[] = task.edges ?? [
-        ["A", "B", [
-            [0, 5, 5],
-            [5, 10, 1],
-        ]],
+        [
+            "A",
+            "B",
+            [
+                [0, 5, 5],
+                [5, 10, 1],
+            ],
+        ],
         ["A", "D", [[0, 10, 6]]],
         ["D", "B", [[0, 10, 0]]],
-        ["B", "C", [
-            [0, 6, 9],
-            [6, 10, 1],
-        ]],
+        [
+            "B",
+            "C",
+            [
+                [0, 6, 9],
+                [6, 10, 1],
+            ],
+        ],
         ["A", "C", [[0, 10, 8]]],
         ["C", "A", [[0, 3, 1]]],
     ];
     const start = task.start ?? "A";
     const target = task.target ?? "C";
-    const horizon =
-        task.horizon ??
-        Math.max(
-            0,
-            ...edges.flatMap(([, , segments]) => segments.map(([, hi, d]) => hi + d)),
-        ) + 2;
+    const horizon = Math.max(
+        0,
+        Math.min(
+            10000,
+            task.horizon ??
+                Math.max(
+                    0,
+                    ...edges.flatMap(([, , segments]) => segments.map(([, hi, d]) => hi + d)),
+                ) + 2,
+        ),
+    );
 
     const seen = new Map<string, Set<number>>(vertices.map((v) => [v, new Set<number>()]));
+    const seenOf = (v: string): Set<number> => {
+        let set = seen.get(v);
+        if (!set) {
+            set = new Set<number>();
+            seen.set(v, set);
+        }
+        return set;
+    };
     const queue: Array<[string, number]> = [[start, 0]];
-    (seen.get(start) as Set<number>).add(0);
+    seenOf(start).add(0);
 
     let step = 0;
     let labels = 1;
     let evaluations = 0;
     const outgoing = (u: string): Array<[number, EdgeSpec]> =>
-        edges.map((edge, index) => [index, edge] as [number, EdgeSpec]).filter(([, edge]) => edge[0] === u);
+        edges
+            .map((edge, index) => [index, edge] as [number, EdgeSpec])
+            .filter(([, edge]) => edge[0] === u);
 
     const frame = (
         description: string,
@@ -136,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
 
-            if (nt === null || nt > horizon || (seen.get(b) as Set<number>).has(nt)) {
+            if (nt === null || nt > horizon || seenOf(b).has(nt)) {
                 yield frame(
                     nt === null
                         ? `Discard: no departure window contains t=${time}.`
@@ -151,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 continue;
             }
 
-            (seen.get(b) as Set<number>).add(nt);
+            seenOf(b).add(nt);
             queue.push([b, nt]);
             labels += 1;
             yield frame(
@@ -168,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(`Queue is empty – every reachable (vertex, time) pair has been explored.`, 5);
     step += 1;
 
-    const times = [...(seen.get(target) ?? [])].sort((a, b) => a - b);
+    const times = [...seenOf(target)].sort((a, b) => a - b);
     const answer = times.length > 0 ? (times[0] as number) : -1;
     yield frame(
         answer === -1
@@ -213,16 +236,24 @@ const module: AlgorithmModule = {
     defaultInput: {
         vertices: ["A", "B", "C", "D"],
         edges: [
-            ["A", "B", [
-                [0, 5, 5],
-                [5, 10, 1],
-            ]],
+            [
+                "A",
+                "B",
+                [
+                    [0, 5, 5],
+                    [5, 10, 1],
+                ],
+            ],
             ["A", "D", [[0, 10, 6]]],
             ["D", "B", [[0, 10, 0]]],
-            ["B", "C", [
-                [0, 6, 9],
-                [6, 10, 1],
-            ]],
+            [
+                "B",
+                "C",
+                [
+                    [0, 6, 9],
+                    [6, 10, 1],
+                ],
+            ],
             ["A", "C", [[0, 10, 8]]],
             ["C", "A", [[0, 3, 1]]],
         ],

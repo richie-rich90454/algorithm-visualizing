@@ -52,7 +52,11 @@ function pushFront(list: string[], key: string): void {
 }
 
 /** Process one reference, updating the four lists and the adaptive target. */
-function accessArc(state: ArcState, capacity: number, key: string): { hit: boolean; region: string } {
+function accessArc(
+    state: ArcState,
+    capacity: number,
+    key: string,
+): { hit: boolean; region: string } {
     if (state.t1.includes(key)) {
         removeKey(state.t1, key);
         pushFront(state.t2, key);
@@ -65,14 +69,14 @@ function accessArc(state: ArcState, capacity: number, key: string): { hit: boole
     }
 
     if (state.b1.includes(key)) {
+        const delta = Math.max(1, Math.round(state.b2.length / Math.max(1, state.b1.length)));
         removeKey(state.b1, key);
-        const ratio = Math.max(1, Math.round(state.b1.length / Math.max(1, state.b2.length)));
-        state.p = Math.min(capacity, state.p + ratio);
+        state.p = Math.min(capacity, state.p + delta);
         pushFront(state.t2, key);
     } else if (state.b2.includes(key)) {
+        const delta = Math.max(1, Math.round(state.b1.length / Math.max(1, state.b2.length)));
         removeKey(state.b2, key);
-        const ratio = Math.max(1, Math.round(state.b2.length / Math.max(1, state.b1.length)));
-        state.p = Math.max(0, state.p - ratio);
+        state.p = Math.max(0, state.p - delta);
         pushFront(state.t2, key);
     } else {
         if (state.t1.length + state.b1.length >= capacity) {
@@ -81,7 +85,10 @@ function accessArc(state: ArcState, capacity: number, key: string): { hit: boole
             } else {
                 pushFront(state.b1, state.t1.pop()!);
             }
-        } else if (state.t1.length + state.t2.length + state.b1.length + state.b2.length >= capacity) {
+        } else if (
+            state.t1.length + state.t2.length + state.b1.length + state.b2.length >=
+            capacity
+        ) {
             if (state.t1.length + state.t2.length >= capacity) {
                 if (state.t1.length > 0) {
                     pushFront(state.b1, state.t1.pop()!);
@@ -164,9 +171,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `ARC cache of capacity ${capacity} over ${keys.length} distinct key(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: keys.length, t1: [], t2: [], b1: [], b2: [], p: 0, hits: 0, misses: 0, region: "start" },
+        meta: {
+            rows: 1,
+            cols: keys.length,
+            t1: [],
+            t2: [],
+            b1: [],
+            b2: [],
+            p: 0,
+            hits: 0,
+            misses: 0,
+            region: "start",
+        },
     };
     let step = 1;
+    let walk = 0;
 
     for (let i = 0; i < references.length; i += 1) {
         const key = references[i]!;
@@ -181,7 +200,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(keys, state),
             edges: [],
             description: `Access ${i} to ${key}: ${result.region}; T1=[${state.t1.join(",")}], T2=[${state.t2.join(",")}], p=${state.p}.`,
-            codeLineNumber: 1,
+            codeLineNumber: walk < 5 ? walk + 1 : 6,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -197,6 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        walk += 1;
     }
 
     yield {
@@ -204,9 +224,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(keys, state),
         edges: [],
         description: `Final: ${hits} hit(s), ${misses} miss(es), target p=${state.p}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "grid",
-        meta: { rows: 1, cols: keys.length, t1: [...state.t1], t2: [...state.t2], b1: [...state.b1], b2: [...state.b2], p: state.p, hits, misses, region: "done", done: true },
+        meta: {
+            rows: 1,
+            cols: keys.length,
+            t1: [...state.t1],
+            t2: [...state.t2],
+            b1: [...state.b1],
+            b2: [...state.b2],
+            p: state.p,
+            hits,
+            misses,
+            region: "done",
+            done: true,
+        },
     };
 }
 

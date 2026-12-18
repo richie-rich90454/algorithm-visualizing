@@ -24,7 +24,9 @@ describe("SARAH Optimizer", () => {
         const input = mod.defaultInput as { components: Array<{ a: number; b: number }> };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const optimum = input.components.reduce((s, c) => s + c.b, 0) / input.components.reduce((s, c) => s + c.a, 0);
+        const optimum =
+            input.components.reduce((s, c) => s + c.b, 0) /
+            input.components.reduce((s, c) => s + c.a, 0);
         const meta = frames[frames.length - 1]?.meta;
         expect(meta?.["optimum"]).toBeCloseTo(optimum, 12);
         expect(meta?.["x"]).toBeCloseTo(optimum, 4);
@@ -37,13 +39,15 @@ describe("SARAH Optimizer", () => {
             { a: 4, b: 6 },
             { a: 3, b: 2 },
         ];
-        const frames = [...mod.run({ components, start: 8, learningRate: 0.1, epochs: 40, inner: 4 })];
+        const frames = [
+            ...mod.run({ components, start: 8, learningRate: 0.1, epochs: 40, inner: 4 }),
+        ];
         const startObjective = frames[0]?.meta["objective"] as number;
         const endObjective = frames[frames.length - 1]?.meta["objective"] as number;
         expect(endObjective).toBeLessThan(startObjective);
 
         const sgd = [...mod.run({ components, start: 8, learningRate: 0.1, epochs: 40, inner: 1 })];
-        const sgdError = (sgd[sgd.length - 1]?.meta["error"] as number);
+        const sgdError = sgd[sgd.length - 1]?.meta["error"] as number;
         const sarahError = frames[frames.length - 1]?.meta["error"] as number;
         expect(sarahError).toBeLessThan(sgdError + 1e-6);
     });

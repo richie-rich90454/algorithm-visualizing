@@ -131,10 +131,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(queries[0] ?? 0, 0, levels, false),
+        edges: [],
+        description: `Membership vectors: [${keys.map((key, i) => `${key}:${(membership[i] ?? 0).toString(2)}`).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { n, levels },
+    };
+    step += 1;
+
     for (const target of queries) {
         let current = 0;
         let comparisons = 0;
+        yield {
+            stepNumber: step,
+            entities: makeCells(target, current, levels, false),
+            edges: [],
+            description: `Query ${target}: start at the smallest key ${keys[current]} and the highest level ${levels}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { target, level: levels, currentKey: keys[current] ?? 0, comparisons },
+        };
+        step += 1;
         for (let level = levels; level >= 0; level -= 1) {
+            const beforeComparisons = comparisons;
             const prefix = level === 0 ? 0 : (membership[current] ?? 0) >>> (levels - level);
             const group = levelGroups[level]?.get(prefix) ?? [];
             let position = group.indexOf(current);
@@ -148,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(target, current, level, false),
                 edges: [],
                 description: `Level ${level}: at key ${keys[current]}, next is ${position + 1 < group.length ? keys[group[position + 1] ?? 0] : "none"}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: {
                     target,
@@ -158,6 +180,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 },
             };
             step += 1;
+            if (comparisons > beforeComparisons) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(target, current, level, false),
+                    edges: [],
+                    description: `Moved right within level ${level} to key ${keys[current]}.`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: { target, level, currentKey: keys[current] ?? 0, comparisons },
+                };
+                step += 1;
+            }
         }
         const group0 = levelGroups[0]?.get(0) ?? [];
         const position = group0.indexOf(current);
@@ -169,8 +203,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(target, current, 0, found),
             edges: [],
-            description: `Search ${target}: ${found ? "found" : "not present"} after ${comparisons} right moves.`,
-            codeLineNumber: 3,
+            description: `Drop one level: the list only grows, now level 0.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: { target, comparisons },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(target, current, 0, found),
+            edges: [],
+            description: `At level 0 report whether the target is the next key: ${target} ${found ? "found" : "not present"}.`,
+            codeLineNumber: 6,
             layout: "grid",
             meta: { op: "result", target, found, comparisons },
         };

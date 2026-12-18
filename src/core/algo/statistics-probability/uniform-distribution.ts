@@ -35,7 +35,7 @@ interface UniformInput {
 
 /** Deterministic uniform draw in the open interval (0, 1). */
 function makeUniform(seed: number): () => number {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(1664525, state) + 1013904223) >>> 0;
         return (state + 0.5) / 4294967296;
@@ -74,9 +74,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         lower = mid - 0.5;
         upper = mid + 0.5;
     }
-    const points = typeof task.points === "number" ? Math.max(3, Math.min(101, Math.floor(task.points))) : 25;
-    const samples = typeof task.samples === "number" ? Math.max(1, Math.min(20000, Math.floor(task.samples))) : 2000;
-    const seed = typeof task.seed === "number" ? (task.seed >>> 0) : 12345;
+    const points =
+        typeof task.points === "number" ? Math.max(3, Math.min(101, Math.floor(task.points))) : 25;
+    const samples =
+        typeof task.samples === "number"
+            ? Math.max(1, Math.min(20000, Math.floor(task.samples)))
+            : 2000;
+    const seed = typeof task.seed === "number" ? task.seed >>> 0 : 12345;
     const width = upper - lower;
 
     const xs: number[] = [];
@@ -91,31 +95,84 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating the uniform density on [${lower.toFixed(3)}, ${upper.toFixed(3)}] over ${points} points.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { lower, upper, points, samples, xs: [], pdf: [], cdf: [], sampleMean: 0, sampleVariance: 0, complete: false },
+        meta: {
+            lower,
+            upper,
+            points,
+            samples,
+            xs: [],
+            pdf: [],
+            cdf: [],
+            sampleMean: 0,
+            sampleVariance: 0,
+            complete: false,
+        },
     };
     let step = 1;
 
     const pdf: number[] = [];
     const cdf: number[] = [];
+    yield {
+        stepNumber: step++,
+        entities: makeBars(xs, [], -1),
+        edges: [],
+        description: `Width = upper - lower = ${width.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            lower,
+            upper,
+            points,
+            samples,
+            xs,
+            pdf: [],
+            cdf: [],
+            sampleMean: 0,
+            sampleVariance: 0,
+            complete: false,
+        },
+    };
     for (let i = 0; i < points; i += 1) {
         const x = xs[i] as number;
         const density = x >= lower && x <= upper ? 1 / width : 0;
         const cumulative = x < lower ? 0 : x > upper ? 1 : (x - lower) / width;
         pdf.push(density);
         cdf.push(cumulative);
+        const meta = {
+            lower,
+            upper,
+            points,
+            samples,
+            xs: xs.slice(0, i + 1),
+            pdf: [...pdf],
+            cdf: [...cdf],
+            sampleMean: 0,
+            sampleVariance: 0,
+            complete: false,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(xs, pdf, i),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${density.toFixed(5)}, CDF ${cumulative.toFixed(5)}.`,
+            description: `At x = ${x.toFixed(3)}: density ${x >= lower && x <= upper ? "1/width" : "0 outside the interval"} = ${density.toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { lower, upper, points, samples, xs: xs.slice(0, i + 1), pdf: [...pdf], cdf: [...cdf], sampleMean: 0, sampleVariance: 0, complete: false },
+            meta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(xs, pdf, i),
+            edges: [],
+            description: `At x = ${x.toFixed(3)}: CDF ${cumulative.toFixed(5)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta,
+        };
     }
 
     const uniform = makeUniform(seed);
+    const firstUniform = makeUniform(seed)();
+    const firstDraw = lower + width * firstUniform;
     let sum = 0;
     let sumSquares = 0;
     for (let i = 0; i < samples; i += 1) {
@@ -127,13 +184,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sampleVariance = Math.max(0, sumSquares / samples - sampleMean * sampleMean);
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(xs, pdf, -1),
+        edges: [],
+        description: `First draw: uniform ${firstUniform.toFixed(4)} maps to x = ${lower} + ${width} * u = ${firstDraw.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            lower,
+            upper,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf,
+            sampleMean: 0,
+            sampleVariance: 0,
+            complete: false,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(xs, pdf, -1),
         edges: [],
-        description: `Drew ${samples} samples: mean ${sampleMean.toFixed(4)} (theory ${((lower + upper) / 2).toFixed(4)}), variance ${sampleVariance.toFixed(5)} (theory ${((width * width) / 12).toFixed(5)}).`,
+        description: `Done: drew ${samples} samples, mean ${sampleMean.toFixed(4)} (theory ${((lower + upper) / 2).toFixed(4)}), variance ${sampleVariance.toFixed(5)} (theory ${((width * width) / 12).toFixed(5)}).`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { lower, upper, points, samples, xs, pdf, cdf, sampleMean, sampleVariance, complete: true },
+        meta: {
+            lower,
+            upper,
+            points,
+            samples,
+            xs,
+            pdf,
+            cdf,
+            sampleMean,
+            sampleVariance,
+            complete: true,
+        },
     };
 }
 

@@ -29,7 +29,9 @@ function checkFrames(frames: VisualFrame[]): void {
 
 /** Parent by definition: smallest k>j adjacent to the component of j in G[0..j]. */
 function parentsByDefinition(adjacency: Adj): number[] {
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const n = labels.length;
     const adj = labels.map((v) => new Set((adjacency[v] ?? []).map(String).filter((x) => x !== v)));
     const parent = Array<number>(n).fill(-1);

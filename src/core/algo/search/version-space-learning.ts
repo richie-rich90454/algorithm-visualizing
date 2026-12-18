@@ -90,25 +90,34 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { domains?: string[][]; examples?: Example[] } | null) ?? {};
-    const domains = Array.isArray(task.domains) && task.domains.length > 0
-        ? task.domains.map((domain) => (Array.isArray(domain) ? domain.map(String) : []))
-        : [["sunny", "rainy"], ["warm", "cold"]];
-    const examples = Array.isArray(task.examples) && task.examples.length > 0
-        ? task.examples
-        : [
-              { values: ["sunny", "warm"], positive: true },
-              { values: ["sunny", "cold"], positive: true },
-              { values: ["rainy", "warm"], positive: false },
-              { values: ["rainy", "cold"], positive: false },
-          ];
+    const domains =
+        Array.isArray(task.domains) && task.domains.length > 0
+            ? task.domains.map((domain) => (Array.isArray(domain) ? domain.map(String) : []))
+            : [
+                  ["sunny", "rainy"],
+                  ["warm", "cold"],
+              ];
+    const examples =
+        Array.isArray(task.examples) && task.examples.length > 0
+            ? task.examples
+            : [
+                  { values: ["sunny", "warm"], positive: true },
+                  { values: ["sunny", "cold"], positive: true },
+                  { values: ["rainy", "warm"], positive: false },
+                  { values: ["rainy", "cold"], positive: false },
+              ];
 
     const all = enumerateHypotheses(domains);
     let versionSpace = [...all];
     let step = 0;
 
     const boundaries = (space: Hypothesis[]): { s: Hypothesis[]; g: Hypothesis[] } => {
-        const s = space.filter((h) => !space.some((other) => other !== h && atLeastAsGeneral(h, other)));
-        const g = space.filter((h) => !space.some((other) => other !== h && atLeastAsGeneral(other, h)));
+        const s = space.filter(
+            (h) => !space.some((other) => other !== h && atLeastAsGeneral(h, other)),
+        );
+        const g = space.filter(
+            (h) => !space.some((other) => other !== h && atLeastAsGeneral(other, h)),
+        );
         return { s, g };
     };
 
@@ -131,7 +140,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    const stateMap = (space: Hypothesis[], removed: Set<number>, s: Hypothesis[], g: Hypothesis[]): Map<number, EntityState> => {
+    const stateMap = (
+        space: Hypothesis[],
+        removed: Set<number>,
+        s: Hypothesis[],
+        g: Hypothesis[],
+    ): Map<number, EntityState> => {
         const states = new Map<number, EntityState>();
         all.forEach((h, index) => {
             if (removed.has(index)) states.set(index, "error");
@@ -172,6 +186,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             else removed.add(all.indexOf(h));
         }
         versionSpace = next;
+        const nextBoundaries = boundaries(versionSpace);
+        s = nextBoundaries.s;
+        g = nextBoundaries.g;
 
         yield emit(
             stateMap(versionSpace, removed, s, g),
@@ -181,10 +198,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             positive ? 2 : 3,
             { example: e + 1, removed: removed.size, versionSpace: versionSpace.map(key) },
         );
-
-        const nextBoundaries = boundaries(versionSpace);
-        s = nextBoundaries.s;
-        g = nextBoundaries.g;
 
         yield emit(
             stateMap(versionSpace, removed, s, g),
@@ -199,10 +212,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { g: g.map(key), versionSpace: versionSpace.map(key) },
         );
 
-        const converged = s.length === 1 && g.length === 1 && key(s[0] as Hypothesis) === key(g[0] as Hypothesis);
+        const converged =
+            s.length === 1 && g.length === 1 && key(s[0] as Hypothesis) === key(g[0] as Hypothesis);
         yield emit(
             stateMap(versionSpace, removed, s, g),
-            converged ? "S and G coincide, so the concept is identified." : "S and G still differ; more examples would narrow the space.",
+            converged
+                ? "S and G coincide, so the concept is identified."
+                : "S and G still differ; more examples would narrow the space.",
             6,
             { converged, s: s.map(key), g: g.map(key) },
         );
@@ -225,7 +241,10 @@ const module: AlgorithmModule = {
     category: "searching",
     complexity: { time: "O(e·h·a)", space: "O(h·a)" },
     defaultInput: {
-        domains: [["sunny", "rainy"], ["warm", "cold"]],
+        domains: [
+            ["sunny", "rainy"],
+            ["warm", "cold"],
+        ],
         examples: [
             { values: ["sunny", "warm"], positive: true },
             { values: ["sunny", "cold"], positive: true },

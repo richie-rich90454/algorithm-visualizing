@@ -68,16 +68,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Both graphs empty – trivially isomorphic.", 0);
         return;
     }
+    const MAX_WORK = 100_000;
+    const MAX_FRAMES = 400;
+    let work = 0;
+    let frames = 0;
+    let capped = false;
+    const emit = function* (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): Generator<VisualFrame, void, unknown> {
+        if (frames >= MAX_FRAMES) return;
+        yield snap(description, line, meta);
+        frames += 1;
+        step += 1;
+    };
     const map = new Map<string, string>();
     const used = new Set<string>();
-    yield snap(
+    yield* emit(
         `VF2: match G1 {${l1.join(",")}} against G2 {${l2.join(",")}} with degree pruning.`,
         0,
-        {},
     );
-    step += 1;
     const feasible = (a: string, x: string): boolean => {
         if ((g1[a] ?? []).length !== (g2[x] ?? []).length) return false;
+        if ((g1[a] ?? []).includes(a) !== (g2[x] ?? []).includes(x)) return false;
         for (const [u, y] of map) {
             const c1 = (g1[a] ?? []).includes(u);
             const c2 = (g2[x] ?? []).includes(y);
@@ -85,32 +99,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         return true;
     };
-    let guard = 0;
-    while (map.size < l1.length && guard < 20) {
-        guard += 1;
+    const assign = function* (): Generator<VisualFrame, boolean, unknown> {
+        if (map.size === l1.length) return true;
         const a = l1.find((v) => !map.has(v)) as string;
-        const x = l2.find((v) => !used.has(v) && feasible(a, v));
-        if (x === undefined) {
-            yield snap(
-                `No feasible partner for ${a}: backtrack (not hit on these triangles).`,
-                1,
-                {},
+        yield* emit(`Next G1 vertex ${a}: comparing against unused G2 vertices.`, 1, {
+            matched: map.size,
+        });
+        for (const x of l2) {
+            if (used.has(x) || !feasible(a, x)) continue;
+            work += 1;
+            if (work > MAX_WORK) {
+                capped = true;
+                return false;
+            }
+            map.set(a, x);
+            used.add(x);
+            setN(`1${a}`, "comparing");
+            setN(`2${x}`, "comparing");
+            yield* emit(
+                `Match ${a}↔${x}: degrees ${(g1[a] ?? []).length}, neighborhoods consistent.`,
+                2,
+                { matched: map.size },
             );
-            step += 1;
-            break;
+            if (yield* assign()) return true;
+            map.delete(a);
+            used.delete(x);
+            yield* emit(`No completion for ${a}↔${x}: undo the pair and try another.`, 3, {
+                matched: map.size,
+            });
+            if (capped) return false;
         }
-        map.set(a, x);
-        used.add(x);
-        setN(`1${a}`, "comparing");
-        setN(`2${x}`, "comparing");
-        yield snap(
-            `Match ${a}↔${x}: degrees ${(g1[a] ?? []).length}, neighborhoods consistent.`,
-            1,
-            { matched: map.size },
-        );
-        step += 1;
-    }
-    const iso = map.size === l1.length && l1.length === l2.length;
+        return false;
+    };
+    const iso = l1.length === l2.length ? yield* assign() : false;
+    const verdict: boolean | "undecided" = iso ? true : capped ? "undecided" : false;
+    yield snap(
+        `Mapping covers ${map.size} of ${l1.length} vertices – search finished${
+            capped ? " at the work cap" : ""
+        }.`,
+        3,
+        { matched: map.size, capped },
+    );
+    step += 1;
     for (const [a, x] of map) {
         setN(`1${a}`, "path");
         setN(`2${x}`, "path");
@@ -118,33 +148,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         iso
             ? `Isomorphic: ${[...map.entries()].map(([a, x]) => `${a}↔${x}`).join(", ")}.`
-            : "Not isomorphic: mapping cannot complete.",
+            : capped
+              ? "Undecided: the search hit its work cap before finishing."
+              : "Not isomorphic: every mapping fails.",
         4,
-        { isomorphic: iso },
+        { isomorphic: verdict },
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "VF2 decides whether two graphs have the same structure by growing a partial mapping one vertex pair at a time. A candidate pair is feasible when degrees match and already-mapped neighbors correspond consistently. Infeasible pairs prune the branch, and success means the mapping covers the whole first graph.",
-        "invariants": [
+        intuition:
+            "VF2 decides whether two graphs have the same structure by growing a partial mapping one vertex pair at a time. A candidate pair is feasible when degrees match and already-mapped neighbors correspond consistently. Infeasible pairs prune the branch, and success means the mapping covers the whole first graph.",
+        invariants: [
             "The partial mapping is one-to-one between vertices of the two graphs.",
             "Adjacency between mapped vertices is preserved in both directions.",
-            "A pair failing degree or neighbor checks cannot extend to an isomorphism."
+            "A pair failing degree or neighbor checks cannot extend to an isomorphism.",
         ],
-        "correctness": "Every extension preserves the mapped subgraph isomorphism, so a complete mapping is a full isomorphism. Feasibility rules only reject pairs that cannot satisfy adjacency or degree requirements, so pruning never discards a valid isomorphism. Exhaustive backtracking therefore finds one iff the graphs are isomorphic.",
-        "complexityRationale": "The worst case tries up to O(V!) pairings with O(V) checks each, but feasibility pruning makes typical graphs much cheaper; the partial mapping uses O(V) space.",
-        "uses": [
+        correctness:
+            "Every extension preserves the mapped subgraph isomorphism, so a complete mapping is a full isomorphism. Feasibility rules only reject pairs that cannot satisfy adjacency or degree requirements, so pruning never discards a valid isomorphism. Exhaustive backtracking therefore finds one iff the graphs are isomorphic; if the work cap is reached first the search reports undecided instead of a wrong verdict.",
+        complexityRationale:
+            "The worst case tries up to O(V!) pairings with O(V) checks each, but feasibility pruning makes typical graphs much cheaper; the partial mapping uses O(V) space.",
+        uses: [
             "Testing graph isomorphism in cheminformatics and pattern matching",
             "Canonical labeling and database graph queries",
-            "Checking structural equivalence of compiled graphs"
+            "Checking structural equivalence of compiled graphs",
         ],
-        "references": [
+        references: [
             "Cordella et al., A (Sub)Graph Isomorphism Algorithm for Matching Large Graphs (2004)",
-            "Ullmann, An Algorithm for Subgraph Isomorphism (1976)"
+            "Ullmann, An Algorithm for Subgraph Isomorphism (1976)",
         ],
-        "workedExample": "The two triangles each have all degrees equal to two, so mapping A to X passes. Every subsequent neighbor check also passes because both graphs are complete on three vertices, giving the isomorphism A-X, B-Y, C-Z with no backtracking."
+        workedExample:
+            "The two triangles each have all degrees equal to two, so mapping A to X passes. Every subsequent neighbor check also passes because both graphs are complete on three vertices, giving the isomorphism A-X, B-Y, C-Z with no backtracking.",
     },
     id: "vf2-isomorphism",
     name: "Graph Isomorphism (VF2)",
@@ -158,9 +193,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty partial mapping between G1 and G2",
-        "try an unmapped pair passing degree and neighbor checks",
-        "infeasible pair: prune the branch and backtrack",
-        "repeat until the mapping covers G1 or stalls",
+        "pick the next unmapped G1 vertex and compare G2 candidates",
+        "accept a pair passing degree and neighbor checks",
+        "stop when the mapping covers G1 or no feasible pair remains",
         "done: a full isomorphism such as A↔X, B↔Y, C↔Z, or a mismatch",
     ],
 };

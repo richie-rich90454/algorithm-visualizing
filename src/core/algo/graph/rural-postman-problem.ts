@@ -27,15 +27,18 @@ import type { AlgorithmModule, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 const INF = 1e9;
+const MAX_ODD = 20;
 
 function undirectedKey(a: string, b: string): string {
     return a < b ? `${a}-${b}` : `${b}-${a}`;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { graph?: Record<string, Array<[string, number]>>; required?: Array<[string, string]> } | null
-    ) ?? {};
+    const task =
+        (input as {
+            graph?: Record<string, Array<[string, number]>>;
+            required?: Array<[string, string]>;
+        } | null) ?? {};
     const graph: Record<string, Array<[string, number]>> = task.graph ?? {
         A: [
             ["B", 1],
@@ -107,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         id: `edge-${undirectedKey(a, b)}`,
         sourceId: `node-${a}`,
         targetId: `node-${b}`,
-        label: String(w),
+        label: String(weight.get(undirectedKey(a, b)) ?? w),
         state: requiredKeys.has(undirectedKey(a, b)) ? ("highlight" as const) : ("idle" as const),
         directed: false,
     }));
@@ -128,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (vertices.length === 0 || required.length === 0) {
-        yield snap("No required edges - an empty closed walk costs zero.", 7, {
+        yield snap("No required edges - an empty closed walk costs zero.", 6, {
             requiredSum: 0,
             matchingCost: 0,
             answer: 0,
@@ -137,12 +140,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    yield snap(`Rural postman on ${vertices.length} vertices with ${required.length} required edge(s).`, 0, {
-        requiredSum: 0,
-        matchingCost: 0,
-        answer: 0,
-        odd: "",
-    });
+    yield snap(
+        `Rural postman on ${vertices.length} vertices with ${required.length} required edge(s).`,
+        0,
+        {
+            requiredSum: 0,
+            matchingCost: 0,
+            answer: 0,
+            odd: "",
+        },
+    );
     step += 1;
 
     const index = new Map(vertices.map((v, i) => [v, i]));
@@ -179,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         degree.set(b, (degree.get(b) ?? 0) + 1);
         const edge = edges.find((e) => e.id === `edge-${undirectedKey(a, b)}`);
         if (edge) edge.state = "path";
-        yield snap(`Add required edge ${a}-${b} of cost ${w}; running total ${requiredSum}.`, 2, {
+        yield snap(`Add required edge ${a}-${b} of cost ${w}; running total ${requiredSum}.`, 1, {
             requiredSum,
             matchingCost: 0,
             answer: 0,
@@ -187,6 +194,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         step += 1;
     }
+
+    yield snap(
+        `Required-subgraph degrees: ${[...degree.entries()].map(([v, d]) => `${v}:${d}`).join(", ")}.`,
+        2,
+        { requiredSum, matchingCost: 0, answer: 0, odd: "" },
+    );
+    step += 1;
 
     const odd = vertices.filter((v) => (degree.get(v) ?? 0) % 2 === 1);
     for (const v of odd) {
@@ -203,6 +217,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const m = odd.length;
     let matchingCost = 0;
+    if (m > MAX_ODD) {
+        yield snap(
+            `There are ${m} odd vertices; the matching DP is capped at ${MAX_ODD}, so the postman tour cost is undecided.`,
+            6,
+            {
+                requiredSum,
+                matchingCost: "undecided",
+                answer: "undecided",
+                odd: odd.join("|"),
+                capped: true,
+            },
+        );
+        return;
+    }
+    yield snap(`Compute a minimum-weight perfect matching on the ${m} odd vertex(es).`, 4, {
+        requiredSum,
+        matchingCost,
+        answer: 0,
+        odd: odd.join("|"),
+    });
+    step += 1;
     if (m > 0) {
         const full = (1 << m) - 1;
         const dp: number[] = Array<number>(full + 1).fill(INF);
@@ -235,7 +270,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = requiredSum + matchingCost;
     yield snap(
         `Shortest closed postman tour costs ${answer} = ${requiredSum} required + ${matchingCost} connectors.`,
-        7,
+        6,
         { requiredSum, matchingCost, answer, odd: odd.join("|"), oddCount: m },
     );
 }
@@ -310,7 +345,6 @@ const module: AlgorithmModule = {
         "collect the odd-degree vertices into set T",
         "compute minimum-weight perfect matching on T",
         "matching cost is a minimum T-join over shortest paths",
-        "answer is required sum plus matching cost",
         "done: report the shortest closed postman tour cost",
     ],
 };

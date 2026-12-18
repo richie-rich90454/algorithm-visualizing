@@ -42,7 +42,9 @@ describe("Heap Select", () => {
             for (const entity of frame.entities) {
                 expect(entity.type).toBe("bar");
                 expect(typeof entity.id).toBe("string");
-                expect(["idle", "comparing", "highlight", "visited", "sorted"]).toContain(entity.state);
+                expect(["idle", "comparing", "highlight", "visited", "sorted"]).toContain(
+                    entity.state,
+                );
             }
         }
     });

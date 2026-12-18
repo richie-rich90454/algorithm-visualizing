@@ -104,6 +104,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { size, marks: [...marks], threats },
     };
     step += 1;
+    if (threats.length > 0) {
+        yield {
+            stepNumber: step,
+            entities: boardCells(size, marks, new Set(threats)),
+            edges: [],
+            description: `${threats.length} winning square(s) found, so the quiet-position branch does not apply.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { size, marks: [...marks], threats, quiet: false },
+        };
+        step += 1;
+    }
     if (threats.length === 0) {
         yield {
             stepNumber: step,
@@ -143,33 +155,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: boardCells(size, after, new Set(), line),
         edges: [],
         description: `Triple XXX complete at squares [${[...line].sort((a, b) => a - b).join(", ")}] – the player playing ${play} wins.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { size, play, winning: true, winner: "mover" },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Treblecross is played on a one-dimensional strip where players place X marks. The first player to create three consecutive X marks wins immediately. Much of the strategy is spotting immediate threats: if placing an X would complete a triple, that square is an instant win.",
-        "invariants": [
+        intuition:
+            "Treblecross is played on a one-dimensional strip where players place X marks. The first player to create three consecutive X marks wins immediately. Much of the strategy is spotting immediate threats: if placing an X would complete a triple, that square is an instant win.",
+        invariants: [
             "An X may be placed only on an empty square.",
             "A square is a winning move if it completes a run of three X marks.",
-            "If no immediate win exists, the position is quiet and play continues."
+            "If no immediate win exists, the position is quiet and play continues.",
         ],
-        "correctness": "The scan checks every empty square with an exact three-window test, so it identifies all and only moves that immediately complete three in a row. Taking such a square wins at once by the rules, so the computed winning reply is correct whenever one exists.",
-        "complexityRationale": "Scanning n squares and testing a constant-size window costs O(n) time and O(n) space for the mark set.",
-        "uses": [
+        correctness:
+            "The scan checks every empty square with an exact three-window test, so it identifies all and only moves that immediately complete three in a row. Taking such a square wins at once by the rules, so the computed winning reply is correct whenever one exists.",
+        complexityRationale:
+            "Scanning n squares and testing a constant-size window costs O(n) time and O(n) space for the mark set.",
+        uses: [
             "A small achievement game for threat-detection demos",
             "Teaching immediate-win scans in game engines",
-            "A one-dimensional analog of three-in-a-row games"
+            "A one-dimensional analog of three-in-a-row games",
         ],
-        "references": [
+        references: [
             "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
-            "Guy, Treblecross and related games (research literature)"
+            "Guy, Treblecross and related games (research literature)",
         ],
-        "workedExample": "On a strip of size 7 with existing X marks at squares 2 and 3, squares 1 and 4 each complete a triple of X marks. The scan finds square 1 as the first winning move; placing an X there creates X X X and the mover wins immediately."
+        workedExample:
+            "On a strip of size 7 with existing X marks at squares 2 and 3, squares 1 and 4 each complete a triple of X marks. The scan finds square 1 as the first winning move; placing an X there creates X X X and the mover wins immediately.",
     },
     id: "treblecross",
     name: "Treblecross",
@@ -180,9 +195,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start from a 1 x n strip with existing X marks placed",
-        "scan each empty square for completing three consecutive X",
-        "if no square completes XXX: quiet position, game continues",
-        "highlight every immediate winning square on the strip",
+        "scan each empty square; highlight those completing three consecutive X",
+        "if no square completes three in a row: quiet position, game continues",
         "play X on the first winning square to complete the triple",
         "winner is the mover completing three in a row with that X",
     ],

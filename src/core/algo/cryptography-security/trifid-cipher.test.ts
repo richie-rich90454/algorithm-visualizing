@@ -7,7 +7,10 @@ import type { VisualFrame } from "@/types";
 const ALPHABET = "ABCDEFGHIKLMNOPQRSTUVWXYZ01";
 
 function clean(t: string): string {
-    return t.toUpperCase().replace(/J/g, "I").replace(/[^A-Z0-9]/g, "");
+    return t
+        .toUpperCase()
+        .replace(/J/g, "I")
+        .replace(/[^A-Z0-9]/g, "");
 }
 
 function cube(key: string): string[] {
@@ -42,7 +45,7 @@ function referenceEncrypt(plain: string, key: string): string {
 }
 
 function checkFrames(frames: VisualFrame[], chars: number): void {
-    expect(frames.length).toBe(chars + 2);
+    expect(frames.length).toBe(chars + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -91,7 +94,7 @@ describe("TrifidCipher", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(14);
+        expect(count).toBe(16);
         expect(generator.next().done).toBe(true);
     });
 });

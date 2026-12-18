@@ -36,9 +36,12 @@ describe("ParameterServer", () => {
 
     it("decreases the loss every round", () => {
         const frames = [...mod.run(cases[0]!)];
-        const roundLosses = frames.filter((f) => f.codeLineNumber === 6).map((f) => Number(f.meta["loss"]));
+        const roundLosses = frames
+            .filter((f) => f.meta["rounds"] !== undefined)
+            .map((f) => Number(f.meta["loss"]));
         expect(roundLosses.length).toBe(40);
-        for (let i = 1; i < roundLosses.length; i += 1) expect(roundLosses[i]!).toBeLessThan(roundLosses[i - 1]!);
+        for (let i = 1; i < roundLosses.length; i += 1)
+            expect(roundLosses[i]!).toBeLessThan(roundLosses[i - 1]!);
     });
 
     it("assigns every dimension to its shard", () => {

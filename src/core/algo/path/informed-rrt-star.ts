@@ -84,7 +84,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             radius?: number;
             seed?: number;
         } | null) ?? {};
-    const [width, height] = task.bounds ?? [100, 100];
+    const bounds = task.bounds ?? [100, 100];
+    const width = Number.isFinite(bounds[0]) ? (bounds[0] as number) : 100;
+    const height = Number.isFinite(bounds[1]) ? (bounds[1] as number) : 100;
     const start = task.start ?? [10, 50];
     const goal = task.goal ?? [90, 50];
     const obstacles = task.obstacles ?? ([[38, 30, 24, 40]] as Rect[]);
@@ -105,7 +107,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const tree: TreeNode[] = [{ id: 0, x: start[0], y: start[1], parent: -1, cost: 0 }];
     let cBest = Infinity;
     let goalNode = -1;
+    let goalTail = 0;
     let rewiredTotal = 0;
+
+    const isAncestor = (candidate: number, of: number): boolean => {
+        let cursor: number = of;
+        while (cursor !== -1) {
+            if (cursor === candidate) return true;
+            cursor = tree[cursor]?.parent ?? -1;
+        }
+        return false;
+    };
+
+    const adjustSubtree = (root: number, delta: number): void => {
+        if (delta === 0) return;
+        const stack = [root];
+        while (stack.length > 0) {
+            const current = stack.pop() as number;
+            for (const node of tree) {
+                if (node.parent === current) {
+                    node.cost += delta;
+                    stack.push(node.id);
+                }
+            }
+        }
+    };
 
     let step = 0;
     const bestPath = (): number[] => {
@@ -272,15 +298,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         let rewired = 0;
         for (const { node, d } of neighbors) {
-            if (node.id === parent) continue;
+            if (node.id === parent || isAncestor(node.id, id)) continue;
             if (cost + d < node.cost - 1e-12 && free(newX, newY, node.x, node.y)) {
+                const oldCost = node.cost;
                 node.parent = id;
                 node.cost = cost + d;
+                adjustSubtree(node.id, node.cost - oldCost);
                 rewired += 1;
             }
         }
         if (rewired > 0) {
             rewiredTotal += rewired;
+            if (goalNode !== -1)
+                cBest = Math.min(cBest, (tree[goalNode]?.cost ?? cBest) + goalTail);
             yield snap(`Rewired ${rewired} nearby node(s) through node ${id}.`, 4, id);
         }
 
@@ -288,6 +318,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (toGoal <= stepSize && free(newX, newY, goal[0], goal[1])) {
             if (cost + toGoal < cBest - 1e-12) {
                 cBest = cost + toGoal;
+                goalTail = toGoal;
                 goalNode = id;
                 yield snap(
                     `Node ${id} reaches the goal; best cost improves to ${cBest.toFixed(2)}.`,

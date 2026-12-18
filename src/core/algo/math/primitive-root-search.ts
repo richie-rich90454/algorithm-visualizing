@@ -37,7 +37,7 @@ function modPow(b: number, e: number, m: number): number {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { p?: number } | null) ?? {};
-    const p = typeof t.p === "number" ? Math.trunc(t.p) : 11;
+    const p = Math.min(1000000, Math.max(3, typeof t.p === "number" ? Math.trunc(t.p) : 11));
     let step = 0;
     if (!(p >= 3)) {
         yield {
@@ -48,6 +48,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 0,
             layout: "grid",
             meta: { step },
+        };
+        return;
+    }
+    let prime = true;
+    for (let d = 2; d * d <= p; d += 1)
+        if (p % d === 0) {
+            prime = false;
+            break;
+        }
+    if (!prime) {
+        yield {
+            stepNumber: 0,
+            entities: [C(0, 0, `p=${p}`, p, "highlight")],
+            edges: [],
+            description: `${p} is not prime, so the order test on p-1 does not apply.`,
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { step: 0 },
         };
         return;
     }
@@ -100,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: [C(0, 0, `g=${g}`, g, "comparing"), C(0, 1, `${v}`, v, "highlight")],
                     edges: [],
                     description: `g=${g}: ${g}^${Math.trunc(phi / q)} = ${v} != 1 mod ${p} – passes factor ${q}.`,
-                    codeLineNumber: 1,
+                    codeLineNumber: q === fac[0] ? 1 : 2,
                     layout: "grid",
                     meta: { g },
                 };
@@ -127,7 +145,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [C(0, 0, `g=${g}`, g, "sorted")],
             edges: [],
             description: `g=${g} passes all factor tests – smallest primitive root mod ${p}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { root: g },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: [C(0, 0, `g=${g}`, g, "sorted")],
+            edges: [],
+            description: `Done: the smallest primitive root mod ${p} is ${g}.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { root: g },
         };
@@ -138,32 +166,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [C(0, 0, `p=${p}`, p, "highlight")],
         edges: [],
         description: `No root found – stopping honestly.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { step },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A primitive root modulo a prime p is a generator whose powers produce every nonzero residue. Instead of testing all p-1 powers, the search checks only the prime factors q of p-1: a candidate g is a primitive root exactly when g^((p-1)/q) is never 1 for any such q. The first candidate passing every factor test is the smallest primitive root.",
-        "invariants": [
+        intuition:
+            "A primitive root modulo a prime p is a generator whose powers produce every nonzero residue. Instead of testing all p-1 powers, the search checks only the prime factors q of p-1: a candidate g is a primitive root exactly when g^((p-1)/q) is never 1 for any such q. The first candidate passing every factor test is the smallest primitive root.",
+        invariants: [
             "The order of any element divides p-1.",
             "Rejecting g when g^((p-1)/q) = 1 rules out orders dividing (p-1)/q.",
-            "Passing all factor tests means the order is exactly p-1."
+            "Passing all factor tests means the order is exactly p-1.",
         ],
-        "correctness": "If the order of g were a proper divisor of p-1, it would divide (p-1)/q for some prime factor q, making g^((p-1)/q) = 1. Conversely if every such power is not 1, the order cannot be proper and must be p-1, so g generates the group. Testing candidates in order finds the smallest generator.",
-        "complexityRationale": "Factoring p-1 plus testing each candidate against each prime factor uses O(log p) modular exponentiations of O(log p) cost; for the first small generator the header bound O(p log p) is conservative. Space is O(1).",
-        "uses": [
+        correctness:
+            "If the order of g were a proper divisor of p-1, it would divide (p-1)/q for some prime factor q, making g^((p-1)/q) = 1. Conversely if every such power is not 1, the order cannot be proper and must be p-1, so g generates the group. Testing candidates in order finds the smallest generator.",
+        complexityRationale:
+            "Factoring p-1 plus testing each candidate against each prime factor uses O(log p) modular exponentiations of O(log p) cost; for the first small generator the header bound O(p log p) is conservative. Space is O(1).",
+        uses: [
             "Finding generators for cryptographic groups",
             "Setting up Diffie-Hellman parameters",
-            "Constructing finite-field multiplicative tables"
+            "Constructing finite-field multiplicative tables",
         ],
-        "references": [
+        references: [
             "Niven and Zuckerman, An Introduction to the Theory of Numbers, Chapter 3",
-            "Menezes et al., Handbook of Applied Cryptography, Chapter 2"
+            "Menezes et al., Handbook of Applied Cryptography, Chapter 2",
         ],
-        "workedExample": "For p = 11, p-1 = 10 with factors 2 and 5. Test g = 2: 2^5 = 32 = -1 and 2^2 = 4, neither is 1, so 2 passes and is the smallest primitive root modulo 11."
+        workedExample:
+            "For p = 11, p-1 = 10 with factors 2 and 5. Test g = 2: 2^5 = 32 = -1 and 2^2 = 4, neither is 1, so 2 passes and is the smallest primitive root modulo 11.",
     },
     id: "primitive-root-search",
     name: "Primitive Root Search",
@@ -174,10 +205,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "factor p−1 for the order tests",
-        "test each g: reject when g^((p−1)/q) ≡ 1",
-        "a g passing every factor is the smallest root",
-        "done: smallest primitive root, or none exists",
-        "done: first survivor wins by construction",
+        "for each base g in increasing order",
+        "test g^((p−1)/q) for each prime factor q; reject when it is 1",
+        "a g passing every factor is the smallest primitive root",
+        "done: report it, or say none exists",
     ],
 };
 export default module;

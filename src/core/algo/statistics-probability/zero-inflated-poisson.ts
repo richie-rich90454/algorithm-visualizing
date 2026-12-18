@@ -58,7 +58,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { pi?: number; lambda?: number; maxK?: number } | null) ?? {};
     const pi = typeof task.pi === "number" ? Math.max(0, Math.min(1, task.pi)) : 0.3;
     const lambda = typeof task.lambda === "number" && task.lambda > 0 ? task.lambda : 2.5;
-    const maxK = typeof task.maxK === "number" ? Math.max(5, Math.min(200, Math.floor(task.maxK))) : 20;
+    const maxK =
+        typeof task.maxK === "number" ? Math.max(5, Math.min(200, Math.floor(task.maxK))) : 20;
 
     const ks = Array.from({ length: maxK + 1 }, (_, i) => i);
     const pmf = ks.map((k) => (1 - pi) * poissonPmf(k, lambda));
@@ -79,29 +80,88 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Building a zero-inflated Poisson mass function with pi ${pi} and lambda ${lambda}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { pi, lambda, maxK, ks, pmf: [], cdf: [], theoryMean, theoryVariance, complete: false },
+        meta: {
+            pi,
+            lambda,
+            maxK,
+            ks,
+            pmf: [],
+            cdf: [],
+            theoryMean,
+            theoryVariance,
+            complete: false,
+        },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(maxK + 1).fill(0), -1),
+        edges: [],
+        description: `Poisson masses exp(-${lambda}) ${lambda}^k / k! are computed for each k.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            pi,
+            lambda,
+            maxK,
+            ks,
+            pmf: [],
+            cdf: [],
+            theoryMean,
+            theoryVariance,
+            complete: false,
+        },
+    };
     const shown = new Array<number>(maxK + 1).fill(0);
     for (let k = 0; k <= maxK; k += 1) {
         shown[k] = pmf[k] as number;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars([...shown], k),
             edges: [],
-            description: `At k = ${k}: probability ${(pmf[k] as number).toFixed(6)}, cumulative ${(cdf[k] as number).toFixed(6)}.`,
+            description:
+                k === 0
+                    ? `At k = 0: pi plus (1 - pi) times the Poisson mass = ${(pmf[0] as number).toFixed(6)}.`
+                    : `At k = ${k}: (1 - pi) times the Poisson mass = ${(pmf[k] as number).toFixed(6)}.`,
             codeLineNumber: k === 0 ? 2 : 3,
             layout: "array",
-            meta: { pi, lambda, maxK, ks, pmf: [...shown], cdf: [...cdf.slice(0, k + 1)], theoryMean, theoryVariance, complete: false },
+            meta: {
+                pi,
+                lambda,
+                maxK,
+                ks,
+                pmf: [...shown],
+                cdf: [...cdf.slice(0, k + 1)],
+                theoryMean,
+                theoryVariance,
+                complete: false,
+            },
         };
-        step += 1;
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pmf, maxK + 1),
+        edges: [],
+        description: `Cumulative curve ends at ${(cdf[maxK] ?? 0).toFixed(6)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { pi, lambda, maxK, ks, pmf, cdf, theoryMean, theoryVariance, complete: false },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pmf, maxK + 1),
+        edges: [],
+        description: `Mean of the mixture is (1 - pi) lambda = ${theoryMean.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { pi, lambda, maxK, ks, pmf, cdf, theoryMean, theoryVariance, complete: false },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(pmf, maxK + 1),
         edges: [],
-        description: `Mass function complete: mean ${theoryMean.toFixed(4)}, variance ${theoryVariance.toFixed(4)}, mass at zero ${(pmf[0] as number).toFixed(4)}.`,
+        description: `Done: variance ${theoryVariance.toFixed(4)}, mass at zero ${(pmf[0] as number).toFixed(4)}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: { pi, lambda, maxK, ks, pmf, cdf, theoryMean, theoryVariance, complete: true },

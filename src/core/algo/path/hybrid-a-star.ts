@@ -57,10 +57,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             goal?: [number, number];
             maxExpansions?: number;
         } | null) ?? {};
-    const size = task.size ?? 6;
+    const size = Math.max(2, Math.min(24, task.size ?? 6));
     const obstacles = task.obstacles ?? [
-        [3, 0], [3, 1], [3, 2], [3, 4], [3, 5],
-        [1, 4], [2, 4],
+        [3, 0],
+        [3, 1],
+        [3, 2],
+        [3, 4],
+        [3, 5],
+        [1, 4],
+        [2, 4],
     ];
     const [sx, sy] = task.start ?? [0, 0];
     const [gx, gy] = task.goal ?? [5, 5];
@@ -103,6 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const paint = (current: Pose | null, path: Set<string> = new Set()): void => {
         for (const node of nodes) {
             const cell = node.id.slice("node-".length);
+            node.label = cell;
             if (path.has(cell)) node.state = "path";
             else if (closedCells.has(cell)) node.state = "sorted";
             else if (openCells.has(cell)) node.state = "visited";
@@ -135,7 +141,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     paint(best.get(startKey) ?? null);
-    yield snap(`Start pose (${sx},${sy}) pushed with g = 0 and h = ${Math.hypot(gx - sx, gy - sy).toFixed(2)}.`, 1);
+    yield snap(
+        `Start pose (${sx},${sy}) pushed with g = 0 and h = ${Math.hypot(gx - sx, gy - sy).toFixed(2)}.`,
+        1,
+    );
     step += 1;
 
     while (open.size > 0 && expansions < maxExpansions && goalKey === null) {
@@ -175,6 +184,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
             break;
         }
+        yield snap(
+            `Pose (${current.x},${current.y},h${current.h}) is not the goal – keep expanding.`,
+            3,
+        );
+        step += 1;
 
         const successors: string[] = [];
         for (const steer of [-1, 0, 1]) {
@@ -214,10 +228,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 step += 1;
             }
         }
-
-        yield snap(`Pose (${current.x},${current.y},h${current.h}) closed.`, 6);
-        step += 1;
     }
+
+    yield snap(
+        `Expansion loop finished: ${closed.size} pose(s) closed, ${open.size} left open${goalKey ? "; goal reached" : ""}.`,
+        6,
+    );
+    step += 1;
 
     // Reconstruct the pose chain.
     const chain: Pose[] = [];
@@ -271,8 +288,13 @@ const module: AlgorithmModule = {
     defaultInput: {
         size: 6,
         obstacles: [
-            [3, 0], [3, 1], [3, 2], [3, 4], [3, 5],
-            [1, 4], [2, 4],
+            [3, 0],
+            [3, 1],
+            [3, 2],
+            [3, 4],
+            [3, 5],
+            [1, 4],
+            [2, 4],
         ],
         start: [0, 0],
         goal: [5, 5],

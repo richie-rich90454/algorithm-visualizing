@@ -61,7 +61,10 @@ function softmax(values: number[]): number[] {
 }
 
 function makeBars(documents: Document[], scores: number[]): VisualEntity[] {
-    const top = scores.reduce((best, value, index) => (value > (scores[best] ?? -Infinity) ? index : best), 0);
+    const top = scores.reduce(
+        (best, value, index) => (value > (scores[best] ?? -Infinity) ? index : best),
+        0,
+    );
     return documents.map((document, index) => {
         const score = scores[index] ?? 0;
         let state: EntityState = "idle";
@@ -96,7 +99,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { features: [-1, 0.5], grade: 0 },
         { features: [0.5, 0.5], grade: 1 },
     ];
-    const steps = Math.max(1, typeof task.steps === "number" ? Math.floor(task.steps) : 12);
+    // shortcut: steps capped at 200 to bound the frame count, raise for longer training runs
+    const steps = Math.min(
+        200,
+        Math.max(1, typeof task.steps === "number" ? Math.floor(task.steps) : 12),
+    );
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.5;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
     const random = mulberry32(seed);
@@ -108,7 +115,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(documents, documents.map((_document) => 0)),
+        entities: makeBars(
+            documents,
+            documents.map((_document) => 0),
+        ),
         edges: [],
         description: `Initialize the scoring weights to [${weights.map((value) => value.toFixed(3)).join(", ")}] with seed ${seed}.`,
         codeLineNumber: 0,
@@ -119,7 +129,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(documents, documents.map((_document) => 0)),
+        entities: makeBars(
+            documents,
+            documents.map((_document) => 0),
+        ),
         edges: [],
         description: `One training query with ${documents.length} documents and grades [${grades.join(", ")}].`,
         codeLineNumber: 1,
@@ -129,7 +142,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let round = 0; round < steps; round += 1) {
-        const scores = documents.map((document) => weights[0]! * document.features[0] + weights[1]! * document.features[1]);
+        const scores = documents.map(
+            (document) => weights[0]! * document.features[0] + weights[1]! * document.features[1],
+        );
         yield {
             stepNumber: step,
             entities: makeBars(documents, scores),
@@ -164,7 +179,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
-        const loss = -target.reduce((sum, value, index) => sum + value * Math.log(Math.max(1e-12, predicted[index]!)), 0);
+        const loss = -target.reduce(
+            (sum, value, index) => sum + value * Math.log(Math.max(1e-12, predicted[index]!)),
+            0,
+        );
         yield {
             stepNumber: step,
             entities: makeBars(documents, predicted),
@@ -179,23 +197,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let feature = 0; feature < 2; feature += 1) {
             let gradient = 0;
             for (let index = 0; index < documents.length; index += 1) {
-                gradient += (predicted[index]! - target[index]!) * documents[index]!.features[feature]!;
+                gradient +=
+                    (predicted[index]! - target[index]!) * documents[index]!.features[feature]!;
             }
             weights[feature] = weights[feature]! - learningRate * gradient;
         }
         yield {
             stepNumber: step,
-            entities: makeBars(documents, documents.map((document) => weights[0]! * document.features[0] + weights[1]! * document.features[1])),
+            entities: makeBars(
+                documents,
+                documents.map(
+                    (document) =>
+                        weights[0]! * document.features[0] + weights[1]! * document.features[1],
+                ),
+            ),
             edges: [],
             description: `Weights move to [${weights.map((value) => value.toFixed(3)).join(", ")}].`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "array",
             meta: { weights: [...weights] },
         };
         step += 1;
     }
 
-    const finalScores = documents.map((document) => weights[0]! * document.features[0] + weights[1]! * document.features[1]);
+    const finalScores = documents.map(
+        (document) => weights[0]! * document.features[0] + weights[1]! * document.features[1],
+    );
     const ranking = finalScores
         .map((score, index) => ({ score, index }))
         .sort((a, b) => b.score - a.score || a.index - b.index)
@@ -205,7 +232,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(documents, finalScores),
         edges: [],
         description: `Done: final ranking [${ranking.join(", ")}] with weights [${weights.map((value) => value.toFixed(3)).join(", ")}].`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "array",
         meta: { weights: [...weights], scores: finalScores, ranking },
     };
@@ -261,8 +288,7 @@ const module: AlgorithmModule = {
         "compute a score for every document",
         "turn scores into a probability distribution",
         "turn relevance labels into a target distribution",
-        "compute the cross-entropy loss",
-        "move the weights along the negative gradient",
+        "compute the cross-entropy loss and move the weights along the negative gradient",
         "done: report the final ranking",
     ],
 };

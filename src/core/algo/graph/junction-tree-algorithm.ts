@@ -65,10 +65,16 @@ function expand(source: string[], table: number[], target: string[]): number[] {
 function product(tables: number[][]): number[] {
     if (tables.length === 0) return [1];
     const size = tables[0]?.length ?? 1;
-    return Array.from({ length: size }, (_, i) => tables.reduce((acc, table) => acc * (table[i] ?? 0), 1));
+    return Array.from({ length: size }, (_, i) =>
+        tables.reduce((acc, table) => acc * (table[i] ?? 0), 1),
+    );
 }
 
-function marginalize(vars: string[], table: number[], keep: string[]): { vars: string[]; table: number[] } {
+function marginalize(
+    vars: string[],
+    table: number[],
+    keep: string[],
+): { vars: string[]; table: number[] } {
     return {
         vars: keep,
         table: Array.from({ length: 1 << keep.length }, (_, assignment) => {
@@ -96,13 +102,19 @@ function maximalCliques(adjacency: Map<string, Set<string>>, variables: string[]
             return;
         }
         for (const vertex of [...candidates]) {
-            const next = new Set([...candidates].filter((n) => adjacency.get(vertex)?.has(n) || n === vertex));
+            const next = new Set(
+                [...candidates].filter((n) => adjacency.get(vertex)?.has(n) || n === vertex),
+            );
             next.delete(vertex);
             expandClique([...current, vertex], next);
         }
     };
     expandClique([], new Set(variables));
-    return cliques;
+    const unique = [...new Map(cliques.map((clique) => [clique.join("|"), clique])).values()];
+    return unique.filter(
+        (clique) =>
+            !unique.some((other) => other !== clique && clique.every((v) => other.includes(v))),
+    );
 }
 
 function buildEntities(
@@ -118,7 +130,11 @@ function buildEntities(
             type: "node" as const,
             label: probability === undefined ? name : `${name}:${probability.toFixed(2)}`,
             value: probability === undefined ? name : probability,
-            state: (active.has(name) ? "comparing" : probability === undefined ? "idle" : "sorted") as EntityState,
+            state: (active.has(name)
+                ? "comparing"
+                : probability === undefined
+                  ? "idle"
+                  : "sorted") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -154,7 +170,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { model?: { variables: string[]; factors: Factor[] } } | null) ?? {};
     const model = task.model ?? DEFAULT_MODEL;
     const variables = [...model.variables];
-    const factors = (model.factors ?? []).map((f) => ({ scope: [...f.scope], table: [...f.table] }));
+    const factors = (model.factors ?? []).map((f) => ({
+        scope: [...f.scope],
+        table: [...f.table],
+    }));
     let step = 0;
 
     const emit = (
@@ -173,7 +192,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber: line,
             layout: "graph",
-            meta: { variables: variables.length, factors: factors.length, cliques, messages, marginals: marginals ?? [] },
+            meta: {
+                variables: variables.length,
+                factors: factors.length,
+                cliques,
+                messages,
+                marginals: marginals ?? [],
+            },
         };
     };
 
@@ -182,7 +207,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    yield emit(new Set(), `Junction tree inference on ${variables.length} binary variables and ${factors.length} factors.`, 0, null, 0, 0);
+    yield emit(
+        new Set(),
+        `Junction tree inference on ${variables.length} binary variables and ${factors.length} factors.`,
+        0,
+        null,
+        0,
+        0,
+    );
     step += 1;
 
     const adjacency = new Map<string, Set<string>>();
@@ -206,7 +238,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const cliqueVars = maximalCliques(adjacency, variables);
     if (step < 200) {
-        yield emit(new Set(), `Triangulated model has ${cliqueVars.length} maximal cliques.`, 2, null, cliqueVars.length, 0);
+        yield emit(
+            new Set(),
+            `Triangulated model has ${cliqueVars.length} maximal cliques.`,
+            1,
+            null,
+            cliqueVars.length,
+            0,
+        );
         step += 1;
     }
 
@@ -217,11 +256,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         incoming: new Map(),
     }));
     for (const factor of factors) {
-        const target = cliques.findIndex((clique) => factor.scope.every((v) => clique.vars.includes(v)));
+        const target = cliques.findIndex((clique) =>
+            factor.scope.every((v) => clique.vars.includes(v)),
+        );
         if (target < 0) continue;
         const clique = cliques[target];
         if (!clique) continue;
-        clique.potential = product([clique.potential, expand(factor.scope, factor.table, clique.vars)]);
+        clique.potential = product([
+            clique.potential,
+            expand(factor.scope, factor.table, clique.vars),
+        ]);
+    }
+    if (step < 200) {
+        yield emit(
+            new Set(),
+            `Assigned ${factors.length} factor(s) to cliques containing their scope.`,
+            2,
+            null,
+            cliques.length,
+            0,
+        );
+        step += 1;
     }
 
     const weight = (a: number, b: number): number => {
@@ -254,6 +309,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             inTree.add(bestB);
         }
     }
+    if (step < 200) {
+        yield emit(
+            new Set(),
+            `Joined ${cliques.length} clique(s) by separator size into a spanning tree.`,
+            3,
+            null,
+            cliques.length,
+            0,
+        );
+        step += 1;
+    }
 
     const root = 0;
     const parent = new Map<number, number>();
@@ -268,7 +334,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (cliques.length > 0) dfs(root, -1);
 
     let messageCount = 0;
-    function* send(from: number, to: number): Generator<VisualFrame, void, unknown> {
+    function* send(from: number, to: number, line: number): Generator<VisualFrame, void, unknown> {
         const source = cliques[from];
         const target = cliques[to];
         if (!source || !target) return;
@@ -282,7 +348,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         target.incoming.set(from, message);
         messageCount += 1;
         if (step < 200) {
-            yield emit(new Set(separator), `Pass message from clique ${from} to ${to} over separator {${separator.join(",")}}.`, 4, null, cliques.length, messageCount);
+            yield emit(
+                new Set(separator),
+                `Pass message from clique ${from} to ${to} over separator {${separator.join(",")}}.`,
+                line,
+                null,
+                cliques.length,
+                messageCount,
+            );
             step += 1;
         }
     }
@@ -290,14 +363,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = order.length - 1; i >= 0; i -= 1) {
         const node = order[i] ?? -1;
         const up = parent.get(node) ?? -1;
-        if (up >= 0) yield* send(node, up);
+        if (up >= 0) yield* send(node, up, 4);
     }
     for (const node of order) {
         for (const neighbor of cliques[node]?.neighbors ?? []) {
-            if ((parent.get(neighbor) ?? -2) === node) yield* send(node, neighbor);
+            if ((parent.get(neighbor) ?? -2) === node) yield* send(node, neighbor, 5);
         }
     }
+    if (messageCount === 0) {
+        yield emit(
+            new Set(),
+            "Single clique: no messages toward the root are needed.",
+            4,
+            null,
+            cliques.length,
+            messageCount,
+        );
+        step += 1;
+        yield emit(
+            new Set(),
+            "Single clique: no messages back toward the leaves are needed.",
+            5,
+            null,
+            cliques.length,
+            messageCount,
+        );
+        step += 1;
+    }
 
+    yield emit(
+        new Set(),
+        "Combined incoming messages into clique beliefs; reading marginals.",
+        6,
+        null,
+        cliques.length,
+        messageCount,
+    );
+    step += 1;
     const marginals = variables.map(() => 0);
     for (const clique of cliques) {
         const tables: number[][] = [clique.potential];
@@ -322,7 +424,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(
         new Set(variables),
         `Done: P(A)=${marginals[0]?.toFixed(3)}, P(B)=${marginals[1]?.toFixed(3)}, P(C)=${marginals[2]?.toFixed(3)}, P(D)=${marginals[3]?.toFixed(3)}.`,
-        6,
+        7,
         marginals,
         cliques.length,
         messageCount,

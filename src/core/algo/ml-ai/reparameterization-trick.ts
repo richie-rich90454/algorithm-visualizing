@@ -53,13 +53,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const epsilon = (task.epsilon ?? [0.5, -1, 1.5]).slice();
     const n = Math.max(mu.length, sigma.length, epsilon.length);
     const at = (a: number[], i: number): number => a[i] ?? 0;
-    const z = mu.map((m, i) => m + at(sigma, i) * at(epsilon, i));
+    const z = Array.from({ length: n }, (_, i) => at(mu, i) + at(sigma, i) * at(epsilon, i));
     const state = (s: EntityState): EntityState[] => new Array<EntityState>(n).fill(s);
     let step = 0;
 
     yield {
         stepNumber: step,
-        entities: bars(mu, state("idle"), mu.map((v) => v.toFixed(3))),
+        entities: bars(
+            mu,
+            state("idle"),
+            mu.map((v) => v.toFixed(3)),
+        ),
         edges: [],
         description: `Reparameterization over ${n} dimensions: z = mu + sigma times epsilon.`,
         codeLineNumber: 0,
@@ -70,7 +74,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(sigma, state("comparing"), sigma.map((v) => v.toFixed(3))),
+        entities: bars(
+            sigma,
+            state("comparing"),
+            sigma.map((v) => v.toFixed(3)),
+        ),
         edges: [],
         description: "Read the learned standard deviations that scale the noise.",
         codeLineNumber: 1,
@@ -81,9 +89,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(epsilon, state("active"), epsilon.map((v) => v.toFixed(3))),
+        entities: bars(
+            epsilon,
+            state("active"),
+            epsilon.map((v) => v.toFixed(3)),
+        ),
         edges: [],
-        description: "Draw fixed standard-normal noise epsilon, independent of the learned parameters.",
+        description:
+            "Draw fixed standard-normal noise epsilon, independent of the learned parameters.",
         codeLineNumber: 2,
         layout: "array",
         meta: { n, mu, sigma, epsilon },
@@ -92,7 +105,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(z, state("sorted"), z.map((v) => v.toFixed(3))),
+        entities: bars(
+            z,
+            state("sorted"),
+            z.map((v) => v.toFixed(3)),
+        ),
         edges: [],
         description: "Combine them: the sample is now a differentiable function of mu and sigma.",
         codeLineNumber: 3,
@@ -105,6 +122,77 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             z,
             dzdmu: new Array<number>(n).fill(1),
             dzsigma: epsilon.slice(0, n),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            new Array<number>(n).fill(1),
+            state("sorted"),
+            new Array<string>(n).fill("1"),
+        ),
+        edges: [],
+        description: "Record the derivative of z with respect to mu: it is one in every dimension.",
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            n,
+            mu,
+            sigma,
+            epsilon,
+            z,
+            dzdmu: new Array<number>(n).fill(1),
+            dzsigma: epsilon.slice(0, n),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            epsilon.slice(0, n),
+            state("sorted"),
+            epsilon.slice(0, n).map((v) => v.toFixed(3)),
+        ),
+        edges: [],
+        description:
+            "Record the derivative of z with respect to sigma: it is epsilon in every dimension.",
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            n,
+            mu,
+            sigma,
+            epsilon,
+            z,
+            dzdmu: new Array<number>(n).fill(1),
+            dzsigma: epsilon.slice(0, n),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            z,
+            state("sorted"),
+            z.map((v) => v.toFixed(3)),
+        ),
+        edges: [],
+        description: `Done: sample z = [${z.map((v) => v.toFixed(3)).join(", ")}] with gradients 1 with respect to mu and epsilon with respect to sigma.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            n,
+            mu,
+            sigma,
+            epsilon,
+            z,
+            dzdmu: new Array<number>(n).fill(1),
+            dzsigma: epsilon.slice(0, n),
+            done: true,
         },
     };
 }

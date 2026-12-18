@@ -39,7 +39,9 @@ interface Index {
 
 function suffixArray(text: string): number[] {
     const indices = Array.from({ length: text.length }, (_, i) => i);
-    indices.sort((a, b) => (text.slice(a) < text.slice(b) ? -1 : text.slice(a) > text.slice(b) ? 1 : 0));
+    indices.sort((a, b) =>
+        text.slice(a) < text.slice(b) ? -1 : text.slice(a) > text.slice(b) ? 1 : 0,
+    );
     return indices;
 }
 
@@ -127,7 +129,11 @@ function table(index: Index, active: Set<number> = new Set()): VisualEntity[] {
                 type: "cell" as const,
                 label,
                 value,
-                state: (active.has(col) ? "comparing" : row === 2 && (index.sampled[col] ?? -1) >= 0 ? "sorted" : "idle") as EntityState,
+                state: (active.has(col)
+                    ? "comparing"
+                    : row === 2 && (index.sampled[col] ?? -1) >= 0
+                      ? "sorted"
+                      : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -140,10 +146,14 @@ function table(index: Index, active: Set<number> = new Set()): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { text?: string; patterns?: string[]; samplePeriod?: number } | null) ?? {};
+    const task =
+        (input as { text?: string; patterns?: string[]; samplePeriod?: number } | null) ?? {};
     const raw = typeof task.text === "string" ? task.text : "banana";
     const text = raw.length > 0 ? raw.slice(0, 16) : "a";
-    const samplePeriod = Math.max(1, Math.floor(typeof task.samplePeriod === "number" ? task.samplePeriod : 3));
+    const samplePeriod = Math.max(
+        1,
+        Math.floor(typeof task.samplePeriod === "number" ? task.samplePeriod : 3),
+    );
     const patterns = Array.isArray(task.patterns)
         ? task.patterns.filter((p): p is string => typeof p === "string" && p.length > 0)
         : ["ana", "nan"];
@@ -178,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const row of samples) {
         yield snap(
             `Sampled row ${row}: its true suffix starts at position ${index.sampled[row]}.`,
-            2,
+            1,
             new Set([row]),
             { row, position: index.sampled[row] as number },
         );
@@ -188,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let row = 0; row < index.n; row += 1) located.push(locate(index, row));
     yield snap(
         "LF-mapping walks each unsampled row back to a sampled row to recover its position.",
-        4,
+        2,
         new Set(samples),
         { located },
     );
@@ -207,7 +217,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (sp <= ep) for (let row = sp; row <= ep; row += 1) active.add(row);
         yield snap(
             `Backward search for "${pattern}" matched ${count} occurrence(s) in rows ${sp}..${ep}.`,
-            6,
+            3,
             active,
             { pattern, count },
         );
@@ -215,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Done: index holds the text implicitly in ${index.n} BWT cells with ${samples.length} sampled rows.`,
-        7,
+        4,
         new Set(),
         { results, located, samples: samples.length, size: index.n },
     );
@@ -254,13 +264,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "append a unique sentinel and build the suffix array",
-        "write the BWT character for each sorted suffix row",
-        "tabulate rank of each character up to every row",
-        "sample the absolute position of every K-th row",
+        "append a sentinel, build the suffix array, and write the BWT for each row",
+        "tabulate rank of each character up to every row and sample every K-th row's position",
         "LF maps a row using its character count and rank",
-        "backward search prepends pattern characters to narrow a range",
-        "locate walks LF to a sample and adds the step count",
+        "backward search prepends pattern characters to narrow a range, then locate walks LF to a sample",
         "done: report occurrence positions and index size",
     ],
 };

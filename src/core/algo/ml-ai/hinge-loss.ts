@@ -53,12 +53,14 @@ function makeCells(results: HingeResult[], revealed: number, current: number): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { scores?: number[]; labels?: number[] } | null) ?? {};
-    const scores: number[] = Array.isArray(task.scores) && task.scores.length > 0
-        ? task.scores
-        : [1.2, 0.3, -0.5, 2, -1.5, 0.1];
-    const labels: number[] = Array.isArray(task.labels) && task.labels.length === scores.length
-        ? task.labels
-        : scores.map((_s, i) => (i % 2 === 0 ? 1 : -1));
+    const scores: number[] =
+        Array.isArray(task.scores) && task.scores.length > 0
+            ? task.scores
+            : [1.2, 0.3, -0.5, 2, -1.5, 0.1];
+    const labels: number[] =
+        Array.isArray(task.labels) && task.labels.length === scores.length
+            ? task.labels
+            : scores.map((_s, i) => (i % 2 === 0 ? 1 : -1));
     const results = scores.map((score, i) => hingeFor(labels[i] ?? 1, score));
     const losses = results.map((r) => r.loss);
     const mean = losses.reduce((a, b) => a + b, 0) / (losses.length || 1);
@@ -83,13 +85,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(results, i, i),
             edges: [],
-            description: `Example ${i}: y=${r?.label ?? 1}, score=${(r?.score ?? 0).toFixed(3)}, margin=${(r?.margin ?? 0).toFixed(3)}, loss=${(r?.loss ?? 0).toFixed(3)}${r?.violated ? " - margin violated" : " - safe"}.`,
+            description: `Example ${i}: signed margin = ${r?.label ?? 1} times ${(r?.score ?? 0).toFixed(3)} = ${(r?.margin ?? 0).toFixed(3)}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...metaBase, current: i, margin: r?.margin, losses },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
+            description: `Example ${i}: ${r?.violated ? "margin below one, loss = one minus margin" : "margin at least one, loss is zero"} = ${(r?.loss ?? 0).toFixed(3)}.`,
             codeLineNumber: r?.violated ? 3 : 2,
             layout: "grid",
-            meta: { ...metaBase, current: i, losses },
+            meta: { ...metaBase, current: i, margin: r?.margin, losses },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(results, results.length - 1, -1),
+        edges: [],
+        description: "Equivalently every loss is the maximum of zero and one minus y times s.",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { ...metaBase, losses },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

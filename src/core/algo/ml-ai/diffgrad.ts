@@ -49,8 +49,8 @@ function lossAt(w: number, target: number): number {
 
 /** The DiffGrad generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             target?: number;
             start?: number;
             iterations?: number;
@@ -58,11 +58,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             beta1?: number;
             beta2?: number;
             epsilon?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const target = typeof task.target === "number" ? task.target : 3;
     const start = typeof task.start === "number" ? task.start : 0;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 30;
+    const iterations = Number.isFinite(task.iterations)
+        ? Math.min(1000, Math.max(1, Math.floor(task.iterations as number)))
+        : 30;
     const rate = typeof task.learningRate === "number" ? task.learningRate : 0.3;
     const beta1 = typeof task.beta1 === "number" ? task.beta1 : 0.9;
     const beta2 = typeof task.beta2 === "number" ? task.beta2 : 0.999;
@@ -87,11 +88,92 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
+        const first = iteration === 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Iteration ${iteration}: previous gradient is ${previousGradient}, so start a fresh adaptive step.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: {
+                    iteration,
+                    weight: w,
+                    loss: history[history.length - 1],
+                    factor: 0.5,
+                    m,
+                    v,
+                    previousGradient,
+                },
+            };
+            step += 1;
+        }
         const gradient = 2 * (w - target);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Gradient of (w - ${target})^2 at w = ${w.toFixed(3)} is ${gradient.toFixed(3)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: {
+                    iteration,
+                    weight: w,
+                    loss: history[history.length - 1],
+                    factor: 0.5,
+                    m,
+                    v,
+                    gradient,
+                },
+            };
+            step += 1;
+        }
         m = beta1 * m + (1 - beta1) * gradient;
         v = beta2 * v + (1 - beta2) * gradient * gradient;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Moments updated: m = ${m.toFixed(4)}, v = ${v.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    iteration,
+                    weight: w,
+                    loss: history[history.length - 1],
+                    factor: 0.5,
+                    m,
+                    v,
+                    gradient,
+                },
+            };
+            step += 1;
+        }
         const difference = Math.abs(gradient - previousGradient);
         const factor = 1 / (1 + Math.exp(-difference));
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Gradient changed by ${difference.toFixed(4)}, so the sigmoid factor is ${factor.toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: {
+                    iteration,
+                    weight: w,
+                    loss: history[history.length - 1],
+                    factor,
+                    m,
+                    v,
+                    gradient,
+                },
+            };
+            step += 1;
+        }
         w -= (rate * factor * m) / (Math.sqrt(v) + epsilon);
         previousGradient = gradient;
         const loss = lossAt(w, target);
@@ -102,11 +184,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(history, history.length - 1),
             edges: [],
             description: `Iteration ${iteration}: gradient ${gradient.toFixed(3)}, DiffGrad factor ${factor.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: iteration < iterations ? 5 : 7,
+            codeLineNumber: 5,
             layout: "point",
             meta: { iteration, weight: w, loss, factor, gradient, m, v },
         };
         step += 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Remembered gradient ${previousGradient.toFixed(3)} as the previous gradient.`,
+                codeLineNumber: 6,
+                layout: "point",
+                meta: { iteration, weight: w, loss, factor, gradient, m, v, previousGradient },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Recorded loss ${loss.toFixed(4)} on the curve.`,
+                codeLineNumber: 7,
+                layout: "point",
+                meta: { iteration, weight: w, loss, factor, gradient, m, v },
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -116,7 +220,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Finished after ${iterations} iteration(s); weight ${w.toFixed(4)}, loss ${lossAt(w, target).toFixed(6)}.`,
         codeLineNumber: 8,
         layout: "point",
-        meta: { iteration: iterations, weight: w, loss: lossAt(w, target), converged: lossAt(w, target) < 0.01, factor: 0.5 },
+        meta: {
+            iteration: iterations,
+            weight: w,
+            loss: lossAt(w, target),
+            converged: lossAt(w, target) < 0.01,
+            factor: 0.5,
+        },
     };
 }
 

@@ -81,7 +81,14 @@ function interpolate(points: Array<[number, number]>, x: number): number {
 }
 
 /** Build one bar per shard. */
-function makeBars(shards: number[], k: number, erased: number[], recovered: boolean, showErased: boolean, showRecovered: boolean): VisualEntity[] {
+function makeBars(
+    shards: number[],
+    k: number,
+    erased: number[],
+    recovered: boolean,
+    showErased: boolean,
+    showRecovered: boolean,
+): VisualEntity[] {
     const erasedSet = new Set(erased);
     return shards.map((value, index) => {
         let state: EntityState = index < k ? "visited" : "pivot";
@@ -104,12 +111,15 @@ function makeBars(shards: number[], k: number, erased: number[], recovered: bool
 
 /** The Reed-Solomon generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { data?: number[]; parityShards?: number; erased?: number[] } | null) ?? {};
-    const data = Array.isArray(task.data) && task.data.length > 0
-        ? task.data.map((b) => Math.max(0, Math.min(255, Math.floor(Number(b)))))
-        : [12, 45, 200, 77];
+    const task =
+        (input as { data?: number[]; parityShards?: number; erased?: number[] } | null) ?? {};
+    const data =
+        Array.isArray(task.data) && task.data.length > 0
+            ? task.data.map((b) => Math.max(0, Math.min(255, Math.floor(Number(b)))))
+            : [12, 45, 200, 77];
     const k = data.length;
-    const m = typeof task.parityShards === "number" ? Math.max(1, Math.floor(task.parityShards)) : 2;
+    const m =
+        typeof task.parityShards === "number" ? Math.max(1, Math.floor(task.parityShards)) : 2;
     const n = k + m;
     const points: Array<[number, number]> = data.map((value, index) => [index, value]);
     const shards: number[] = [];
@@ -119,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let erased = Array.isArray(task.erased)
         ? task.erased.map((e) => Math.floor(Number(e))).filter((e) => e >= 0 && e < n)
         : [1];
-    erased = [...new Set(erased)].slice(0, m);
+    erased = [...new Set(erased)];
 
     yield {
         stepNumber: 0,
@@ -128,9 +138,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Encoded ${k} data shard(s) into ${n} total shard(s) with ${m} parity shard(s) over GF(256).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { k, m, n, data: [...data], parity: shards.slice(k), shards: [...shards], erased: [], recovered: false },
+        meta: {
+            k,
+            m,
+            n,
+            data: [...data],
+            parity: shards.slice(k),
+            shards: [...shards],
+            erased: [],
+            recovered: false,
+        },
     };
     let step = 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(shards, k, erased, false, false, false),
+        edges: [],
+        description: `Interpolated the polynomial at x = ${Array.from({ length: m }, (_, j) => k + j).join(", ")} to produce parity [${shards.slice(k).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            k,
+            m,
+            n,
+            data: [...data],
+            parity: shards.slice(k),
+            shards: [...shards],
+            erased: [],
+            recovered: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(shards, k, erased, false, false, false),
+        edges: [],
+        description: `Recorded ${n} shard(s): data [${data.join(", ")}] and parity [${shards.slice(k).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            k,
+            m,
+            n,
+            data: [...data],
+            parity: shards.slice(k),
+            shards: [...shards],
+            erased: [],
+            recovered: false,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -139,7 +198,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Erased ${erased.length} shard(s) at indices ${erased.join(", ") || "none"}; ${n - erased.length} remain.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { k, m, n, data: [...data], parity: shards.slice(k), shards: [...shards], erased: [...erased], recovered: false },
+        meta: {
+            k,
+            m,
+            n,
+            data: [...data],
+            parity: shards.slice(k),
+            shards: [...shards],
+            erased: [...erased],
+            recovered: false,
+        },
     };
     step += 1;
 
@@ -159,12 +227,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(shards, k, erased, false, true, false),
+        edges: [],
+        description: canRecover
+            ? `${survivors.length} shard(s) survived, at least k = ${k}; interpolating the polynomial through them.`
+            : `Only ${survivors.length} shard(s) survived but ${k} are needed; recovery is impossible.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            k,
+            m,
+            n,
+            data: [...data],
+            parity: shards.slice(k),
+            shards: [...shards],
+            erased: [...erased],
+            recovered: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(recoveredShards, k, erased, recovered, true, true),
         edges: [],
         description: canRecover
             ? `Interpolated from ${survivors.length} surviving shard(s); all ${n} shards ${recovered ? "reconstructed correctly" : "failed to reconstruct"}.`
             : `Only ${survivors.length} shard(s) survived but ${k} are needed; recovery is impossible.`,
         codeLineNumber: canRecover ? 5 : 4,
+        layout: "array",
+        meta: {
+            k,
+            m,
+            n,
+            data: [...data],
+            parity: shards.slice(k),
+            shards: recoveredShards,
+            erased: [...erased],
+            recovered,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(recoveredShards, k, erased, recovered, true, true),
+        edges: [],
+        description: `Done: reconstructed shards ${recovered ? "match" : "do not match"} the originals.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: {
             k,

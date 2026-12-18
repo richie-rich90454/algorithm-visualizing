@@ -166,13 +166,14 @@ function cell(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        trajectories?: Step[][];
-        startState?: number;
-        horizon?: number;
-        beamWidth?: number;
-        bins?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            trajectories?: Step[][];
+            startState?: number;
+            horizon?: number;
+            beamWidth?: number;
+            bins?: number;
+        } | null) ?? {};
     const trajectories: Step[][] = Array.isArray(task.trajectories) ? task.trajectories : [];
     const bins = Math.max(2, Math.min(64, Math.floor(task.bins ?? 4)));
     const horizon = Math.max(0, Math.min(12, Math.floor(task.horizon ?? 4)));
@@ -224,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: setupCells,
         edges: [],
         description: `Discretized the data into ${bins} token bins and learned ${keys.length} transition rules.`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "grid",
         meta: {
             rows: Math.max(1, setupCells.length),
@@ -238,9 +239,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
 
+    yield {
+        stepNumber: 1,
+        entities: setupCells.map((entity) => ({ ...entity, state: "comparing" as EntityState })),
+        edges: [],
+        description: `Counted transitions from the trajectories: ${keys.length} distinct state-action pair(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: Math.max(1, setupCells.length),
+            cols: 1,
+            phase: "count",
+            transitionCount: keys.length,
+        },
+    };
+    yield {
+        stepNumber: 2,
+        entities: setupCells.map((entity) => ({ ...entity, state: "sorted" as EntityState })),
+        edges: [],
+        description: `Recorded the observed successor state and reward token for each pair.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: Math.max(1, setupCells.length),
+            cols: 1,
+            phase: "model",
+            transitionCount: keys.length,
+            actionTokens: model.actionTokens,
+        },
+    };
+
     let beam: Candidate[] = [{ stateToken: startToken, actions: [], totalReward: 0 }];
-    let step = 1;
+    let step = 3;
     let best: Candidate = beam[0] ?? { stateToken: startToken, actions: [], totalReward: 0 };
+    yield {
+        stepNumber: step,
+        entities: [
+            cell("beam-root", `s${startToken}`, 0, 0, "sorted", {
+                candidate: 0,
+                stateToken: startToken,
+                reward: 0,
+            }),
+        ],
+        edges: [],
+        description: `Placed the start state token s${startToken} in the initial beam.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: 1,
+            phase: "init-beam",
+            beam: [{ stateToken: startToken, actions: [], totalReward: 0 }],
+            bestReward: 0,
+        },
+    };
+    step += 1;
 
     for (let tick = 0; tick < horizon; tick += 1) {
         const expansions: Candidate[] = [];
@@ -261,6 +314,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (expansions.length === 0) {
             break;
+        }
+        if (tick === 0) {
+            yield {
+                stepNumber: step,
+                entities: expansions.slice(0, 8).map((candidate, index) =>
+                    cell(
+                        `expand-${index}`,
+                        `s${candidate.stateToken} R${candidate.totalReward.toFixed(2)}`,
+                        0,
+                        index,
+                        "active",
+                        {
+                            candidate: index,
+                            stateToken: candidate.stateToken,
+                            reward: candidate.totalReward,
+                        },
+                    ),
+                ),
+                edges: [],
+                description: `Expanded every beam entry by every action: ${expansions.length} candidate(s).`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: Math.max(1, Math.min(8, expansions.length)),
+                    phase: "expand",
+                    expansionCount: expansions.length,
+                },
+            };
+            step += 1;
         }
         expansions.sort(
             (lhs, rhs) =>
@@ -306,17 +389,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (tick === 0) {
+            yield {
+                stepNumber: step,
+                entities: beam.map((candidate, index) =>
+                    cell(
+                        `kept-${index}`,
+                        `c${index}: s${candidate.stateToken} R${candidate.totalReward.toFixed(2)}`,
+                        0,
+                        index,
+                        index === 0 ? "sorted" : "active",
+                        {
+                            candidate: index,
+                            stateToken: candidate.stateToken,
+                            reward: candidate.totalReward,
+                        },
+                    ),
+                ),
+                edges: [],
+                description: `Kept only the best ${beam.length} candidate(s) by cumulative reward.`,
+                codeLineNumber: 6,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: Math.max(1, beam.length),
+                    phase: "prune",
+                    bestReward: best.totalReward,
+                },
+            };
+            step += 1;
+        }
     }
 
     const planCells = best.actions.map((actionToken, index) =>
-        cell(
-            `plan-${index}`,
-            `a${actionToken}`,
-            0,
-            index,
-            "sorted",
-            { index, actionToken },
-        ),
+        cell(`plan-${index}`, `a${actionToken}`, 0, index, "sorted", { index, actionToken }),
     );
     yield {
         stepNumber: step,
@@ -402,7 +508,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "discretize each trajectory value into a token bin",
         "count state-action-next-reward transitions from the data",
-        "pick the most likely successor and reward for each pair",
+        "record the observed successor and reward for each pair",
         "place the start state token in the initial beam",
         "for each planning step expand every beam entry by every action",
         "score each candidate by its cumulative reward",

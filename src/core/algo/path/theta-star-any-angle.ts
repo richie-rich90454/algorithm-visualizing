@@ -42,7 +42,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             start?: [number, number];
             goal?: [number, number];
         } | null) ?? {};
-    const size = task.size ?? 5;
+    const size = Math.max(2, Math.min(24, task.size ?? 5));
     const wall = task.wall ?? 2;
     const gap = task.gap ?? [2, 2];
     const sk = task.start ?? [0, 2];
@@ -144,13 +144,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const open: Array<[number, string]> = [[dist2(skk, gkk), skk]];
     const closed = new Set<string>();
     let guard = 0;
-    while (open.length > 0 && guard < 14) {
+    while (open.length > 0 && guard < cells.length * 2 + 10) {
         guard += 1;
         open.sort((a, b) => a[0] - b[0]);
         const [, cur] = open.shift() as [number, string];
         if (closed.has(cur)) continue;
         closed.add(cur);
         setN(cur, "sorted");
+        yield snap(`Pop ${cur} from the open list – the smallest f-score expands next.`, 1, {
+            settled: closed.size,
+            visits: closed.size,
+        });
+        step += 1;
         if (cur === gkk) {
             yield snap(
                 `Goal cell ${gkk} expanded with arrival cost ${(g.get(gkk) as number).toFixed(1)} via its smoothed parent.`,
@@ -165,6 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         let shown = 0;
+        let smoothed = 0;
         for (const nb of gadj[cur] ?? []) {
             if (closed.has(nb)) continue;
             const pc = parent.get(cur) as string;
@@ -173,6 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (los(pc, nb) && (g.get(pc) as number) + dist2(pc, nb) < (g.get(nb) ?? Infinity)) {
                 ng = (g.get(pc) as number) + dist2(pc, nb);
                 np = pc;
+                smoothed += 1;
             } else if ((g.get(cur) as number) + 1 < (g.get(nb) ?? Infinity)) {
                 ng = (g.get(cur) as number) + 1;
                 np = cur;
@@ -191,6 +198,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { settled: closed.size, visits: closed.size },
         );
         step += 1;
+        if (smoothed > 0) {
+            yield snap(
+                `${smoothed} neighbor(s) shortened through the parent of ${cur} by line-of-sight.`,
+                2,
+                {
+                    settled: closed.size,
+                    visits: closed.size,
+                },
+            );
+            step += 1;
+        }
     }
     const path: string[] = [];
     let c: string | null = closed.has(gkk) ? gkk : null;
@@ -206,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         closed.has(gkk)
             ? `Any-angle path ${path.join(" → ")} costs ${(g.get(gkk) as number).toFixed(1)} as a straight line with no grid zigzag.`
             : "Goal cell is unreachable on this grid.",
-        6,
+        4,
         {
             cost: closed.has(gkk) ? (g.get(gkk) as number) : -1,
             distance: closed.has(gkk) ? (g.get(gkk) as number) : -1,
@@ -218,26 +236,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Theta* extends A* so a node's parent can be any visible vertex rather than only an adjacent grid cell. When the current vertex's parent has line of sight to a successor, the algorithm shortcuts directly there, removing the zigzag artifacts of grid-constrained paths while using the same search framework.",
-        "invariants": [
+        intuition:
+            "Theta* extends A* so a node's parent can be any visible vertex rather than only an adjacent grid cell. When the current vertex's parent has line of sight to a successor, the algorithm shortcuts directly there, removing the zigzag artifacts of grid-constrained paths while using the same search framework.",
+        invariants: [
             "A node keeps the parent giving the lowest cost among grid neighbors and visible ancestors.",
             "Line-of-sight checks only allow shortcuts through free space.",
-            "The goal is finalized with the least-cost any-angle path found."
+            "The goal is finalized with the least-cost any-angle path found.",
         ],
-        "correctness": "Allowing a parent to be any visible vertex only adds cheaper alternatives to A*'s relaxation set, never invalid ones, because a shortcut is used only when no obstacle lies between the points. The search therefore finds a path no more expensive than grid A* and avoids unnecessary turns, giving an any-angle path of minimal cost among considered lines.",
-        "complexityRationale": "Each expansion performs line-of-sight checks for neighbors, so the bound is O(E log V), with O(V) space for costs, parents, and the open set.",
-        "uses": [
+        correctness:
+            "Allowing a parent to be any visible vertex only adds cheaper alternatives to A*'s relaxation set, never invalid ones, because a shortcut is used only when no obstacle lies between the points. The search therefore finds a path no more expensive than grid A* and avoids unnecessary turns, giving an any-angle path of minimal cost among considered lines.",
+        complexityRationale:
+            "Each expansion performs line-of-sight checks for neighbors, so the bound is O(E log V), with O(V) space for costs, parents, and the open set.",
+        uses: [
             "Natural-looking pathfinding in games and simulations",
             "Robot navigation on grid maps with smooth paths",
-            "Reducing path length without post-processing smoothing"
+            "Reducing path length without post-processing smoothing",
         ],
-        "references": [
+        references: [
             "Nash, Koenig, and Tovey, Theta*: Any-Angle Path Planning on Grids (2007)",
-            "Hart, Nilsson, and Raphael, A Formal Basis for Heuristic Search (1968)"
+            "Hart, Nilsson, and Raphael, A Formal Basis for Heuristic Search (1968)",
         ],
-        "workedExample": "On the open corridor, A* would zigzag between grid cells. Theta* checks that the parent at (0,2) sees (4,2) directly and shortcuts the whole corridor, producing a straight path of cost 4."
+        workedExample:
+            "On the open corridor, A* would zigzag between grid cells. Theta* checks that the parent at (0,2) sees (4,2) directly and shortcuts the whole corridor, producing a straight path of cost 4.",
     },
     id: "theta-star-any-angle",
     name: "Theta* (Any-Angle)",
@@ -249,11 +270,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "g[s] ← 0, open holds start with heuristic to goal",
         "pop cell u with smallest f-score for expansion",
-        "for each grid neighbor v not yet closed",
-        "when parent(u) sees v: shortcut through parent(u)",
+        "for each grid neighbor v not yet closed: shortcut through parent(u) when visible",
         "otherwise relax v through u with unit cost",
-        "close u, repeat until goal cell is expanded",
-        "done: any-angle path follows parent pointers",
+        "done: close u, repeat until goal cell is expanded; any-angle path follows parents",
     ],
 };
 

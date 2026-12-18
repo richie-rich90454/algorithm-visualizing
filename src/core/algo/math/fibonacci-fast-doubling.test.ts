@@ -3,8 +3,13 @@ import mod from "./fibonacci-fast-doubling";
 import type { VisualFrame } from "@/types";
 
 function reference(n: number): number {
-    let a = 0, b = 1;
-    for (let i = 0; i < n; i += 1) { const t = a + b; a = b; b = t; }
+    let a = 0,
+        b = 1;
+    for (let i = 0; i < n; i += 1) {
+        const t = a + b;
+        a = b;
+        b = t;
+    }
     return a;
 }
 function checkFrames(frames: VisualFrame[]): void {
@@ -36,6 +41,13 @@ describe("Fibonacci Fast Doubling", () => {
     it("returns F(10) = 55 on the default", () => {
         const frames = [...mod.run(mod.defaultInput)];
         expect(frames[frames.length - 1]?.meta["result"]).toBe(55);
+    });
+
+    it("caps n to keep results exact", () => {
+        const frames = [...mod.run({ n: 1000 })];
+        const result = frames.at(-1)?.meta["result"];
+        expect(Number.isFinite(result)).toBe(true);
+        expect(result).toBe(reference(77));
     });
 
     it("terminates cleanly", () => {

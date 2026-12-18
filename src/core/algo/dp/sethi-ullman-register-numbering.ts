@@ -31,9 +31,13 @@ function childrenOf(parentMap: Map<string, string | null>, ids: string[]): Map<s
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const parentMap = new Map<string, string | null>(
-        Object.entries(task.parentMap ?? { B: "A", C: "A", D: "B", E: "B", F: "C", G: "C", H: "D", I: "D" }),
+        Object.entries(
+            task.parentMap ?? { B: "A", C: "A", D: "B", E: "B", F: "C", G: "C", H: "D", I: "D" },
+        ),
     );
-    const ids = task.ids ?? ["A", "B", "C", "D", "E", "F", "G", "H", "I"];
+    const ids = (
+        Array.isArray(task.ids) ? task.ids : ["A", "B", "C", "D", "E", "F", "G", "H", "I"]
+    ).slice(0, 100);
 
     const children = childrenOf(parentMap, ids);
     const nodes = makeTreeNodes(parentMap, ids);
@@ -43,14 +47,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const need = new Map<string, number>();
     const order: string[] = [];
+    const walked = new Set<string>();
     const postorder = (node: string): void => {
+        if (walked.has(node)) return;
+        walked.add(node);
         for (const kid of children.get(node) ?? []) postorder(kid);
         order.push(node);
     };
     postorder(root);
 
     let step = 0;
-    const snapshot = (line: number, description: string, meta: Record<string, number | string>): VisualFrame => ({
+    const snapshot = (
+        line: number,
+        description: string,
+        meta: Record<string, number | string>,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: nodes.map((n): VisualEntity => ({ ...n, metadata: { ...n.metadata } })),
         edges: edges.map((e) => ({ ...e })),
@@ -61,14 +72,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     yield snapshot(0, "Expression tree ready: every leaf starts with one register.", { root });
-    yield snapshot(1, "Post-order visit numbers each child before its parent.", { order: order.join(" ") });
+    yield snapshot(1, "Post-order visit numbers each child before its parent.", {
+        order: order.join(" "),
+    });
 
     for (const node of order) {
         const entity = nodeById.get(`node-${node}`);
         const kids = children.get(node) ?? [];
         if (kids.length === 0) {
             need.set(node, 1);
-            if (entity) { entity.state = "visited"; entity.label = `${node}:1`; }
+            if (entity) {
+                entity.state = "visited";
+                entity.label = `${node}:1`;
+            }
             yield snapshot(0, `Leaf ${node} needs one register.`, { node, need: 1 });
             continue;
         }
@@ -77,11 +93,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const first = values[0] ?? 1;
         const second = values[1] ?? 0;
         if (entity) entity.state = "comparing";
-        yield snapshot(2, `${node}: child register needs are ${values.join(", ")}.`, { node, first, second });
+        yield snapshot(2, `${node}: child register needs are ${values.join(", ")}.`, {
+            node,
+            first,
+            second,
+        });
 
-        const result = first === second ? first + 1 : first;
+        // Holding t-1 earlier results while the t-th child runs costs r_t + t - 1.
+        const result = values.reduce((acc, r, index) => Math.max(acc, r + index), 0);
         need.set(node, result);
-        if (entity) { entity.state = "visited"; entity.label = `${node}:${result}`; }
+        if (entity) {
+            entity.state = "visited";
+            entity.label = `${node}:${result}`;
+        }
         yield snapshot(
             first === second ? 3 : 4,
             first === second
@@ -91,10 +115,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         const evalOrder = [...kids].sort((a, b) => (need.get(b) ?? 0) - (need.get(a) ?? 0));
-        yield snapshot(5, `${node}: evaluate ${evalOrder.join(" then ")} so registers are reused.`, {
-            node,
-            firstChild: evalOrder[0] ?? "",
-        });
+        yield snapshot(
+            5,
+            `${node}: evaluate ${evalOrder.join(" then ")} so registers are reused.`,
+            {
+                node,
+                firstChild: evalOrder[0] ?? "",
+            },
+        );
     }
 
     const rootEntity = nodeById.get(`node-${root}`);

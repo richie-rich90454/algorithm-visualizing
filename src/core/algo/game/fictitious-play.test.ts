@@ -24,14 +24,30 @@ function shapes(fs: VisualFrame[]): void {
 
 describe("FictitiousPlay", () => {
     it("best-responds to the empirical distribution recorded in each frame", () => {
-        const fs = frames({ payoffsA: [[4, 1], [3, 0]], payoffsB: [[3, 1], [2, 0]], rounds: 20 });
+        const fs = frames({
+            payoffsA: [
+                [4, 1],
+                [3, 0],
+            ],
+            payoffsB: [
+                [3, 1],
+                [2, 0],
+            ],
+            rounds: 20,
+        });
         shapes(fs);
         for (const f of fs) {
             if (f.meta.brA === undefined) continue;
             const pA = f.meta.pA as number[];
             const pB = f.meta.pB as number[];
-            const scoreA = [4 * (pB[0] ?? 0) + 1 * (pB[1] ?? 0), 3 * (pB[0] ?? 0) + 0 * (pB[1] ?? 0)];
-            const scoreB = [3 * (pA[0] ?? 0) + 2 * (pA[1] ?? 0), 1 * (pA[0] ?? 0) + 0 * (pA[1] ?? 0)];
+            const scoreA = [
+                4 * (pB[0] ?? 0) + 1 * (pB[1] ?? 0),
+                3 * (pB[0] ?? 0) + 0 * (pB[1] ?? 0),
+            ];
+            const scoreB = [
+                3 * (pA[0] ?? 0) + 2 * (pA[1] ?? 0),
+                1 * (pA[0] ?? 0) + 0 * (pA[1] ?? 0),
+            ];
             expect(f.meta.brA).toBe(scoreA[0]! >= scoreA[1]! ? 0 : 1);
             expect(f.meta.brB).toBe(scoreB[0]! >= scoreB[1]! ? 0 : 1);
         }

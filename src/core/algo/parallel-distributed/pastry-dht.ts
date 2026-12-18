@@ -117,7 +117,9 @@ function buildTables(nodes: number[]): Tables {
             table.push(row);
         }
         routing.set(n, table);
-        const sorted = [...nodes].filter((m) => m !== n).sort((x, y) => circularDist(x, n) - circularDist(y, n) || x - y);
+        const sorted = [...nodes]
+            .filter((m) => m !== n)
+            .sort((x, y) => circularDist(x, n) - circularDist(y, n) || x - y);
         leaves.set(n, sorted.slice(0, LEAF));
     }
     return { routing, leaves };
@@ -131,7 +133,8 @@ function routePath(nodes: number[], key: number, start: number, tables: Tables):
     for (let hop = 0; hop < maxHops && cur !== target; hop += 1) {
         const prefix = commonPrefix(cur, key);
         let next: number | null = null;
-        if (prefix < DIGITS) next = tables.routing.get(cur)?.[prefix]?.[digitAt(key, prefix)] ?? null;
+        if (prefix < DIGITS)
+            next = tables.routing.get(cur)?.[prefix]?.[digitAt(key, prefix)] ?? null;
         if (next === null || next === cur) next = closestTo(key, tables.leaves.get(cur) ?? nodes);
         if (next === null || next === cur) break;
         cur = next;
@@ -166,9 +169,10 @@ function makeNodes(nodes: number[], cur: number, target: number): VisualEntity[]
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const nodes: number[] = Array.isArray(task.nodes) && task.nodes.length >= 2
-        ? [...new Set(task.nodes.map((v) => ((Math.floor(v) % SPACE) + SPACE) % SPACE))]
-        : [...defaultNodes];
+    const nodes: number[] =
+        Array.isArray(task.nodes) && task.nodes.length >= 2
+            ? [...new Set(task.nodes.map((v) => ((Math.floor(v) % SPACE) + SPACE) % SPACE))]
+            : [...defaultNodes];
     nodes.sort((a, b) => a - b);
     const key = ((Math.floor(task.key ?? 100) % SPACE) + SPACE) % SPACE;
     const start = Math.floor(task.start ?? nodes[0] ?? 0);
@@ -198,24 +202,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, "initialized"),
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(nodes, path[0]!, target),
+        edges: [],
+        description: `Every id is written as ${DIGITS} base-${BASE} digits; the key is ${digitsOf(key).join("")}.`,
+        codeLineNumber: 0,
+        layout: "point",
+        meta: meta(0, "digits"),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(nodes, path[0]!, target),
+        edges: [],
+        description: "Each node's prefix routing table and leaf set are built.",
+        codeLineNumber: 1,
+        layout: "point",
+        meta: meta(0, "tables"),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(nodes, path[0]!, target),
+        edges: [],
+        description: `Current node is the start peer ${path[0]}; closest node to the key is ${target}.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: meta(0, "current"),
+    };
+
     for (let i = 1; i < path.length; i += 1) {
         const from = path[i - 1]!;
         const to = path[i]!;
         const prefix = commonPrefix(from, key);
+        const routingNext =
+            prefix < DIGITS
+                ? (tables.routing.get(from)?.[prefix]?.[digitAt(key, prefix)] ?? null)
+                : null;
+        const usedRouting = routingNext !== null && routingNext !== from;
         const desc = `Hop ${i}: node ${from} forwards toward ${to}; shared prefix with key grew to ${commonPrefix(to, key)} digit(s).`;
         yield {
             stepNumber: step++,
             entities: makeNodes(nodes, to, target),
-            edges: [{
-                id: `hop-${i}`,
-                sourceId: `node-${from}`,
-                targetId: `node-${to}`,
-                label: String(prefix),
-                state: "active",
-                directed: true,
-            }],
-            description: desc,
-            codeLineNumber: 2,
+            edges: [
+                {
+                    id: `hop-${i}`,
+                    sourceId: `node-${from}`,
+                    targetId: `node-${to}`,
+                    label: String(prefix),
+                    state: "active",
+                    directed: true,
+                },
+            ],
+            description: `Hop ${i}: while node ${from} is not the closest, it shares ${prefix} leading digit(s) with the key.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: meta(i, desc),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(nodes, to, target),
+            edges: [],
+            description: usedRouting
+                ? `Routing entry at prefix ${prefix}, digit ${digitAt(key, prefix)} forwards to node ${to}.`
+                : `No routing entry extends the prefix, so the leaf set sends the message to node ${to}.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: meta(i, desc),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(nodes, to, target),
+            edges: [],
+            description: `Append node ${to} to the path and continue.`,
+            codeLineNumber: 5,
             layout: "point",
             meta: meta(i, desc),
         };
@@ -230,7 +289,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(nodes, target, target),
         edges: [],
         description: done,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "point",
         meta: meta(path.length - 1, done),
     };
@@ -273,8 +332,7 @@ const module: AlgorithmModule = {
         "build each node's prefix routing table and leaf set",
         "set the current node to the start peer",
         "while the current node is not the closest to the key",
-        "if a routing entry extends the key's matched prefix, use it",
-        "otherwise forward to the leaf closest to the key",
+        "if a routing entry extends the key's matched prefix use it, otherwise forward to the leaf closest to the key",
         "append the hop and continue",
         "done: report the closest node and hop count",
     ],

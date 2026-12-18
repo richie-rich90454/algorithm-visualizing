@@ -106,7 +106,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let current = start;
-    yield emit(current, current, current, `Start at x=${current} with f=${objective(current).toFixed(2)}.`, 0);
+    yield emit(
+        current,
+        current,
+        current,
+        `Start at x=${current} with f=${objective(current).toFixed(2)}.`,
+        0,
+    );
     step += 1;
 
     // Descend to the first local optimum.
@@ -122,11 +128,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (next !== current) {
             current = next;
             improved = true;
-            yield emit(current, current, current, `Local search improves to x=${current} with f=${objective(current).toFixed(2)}.`, 1);
+            yield emit(
+                current,
+                current,
+                current,
+                `Local search improves to x=${current} with f=${objective(current).toFixed(2)}.`,
+                1,
+            );
             step += 1;
         }
     }
-    yield emit(current, current, current, `Local optimum reached at x=${current} with f=${objective(current).toFixed(2)}.`, 2);
+    yield emit(
+        current,
+        current,
+        current,
+        `Local optimum reached at x=${current} with f=${objective(current).toFixed(2)}.`,
+        2,
+    );
     step += 1;
 
     let best = current;
@@ -136,7 +154,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const direction = rand() < 0.5 ? -1 : 1;
         const distance = 1 + Math.floor(rand() * kick);
         const perturbed = Math.max(0, Math.min(SIZE - 1, current + direction * distance));
-        yield emit(current, best, perturbed, `Round ${round + 1}: kick from x=${current} to x=${perturbed}.`, 3);
+        yield emit(
+            current,
+            best,
+            perturbed,
+            `Round ${round + 1}: kick from x=${current} to x=${perturbed}.`,
+            3,
+        );
         step += 1;
 
         // Re-optimize from the perturbed point.
@@ -153,28 +177,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (next !== candidate) {
                 candidate = next;
                 descending = true;
-                yield emit(candidate, best, perturbed, `Re-optimizing: move to x=${candidate} with f=${objective(candidate).toFixed(2)}.`, 4);
+                yield emit(
+                    candidate,
+                    best,
+                    perturbed,
+                    `Re-optimizing: move to x=${candidate} with f=${objective(candidate).toFixed(2)}.`,
+                    4,
+                );
                 step += 1;
             }
         }
 
         if (objective(candidate) < objective(current)) {
             current = candidate;
-            yield emit(current, best, perturbed, `Accept x=${current}: f=${objective(current).toFixed(2)} beats the previous optimum.`, 5);
+            yield emit(
+                current,
+                best,
+                perturbed,
+                `Accept x=${current}: f=${objective(current).toFixed(2)} beats the previous optimum.`,
+                5,
+            );
             step += 1;
         } else {
-            yield emit(current, best, perturbed, `Reject x=${candidate}: f=${objective(candidate).toFixed(2)} is not better; return to x=${current}.`, 6);
+            yield emit(
+                current,
+                best,
+                perturbed,
+                `Reject x=${candidate}: f=${objective(candidate).toFixed(2)} is not better; return to x=${current}.`,
+                6,
+            );
             step += 1;
         }
 
         if (objective(current) < objective(best)) {
             best = current;
-            yield emit(current, best, perturbed, `New best x=${best} with f=${objective(best).toFixed(2)}.`, 7);
+            yield emit(
+                current,
+                best,
+                perturbed,
+                `New best x=${best} with f=${objective(best).toFixed(2)}.`,
+                7,
+            );
             step += 1;
         }
     }
 
-    yield emit(current, best, current, `Done: best x=${best} with f=${objective(best).toFixed(2)}.`, 8);
+    yield emit(
+        current,
+        best,
+        current,
+        `Done: best x=${best} with f=${objective(best).toFixed(2)}.`,
+        8,
+    );
 }
 
 const module: AlgorithmModule = {

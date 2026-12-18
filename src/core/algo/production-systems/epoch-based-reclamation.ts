@@ -67,20 +67,21 @@ function reclaimLimit(threadEpoch: number[], globalEpoch: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as EbrInput | null) ?? {};
     const threadCount = Math.max(1, Math.min(8, Math.floor(Number(task.threads) || 2)));
-    const events: EbrEvent[] = Array.isArray(task.events) && task.events.length > 0
-        ? task.events.slice(0, 200)
-        : [
-            { thread: 0, op: "begin" },
-            { thread: 1, op: "begin" },
-            { thread: 0, op: "retire" },
-            { thread: 0, op: "end" },
-            { thread: 1, op: "retire" },
-            { thread: 0, op: "begin" },
-            { thread: 1, op: "end" },
-            { thread: 0, op: "advance" },
-            { thread: 0, op: "advance" },
-            { thread: 0, op: "end" },
-        ];
+    const events: EbrEvent[] =
+        Array.isArray(task.events) && task.events.length > 0
+            ? task.events.slice(0, 200)
+            : [
+                  { thread: 0, op: "begin" },
+                  { thread: 1, op: "begin" },
+                  { thread: 0, op: "retire" },
+                  { thread: 0, op: "end" },
+                  { thread: 1, op: "retire" },
+                  { thread: 0, op: "begin" },
+                  { thread: 1, op: "end" },
+                  { thread: 0, op: "advance" },
+                  { thread: 0, op: "advance" },
+                  { thread: 0, op: "end" },
+              ];
 
     let globalEpoch = 0;
     const threadEpoch = new Array<number>(threadCount).fill(-1);
@@ -98,14 +99,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: {
             globalEpoch,
             threadEpoch: [...threadEpoch],
-            retired: objects.map((object) => ({ id: object.id, epoch: object.epoch, reclaimed: object.reclaimed })),
+            retired: objects.map((object) => ({
+                id: object.id,
+                epoch: object.epoch,
+                reclaimed: object.reclaimed,
+            })),
             reclaimLimit: limit,
             reclaimedCount: objects.filter((object) => object.reclaimed).length,
             thread,
         },
     });
 
-    yield snapshot(reclaimLimit(threadEpoch, globalEpoch), `EBR start with ${threadCount} thread(s) and global epoch 0.`, -1);
+    yield snapshot(
+        reclaimLimit(threadEpoch, globalEpoch),
+        `EBR start with ${threadCount} thread(s) and global epoch 0.`,
+        -1,
+    );
     step += 1;
 
     for (const event of events) {
@@ -146,13 +155,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 freed += 1;
             }
         }
-        const frame = snapshot(limit, freed > 0 ? `${action} Reclaimed ${freed} object(s) below epoch ${limit}.` : action, thread);
+        const frame = snapshot(
+            limit,
+            freed > 0 ? `${action} Reclaimed ${freed} object(s) below epoch ${limit}.` : action,
+            thread,
+        );
         frame.codeLineNumber = freed > 0 ? 5 : codeLine;
         yield frame;
         step += 1;
     }
 
-    yield snapshot(reclaimLimit(threadEpoch, globalEpoch), `Done: ${objects.filter((object) => object.reclaimed).length} of ${objects.length} retired object(s) reclaimed.`, -1);
+    yield snapshot(
+        reclaimLimit(threadEpoch, globalEpoch),
+        `Done: ${objects.filter((object) => object.reclaimed).length} of ${objects.length} retired object(s) reclaimed.`,
+        -1,
+    );
 }
 
 const module: AlgorithmModule = {

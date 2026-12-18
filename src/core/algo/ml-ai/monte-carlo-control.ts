@@ -95,10 +95,10 @@ function makeBars(
 
 /** First-visit Monte Carlo control on a five-state corridor. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { episodes?: number; gamma?: number; epsilon?: number; seed?: number } | null
-    ) ?? {};
-    const episodes = Math.max(1, Math.min(1000, Math.floor(task.episodes ?? 30)));
+    const task =
+        (input as { episodes?: number; gamma?: number; epsilon?: number; seed?: number } | null) ??
+        {};
+    const episodes = Math.max(1, Math.min(100, Math.floor(task.episodes ?? 30)));
     const gamma = Math.max(0, Math.min(1, task.gamma ?? 0.9));
     const epsilon = Math.max(0, Math.min(1, task.epsilon ?? 0.1));
     const seed = Math.floor(task.seed ?? 11);
@@ -142,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(q, policy, [startState, firstAction]),
             edges: [],
             description: `Exploring start at state ${startState} with first action ${firstAction === 0 ? "left" : "right"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { episode, startState, firstAction },
         };
@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(q, policy, [state, action]),
                 edges: [],
                 description: `Step ${t + 1}: state ${state}, action ${action === 0 ? "left" : "right"}, moved to ${transition.next} with reward ${transition.reward}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 1,
                 layout: "array",
                 meta: { episode, state, action, next: transition.next, reward: transition.reward },
             };
@@ -181,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(q, policy, null),
             edges: [],
             description: `Episode ${episode} finished with total discounted return ${(discounted[0] ?? 0).toFixed(3)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "array",
             meta: { episode, returns: discounted.map((value) => Number(value.toFixed(4))) },
         };
@@ -206,7 +206,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(q, policy, null),
             edges: [],
             description: `Averaged first-visit returns into ${updated} state-action pair(s).`,
-            codeLineNumber: 5,
+            codeLineNumber: 2,
             layout: "array",
             meta: {
                 episode,
@@ -223,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(q, policy, null),
             edges: [],
             description: `Improved the policy greedily: [${policy.join(", ")}].`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "array",
             meta: { episode, policy: [...policy] },
         };
@@ -234,7 +234,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(q, policy, null),
         edges: [],
         description: `Done after ${episodes} episodes. Final policy [${policy.join(", ")}] with Q values ${q.map((row) => `(${row.map((value) => value.toFixed(2)).join(", ")})`).join(" ")}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             episodes,
@@ -285,11 +285,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize Q and the return lists to zero",
-        "repeat for a fixed number of episodes",
-        "choose a random start state and a random first action",
-        "follow the epsilon-greedy policy and record each reward",
-        "compute the discounted return backward from the last step",
-        "average each first-visit return into its Q entry",
+        "repeat for a fixed number of episodes: sample a trajectory",
+        "compute the discounted return backward and average it into Q",
         "set the policy to the greedy action for every state",
         "done: report the final policy and Q values",
     ],

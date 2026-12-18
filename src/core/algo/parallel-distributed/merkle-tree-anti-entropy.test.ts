@@ -51,11 +51,17 @@ describe("Merkle tree anti-entropy", () => {
         const cases: Array<{ keys: string[]; a: string[]; b: string[] }> = [
             { keys: ["a", "b", "c", "d"], a: ["1", "2", "3", "4"], b: ["1", "9", "3", "4"] },
             { keys: ["a", "b", "c", "d"], a: ["1", "2", "3", "4"], b: ["1", "2", "3", "4"] },
-            { keys: ["a", "b", "c", "d", "e"], a: ["1", "2", "3", "4", "5"], b: ["9", "2", "8", "4", "0"] },
+            {
+                keys: ["a", "b", "c", "d", "e"],
+                a: ["1", "2", "3", "4", "5"],
+                b: ["9", "2", "8", "4", "0"],
+            },
             { keys: ["k0", "k1"], a: ["x", "y"], b: ["x", "z"] },
         ];
         for (const testCase of cases) {
-            const frames = [...mod.run({ keys: testCase.keys, replicaA: testCase.a, replicaB: testCase.b })];
+            const frames = [
+                ...mod.run({ keys: testCase.keys, replicaA: testCase.a, replicaB: testCase.b }),
+            ];
             const expectedNodes = treeNodeCount(testCase.a.length);
             checkFrames(frames, expectedNodes);
 
@@ -77,7 +83,9 @@ describe("Merkle tree anti-entropy", () => {
 
     it("root hash equals the independent FNV of the concatenation pattern", () => {
         const values = ["1", "2", "3", "4"];
-        const frames = [...mod.run({ keys: ["a", "b", "c", "d"], replicaA: values, replicaB: [...values] })];
+        const frames = [
+            ...mod.run({ keys: ["a", "b", "c", "d"], replicaA: values, replicaB: [...values] }),
+        ];
         const finalMeta = frames[frames.length - 1]?.meta;
         const leafHashes = values.map(refHash);
         const left = refHash(`${leafHashes[0]}:${leafHashes[1]}`);

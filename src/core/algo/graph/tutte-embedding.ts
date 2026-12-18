@@ -79,7 +79,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const provided = Array.isArray(task.outerFace)
         ? task.outerFace.filter((v) => adjacency.has(v))
         : [];
-    const outerFace = provided.length >= 3 ? [...new Set(provided)] : DEFAULT_OUTER_FACE.filter((v) => adjacency.has(v));
+    const outerFace =
+        provided.length >= 3
+            ? [...new Set(provided)]
+            : DEFAULT_OUTER_FACE.filter((v) => adjacency.has(v));
     const outerSet = new Set(outerFace);
     const interior = vertices.filter((v) => !outerSet.has(v));
 
@@ -172,7 +175,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
     yield snap(
-        "Barycentric equilibrium reached – the interior coordinates form a straight-line planar drawing.",
+        maxDisplacement <= TOLERANCE
+            ? "Barycentric equilibrium reached – the interior coordinates form a straight-line planar drawing."
+            : `Sweep limit reached with the largest move still ${maxDisplacement.toExponential(2)}; the equilibrium is not established.`,
         5,
         { converged: maxDisplacement <= TOLERANCE },
     );

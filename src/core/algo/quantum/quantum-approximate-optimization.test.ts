@@ -68,7 +68,10 @@ function reference(
         }
     }
     const probabilities = re.map((value, i) => value * value + im[i]! * im[i]!);
-    const expectedCut = probabilities.reduce((sum, probability, i) => sum + probability * costs[i]!, 0);
+    const expectedCut = probabilities.reduce(
+        (sum, probability, i) => sum + probability * costs[i]!,
+        0,
+    );
     return { re, im, probabilities, expectedCut };
 }
 
@@ -89,17 +92,59 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 
 describe("quantum approximate optimization (exact small simulator)", () => {
     it("matches an independent complex state-vector reference", () => {
-        const cases: Array<{ qubits: number; edges: Edge[]; gamma: number; beta: number; layers: number }> = [
+        const cases: Array<{
+            qubits: number;
+            edges: Edge[];
+            gamma: number;
+            beta: number;
+            layers: number;
+        }> = [
             { qubits: 2, edges: [[0, 1]], gamma: 0.4, beta: 0.7, layers: 1 },
-            { qubits: 3, edges: [[0, 1], [1, 2], [2, 0]], gamma: 0.5, beta: 0.5, layers: 1 },
-            { qubits: 3, edges: [[0, 1], [1, 2], [2, 0]], gamma: 0.9, beta: 0.3, layers: 2 },
-            { qubits: 4, edges: [[0, 1], [2, 3], [1, 3]], gamma: 0.6, beta: 0.2, layers: 1 },
+            {
+                qubits: 3,
+                edges: [
+                    [0, 1],
+                    [1, 2],
+                    [2, 0],
+                ],
+                gamma: 0.5,
+                beta: 0.5,
+                layers: 1,
+            },
+            {
+                qubits: 3,
+                edges: [
+                    [0, 1],
+                    [1, 2],
+                    [2, 0],
+                ],
+                gamma: 0.9,
+                beta: 0.3,
+                layers: 2,
+            },
+            {
+                qubits: 4,
+                edges: [
+                    [0, 1],
+                    [2, 3],
+                    [1, 3],
+                ],
+                gamma: 0.6,
+                beta: 0.2,
+                layers: 1,
+            },
         ];
         for (const testCase of cases) {
             const frames = [...mod.run(testCase)];
             const n = 1 << testCase.qubits;
             checkFrames(frames, n);
-            const want = reference(testCase.qubits, testCase.edges, testCase.gamma, testCase.beta, testCase.layers);
+            const want = reference(
+                testCase.qubits,
+                testCase.edges,
+                testCase.gamma,
+                testCase.beta,
+                testCase.layers,
+            );
             const last = frames[frames.length - 1]?.meta;
             const gotRe = last?.["amplitudesRe"] as number[];
             const gotIm = last?.["amplitudesIm"] as number[];

@@ -93,7 +93,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(0, new Map(), "Set up: pairLength is empty and best is 0.", { n });
 
     for (let j = 1; j < n; j += 1) {
-        yield frame(1, new Map([[j, "pivot"]]), `Right endpoint j = ${j} (value ${arr[j]}).`, { j });
+        yield frame(1, new Map([[j, "pivot"]]), `Right endpoint j = ${j} (value ${arr[j]}).`, {
+            j,
+        });
         for (let i = 0; i < j; i += 1) {
             const ai = arr[i] ?? 0;
             const aj = arr[j] ?? 0;
@@ -108,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             const prev = aj - ai;
             yield frame(
-                3,
+                2,
                 new Map([
                     [i, "comparing"],
                     [j, "pivot"],
@@ -119,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const known = pairLength.get(`${prev},${ai}`);
             const length = known === undefined ? 2 : known + 1;
             yield frame(
-                4,
+                3,
                 new Map([
                     [i, "comparing"],
                     [j, "pivot"],
@@ -131,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             pairLength.set(`${ai},${aj}`, length);
             yield frame(
-                5,
+                4,
                 new Map([
                     [i, "active"],
                     [j, "pivot"],
@@ -142,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (length >= 3 && length > best) {
                 best = length;
                 yield frame(
-                    6,
+                    4,
                     new Map([
                         [i, "active"],
                         [j, "sorted"],
@@ -155,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        7,
+        5,
         new Map(arr.map((_, index) => [index, "sorted"] as [number, EntityState])),
         best === 0
             ? "Done: no Fibonacci-like subsequence of length 3 or more."
@@ -175,12 +177,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up pairLength <- empty map and best <- 0",
-        "for j <- 1 to n-1",
-        "for i <- 0 to j-1",
+        "for j <- 1 to n-1, then for i <- 0 to j-1",
         "prev <- A[j] - A[i]",
         "length <- pairLength[prev, A[i]] + 1 if that pair exists, else 2",
-        "pairLength[A[i], A[j]] <- length",
-        "if length >= 3: best <- max(best, length)",
+        "pairLength[A[i], A[j]] <- length; if length >= 3: best <- max(best, length)",
         "done: best is the longest Fibonacci-like subsequence length",
     ],
     education: {

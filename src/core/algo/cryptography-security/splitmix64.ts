@@ -72,15 +72,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { draws, seed: Number(seed), outputs: [] },
     };
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: entities(-1),
+        edges: [],
+        description: `For each of ${draws} requested draw(s):`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { draws, seed: Number(seed), outputs: [] },
+    };
+    step += 1;
     for (let i = 0; i < draws; i += 1) {
         const result = next(state);
+        const added = result.state;
+        const firstMix = ((added ^ (added >> 30n)) * MIX1) & MASK64;
+        const secondMix = ((firstMix ^ (firstMix >> 27n)) * MIX2) & MASK64;
         state = result.state;
         outputs.push(result.output);
         yield {
             stepNumber: step,
             entities: entities(i),
             edges: [],
-            description: `Draw ${i}: mixed output ${result.output.toString()} (low 32 bits ${Number(result.output & 0xffffffffn)}).`,
+            description: `Draw ${i}: add the golden-ratio constant, state 0x${state.toString(16)}.`,
             codeLineNumber: 2,
             layout: "array",
             meta: {
@@ -92,15 +105,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: entities(i),
+            edges: [],
+            description: `Draw ${i}: apply the final xorshift and emit ${result.output.toString()}.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: {
+                draws,
+                seed: Number(seed),
+                outputs: outputs.map((v) => v.toString()),
+                low32: low32(),
+                index: i,
+            },
+        };
+        step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: entities(0),
+                edges: [],
+                description: `Multiply-xorshift by the first constant: 0x${firstMix.toString(16)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    draws,
+                    seed: Number(seed),
+                    outputs: outputs.map((v) => v.toString()),
+                    index: i,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: entities(0),
+                edges: [],
+                description: `Multiply-xorshift by the second constant: 0x${secondMix.toString(16)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    draws,
+                    seed: Number(seed),
+                    outputs: outputs.map((v) => v.toString()),
+                    index: i,
+                },
+            };
+            step += 1;
+        }
     }
     yield {
         stepNumber: step,
         entities: entities(-1),
         edges: [],
-        description: `Generated ${draws} SplitMix64 value(s); the seed fixes the entire stream.`,
-        codeLineNumber: 5,
+        description: `Done: ${draws} SplitMix64 value(s); the seed fixes the entire stream.`,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { draws, seed: Number(seed), outputs: outputs.map((v) => v.toString()), low32: low32() },
+        meta: {
+            draws,
+            seed: Number(seed),
+            outputs: outputs.map((v) => v.toString()),
+            low32: low32(),
+        },
     };
 }
 

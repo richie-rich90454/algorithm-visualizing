@@ -28,7 +28,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tree[i] = Math.min(tree[2 * i] as number, tree[2 * i + 1] as number);
     }
 
-    const makeFrame = (message: string, codeLine: number, meta: Record<string, number | string | boolean | Array<number | string>>): VisualFrame => {
+    const makeFrame = (
+        message: string,
+        codeLine: number,
+        meta: Record<string, number | string | boolean | Array<number | string>>,
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         const edges: VisualEdge[] = [];
         for (let i = 1; i < 2 * size; i += 1) {
@@ -40,12 +44,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "node" as const,
                 label: value === SENTINEL ? "inf" : String(value),
                 value,
-                state: i === 1 ? "highlight" : (value === SENTINEL ? "idle" : "unvisited"),
+                state: i === 1 ? "highlight" : value === SENTINEL ? "idle" : "unvisited",
                 x: 0,
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { parentId: i === 1 ? "root" : `t-${i >> 1}`, level: Math.floor(Math.log2(i)), slot },
+                metadata: {
+                    parentId: i === 1 ? "root" : `t-${i >> 1}`,
+                    level: Math.floor(Math.log2(i)),
+                    slot,
+                },
             });
             if (2 * i < 2 * size) {
                 edges.push({
@@ -78,18 +86,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const emit = (message: string, codeLine: number, meta: Record<string, number | string | boolean | Array<number | string>>): VisualFrame => {
+    const emit = (
+        message: string,
+        codeLine: number,
+        meta: Record<string, number | string | boolean | Array<number | string>>,
+    ): VisualFrame => {
         const frame = makeFrame(message, codeLine, meta);
         frame.stepNumber = step;
         step += 1;
         return frame;
     };
 
-    yield emit(
-        `Built a pagoda tree over ${values.length} values; the root holds the minimum ${tree[1]}.`,
-        1,
-        { size, count: values.length, root: tree[1] },
-    );
+    yield emit(`Pad ${values.length} values with sentinels to ${size} leaves.`, 0, {
+        size,
+        count: values.length,
+    });
+    yield emit(`Placed the real values in the leaves of the complete binary tree.`, 1, {
+        size,
+        count: values.length,
+    });
+    yield emit(`Built internal nodes bottom-up, each storing the smaller of its children.`, 2, {
+        size,
+        count: values.length,
+        root: tree[1],
+    });
+    yield emit(`The root holds the current minimum ${tree[1]}.`, 3, {
+        size,
+        count: values.length,
+        root: tree[1],
+    });
 
     const output: number[] = [];
     for (let removed = 0; removed < values.length; removed += 1) {
@@ -98,27 +123,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (index < size) {
             const left = tree[2 * index] as number;
             const right = tree[2 * index + 1] as number;
+            yield emit(`At node ${index}, compare children ${left} and ${right}.`, 4, {
+                size,
+                count: values.length - removed,
+                node: index,
+            });
             index = left <= right ? 2 * index : 2 * index + 1;
         }
+        yield emit(`Winning leaf ${index} holds ${minimum}; replace it with a sentinel.`, 4, {
+            size,
+            count: values.length - removed,
+            removed: minimum,
+        });
         tree[index] = SENTINEL;
         index >>= 1;
         while (index >= 1) {
             tree[index] = Math.min(tree[2 * index] as number, tree[2 * index + 1] as number);
+            yield emit(`Replay: parent ${index} becomes ${tree[index]}.`, 5, {
+                size,
+                count: values.length - removed,
+                node: index,
+            });
             index >>= 1;
         }
         output.push(minimum);
-        yield emit(
-            `Extracted minimum ${minimum}; replayed the tournament up one leaf path.`,
-            removed === values.length - 1 ? 6 : 4,
-            { size, count: values.length - removed - 1, root: tree[1], removed: minimum, output: [...output] },
-        );
+        yield emit(`Return the old root value ${minimum}.`, 6, {
+            size,
+            count: values.length - removed - 1,
+            root: tree[1],
+            removed: minimum,
+            output: [...output],
+        });
     }
 
-    yield emit(
-        `Pagoda tree drained in sorted order: ${output.join(", ")}.`,
-        6,
-        { size, count: 0, output },
-    );
+    yield emit(`Done: repeated extraction yields ${output.join(", ")} in sorted order.`, 7, {
+        size,
+        count: 0,
+        output,
+    });
 }
 
 const module: AlgorithmModule = {
@@ -158,7 +200,7 @@ const module: AlgorithmModule = {
         "place real values in the leaves of a complete binary tree",
         "for each internal node from the bottom up store the smaller child",
         "report the root as the current minimum",
-        "on extract replace the winning leaf with a sentinel",
+        "on extract compare children down to the winning leaf and replace it with a sentinel",
         "walk from that leaf to the root recomputing each parent as a minimum",
         "return the old root value",
         "done: repeated extraction yields values in sorted order",

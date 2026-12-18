@@ -32,14 +32,14 @@ function reference(a: number, b: number, n: number, fn: string): number {
     for (let p = 0; p < n; p += 1) {
         for (let k = 0; k < 4; k += 1) {
             const x = a + (p + ((LOBATTO_NODES[k] as number) + 1) / 2) * h;
-            total += ((LOBATTO_WEIGHTS[k] as number) * h) / 2 * FNS[fn]!(x);
+            total += (((LOBATTO_WEIGHTS[k] as number) * h) / 2) * FNS[fn]!(x);
         }
     }
     return total;
 }
 
 function checkFrames(frames: VisualFrame[], panels: number): void {
-    expect(frames.length).toBe(panels * 4 + 2);
+    expect(frames.length).toBe(panels * 4 + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -91,7 +91,9 @@ describe("Gauss-Lobatto quadrature", () => {
             ]) {
                 const frames = [...mod.run({ a, b, n: 6, fn })];
                 const final = frames[frames.length - 1]!.meta;
-                expect(Math.abs((final["approximation"] as number) - EXACT[fn]!(a, b))).toBeLessThan(1e-10);
+                expect(
+                    Math.abs((final["approximation"] as number) - EXACT[fn]!(a, b)),
+                ).toBeLessThan(1e-10);
                 expect(final["error"] as number).toBeLessThan(1e-10);
             }
         }

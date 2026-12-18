@@ -87,9 +87,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         parseWord(task.words?.[2], 0x0011223344556677n),
         parseWord(task.words?.[3], 0x8899aabbccddeeffn),
     ];
-    const key: bigint[] = [0, 1, 2, 3].map((i) =>
-        parseWord(task.key?.[i], GOLDEN * BigInt(i + 1)),
-    );
+    const key: bigint[] = [0, 1, 2, 3].map((i) => parseWord(task.key?.[i], GOLDEN * BigInt(i + 1)));
     const rounds = Math.max(2, task.rounds ?? 16);
     const subkeys = expandKey(key, rounds);
     let step = 0;
@@ -109,11 +107,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield snap(
-        `Threefish toy core with ${rounds} rounds on four 64-bit words.`,
-        0,
-        null,
-    );
+    yield snap(`Threefish toy core with ${rounds} rounds on four 64-bit words.`, 0, null);
+    step += 1;
+
+    yield snap(`For each of ${rounds} rounds:`, 1, null);
     step += 1;
 
     for (let r = 0; r < rounds; r += 1) {
@@ -140,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         x3 = rotl64(x3, rotB) ^ x2;
         state[2] = x2;
         state[3] = x3;
-        yield snap(`Round ${r + 1}: MIX words 2 and 3 with rotation ${rotB}.`, 3, 3);
+        yield snap(`Round ${r + 1}: MIX words 2 and 3 with rotation ${rotB}.`, 4, 3);
         step += 1;
 
         if (r < rounds - 1) {
@@ -152,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state[1] = w3;
             state[2] = w0;
             state[3] = w1;
-            yield snap(`Round ${r + 1}: permute the four words to spread differences.`, 4, null);
+            yield snap(`Round ${r + 1}: permute the four words to spread differences.`, 5, null);
             step += 1;
         }
     }
@@ -160,6 +157,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         `Threefish toy core complete after ${rounds} rounds; final state is the ciphertext.`,
         6,
+        null,
+    );
+    step += 1;
+    yield snap(
+        `Done: inverse rounds subtract subkeys and unmix to recover the plaintext.`,
+        7,
         null,
     );
 }
@@ -195,7 +198,12 @@ const module: AlgorithmModule = {
     category: "cryptography-security",
     complexity: { time: "O(rounds)", space: "O(rounds)" },
     defaultInput: {
-        words: ["0x0123456789abcdef", "0xfedcba9876543210", "0x0011223344556677", "0x8899aabbccddeeff"],
+        words: [
+            "0x0123456789abcdef",
+            "0xfedcba9876543210",
+            "0x0011223344556677",
+            "0x8899aabbccddeeff",
+        ],
         key: ["0x1", "0x2", "0x3", "0x4"],
         rounds: 16,
     },

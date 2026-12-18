@@ -56,19 +56,24 @@ function loss(x: number[][], y: number[], theta: number[], sigma: number): numbe
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NgdInput | null) ?? {};
-    const design = Array.isArray(task.x) && task.x.length > 0
-        ? task.x.map((row) => [Number(row?.[0] ?? 0), Number(row?.[1] ?? 0)])
-        : [[1, 1], [1, 2], [2, 1], [2, 3], [3, 2]];
-    const response = Array.isArray(task.y) && task.y.length === design.length
-        ? task.y.map((value) => Number(value) || 0)
-        : [4, 6, 5, 8, 7];
+    const design =
+        Array.isArray(task.x) && task.x.length > 0
+            ? task.x.map((row) => [Number(row?.[0] ?? 0), Number(row?.[1] ?? 0)])
+            : [
+                  [1, 1],
+                  [1, 2],
+                  [2, 1],
+                  [2, 3],
+                  [3, 2],
+              ];
+    const response =
+        Array.isArray(task.y) && task.y.length === design.length
+            ? task.y.map((value) => Number(value) || 0)
+            : [4, 6, 5, 8, 7];
     const sigma = Math.max(0.01, Number(task.sigma ?? 1) || 1);
     const eta = Math.max(0, Math.min(1, Number(task.eta ?? 1)));
     const iterations = Math.max(1, Math.min(100, Math.floor(Number(task.iterations ?? 5)) || 5));
-    let theta = [
-        Number(task.theta?.[0] ?? 0),
-        Number(task.theta?.[1] ?? 0),
-    ];
+    let theta = [Number(task.theta?.[0] ?? 0), Number(task.theta?.[1] ?? 0)];
 
     // The Fisher matrix for a Gaussian mean model is X^T X / sigma^2.
     const gram = [
@@ -84,7 +89,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         gram[1]![1] = (gram[1]![1] ?? 0) + second * second;
     }
     const fisher = gram.map((row) => row.map((value) => value / (sigma * sigma)));
-    const determinant = (fisher[0]![0] ?? 0) * (fisher[1]![1] ?? 0) - (fisher[0]![1] ?? 0) * (fisher[1]![0] ?? 0);
+    const determinant =
+        (fisher[0]![0] ?? 0) * (fisher[1]![1] ?? 0) - (fisher[0]![1] ?? 0) * (fisher[1]![0] ?? 0);
     const safeDeterminant = Math.abs(determinant) < 1e-12 ? 1e-12 : determinant;
 
     yield {
@@ -104,23 +110,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
 
+    yield {
+        stepNumber: 1,
+        entities: makeBars(theta, "idle"),
+        edges: [],
+        description: `Fisher matrix = Gram / sigma^2 with determinant ${determinant.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            iteration: 0,
+            theta: [...theta],
+            loss: loss(design, response, theta, sigma),
+            gradientNorm: 0,
+            fisherDet: determinant,
+            fisher: fisher.flat(),
+        },
+    };
+    yield {
+        stepNumber: 2,
+        entities: makeBars(theta, "idle"),
+        edges: [],
+        description: `Parameter vector initialized to [${theta.join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            iteration: 0,
+            theta: [...theta],
+            loss: loss(design, response, theta, sigma),
+            gradientNorm: 0,
+            fisherDet: determinant,
+            fisher: fisher.flat(),
+        },
+    };
+    let step = 3;
+
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         const gradient = [0, 0];
         for (let index = 0; index < design.length; index += 1) {
             const row = design[index] ?? [0, 0];
             const prediction = (row[0] ?? 0) * (theta[0] ?? 0) + (row[1] ?? 0) * (theta[1] ?? 0);
             const residual = prediction - (response[index] ?? 0);
-            gradient[0] = (gradient[0] ?? 0) + (row[0] ?? 0) * residual / (sigma * sigma);
-            gradient[1] = (gradient[1] ?? 0) + (row[1] ?? 0) * residual / (sigma * sigma);
+            gradient[0] = (gradient[0] ?? 0) + ((row[0] ?? 0) * residual) / (sigma * sigma);
+            gradient[1] = (gradient[1] ?? 0) + ((row[1] ?? 0) * residual) / (sigma * sigma);
+        }
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Ordinary gradient [${gradient.map((v) => v.toFixed(4)).join(", ")}] from ${design.length} sample(s).`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    iteration,
+                    theta: [...theta],
+                    loss: loss(design, response, theta, sigma),
+                    gradientNorm: Math.hypot(gradient[0] ?? 0, gradient[1] ?? 0),
+                    fisherDet: determinant,
+                    fisher: fisher.flat(),
+                },
+            };
         }
         const direction = [
-            ((fisher[1]![1] ?? 0) * (gradient[0] ?? 0) - (fisher[0]![1] ?? 0) * (gradient[1] ?? 0)) / safeDeterminant,
-            (-(fisher[1]![0] ?? 0) * (gradient[0] ?? 0) + (fisher[0]![0] ?? 0) * (gradient[1] ?? 0)) / safeDeterminant,
+            ((fisher[1]![1] ?? 0) * (gradient[0] ?? 0) -
+                (fisher[0]![1] ?? 0) * (gradient[1] ?? 0)) /
+                safeDeterminant,
+            (-(fisher[1]![0] ?? 0) * (gradient[0] ?? 0) +
+                (fisher[0]![0] ?? 0) * (gradient[1] ?? 0)) /
+                safeDeterminant,
         ];
         theta = theta.map((value, axis) => value - eta * (direction[axis] ?? 0));
         const currentLoss = loss(design, response, theta, sigma);
         yield {
-            stepNumber: iteration,
+            stepNumber: step++,
             entities: makeBars(theta, iteration === iterations ? "sorted" : "comparing"),
             edges: [],
             description: `Natural step ${iteration}: parameters (${theta.map((v) => v.toFixed(4)).join(", ")}), loss ${currentLoss.toFixed(6)}.`,
@@ -136,7 +198,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 direction: [...direction],
             },
         };
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Moved the parameters by eta times the direction to (${theta.map((v) => v.toFixed(4)).join(", ")}).`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    iteration,
+                    theta: [...theta],
+                    loss: currentLoss,
+                    gradientNorm: Math.hypot(gradient[0] ?? 0, gradient[1] ?? 0),
+                    fisherDet: determinant,
+                    fisher: fisher.flat(),
+                    direction: [...direction],
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Recomputed the negative log likelihood: ${currentLoss.toFixed(6)}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: {
+                    iteration,
+                    theta: [...theta],
+                    loss: currentLoss,
+                    gradientNorm: Math.hypot(gradient[0] ?? 0, gradient[1] ?? 0),
+                    fisherDet: determinant,
+                    fisher: fisher.flat(),
+                    direction: [...direction],
+                },
+            };
+        }
     }
+    yield {
+        stepNumber: step,
+        entities: makeBars(theta, "sorted"),
+        edges: [],
+        description: `Stopped after the requested ${iterations} step(s); final loss ${loss(design, response, theta, sigma).toFixed(6)}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            iteration: iterations,
+            theta: [...theta],
+            loss: loss(design, response, theta, sigma),
+            gradientNorm: 0,
+            fisherDet: determinant,
+            fisher: fisher.flat(),
+        },
+    };
 }
 
 const module: AlgorithmModule = {
@@ -168,7 +282,20 @@ const module: AlgorithmModule = {
     name: "Natural Gradient Descent",
     category: "numerical-optimization",
     complexity: { time: "O(iterations * samples * params^2)", space: "O(params^2)" },
-    defaultInput: { x: [[1, 1], [1, 2], [2, 1], [2, 3], [3, 2]], y: [4, 6, 5, 8, 7], theta: [0, 0], sigma: 1, eta: 1, iterations: 5 },
+    defaultInput: {
+        x: [
+            [1, 1],
+            [1, 2],
+            [2, 1],
+            [2, 3],
+            [3, 2],
+        ],
+        y: [4, 6, 5, 8, 7],
+        theta: [0, 0],
+        sigma: 1,
+        eta: 1,
+        iterations: 5,
+    },
     visualType: "array",
     run,
     pseudocode: [

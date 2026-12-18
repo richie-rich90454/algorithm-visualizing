@@ -33,7 +33,12 @@ function coin(seed: number, round: number, pid: number): number {
     return (value >>> 16) & 1;
 }
 
-function makeCells(history: number[][], rounds: number, active: number, final: boolean): VisualEntity[] {
+function makeCells(
+    history: number[][],
+    rounds: number,
+    active: number,
+    final: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < history.length; row += 1) {
         for (let col = 0; col < rounds; col += 1) {
@@ -43,7 +48,13 @@ function makeCells(history: number[][], rounds: number, active: number, final: b
                 type: "cell" as const,
                 label: value === undefined ? "-" : String(value),
                 value: value ?? 0,
-                state: final ? "sorted" : col === active ? "comparing" : value === undefined ? "idle" : "visited",
+                state: final
+                    ? "sorted"
+                    : col === active
+                      ? "comparing"
+                      : value === undefined
+                        ? "idle"
+                        : "visited",
                 x: 0,
                 y: 0,
                 width: 0,
@@ -57,9 +68,10 @@ function makeCells(history: number[][], rounds: number, active: number, final: b
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BenOrInput | null) ?? {};
-    const inputs = Array.isArray(task.inputs) && task.inputs.length >= 1
-        ? task.inputs.slice(0, 8).map((v) => (Number(v) === 1 ? 1 : 0))
-        : [0, 0, 1, 1];
+    const inputs =
+        Array.isArray(task.inputs) && task.inputs.length >= 1
+            ? task.inputs.slice(0, 8).map((v) => (Number(v) === 1 ? 1 : 0))
+            : [0, 0, 1, 1];
     const n = inputs.length;
     const seed = Math.floor(Number(task.seed ?? 7)) || 7;
     const maxRounds = Math.min(40, Math.max(1, Math.floor(Number(task.maxRounds ?? 12)) || 12));
@@ -72,7 +84,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${n} processes start with their private binary inputs; each will broadcast an estimate per round.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { processes: n, rounds: 0, seed, estimates: [...inputs], decision: null, converged: false, done: false },
+        meta: {
+            processes: n,
+            rounds: 0,
+            seed,
+            estimates: [...inputs],
+            decision: null,
+            converged: false,
+            done: false,
+        },
     };
 
     let estimates = [...inputs];
@@ -81,6 +101,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let round = 0; round < maxRounds; round += 1) {
         const zeros = estimates.filter((value) => value === 0).length;
         const ones = n - zeros;
+        yield {
+            stepNumber: step,
+            entities: makeCells(history, round + 1, -1, false),
+            edges: [],
+            description: `Round ${round + 1}: each process broadcasts its estimate; tally ${zeros} zeros and ${ones} ones.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                processes: n,
+                rounds: round + 1,
+                seed,
+                estimates: [...estimates],
+                decision,
+                converged: false,
+                done: false,
+            },
+        };
+        step += 1;
         const next = estimates.map((_value, pid) => {
             if (zeros > n / 2) {
                 return 0;
@@ -103,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(history, round + 2, round + 1, unanimous),
             edges: [],
             description: `Round ${round + 1}: saw ${zeros} zeros and ${ones} ones; new estimates ${next.join("")}${unanimous ? " - agreement reached" : " - no majority, coins flipped"}.`,
-            codeLineNumber: unanimous ? 6 : round === 0 ? 2 : 4,
+            codeLineNumber: unanimous ? 4 : round === 0 ? 2 : round === maxRounds - 1 ? 4 : 3,
             layout: "grid",
             meta: {
                 processes: n,
@@ -156,13 +194,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "each process starts with its private binary input",
-        "for each round up to the allowed maximum",
         "broadcast the current estimate to every process",
-        "if a value has a strict majority, adopt that value",
-        "otherwise set the estimate to an independent coin flip",
-        "check whether all estimates now agree",
-        "if they agree, decide that value and stop",
-        "done: report the common decision and the round count",
+        "tally zeros and ones across the estimates",
+        "adopt a majority if one exists, else flip an independent coin",
+        "repeat rounds; report the estimates and whether they agree",
     ],
 };
 

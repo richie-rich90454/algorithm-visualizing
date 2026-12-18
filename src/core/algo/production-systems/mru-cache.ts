@@ -57,7 +57,13 @@ function makeCells(
     for (let slot = 0; slot < capacity; slot += 1) {
         const page = cache[slot];
         const state: EntityState =
-            page === undefined ? "idle" : page === evicted ? "error" : page === accesses[current] ? "active" : "visited";
+            page === undefined
+                ? "idle"
+                : page === evicted
+                  ? "error"
+                  : page === accesses[current]
+                    ? "active"
+                    : "visited";
         entities.push({
             id: `slot-${slot}`,
             type: "cell" as const,
@@ -99,21 +105,116 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    let shownHit = false;
+    let shownMiss = false;
+    let shownEvict = false;
     for (let i = 0; i < accesses.length; i += 1) {
         const page = accesses[i] ?? 0;
         let evicted: number | null = null;
         const at = cache.indexOf(page);
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(accesses, cache, capacity, i, null),
+                edges: [],
+                description: `Page loop over the reference string of ${accesses.length} accesses.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { rows: 2, cols, capacity, hits, faults, evictions, cache: [], faultLog: [] },
+            };
+        }
         if (at >= 0) {
             hits += 1;
             faultLog.push(0);
             cache.splice(at, 1);
             cache.push(page);
+            if (!shownHit) {
+                shownHit = true;
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(accesses, cache, capacity, i, null),
+                    edges: [],
+                    description: `Page ${page} is resident: recorded a hit.`,
+                    codeLineNumber: 2,
+                    layout: "grid",
+                    meta: {
+                        rows: 2,
+                        cols,
+                        capacity,
+                        hits,
+                        faults,
+                        evictions,
+                        cache: [...cache],
+                        faultLog: [...faultLog],
+                    },
+                };
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(accesses, cache, capacity, i, null),
+                    edges: [],
+                    description: `Removed page ${page} and appended it at the newest end.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: {
+                        rows: 2,
+                        cols,
+                        capacity,
+                        hits,
+                        faults,
+                        evictions,
+                        cache: [...cache],
+                        faultLog: [...faultLog],
+                    },
+                };
+            }
         } else {
             faults += 1;
             faultLog.push(1);
+            if (!shownMiss) {
+                shownMiss = true;
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(accesses, cache, capacity, i, null),
+                    edges: [],
+                    description: `Page ${page} is not resident: recorded a fault.`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: {
+                        rows: 2,
+                        cols,
+                        capacity,
+                        hits,
+                        faults,
+                        evictions,
+                        cache: [...cache],
+                        faultLog: [...faultLog],
+                    },
+                };
+            }
             if (cache.length >= capacity) {
                 evicted = cache.pop() ?? null;
                 evictions += 1;
+                if (!shownEvict) {
+                    shownEvict = true;
+                    yield {
+                        stepNumber: step++,
+                        entities: makeCells(accesses, cache, capacity, i, evicted),
+                        edges: [],
+                        description: `Cache full: removed the newest page ${evicted}.`,
+                        codeLineNumber: 5,
+                        layout: "grid",
+                        meta: {
+                            rows: 2,
+                            cols,
+                            capacity,
+                            hits,
+                            faults,
+                            evictions,
+                            cache: [...cache],
+                            faultLog: [...faultLog],
+                        },
+                    };
+                }
             }
             cache.push(page);
         }
@@ -125,7 +226,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 at >= 0
                     ? `Access ${page}: hit, moved to the newest end.`
                     : `Access ${page}: fault${evicted === null ? ", free slot used" : `, evicted newest page ${evicted}`}.`,
-            codeLineNumber: at >= 0 ? 2 : 4,
+            codeLineNumber: 6,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -140,6 +241,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(accesses, cache, capacity, -1, null),
+        edges: [],
+        description: `Done: ${hits} hit(s), ${faults} fault(s), ${evictions} eviction(s) over ${accesses.length} access(es).`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols,
+            capacity,
+            hits,
+            faults,
+            evictions,
+            cache: [...cache],
+            faultLog: [...faultLog],
+            done: true,
+        },
+    };
 }
 
 /** The MRU cache module. */

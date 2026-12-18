@@ -67,7 +67,11 @@ function makeRows(rows: number[][]): VisualEntity[] {
                 type: "cell",
                 label: String(value),
                 value,
-                state: (j === 5 && value === 1 ? "error" : j === 5 ? "sorted" : "idle") as EntityState,
+                state: (j === 5 && value === 1
+                    ? "error"
+                    : j === 5
+                      ? "sorted"
+                      : "idle") as EntityState,
                 x: j,
                 y: i,
                 width: 0,
@@ -199,12 +203,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const flipped = flips.reduce((sum, f) => sum + f, 0);
+    yield {
+        stepNumber: step,
+        entities: makeRows(table),
+        edges: [],
+        description: `Bob flipped his bit in ${flipped} rounds where Charlie announced an odd parity.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...metaBase, phase: "correct", flipped },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: makeRows(table),
         edges: [],
         description: `Sifted key ready: ${matches} of ${sifted} bits agree, giving an error rate of ${(qber * 100).toFixed(1)} percent.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...metaBase, phase: "done", matches },
     };
@@ -244,12 +260,9 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "Alice and Bob each pick a random basis and bit",
-        "prepare a single-photon qubit in that state",
-        "send both qubits to the untrusted relay",
-        "perform a Bell-state measurement at the relay",
-        "announce the parity of the successful outcome",
-        "keep rounds where the bases matched",
+        "Alice and Bob each pick a random basis and bit; prepare a single-photon qubit",
+        "send both qubits to the untrusted relay and perform a Bell-state measurement",
+        "announce the parity of the outcome and keep rounds where the bases matched",
         "Bob flips his bit for an odd-parity outcome",
         "done: report the sifted key and error rate",
     ],

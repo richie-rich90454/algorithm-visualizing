@@ -32,7 +32,9 @@ describe("Projected Gradient Descent Adversarial Attack", () => {
         const optimum = input.map((x, i) => x + epsilon * Math.sign(weights[i] ?? 0));
         result.perturbed.forEach((v, i) => expect(v).toBeCloseTo(optimum[i]!, 10));
         expect(result.finalScore).toBeCloseTo(linearScore(optimum, weights, 0), 10);
-        result.perturbation.forEach((p) => expect(Math.abs(p)).toBeLessThanOrEqual(epsilon + 1e-12));
+        result.perturbation.forEach((p) =>
+            expect(Math.abs(p)).toBeLessThanOrEqual(epsilon + 1e-12),
+        );
     });
 
     it("score is nondecreasing and projection clips exactly", () => {

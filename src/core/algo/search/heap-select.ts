@@ -58,10 +58,16 @@ function siftDown(heap: HeapEntry[]): void {
         const left = 2 * i + 1;
         const right = 2 * i + 2;
         let largest = i;
-        if (left < heap.length && (heap[left] as HeapEntry).value > (heap[largest] as HeapEntry).value) {
+        if (
+            left < heap.length &&
+            (heap[left] as HeapEntry).value > (heap[largest] as HeapEntry).value
+        ) {
             largest = left;
         }
-        if (right < heap.length && (heap[right] as HeapEntry).value > (heap[largest] as HeapEntry).value) {
+        if (
+            right < heap.length &&
+            (heap[right] as HeapEntry).value > (heap[largest] as HeapEntry).value
+        ) {
             largest = right;
         }
         if (largest === i) break;
@@ -115,7 +121,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? [...(task.array as number[])]
         : [9, 3, 7, 1, 5, 8, 2, 6, 4];
     const k =
-        typeof task.k === "number" && task.k >= 1 ? Math.min(Math.floor(task.k), Math.max(arr.length, 1)) : 5;
+        typeof task.k === "number" && task.k >= 1
+            ? Math.min(Math.floor(task.k), Math.max(arr.length, 1))
+            : 5;
 
     let step = 0;
     let comparisons = 0;
@@ -139,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr),
             edges: [],
             description: "Empty array – there is no k-th element.",
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { comparisons, k, heapSize: 0 },
         };
@@ -148,6 +156,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < arr.length; i += 1) {
         const value = arr[i] as number;
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr, new Map([[i, "comparing" as EntityState]])),
+            edges: [],
+            description: `Scan value ${value} at index ${i} with heap size ${heap.length} (capacity ${k}).`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { comparisons, k, heapSize: heap.length },
+        };
+        step += 1;
         let action: "push" | "replace" | "skip";
         if (heap.length < k) {
             heap.push({ value, index: i });
@@ -181,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     : action === "replace"
                       ? `Index ${i} (${value}): smaller than heap maximum ${maxValue}, replace the root.`
                       : `Index ${i} (${value}): not smaller than heap maximum ${maxValue}, discard it.`,
-            codeLineNumber: action === "skip" ? 3 : 2,
+            codeLineNumber: action === "push" ? 2 : 3,
             layout: "array",
             meta: { comparisons, k, heapSize: heap.length, heapMax: maxValue },
         };
@@ -197,7 +215,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr, answerStates),
         edges: [],
         description: `The ${k}-th smallest value is ${answer}; the heap now holds the ${heap.length} smallest elements.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, k, heapSize: heap.length, answer },
     };
@@ -239,8 +257,7 @@ const module: AlgorithmModule = {
         "initialize an empty max-heap and target rank k",
         "for each value x in the array:",
         "if heap size < k: push x and sift up",
-        "else if x < heap maximum: replace the root with x and sift down",
-        "else discard x, it cannot be among the k smallest",
+        "else compare x with the heap maximum: replace the root if smaller, otherwise discard",
         "done: the heap maximum is the k-th smallest value",
     ],
 };

@@ -74,9 +74,12 @@ function mse(a: number[], b: number[]): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as EmaInput | null) ?? {};
     const target = task.target?.length ? task.target.slice() : [1, -2, 0.5, 3];
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 24;
-    const decay = typeof task.decay === "number" && task.decay > 0 && task.decay < 1 ? task.decay : 0.9;
-    const amplitude = typeof task.amplitude === "number" && task.amplitude >= 0 ? task.amplitude : 1.2;
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(1, Math.floor(task.steps))) : 24;
+    const decay =
+        typeof task.decay === "number" && task.decay > 0 && task.decay < 1 ? task.decay : 0.9;
+    const amplitude =
+        typeof task.amplitude === "number" && task.amplitude >= 0 ? task.amplitude : 1.2;
     const dim = target.length;
     const liveAt = (t: number): number[] =>
         target.map((center, i) => center + amplitude * Math.sin((t + 1) * (i + 1) * 0.55 + i));
@@ -91,19 +94,82 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialize live weights and an exponential moving average with decay ${decay}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, decay, mseLive: mse(theta, target), mseShadow: mse(shadow, target), live: theta.slice(), shadow: shadow.slice(), target: target.slice() },
+        meta: {
+            step: 0,
+            decay,
+            mseLive: mse(theta, target),
+            mseShadow: mse(shadow, target),
+            live: theta.slice(),
+            shadow: shadow.slice(),
+            target: target.slice(),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(theta, shadow, target),
+        edges: [],
+        description: `Repeat for ${steps} training step(s).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            step: 0,
+            decay,
+            mseLive: mse(theta, target),
+            mseShadow: mse(shadow, target),
+            live: theta.slice(),
+            shadow: shadow.slice(),
+            target: target.slice(),
+        },
     };
     step += 1;
 
     for (let t = 1; t <= steps; t += 1) {
         theta = liveAt(t);
+        yield {
+            stepNumber: step,
+            entities: makeBars(theta, shadow, target),
+            edges: [],
+            description: `Step ${t}: live weights move along the trajectory.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                step: t,
+                decay,
+                mseLive: mse(theta, target),
+                mseShadow: mse(shadow, target),
+                live: theta.slice(),
+                shadow: shadow.slice(),
+                target: target.slice(),
+            },
+        };
+        step += 1;
         shadow = shadow.map((value, i) => decay * value + (1 - decay) * (theta[i] ?? 0));
         yield {
             stepNumber: step,
             entities: makeBars(theta, shadow, target),
             edges: [],
-            description: `Step ${t}: decay ${decay}, live error ${mse(theta, target).toFixed(4)}, smoothed error ${mse(shadow, target).toFixed(4)}.`,
-            codeLineNumber: t === steps ? 4 : 2,
+            description: `Step ${t}: shadow = ${decay} times shadow + ${(1 - decay).toFixed(2)} times live.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                step: t,
+                decay,
+                mseLive: mse(theta, target),
+                mseShadow: mse(shadow, target),
+                live: theta.slice(),
+                shadow: shadow.slice(),
+                target: target.slice(),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(theta, shadow, target),
+            edges: [],
+            description: `Step ${t}: live error ${mse(theta, target).toFixed(4)}, smoothed error ${mse(shadow, target).toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 step: t,
@@ -125,7 +191,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: the smoothed weights have error ${mse(shadow, target).toFixed(4)} versus ${mse(theta, target).toFixed(4)} for the raw iterate.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { step, decay, mseLive: mse(theta, target), mseShadow: mse(shadow, target), live: theta.slice(), shadow: shadow.slice(), target: target.slice(), done: true },
+        meta: {
+            step,
+            decay,
+            mseLive: mse(theta, target),
+            mseShadow: mse(shadow, target),
+            live: theta.slice(),
+            shadow: shadow.slice(),
+            target: target.slice(),
+            done: true,
+        },
     };
 }
 

@@ -45,8 +45,7 @@ function oracleBooleanWidth(edges: Array<[string, string]>): number {
                 const views = new Set<string>();
                 for (let v = 0; v < n; v += 1) {
                     if (prefix.has(v)) continue;
-                    const view = adjacency[v]!
-                        .filter((w) => prefix.has(w))
+                    const view = adjacency[v]!.filter((w) => prefix.has(w))
                         .sort((a, b) => a - b)
                         .join(",");
                     views.add(view);
@@ -85,8 +84,7 @@ function widthOfOrder(edges: Array<[string, string]>, order: string[]): number {
         for (let v = 0; v < n; v += 1) {
             if (prefix.has(v)) continue;
             views.add(
-                adjacency[v]!
-                    .filter((w) => prefix.has(w))
+                adjacency[v]!.filter((w) => prefix.has(w))
                     .sort((a, b) => a - b)
                     .join(","),
             );

@@ -43,7 +43,13 @@ function pull(operator: Operator, trace: TraceEvent[]): Row | null {
     return row;
 }
 
-function buildPlan(rows: Row[], divisor: number, factor: number, limit: number, trace: TraceEvent[]): Operator {
+function buildPlan(
+    rows: Row[],
+    divisor: number,
+    factor: number,
+    limit: number,
+    trace: TraceEvent[],
+): Operator {
     let cursor = 0;
     const scan: Operator = {
         id: "scan",
@@ -105,18 +111,35 @@ function buildPlan(rows: Row[], divisor: number, factor: number, limit: number, 
 }
 
 /** Execute the plan and return the output plus the recorded operator trace. */
-export function executeVolcano(rows: Row[], divisor: number, factor: number, limit: number): VolcanoResult {
+export function executeVolcano(
+    rows: Row[],
+    divisor: number,
+    factor: number,
+    limit: number,
+): VolcanoResult {
     const safeDivisor = Math.max(1, Math.trunc(divisor));
     const safeLimit = Math.max(0, Math.trunc(limit));
     const trace: TraceEvent[] = [];
-    const root = buildPlan(rows.map((row) => row.slice()), safeDivisor, factor, safeLimit, trace);
+    const root = buildPlan(
+        rows.map((row) => row.slice()),
+        safeDivisor,
+        factor,
+        safeLimit,
+        trace,
+    );
     const output: Row[] = [];
     for (;;) {
         const row = pull(root, trace);
         if (!row) break;
         output.push(row);
     }
-    return { output, trace, scanPulls: trace.filter((event) => event.kind === "pull" && event.node === "scan" && event.row !== undefined).length };
+    return {
+        output,
+        trace,
+        scanPulls: trace.filter(
+            (event) => event.kind === "pull" && event.node === "scan" && event.row !== undefined,
+        ).length,
+    };
 }
 
 const NODES: Array<{ id: string; kind: string; depth: number; parentId: string }> = [
@@ -132,7 +155,11 @@ function treeEntities(activeId: string, touched: Set<string>): VisualEntity[] {
         type: "node" as const,
         label: node.kind,
         value: node.kind,
-        state: (node.id === activeId ? "active" : touched.has(node.id) ? "visited" : "unvisited") as EntityState,
+        state: (node.id === activeId
+            ? "active"
+            : touched.has(node.id)
+              ? "visited"
+              : "unvisited") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -161,9 +188,12 @@ interface VolcanoInput {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as VolcanoInput | null) ?? {};
-    const rows: Row[] = Array.isArray(task.rows) && task.rows.length > 0
-        ? task.rows.map((row) => (Array.isArray(row) ? row.map((value) => Math.trunc(value)) : []))
-        : [[3], [8], [1], [12], [5], [10], [7]];
+    const rows: Row[] =
+        Array.isArray(task.rows) && task.rows.length > 0
+            ? task.rows.map((row) =>
+                  Array.isArray(row) ? row.map((value) => Math.trunc(value)) : [],
+              )
+            : [[3], [8], [1], [12], [5], [10], [7]];
     const divisor = typeof task.divisor === "number" ? Math.max(1, Math.trunc(task.divisor)) : 3;
     const factor = typeof task.factor === "number" ? Math.trunc(task.factor) : 10;
     const limit = typeof task.limit === "number" ? Math.max(0, Math.trunc(task.limit)) : 2;
@@ -174,7 +204,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let pulled = 0;
     let skipped = 0;
     const touched = new Set<string>();
-    const push = (codeLineNumber: number, description: string, activeId: string, meta: Record<string, number | string | boolean | number[] | number[][]>): VisualFrame => {
+    const push = (
+        codeLineNumber: number,
+        description: string,
+        activeId: string,
+        meta: Record<string, number | string | boolean | number[] | number[][]>,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: treeEntities(activeId, touched),
@@ -188,46 +223,112 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield push(0, `Built the plan Limit -> Project -> Filter -> Scan over ${rows.length} row(s); keep multiples of ${divisor}, scale by ${factor}, limit ${limit}.`, "", {
-        family: "volcano-iterator", phase: "plan", output: [], pulled: 0, skipped: 0,
-    });
+    yield push(
+        0,
+        `Built the plan Limit -> Project -> Filter -> Scan over ${rows.length} row(s); keep multiples of ${divisor}, scale by ${factor}, limit ${limit}.`,
+        "",
+        {
+            family: "volcano-iterator",
+            phase: "plan",
+            output: [],
+            pulled: 0,
+            skipped: 0,
+        },
+    );
 
     for (const event of result.trace) {
         touched.add(event.node);
         if (event.kind === "open") {
-            yield push(1, `Opened ${event.node}; every operator initializes its cursor from the root down.`, event.node, {
-                family: "volcano-iterator", phase: "open", node: event.node, output: [...output], pulled, skipped,
-            });
+            yield push(
+                1,
+                `Opened ${event.node}; every operator initializes its cursor from the root down.`,
+                event.node,
+                {
+                    family: "volcano-iterator",
+                    phase: "open",
+                    node: event.node,
+                    output: [...output],
+                    pulled,
+                    skipped,
+                },
+            );
         } else if (event.kind === "pull") {
             pulled += 1;
-            yield push(event.node === "limit" ? 2 : 3, `${event.node}.next() pulled one tuple from its child.`, event.node, {
-                family: "volcano-iterator", phase: "pull", node: event.node, output: [...output], pulled, skipped,
-            });
+            yield push(
+                event.node === "limit" ? 2 : 3,
+                `${event.node}.next() pulled one tuple from its child.`,
+                event.node,
+                {
+                    family: "volcano-iterator",
+                    phase: "pull",
+                    node: event.node,
+                    output: [...output],
+                    pulled,
+                    skipped,
+                },
+            );
         } else if (event.kind === "skip") {
             skipped += 1;
-            yield push(4, `Filter dropped [${(event.row ?? []).join(", ")}] because it fails the predicate.`, "filter", {
-                family: "volcano-iterator", phase: "skip", node: "filter", row: event.row ?? [], output: [...output], pulled, skipped,
-            });
+            yield push(
+                4,
+                `Filter dropped [${(event.row ?? []).join(", ")}] because it fails the predicate.`,
+                "filter",
+                {
+                    family: "volcano-iterator",
+                    phase: "skip",
+                    node: "filter",
+                    row: event.row ?? [],
+                    output: [...output],
+                    pulled,
+                    skipped,
+                },
+            );
         } else if (event.kind === "project") {
             output = [...output, event.row ?? []];
-            yield push(5, `Project emitted [${(event.row ?? []).join(", ")}] after scaling the surviving row.`, "project", {
-                family: "volcano-iterator", phase: "project", node: "project", row: event.row ?? [], output: [...output], pulled, skipped,
-            });
+            yield push(
+                5,
+                `Project emitted [${(event.row ?? []).join(", ")}] after scaling the surviving row.`,
+                "project",
+                {
+                    family: "volcano-iterator",
+                    phase: "project",
+                    node: "project",
+                    row: event.row ?? [],
+                    output: [...output],
+                    pulled,
+                    skipped,
+                },
+            );
         } else {
-            yield push(6, `Limit reached ${limit} row(s) and stopped pulling; the scan is never asked again.`, "limit", {
-                family: "volcano-iterator", phase: "limit-stop", node: "limit", output: [...output], pulled, skipped,
-            });
+            yield push(
+                6,
+                `Limit reached ${limit} row(s) and stopped pulling; the scan is never asked again.`,
+                "limit",
+                {
+                    family: "volcano-iterator",
+                    phase: "limit-stop",
+                    node: "limit",
+                    output: [...output],
+                    pulled,
+                    skipped,
+                },
+            );
         }
     }
 
-    yield push(7, `Result ${JSON.stringify(output)} after pulling ${result.scanPulls} scan row(s) and skipping ${skipped}.`, "", {
-        family: "volcano-iterator",
-        phase: "done",
-        output: result.output.flat(),
-        resultRows: result.output.map((row) => row.join(",")).join(" | "),
-        scanPulls: result.scanPulls,
-        skipped,
-    });
+    yield push(
+        7,
+        `Result ${JSON.stringify(output)} after pulling ${result.scanPulls} scan row(s) and skipping ${skipped}.`,
+        "",
+        {
+            family: "volcano-iterator",
+            phase: "done",
+            output: result.output.flat(),
+            resultRows: result.output.map((row) => row.join(",")).join(" | "),
+            scanPulls: result.scanPulls,
+            skipped,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

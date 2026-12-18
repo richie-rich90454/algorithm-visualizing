@@ -37,7 +37,7 @@ function modPow(b: number, e: number, m: number): number {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { p?: number; g?: number; h?: number } | null) ?? {};
-    const p = typeof t.p === "number" ? Math.trunc(t.p) : 11;
+    const p = Math.min(1000000, Math.max(3, typeof t.p === "number" ? Math.trunc(t.p) : 11));
     const g = typeof t.g === "number" ? Math.trunc(t.g) : 2;
     const h = typeof t.h === "number" ? Math.trunc(t.h) : 7;
     const q = p - 1;
@@ -90,7 +90,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ],
                 edges: [],
                 description: `Step ${i + 1}: tortoise=${T[0]}, hare=${H[0]}.`,
-                codeLineNumber: 1,
+                codeLineNumber: i % 2 === 0 ? 1 : 2,
                 layout: "grid",
                 meta: { i },
             };
@@ -114,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [C(0, 0, `T=${T[0]}`, T[0], "highlight")],
             edges: [],
             description: `No usable collision within cap – stopping honestly.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { step },
         };
@@ -132,28 +132,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { x: answer },
     };
+    yield {
+        stepNumber: step + 1,
+        entities: [
+            C(0, 0, `v=${T[0]}`, T[0], "comparing"),
+            C(0, 1, `x=${answer}`, answer, "sorted"),
+        ],
+        edges: [],
+        description: `Verify ${g}^${answer} mod ${p} = ${modPow(g, answer, p)} equals h = ${h}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { x: answer },
+    };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Pollard rho computes a discrete log by walking a pseudo-random sequence in the group and detecting a collision with the birthday paradox. Two states are advanced at different speeds, and when they meet the exponents attached to each path give a linear equation for x. Because collisions occur after roughly the square root of the group size, it needs only constant memory.",
-        "invariants": [
+        intuition:
+            "Pollard rho computes a discrete log by walking a pseudo-random sequence in the group and detecting a collision with the birthday paradox. Two states are advanced at different speeds, and when they meet the exponents attached to each path give a linear equation for x. Because collisions occur after roughly the square root of the group size, it needs only constant memory.",
+        invariants: [
             "Each walked state is g^alpha * h^beta for tracked exponents alpha and beta.",
             "A collision of two states yields alpha1-alpha2 = (beta2-beta1)*x modulo the group order.",
-            "The tortoise and hare eventually meet in a finite group."
+            "The tortoise and hare eventually meet in a finite group.",
         ],
-        "correctness": "When two distinct tracked states coincide as group elements, their exponent representations must satisfy g^(alpha1-alpha2) = h^(beta2-beta1), which converts to a linear congruence for x modulo the order. Solving it gives a candidate exponent that is verified by g^x = h. Cycle detection guarantees such a collision occurs.",
-        "complexityRationale": "By the birthday paradox a collision appears after O(sqrt(p)) steps, and each step is one group multiplication, so expected time is O(sqrt(p)). Only a constant number of states are kept, giving O(1) space.",
-        "uses": [
+        correctness:
+            "When two distinct tracked states coincide as group elements, their exponent representations must satisfy g^(alpha1-alpha2) = h^(beta2-beta1), which converts to a linear congruence for x modulo the order. Solving it gives a candidate exponent that is verified by g^x = h. Cycle detection guarantees such a collision occurs.",
+        complexityRationale:
+            "By the birthday paradox a collision appears after O(sqrt(p)) steps, and each step is one group multiplication, so expected time is O(sqrt(p)). Only a constant number of states are kept, giving O(1) space.",
+        uses: [
             "Discrete logarithms with negligible memory",
             "Cryptanalysis of small or weak groups",
-            "Birthday paradox applications in algorithm design"
+            "Birthday paradox applications in algorithm design",
         ],
-        "references": [
+        references: [
             "Pollard, Monte Carlo methods for index computation mod p (1978)",
-            "Menezes et al., Handbook of Applied Cryptography, Chapter 3"
+            "Menezes et al., Handbook of Applied Cryptography, Chapter 3",
         ],
-        "workedExample": "For p = 11 with g = 2 and h = 7, walk two pseudo-random sequences of states g^a*h^b with a tortoise and hare. When they collide, solve the resulting linear congruence for x, then confirm 2^x = 7 mod 11."
+        workedExample:
+            "For p = 11 with g = 2 and h = 7, walk two pseudo-random sequences of states g^a*h^b with a tortoise and hare. When they collide, solve the resulting linear congruence for x, then confirm 2^x = 7 mod 11.",
     },
     id: "pollard-rho-discrete-log",
     name: "Pollard Rho Discrete Log",
@@ -164,10 +179,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "walk two sequences from v = 1 with Floyd stepping",
-        "advance the tortoise once and the hare twice",
-        "cap reached with no usable collision: stop honestly",
+        "advance the tortoise once",
+        "advance the hare twice",
         "a collision solves x; verify g^x ≡ h",
-        "done: discrete log x",
+        "done: discrete log x, or stop honestly at the cap",
     ],
 };
 export default module;

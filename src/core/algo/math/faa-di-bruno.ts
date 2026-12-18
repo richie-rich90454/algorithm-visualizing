@@ -36,7 +36,8 @@ function cell(
 
 function readN(input: unknown): number {
     const task = (input as { n?: unknown } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : DEFAULT_N;
+    const n =
+        typeof task.n === "number" && Number.isFinite(task.n) ? Math.trunc(task.n) : DEFAULT_N;
     return Math.min(6, Math.max(1, n));
 }
 
@@ -83,7 +84,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let k = 0;
     let term = 0;
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"] = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         blockList.forEach((block, index) => {
             entities.push(cell(0, index, `{${block.join(",")}}`, "comparing"));
@@ -111,14 +116,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const rgs of partitions) {
         blockList = blocksOf(rgs);
         k = blockList.length;
-        yield frame(`Next partition ${blockList.map((block) => `{${block.join(",")}}`).join("")}.`, 1);
+        yield frame(
+            `Next partition ${blockList.map((block) => `{${block.join(",")}}`).join("")}.`,
+            1,
+        );
         step += 1;
 
-        yield frame(`It has ${k} block${k === 1 ? "" : "s"}, so use f^(${k}).`, 2);
+        yield frame(`It has ${k} block${k === 1 ? "" : "s"}, so use f^(${k}).`, 3);
         step += 1;
 
         term = fDeriv;
-        yield frame(`Start the term at f^(${k})(g) = ${format(term)}.`, 3);
+        yield frame(`Start the term at f^(${k})(g) = ${format(term)}.`, 4);
         step += 1;
 
         for (const block of blockList) {
@@ -126,17 +134,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             term *= factor;
             yield frame(
                 `Block {${block.join(",")}} has size ${block.length}, so multiply by g^(${block.length}) = ${factor}.`,
-                4,
+                5,
             );
             step += 1;
         }
 
         total += term;
-        yield frame(`Add the term: total = ${format(total)}.`, 5);
+        yield frame(`Add the term: total = ${format(total)}.`, 2);
         step += 1;
     }
 
-    yield frame(`Done: the ${n}-th derivative of f(g(x)) is ${format(total)}.`, 6, { result: total });
+    yield frame(`Done: the ${n}-th derivative of f(g(x)) is ${format(total)}.`, 6, {
+        result: total,
+    });
 }
 
 const module: AlgorithmModule = {
@@ -150,10 +160,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "total ← 0; derivatives of g and f at the point are known",
         "for each set partition P of {1, …, n}:",
+        "total ← total + term from the previous partition",
         "k ← number of blocks in P",
         "term ← f^(k)(g)",
         "for each block B in P: term ← term · g^(|B|)",
-        "total ← total + term",
         "done: total is the n-th derivative of f(g(x))",
     ],
     education: {

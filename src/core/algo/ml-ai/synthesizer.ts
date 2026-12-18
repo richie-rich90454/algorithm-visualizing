@@ -68,24 +68,49 @@ function makeCells(matrix: Matrix, label: string): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<SynthInput> | null) ?? {};
-    const x = task.x ?? [[1, 0], [0, 1]];
-    const w1 = task.w1 ?? [[1, 0], [0, 1]];
-    const w2 = task.w2 ?? [[1, -1], [-1, 1]];
-    const v = task.v ?? [[1, 2], [3, 0]];
+    const x = task.x ?? [
+        [1, 0],
+        [0, 1],
+    ];
+    const w1 = task.w1 ?? [
+        [1, 0],
+        [0, 1],
+    ];
+    const w2 = task.w2 ?? [
+        [1, -1],
+        [-1, 1],
+    ];
+    const v = task.v ?? [
+        [1, 2],
+        [3, 0],
+    ];
     const result = synthesize({ x, w1, w2, v });
+    const hidden = matmul(x, w1);
     const rows = x.length;
     const cols = result.weights[0]?.length ?? 0;
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeCells(result.logits, "logit"),
+        entities: makeCells(hidden, "hidden"),
         edges: [],
-        description: `Synthesizer on ${rows} rows: produce attention logits from the input alone.`,
+        description: `Synthesizer on ${rows} rows: compute hidden features H = x times W1.`,
         codeLineNumber: 0,
         layout: "grid",
         meta: { rows, cols, output: result.output.flat(), outCols: result.output[0]?.length ?? 0 },
     };
     step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(result.logits, "logit"),
+        edges: [],
+        description: `Compute attention logits L = H times W2 from each row's input alone.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows, cols, output: result.output.flat(), outCols: result.output[0]?.length ?? 0 },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: makeCells(result.weights, "weight"),
@@ -101,19 +126,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(result.output, "output"),
         edges: [],
         description: "Multiply the attention weights by the value matrix.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows,
+            cols: result.output[0]?.length ?? 0,
+            output: result.output.flat(),
+            outCols: result.output[0]?.length ?? 0,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(result.output, "output"),
+        edges: [],
+        description: "Store the logits, weights, and output for the report.",
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows, cols: result.output[0]?.length ?? 0, output: result.output.flat(), outCols: result.output[0]?.length ?? 0 },
+        meta: {
+            rows,
+            cols: result.output[0]?.length ?? 0,
+            output: result.output.flat(),
+            outCols: result.output[0]?.length ?? 0,
+        },
     };
     step += 1;
     yield {
         stepNumber: step,
         entities: makeCells(result.output, "output"),
         edges: [],
-        description: "Done: attention without pairwise query-key products, yet values are still mixed.",
+        description:
+            "Done: attention without pairwise query-key products, yet values are still mixed.",
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows, cols: result.output[0]?.length ?? 0, output: result.output.flat(), outCols: result.output[0]?.length ?? 0, done: true },
+        meta: {
+            rows,
+            cols: result.output[0]?.length ?? 0,
+            output: result.output.flat(),
+            outCols: result.output[0]?.length ?? 0,
+            done: true,
+        },
     };
 }
 
@@ -147,10 +200,22 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(rows * (d * h + h * rows + rows * out))", space: "O(rows^2)" },
     defaultInput: {
-        x: [[1, 0], [0, 1]],
-        w1: [[1, 0], [0, 1]],
-        w2: [[1, -1], [-1, 1]],
-        v: [[1, 2], [3, 0]],
+        x: [
+            [1, 0],
+            [0, 1],
+        ],
+        w1: [
+            [1, 0],
+            [0, 1],
+        ],
+        w2: [
+            [1, -1],
+            [-1, 1],
+        ],
+        v: [
+            [1, 2],
+            [3, 0],
+        ],
     },
     visualType: "grid",
     run,

@@ -80,17 +80,19 @@ function pathEdges(order: number[], closed: boolean, prefix: string): VisualEdge
 /** The Chan convex hull generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Pt[] } | null) ?? {};
-    const points: Pt[] = (task.points ?? [
-        [0, 0],
-        [3, 1],
-        [1, 2],
-        [4, 3],
-        [2, 4],
-        [5, 0],
-        [0, 5],
-        [6, 2],
-        [3, 5],
-    ]).map((p) => [p[0], p[1]] as Pt);
+    const points: Pt[] = (
+        task.points ?? [
+            [0, 0],
+            [3, 1],
+            [1, 2],
+            [4, 3],
+            [2, 4],
+            [5, 0],
+            [0, 5],
+            [6, 2],
+            [3, 5],
+        ]
+    ).map((p) => [p[0], p[1]] as Pt);
 
     let step = 0;
     const emit = (
@@ -113,7 +115,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             new Map(),
             [],
-            points.length === 0 ? "Chan: no points, so the hull is empty." : "Chan: one point is its own hull.",
+            points.length === 0
+                ? "Chan: no points, so the hull is empty."
+                : "Chan: one point is its own hull.",
             0,
             { hull: points.map((_, i) => i), groups: 0 },
         );
@@ -121,7 +125,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const groupSize = Math.max(2, Math.ceil(Math.sqrt(points.length)));
-    yield emit(new Map(), [], `Chan: group size m = ceil(sqrt(${points.length})) = ${groupSize}.`, 0, { groupSize });
+    yield emit(
+        new Map(),
+        [],
+        `Chan: group size m = ceil(sqrt(${points.length})) = ${groupSize}.`,
+        0,
+        { groupSize },
+    );
     const groups: number[][] = [];
     for (let i = 0; i < points.length; i += groupSize) {
         groups.push(points.slice(i, i + groupSize).map((_, offset) => i + offset));
@@ -129,8 +139,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Monotone chain builds one group's extreme vertices in CCW order.
     const groupHull = (indices: number[]): number[] => {
+        if (indices.length <= 2) return [...indices];
         const sorted = [...indices].sort(
-            (a, b) => (points[a] as Pt)[0] - (points[b] as Pt)[0] || (points[a] as Pt)[1] - (points[b] as Pt)[1],
+            (a, b) =>
+                (points[a] as Pt)[0] - (points[b] as Pt)[0] ||
+                (points[a] as Pt)[1] - (points[b] as Pt)[1],
         );
         const lower: number[] = [];
         const upper: number[] = [];
@@ -216,14 +229,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (turn > 0) {
             return a;
         }
-        return dist2(points[current] as Pt, points[b] as Pt) > dist2(points[current] as Pt, points[a] as Pt)
+        return dist2(points[current] as Pt, points[b] as Pt) >
+            dist2(points[current] as Pt, points[a] as Pt)
             ? b
             : a;
     };
 
     const hull: number[] = [start];
     let current = start;
-    yield emit(new Map([[start, "active"]]), [], `Chan: start the wrap at leftmost point ${start}.`, 3, { start });
+    yield emit(
+        new Map([[start, "active"]]),
+        [],
+        `Chan: start the wrap at leftmost point ${start}.`,
+        3,
+        { start },
+    );
     for (let iteration = 0; iteration < points.length; iteration += 1) {
         let best = -1;
         for (const gh of groupHulls) {
@@ -232,14 +252,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         yield emit(
-            new Map([[current, "active"], ...(best >= 0 ? [[best, "comparing"] as [number, EntityState]] : [])]),
+            new Map([
+                [current, "active"],
+                ...(best >= 0 ? [[best, "comparing"] as [number, EntityState]] : []),
+            ]),
             [],
             `Chan: scanned ${groupHulls.length} group hull(s); candidate tangent is ${best}.`,
             4,
             { from: current, tangent: best },
         );
         if (best < 0 || best === start) {
-            yield emit(new Map([[start, "sorted"]]), [], `Chan: wrap selected the start ${start}; stop.`, 6, { start });
+            yield emit(
+                new Map([[start, "sorted"]]),
+                [],
+                `Chan: wrap selected the start ${start}; stop.`,
+                6,
+                { start },
+            );
             break;
         }
         const states = new Map<number, EntityState>([

@@ -8,7 +8,7 @@ import mod from "./zipf-distribution";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], N: number): void {
-    expect(frames.length).toBe(N + 2);
+    expect(frames.length).toBe(2 * N + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -24,7 +24,11 @@ function checkFrames(frames: VisualFrame[], N: number): void {
 
 describe("ZipfDistribution", () => {
     it("matches an independent harmonic-sum mass function", () => {
-        for (const [N, s] of [[10, 1], [8, 1.5], [6, 0.5]]) {
+        for (const [N, s] of [
+            [10, 1],
+            [8, 1.5],
+            [6, 0.5],
+        ]) {
             const frames = [...mod.run({ N, s })];
             checkFrames(frames, N);
             let harmonic = 0;
@@ -61,7 +65,7 @@ describe("ZipfDistribution", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(12);
+        expect(count).toBe(24);
         expect(generator.next().done).toBe(true);
     });
 });

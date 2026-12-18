@@ -44,13 +44,15 @@ function makeBars(work: number[], reported: boolean[], active: number): VisualEn
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const parent = Array.isArray(task.parent) && task.parent.length >= 2
-        ? task.parent.map((v) => Number(v))
-        : [-1, 0, 0, 1, 1, 2, 2];
+    const parent =
+        Array.isArray(task.parent) && task.parent.length >= 2
+            ? task.parent.map((v) => Number(v))
+            : [-1, 0, 0, 1, 1, 2, 2];
     const n = parent.length;
-    const work = Array.isArray(task.work) && task.work.length === n
-        ? task.work.map((v) => Math.max(0, Math.floor(Number(v))))
-        : [0, 0, 0, 2, 1, 3, 1];
+    const work =
+        Array.isArray(task.work) && task.work.length === n
+            ? task.work.map((v) => Math.max(0, Math.floor(Number(v))))
+            : [0, 0, 0, 2, 1, 3, 1];
 
     const children: number[][] = Array.from({ length: n }, () => []);
     for (let i = 1; i < n; i += 1) {
@@ -120,7 +122,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const rootChildren = children[0] ?? [];
         const allReported = rootChildren.every((k) => reported[k]);
-        if ((workLeft[0] ?? 0) === 0 && allReported && inTransit.length === 0 && Math.abs(received - 1) < 1e-9) {
+        if (
+            (workLeft[0] ?? 0) === 0 &&
+            allReported &&
+            inTransit.length === 0 &&
+            Math.abs(received - 1) < 1e-9
+        ) {
             terminated = true;
         }
 
@@ -131,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: terminated
                 ? `Round ${round}: all weight ${received.toFixed(3)} returned and no work remains; initiator declares termination.`
                 : `Round ${round}: ${workLeft.reduce((m, w) => m + w, 0)} work unit(s) left, ${inTransit.length} report(s) in transit, ${received.toFixed(3)} weight returned.`,
-            codeLineNumber: terminated ? 6 : 4,
+            codeLineNumber: terminated ? 4 : 1 + ((round - 1) % 3),
             layout: "array",
             meta: metaFor(terminated ? "terminated" : "round"),
         };
@@ -143,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(workLeft, reported, -1),
         edges: [],
         description: `Termination detection ${terminated ? "succeeded" : "did not complete"} after ${round} round(s) with returned weight ${received.toFixed(3)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor("done"),
     };
@@ -186,11 +193,7 @@ const module: AlgorithmModule = {
         "split one unit of weight across the active leaves",
         "each round deliver any report messages in transit",
         "decrement the local work counter of active processes",
-        "a process whose work is done and whose children reported passes its weight up",
-        "the initiator accumulates returned weight",
-        "declare termination when all work is zero and the full weight returned",
-        "otherwise continue to the next round",
-        "done: report whether termination was detected",
+        "return weight up when work is done; report termination",
     ],
 };
 

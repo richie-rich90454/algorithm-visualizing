@@ -105,22 +105,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         meta: { links: 0, accepted: 0, totalWeight: 0, cost: 0 },
     };
+    const terms = verts.filter((v) => v !== d.root);
+    const rootEdge = new Map<string, number>();
+    for (const v of terms) {
+        let best = -1;
+        for (let i = 0; i < list.length; i += 1) {
+            const e = list[i] as E3;
+            if ((e.a === v && e.b === d.root) || (e.a === d.root && e.b === v)) {
+                if (best < 0 || e.w < (list[best] as E3).w) best = i;
+            }
+        }
+        if (best >= 0) rootEdge.set(v, best);
+    }
+    const links: number[] = [...new Set(rootEdge.values())];
+    const linkStates = (): Map<number, EntityState> =>
+        new Map(links.map((i) => [i, "highlight" as EntityState]));
     yield {
         ...FR(
             step++,
             N(verts),
-            ME(
-                list,
-                new Map([
-                    [0, "highlight"],
-                    [1, "highlight"],
-                    [2, "highlight"],
-                ]),
-            ),
-            "Start: every terminal attached straight to the root (each subtree load is 1).",
+            ME(list, linkStates()),
+            "Start: every terminal attached straight to the root by its cheapest root edge.",
             1,
         ),
-        meta: { links: 2, accepted: 2, totalWeight: 0 },
+        meta: { links: links.length, accepted: links.length, totalWeight: 0 },
     };
     const c = (a: string, b: string): number => {
         let best = Infinity;
@@ -129,12 +137,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return best;
     };
     const pairs: Array<{ i: string; j: string; s: number }> = [];
-    const terms = verts.filter((v) => v !== d.root);
     for (let x = 0; x < terms.length; x += 1)
         for (let y = x + 1; y < terms.length; y += 1) {
             const i = terms[x] as string;
             const j = terms[y] as string;
-            pairs.push({ i, j, s: c(i, d.root) + c(j, d.root) - c(i, j) });
+            const s = c(i, d.root) + c(j, d.root) - c(i, j);
+            if (Number.isFinite(s)) pairs.push({ i, j, s });
         }
     pairs.sort((p, q) => q.s - p.s);
     yield {
@@ -145,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `Savings order: ${pairs.map((p) => `${p.i}–${p.j}(${p.s})`).join(", ")}.`,
             2,
         ),
-        meta: { links: 2, accepted: 2, totalWeight: 0 },
+        meta: { links: links.length, accepted: links.length, totalWeight: 0 },
     };
     const comp = new Map<string, string>(terms.map((v) => [v, v]));
     const load = new Map<string, number>(terms.map((v) => [v, dem.get(v) as number]));
@@ -156,7 +164,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         comp.set(x, rr);
         return rr;
     };
-    const links: number[] = [0, 1];
     for (const p of pairs) {
         const ri = find(p.i);
         const rj = find(p.j);
@@ -174,12 +181,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
             continue;
         }
+        const rootI = rootEdge.get(ri);
+        const rootJ = rootEdge.get(rj);
+        let keptRoot = rootJ;
+        if (
+            rootI !== undefined &&
+            (rootJ === undefined || (list[rootI] as E3).w < (list[rootJ] as E3).w)
+        ) {
+            keptRoot = rootI;
+        }
+        for (const candidate of [rootI, rootJ]) {
+            if (candidate !== undefined && candidate !== keptRoot) {
+                const at = links.indexOf(candidate);
+                if (at >= 0) links.splice(at, 1);
+            }
+        }
+        rootEdge.delete(ri);
+        if (keptRoot === undefined) rootEdge.delete(rj);
+        else rootEdge.set(rj, keptRoot);
         comp.set(ri, rj);
         load.set(rj, (load.get(ri) as number) + (load.get(rj) as number));
         const li = list.findIndex(
             (e) => (e.a === p.i && e.b === p.j) || (e.a === p.j && e.b === p.i),
         );
-        links.push(li);
+        if (li >= 0 && !links.includes(li)) links.push(li);
         const linkEdge = li >= 0 ? (list[li] as E3) : undefined;
         yield {
             ...FR(
@@ -195,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         if (step > 12) break;
     }
-    const cost = links.reduce((s, i) => s + (list[i] as E3).w, 0);
+    const cost = links.reduce((s, i) => s + (list[i]?.w ?? 0), 0);
     yield {
         ...FR(
             step++,
@@ -209,26 +234,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The capacitated MST connects terminals to a root while keeping each subtree's demand within a capacity. Esau-Williams starts with every terminal wired directly to the root and repeatedly merges the pair of subtrees with the largest positive saving, provided the combined demand fits.",
-        "invariants": [
+        intuition:
+            "The capacitated MST connects terminals to a root while keeping each subtree's demand within a capacity. Esau-Williams starts with every terminal wired directly to the root and repeatedly merges the pair of subtrees with the largest positive saving, provided the combined demand fits.",
+        invariants: [
             "Every terminal is connected to the root through some path.",
             "No subtree exceeds the capacity limit after a merge.",
-            "The total tree cost decreases by the saving of each accepted merge."
+            "The total tree cost decreases by the saving of each accepted merge.",
         ],
-        "correctness": "Starting from a feasible star, each merge preserves connectivity and feasibility because it is accepted only when the capacity constraint holds, and it lowers cost by the computed saving. The result is a feasible capacitated spanning tree; like most capacitated MST methods it is a heuristic rather than an exact algorithm, which the visualization states.",
-        "complexityRationale": "Sorting or scanning all pairwise savings costs O(V^2 log V) time, with O(V + E) space for the tree and demand bookkeeping.",
-        "uses": [
+        correctness:
+            "Starting from a feasible star, each merge preserves connectivity and feasibility because it is accepted only when the capacity constraint holds, and it lowers cost by the computed saving. The result is a feasible capacitated spanning tree; like most capacitated MST methods it is a heuristic rather than an exact algorithm, which the visualization states.",
+        complexityRationale:
+            "Sorting or scanning all pairwise savings costs O(V^2 log V) time, with O(V + E) space for the tree and demand bookkeeping.",
+        uses: [
             "Designing distribution networks with capacity limits",
             "Telecommunications concentrator placement",
-            "Vehicle and depot routing with load constraints"
+            "Vehicle and depot routing with load constraints",
         ],
-        "references": [
+        references: [
             "Esau and Williams, On Teleprocessing System Design (1966)",
-            "Ahuja, Magnanti, and Orlin, Network Flows, capacitated network design"
+            "Ahuja, Magnanti, and Orlin, Network Flows, capacitated network design",
         ],
-        "workedExample": "With capacity 2 and three unit-demand terminals, the star uses three root links. Merging the pair with the largest saving, say terminals 1 and 2, replaces two root links by one root link plus a short connecting edge, as long as their combined demand of 2 fits the capacity."
+        workedExample:
+            "With capacity 2 and three unit-demand terminals, the star uses three root links. Merging the pair with the largest saving, say terminals 1 and 2, replaces two root links by one root link plus a short connecting edge, as long as their combined demand of 2 fits the capacity.",
     },
     id: "esau-williams-capacitated-mst",
     name: "Esau-Williams Capacitated MST",

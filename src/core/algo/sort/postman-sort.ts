@@ -56,7 +56,9 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
  * @param input The array of integers to sort.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const work = Array.isArray(input) ? [...(input as number[])] : [329, 457, 657, 839, 436, 720, 355];
+    const work = Array.isArray(input)
+        ? [...(input as number[])]
+        : [329, 457, 657, 839, 436, 720, 355];
     const n = work.length;
     const min = n > 0 ? Math.min(...work) : 0;
     const maxKey = n > 0 ? Math.max(...work) - min : 0;
@@ -113,7 +115,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (hi - lo === 1 || digit < 0) {
             // Line 5: a single value, or no digits left, is already ordered.
-            yield frame(5, `Segment [${lo}, ${hi}) needs no more work.`, rangeStates(lo, hi, lo), { lo, hi, digit });
+            yield frame(5, `Segment [${lo}, ${hi}) needs no more work.`, rangeStates(lo, hi, lo), {
+                lo,
+                hi,
+                digit,
+            });
             return;
         }
 
@@ -123,12 +129,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const bucket = digitOf(work[i] as number, digit);
             counts[bucket] = (counts[bucket] as number) + 1;
         }
-        yield frame(1, `Digit ${digit}: mailbox counts are ${counts.join(", ")}.`, rangeStates(lo, hi), {
-            lo,
-            hi,
-            digit,
-            counts: [...counts],
-        });
+        yield frame(
+            1,
+            `Digit ${digit}: mailbox counts are ${counts.join(", ")}.`,
+            rangeStates(lo, hi),
+            {
+                lo,
+                hi,
+                digit,
+                counts: [...counts],
+            },
+        );
 
         // Line 2: drop each value into its mailbox, preserving input order.
         const next: number[] = new Array<number>(10).fill(0);
@@ -158,7 +169,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             work[i] = temp[i - lo] as number;
         }
         collections += 1;
-        yield frame(3, `Collect mailboxes back into [${lo}, ${hi}).`, rangeStates(lo, hi), { lo, hi, digit });
+        yield frame(3, `Collect mailboxes back into [${lo}, ${hi}).`, rangeStates(lo, hi), {
+            lo,
+            hi,
+            digit,
+        });
 
         // Line 4: recurse into every non-empty mailbox on the next digit.
         let cursor = lo;
@@ -166,12 +181,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const count = counts[b] as number;
             if (count > 0) {
                 recursions += 1;
-                yield frame(4, `Recurse into mailbox ${b} over [${cursor}, ${cursor + count}).`, rangeStates(cursor, cursor + count), {
-                    lo: cursor,
-                    hi: cursor + count,
-                    digit: digit - 1,
-                    bucket: b,
-                });
+                yield frame(
+                    4,
+                    `Recurse into mailbox ${b} over [${cursor}, ${cursor + count}).`,
+                    rangeStates(cursor, cursor + count),
+                    {
+                        lo: cursor,
+                        hi: cursor + count,
+                        digit: digit - 1,
+                        bucket: b,
+                    },
+                );
                 yield* msd(cursor, cursor + count, digit - 1);
                 cursor += count;
             }

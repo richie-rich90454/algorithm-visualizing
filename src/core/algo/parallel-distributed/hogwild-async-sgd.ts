@@ -80,7 +80,8 @@ export function leastSquaresOptimum(features: number[][], labels: number[]): num
             if (Math.abs(matrix[row]![col] ?? 0) > Math.abs(matrix[pivot]![col] ?? 0)) pivot = row;
         }
         [matrix[col], matrix[pivot]] = [matrix[pivot]!, matrix[col]!];
-        const pivotValue = matrix[col]![col] ?? 1;
+        const pivotValue = matrix[col]![col] ?? 0;
+        if (Math.abs(pivotValue) < 1e-12) continue;
         for (let c = col; c <= d; c += 1) matrix[col]![c] = (matrix[col]![c] ?? 0) / pivotValue;
         for (let row = 0; row < d; row += 1) {
             if (row === col) continue;
@@ -119,7 +120,13 @@ export function hogwildSgd(
         const x = features[sample] ?? [];
         const residual = dot(stale, x) - (labels[sample] ?? 0);
         const gradient = x.map((value) => 2 * residual * value);
-        params = params.map((value, j) => value - learningRate * (gradient[j] ?? 0));
+        const next = params.map((value, j) => value - learningRate * (gradient[j] ?? 0));
+        const nextLoss = squaredLoss(features, labels, next);
+        // stop on divergence so an oversized feature cannot push the run to Infinity
+        if (!next.every((value) => Number.isFinite(value)) || !Number.isFinite(nextLoss)) {
+            break;
+        }
+        params = next;
         history.push(params.slice());
         events.push({
             update: t,
@@ -128,19 +135,21 @@ export function hogwildSgd(
             staleFrom,
             gradient,
             params: params.slice(),
-            loss: squaredLoss(features, labels, params),
+            loss: nextLoss,
         });
     }
 
     const optimum = leastSquaresOptimum(features, labels);
+    const finalLoss = squaredLoss(features, labels, params);
+    const optimumLoss = squaredLoss(features, labels, optimum);
     return {
         events,
         params,
         history,
-        loss: squaredLoss(features, labels, params),
+        loss: Number.isFinite(finalLoss) ? finalLoss : initialLoss,
         initialLoss,
         optimum,
-        optimumLoss: squaredLoss(features, labels, optimum),
+        optimumLoss: Number.isFinite(optimumLoss) ? optimumLoss : initialLoss,
     };
 }
 
@@ -172,12 +181,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             learningRate?: number;
             staleness?: number;
         } | null) ?? {};
-    const features = Array.isArray(task.features) && task.features.length > 0
-        ? task.features.map((row) => (Array.isArray(row) ? row.map((value) => Number(value) || 0) : []))
-        : [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2]];
-    const labels = Array.isArray(task.labels) && task.labels.length === features.length
-        ? task.labels.map((value) => Number(value) || 0)
-        : [1, 2, 3, 4, 5, 6];
+    const features =
+        Array.isArray(task.features) && task.features.length > 0
+            ? task.features.map((row) =>
+                  Array.isArray(row) ? row.map((value) => Number(value) || 0) : [],
+              )
+            : [
+                  [1, 0],
+                  [0, 1],
+                  [1, 1],
+                  [2, 1],
+                  [1, 2],
+                  [2, 2],
+              ];
+    const labels =
+        Array.isArray(task.labels) && task.labels.length === features.length
+            ? task.labels.map((value) => Number(value) || 0)
+            : [1, 2, 3, 4, 5, 6];
     const updates = Math.min(120, Math.max(1, Math.floor(Number(task.updates ?? 100)) || 100));
     const workers = Math.min(8, Math.max(1, Math.floor(Number(task.workers ?? 4)) || 4));
     const learningRate = Math.max(1e-4, Number(task.learningRate ?? 0.04) || 0.04);
@@ -319,7 +339,14 @@ const module: AlgorithmModule = {
     category: "parallel-distributed",
     complexity: { time: "O(updates * features)", space: "O(updates * features)" },
     defaultInput: {
-        features: [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2]],
+        features: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [2, 1],
+            [1, 2],
+            [2, 2],
+        ],
         labels: [1, 2, 3, 4, 5, 6],
         updates: 100,
         workers: 4,

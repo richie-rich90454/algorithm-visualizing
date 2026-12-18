@@ -42,13 +42,22 @@ const DEFAULT_INSERTS = [25, 45, 18, 60];
 function normalize(input: unknown): { keys: number[]; range: [number, number]; inserts: number[] } {
     const task = (input as Task | null) ?? {};
     const keys = Array.isArray(task.keys)
-        ? [...new Set((task.keys as unknown[]).map(Number).filter((value) => Number.isInteger(value) && value >= 0))].sort((a, b) => a - b)
+        ? [
+              ...new Set(
+                  (task.keys as unknown[])
+                      .map(Number)
+                      .filter((value) => Number.isInteger(value) && value >= 0),
+              ),
+          ].sort((a, b) => a - b)
         : [...DEFAULT_KEYS];
     const rawRange = Array.isArray(task.range) ? task.range.map(Number) : DEFAULT_RANGE;
     const lo = Number.isFinite(rawRange[0]) ? Number(rawRange[0]) : DEFAULT_RANGE[0];
     const hi = Number.isFinite(rawRange[1]) ? Number(rawRange[1]) : DEFAULT_RANGE[1];
     const inserts = Array.isArray(task.inserts)
-        ? (task.inserts as unknown[]).map(Number).filter((value) => Number.isInteger(value) && value >= 0).slice(0, 12)
+        ? (task.inserts as unknown[])
+              .map(Number)
+              .filter((value) => Number.isInteger(value) && value >= 0)
+              .slice(0, 12)
         : [...DEFAULT_INSERTS];
     return {
         keys: keys.length > 0 ? keys : [...DEFAULT_KEYS],
@@ -68,7 +77,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let executed = 0;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let row = 0; row < 3; row += 1) {
             for (let col = 0; col < candidates.length; col += 1) {
@@ -83,7 +96,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities.push({
                     id: `key-${row}-${col}`,
                     type: "cell",
-                    label: row === 0 ? String(key) : row === 1 ? (present ? "1" : "0") : locked ? "1" : "0",
+                    label:
+                        row === 0
+                            ? String(key)
+                            : row === 1
+                              ? present
+                                  ? "1"
+                                  : "0"
+                              : locked
+                                ? "1"
+                                : "0",
                     value: row === 0 ? key : row === 1 ? (present ? 1 : 0) : locked ? 1 : 0,
                     state,
                     x: 0,
@@ -116,9 +138,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Read ${initial.length} index key(s), the predicate [${lo}, ${hi}], and ${inserts.length} insert(s).`, 0);
+    yield frame(
+        `Read ${initial.length} index key(s), the predicate [${lo}, ${hi}], and ${inserts.length} insert(s).`,
+        0,
+    );
 
-    yield frame(`Transaction T1 scans [${lo}, ${hi}] and takes a predicate lock over that range.`, 1, { lockRange: [lo, hi] });
+    yield frame(
+        `Transaction T1 scans [${lo}, ${hi}] and takes a predicate lock over that range.`,
+        1,
+        { lockRange: [lo, hi] },
+    );
 
     for (let op = 0; op < inserts.length; op += 1) {
         const key = inserts[op]!;
@@ -137,9 +166,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (inside) {
             blocked.push(key);
-            yield frame(`Predicate lock conflict on ${key}: the insert must wait or abort to avoid a phantom.`, 5, {
-                conflict: true,
-            });
+            yield frame(
+                `Predicate lock conflict on ${key}: the insert must wait or abort to avoid a phantom.`,
+                5,
+                {
+                    conflict: true,
+                },
+            );
         } else {
             const fresh = !index.has(key);
             index.add(key);
@@ -155,7 +188,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     currentKey = -1;
 
-    yield frame(`Done: ${blocked.length} blocked insert(s) and ${applied.length} applied insert(s); no key inside the range was added.`, 7);
+    yield frame(
+        `Done: ${blocked.length} blocked insert(s) and ${applied.length} applied insert(s); no key inside the range was added.`,
+        7,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -163,7 +199,11 @@ const module: AlgorithmModule = {
     name: "Predicate Locking",
     category: "databases",
     complexity: { time: "O((n+q) log n)", space: "O(n+q)" },
-    defaultInput: { keys: [...DEFAULT_KEYS], range: [...DEFAULT_RANGE], inserts: [...DEFAULT_INSERTS] },
+    defaultInput: {
+        keys: [...DEFAULT_KEYS],
+        range: [...DEFAULT_RANGE],
+        inserts: [...DEFAULT_INSERTS],
+    },
     visualType: "grid",
     run,
     pseudocode: [

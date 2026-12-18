@@ -69,7 +69,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const target = task.target ?? "E";
     const maxCoupons = Math.max(0, Math.min(6, Math.floor(task.coupons ?? 1)));
 
-    const vertices = Object.keys(graph);
+    const vertices = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph).flatMap((neighbors) => neighbors.map(([v]) => v)),
+        ]),
+    ];
     const nodes = makeGraphNodes(vertices);
     const edges = makeWeightedEdges(graph);
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
@@ -178,7 +183,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (const edge of edges) edge.state = "idle";
                 const edge = edges.find(
                     (candidate) =>
-                        candidate.sourceId === `node-${vertex}` && candidate.targetId === `node-${neighbor}`,
+                        candidate.sourceId === `node-${vertex}` &&
+                        candidate.targetId === `node-${neighbor}`,
                 );
                 if (edge) edge.state = "active";
                 const node = nodeById.get(`node-${neighbor}`);
@@ -210,14 +216,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
-
-        yield snap(
-            `(${vertex}, ${used}) is settled; its distances can no longer improve.`,
-            5,
-            { state: current, distances: stateTable() },
-        );
-        step += 1;
     }
+
+    yield snap(`Every extractable state is settled; no distance can improve further.`, 5, {
+        distances: stateTable(),
+    });
+    step += 1;
 
     const pathStates: string[] = [];
     const pathVertices: string[] = [];

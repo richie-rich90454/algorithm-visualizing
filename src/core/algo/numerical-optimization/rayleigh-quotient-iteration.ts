@@ -68,10 +68,14 @@ function solve2(a: number[][], rhs: number[]): number[] | null {
 
 /** The Rayleigh quotient iteration generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { a?: number[][]; x0?: number[]; maxIter?: number; tol?: number } | null
-    ) ?? {};
-    const a = Array.isArray(task.a) ? task.a.map((row) => [...row]) : [[2, 1], [1, 3]];
+    const task =
+        (input as { a?: number[][]; x0?: number[]; maxIter?: number; tol?: number } | null) ?? {};
+    const a = Array.isArray(task.a)
+        ? task.a.map((row) => [...row])
+        : [
+              [2, 1],
+              [1, 3],
+          ];
     const maxIter = typeof task.maxIter === "number" ? Math.max(1, Math.floor(task.maxIter)) : 20;
     const tol = typeof task.tol === "number" && task.tol > 0 ? task.tol : 1e-12;
     let x = Array.isArray(task.x0) && task.x0.length === 2 ? [...task.x0] : [1, 0];
@@ -95,21 +99,66 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { eigenvector: [...x], quotient, residual, iteration: 0, converged: false },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(x, "idle"),
+        edges: [],
+        description: `Rayleigh quotient of the starting vector is ${quotient.toFixed(10)} with residual ${residual.toExponential(2)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { eigenvector: [...x], quotient, residual, iteration: 0, converged: false },
+    };
+    step += 1;
 
     let converged = residual < tol;
     let used = 0;
     for (let iteration = 0; iteration < maxIter && !converged; iteration += 1) {
+        const detailed = iteration === 0;
         const shift = quotient;
         const shifted = [
             [(a[0]?.[0] ?? 0) - shift, a[0]?.[1] ?? 0],
             [a[1]?.[0] ?? 0, (a[1]?.[1] ?? 0) - shift],
         ];
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Shifted the matrix by the quotient ${shift.toFixed(10)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { eigenvector: [...x], quotient, residual, iteration: used, shift },
+            };
+            step += 1;
+        }
         const y = solve2(shifted, x);
         if (y === null) {
             converged = true;
             break;
         }
         const norm = Math.hypot(y[0] ?? 0, y[1] ?? 0);
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(
+                    y.map((value) => value / Math.max(norm, 1e-15)),
+                    "comparing",
+                ),
+                edges: [],
+                description: `Solved the shifted system for direction (${y[0]!.toFixed(6)}, ${y[1]!.toFixed(6)}).`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    eigenvector: [...x],
+                    direction: [...y],
+                    quotient,
+                    residual,
+                    iteration: used,
+                    shift,
+                },
+            };
+            step += 1;
+        }
         if (norm < 1e-15 || !Number.isFinite(norm)) {
             break;
         }
@@ -120,6 +169,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 .map((value, i) => value - quotient * (x[i] ?? 0))
                 .reduce((sum, value) => sum + value * value, 0),
         );
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Normalized the direction to unit length (${x[0]!.toFixed(6)}, ${x[1]!.toFixed(6)}).`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { eigenvector: [...x], quotient, residual, iteration: used, norm },
+            };
+            step += 1;
+        }
         used = iteration + 1;
         converged = residual < tol;
         yield {
@@ -127,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, converged ? "sorted" : "comparing"),
             edges: [],
             description: `Iteration ${used}: quotient ${quotient.toFixed(10)}, eigenpair residual ${residual.toExponential(2)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 5,
             layout: "array",
             meta: { eigenvector: [...x], quotient, residual, iteration: used, converged },
         };
@@ -139,9 +200,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(x, "sorted"),
         edges: [],
         description: converged
+            ? `Residual ${residual.toExponential(2)} is below tolerance; the iteration stops.`
+            : `Iteration limit reached with residual ${residual.toExponential(2)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { eigenvector: [...x], quotient, residual, iteration: used, converged },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(x, "sorted"),
+        edges: [],
+        description: converged
             ? `Converged to eigenvalue ${quotient.toFixed(10)} in ${used} iteration(s).`
             : `Stopped after ${used} iteration(s) with quotient ${quotient.toFixed(10)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "array",
         meta: { eigenvector: [...x], quotient, residual, iteration: used, converged },
     };
@@ -177,7 +250,15 @@ const module: AlgorithmModule = {
     name: "Rayleigh Quotient Iteration",
     category: "numerical-optimization",
     complexity: { time: "O(iterations * n^3)", space: "O(n^2)" },
-    defaultInput: { a: [[2, 1], [1, 3]], x0: [1, 0], maxIter: 20, tol: 1e-12 },
+    defaultInput: {
+        a: [
+            [2, 1],
+            [1, 3],
+        ],
+        x0: [1, 0],
+        maxIter: 20,
+        tol: 1e-12,
+    },
     visualType: "array",
     run,
     pseudocode: [

@@ -18,4 +18,11 @@ describe("Tango Tree", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("agrees with a sorted array on rank and membership", () => {
+        const input = mod.defaultInput as { keys: number[]; search: number };
+        const last = [...mod.run(mod.defaultInput)].at(-1)!;
+        expect(last.meta.found).toBe(input.keys.includes(input.search));
+        expect(last.meta.rank).toBe(input.keys.filter((key) => key < input.search).length);
+    });
 });

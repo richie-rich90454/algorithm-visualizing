@@ -97,9 +97,8 @@ const fitEdge: VisualEdge = {
 
 /** The SignSGD generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: Point[]; learningRate?: number; epochs?: number } | null
-    ) ?? {};
+    const task =
+        (input as { points?: Point[]; learningRate?: number; epochs?: number } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -109,7 +108,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.05;
-    const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 40;
+    const epochs =
+        typeof task.epochs === "number" ? Math.min(1000, Math.max(1, Math.floor(task.epochs))) : 40;
 
     let w = 0;
     let b = 0;
@@ -132,8 +132,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
         const grad = gradient(points, w, b);
+        const lines: Array<[number, string]> = [
+            [1, `Epoch ${epoch}: begin the sign-based update.`],
+            [
+                2,
+                `Mean gradient over ${points.length} points: dw=${grad.dw.toFixed(4)}, db=${grad.db.toFixed(4)}, loss ${grad.loss.toFixed(4)}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description,
+                codeLineNumber: line,
+                layout: "point",
+                meta: { epoch, w, b, loss, signW, signB, initialLoss },
+            };
+            step += 1;
+        }
+
         signW = grad.dw > 0 ? 1 : grad.dw < 0 ? -1 : 0;
         signB = grad.db > 0 ? 1 : grad.db < 0 ? -1 : 0;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(points, w, b),
+            edges: [fitEdge],
+            description: `Epoch ${epoch}: sign of each gradient is ${signW}/${signB}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { epoch, w, b, loss, signW, signB, initialLoss },
+        };
+        step += 1;
+
         w -= learningRate * signW;
         b -= learningRate * signB;
         loss = gradient(points, w, b).loss;
@@ -141,8 +172,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(points, w, b),
             edges: [fitEdge],
-            description: `Epoch ${epoch}: signs ${signW}/${signB} give an equal-size step, line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: 3,
+            description: `Epoch ${epoch}: subtract lr times the sign, line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "point",
             meta: { epoch, w, b, loss, signW, signB, initialLoss },
         };

@@ -62,16 +62,17 @@ function parabolaVertex(
 ): number | null {
     const numerator = (x1 - x0) ** 2 * (f1 - f2) - (x1 - x2) ** 2 * (f1 - f0);
     const denominator = (x1 - x0) * (f1 - f2) - (x1 - x2) * (f1 - f0);
-    if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || Math.abs(denominator) < 1e-12) {
+    if (
+        !Number.isFinite(numerator) ||
+        !Number.isFinite(denominator) ||
+        Math.abs(denominator) < 1e-12
+    ) {
         return null;
     }
     return x1 - 0.5 * (numerator / denominator);
 }
 
-function makeBars(
-    values: number[],
-    states: Map<number, EntityState> = new Map(),
-): VisualEntity[] {
+function makeBars(values: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
     return values.map((value, index) => ({
         id: `point-${index}`,
         type: "bar" as const,
@@ -174,7 +175,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(`Parabola vertex x* = ${xStar.toFixed(4)}.`, 2, xStar, { iteration });
 
         const fStar = evaluate(coefficients, xStar);
-        yield emit(`Evaluate f(x*) = ${fStar.toFixed(4)}.`, 3, xStar, { iteration, fStar: Math.round(fStar * 1000) / 1000 });
+        yield emit(`Evaluate f(x*) = ${fStar.toFixed(4)}.`, 3, xStar, {
+            iteration,
+            fStar: Math.round(fStar * 1000) / 1000,
+        });
 
         if (Math.abs(xStar - x1) < 1e-12) {
             yield emit(
@@ -211,7 +215,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield emit(
                 `x* lies left of x1: keep [${x0.toFixed(3)}, ${x2.toFixed(3)}] around the lower point.`,
-                5,
+                4,
                 xStar,
                 { iteration },
             );
@@ -221,12 +225,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bestF = f1;
             bestX = x1;
         }
-        yield emit(`Best point so far: x = ${bestX.toFixed(4)} with f = ${bestF.toFixed(5)}.`, 6, null, {
-            iteration,
-        });
+        yield emit(
+            `Best point so far: x = ${bestX.toFixed(4)} with f = ${bestF.toFixed(5)}.`,
+            4,
+            null,
+            {
+                iteration,
+            },
+        );
     }
 
-    yield emit(`Done: x1 = ${x1.toFixed(4)} approximates the minimizer with f = ${f1.toFixed(5)}.`, 7, null);
+    yield emit(
+        `Done: x1 = ${x1.toFixed(4)} approximates the minimizer with f = ${f1.toFixed(5)}.`,
+        5,
+        null,
+    );
 }
 
 /** The Successive Parabolic Interpolation module, registered with the engine. */
@@ -267,9 +280,7 @@ const module: AlgorithmModule = {
         "fit the parabola through the three points",
         "compute its vertex x*",
         "evaluate f* = f(x*)",
-        "if x* > x1: keep the side that still brackets the minimum",
-        "if x* < x1: keep the side that still brackets the minimum",
-        "keep the best point seen so far",
+        "if x* > x1 keep the side that still brackets the minimum, if x* < x1 likewise; keep the best point seen so far",
         "done: x1 approximates the minimizer",
     ],
 };

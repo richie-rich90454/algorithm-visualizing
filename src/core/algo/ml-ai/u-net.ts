@@ -63,13 +63,27 @@ export function unetShapes(
     const encoderChannels: number[] = [];
     for (let level = 0; level < L - 1; level += 1) {
         const params = 2 * convParams(channels, channels);
-        records.push({ stage: "encoder", level, size, inChannels: channels, outChannels: channels, params });
+        records.push({
+            stage: "encoder",
+            level,
+            size,
+            inChannels: channels,
+            outChannels: channels,
+            params,
+        });
         encoderSizes.push(size);
         encoderChannels.push(channels);
         size = Math.max(1, Math.floor(size / 2));
         channels *= 2;
     }
-    records.push({ stage: "bottleneck", level: L - 1, size, inChannels: channels, outChannels: channels, params: 2 * convParams(channels, channels) });
+    records.push({
+        stage: "bottleneck",
+        level: L - 1,
+        size,
+        inChannels: channels,
+        outChannels: channels,
+        params: 2 * convParams(channels, channels),
+    });
     for (let level = L - 2; level >= 0; level -= 1) {
         size = size * 2;
         const skipChannels = encoderChannels[level] ?? channels;
@@ -107,7 +121,14 @@ function metaLevels(records: LevelRecord[]): Array<Record<string, number | strin
 function makeCells(records: LevelRecord[], active: number): VisualEntity[] {
     return records.map((record, col) => {
         const value = record.size;
-        const state: EntityState = col === active ? "active" : record.stage === "bottleneck" ? "sorted" : record.stage === "encoder" ? "comparing" : "visited";
+        const state: EntityState =
+            col === active
+                ? "active"
+                : record.stage === "bottleneck"
+                  ? "sorted"
+                  : record.stage === "encoder"
+                    ? "comparing"
+                    : "visited";
         return {
             id: `level-${col}`,
             type: "cell" as const,
@@ -146,32 +167,73 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `U-Net with ${levels} levels: encoder, bottleneck, and decoder with skip connections.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 3, cols, inputSize, levels, baseChannels, outChannels, levelsData: metaLevels(result.levels), totalParams: result.totalParams },
+        meta: {
+            rows: 3,
+            cols,
+            inputSize,
+            levels,
+            baseChannels,
+            outChannels,
+            levelsData: metaLevels(result.levels),
+            totalParams: result.totalParams,
+        },
     };
     step += 1;
 
     for (let i = 0; i < result.levels.length; i += 1) {
         const record = result.levels[i]!;
-        yield {
-            stepNumber: step,
-            entities: makeCells(result.levels, i),
-            edges: [],
-            description: `${record.stage} level ${record.level}: ${record.size} by ${record.size} by ${record.outChannels}, ${record.params} convolution parameters.`,
-            codeLineNumber: i === 0 ? 2 : 4,
-            layout: "grid",
-            meta: {
-                rows: 3,
-                cols,
-                inputSize,
-                levels,
-                baseChannels,
-                outChannels,
-                levelsData: metaLevels(result.levels),
-                totalParams: result.totalParams,
-                active: i,
-            },
+        const meta = {
+            rows: 3,
+            cols,
+            inputSize,
+            levels,
+            baseChannels,
+            outChannels,
+            levelsData: metaLevels(result.levels),
+            totalParams: result.totalParams,
+            active: i,
         };
-        step += 1;
+        const stages: Array<[number, string]> =
+            record.stage === "encoder"
+                ? [
+                      [
+                          1,
+                          `Encoder level ${record.level}: two same-padded convolutions at ${record.size} by ${record.size}.`,
+                      ],
+                      [
+                          2,
+                          `Encoder level ${record.level}: ${record.params} parameters, then halve the size and double the channels.`,
+                      ],
+                  ]
+                : record.stage === "bottleneck"
+                  ? [
+                        [
+                            3,
+                            `Bottleneck level ${record.level}: ${record.size} by ${record.size} by ${record.outChannels}, ${record.params} parameters.`,
+                        ],
+                    ]
+                  : [
+                        [
+                            4,
+                            `Decoder level ${record.level}: upsample back to ${record.size} by ${record.size}.`,
+                        ],
+                        [
+                            5,
+                            `Decoder level ${record.level}: concatenate the skip map and record ${record.params} parameters.`,
+                        ],
+                    ];
+        for (const [line, description] of stages) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(result.levels, i),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "grid",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -181,7 +243,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Output ${result.outputSize} by ${result.outputSize} by ${outChannels}; total ${result.totalParams} convolution parameters.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: 3, cols, inputSize, levels, baseChannels, outChannels, levelsData: metaLevels(result.levels), totalParams: result.totalParams, outputSize: result.outputSize },
+        meta: {
+            rows: 3,
+            cols,
+            inputSize,
+            levels,
+            baseChannels,
+            outChannels,
+            levelsData: metaLevels(result.levels),
+            totalParams: result.totalParams,
+            outputSize: result.outputSize,
+        },
     };
 }
 

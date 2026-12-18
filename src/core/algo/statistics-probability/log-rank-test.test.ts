@@ -5,7 +5,9 @@ import type { VisualFrame } from "@/types";
 
 function reference(g1: number[][], g2: number[][]): number {
     const times = Array.from(new Set([...g1, ...g2].map((p) => p[0]!))).sort((a, b) => a - b);
-    let o = 0, e = 0, v = 0;
+    let o = 0,
+        e = 0,
+        v = 0;
     for (const t of times) {
         const n1 = g1.filter((p) => p[0]! >= t).length;
         const n2 = g2.filter((p) => p[0]! >= t).length;
@@ -40,20 +42,69 @@ function checkFrames(frames: VisualFrame[], times: number): void {
 describe("Log-Rank Test", () => {
     it("matches an independently computed log-rank statistic", () => {
         const cases = [
-            { group1: [[1, 1], [2, 1], [3, 0], [4, 1], [5, 1]], group2: [[1, 0], [2, 0], [3, 1], [4, 1], [5, 1]] },
-            { group1: [[1, 1], [2, 1], [3, 1], [4, 1]], group2: [[2, 0], [4, 0], [6, 1], [8, 1], [10, 1]] },
-            { group1: [[1, 0], [3, 1], [5, 1]], group2: [[2, 1], [4, 1], [6, 0]] },
+            {
+                group1: [
+                    [1, 1],
+                    [2, 1],
+                    [3, 0],
+                    [4, 1],
+                    [5, 1],
+                ],
+                group2: [
+                    [1, 0],
+                    [2, 0],
+                    [3, 1],
+                    [4, 1],
+                    [5, 1],
+                ],
+            },
+            {
+                group1: [
+                    [1, 1],
+                    [2, 1],
+                    [3, 1],
+                    [4, 1],
+                ],
+                group2: [
+                    [2, 0],
+                    [4, 0],
+                    [6, 1],
+                    [8, 1],
+                    [10, 1],
+                ],
+            },
+            {
+                group1: [
+                    [1, 0],
+                    [3, 1],
+                    [5, 1],
+                ],
+                group2: [
+                    [2, 1],
+                    [4, 1],
+                    [6, 0],
+                ],
+            },
         ];
         for (const c of cases) {
             const frames = [...mod.run(c)];
             const times = (frames.at(-1)?.meta["times"] as number[]).length;
             checkFrames(frames, times);
-            expect(Number(frames.at(-1)?.meta["chiSquare"])).toBeCloseTo(reference(c.group1, c.group2), 9);
+            expect(Number(frames.at(-1)?.meta["chiSquare"])).toBeCloseTo(
+                reference(c.group1, c.group2),
+                9,
+            );
         }
     });
 
     it("returns zero for identical survival groups", () => {
-        const group = [[1, 1], [2, 1], [3, 0], [4, 1], [5, 1]];
+        const group = [
+            [1, 1],
+            [2, 1],
+            [3, 0],
+            [4, 1],
+            [5, 1],
+        ];
         const meta = [...mod.run({ group1: group, group2: group })].at(-1)?.meta;
         expect(Number(meta?.["chiSquare"])).toBeCloseTo(0, 9);
         expect(Number(meta?.["observed"])).toBeCloseTo(Number(meta?.["expected"]), 9);

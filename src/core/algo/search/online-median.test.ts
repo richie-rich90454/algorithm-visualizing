@@ -23,7 +23,11 @@ function bruteForceMedians(stream: number[]): number[] {
     for (let i = 0; i < stream.length; i += 1) {
         const prefix = stream.slice(0, i + 1).sort((a, b) => a - b);
         const mid = Math.floor(prefix.length / 2);
-        out.push(prefix.length % 2 === 1 ? (prefix[mid] as number) : ((prefix[mid - 1] as number) + (prefix[mid] as number)) / 2);
+        out.push(
+            prefix.length % 2 === 1
+                ? (prefix[mid] as number)
+                : ((prefix[mid - 1] as number) + (prefix[mid] as number)) / 2,
+        );
     }
     return out;
 }

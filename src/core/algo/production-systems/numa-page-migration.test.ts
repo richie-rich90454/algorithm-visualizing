@@ -15,7 +15,12 @@ interface Reference {
 }
 
 /** Reference policy coded directly from the prose specification. */
-function reference(nodes: number, pages: number, accesses: number[][], threshold: number): Reference {
+function reference(
+    nodes: number,
+    pages: number,
+    accesses: number[][],
+    threshold: number,
+): Reference {
     const owner = Array.from({ length: pages }, (_, page) => page % nodes);
     const faults = Array.from({ length: pages }, () => 0);
     let migrations = 0;
@@ -107,7 +112,9 @@ describe("NUMA page migration", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(JSON.stringify([...mod.run(mod.defaultInput)]));
+        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(
+            JSON.stringify([...mod.run(mod.defaultInput)]),
+        );
     });
 
     it("terminates cleanly", () => {

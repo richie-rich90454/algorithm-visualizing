@@ -76,7 +76,11 @@ function makeCells(
         });
     });
     examples.forEach((example, row) => {
-        const values: Array<number | string> = [example.x, example.y, outputs === null ? "–" : (outputs[row] ?? 0)];
+        const values: Array<number | string> = [
+            example.x,
+            example.y,
+            outputs === null ? "–" : (outputs[row] ?? 0),
+        ];
         values.forEach((value, col) => {
             cells.push({
                 id: `row-${row}-${col}`,
@@ -97,13 +101,14 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<SynthesisTask> | null) ?? {};
-    const examples: Example[] = Array.isArray(task.examples) && task.examples.length > 0
-        ? task.examples.map((example) => ({ x: Number(example.x), y: Number(example.y) }))
-        : [
-              { x: 0, y: 1 },
-              { x: 1, y: 3 },
-              { x: 2, y: 5 },
-          ];
+    const examples: Example[] =
+        Array.isArray(task.examples) && task.examples.length > 0
+            ? task.examples.map((example) => ({ x: Number(example.x), y: Number(example.y) }))
+            : [
+                  { x: 0, y: 1 },
+                  { x: 1, y: 3 },
+                  { x: 2, y: 5 },
+              ];
     const requested = typeof task.maxSize === "number" ? Math.floor(task.maxSize) : 7;
     const maxSize = Math.max(1, Math.min(9, requested));
 
@@ -183,9 +188,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return false;
     };
 
-    yield frame(new Map(), `Searching for a program over x, 0, 1 with + and * up to size ${maxSize}.`, 0, {
-        size: 0,
-    });
+    yield frame(
+        new Map(),
+        `Searching for a program over x, 0, 1 with + and * up to size ${maxSize}.`,
+        0,
+        {
+            size: 0,
+        },
+    );
 
     const terminals: Array<[string, number[]]> = [
         ["x", examples.map((example) => example.x)],
@@ -200,7 +210,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         kept += 1;
         const states = new Map<string, EntityState>();
         examples.forEach((_example, row) => states.set(`${row}-2`, "active"));
-        yield frame(states, `Terminal ${text} has outputs [${outputs.join(", ")}].`, 1, { size: 1 });
+        yield frame(states, `Terminal ${text} has outputs [${outputs.join(", ")}].`, 1, {
+            size: 1,
+        });
+        if (outputs.every((value, index) => value === examples[index]?.y)) {
+            solution = text;
+            const solved = new Map<string, EntityState>();
+            examples.forEach((_example, row) => solved.set(`${row}-2`, "sorted"));
+            yield frame(solved, `${text} matches every example; returning it.`, 4, { size: 1 });
+            break;
+        }
+    }
+
+    if (solution !== null) {
+        yield frame(new Map(), `Done: found ${solution} after testing ${tested} candidates.`, 7, {
+            size: 0,
+        });
+        return;
     }
 
     outer: for (let size = 3; size <= maxSize; size += 2) {
@@ -226,7 +252,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         new Map(),
-        solution ? `Done: found ${solution} after testing ${tested} candidates.` : `Done: no program up to size ${maxSize} matches every example.`,
+        solution
+            ? `Done: found ${solution} after testing ${tested} candidates.`
+            : `Done: no program up to size ${maxSize} matches every example.`,
         7,
         { size: 0 },
     );

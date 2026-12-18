@@ -56,7 +56,12 @@ interface ParsedAddress {
  * @returns The parsed groups plus a status message.
  */
 function parseAddress(raw: string): ParsedAddress {
-    const fail = (error: string, zone = ""): ParsedAddress => ({ ok: false, hextets: [], zone, error });
+    const fail = (error: string, zone = ""): ParsedAddress => ({
+        ok: false,
+        hextets: [],
+        zone,
+        error,
+    });
 
     let address = raw.trim();
     let zone = "";
@@ -77,7 +82,9 @@ function parseAddress(raw: string): ParsedAddress {
         if (octets.length !== 4) {
             return fail("embedded IPv4 tail needs four octets", zone);
         }
-        const numbers = octets.map((octet) => (octet.length > 0 && octet.length <= 3 ? Number(octet) : Number.NaN));
+        const numbers = octets.map((octet) =>
+            /^\d{1,3}$/.test(octet) ? Number(octet) : Number.NaN,
+        );
         if (numbers.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) {
             return fail("embedded IPv4 octet out of range", zone);
         }
@@ -131,7 +138,7 @@ function compress(hextets: number[]): string {
     // The longest run of at least two zero groups, leftmost on a tie.
     let bestStart = -1;
     let bestLength = 0;
-    for (let i = 0; i < hex.length; ) {
+    for (let i = 0; i < hex.length;) {
         if (hextets[i] !== 0) {
             i += 1;
             continue;
@@ -163,7 +170,8 @@ function compress(hextets: number[]): string {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { address?: string } | null) ?? {};
-    const original = typeof task.address === "string" ? task.address : "2001:0db8:0000:0000:0000:ff00:0042:8329";
+    const original =
+        typeof task.address === "string" ? task.address : "2001:0db8:0000:0000:0000:ff00:0042:8329";
 
     let step = 0;
     const frame = (
@@ -182,7 +190,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(original, `Read the IPv6 address "${original}".`, 0, new Map(), { length: original.length });
+    yield frame(original, `Read the IPv6 address "${original}".`, 0, new Map(), {
+        length: original.length,
+    });
     step += 1;
 
     // Zone identifier.
@@ -197,7 +207,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield frame(
         original,
-        percent >= 0 ? `Strip the zone identifier "%${zone}".` : "No zone identifier follows %, so the text is unchanged.",
+        percent >= 0
+            ? `Strip the zone identifier "%${zone}".`
+            : "No zone identifier follows %, so the text is unchanged.",
         1,
         zoneStates,
         { zone: zone || "none" },
@@ -207,9 +219,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Embedded IPv4 tail.
     const hasIpv4 = withoutZone.includes(".") && withoutZone.lastIndexOf(":") >= 0;
     const parsed = parseAddress(original);
-    const afterIpv4 = hasIpv4 && parsed.ok
-        ? parsed.hextets.map((value) => value.toString(16)).join(":")
-        : withoutZone;
+    const afterIpv4 =
+        hasIpv4 && parsed.ok
+            ? parsed.hextets.map((value) => value.toString(16)).join(":")
+            : withoutZone;
     yield frame(
         afterIpv4,
         hasIpv4
@@ -223,14 +236,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Split around `::`.
     const firstDouble = withoutZone.indexOf("::");
-    const splitText = firstDouble >= 0
-        ? `left ${withoutZone.slice(0, firstDouble)} | right ${withoutZone.slice(firstDouble + 2)}`
-        : `single form ${withoutZone}`;
-    yield frame(splitText, firstDouble >= 0 ? "Split the text at the :: run." : "There is no :: run; all eight groups are explicit.", 3, new Map(), { compressedRun: firstDouble >= 0 });
+    const splitText =
+        firstDouble >= 0
+            ? `left ${withoutZone.slice(0, firstDouble)} | right ${withoutZone.slice(firstDouble + 2)}`
+            : `single form ${withoutZone}`;
+    yield frame(
+        splitText,
+        firstDouble >= 0
+            ? "Split the text at the :: run."
+            : "There is no :: run; all eight groups are explicit.",
+        3,
+        new Map(),
+        { compressedRun: firstDouble >= 0 },
+    );
     step += 1;
 
     // Expanded groups.
-    const expanded = parsed.ok ? parsed.hextets.map((value) => value.toString(16)).join(":") : "invalid";
+    const expanded = parsed.ok
+        ? parsed.hextets.map((value) => value.toString(16)).join(":")
+        : "invalid";
     const expandedStates = new Map<number, EntityState>();
     if (parsed.ok) {
         for (let i = 0; i < expanded.length; i += 1) {
@@ -239,7 +263,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield frame(
         expanded,
-        parsed.ok ? "Pad the :: run with zero groups and parse each hextet." : "The groups could not be expanded.",
+        parsed.ok
+            ? "Pad the :: run with zero groups and parse each hextet."
+            : "The groups could not be expanded.",
         4,
         expandedStates,
         { groups: parsed.ok ? parsed.hextets.length : 0 },
@@ -248,12 +274,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Validation.
     yield frame(
-        parsed.ok ? `valid: ${parsed.hextets.length} hextets, all in 0..ffff` : `invalid: ${parsed.error}`,
-        parsed.ok ? "Every group is a valid 16-bit hexadecimal value." : `Parsing stopped: ${parsed.error}.`,
+        parsed.ok
+            ? `valid: ${parsed.hextets.length} hextets, all in 0..ffff`
+            : `invalid: ${parsed.error}`,
+        parsed.ok
+            ? "Every group is a valid 16-bit hexadecimal value."
+            : `Parsing stopped: ${parsed.error}.`,
         5,
         parsed.ok
-            ? new Map(Array.from({ length: expanded.length }, (_, i) => [i, "sorted" as EntityState]))
-            : new Map(Array.from({ length: expanded.length }, (_, i) => [i, "error" as EntityState])),
+            ? new Map(
+                  Array.from({ length: expanded.length }, (_, i) => [i, "sorted" as EntityState]),
+              )
+            : new Map(
+                  Array.from({ length: expanded.length }, (_, i) => [i, "error" as EntityState]),
+              ),
         { valid: parsed.ok, error: parsed.error },
     );
     step += 1;

@@ -24,8 +24,18 @@ function checkFrames(frames: VisualFrame[], rows: number, cols: number): void {
 
 describe("CSS code construction", () => {
     it("computes GF(2) rank correctly", () => {
-        expect(gf2Rank([[1, 0], [0, 1]])).toBe(2);
-        expect(gf2Rank([[1, 1], [1, 1]])).toBe(1);
+        expect(
+            gf2Rank([
+                [1, 0],
+                [0, 1],
+            ]),
+        ).toBe(2);
+        expect(
+            gf2Rank([
+                [1, 1],
+                [1, 1],
+            ]),
+        ).toBe(1);
         expect(gf2Rank(HAMMING_H)).toBe(3);
         expect(gf2Rank([])).toBe(0);
     });
@@ -47,7 +57,7 @@ describe("CSS code construction", () => {
         const overlap = (a: number, b: number) => {
             let count = 0;
             for (let i = 0; i < 7; i += 1) {
-                if (((a >> i) & 1) && ((b >> i) & 1)) {
+                if ((a >> i) & 1 && (b >> i) & 1) {
                     count += 1;
                 }
             }

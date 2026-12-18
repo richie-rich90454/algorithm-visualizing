@@ -31,11 +31,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 type Grid = number[][];
 
-function makeCells(
-    grid: Grid,
-    dp: number[][],
-    states: Map<string, EntityState>,
-): VisualEntity[] {
+function makeCells(grid: Grid, dp: number[][], states: Map<string, EntityState>): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let r = 0; r < grid.length; r += 1) {
         for (let c = 0; c < (grid[r]?.length ?? 0); c += 1) {
@@ -59,13 +55,16 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { grid?: Grid } | null) ?? {};
-    const grid: Grid = Array.isArray(input)
+    const rawGrid: Grid = Array.isArray(input)
         ? (input as Grid)
-        : [...(task.grid ?? [
+        : (task.grid ?? [
               [1, 2, 3],
               [6, 5, 4],
               [7, 8, 9],
-          ])];
+          ]);
+    const grid: Grid = rawGrid
+        .slice(0, 30)
+        .map((row) => (Array.isArray(row) ? row : []).slice(0, 30).map((v) => Number(v) || 0));
     const rows = grid.length;
     const cols = rows > 0 ? (grid[0]?.length ?? 0) : 0;
 

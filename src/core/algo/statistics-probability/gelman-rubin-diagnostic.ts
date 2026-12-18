@@ -109,10 +109,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const overallMean = m > 0 ? stats.reduce((sum, s) => sum + s.mean, 0) / m : 0;
     const W = m > 0 ? stats.reduce((sum, s) => sum + s.variance, 0) / m : 0;
-    const B = m > 1 && n > 0
-        ? (n / (m - 1)) * stats.reduce((sum, s) => sum + (s.mean - overallMean) ** 2, 0)
-        : 0;
+    const B =
+        m > 1 && n > 0
+            ? (n / (m - 1)) * stats.reduce((sum, s) => sum + (s.mean - overallMean) ** 2, 0)
+            : 0;
     const varPlus = n > 0 ? ((n - 1) / n) * W + B / n : 0;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(stats, states),
+        edges: [],
+        description: `Average within-chain variance W = ${W.toFixed(6)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { chains: m, length: n, overallMean, W },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            stats,
+            new Map(stats.map((_, index) => [index, "sorted" as EntityState])),
+        ),
+        edges: [],
+        description: `Between-chain variance B = ${B.toFixed(6)} from the spread of the chain means.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { chains: m, length: n, overallMean, B },
+    };
+    step += 1;
+
     let rHat: number;
     if (W > 0) {
         rHat = Math.sqrt(varPlus / W);

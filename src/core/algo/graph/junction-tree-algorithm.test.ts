@@ -18,7 +18,7 @@ function bruteMarginals(model: Model): number[] {
             let index = 0;
             for (let k = 0; k < factor.scope.length; k += 1) {
                 const position = variables.indexOf(factor.scope[k] ?? "");
-                index |= (((assignment >> position) & 1) << k);
+                index |= ((assignment >> position) & 1) << k;
             }
             weight *= factor.table[index] ?? 0;
         }
@@ -78,11 +78,21 @@ describe("Junction Tree Algorithm", () => {
             }));
             factors.push({
                 scope: ["A", "B"],
-                table: [0.4 + Math.random(), 0.1 + Math.random() * 0.5, 0.1 + Math.random() * 0.5, 0.4 + Math.random()],
+                table: [
+                    0.4 + Math.random(),
+                    0.1 + Math.random() * 0.5,
+                    0.1 + Math.random() * 0.5,
+                    0.4 + Math.random(),
+                ],
             });
             factors.push({
                 scope: ["C", "D"],
-                table: [0.4 + Math.random(), 0.1 + Math.random() * 0.5, 0.1 + Math.random() * 0.5, 0.4 + Math.random()],
+                table: [
+                    0.4 + Math.random(),
+                    0.1 + Math.random() * 0.5,
+                    0.1 + Math.random() * 0.5,
+                    0.4 + Math.random(),
+                ],
             });
             models.push({ variables, factors });
         }

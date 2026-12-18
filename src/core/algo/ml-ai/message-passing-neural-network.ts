@@ -113,7 +113,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: nodes(messages, state("active"), messages.map((v) => v.toFixed(3))),
+        entities: nodes(
+            messages,
+            state("active"),
+            messages.map((v) => v.toFixed(3)),
+        ),
         edges: edges(adjacency, "idle"),
         description: "Aggregate the incoming messages at each node by summation.",
         codeLineNumber: 2,
@@ -122,12 +126,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const beforeRelu = features.map((h, i) => h + scale * (messages[i] ?? 0));
+    yield {
+        stepNumber: step,
+        entities: nodes(
+            beforeRelu,
+            state("comparing"),
+            beforeRelu.map((v) => v.toFixed(3)),
+        ),
+        edges: edges(adjacency, "active"),
+        description: "Update phase: add the scaled aggregate to each node's own feature.",
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { n, scale, messages, combined: beforeRelu },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: nodes(outputs, state("sorted")),
         edges: edges(adjacency, "active"),
-        description: "Update phase: add the scaled aggregate to the node's own feature and apply ReLU.",
-        codeLineNumber: 3,
+        description: "Apply ReLU to the combined features.",
+        codeLineNumber: 4,
+        layout: "graph",
+        meta: { n, scale, messages, outputs },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes(outputs, state("sorted")),
+        edges: edges(adjacency, "idle"),
+        description: "Done: emit the updated node features.",
+        codeLineNumber: 5,
         layout: "graph",
         meta: { n, scale, messages, outputs, converged: true },
     };

@@ -13,6 +13,15 @@ describe("LeftistHeap", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("keeps the minimum at the root", () => {
+        const input = leftistHeap.defaultInput as { inserts: number[] };
+        const frames = [...leftistHeap.run(input)];
+        const final = frames[frames.length - 1];
+        const root = final?.entities.find((entity) => entity.metadata["parentId"] === "root");
+        expect(root?.value).toBe(Math.min(...input.inserts));
+        expect(final?.meta["size"]).toBe(input.inserts.length);
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = leftistHeap.run(leftistHeap.defaultInput);
         let frames = 0;

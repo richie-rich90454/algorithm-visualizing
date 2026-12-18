@@ -3,8 +3,17 @@ import type { VisualFrame } from "@/types";
 import booleanNetwork from "./boolean-network-attractors";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const NODES = [
@@ -79,7 +88,9 @@ describe("BooleanNetworkAttractors", () => {
         const basinSizes = last.meta.basinSizes as number[];
         const actual = new Map<string, number>();
         attractors.forEach((cycle, i) => {
-            const states = cycle.map((bits) => Number.parseInt(bits.split("").reverse().join(""), 2));
+            const states = cycle.map((bits) =>
+                Number.parseInt(bits.split("").reverse().join(""), 2),
+            );
             const minimum = Math.min(...states);
             const rotation = states.indexOf(minimum);
             const canonical = [...states.slice(rotation), ...states.slice(0, rotation)];

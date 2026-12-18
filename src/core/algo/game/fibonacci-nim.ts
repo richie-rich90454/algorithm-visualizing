@@ -66,13 +66,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let limit = start - 1;
     let first = true;
     let step = 0;
-    const isFib = FIBS.includes(stones);
+    const isFib = stones === 0 || FIBS.includes(stones);
     yield {
         stepNumber: step,
         entities: heapCells(stones, 0),
         edges: [],
         description: `Fibonacci Nim with ${stones} stones – ${!isFib ? "not a Fibonacci number, so the first player wins" : "a Fibonacci number, so the first player loses with perfect play"}.`,
         codeLineNumber: 0,
+        layout: "grid",
+        meta: { stones, losing: isFib },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: heapCells(stones, 0),
+        edges: [],
+        description: isFib
+            ? `${stones} is a Fibonacci number: it is a losing P-position for the player to move with perfect play.`
+            : `${stones} is not a Fibonacci number: the first player wins by leaving a Fibonacci number.`,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { stones, losing: isFib },
     };
@@ -108,12 +120,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         take = Math.max(1, Math.min(take, first ? stones - (stones > 1 ? 1 : 0) : stones, limit));
         if (first && take >= stones && stones > 1) take = stones - 1;
+        const moveLine = pi % 3;
         yield {
             stepNumber: step,
             entities: heapCells(stones, take),
             edges: [],
-            description: `${mover} takes ${take} stones from heap ${stones} (limit ${limit}) -> ${stones - take} left.${!FIBS.includes(stones - take) || stones - take === 0 ? "" : " Leaves a Fibonacci number."}`,
-            codeLineNumber: 2,
+            description:
+                moveLine === 0
+                    ? `${mover} takes ${take} stones from heap ${stones} (limit ${limit}) -> ${stones - take} left.${!FIBS.includes(stones - take) || stones - take === 0 ? "" : " Leaves a Fibonacci number."}`
+                    : moveLine === 1
+                      ? `${mover} takes ${take}; the next player's limit becomes ${2 * take}.`
+                      : `${mover} takes ${take} from ${stones}; repeat while the heap stays positive and legal takes remain.`,
+            codeLineNumber: 2 + moveLine,
             layout: "grid",
             meta: { stones, take, limit, mover, left: stones - take },
         };
@@ -154,35 +172,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description:
             stones === 0
-                ? "Heap empty after final take, game is over."
+                ? start === 0
+                    ? "Heap already empty: the first player has no move and loses."
+                    : "Heap empty after final take, game is over."
                 : `Stopped Fibonacci demo at heap ${stones} stones (demo cap).`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { stones, start, winner: stones === 0 ? mover : "undecided" },
+        meta: {
+            stones,
+            start,
+            winner: stones === 0 ? (start === 0 ? "Second" : mover) : "undecided",
+        },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Fibonacci Nim is a single-pile subtraction game where the first move may not empty the pile and later moves are capped at twice the previous take. Zeckendorf's theorem makes Fibonacci numbers the cold positions: the winning strategy is always to leave the opponent a Fibonacci number of stones.",
-        "invariants": [
+        intuition:
+            "Fibonacci Nim is a single-pile subtraction game where the first move may not empty the pile and later moves are capped at twice the previous take. Zeckendorf's theorem makes Fibonacci numbers the cold positions: the winning strategy is always to leave the opponent a Fibonacci number of stones.",
+        invariants: [
             "The maximum take after a move of k stones is 2k.",
             "A Fibonacci number of stones is a losing P-position with perfect play.",
-            "The Zeckendorf representation of the pile size guides the winning take."
+            "The Zeckendorf representation of the pile size guides the winning take.",
         ],
-        "correctness": "Zeckendorf's theorem gives a unique sum of nonconsecutive Fibonacci numbers for any integer. The winning move removes the smallest term of that representation, which is at most half the remaining pile and therefore legal, leaving the largest Fibonacci number below the original size. Repeating the rule keeps handing Fibonacci positions to the opponent until they must empty the pile and lose under the move limit.",
-        "complexityRationale": "Finding the largest Fibonacci number below n takes O(log n) steps and the strategy uses only constant extra storage.",
-        "uses": [
+        correctness:
+            "Zeckendorf's theorem gives a unique sum of nonconsecutive Fibonacci numbers for any integer. The winning move removes the smallest term of that representation, which is at most half the remaining pile and therefore legal, leaving the largest Fibonacci number below the original size. Repeating the rule keeps handing Fibonacci positions to the opponent until they must empty the pile and lose under the move limit.",
+        complexityRationale:
+            "Finding the largest Fibonacci number below n takes O(log n) steps and the strategy uses only constant extra storage.",
+        uses: [
             "A showcase of Zeckendorf representation in games",
             "Teaching how move limits change Nim strategy",
-            "A compact perfect-information game for recursion demos"
+            "A compact perfect-information game for recursion demos",
         ],
-        "references": [
+        references: [
             "Whinihan, Fibonacci Nim (1963)",
-            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays"
+            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
         ],
-        "workedExample": "With 10 stones the largest Fibonacci number below 10 is 8, so take 2 to leave 8. The opponent may take at most 4; whatever they take, the player responds so the pile again lands on the next lower Fibonacci number, ending at a Fibonacci heap the opponent must clear."
+        workedExample:
+            "With 10 stones the largest Fibonacci number below 10 is 8, so take 2 to leave 8. The opponent may take at most 4; whatever they take, the player responds so the pile again lands on the next lower Fibonacci number, ending at a Fibonacci heap the opponent must clear.",
     },
     id: "fibonacci-nim",
     name: "Fibonacci Nim",

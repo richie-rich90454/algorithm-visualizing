@@ -30,7 +30,8 @@ describe("Group commit", () => {
             const result = simulateGroupCommit(arrivals, latency);
             result.noGroup.forEach((finish, i) => {
                 let expected = 0;
-                for (let j = 0; j <= i; j += 1) expected = Math.max(expected, (arrivals[j] ?? 0) + (i - j + 1) * latency);
+                for (let j = 0; j <= i; j += 1)
+                    expected = Math.max(expected, (arrivals[j] ?? 0) + (i - j + 1) * latency);
                 expect(finish).toBe(expected);
             });
         }

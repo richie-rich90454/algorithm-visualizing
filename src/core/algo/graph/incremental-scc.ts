@@ -70,7 +70,13 @@ function cleanPairs(value: unknown): Pair[] {
     for (const item of value) {
         if (!Array.isArray(item) || item.length !== 2) continue;
         const [a, b] = item;
-        if (typeof a === "string" && typeof b === "string" && a.length > 0 && b.length > 0 && a !== b) {
+        if (
+            typeof a === "string" &&
+            typeof b === "string" &&
+            a.length > 0 &&
+            b.length > 0 &&
+            a !== b
+        ) {
             out.push([a, b]);
         }
     }
@@ -142,7 +148,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const cu = comp.get(u) as number;
         const cv = comp.get(v) as number;
         if (cu === cv) {
-            return { cu, cv, same: true, forward: new Set(), backward: new Set(), merge: new Set(), pathExists: false };
+            return {
+                cu,
+                cv,
+                same: true,
+                forward: new Set(),
+                backward: new Set(),
+                merge: new Set(),
+                pathExists: false,
+            };
         }
         const forward = reachable(cv, condOut);
         const reverse = new Map<number, Set<number>>();
@@ -154,7 +168,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const backward = reachable(cu, reverse);
         const pathExists = forward.has(cu);
-        const merge = pathExists ? new Set([...forward].filter((c) => backward.has(c))) : new Set<number>();
+        const merge = pathExists
+            ? new Set([...forward].filter((c) => backward.has(c)))
+            : new Set<number>();
         return { cu, cv, same: false, forward, backward, merge, pathExists };
     };
 
@@ -215,7 +231,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const b = comp.get(v) as number;
             let state: EntityState = "idle";
             if (tentative) state = "comparing";
-            else if (analysis && a !== b && analysis.merge.has(a) && analysis.merge.has(b)) state = "active";
+            else if (analysis && a !== b && analysis.merge.has(a) && analysis.merge.has(b))
+                state = "active";
             return { ...edge, state };
         });
         const stateOf = (label: string): EntityState => {
@@ -258,7 +275,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (vertices.length > MAX_VERTICES) {
-        yield snap(`Input has ${vertices.length} vertices; the incremental demo is capped at ${MAX_VERTICES}.`, 8);
+        yield snap(
+            `Input has ${vertices.length} vertices; the incremental demo is capped at ${MAX_VERTICES}.`,
+            8,
+            { status: "undecided", meta: { capped: true } },
+        );
         return;
     }
 
@@ -266,18 +287,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!comp.has(u) || !comp.has(v)) continue;
 
         // Line 1: the insertion.
-        yield snap(`Insert edge ${u} -> ${v}.`, 1, { tentative: [u, v], meta: { inserted: `${u}->${v}` } });
+        yield snap(`Insert edge ${u} -> ${v}.`, 1, {
+            tentative: [u, v],
+            meta: { inserted: `${u}->${v}` },
+        });
 
         const result = analyze(u, v);
 
         // Line 2: same component.
         if (result.same) {
             apply(u, v, result);
-            yield snap(`${u} and ${v} already share component ${result.cu}; the edge stays inside it.`, 2, {
-                analysis: result,
-                status: "same",
-                meta: { inserted: `${u}->${v}` },
-            });
+            yield snap(
+                `${u} and ${v} already share component ${result.cu}; the edge stays inside it.`,
+                2,
+                {
+                    analysis: result,
+                    status: "same",
+                    meta: { inserted: `${u}->${v}` },
+                },
+            );
             continue;
         }
 
@@ -318,13 +346,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // Line 7: rebuild.
         yield snap(`Rebuild the condensation from the current edge list.`, 7, {
             analysis: result,
-            meta: { inserted: `${u}->${v}`, arcs: [...condOut.values()].reduce((sum, s) => sum + s.size, 0) },
+            meta: {
+                inserted: `${u}->${v}`,
+                arcs: [...condOut.values()].reduce((sum, s) => sum + s.size, 0),
+            },
         });
     }
 
-    yield snap(`Done: ${canonicalComponents().length} SCC(s) remain and the condensation is acyclic.`, 8, {
-        status: "done",
-    });
+    yield snap(
+        `Done: ${canonicalComponents().length} SCC(s) remain and the condensation is acyclic.`,
+        8,
+        {
+            status: "done",
+            meta: { capped: insertions.length > MAX_INSERTIONS },
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -332,7 +368,11 @@ const module: AlgorithmModule = {
     name: "Incremental Strongly Connected Components",
     category: "graph",
     complexity: { time: "O(I · (V + E))", space: "O(V + E)" },
-    defaultInput: { vertices: DEFAULT_VERTICES, edges: DEFAULT_EDGES, insertions: DEFAULT_INSERTIONS },
+    defaultInput: {
+        vertices: DEFAULT_VERTICES,
+        edges: DEFAULT_EDGES,
+        insertions: DEFAULT_INSERTIONS,
+    },
     visualType: "graph",
     run,
     pseudocode: [

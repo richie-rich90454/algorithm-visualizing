@@ -67,7 +67,11 @@ function sumGrundy(
     return nimber;
 }
 
-function makeEntities(left: number, right: number, active: "left" | "right" | "none"): VisualEntity[] {
+function makeEntities(
+    left: number,
+    right: number,
+    active: "left" | "right" | "none",
+): VisualEntity[] {
     return [
         {
             id: "heap-left",
@@ -111,10 +115,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(left, right, "none"),
         edges: [],
-        description: `Two identical heaps of ${heap}; the sum has Grundy value ${startValue}.`,
+        description: `Single-heap Grundy values by mex of options: G(${heap}) = ${single[heap] ?? 0}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { left, right, singleGrundy: single[heap] ?? 0, sumGrundy: startValue, move: 0, mirror: 0 },
+        meta: { left, right, singleGrundy: single[heap] ?? 0, move: 0, mirror: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(left, right, "none"),
+        edges: [],
+        description: `Start from two identical heaps of ${heap}; the sum has Grundy value ${startValue}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            left,
+            right,
+            singleGrundy: single[heap] ?? 0,
+            sumGrundy: startValue,
+            move: 0,
+            mirror: 0,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(left, right, "none"),
+        edges: [],
+        description: "While tokens remain in either heap, the players alternate.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            left,
+            right,
+            singleGrundy: single[heap] ?? 0,
+            sumGrundy: startValue,
+            move: 0,
+            mirror: 0,
+        },
     };
     step += 1;
 
@@ -129,9 +169,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(left, right, "left"),
             edges: [],
             description: `Round ${round + 1}: first player removes ${amount} from the left heap.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { left, right, singleGrundy: single[left] ?? 0, sumGrundy: sumGrundy(left, right, maxRemove, single, memo), move: amount, mirror: 0 },
+            meta: {
+                left,
+                right,
+                singleGrundy: single[left] ?? 0,
+                sumGrundy: sumGrundy(left, right, maxRemove, single, memo),
+                move: amount,
+                mirror: 0,
+            },
         };
         step += 1;
 
@@ -140,10 +187,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(left, right, "right"),
             edges: [],
-            description: `Second player mirrors by removing ${amount} from the right heap; the heaps are equal again.`,
+            description: `Second player mirrors by removing ${amount} from the right heap.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                left,
+                right,
+                singleGrundy: single[right] ?? 0,
+                sumGrundy: sumGrundy(left, right, maxRemove, single, memo),
+                move: amount,
+                mirror: amount,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(left, right, "none"),
+            edges: [],
+            description: `The heaps are equal again at ${left}; the mirrored position is restored.`,
             codeLineNumber: 5,
             layout: "array",
-            meta: { left, right, singleGrundy: single[right] ?? 0, sumGrundy: sumGrundy(left, right, maxRemove, single, memo), move: amount, mirror: amount },
+            meta: {
+                left,
+                right,
+                singleGrundy: single[left] ?? 0,
+                sumGrundy: sumGrundy(left, right, maxRemove, single, memo),
+                move: 0,
+                mirror: amount,
+            },
         };
         step += 1;
         round += 1;
@@ -156,7 +227,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Both heaps are empty after ${round} mirrored round(s); the second player made the last move.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { left, right, singleGrundy: 0, sumGrundy: 0, move: 0, mirror: 0, rounds: round, completed: true },
+        meta: {
+            left,
+            right,
+            singleGrundy: 0,
+            sumGrundy: 0,
+            move: 0,
+            mirror: 0,
+            rounds: round,
+            completed: true,
+        },
     };
 }
 

@@ -103,7 +103,9 @@ describe("Partial-Order Planning", () => {
                 expect(solution.plan, `trial ${trial} should be solvable`).not.toBeNull();
             }
             if (solution.plan !== null) {
-                expect(execute(problem, solution.plan), `trial ${trial} plan must execute`).toBe(true);
+                expect(execute(problem, solution.plan), `trial ${trial} plan must execute`).toBe(
+                    true,
+                );
             }
         }
     });
@@ -123,5 +125,22 @@ describe("Partial-Order Planning", () => {
         expect(first).toEqual(second);
         expect(first.length).toBeLessThan(500);
         expect(first[first.length - 1]?.stepNumber).toBe(first.length - 1);
+    });
+
+    it("reports an undecided result when the search budget is exhausted", () => {
+        const facts = Array.from({ length: 12 }, (_, i) => `f${i}`);
+        const actions = [
+            ...facts.flatMap((fact) => [
+                { name: `mk1-${fact}`, pre: [], add: [fact], del: [] },
+                { name: `mk2-${fact}`, pre: [], add: [fact], del: [] },
+            ]),
+            { name: "killer", pre: [], add: [], del: [...facts] },
+        ];
+        const solution = solvePartialOrder({ init: [], goal: [...facts, "zzz"], actions });
+        expect(solution.plan).toBeNull();
+        expect(solution.events[solution.events.length - 1]).toMatchObject({
+            kind: "fail",
+            capped: true,
+        });
     });
 });

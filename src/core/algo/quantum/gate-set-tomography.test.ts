@@ -40,7 +40,10 @@ describe("Gate set tomography teaching core", () => {
             const final = frames[frames.length - 1]?.meta;
             const measured = final?.["measured"] as number[];
             for (let k = 0; k < measured.length; k += 1) {
-                expect(measured[k]).toBeCloseTo(measurement(k, input.theta, input.noise, input.spamScale), 12);
+                expect(measured[k]).toBeCloseTo(
+                    measurement(k, input.theta, input.noise, input.spamScale),
+                    12,
+                );
             }
             expect(Number(final?.["reconstructedSpam"])).toBeCloseTo(input.spamScale, 9);
             expect(Number(final?.["reconstructedNoise"])).toBeCloseTo(input.noise, 9);
@@ -57,7 +60,8 @@ describe("Gate set tomography teaching core", () => {
         const noise = Number(final?.["reconstructedNoise"]);
         const cos = Number(final?.["reconstructedCos"]);
         for (let k = 0; k < predicted.length; k += 1) {
-            const independent = 0.5 + 0.5 * spam * Math.pow(noise, k) * Math.cos(k * Math.acos(cos));
+            const independent =
+                0.5 + 0.5 * spam * Math.pow(noise, k) * Math.cos(k * Math.acos(cos));
             expect(predicted[k]).toBeCloseTo(independent, 10);
         }
     });

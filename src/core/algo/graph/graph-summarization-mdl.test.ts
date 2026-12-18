@@ -17,6 +17,15 @@ describe("Graph Summarization (MDL)", () => {
             expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode!.length);
         }
         expect(all.at(-1)?.description).toContain("Done");
+        const graph = (mod.defaultInput as { graph: Record<string, string[]> }).graph;
+        const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])];
+        const pairs = new Set<string>();
+        for (const [u, list] of Object.entries(graph)) {
+            for (const v of list) {
+                if (u !== v) pairs.add(u < v ? `${u}|${v}` : `${v}|${u}`);
+            }
+        }
+        expect(all[0]?.meta.cost).toBe(pairs.size + labels.length);
     });
 
     it("references every pseudocode line at least once", () => {

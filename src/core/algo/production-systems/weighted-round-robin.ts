@@ -32,7 +32,12 @@ interface Task {
     requests?: number;
 }
 
-function makeBars(counts: number[], weights: number[], current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    counts: number[],
+    weights: number[],
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return counts.map((count, index) => {
         let state: EntityState = "idle";
         if (done) state = "sorted";
@@ -54,9 +59,12 @@ function makeBars(counts: number[], weights: number[], current: number, done: bo
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rawWeights = Array.isArray(task.weights) ? task.weights.map((v) => Math.max(1, Math.floor(Number(v) || 1))) : [];
+    const rawWeights = Array.isArray(task.weights)
+        ? task.weights.map((v) => Math.max(1, Math.floor(Number(v) || 1)))
+        : [];
     const weights = rawWeights.length > 0 ? rawWeights : [3, 1, 2];
-    const requested = typeof task.requests === "number" ? Math.max(1, Math.floor(task.requests)) : 12;
+    const requested =
+        typeof task.requests === "number" ? Math.max(1, Math.floor(task.requests)) : 12;
     const totalWeight = weights.reduce((sum, w) => sum + w, 0);
 
     const scores = weights.map(() => 0);
@@ -70,16 +78,66 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Smooth weighted round robin over ${weights.length} servers with total weight ${totalWeight}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { family: "weighted-round-robin", servers: weights.length, weights, totalWeight, requests: requested, counts: [...counts], selected: [], done: false },
+        meta: {
+            family: "weighted-round-robin",
+            servers: weights.length,
+            weights,
+            totalWeight,
+            requests: requested,
+            counts: [...counts],
+            selected: [],
+            done: false,
+        },
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(counts, weights, -1, false),
+        edges: [],
+        description: `Scores and pick counts start at zero for all ${weights.length} servers.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            family: "weighted-round-robin",
+            servers: weights.length,
+            weights,
+            totalWeight,
+            requests: requested,
+            counts: [...counts],
+            scores: [...scores],
+            selected: [],
+            done: false,
+        },
+    };
+    step += 1;
     for (let request = 0; request < requested; request += 1) {
         let best = 0;
         for (let i = 0; i < weights.length; i += 1) {
             scores[i] = (scores[i] ?? 0) + (weights[i] ?? 0);
             if ((scores[i] ?? 0) > (scores[best] ?? 0)) best = i;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(counts, weights, best, false),
+            edges: [],
+            description: `Request ${request + 1}: added each weight, scores are [${scores.join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                family: "weighted-round-robin",
+                servers: weights.length,
+                weights,
+                totalWeight,
+                requests: requested,
+                counts: [...counts],
+                scores: [...scores],
+                selected: [...selected],
+                current: best,
+                done: false,
+            },
+        };
+        step += 1;
         scores[best] = (scores[best] ?? 0) - totalWeight;
         counts[best] = (counts[best] ?? 0) + 1;
         selected.push(best);
@@ -114,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: exact
             ? `After ${requested} requests the counts [${counts.join(", ")}] match the weights exactly.`
             : `After ${requested} requests the counts [${counts.join(", ")}] are proportional to the weights.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             family: "weighted-round-robin",
@@ -166,9 +224,7 @@ const module: AlgorithmModule = {
         "read server weights and the number of requests",
         "initialize every server score and pick count to zero",
         "for each request add each weight to its server score",
-        "choose the server with the largest score",
-        "subtract the total weight from the chosen score",
-        "increment that server's pick count and log the choice",
+        "choose the largest score, subtract the total weight, and increment that server's pick count",
         "done: report the exact per-server pick counts",
     ],
 };

@@ -18,4 +18,9 @@ describe("BooleanParenthesization", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("counts both true parenthesizations of TFT with | and &", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(2);
+    });
 });

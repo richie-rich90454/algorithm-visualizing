@@ -22,4 +22,15 @@ describe("Levenshtein Automaton", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("accepts exactly the words within k edits", () => {
+        const frames = [
+            ...mod.run({
+                pattern: "apple",
+                words: ["apple", "apply", "ape", "apples", "banana"],
+                k: 1,
+            }),
+        ];
+        expect(frames[frames.length - 1]!.meta["hits"]).toEqual(["apple:0", "apply:1", "apples:1"]);
+    });
 });

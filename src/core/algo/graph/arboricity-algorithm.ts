@@ -35,14 +35,20 @@ interface UndirectedEdge {
 }
 
 /** Normalize an undirected adjacency list into a deduplicated edge list. */
-function buildGraph(adjacency: Record<string, string[]>): { vertices: string[]; edges: UndirectedEdge[] } {
-    const vertices = Object.keys(adjacency).sort();
+function buildGraph(adjacency: Record<string, string[]>): {
+    vertices: string[];
+    edges: UndirectedEdge[];
+} {
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat().map(String)]),
+    ].sort();
+    const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: UndirectedEdge[] = [];
-    for (const a of vertices) {
+    for (const a of Object.keys(adjacency).sort()) {
         for (const raw of adjacency[a] ?? []) {
             const b = String(raw);
-            if (!Object.prototype.hasOwnProperty.call(adjacency, b)) {
+            if (!present.has(b) || !present.has(a)) {
                 continue;
             }
             const key = [a, b].sort().join("|");
@@ -63,7 +69,12 @@ function internalEdges(mask: number, vertices: string[], edges: UndirectedEdge[]
     for (const edge of edges) {
         const ia = index.get(edge.a);
         const ib = index.get(edge.b);
-        if (ia !== undefined && ib !== undefined && (mask & (1 << ia)) !== 0 && (mask & (1 << ib)) !== 0) {
+        if (
+            ia !== undefined &&
+            ib !== undefined &&
+            (mask & (1 << ia)) !== 0 &&
+            (mask & (1 << ib)) !== 0
+        ) {
             count += 1;
         }
     }
@@ -142,11 +153,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    // Declared before the cap branch, which also emits a frame.
+    let step = 0;
     const total = (1 << vertices.length) - 1;
+    // shortcut: the exact scan is 2^V subsets, so refuse very large inputs.
+    if (vertices.length > 20) {
+        yield {
+            ...snap(
+                `Input has ${vertices.length} vertices; the exact subset scan is capped at 20, so no arboricity is computed.`,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+            ),
+            stepNumber: step,
+            meta: { arboricity: "undecided", capped: true, vertexCount: vertices.length },
+        };
+        return;
+    }
     let bestDensity = 0;
     let bestMask = 0;
     const improvements: Array<{ mask: number; density: number }> = [];
     let considered = 0;
+
+    yield {
+        ...snap(
+            `Graph has ${vertices.length} vertices and ${edges.length} edges; ${total} subsets to inspect.`,
+            0,
+            0,
+            0,
+            0,
+            0,
+            total,
+        ),
+        stepNumber: step,
+    };
+    step += 1;
     for (let mask = 1; mask <= total; mask += 1) {
         const size = vertices.reduce((acc, _v, i) => acc + ((mask & (1 << i)) !== 0 ? 1 : 0), 0);
         if (size < 2) {
@@ -161,15 +205,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    let step = 0;
     yield {
         ...snap(
-            `Checking Nash-Williams density over ${total} nonempty subsets of ${vertices.length} vertices.`,
+            `Scanned all subsets; the best density is ${bestDensity.toFixed(2)} on {${vertices.filter((_v, i) => (bestMask & (1 << i)) !== 0).join(", ")}}.`,
             1,
-            0,
-            0,
-            0,
-            0,
+            bestMask,
+            bestDensity,
+            bestMask,
+            considered,
             total,
         ),
         stepNumber: step,
@@ -181,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield {
             ...snap(
                 `Subset {${subset.join(", ")}} raises the best density to ${improvement.density.toFixed(2)}.`,
-                3,
+                2,
                 improvement.mask,
                 improvement.density,
                 improvement.mask,
@@ -197,8 +240,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const witness = vertices.filter((_v, i) => (bestMask & (1 << i)) !== 0);
     yield {
         ...snap(
-            `Arboricity is ${arboricity}; the densest subset {${witness.join(", ")}} has E/(V-1) = ${bestDensity.toFixed(2)}.`,
-            5,
+            `Best density ${bestDensity.toFixed(2)} rounds up to arboricity ${arboricity}.`,
+            3,
+            bestMask,
+            bestDensity,
+            bestMask,
+            considered,
+            total,
+        ),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(
+            `Densest witness subset is {${witness.join(", ")}} with E/(V-1) = ${bestDensity.toFixed(2)}.`,
+            4,
             bestMask,
             bestDensity,
             bestMask,
@@ -250,11 +306,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build the sorted vertex list and deduplicated edge list",
-        "initialize best density to zero and best subset to empty",
-        "for every nonempty vertex subset S with at least two vertices",
-        "count the edges whose two endpoints lie in S",
-        "compute the density E(S) divided by |S| minus one",
-        "if the density improves, record S and the new best density",
+        "scan every nonempty vertex subset S with at least two vertices for its density",
+        "record S whenever counting its internal edges improves the best density",
         "after all subsets, round the best density up to an integer",
         "report the arboricity and a densest witness subset",
     ],

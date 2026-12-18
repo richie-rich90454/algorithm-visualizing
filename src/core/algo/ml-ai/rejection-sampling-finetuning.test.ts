@@ -20,8 +20,16 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("Rejection sampling fine-tuning", () => {
     it("keeps the highest-reward unique completions above threshold", () => {
-        const input = mod.defaultInput as { candidates: Candidate[]; threshold: number; maxKeep: number };
-        const { selected, reasons } = selectRftSamples(input.candidates, input.threshold, input.maxKeep);
+        const input = mod.defaultInput as {
+            candidates: Candidate[];
+            threshold: number;
+            maxKeep: number;
+        };
+        const { selected, reasons } = selectRftSamples(
+            input.candidates,
+            input.threshold,
+            input.maxKeep,
+        );
         expect(selected.map((c) => c.id)).toEqual([0, 3, 4]);
         selected.forEach((c) => expect(c.reward).toBeGreaterThanOrEqual(input.threshold));
         expect(reasons[2]).toBe("duplicate");

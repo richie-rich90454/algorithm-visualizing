@@ -2,13 +2,26 @@ import { describe, expect, it } from "vitest";
 import cochromatic from "./cochromatic-number";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const VERTICES = [0, 1, 2, 3, 4];
 const EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 4], [4, 0],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [4, 0],
 ];
 
 /** Independent oracle: enumerate every set partition and keep the smallest valid one. */

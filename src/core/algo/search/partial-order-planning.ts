@@ -77,10 +77,25 @@ type PopEvent =
     | { kind: "open"; step: number; condition: string; plan: PartialPlan }
     | { kind: "insert"; action: string; step: number; plan: PartialPlan }
     | { kind: "link"; from: number; to: number; condition: string; plan: PartialPlan }
-    | { kind: "threat"; from: number; to: number; condition: string; threat: number; plan: PartialPlan }
-    | { kind: "resolve"; from: number; to: number; condition: string; threat: number; mode: "promote" | "demote"; plan: PartialPlan }
+    | {
+          kind: "threat";
+          from: number;
+          to: number;
+          condition: string;
+          threat: number;
+          plan: PartialPlan;
+      }
+    | {
+          kind: "resolve";
+          from: number;
+          to: number;
+          condition: string;
+          threat: number;
+          mode: "promote" | "demote";
+          plan: PartialPlan;
+      }
     | { kind: "complete"; plan: PartialPlan; totalOrder: string[] }
-    | { kind: "fail" };
+    | { kind: "fail"; capped: boolean };
 
 export interface PopSolution {
     plan: string[] | null;
@@ -98,13 +113,22 @@ const defaultProblem: PopProblem = {
 };
 
 const clonePlan = (plan: PartialPlan): PartialPlan => ({
-    steps: plan.steps.map((step) => ({ ...step, pre: [...step.pre], add: [...step.add], del: [...step.del] })),
+    steps: plan.steps.map((step) => ({
+        ...step,
+        pre: [...step.pre],
+        add: [...step.add],
+        del: [...step.del],
+    })),
     order: plan.order.map(([a, b]) => [a, b] as [number, number]),
     links: plan.links.map((link) => ({ ...link })),
 });
 
 /** Transitive closure of the ordering relation, or null when a < b closes a cycle. */
-function addOrder(order: Array<[number, number]>, a: number, b: number): Array<[number, number]> | null {
+function addOrder(
+    order: Array<[number, number]>,
+    a: number,
+    b: number,
+): Array<[number, number]> | null {
     if (a === b) return null;
     const reach = new Map<number, Set<number>>();
     for (const [x, y] of order) {
@@ -222,8 +246,14 @@ export function solvePartialOrder(problem: PopProblem): PopSolution {
     const planKey = (plan: PartialPlan): string =>
         [
             plan.steps.map((step) => step.action).join(","),
-            plan.links.map((link) => `${link.from}>${link.to}:${link.condition}`).sort().join(","),
-            plan.order.map(([a, b]) => `${a}>${b}`).sort().join(","),
+            plan.links
+                .map((link) => `${link.from}>${link.to}:${link.condition}`)
+                .sort()
+                .join(","),
+            plan.order
+                .map(([a, b]) => `${a}>${b}`)
+                .sort()
+                .join(","),
         ].join("|");
 
     const search = (plan: PartialPlan): PartialPlan | null => {
@@ -235,13 +265,21 @@ export function solvePartialOrder(problem: PopProblem): PopSolution {
         const open = openPreconditions(plan);
         if (open.length > 0) {
             const flaw = open[0] as { step: number; condition: string };
-            events.push({ kind: "open", step: flaw.step, condition: flaw.condition, plan: clonePlan(plan) });
+            events.push({
+                kind: "open",
+                step: flaw.step,
+                condition: flaw.condition,
+                plan: clonePlan(plan),
+            });
 
             const achievers: number[] = [];
             for (const step of plan.steps) {
-                if (step.id !== flaw.step && step.add.includes(flaw.condition)) achievers.push(step.id);
+                if (step.id !== flaw.step && step.add.includes(flaw.condition))
+                    achievers.push(step.id);
             }
-            const candidates: Array<{ step: number; insert?: PopAction }> = achievers.map((step) => ({ step }));
+            const candidates: Array<{ step: number; insert?: PopAction }> = achievers.map(
+                (step) => ({ step }),
+            );
             for (const action of problem.actions) {
                 if (!action.add.includes(flaw.condition)) continue;
                 if (plan.steps.some((step) => step.action === action.name)) continue;
@@ -330,11 +368,15 @@ export function solvePartialOrder(problem: PopProblem): PopSolution {
         events.push({ kind: "complete", plan: clonePlan(solution), totalOrder: order });
         return { plan: order, events };
     }
-    events.push({ kind: "fail" });
+    events.push({ kind: "fail", capped: expanded > maxExpanded });
     return { plan: null, events };
 }
 
-function renderPlan(plan: PartialPlan, states: Map<number, EntityState>, order: string[] = []): {
+function renderPlan(
+    plan: PartialPlan,
+    states: Map<number, EntityState>,
+    order: string[] = [],
+): {
     entities: VisualEntity[];
     edges: VisualEdge[];
 } {
@@ -343,7 +385,9 @@ function renderPlan(plan: PartialPlan, states: Map<number, EntityState>, order: 
         type: "node",
         label: step.id === 0 ? "START" : step.id === 1 ? "GOAL" : step.action,
         value: step.action,
-        state: states.get(step.id) ?? (step.id === 0 ? "highlight" : step.id === 1 ? "highlight" : "idle"),
+        state:
+            states.get(step.id) ??
+            (step.id === 0 ? "highlight" : step.id === 1 ? "highlight" : "idle"),
         x: 0,
         y: 0,
         width: 0,
@@ -479,11 +523,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         } else {
             yield emit(
-                [{ id: "s-0", type: "node", label: "START", value: "START", state: "error", x: 0, y: 0, width: 0, height: 0, metadata: { id: 0 } }],
+                [
+                    {
+                        id: "s-0",
+                        type: "node",
+                        label: "START",
+                        value: "START",
+                        state: "error",
+                        x: 0,
+                        y: 0,
+                        width: 0,
+                        height: 0,
+                        metadata: { id: 0 },
+                    },
+                ],
                 [],
-                "Search exhausted: no complete partial order exists.",
+                event.capped
+                    ? "Search budget exhausted before a plan was found – the result is undecided."
+                    : "Search exhausted: no complete partial order exists.",
                 6,
-                { found: false },
+                { found: false, undecided: event.capped },
             );
         }
     }

@@ -198,9 +198,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     rhs.set(start, 0);
     queue.push(start);
     inconsistent.add(start);
-    yield snapshot(`Initialized LPA* from ${start} to ${goal}; rhs(${start}) is zero and all g values are infinite.`, 1, {
-        phase: "init",
-    });
+    yield snapshot(
+        `Initialized LPA* from ${start} to ${goal}; rhs(${start}) is zero and all g values are infinite.`,
+        0,
+        {
+            phase: "init",
+        },
+    );
     step += 1;
 
     /** Restore local consistency, emitting a frame for each expansion. */
@@ -233,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield snapshot(
                 `Expanded ${u}: g=${Number.isFinite(gv(u)) ? gv(u).toFixed(2) : "inf"}, rhs=${Number.isFinite(rv(u)) ? rv(u).toFixed(2) : "inf"}; ${queue.length} inconsistent vertex(es) remain.`,
-                4,
+                1,
                 { phase: "search", expanded: u },
             );
             step += 1;
@@ -248,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Number.isFinite(gv(goal))
             ? `First path found with cost ${gv(goal).toFixed(2)} after ${expansionsThisSearch} expansion(s).`
             : `No path from ${start} to ${goal} after ${expansionsThisSearch} expansion(s).`,
-        6,
+        2,
         { phase: "path", cost: Number.isFinite(gv(goal)) ? gv(goal) : "inf", path },
     );
     step += 1;
@@ -271,7 +275,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         expansionsThisSearch = 0;
         yield snapshot(
             `Edge ${u} to ${v} changed to ${cost}; marked ${target} inconsistent and reused the rest of the tree.`,
-            8,
+            3,
             { phase: "change", changedEdge: `${u}-${v}`, newCost: cost },
         );
         step += 1;
@@ -283,7 +287,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             Number.isFinite(gv(goal))
                 ? `Repaired path cost ${gv(goal).toFixed(2)} using only ${expansionsThisSearch} expansion(s).`
                 : `Goal ${goal} is now unreachable after the cost change.`,
-            10,
+            4,
             { phase: "repaired", cost: Number.isFinite(gv(goal)) ? gv(goal) : "inf", path },
         );
         step += 1;
@@ -295,7 +299,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Number.isFinite(gv(goal))
             ? `Final shortest path ${path.join(" -> ")} with cost ${gv(goal).toFixed(2)}.`
             : `Final result: ${goal} is unreachable from ${start}.`,
-        11,
+        4,
         { phase: "done", cost: Number.isFinite(gv(goal)) ? gv(goal) : "inf", path },
     );
 }
@@ -349,18 +353,11 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "set all g and rhs values to infinity and rhs of start to zero",
-        "place every locally inconsistent vertex in a priority queue",
-        "while the best queue key precedes the goal key or the goal is inconsistent",
-        "remove the minimum-key vertex and mark it consistent",
-        "if g exceeds rhs raise g to rhs and update successors",
-        "otherwise set g to infinity and update the vertex and its successors",
+        "set g and rhs to infinity, rhs of start to zero; queue every locally inconsistent vertex",
+        "remove the minimum-key vertex: if g exceeds rhs raise g to rhs and update successors, else set g to infinity",
         "follow predecessor pointers to reconstruct the shortest path",
-        "when an edge cost changes update only the affected vertex",
-        "mark that vertex inconsistent for the repair pass",
-        "reexpand only the inconsistent vertices",
-        "follow predecessors again for the repaired path",
-        "done: report the final path and its cost",
+        "when an edge cost changes, mark the affected vertex inconsistent for the repair pass",
+        "reexpand only inconsistent vertices, follow predecessors again and report the repaired path",
     ],
 };
 

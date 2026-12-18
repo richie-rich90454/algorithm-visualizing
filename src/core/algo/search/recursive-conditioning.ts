@@ -94,7 +94,8 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<ConditioningTask> | null) ?? {};
-    const numVars = typeof task.numVars === "number" && task.numVars >= 0 ? Math.floor(task.numVars) : 4;
+    const numVars =
+        typeof task.numVars === "number" && task.numVars >= 0 ? Math.floor(task.numVars) : 4;
     const clauses: number[][] = Array.isArray(task.clauses)
         ? task.clauses.map((clause) => clause.map(Number))
         : [
@@ -137,7 +138,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (conflict) {
             states.set(path, "error");
-            yield frame(`An empty clause appears at depth ${assignment.size}; this branch has 0 models.`, 1);
+            yield frame(
+                `An empty clause appears at depth ${assignment.size}; this branch has 0 models.`,
+                1,
+            );
             return 0;
         }
         if (satisfied) {
@@ -153,14 +157,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const cached = cache.get(key);
         if (cached !== undefined) {
             states.set(path, "path");
-            yield frame(`This residual formula was counted before; reuse ${cached}.`, 3, { hit: true });
+            yield frame(`This residual formula was counted before; reuse ${cached}.`, 3, {
+                hit: true,
+            });
             return cached;
         }
         states.set(path, "comparing");
-        yield frame(`New residual formula with ${residual.length} clause(s); count it.`, 3, { hit: false });
+        yield frame(`New residual formula with ${residual.length} clause(s); count it.`, 3, {
+            hit: false,
+        });
 
         const appearing = new Set<number>();
-        for (const clause of residual) for (const literal of clause) appearing.add(Math.abs(literal));
+        for (const clause of residual)
+            for (const literal of clause) appearing.add(Math.abs(literal));
         const variable = [...appearing].sort((a, b) => a - b)[0] ?? 1;
 
         let total = 0;
@@ -189,7 +198,10 @@ const module: AlgorithmModule = {
     id: "recursive-conditioning",
     name: "Recursive Conditioning",
     category: "searching",
-    complexity: { time: "O(distinct residuals · simplification)", space: "O(cached residuals + depth)" },
+    complexity: {
+        time: "O(distinct residuals · simplification)",
+        space: "O(cached residuals + depth)",
+    },
     defaultInput: {
         numVars: 4,
         clauses: [

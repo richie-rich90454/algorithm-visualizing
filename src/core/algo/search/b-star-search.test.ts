@@ -82,7 +82,9 @@ describe("B* Search", () => {
 
     it("matches an independent shortest-path oracle", () => {
         const oracle = dijkstra("A");
-        const expected = Math.min(...["G1", "G2", "G3", "G4"].map((g) => oracle.get(g) ?? Infinity));
+        const expected = Math.min(
+            ...["G1", "G2", "G3", "G4"].map((g) => oracle.get(g) ?? Infinity),
+        );
         const frames = collect();
         const last = frames[frames.length - 1];
         expect(expected).toBe(5);

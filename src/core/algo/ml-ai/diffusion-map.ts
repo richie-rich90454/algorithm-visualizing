@@ -61,7 +61,11 @@ export interface PowerStep {
  * Deflated power iteration: M = P - 1 * pi^T removes the stationary mode, so
  * the dominant remaining eigenvalue is the first nontrivial diffusion mode.
  */
-export function diffusionSpectrum(points: number[], epsilon: number, iterations: number): {
+export function diffusionSpectrum(
+    points: number[],
+    epsilon: number,
+    iterations: number,
+): {
     kernel: number[][];
     markov: number[][];
     stationary: number[];
@@ -76,12 +80,16 @@ export function diffusionSpectrum(points: number[], epsilon: number, iterations:
     vector = vector.map((value) => value / Math.max(norm, 1e-15));
     const steps: PowerStep[] = [];
     for (let iteration = 0; iteration < iterations; iteration += 1) {
+        const projection = stationary.reduce(
+            (sum, weight, index) => sum + weight * (vector[index] ?? 0),
+            0,
+        );
         const multiplied = markov.map((row, i) => {
             let value = 0;
             for (let j = 0; j < n; j += 1) {
                 value += (row[j] ?? 0) * (vector[j] ?? 0);
             }
-            value -= stationary[i] ?? 0;
+            value -= (stationary[i] ?? 0) * projection;
             return value;
         });
         norm = Math.sqrt(multiplied.reduce((sum, value) => sum + value * value, 0));
@@ -104,7 +112,8 @@ export function diffusionSpectrum(points: number[], epsilon: number, iterations:
 
 function makeEntities(vector: number[], active: number): VisualEntity[] {
     return vector.map((value, index) => {
-        const state: EntityState = index === active ? "comparing" : value >= 0 ? "visited" : "sorted";
+        const state: EntityState =
+            index === active ? "comparing" : value >= 0 ? "visited" : "sorted";
         return {
             id: `component-${index}`,
             type: "node",
@@ -122,9 +131,15 @@ function makeEntities(vector: number[], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<DiffusionInput> | null) ?? {};
-    const points = Array.isArray(task.points) && task.points.length >= 4 ? task.points : [0, 0.2, 0.4, 1.2, 1.4, 2.0];
+    const points =
+        Array.isArray(task.points) && task.points.length >= 4
+            ? task.points
+            : [0, 0.2, 0.4, 1.2, 1.4, 2.0];
     const epsilon = typeof task.epsilon === "number" && task.epsilon > 0 ? task.epsilon : 0.5;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 12;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.iterations)))
+            : 12;
     const spectrum = diffusionSpectrum(points, epsilon, iterations);
     const n = points.length;
 
@@ -156,24 +171,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const zeros = new Array<number>(n).fill(0);
     yield emit(`Given ${n} points and kernel width epsilon ${epsilon}.`, 0, zeros, -1, 0);
     step += 1;
-    yield emit("Formed the Gaussian affinity matrix K.", 1, zeros, -1, 0, { kernelRowSum: spectrum.kernel[0]?.reduce((sum, value) => sum + value, 0) ?? 0 });
+    yield emit("Formed the Gaussian affinity matrix K.", 1, zeros, -1, 0, {
+        kernelRowSum: spectrum.kernel[0]?.reduce((sum, value) => sum + value, 0) ?? 0,
+    });
     step += 1;
-    yield emit("Computed the degree of every point as a kernel row sum.", 2, spectrum.stationary, -1, 0);
+    yield emit(
+        "Computed the degree of every point as a kernel row sum.",
+        2,
+        spectrum.stationary,
+        -1,
+        0,
+    );
     step += 1;
-    yield emit("Normalized rows to obtain the Markov matrix P.", 3, spectrum.markov[0] ?? zeros, 0, 0);
+    yield emit(
+        "Normalized rows to obtain the Markov matrix P.",
+        3,
+        spectrum.markov[0] ?? zeros,
+        0,
+        0,
+    );
     step += 1;
 
     for (let index = 0; index < spectrum.steps.length; index += 1) {
         const entry = spectrum.steps[index] ?? { vector: zeros, lambda: 0 };
         if (index === 0) {
-            yield emit("Stationary distribution pi is proportional to the degrees.", 4, spectrum.stationary, -1, entry.lambda);
+            yield emit(
+                "Stationary distribution pi is proportional to the degrees.",
+                4,
+                spectrum.stationary,
+                -1,
+                entry.lambda,
+            );
             step += 1;
-            yield emit("Deflated the trivial eigenpair with M = P - 1 pi^T.", 5, entry.vector, -1, entry.lambda);
+            yield emit(
+                "Deflated the trivial eigenpair with M = P - 1 pi^T.",
+                5,
+                entry.vector,
+                -1,
+                entry.lambda,
+            );
             step += 1;
-            yield emit("Initialized an alternating vector and normalized it.", 6, entry.vector, 0, entry.lambda);
+            yield emit(
+                "Initialized an alternating vector and normalized it.",
+                6,
+                entry.vector,
+                0,
+                entry.lambda,
+            );
             step += 1;
         }
-        yield emit(`Power iteration ${index + 1}: v <- M v / ||M v||.`, 7, entry.vector, index % n, entry.lambda);
+        yield emit(
+            `Power iteration ${index + 1}: v <- M v / ||M v||.`,
+            7,
+            entry.vector,
+            index % n,
+            entry.lambda,
+        );
         step += 1;
     }
 

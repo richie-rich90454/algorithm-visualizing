@@ -39,10 +39,17 @@ function cell(row: number, col: number, label: string, state: EntityState): Visu
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; dictionary?: string[] } | null) ?? {};
-    const text = typeof task.text === "string" ? task.text : "wearelearningalgorithms.";
-    const dictionary = Array.isArray(task.dictionary) && task.dictionary.length > 0
-        ? task.dictionary.map((word) => String(word)).filter((word) => word.length > 0)
-        : ["we", "are", "learn", "learning", "algorithms", "algorithm", "s"];
+    const text = (typeof task.text === "string" ? task.text : "wearelearningalgorithms.").slice(
+        0,
+        400,
+    );
+    const dictionary =
+        Array.isArray(task.dictionary) && task.dictionary.length > 0
+            ? task.dictionary
+                  .slice(0, 200)
+                  .map((word) => String(word))
+                  .filter((word) => word.length > 0)
+            : ["we", "are", "learn", "learning", "algorithms", "algorithm", "s"];
     const known = new Set(dictionary);
     const maxWord = dictionary.reduce((longest, word) => Math.max(longest, word.length), 0);
 
@@ -54,11 +61,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const frame = (description: string, codeLineNumber: number): VisualFrame => {
         const entities: VisualEntity[] = [];
         text.split("").forEach((char, index) => {
-            const state: EntityState = index < position
-                ? "sorted"
-                : index >= position && index < position + Math.max(1, attempt.length)
-                    ? "comparing"
-                    : "idle";
+            const state: EntityState =
+                index < position
+                    ? "sorted"
+                    : index >= position && index < position + Math.max(1, attempt.length)
+                      ? "comparing"
+                      : "idle";
             entities.push(cell(0, index, char, state));
         });
         segments.forEach((segment, row) => {
@@ -108,7 +116,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         if (attempt.length > 0) {
-            const segment: Segment = { start: position, end: position + attempt.length, word: attempt };
+            const segment: Segment = {
+                start: position,
+                end: position + attempt.length,
+                word: attempt,
+            };
             segments.push(segment);
             position = segment.end;
             yield frame(`Cut "${segment.word}" and move to ${position}.`, 3);
@@ -122,7 +134,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield frame(`Return ${segments.length} segment(s): ${segments.map((segment) => segment.word).join(" | ")}.`, 5);
+    yield frame(
+        `Return ${segments.length} segment(s): ${segments.map((segment) => segment.word).join(" | ")}.`,
+        5,
+    );
 }
 
 /** The maximum matching segmentation module, registered with the engine. */

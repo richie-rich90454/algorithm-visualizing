@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import mod from "./pdqsort";
 
-function checkFrame(frame: { stepNumber: number; entities: unknown[]; edges: unknown[]; description: string; codeLineNumber?: number; layout: string; meta: object }, lines: number): void {
+function checkFrame(
+    frame: {
+        stepNumber: number;
+        entities: unknown[];
+        edges: unknown[];
+        description: string;
+        codeLineNumber?: number;
+        layout: string;
+        meta: object;
+    },
+    lines: number,
+): void {
     expect(Number.isInteger(frame.stepNumber)).toBe(true);
     expect(frame.entities.length).toBeGreaterThan(0);
     expect(Array.isArray(frame.edges)).toBe(true);

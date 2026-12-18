@@ -46,7 +46,8 @@ function toBytes(hex: string): number[] | null {
     const clean = hex.replace(/\s+/g, "");
     if (clean.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(clean)) return null;
     const bytes: number[] = [];
-    for (let i = 0; i < clean.length; i += 2) bytes.push(Number.parseInt(clean.slice(i, i + 2), 16));
+    for (let i = 0; i < clean.length; i += 2)
+        bytes.push(Number.parseInt(clean.slice(i, i + 2), 16));
     return bytes;
 }
 
@@ -60,7 +61,11 @@ function toBytes(hex: string): number[] | null {
  */
 function makeCells(bytes: number[], consumed: boolean[], active: number[]): VisualEntity[] {
     return bytes.map((byte, index) => {
-        const state: EntityState = active.includes(index) ? "comparing" : consumed[index] ? "sorted" : "unvisited";
+        const state: EntityState = active.includes(index)
+            ? "comparing"
+            : consumed[index]
+              ? "sorted"
+              : "unvisited";
         return {
             id: `byte-${index}`,
             type: "cell" as const,
@@ -110,14 +115,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(`Start decoding ${bytes.length} CBOR byte(s).`, 0, [], { total: bytes.length });
     step += 1;
 
-    const decode = function* (start: number): Generator<VisualFrame, { value: MetaValue; next: number }, unknown> {
+    const decode = function* (
+        start: number,
+    ): Generator<VisualFrame, { value: MetaValue; next: number }, unknown> {
         const initial = bytes[start] ?? 0;
         const major = initial >> 5;
         const info = initial & 0x1f;
 
-        yield frame(`Initial byte 0x${initial.toString(16).padStart(2, "0")}: major type ${major}, info ${info}.`, 1, [
-            start,
-        ], { major, info });
+        yield frame(
+            `Initial byte 0x${initial.toString(16).padStart(2, "0")}: major type ${major}, info ${info}.`,
+            1,
+            [start],
+            { major, info },
+        );
         step += 1;
 
         let argument = info;
@@ -138,10 +148,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             position += 8;
         }
 
-        yield frame(`Argument ${argument} from the low five bits and any following bytes.`, 2, [start], {
-            major,
-            argument,
-        });
+        yield frame(
+            `Argument ${argument} from the low five bits and any following bytes.`,
+            2,
+            [start],
+            {
+                major,
+                argument,
+            },
+        );
         step += 1;
 
         if (major === 0 || major === 1) {
@@ -154,12 +169,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (major === 2 || major === 3) {
             const payload = bytes.slice(position, position + argument);
-            const text = payload.map((byte) => String.fromCharCode(byte)).join("");
+            const text = new TextDecoder("utf-8").decode(new Uint8Array(payload));
             const value: MetaValue =
-                major === 2 ? payload.map((byte) => byte.toString(16).padStart(2, "0")).join(" ") : text;
+                major === 2
+                    ? payload.map((byte) => byte.toString(16).padStart(2, "0")).join(" ")
+                    : text;
             position += argument;
             mark(start, position);
-            yield frame(`Major type ${major}: ${argument}-byte payload "${text}".`, 4, [], { length: argument });
+            yield frame(`Major type ${major}: ${argument}-byte payload "${text}".`, 4, [], {
+                length: argument,
+            });
             step += 1;
             return { value, next: position };
         }
@@ -193,16 +212,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (major === 6) {
-            yield frame(`Major type 6: tag ${argument}, decode the tagged item.`, 6, [], { tag: argument });
+            yield frame(`Major type 6: tag ${argument}, decode the tagged item.`, 6, [], {
+                tag: argument,
+            });
             step += 1;
             const tagged = yield* decode(position);
             mark(start, tagged.next);
             return { value: { tag: argument, value: tagged.value }, next: tagged.next };
         }
 
-        const simple = info === 20 ? false : info === 21 ? true : info === 22 ? null : `simple-${argument}`;
+        const simple =
+            info === 20 ? false : info === 21 ? true : info === 22 ? null : `simple-${argument}`;
         mark(start, position);
-        yield frame(`Major type 7: simple value ${JSON.stringify(simple)}.`, 6, [], { simple: String(simple) });
+        yield frame(`Major type 7: simple value ${JSON.stringify(simple)}.`, 6, [], {
+            simple: String(simple),
+        });
         step += 1;
         return { value: simple, next: position };
     };
@@ -239,7 +263,7 @@ const module: AlgorithmModule = {
             "Bormann, RFC 7049: Concise Binary Object Representation (CBOR)",
         ],
         workedExample:
-            "The bytes 83 01 61 61 f5 start with 0x83: major type 4, argument 3, an array of three items. Then 0x01 is the integer 1, 0x61 0x61 is a one-byte text string \"a\", and 0xf5 is true. The decoded value is [1, \"a\", true].",
+            'The bytes 83 01 61 61 f5 start with 0x83: major type 4, argument 3, an array of three items. Then 0x01 is the integer 1, 0x61 0x61 is a one-byte text string "a", and 0xf5 is true. The decoded value is [1, "a", true].',
     },
     id: "cbor-decoding",
     name: "CBOR Decoding",

@@ -111,25 +111,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let cycle = 1; cycle <= cycles; cycle += 1) {
         const weights = values.map((value) => 1 / (1 + objective(value)));
         const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
-        center = values.reduce((sum, value, index) => sum + value * (weights[index] as number), 0) / totalWeight;
+        center =
+            values.reduce((sum, value, index) => sum + value * (weights[index] as number), 0) /
+            totalWeight;
 
-        yield frame(new Map(), `Cycle ${cycle}: crunch to the weighted center ${center.toFixed(2)}.`, 1, {
-            cycle,
-        });
+        yield frame(
+            new Map(),
+            `Cycle ${cycle}: crunch to the weighted center ${center.toFixed(2)}.`,
+            1,
+            {
+                cycle,
+            },
+        );
         step += 1;
 
         for (let index = 0; index < population; index += 1) {
             values[index] = clamp(center + radius * (rnd() * 2 - 1));
-            yield frame(new Map([[index, "comparing"]]), `Big bang: point ${index} lands at ${(values[index] as number).toFixed(2)}.`, 2, {
-                cycle,
-            });
+            yield frame(
+                new Map([[index, "comparing"]]),
+                `Big bang: point ${index} lands at ${(values[index] as number).toFixed(2)}.`,
+                2,
+                {
+                    cycle,
+                },
+            );
             step += 1;
         }
 
         const best = bestIndex();
-        yield frame(new Map([[best, "sorted"]]), `Evaluate: the best point is ${(values[best] as number).toFixed(2)}.`, 3, {
-            cycle,
-        });
+        yield frame(
+            new Map([[best, "sorted"]]),
+            `Evaluate: the best point is ${(values[best] as number).toFixed(2)}.`,
+            3,
+            {
+                cycle,
+            },
+        );
         step += 1;
 
         radius *= 0.75;
@@ -139,7 +156,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         new Map(),
-        radius < 0.05 ? "Radius is negligible – the search has converged." : "Cycle budget exhausted; stop the search.",
+        radius < 0.05
+            ? "Radius is negligible – the search has converged."
+            : "Cycle budget exhausted; stop the search.",
         5,
         { cycles },
     );
@@ -147,7 +166,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const best = bestIndex();
     yield frame(
-        new Map(values.map((_, index) => [index, index === best ? "sorted" : "idle"] as [number, EntityState])),
+        new Map(
+            values.map(
+                (_, index) => [index, index === best ? "sorted" : "idle"] as [number, EntityState],
+            ),
+        ),
         `Done: best x = ${(values[best] as number).toFixed(3)} with f = ${objective(values[best] as number).toFixed(3)}.`,
         6,
         { bestObjective: Math.round(objective(values[best] as number) * 100) / 100 },
@@ -161,7 +184,7 @@ const module: AlgorithmModule = {
         invariants: [
             "Every point stays inside [0, 10] after clamping.",
             "The radius is strictly decreasing across cycles.",
-            "The best objective reported never increases.",
+            "The center is a convex combination of the points, so it lies within their span.",
         ],
         correctness:
             "BBBC is a stochastic metaheuristic without an optimality guarantee. The center is a convex combination of the points, so it always lies inside their span, and every re-scattered point is clamped back into the feasible interval. As the radius tends to zero the population collapses onto the center, so the method terminates at a single point whose quality depends on where the center drifted.",

@@ -42,7 +42,13 @@ function fmt(value: number): string {
     return value.toFixed(4);
 }
 
-function cell(prefix: string, index: number, value: number, row: number, state: EntityState): VisualEntity {
+function cell(
+    prefix: string,
+    index: number,
+    value: number,
+    row: number,
+    state: EntityState,
+): VisualEntity {
     return {
         id: `${prefix}-${index}`,
         type: "cell" as const,
@@ -57,11 +63,22 @@ function cell(prefix: string, index: number, value: number, row: number, state: 
     };
 }
 
-function rows(f: number[], g: number[], h: number[], states: Map<string, EntityState>): VisualEntity[] {
+function rows(
+    f: number[],
+    g: number[],
+    h: number[],
+    states: Map<string, EntityState>,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
-    f.forEach((value, index) => entities.push(cell("f", index, value, 0, states.get(`f-${index}`) ?? "idle")));
-    g.forEach((value, index) => entities.push(cell("g", index, value, 1, states.get(`g-${index}`) ?? "idle")));
-    h.forEach((value, index) => entities.push(cell("h", index, value, 2, states.get(`h-${index}`) ?? "idle")));
+    f.forEach((value, index) =>
+        entities.push(cell("f", index, value, 0, states.get(`f-${index}`) ?? "idle")),
+    );
+    g.forEach((value, index) =>
+        entities.push(cell("g", index, value, 1, states.get(`g-${index}`) ?? "idle")),
+    );
+    h.forEach((value, index) =>
+        entities.push(cell("h", index, value, 2, states.get(`h-${index}`) ?? "idle")),
+    );
     return entities;
 }
 
@@ -101,7 +118,11 @@ function compose(f: number[], g: number[], limit: number): number[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { f?: number[]; order?: number } | null) ?? {};
-    const f = Array.isArray(task.f) && task.f.length > 1 ? task.f.map(Number) : [0, 1, 1];
+    const fRaw =
+        Array.isArray(task.f) && task.f.length > 1
+            ? task.f.slice(0, 20).map(Number).filter(Number.isFinite)
+            : [];
+    const f = fRaw.length > 1 ? fRaw : [0, 1, 1];
     const order = Math.max(2, Math.min(10, Math.floor(task.order ?? 6)));
     const a1 = f[1] ?? 0;
 
@@ -109,7 +130,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let h: number[] = [];
 
-    const frame = (description: string, codeLineNumber: number, states: Map<string, EntityState>): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        states: Map<string, EntityState>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: rows(f, g, h, states),
         edges: [],
@@ -132,7 +157,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     g[1] = 1 / a1;
-    yield frame(`The linear term is b[1] = 1 / a[1] = ${fmt(g[1] as number)}.`, 1, new Map([["g-1", "sorted"]]));
+    yield frame(
+        `The linear term is b[1] = 1 / a[1] = ${fmt(g[1] as number)}.`,
+        1,
+        new Map([["g-1", "sorted"]]),
+    );
     step += 1;
 
     for (let n = 2; n <= order; n += 1) {
@@ -143,14 +172,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const c = h[n] ?? 0;
-        yield frame(`The coefficient of x^${n} before solving is ${fmt(c)}.`, 3, new Map([["h-" + n, "comparing"]]));
+        yield frame(
+            `The coefficient of x^${n} before solving is ${fmt(c)}.`,
+            3,
+            new Map([["h-" + n, "comparing"]]),
+        );
         step += 1;
 
         g[n] = -c / a1;
-        yield frame(`Solve a[1]·b[${n}] + ${fmt(c)} = 0, so b[${n}] = ${fmt(g[n] as number)}.`, 4, new Map([["g-" + n, "active"]]));
+        yield frame(
+            `Solve a[1]·b[${n}] + ${fmt(c)} = 0, so b[${n}] = ${fmt(g[n] as number)}.`,
+            4,
+            new Map([["g-" + n, "active"]]),
+        );
         step += 1;
 
-        yield frame(`Store b[${n}] and continue to degree ${n + 1}.`, 5, new Map([["g-" + n, "sorted"]]));
+        yield frame(
+            `Store b[${n}] and continue to degree ${n + 1}.`,
+            5,
+            new Map([["g-" + n, "sorted"]]),
+        );
         step += 1;
     }
 

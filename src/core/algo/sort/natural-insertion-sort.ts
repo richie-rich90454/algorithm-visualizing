@@ -63,7 +63,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "array",
         meta: { shifts, runExtensions, n },
     });
-    const sortedPrefix = (upTo: number, extra: Map<number, EntityState> = new Map()): Map<number, EntityState> => {
+    const sortedPrefix = (
+        upTo: number,
+        extra: Map<number, EntityState> = new Map(),
+    ): Map<number, EntityState> => {
         const s = new Map<number, EntityState>(extra);
         for (let i = 0; i < upTo; i += 1) s.set(i, "sorted");
         return s;
@@ -100,7 +103,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap(
                 `Shifting ${arr[j]} one slot right to open a gap for ${current}.`,
                 3,
-                sortedPrefix(i, new Map([[j, "swapped"], [i, "active"]])),
+                sortedPrefix(
+                    i,
+                    new Map([
+                        [j, "swapped"],
+                        [i, "active"],
+                    ]),
+                ),
             );
             step += 1;
             j -= 1;

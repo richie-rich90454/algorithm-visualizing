@@ -56,9 +56,32 @@ describe("Nowhere-Zero Z_k Flow", () => {
         const meta = frames[frames.length - 1]!.meta as FrameMeta;
         const labels = new Set(input.edges.flatMap(([a, b]) => [a, b]));
         expect(meta.dimension).toBe(input.edges.length - labels.size + 1);
-        const tree = [...mod.run({ edges: [["A", "B"], ["B", "C"], ["C", "D"]], modulus: 3 })];
+        const tree = [
+            ...mod.run({
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                    ["C", "D"],
+                ],
+                modulus: 3,
+            }),
+        ];
         const treeMeta = tree[tree.length - 1]!.meta as FrameMeta;
         expect(treeMeta.found).toBe(false);
+    });
+
+    it("reports a capped scan honestly instead of claiming no flow exists", () => {
+        const edges: Array<[string, string]> = [];
+        for (let t = 0; t < 13; t += 1) {
+            const a = `t${t}a`;
+            const b = `t${t}b`;
+            const c = `t${t}c`;
+            edges.push([a, b], [b, c], [c, a]);
+        }
+        const frames = [...mod.run({ edges, modulus: 3 })];
+        const meta = frames[frames.length - 1]!.meta as FrameMeta & { capped?: boolean };
+        expect(meta.found).toBe(false);
+        expect(meta.capped).toBe(true);
     });
 
     it("is deterministic", () => {

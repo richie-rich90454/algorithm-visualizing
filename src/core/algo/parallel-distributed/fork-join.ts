@@ -46,12 +46,20 @@ interface TaskNode {
 function buildTree(n: number): TaskNode[] {
     const nodes: TaskNode[] = [];
     let next = 0;
-    const queue: Array<{ k: number; parentId: string; depth: number }> = [{ k: n, parentId: "root", depth: 0 }];
+    const queue: Array<{ k: number; parentId: string; depth: number }> = [
+        { k: n, parentId: "root", depth: 0 },
+    ];
     while (queue.length > 0) {
         const item = queue.shift()!;
         const id = `node-${next}`;
         next += 1;
-        nodes.push({ id, label: `fib(${item.k})`, parentId: item.parentId, depth: item.depth, k: item.k });
+        nodes.push({
+            id,
+            label: `fib(${item.k})`,
+            parentId: item.parentId,
+            depth: item.depth,
+            k: item.k,
+        });
         if (item.k > 1) {
             queue.push({ k: item.k - 1, parentId: id, depth: item.depth + 1 });
             queue.push({ k: item.k - 2, parentId: id, depth: item.depth + 1 });
@@ -66,12 +74,20 @@ function makeEntities(visible: TaskNode[], active: string | null): VisualEntity[
         type: "node" as const,
         label: node.label,
         value: node.k,
-        state: (node.id === active ? "comparing" : node.k <= 1 ? "sorted" : "active") as EntityState,
+        state: (node.id === active
+            ? "comparing"
+            : node.k <= 1
+              ? "sorted"
+              : "active") as EntityState,
         x: 0,
         y: 0,
         width: 0,
         height: 0,
-        metadata: { parentId: node.parentId === "root" ? "root" : node.parentId, depth: node.depth, work: node.k },
+        metadata: {
+            parentId: node.parentId === "root" ? "root" : node.parentId,
+            depth: node.depth,
+            work: node.k,
+        },
     }));
 }
 
@@ -93,7 +109,10 @@ function makeEdges(visible: TaskNode[]): VisualEdge[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ForkJoinInput | null) ?? {};
     const n = typeof task.n === "number" && task.n >= 1 ? Math.min(12, Math.floor(task.n)) : 6;
-    const processors = typeof task.processors === "number" && task.processors >= 1 ? Math.floor(task.processors) : 4;
+    const processors =
+        typeof task.processors === "number" && task.processors >= 1
+            ? Math.floor(task.processors)
+            : 4;
     const nodes = buildTree(n);
     const work = nodes.length;
     const span = nodes.reduce((max, node) => Math.max(max, node.depth + 1), 0);
@@ -119,9 +138,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: makeEntities(visible, node.id),
             edges: makeEdges(visible),
-            description: node.k <= 1
-                ? `Task fib(${node.k}) reaches the base case and returns.`
-                : `Task fib(${node.k}) forks fib(${node.k - 1}) and fib(${node.k - 2}), then joins.`,
+            description:
+                node.k <= 1
+                    ? `Task fib(${node.k}) reaches the base case and returns.`
+                    : `Task fib(${node.k}) forks fib(${node.k - 1}) and fib(${node.k - 2}), then joins.`,
             codeLineNumber: node.k <= 1 ? 1 : 2,
             layout: "tree",
             meta: { work, span, processors, parallelism, bound, placed: visible.length, done },
@@ -129,11 +149,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeEntities(visible, null),
+        edges: makeEdges(visible),
+        description: `Work is ${work} tasks, span is ${span}, so parallelism is ${parallelism.toFixed(2)}; on ${processors} processor(s) Brent's bound is ${bound}.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { work, span, processors, parallelism, bound, placed: work, done: false },
+    };
+
+    yield {
         stepNumber: step,
         entities: makeEntities(visible, null),
         edges: makeEdges(visible),
         description: `Finished with work ${work}, span ${span}, parallelism ${parallelism.toFixed(2)}, and Brent bound ${bound}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { work, span, processors, parallelism, bound, placed: work, done: true },
     };
@@ -176,10 +206,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "define a task with argument k and a parent task",
         "if k is zero or one, return immediately",
-        "otherwise fork two child tasks on k-1 and k-2",
-        "join the children and combine their results",
-        "count tasks for work and the longest branch for span",
-        "bound the time on P processors by work/P plus span",
+        "otherwise fork two child tasks on k-1 and k-2 and join them",
+        "count tasks for work and the longest branch for span, bounding time by work/P plus span",
         "done: report work, span, parallelism, and bound",
     ],
 };

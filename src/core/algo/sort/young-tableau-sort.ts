@@ -124,7 +124,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     // Line 0: an empty tableau.
-    yield frame(0, `Empty ${capacity}-cell tableau; insert ${n} value(s), then extract the minimum repeatedly.`);
+    yield frame(
+        0,
+        `Empty ${capacity}-cell tableau; insert ${n} value(s), then extract the minimum repeatedly.`,
+    );
     step += 1;
 
     for (let k = 0; k < n; k += 1) {
@@ -133,7 +136,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         flat[pos] = value;
         size += 1;
         // Line 1: place the new value in the next free cell.
-        yield frame(1, `Place ${value} at cell ${pos} (row ${Math.floor(pos / cols)}, column ${pos % cols}).`, new Map([[pos, "comparing"]]));
+        yield frame(
+            1,
+            `Place ${value} at cell ${pos} (row ${Math.floor(pos / cols)}, column ${pos % cols}).`,
+            new Map([[pos, "comparing"]]),
+        );
         step += 1;
 
         // Line 2: bubble the value up and left until the tableau order holds.
@@ -148,7 +155,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             comparisons += 1;
 
             if (!upBigger && !leftBigger) {
-                yield frame(2, `${current} is no smaller than its upper and left neighbors, so it stays.`, new Map([[pos, "highlight"]]));
+                yield frame(
+                    2,
+                    `${current} is no smaller than its upper and left neighbors, so it stays.`,
+                    new Map([[pos, "highlight"]]),
+                );
                 step += 1;
                 break;
             }
@@ -184,7 +195,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (size > 0) {
         const min = flat[0] as number;
         // Line 4: read the minimum at the corner.
-        yield frame(4, `The minimum ${min} sits at the top-left corner.`, new Map([[0, "comparing"]]));
+        yield frame(
+            4,
+            `The minimum ${min} sits at the top-left corner.`,
+            new Map([[0, "comparing"]]),
+        );
         step += 1;
         output.push(min);
         size -= 1;
@@ -199,7 +214,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const last = flat[size] as number;
         flat[0] = last;
         // Line 5: move the last occupied cell into the corner.
-        yield frame(5, `Move the last occupied cell (${last}) into the top-left corner.`, new Map([[0, "swapped"]]));
+        yield frame(
+            5,
+            `Move the last occupied cell (${last}) into the top-left corner.`,
+            new Map([[0, "swapped"]]),
+        );
         step += 1;
 
         let pos = 0;
@@ -215,7 +234,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             comparisons += 1;
 
             if (!rightSmaller && !downSmaller) {
-                yield frame(6, `${current} is no larger than its right and lower neighbors, so it stays.`, new Map([[pos, "highlight"]]));
+                yield frame(
+                    6,
+                    `${current} is no larger than its right and lower neighbors, so it stays.`,
+                    new Map([[pos, "highlight"]]),
+                );
                 step += 1;
                 break;
             }
@@ -245,7 +268,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     // Line 7: every value has been extracted in order.
-    yield frame(7, `Done: ${output.join(", ")} is sorted after ${comparisons} comparisons and ${swaps} swaps.`);
+    yield frame(
+        7,
+        `Done: ${output.join(", ")} is sorted after ${comparisons} comparisons and ${swaps} swaps.`,
+    );
 }
 
 /** The Young Tableau Sort module, registered with the engine. */

@@ -87,4 +87,10 @@ describe("StrahlerNumber", () => {
     it("is deterministic", () => {
         expect(JSON.stringify(collect())).toBe(JSON.stringify(collect()));
     });
+
+    it("terminates on a cyclic parent map", () => {
+        const frames = [...strahlerNumber.run({ parentMap: { A: "B", B: "A" }, ids: ["A", "B"] })];
+        expect(frames.length).toBeGreaterThan(0);
+        expect(Number(frames[frames.length - 1]?.meta["rootStrahler"])).toBeGreaterThanOrEqual(1);
+    });
 });

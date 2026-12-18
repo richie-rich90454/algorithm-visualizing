@@ -31,7 +31,7 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 describe("Cramer-von Mises Test", () => {
     it("matches brute-force W-squared on several samples and ranges", () => {
         const cases: Array<{ data: number[]; a: number; b: number }> = [
-            { data: [0.12, 0.45, 0.30, 0.78, 0.56, 0.91, 0.23, 0.67], a: 0, b: 1 },
+            { data: [0.12, 0.45, 0.3, 0.78, 0.56, 0.91, 0.23, 0.67], a: 0, b: 1 },
             { data: [1, 2, 3, 4, 5, 6, 7, 8], a: 0, b: 9 },
             { data: [0.5, 0.5, 0.5, 0.5], a: 0, b: 1 },
             { data: [0.9, 0.1, 0.9, 0.1, 0.9, 0.1], a: 0, b: 1 },
@@ -51,7 +51,11 @@ describe("Cramer-von Mises Test", () => {
         const ideal = Array.from({ length: n }, (_, i) => (2 * (i + 1) - 1) / (2 * n));
         const idealW2 = Number([...mod.run({ data: ideal, a: 0, b: 1 })].at(-1)?.meta["w2"]);
         expect(idealW2).toBeCloseTo(1 / (12 * n), 9);
-        const clustered = Number([...mod.run({ data: [0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09], a: 0, b: 1 })].at(-1)?.meta["w2"]);
+        const clustered = Number(
+            [...mod.run({ data: [0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09], a: 0, b: 1 })].at(
+                -1,
+            )?.meta["w2"],
+        );
         expect(clustered).toBeGreaterThan(idealW2);
     });
 

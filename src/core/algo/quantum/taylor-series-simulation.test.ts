@@ -25,8 +25,12 @@ function referenceState(H: number[][], psi: number[], t: number): { re: number; 
     const total = term.map((value) => ({ ...value }));
     for (let k = 1; k <= 200; k += 1) {
         const next = H.map((row) => ({
-            re: (row[0] as number) * (term[0] as { re: number }).re + (row[1] as number) * (term[1] as { re: number }).re,
-            im: (row[0] as number) * (term[0] as { im: number }).im + (row[1] as number) * (term[1] as { im: number }).im,
+            re:
+                (row[0] as number) * (term[0] as { re: number }).re +
+                (row[1] as number) * (term[1] as { re: number }).re,
+            im:
+                (row[0] as number) * (term[0] as { im: number }).im +
+                (row[1] as number) * (term[1] as { im: number }).im,
         }));
         term = next.map((value) => ({ re: (t * value.im) / k, im: (-t * value.re) / k }));
         total.forEach((value, i) => {
@@ -39,7 +43,14 @@ function referenceState(H: number[][], psi: number[], t: number): { re: number; 
 
 describe("Taylor Series Hamiltonian Simulation", () => {
     it("matches the closed-form Pauli X evolution", () => {
-        const exact = exactSimulate([[0, 1], [1, 0]], [1, 0], 1.2);
+        const exact = exactSimulate(
+            [
+                [0, 1],
+                [1, 0],
+            ],
+            [1, 0],
+            1.2,
+        );
         expect(exact[0]!.re).toBeCloseTo(Math.cos(1.2), 10);
         expect(exact[0]!.im).toBeCloseTo(0, 10);
         expect(exact[1]!.re).toBeCloseTo(0, 10);
@@ -47,13 +58,23 @@ describe("Taylor Series Hamiltonian Simulation", () => {
     });
 
     it("converges monotonically with the series order", () => {
-        const H = [[0, 1], [1, 0]];
+        const H = [
+            [0, 1],
+            [1, 0],
+        ];
         const psi = [1, 0];
         const exact = exactSimulate(H, psi, 1.2);
         const errors = [4, 8, 14, 20].map((order) => {
             const state = taylorSimulate(H, psi, 1.2, order);
-            return Math.sqrt(state.reduce((sum, value, i) =>
-                sum + (value.re - (exact[i] as { re: number }).re) ** 2 + (value.im - (exact[i] as { im: number }).im) ** 2, 0));
+            return Math.sqrt(
+                state.reduce(
+                    (sum, value, i) =>
+                        sum +
+                        (value.re - (exact[i] as { re: number }).re) ** 2 +
+                        (value.im - (exact[i] as { im: number }).im) ** 2,
+                    0,
+                ),
+            );
         });
         for (let i = 1; i < errors.length; i += 1) {
             expect(errors[i] as number).toBeLessThan(errors[i - 1] as number);
@@ -67,7 +88,14 @@ describe("Taylor Series Hamiltonian Simulation", () => {
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["accurate"]).toBe(true);
         expect(Number(final?.["norm"])).toBeCloseTo(1, 6);
-        const reference = referenceState([[0, 1], [1, 0]], [1, 0], 1.2);
+        const reference = referenceState(
+            [
+                [0, 1],
+                [1, 0],
+            ],
+            [1, 0],
+            1.2,
+        );
         const amps = final?.["amplitudes"] as Array<{ re: number; im: number }>;
         amps.forEach((value, i) => {
             expect(value.re).toBeCloseTo((reference[i] as { re: number }).re, 8);

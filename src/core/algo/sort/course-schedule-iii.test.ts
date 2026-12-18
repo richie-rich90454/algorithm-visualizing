@@ -46,7 +46,10 @@ describe("CourseScheduleIII", () => {
         const rnd = seeded(630);
         for (let t = 0; t < 100; t += 1) {
             const n = Math.floor(rnd() * 9);
-            const input = Array.from({ length: n }, () => [1 + Math.floor(rnd() * 10), 1 + Math.floor(rnd() * 30)]);
+            const input = Array.from({ length: n }, () => [
+                1 + Math.floor(rnd() * 10),
+                1 + Math.floor(rnd() * 30),
+            ]);
             expect(finalResult(collect(input))).toBe(oracle(input));
         }
     });
@@ -55,12 +58,21 @@ describe("CourseScheduleIII", () => {
         const rnd = seeded(1250);
         for (let t = 0; t < 40; t += 1) {
             const n = 1 + Math.floor(rnd() * 8);
-            const input = Array.from({ length: n }, () => [1 + Math.floor(rnd() * 10), 1 + Math.floor(rnd() * 25)]);
+            const input = Array.from({ length: n }, () => [
+                1 + Math.floor(rnd() * 10),
+                1 + Math.floor(rnd() * 25),
+            ]);
             const frames = collect(input);
             const last = frames[frames.length - 1]!;
             const kept = last.entities
                 .filter((e) => e.state === "sorted")
-                .map((e) => [Number(e.metadata.duration), Number(e.metadata.lastDay)] as [number, number])
+                .map(
+                    (e) =>
+                        [Number(e.metadata.duration), Number(e.metadata.lastDay)] as [
+                            number,
+                            number,
+                        ],
+                )
                 .sort((a, b) => a[1] - b[1]);
             let time = 0;
             for (const [duration, lastDay] of kept) {
@@ -74,7 +86,14 @@ describe("CourseScheduleIII", () => {
     it("handles empty and impossible schedules", () => {
         expect(finalResult(collect([]))).toBe(0);
         expect(finalResult(collect([[5, 3]]))).toBe(0);
-        expect(finalResult(collect([[2, 5], [4, 6]]))).toBe(2);
+        expect(
+            finalResult(
+                collect([
+                    [2, 5],
+                    [4, 6],
+                ]),
+            ),
+        ).toBe(2);
     });
 
     it("emits well-formed frames and terminates", () => {

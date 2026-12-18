@@ -14,7 +14,12 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 const DEFAULT_SIGNAL = [1, 2, 3, 4, 0, -1, -2, 1];
 
-function bar(index: number, label: string, value: number, state: EntityState = "idle"): VisualEntity {
+function bar(
+    index: number,
+    label: string,
+    value: number,
+    state: EntityState = "idle",
+): VisualEntity {
     return {
         id: `bar-${index}`,
         type: "bar",
@@ -79,8 +84,10 @@ function fft(re: number[], im: number[], inverse: boolean): void {
 function readSignal(input: unknown): number[] {
     const task = (input as { signal?: unknown } | null) ?? {};
     if (!Array.isArray(task.signal)) return DEFAULT_SIGNAL;
-    const signal = task.signal.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
-    return signal.length > 0 ? signal : DEFAULT_SIGNAL;
+    const signal = task.signal.filter(
+        (value): value is number => typeof value === "number" && Number.isFinite(value),
+    );
+    return signal.length > 0 ? signal.slice(0, 256) : DEFAULT_SIGNAL;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -93,9 +100,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let display = [...re];
     let active = -1;
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"] = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => {
         const entities = display.map((value, index) =>
-            bar(index, Number.isInteger(value) ? `${value}` : value.toFixed(3), value, index === active ? "comparing" : "idle"),
+            bar(
+                index,
+                Number.isInteger(value) ? `${value}` : value.toFixed(3),
+                value,
+                index === active ? "comparing" : "idle",
+            ),
         );
         return {
             stepNumber: step,
@@ -110,7 +126,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const magnitudes = (): number[] => re.map((value, index) => Math.hypot(value, im[index] ?? 0));
 
-    yield frame(`Use the ${raw.length} input samples, zero-padded to ${n}.`, 0, { values: [...display] });
+    yield frame(`Use the ${raw.length} input samples, zero-padded to ${n}.`, 0, {
+        values: [...display],
+    });
     step += 1;
 
     fft(re, im, false);
@@ -153,12 +171,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     fft(re, im, true);
-    display = re.map((value) => Math.abs(value) < 1e-12 ? 0 : value);
-    yield frame("Inverse FFT: the weighted spectrum returns to the sample domain.", 5, { output: [...display] });
+    display = re.map((value) => (Math.abs(value) < 1e-12 ? 0 : value));
+    yield frame("Inverse FFT: the weighted spectrum returns to the sample domain.", 5, {
+        output: [...display],
+    });
     step += 1;
 
     active = -1;
-    yield frame("Done: the real part is the Hilbert transform of the input.", 6, { output: [...display] });
+    yield frame("Done: the real part is the Hilbert transform of the input.", 6, {
+        output: [...display],
+    });
 }
 
 const module: AlgorithmModule = {

@@ -32,7 +32,11 @@ function probabilityBars(values: number[], current: number): VisualEntity[] {
         type: "bar" as const,
         label: `k=${index + 1}:${value.toFixed(3)}`,
         value,
-        state: (index === current ? "comparing" : index < current ? "visited" : "idle") as EntityState,
+        state: (index === current
+            ? "comparing"
+            : index < current
+              ? "visited"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -43,17 +47,22 @@ function probabilityBars(values: number[], current: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { days?: number; people?: number } | null) ?? {};
-    const days = typeof task.days === "number" && Number.isInteger(task.days)
-        ? Math.max(1, Math.min(365, task.days))
-        : 365;
-    const people = typeof task.people === "number" && Number.isInteger(task.people)
-        ? Math.max(0, Math.min(days, task.people))
-        : 23;
+    const days =
+        typeof task.days === "number" && Number.isInteger(task.days)
+            ? Math.max(1, Math.min(365, task.days))
+            : 365;
+    const people =
+        typeof task.people === "number" && Number.isInteger(task.people)
+            ? Math.max(0, task.people)
+            : 23;
+    // Past days + 1 people the chance is already exactly 1, so the curve stops
+    // there instead of growing without bound.
+    const points = Math.min(people, days + 1);
 
-    const allDistinct = new Array<number>(people).fill(1);
-    const collision = new Array<number>(people).fill(0);
+    const allDistinct = new Array<number>(points).fill(1);
+    const collision = new Array<number>(points).fill(0);
     let product = 1;
-    for (let k = 0; k < people; k += 1) {
+    for (let k = 0; k < points; k += 1) {
         product *= (days - k) / days;
         allDistinct[k] = product;
         collision[k] = 1 - product;
@@ -67,18 +76,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Birthday problem with ${people} people and ${days} possible birthdays.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { days, people, phase: "setup", probability: people > 0 ? collision[people - 1] : 0 },
+        meta: { days, people, phase: "setup", probability: points > 0 ? collision[points - 1] : 0 },
     };
     step += 1;
 
-    for (let k = 0; k < people; k += 1) {
+    yield {
+        stepNumber: step,
+        entities: probabilityBars(collision, -1),
+        edges: [],
+        description:
+            "Start the distinct-birthday product at one; the first person always avoids a collision.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { days, people, phase: "init", distinctProbability: 1, collisionProbability: 0 },
+    };
+    step += 1;
+
+    for (let k = 0; k < points; k += 1) {
         const factor = (days - k) / days;
         yield {
             stepNumber: step,
             entities: probabilityBars(collision, k),
             edges: [],
             description: `Person ${k + 1}: multiply by ${((days - k) / days).toFixed(4)}; distinct chance ${allDistinct[k]?.toFixed(4)}, collision chance ${collision[k]?.toFixed(4)}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 2 + (k % 2),
             layout: "array",
             meta: {
                 days,
@@ -93,15 +114,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const final = people > 0 ? (collision[people - 1] as number) : 0;
+    const final = points > 0 ? (collision[points - 1] as number) : 0;
     yield {
         stepNumber: step,
         entities: probabilityBars(collision, -1),
         edges: [],
         description: `With ${people} people the chance of a shared birthday is ${(final * 100).toFixed(2)} percent.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { days, people, phase: "done", probability: final, distinctProbability: people > 0 ? allDistinct[people - 1] : 1 },
+        meta: {
+            days,
+            people,
+            phase: "done",
+            probability: final,
+            distinctProbability: points > 0 ? allDistinct[points - 1] : 1,
+        },
     };
 }
 
@@ -138,11 +165,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
+        "read the number of days and people",
         "set the distinct probability to one",
-        "for each person j from zero to k minus one multiply by (days - j) over days",
-        "set the collision probability to one minus the distinct probability",
-        "record both probabilities after every person",
-        "report the final collision probability",
+        "for each person j multiply by (days - j) over days",
+        "set collision = one minus distinct and record both probabilities",
+        "done: report the final collision probability",
     ],
 };
 

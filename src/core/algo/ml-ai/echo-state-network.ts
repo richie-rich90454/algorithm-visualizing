@@ -65,7 +65,9 @@ function spectralRadius(matrix: number[][]): number {
     let vector = Array.from({ length: n }, () => 1 / Math.sqrt(n || 1));
     let estimate = 0;
     for (let iteration = 0; iteration < 100; iteration += 1) {
-        const next = matrix.map((row) => row.reduce((sum, value, j) => sum + value * (vector[j] ?? 0), 0));
+        const next = matrix.map((row) =>
+            row.reduce((sum, value, j) => sum + value * (vector[j] ?? 0), 0),
+        );
         const norm = Math.sqrt(next.reduce((sum, value) => sum + value * value, 0)) || 1;
         vector = next.map((value) => value / norm);
         estimate = norm;
@@ -90,7 +92,8 @@ function solveLinear(a: number[][], b: number[]): number[] {
         for (let row = 0; row < n; row += 1) {
             if (row === col) continue;
             const factor = m[row]?.[col] ?? 0;
-            for (let j = col; j <= n; j += 1) m[row]![j] = (m[row]?.[j] ?? 0) - factor * (m[col]?.[j] ?? 0);
+            for (let j = col; j <= n; j += 1)
+                m[row]![j] = (m[row]?.[j] ?? 0) - factor * (m[col]?.[j] ?? 0);
         }
     }
     return m.map((row) => row[n] ?? 0);
@@ -139,7 +142,8 @@ function makeGraph(
     for (let i = 0; i < units; i += 1) {
         const angle = (2 * Math.PI * i) / units;
         const magnitude = Math.abs(activations[i] ?? 0);
-        const state: EntityState = i === activeUnit ? "active" : magnitude > 0.25 ? "visited" : "idle";
+        const state: EntityState =
+            i === activeUnit ? "active" : magnitude > 0.25 ? "visited" : "idle";
         entities.push({
             id: `unit-${i}`,
             type: "node",
@@ -196,14 +200,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const spectralTarget = Math.min(1.5, Math.max(0.1, Number(task.spectralRadius ?? 0.9) || 0.9));
     const leakRate = Math.min(1, Math.max(0.05, Number(task.leakRate ?? 0.3) || 0.3));
     const ridge = Math.max(1e-9, Number(task.ridge ?? 1e-3) || 1e-3);
-    const washout = Math.max(0, Math.floor(Number(task.washout ?? 10)) || 10);
+    const washoutValue = Number(task.washout ?? 10);
+    const washout = Math.max(0, Math.floor(Number.isFinite(washoutValue) ? washoutValue : 10));
     const seed = Math.floor(Number(task.seed ?? 11)) || 11;
     const rng = makeRng(seed);
 
     const length = Math.max(24, Math.floor(Number(task.sequence?.length ?? 0)) || 60);
     const sequence: number[] = Array.isArray(task.sequence)
         ? task.sequence.map(Number)
-        : Array.from({ length }, (_unused, t) => 0.6 * Math.sin(0.5 * t) + 0.3 * Math.cos(0.23 * t));
+        : Array.from(
+              { length },
+              (_unused, t) => 0.6 * Math.sin(0.5 * t) + 0.3 * Math.cos(0.23 * t),
+          );
 
     const raw: number[][] = Array.from({ length: units }, () =>
         Array.from({ length: units }, () => (rng() * 2 - 1) * (rng() < 0.3 ? 1 : 0)),
@@ -216,7 +224,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const states: number[][] = [];
     const targets: number[] = [];
 
-    const base = { units, spectralRadius: spectralTarget, leakRate, ridge, washout, seed, length: sequence.length };
+    const base = {
+        units,
+        spectralRadius: spectralTarget,
+        leakRate,
+        ridge,
+        washout,
+        seed,
+        length: sequence.length,
+    };
 
     yield {
         stepNumber: 0,
@@ -245,7 +261,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const recurrent = row.reduce((sum, weight, j) => sum + weight * (state[j] ?? 0), 0);
             return recurrent + (inputWeights[i] ?? 0) * inputValue;
         });
-        state = state.map((value, i) => (1 - leakRate) * value + leakRate * Math.tanh(drive[i] ?? 0));
+        state = state.map(
+            (value, i) => (1 - leakRate) * value + leakRate * Math.tanh(drive[i] ?? 0),
+        );
         let active = 0;
         for (let i = 1; i < units; i += 1) {
             if (Math.abs(state[i] ?? 0) > Math.abs(state[active] ?? 0)) active = i;
@@ -286,7 +304,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const target = targets[s] ?? 0;
         for (let i = 0; i < dim; i += 1) {
             xty[i] = (xty[i] ?? 0) + (row[i] ?? 0) * target;
-            for (let j = 0; j < dim; j += 1) xtx[i]![j] = (xtx[i]?.[j] ?? 0) + (row[i] ?? 0) * (row[j] ?? 0);
+            for (let j = 0; j < dim; j += 1)
+                xtx[i]![j] = (xtx[i]?.[j] ?? 0) + (row[i] ?? 0) * (row[j] ?? 0);
         }
     }
     const regularized = xtx.map((row, i) => row.map((value, j) => value + (i === j ? ridge : 0)));
@@ -299,12 +318,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Solved the ridge readout (X^T X + ${ridge} I) w = X^T y.`,
         codeLineNumber: 4,
         layout: "graph",
-        meta: { ...base, t: sequence.length, state: state.slice(), measured: states.length, readout: readout.slice() },
+        meta: {
+            ...base,
+            t: sequence.length,
+            state: state.slice(),
+            measured: states.length,
+            readout: readout.slice(),
+        },
     };
     step += 1;
 
-    const predictions = states.map((row) => row.reduce((sum, value, i) => sum + value * (readout[i] ?? 0), 0));
-    const mse = predictions.reduce((sum, value, i) => sum + (value - (targets[i] ?? 0)) ** 2, 0) / (predictions.length || 1);
+    const predictions = states.map((row) =>
+        row.reduce((sum, value, i) => sum + value * (readout[i] ?? 0), 0),
+    );
+    const mse =
+        predictions.reduce((sum, value, i) => sum + (value - (targets[i] ?? 0)) ** 2, 0) /
+        (predictions.length || 1);
 
     yield {
         stepNumber: step,
@@ -313,7 +342,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `One-step prediction error on the collected states is ${mse.toFixed(6)}.`,
         codeLineNumber: 5,
         layout: "graph",
-        meta: { ...base, t: sequence.length, state: state.slice(), measured: states.length, readout: readout.slice(), mse },
+        meta: {
+            ...base,
+            t: sequence.length,
+            state: state.slice(),
+            measured: states.length,
+            readout: readout.slice(),
+            mse,
+        },
     };
     step += 1;
 

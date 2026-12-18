@@ -31,13 +31,15 @@ import { makeGraphNodes } from "./graph-util";
 type Adj = Record<string, string[]>;
 
 function undirectedEdges(adjacency: Adj): Array<{ a: string; b: string; id: string }> {
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const seen = new Set<string>();
     const out: Array<{ a: string; b: string; id: string }> = [];
     for (const a of vertices) {
         for (const raw of adjacency[a] ?? []) {
             const b = String(raw);
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             const key = [a, b].sort().join("|");
             if (seen.has(key)) continue;
             seen.add(key);
@@ -57,7 +59,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["C", "D", "F"],
         F: ["D", "E"],
     };
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     if (vertices.length === 0) {
         yield {
             stepNumber: 0,
@@ -77,7 +81,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const byId = new Map(nodes.map((n) => [n.id, n]));
     let step = 0;
 
-    const snap = (description: string, line: number, scanning: string, rejected: string, final: boolean): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        scanning: string,
+        rejected: string,
+        final: boolean,
+    ): VisualFrame => {
         for (const node of nodes) {
             node.state = final && matchedVertices.has(String(node.value)) ? "path" : "unvisited";
         }
@@ -86,7 +96,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sourceId: `node-${e.a}`,
             targetId: `node-${e.b}`,
             label: "",
-            state: matched.has(e.id) ? "sorted" : e.id === scanning ? "comparing" : e.id === rejected ? "error" : "idle",
+            state: matched.has(e.id)
+                ? "sorted"
+                : e.id === scanning
+                  ? "comparing"
+                  : e.id === rejected
+                    ? "error"
+                    : "idle",
             directed: false,
         }));
         return {
@@ -104,7 +120,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(`Build a maximal matching on ${vertices.length} vertices and ${edges.length} edges.`, 0, "", "", false);
+    yield snap(`Deduplicated the undirected edge list: ${edges.length} edge(s).`, 0, "", "", false);
+    step += 1;
+    yield snap("Started with an empty matching and an empty cover.", 1, "", "", false);
+    step += 1;
+    yield snap(
+        `Build a maximal matching on ${vertices.length} vertices and ${edges.length} edges.`,
+        2,
+        "",
+        "",
+        false,
+    );
     step += 1;
 
     for (const edge of edges) {
@@ -116,16 +142,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const b = byId.get(`node-${edge.b}`);
             if (a) a.state = "path";
             if (b) b.state = "path";
-            yield snap(`Take ${edge.a}-${edge.b}; both ends are still free.`, 3, edge.id, "", false);
+            yield snap(
+                `Take ${edge.a}-${edge.b}; both ends are still free.`,
+                3,
+                edge.id,
+                "",
+                false,
+            );
+            step += 1;
+            yield snap(`Added ${edge.a} and ${edge.b} to the cover.`, 4, edge.id, "", false);
         } else {
-            yield snap(`Skip ${edge.a}-${edge.b}; an endpoint is already matched.`, 2, edge.id, edge.id, false);
+            yield snap(`Scan ${edge.a}-${edge.b} in order.`, 2, edge.id, "", false);
+            step += 1;
+            yield snap(
+                `Skip ${edge.a}-${edge.b}; an endpoint is already matched, so the cover is unchanged.`,
+                5,
+                edge.id,
+                edge.id,
+                false,
+            );
         }
         step += 1;
     }
 
     yield snap(
-        `Cover has ${matchedVertices.size} vertices from ${matched.size} matched edges - at most twice the optimum.`,
+        `After the scan the matching is maximal: ${matched.size} edge(s), cover size ${matchedVertices.size}.`,
         6,
+        "",
+        "",
+        true,
+    );
+    step += 1;
+    yield snap(
+        `Reported cover {${[...matchedVertices].sort().join(", ")}}; it has at most twice the optimum size.`,
+        7,
         "",
         "",
         true,

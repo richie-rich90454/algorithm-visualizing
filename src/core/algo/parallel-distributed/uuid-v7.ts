@@ -50,11 +50,20 @@ function randomHex(next: () => number, count: number): string {
 }
 
 /** Build a canonical 36-character version 7 UUID from a millisecond timestamp. */
-function makeUuid(timestamp: number, next: () => number): { uuid: string; parts: string[] } {
+function makeUuid(
+    timestamp: number,
+    next: () => number,
+    randAValue?: number,
+): { uuid: string; parts: string[] } {
     const ms = Math.max(0, Math.floor(timestamp));
     const tsHex = ms.toString(16).padStart(12, "0").slice(-12);
     const stream = randomHex(next, 19);
-    const randA = stream.slice(0, 3);
+    // RFC 9562 method 3: within one millisecond the 12-bit field acts as a
+    // monotonic counter so identifiers still sort by creation order.
+    const randA =
+        randAValue === undefined
+            ? stream.slice(0, 3)
+            : randAValue.toString(16).padStart(3, "0").slice(-3);
     const variant = ((parseInt(stream[3]!, 16) & 0x3) | 0x8).toString(16);
     const randB = stream.slice(4, 19);
     const hex = tsHex + "7" + randA + variant + randB;
@@ -72,7 +81,13 @@ function makeCells(rows: string[][], active: number, done: boolean): VisualEntit
                 type: "cell" as const,
                 label: parts[c] ?? "",
                 value: parts[c] ?? "",
-                state: done ? "sorted" : r === active ? "comparing" : c === 1 || c === 3 ? "active" : "idle",
+                state: done
+                    ? "sorted"
+                    : r === active
+                      ? "comparing"
+                      : c === 1 || c === 3
+                        ? "active"
+                        : "idle",
                 x: 0,
                 y: 0,
                 width: 0,
@@ -86,12 +101,23 @@ function makeCells(rows: string[][], active: number, done: boolean): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as UuidV7Input | null) ?? {};
-    const timestamps = Array.isArray(task.timestamps) && task.timestamps.length > 0
-        ? task.timestamps.map((t) => (typeof t === "number" && Number.isFinite(t) ? t : 0))
-        : [1700000000000, 1700000000000, 1700000000001, 1700000000002];
+    const timestamps =
+        Array.isArray(task.timestamps) && task.timestamps.length > 0
+            ? task.timestamps
+                  .slice(0, 32)
+                  .map((t) => (typeof t === "number" && Number.isFinite(t) ? t : 0))
+            : [1700000000000, 1700000000000, 1700000000001, 1700000000002];
     const seed = typeof task.seed === "number" && Number.isFinite(task.seed) ? task.seed : 42;
     const next = makeRandom(seed);
-    const generated = timestamps.map((timestamp) => makeUuid(timestamp, next));
+    let lastMs = -1;
+    let lastRandA = -1;
+    const generated = timestamps.map((timestamp) => {
+        const ms = Math.max(0, Math.floor(timestamp));
+        const item = makeUuid(ms, next, ms === lastMs ? Math.min(0xfff, lastRandA + 1) : undefined);
+        lastMs = ms;
+        lastRandA = parseInt(item.parts[2] ?? "0", 16);
+        return item;
+    });
     const rows = generated.map((item) => item.parts);
     const ordered = generated.every((item, i) => i === 0 || item.uuid >= generated[i - 1]!.uuid);
 
@@ -106,18 +132,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    const frame = (line: number, description: string, row: number): VisualFrame => ({
+        stepNumber: step++,
+        entities: makeCells(rows, row, false),
+        edges: [],
+        description,
+        codeLineNumber: line,
+        layout: "grid",
+        meta: { rows: rows.length, cols: 5, version: 7, ordered, converged: false },
+    });
+    yield frame(1, `Low 48 bits of the first timestamp ${generated[0]!.parts[0]} as hex.`, 0);
+    yield frame(2, "Append the fixed version nibble 7.", 0);
+    yield frame(3, `Draw twelve random bits: ${generated[0]!.parts[2]}.`, 0);
+    yield frame(
+        4,
+        `Set variant bits to 10 and draw the rest: variant ${generated[0]!.parts[3]}.`,
+        0,
+    );
     for (let i = 0; i < generated.length; i += 1) {
-        yield {
-            stepNumber: step,
-            entities: makeCells(rows, i, false),
-            edges: [],
-            description: `Identifier ${i + 1}: timestamp ${generated[i]!.parts[0]}, version 7, variant ${generated[i]!.parts[3]}.`,
-            codeLineNumber: 4,
-            layout: "grid",
-            meta: { rows: rows.length, cols: 5, version: 7, ordered, converged: false },
-        };
-        step += 1;
+        yield frame(5, `Identifier ${i + 1}: ${generated[i]!.uuid}.`, i);
     }
+    yield frame(
+        6,
+        `Check lexicographic order against timestamp order: ${ordered}.`,
+        generated.length - 1,
+    );
 
     yield {
         stepNumber: step,
@@ -159,7 +198,10 @@ const module: AlgorithmModule = {
     name: "UUID Version 7",
     category: "parallel-distributed",
     complexity: { time: "O(1)", space: "O(1)" },
-    defaultInput: { timestamps: [1700000000000, 1700000000000, 1700000000001, 1700000000002], seed: 42 },
+    defaultInput: {
+        timestamps: [1700000000000, 1700000000000, 1700000000001, 1700000000002],
+        seed: 42,
+    },
     visualType: "grid",
     run,
     pseudocode: [

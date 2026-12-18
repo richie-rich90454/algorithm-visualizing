@@ -22,8 +22,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edgeList: Array<[string, string, number]> = Array.isArray(task.edges)
         ? task.edges.map(([u, v, w]) => [String(u), String(v), Math.max(0, Math.floor(w))])
         : [
-              ["a", "b", 4], ["a", "c", 6], ["b", "c", 2], ["b", "d", 5],
-              ["c", "d", 3], ["c", "e", 7], ["d", "e", 4],
+              ["a", "b", 4],
+              ["a", "c", 6],
+              ["b", "c", 2],
+              ["b", "d", 5],
+              ["c", "d", 3],
+              ["c", "e", 7],
+              ["d", "e", 4],
           ];
     const index = new Map<string, number>();
     vertices.forEach((label, i) => index.set(label, i));
@@ -69,7 +74,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             height: 0,
             metadata: {
                 label,
-                region: i === sink ? "sink" : sourceSet.has(i) ? "source" : awake.has(i) ? "awake" : "dormant",
+                region:
+                    i === sink
+                        ? "sink"
+                        : sourceSet.has(i)
+                          ? "source"
+                          : awake.has(i)
+                            ? "awake"
+                            : "dormant",
                 inBestCut: inBest.has(i),
             },
         }));
@@ -106,7 +118,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     if (n < 2) {
-        emit(new Set([0]), new Set(), [], -1, "Fewer than two vertices - no nontrivial cut exists.", 0, 0, [], { bestCut: 0 });
+        emit(
+            new Set([0]),
+            new Set(),
+            [],
+            -1,
+            "Fewer than two vertices - no nontrivial cut exists.",
+            0,
+            0,
+            [],
+            { bestCut: 0 },
+        );
         yield* frames;
         return;
     }
@@ -175,13 +197,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let sink = leastLabelVertex();
     let bestValue = Infinity;
     let bestSide: number[] = [];
-    emit(sourceSet, awake, dormant, sink, `Rooted at ${vertices[root]}; initial sink is ${vertices[sink] ?? "none"}.`, 0, bestValue, bestSide);
+    emit(
+        sourceSet,
+        awake,
+        dormant,
+        sink,
+        `Rooted at ${vertices[root]}; initial sink is ${vertices[sink] ?? "none"}.`,
+        0,
+        bestValue,
+        bestSide,
+    );
+    emit(
+        sourceSet,
+        awake,
+        dormant,
+        sink,
+        `Saturated every arc leaving the root and chose ${vertices[sink] ?? "none"} as the lowest-label sink.`,
+        1,
+        bestValue,
+        bestSide,
+    );
 
     let guard = 0;
     while (sink >= 0 && guard < 10000) {
         guard += 1;
         phases += 1;
         let work = 0;
+        let pushes = 0;
+        let relabels = 0;
         for (;;) {
             work += 1;
             if (work > 10000) {
@@ -200,8 +243,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let advanced = false;
             for (const a of adjacency[active] ?? []) {
                 const arc = arcs[a];
-                if (!arc || arc.cap <= 0 || !awake.has(arc.to) ||
-                    (height[active] ?? 0) !== (height[arc.to] ?? 0) + 1) {
+                if (
+                    !arc ||
+                    arc.cap <= 0 ||
+                    !awake.has(arc.to) ||
+                    (height[active] ?? 0) !== (height[arc.to] ?? 0) + 1
+                ) {
                     continue;
                 }
                 const amount = Math.min(excess[active] ?? 0, arc.cap);
@@ -212,6 +259,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 excess[active] = (excess[active] ?? 0) - amount;
                 excess[arc.to] = (excess[arc.to] ?? 0) + amount;
+                pushes += 1;
                 advanced = true;
                 break;
             }
@@ -245,13 +293,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     dormancies += 1;
                 } else {
                     height[active] = lowest + 1;
+                    relabels += 1;
                 }
             }
         }
 
+        emit(
+            sourceSet,
+            awake,
+            dormant,
+            sink,
+            `Phase ${phases}: pushed ${pushes} unit(s) of excess along admissible arcs.`,
+            2,
+            bestValue,
+            bestSide,
+            { pushes },
+        );
+        emit(
+            sourceSet,
+            awake,
+            dormant,
+            sink,
+            `Phase ${phases}: relabelled ${relabels} vertex(es) and now holds ${dormant.length} dormant set(s).`,
+            3,
+            bestValue,
+            bestSide,
+            { relabels, dormantSets: dormant.length },
+        );
+
         const side = new Set<number>(vertices.map((_, i) => i).filter((i) => !awake.has(i)));
         const value = cutCapacity(side);
-        if (value < bestValue && side.size > 0 && side.size < n) {
+        const improved = value < bestValue && side.size > 0 && side.size < n;
+        if (improved) {
             bestValue = value;
             bestSide = [...side].sort((a, b) => a - b);
         }
@@ -260,11 +333,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             awake,
             dormant,
             sink,
-            `Phase ${phases}: cut of capacity ${value} separates the dormant/source side from ${[...awake].map((v) => vertices[v]).join(", ") || "no one"}.`,
-            5,
+            `Phase ${phases}: cut of capacity ${value} separates the dormant/source side from ${[...awake].map((v) => vertices[v]).join(", ") || "no one"}${improved ? " - a new best" : ""}.`,
+            4,
             bestValue,
             bestSide,
-            { phaseCut: value },
+            { phaseCut: value, improved },
         );
 
         sourceSet.add(sink);
@@ -283,13 +356,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             excess[arc.to] = (excess[arc.to] ?? 0) + amount;
         }
+        emit(
+            sourceSet,
+            awake,
+            dormant,
+            sink,
+            `Promote sink ${vertices[sink]} into the source set and saturate its remaining outgoing arcs.`,
+            5,
+            bestValue,
+            bestSide,
+            { sourceSize: sourceSet.size },
+        );
+
+        let revivedCount = 0;
         if (awake.size === 0 && dormant.length > 0) {
             const revived = dormant.pop() ?? [];
             for (const v of revived) {
                 awake.add(v);
             }
+            revivedCount = revived.length;
         }
+        emit(
+            sourceSet,
+            awake,
+            dormant,
+            sink,
+            revivedCount > 0
+                ? `The awake set was empty, so the newest dormant set (${revivedCount} vertex(es)) is revived.`
+                : "The awake set is not empty; no dormant set needs reviving.",
+            6,
+            bestValue,
+            bestSide,
+            { revived: revivedCount },
+        );
+
         sink = leastLabelVertex();
+        emit(
+            sourceSet,
+            awake,
+            dormant,
+            sink,
+            sink < 0 ? "No awake vertex remains; stopping." : `Next sink is ${vertices[sink]}.`,
+            7,
+            bestValue,
+            bestSide,
+            { nextSink: sink < 0 ? "none" : (vertices[sink] ?? "") },
+        );
         if (sink < 0) {
             break;
         }
@@ -301,7 +413,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         dormant,
         -1,
         `Global minimum cut has capacity ${bestValue}, side ${bestSide.map((i) => vertices[i]).join(", ") || "empty"}.`,
-        7,
+        8,
         bestValue,
         bestSide,
         { bestCut: bestValue },
@@ -317,8 +429,13 @@ const module: AlgorithmModule = {
     defaultInput: {
         vertices: ["a", "b", "c", "d", "e"],
         edges: [
-            ["a", "b", 4], ["a", "c", 6], ["b", "c", 2], ["b", "d", 5],
-            ["c", "d", 3], ["c", "e", 7], ["d", "e", 4],
+            ["a", "b", 4],
+            ["a", "c", 6],
+            ["b", "c", 2],
+            ["b", "d", 5],
+            ["c", "d", 3],
+            ["c", "e", 7],
+            ["d", "e", 4],
         ],
     },
     visualType: "graph",

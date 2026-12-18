@@ -54,7 +54,7 @@ function makeCells(phi: number[], states: Map<number, EntityState> = new Map()):
 /** The Totient Sieve generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : 30;
+    const n = Math.min(5000, typeof task.n === "number" ? Math.trunc(task.n) : 30);
 
     if (!Number.isFinite(n) || n < 1) {
         yield {
@@ -111,7 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(phi, states),
             edges: [],
             description: `After i = ${i}: phi(${i}) = ${phi[i]}, known primes = ${primes.length}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 1 + (i % 3),
             layout: "grid",
             meta: { n, phi: phi.slice(1), i, primes: primes.length },
         };
@@ -127,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(phi, finalStates),
         edges: [],
         description: `Computed phi(1..${n}); phi(${n}) = ${phi[n]} using ${primes.length} primes.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, phi: phi.slice(1), phiN: phi[n], primes: primes.length },
     };
@@ -172,7 +172,7 @@ const module: AlgorithmModule = {
         "if p divides i set phi[i*p] = phi[i]*p, else phi[i]*(p-1)",
         "record the freshly computed phi values",
         "done: phi(1..n) is the full totient table",
-        ],
+    ],
 };
 
 export default module;

@@ -94,10 +94,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const degree = (v: string): number => adjacency[v].length;
-    const sorted = [...labels].sort((a, b) => degree(b) - degree(a) || a.localeCompare(b));
-    yield snap(`Sort vertices by degree: ${sorted.map((v) => `${v}=${degree(v)}`).join(", ")}.`, 0, {
+    yield snap(`Computed degrees: ${labels.map((v) => `${v}=${degree(v)}`).join(", ")}.`, 0, {
         vertices: labels.length,
     });
+    step += 1;
+    const sorted = [...labels].sort((a, b) => degree(b) - degree(a) || a.localeCompare(b));
+    yield snap(
+        `Sort vertices by degree: ${sorted.map((v) => `${v}=${degree(v)}`).join(", ")}.`,
+        1,
+        {
+            vertices: labels.length,
+        },
+    );
     step += 1;
 
     const n = sorted.length;
@@ -107,17 +115,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const cliqueSide = sorted.slice(0, m);
     const independentSide = sorted.slice(m);
+    yield snap(
+        `m = ${m}: clique side {${cliqueSide.join(", ")}}, independent side {${independentSide.join(", ")}}.`,
+        2,
+        {
+            m,
+            clique: cliqueSide.join(","),
+            independent: independentSide.join(","),
+        },
+    );
+    step += 1;
     let left = 0;
     for (let i = 0; i < m; i++) left += degree(sorted[i]);
     let right = m * (m - 1);
     for (let i = m; i < n; i++) right += degree(sorted[i]);
 
     const condition = left === right;
-    yield snap(
-        `m = ${m}: sum of top degrees ${left} vs ${right} = m(m−1) + rest.`,
-        1,
-        { m, left, right, condition },
-    );
+    yield snap(`m = ${m}: sum of top degrees ${left} vs ${right} = m(m−1) + rest.`, 3, {
+        m,
+        left,
+        right,
+        condition,
+    });
     step += 1;
 
     let valid = condition;
@@ -157,10 +176,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         else if (independentSet.has(a) && independentSet.has(b)) edge.state = "error";
     }
     yield snap(
+        `Verified the clique and independent sides: ${valid ? "valid" : "invalid"} split.`,
+        4,
+        { valid, cliqueSize: cliqueSide.length, independentSize: independentSide.length },
+    );
+    step += 1;
+    yield snap(
         valid
             ? `Split: clique {${cliqueSide.join(", ")}} and independent set {${independentSide.join(", ")}}.`
             : "Not split: no clique/independent-set partition matches the degree test.",
-        3,
+        5,
         {
             isSplit: valid,
             clique: cliqueSide.join(","),

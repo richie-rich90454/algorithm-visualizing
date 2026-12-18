@@ -84,7 +84,13 @@ function makeCells(
 }
 
 /** Maximum absolute entry of A - Q R. */
-function reconstructionError(a: number[][], q: number[][], r: number[][], rows: number, n: number): number {
+function reconstructionError(
+    a: number[][],
+    q: number[][],
+    r: number[][],
+    rows: number,
+    n: number,
+): number {
     let worst = 0;
     for (let i = 0; i < rows; i += 1) {
         for (let j = 0; j < n; j += 1) {
@@ -143,7 +149,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(r, q, rows, n),
         edges: [],
-        description: rows === 0 ? "Empty matrix - nothing to factor." : "Start with R equal to A and Q equal to the identity.",
+        description:
+            rows === 0
+                ? "Empty matrix - nothing to factor."
+                : "Start with R equal to A and Q equal to the identity.",
         codeLineNumber: 0,
         layout: "grid",
         meta: { ...meta(-1, false), rows: Math.max(1, rows), cols: Math.max(1, cols) },
@@ -164,6 +173,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (vNormSquared === 0) continue;
         const scale = 1 / Math.sqrt(vNormSquared);
         for (let i = 0; i < v.length; i += 1) v[i] = (v[i] ?? 0) * scale;
+
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(r, q, rows, n, k),
+                edges: [],
+                description: `Built the reflector for column ${k} from the subcolumn of length ${vector.length}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: meta(k, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeCells(r, q, rows, n, k),
+                edges: [],
+                description: `Chose sign ${sign} so that alpha = ${alpha.toFixed(4)} avoids cancellation with the first entry.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: meta(k, false),
+            };
+        }
 
         for (let j = k; j < n; j += 1) {
             let dot = 0;
@@ -192,8 +222,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { ...meta(k, false), reflector: [...v] },
         };
         step += 1;
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(r, q, rows, n, k),
+                edges: [],
+                description: `Applied the same reflector to the columns of Q.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: meta(k, false),
+            };
+        }
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(r, q, rows, n, -1),
+        edges: [],
+        description: `All columns processed: R is upper triangular and Q is orthogonal.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: meta(-1, false),
+    };
     yield {
         stepNumber: step,
         entities: makeCells(r, q, rows, n, -1, true),

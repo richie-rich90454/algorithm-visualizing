@@ -206,6 +206,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         {},
     );
     yield snap("No Xuong tree yet: initialize the best deficiency to infinity.", 1, {}, {});
+    if (rawVertices.size > allVertices.length || edgePairs.size > edges.length) {
+        yield snap(
+            `Input has ${rawVertices.size} vertices and ${edgePairs.size} edge(s); the exact Xuong-tree search is capped at ${allVertices.length} vertices and ${edges.length} edges, so the maximum genus is undecided.`,
+            7,
+            {},
+            {},
+            { maximumGenus: "undecided", capped: true },
+        );
+        return;
+    }
 
     for (const picked of combinations) {
         const forestDsu = makeDsu(n);
@@ -221,7 +231,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         for (let v = 0; v < n; v += 1) {
-            if (forestDsu.find(v) !== forestDsu.find(componentRoots.get(componentDsu.find(v))?.[0] ?? v)) {
+            if (
+                forestDsu.find(v) !==
+                forestDsu.find(componentRoots.get(componentDsu.find(v))?.[0] ?? v)
+            ) {
                 valid = false;
                 break;
             }
@@ -233,11 +246,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         forestIndex += 1;
         const forestSet = new Set(picked);
         const forestPairs = picked.map((edgeIndex) => edges[edgeIndex] as string);
-        const remaining = edges.map((pair, i) => ({ pair, i })).filter(({ i }) => !forestSet.has(i));
+        const remaining = edges
+            .map((pair, i) => ({ pair, i }))
+            .filter(({ i }) => !forestSet.has(i));
 
         const remainingDsu = makeDsu(n);
         for (const { pair } of remaining) {
-            const [a, b] = pair.split("-").map((label) => index.get(label) ?? 0) as [number, number];
+            const [a, b] = pair.split("-").map((label) => index.get(label) ?? 0) as [
+                number,
+                number,
+            ];
             remainingDsu.union(a, b);
         }
         const edgeCounts = new Map<number, number>();
@@ -277,7 +295,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const nodeStates: Record<string, EntityState> = {};
         for (let v = 0; v < n; v += 1) {
-            nodeStates[vertices[v] as string] = oddRoots.has(remainingDsu.find(v)) ? "error" : "visited";
+            nodeStates[vertices[v] as string] = oddRoots.has(remainingDsu.find(v))
+                ? "error"
+                : "visited";
         }
         const remainingEdges: Record<string, EntityState> = {};
         for (const { pair } of remaining) {
@@ -323,7 +343,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         `The Xuong tree minimizes odd components; summing floor(m_i / 2) gives genus ${bestGenus}.`,
         6,
-        { },
+        {},
         xuongEdges,
         { maximumGenus: bestGenus, deficiency: bestOdd, xuongTree: bestForest.join(",") },
     );

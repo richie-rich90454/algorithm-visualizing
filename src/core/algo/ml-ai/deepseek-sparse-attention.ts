@@ -55,19 +55,25 @@ export function sparseAttention(
     const weights: number[][] = [];
     const output: number[][] = [];
     for (const q of queries) {
-        const scores = keys.map((key) =>
-            q.reduce((sum, value, dim) => sum + value * (key[dim] ?? 0), 0) / Math.sqrt(d));
+        const scores = keys.map(
+            (key) => q.reduce((sum, value, dim) => sum + value * (key[dim] ?? 0), 0) / Math.sqrt(d),
+        );
         const chosen = topKIndices(scores, topK);
         const chosenScores = chosen.map((index) => scores[index] ?? 0);
         const max = Math.max(...chosenScores);
         const exps = chosenScores.map((score) => Math.exp(score - max));
         const total = exps.reduce((a, b) => a + b, 0);
         const row = Array.from({ length: n }, () => 0);
-        chosen.forEach((index, position) => { row[index] = (exps[position] ?? 0) / total; });
+        chosen.forEach((index, position) => {
+            row[index] = (exps[position] ?? 0) / total;
+        });
         selected.push(chosen);
         weights.push(row);
-        output.push(Array.from({ length: width }, (_v, dim) =>
-            row.reduce((sum, weight, j) => sum + weight * (values[j]?.[dim] ?? 0), 0)));
+        output.push(
+            Array.from({ length: width }, (_v, dim) =>
+                row.reduce((sum, weight, j) => sum + weight * (values[j]?.[dim] ?? 0), 0),
+            ),
+        );
     }
     return { selected, weights, output };
 }
@@ -89,20 +95,35 @@ function cells(values: number[], states: EntityState[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SparseAttentionInput | null) ?? {};
-    const queries: number[][] = task.queries ?? [[1, 0], [0, 1], [1, 1], [0.5, 0.5]];
+    const queries: number[][] = task.queries ?? [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+        [0.5, 0.5],
+    ];
     const keys: number[][] = task.keys ?? queries;
     const values: number[][] = task.values ?? queries;
-    const topK = typeof task.topK === "number" ? Math.max(1, task.topK) : 2;
+    const topK = typeof task.topK === "number" ? Math.max(1, Math.floor(task.topK)) : 2;
     const n = queries.length;
     const { selected, weights, output } = sparseAttention(queries, keys, values, topK);
-    const scoreFlat = queries.map((q) => keys.map((key) =>
-        q.reduce((sum, value, dim) => sum + value * (key[dim] ?? 0), 0) / Math.sqrt(q.length))).flat();
+    const scoreFlat = queries
+        .map((q) =>
+            keys.map(
+                (key) =>
+                    q.reduce((sum, value, dim) => sum + value * (key[dim] ?? 0), 0) /
+                    Math.sqrt(q.length),
+            ),
+        )
+        .flat();
     const weightFlat = weights.flat();
 
     let step = 0;
     yield {
         stepNumber: step,
-        entities: cells(scoreFlat.map(() => 0), scoreFlat.map(() => "unvisited")),
+        entities: cells(
+            scoreFlat.map(() => 0),
+            scoreFlat.map(() => "unvisited"),
+        ),
         edges: [],
         description: `Score all ${n} keys against each of the ${n} queries.`,
         codeLineNumber: 0,
@@ -113,7 +134,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: cells(scoreFlat, scoreFlat.map(() => "comparing")),
+        entities: cells(
+            scoreFlat,
+            scoreFlat.map(() => "comparing"),
+        ),
         edges: [],
         description: `Compute scaled dot-product relevance scores for every query-key pair.`,
         codeLineNumber: 1,
@@ -124,9 +148,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: cells(weightFlat, weightFlat.map((v) => v > 0 ? "active" : "idle")),
+        entities: cells(
+            selected.flat(),
+            selected.flat().map(() => "active"),
+        ),
         edges: [],
-        description: `Keep only the top ${topK} keys per query and renormalize their weights.`,
+        description: `Ranked every key and kept the top ${topK} per query.`,
         codeLineNumber: 2,
         layout: "matrix",
         meta: { n, topK, scores: scoreFlat, selected, output: [] },
@@ -135,10 +162,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: cells(output.flat(), output.flat().map(() => "sorted")),
+        entities: cells(
+            weightFlat,
+            weightFlat.map((v) => (v > 0 ? "active" : "idle")),
+        ),
+        edges: [],
+        description: `Keep only the top ${topK} keys per query and renormalize their weights.`,
+        codeLineNumber: 3,
+        layout: "matrix",
+        meta: { n, topK, scores: scoreFlat, selected, output: [] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(
+            output.flat(),
+            output.flat().map(() => "sorted"),
+        ),
         edges: [],
         description: `Done: each query attends to only its ${topK} most relevant keys.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "matrix",
         meta: { n, topK, scores: scoreFlat, selected, output: output.flat() },
     };
@@ -174,9 +218,24 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n squared d)", space: "O(n squared)" },
     defaultInput: {
-        queries: [[1, 0], [0, 1], [1, 1], [0.5, 0.5]],
-        keys: [[1, 0], [0, 1], [1, 1], [0.5, 0.5]],
-        values: [[1, 0], [0, 1], [1, 1], [0.5, 0.5]],
+        queries: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0.5, 0.5],
+        ],
+        keys: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0.5, 0.5],
+        ],
+        values: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0.5, 0.5],
+        ],
         topK: 2,
     },
     visualType: "matrix",

@@ -26,7 +26,8 @@ function gaussianSolve(a: number[][], b: number[]): number[] {
     const m = a.map((row, i) => [...row, b[i] ?? 0]);
     for (let col = 0; col < n; col += 1) {
         let p = col;
-        for (let r = col + 1; r < n; r += 1) if (Math.abs(m[r]?.[col] ?? 0) > Math.abs(m[p]?.[col] ?? 0)) p = r;
+        for (let r = col + 1; r < n; r += 1)
+            if (Math.abs(m[r]?.[col] ?? 0) > Math.abs(m[p]?.[col] ?? 0)) p = r;
         const t = m[col] as number[];
         m[col] = m[p] as number[];
         m[p] = t;
@@ -48,13 +49,26 @@ function gaussianSolve(a: number[][], b: number[]): number[] {
 function dense(lower: number[], main: number[], upper: number[]): number[][] {
     const n = main.length;
     return Array.from({ length: n }, (_, i) =>
-        Array.from({ length: n }, (_, j) => (j === i ? main[i] ?? 0 : j === i - 1 ? lower[i - 1] ?? 0 : j === i + 1 ? upper[i] ?? 0 : 0)),
+        Array.from({ length: n }, (_, j) =>
+            j === i
+                ? (main[i] ?? 0)
+                : j === i - 1
+                  ? (lower[i - 1] ?? 0)
+                  : j === i + 1
+                    ? (upper[i] ?? 0)
+                    : 0,
+        ),
     );
 }
 
 describe("Thomas algorithm", () => {
     it("solves the default system and matches a dense reference", () => {
-        const input = mod.defaultInput as { lower: number[]; main: number[]; upper: number[]; rhs: number[] };
+        const input = mod.defaultInput as {
+            lower: number[];
+            main: number[];
+            upper: number[];
+            rhs: number[];
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.main.length);
         const last = frames[frames.length - 1]?.meta;
@@ -68,7 +82,12 @@ describe("Thomas algorithm", () => {
     it("matches a dense solve on randomly generated diagonally dominant systems", () => {
         const cases: Array<{ lower: number[]; main: number[]; upper: number[]; rhs: number[] }> = [
             { lower: [-2, -2, -2], main: [7, 7, 7, 7], upper: [-1, -1, -1], rhs: [4, 2, 9, 6] },
-            { lower: [1, 1, 1, 1], main: [6, 6, 6, 6, 6], upper: [2, 2, 2, 2], rhs: [10, 4, 7, 3, 12] },
+            {
+                lower: [1, 1, 1, 1],
+                main: [6, 6, 6, 6, 6],
+                upper: [2, 2, 2, 2],
+                rhs: [10, 4, 7, 3, 12],
+            },
         ];
         for (const input of cases) {
             const frames = [...mod.run(input)];

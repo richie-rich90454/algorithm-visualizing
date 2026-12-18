@@ -10,6 +10,22 @@ describe("VisibilityPolygon", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("hides a vertex behind a reflex corner of a non-convex polygon", () => {
+        const polygon: Array<[number, number]> = [
+            [0, 0],
+            [4, 0],
+            [4, 2],
+            [2, 2],
+            [2, 4],
+            [0, 4],
+        ];
+        const frames = [...mod.run({ polygon, viewpoint: [3.5, 1] })];
+        const final = frames[frames.length - 1]!;
+        const visible = final.meta.visible as number[];
+        expect(visible).toContain(0);
+        expect(visible).not.toContain(5);
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let frames = 0;

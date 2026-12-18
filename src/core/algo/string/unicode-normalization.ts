@@ -20,46 +20,155 @@ import { makeCharacters } from "./string-util";
 type Pair = [composite: string, first: string, second: string];
 
 const LATIN: Pair[] = [
-    ["À", "A", "\u0300"], ["Á", "A", "\u0301"], ["Â", "A", "\u0302"], ["Ã", "A", "\u0303"],
-    ["Ä", "A", "\u0308"], ["Å", "A", "\u030A"], ["Ç", "C", "\u0327"], ["È", "E", "\u0300"],
-    ["É", "E", "\u0301"], ["Ê", "E", "\u0302"], ["Ë", "E", "\u0308"], ["Ì", "I", "\u0300"],
-    ["Í", "I", "\u0301"], ["Î", "I", "\u0302"], ["Ï", "I", "\u0308"], ["Ñ", "N", "\u0303"],
-    ["Ò", "O", "\u0300"], ["Ó", "O", "\u0301"], ["Ô", "O", "\u0302"], ["Õ", "O", "\u0303"],
-    ["Ö", "O", "\u0308"], ["Ù", "U", "\u0300"], ["Ú", "U", "\u0301"], ["Û", "U", "\u0302"],
-    ["Ü", "U", "\u0308"], ["Ý", "Y", "\u0301"], ["à", "a", "\u0300"], ["á", "a", "\u0301"],
-    ["â", "a", "\u0302"], ["ã", "a", "\u0303"], ["ä", "a", "\u0308"], ["å", "a", "\u030A"],
-    ["ç", "c", "\u0327"], ["è", "e", "\u0300"], ["é", "e", "\u0301"], ["ê", "e", "\u0302"],
-    ["ë", "e", "\u0308"], ["ì", "i", "\u0300"], ["í", "i", "\u0301"], ["î", "i", "\u0302"],
-    ["ï", "i", "\u0308"], ["ñ", "n", "\u0303"], ["ò", "o", "\u0300"], ["ó", "o", "\u0301"],
-    ["ô", "o", "\u0302"], ["õ", "o", "\u0303"], ["ö", "o", "\u0308"], ["ù", "u", "\u0300"],
-    ["ú", "u", "\u0301"], ["û", "u", "\u0302"], ["ü", "u", "\u0308"], ["ý", "y", "\u0301"],
-    ["ÿ", "y", "\u0308"], ["Ā", "A", "\u0304"], ["ā", "a", "\u0304"], ["Ă", "A", "\u0306"],
-    ["ă", "a", "\u0306"], ["Ą", "A", "\u0328"], ["ą", "a", "\u0328"], ["Ć", "C", "\u0301"],
-    ["ć", "c", "\u0301"], ["Č", "C", "\u030C"], ["č", "c", "\u030C"], ["Ď", "D", "\u030C"],
-    ["ď", "d", "\u030C"], ["Ē", "E", "\u0304"], ["ē", "e", "\u0304"], ["Ę", "E", "\u0328"],
-    ["ę", "e", "\u0328"], ["Ě", "E", "\u030C"], ["ě", "e", "\u030C"], ["Ğ", "G", "\u0306"],
-    ["ğ", "g", "\u0306"], ["Ģ", "G", "\u0327"], ["ģ", "g", "\u0327"], ["Ī", "I", "\u0304"],
-    ["ī", "i", "\u0304"], ["Į", "I", "\u0328"], ["į", "i", "\u0328"], ["Ń", "N", "\u0301"],
-    ["ń", "n", "\u0301"], ["Ņ", "N", "\u0327"], ["ņ", "n", "\u0327"], ["Ň", "N", "\u030C"],
-    ["ň", "n", "\u030C"], ["Ō", "O", "\u0304"], ["ō", "o", "\u0304"], ["Ő", "O", "\u030B"],
-    ["ő", "o", "\u030B"], ["Ŕ", "R", "\u0301"], ["ŕ", "r", "\u0301"], ["Ř", "R", "\u030C"],
-    ["ř", "r", "\u030C"], ["Ś", "S", "\u0301"], ["ś", "s", "\u0301"], ["Ş", "S", "\u0327"],
-    ["ş", "s", "\u0327"], ["Š", "S", "\u030C"], ["š", "s", "\u030C"], ["Ţ", "T", "\u0327"],
-    ["ţ", "t", "\u0327"], ["Ť", "T", "\u030C"], ["ť", "t", "\u030C"], ["Ū", "U", "\u0304"],
-    ["ū", "u", "\u0304"], ["Ů", "U", "\u030A"], ["ů", "u", "\u030A"], ["Ű", "U", "\u030B"],
-    ["ű", "u", "\u030B"], ["Ų", "U", "\u0328"], ["ų", "u", "\u0328"], ["Ź", "Z", "\u0301"],
-    ["ź", "z", "\u0301"], ["Ż", "Z", "\u0307"], ["ż", "z", "\u0307"], ["Ž", "Z", "\u030C"],
-    ["ž", "z", "\u030C"], ["Ȩ", "E", "\u0327"], ["ȩ", "e", "\u0327"],
+    ["À", "A", "\u0300"],
+    ["Á", "A", "\u0301"],
+    ["Â", "A", "\u0302"],
+    ["Ã", "A", "\u0303"],
+    ["Ä", "A", "\u0308"],
+    ["Å", "A", "\u030A"],
+    ["Ç", "C", "\u0327"],
+    ["È", "E", "\u0300"],
+    ["É", "E", "\u0301"],
+    ["Ê", "E", "\u0302"],
+    ["Ë", "E", "\u0308"],
+    ["Ì", "I", "\u0300"],
+    ["Í", "I", "\u0301"],
+    ["Î", "I", "\u0302"],
+    ["Ï", "I", "\u0308"],
+    ["Ñ", "N", "\u0303"],
+    ["Ò", "O", "\u0300"],
+    ["Ó", "O", "\u0301"],
+    ["Ô", "O", "\u0302"],
+    ["Õ", "O", "\u0303"],
+    ["Ö", "O", "\u0308"],
+    ["Ù", "U", "\u0300"],
+    ["Ú", "U", "\u0301"],
+    ["Û", "U", "\u0302"],
+    ["Ü", "U", "\u0308"],
+    ["Ý", "Y", "\u0301"],
+    ["à", "a", "\u0300"],
+    ["á", "a", "\u0301"],
+    ["â", "a", "\u0302"],
+    ["ã", "a", "\u0303"],
+    ["ä", "a", "\u0308"],
+    ["å", "a", "\u030A"],
+    ["ç", "c", "\u0327"],
+    ["è", "e", "\u0300"],
+    ["é", "e", "\u0301"],
+    ["ê", "e", "\u0302"],
+    ["ë", "e", "\u0308"],
+    ["ì", "i", "\u0300"],
+    ["í", "i", "\u0301"],
+    ["î", "i", "\u0302"],
+    ["ï", "i", "\u0308"],
+    ["ñ", "n", "\u0303"],
+    ["ò", "o", "\u0300"],
+    ["ó", "o", "\u0301"],
+    ["ô", "o", "\u0302"],
+    ["õ", "o", "\u0303"],
+    ["ö", "o", "\u0308"],
+    ["ù", "u", "\u0300"],
+    ["ú", "u", "\u0301"],
+    ["û", "u", "\u0302"],
+    ["ü", "u", "\u0308"],
+    ["ý", "y", "\u0301"],
+    ["ÿ", "y", "\u0308"],
+    ["Ā", "A", "\u0304"],
+    ["ā", "a", "\u0304"],
+    ["Ă", "A", "\u0306"],
+    ["ă", "a", "\u0306"],
+    ["Ą", "A", "\u0328"],
+    ["ą", "a", "\u0328"],
+    ["Ć", "C", "\u0301"],
+    ["ć", "c", "\u0301"],
+    ["Č", "C", "\u030C"],
+    ["č", "c", "\u030C"],
+    ["Ď", "D", "\u030C"],
+    ["ď", "d", "\u030C"],
+    ["Ē", "E", "\u0304"],
+    ["ē", "e", "\u0304"],
+    ["Ę", "E", "\u0328"],
+    ["ę", "e", "\u0328"],
+    ["Ě", "E", "\u030C"],
+    ["ě", "e", "\u030C"],
+    ["Ğ", "G", "\u0306"],
+    ["ğ", "g", "\u0306"],
+    ["Ģ", "G", "\u0327"],
+    ["ģ", "g", "\u0327"],
+    ["Ī", "I", "\u0304"],
+    ["ī", "i", "\u0304"],
+    ["Į", "I", "\u0328"],
+    ["į", "i", "\u0328"],
+    ["Ń", "N", "\u0301"],
+    ["ń", "n", "\u0301"],
+    ["Ņ", "N", "\u0327"],
+    ["ņ", "n", "\u0327"],
+    ["Ň", "N", "\u030C"],
+    ["ň", "n", "\u030C"],
+    ["Ō", "O", "\u0304"],
+    ["ō", "o", "\u0304"],
+    ["Ő", "O", "\u030B"],
+    ["ő", "o", "\u030B"],
+    ["Ŕ", "R", "\u0301"],
+    ["ŕ", "r", "\u0301"],
+    ["Ř", "R", "\u030C"],
+    ["ř", "r", "\u030C"],
+    ["Ś", "S", "\u0301"],
+    ["ś", "s", "\u0301"],
+    ["Ş", "S", "\u0327"],
+    ["ş", "s", "\u0327"],
+    ["Š", "S", "\u030C"],
+    ["š", "s", "\u030C"],
+    ["Ţ", "T", "\u0327"],
+    ["ţ", "t", "\u0327"],
+    ["Ť", "T", "\u030C"],
+    ["ť", "t", "\u030C"],
+    ["Ū", "U", "\u0304"],
+    ["ū", "u", "\u0304"],
+    ["Ů", "U", "\u030A"],
+    ["ů", "u", "\u030A"],
+    ["Ű", "U", "\u030B"],
+    ["ű", "u", "\u030B"],
+    ["Ų", "U", "\u0328"],
+    ["ų", "u", "\u0328"],
+    ["Ź", "Z", "\u0301"],
+    ["ź", "z", "\u0301"],
+    ["Ż", "Z", "\u0307"],
+    ["ż", "z", "\u0307"],
+    ["Ž", "Z", "\u030C"],
+    ["ž", "z", "\u030C"],
+    ["Ȩ", "E", "\u0327"],
+    ["ȩ", "e", "\u0327"],
 ];
 
-const DECOMP = new Map<string, string[]>(LATIN.map(([composite, first, second]) => [composite, [first, second]]));
-const COMPOSE = new Map<string, string>(LATIN.map(([composite, first, second]) => [first + second, composite]));
+const DECOMP = new Map<string, string[]>(
+    LATIN.map(([composite, first, second]) => [composite, [first, second]]),
+);
+const COMPOSE = new Map<string, string>(
+    LATIN.map(([composite, first, second]) => [first + second, composite]),
+);
 
 const CCC = new Map<string, number>([
-    ["\u0300", 230], ["\u0301", 230], ["\u0302", 230], ["\u0303", 230], ["\u0304", 230],
-    ["\u0306", 230], ["\u0307", 230], ["\u0308", 230], ["\u0309", 230], ["\u030A", 230],
-    ["\u030B", 230], ["\u030C", 230], ["\u031B", 216], ["\u0323", 220], ["\u0324", 220],
-    ["\u0325", 220], ["\u0326", 220], ["\u0327", 202], ["\u0328", 202], ["\u0331", 220],
+    ["\u0300", 230],
+    ["\u0301", 230],
+    ["\u0302", 230],
+    ["\u0303", 230],
+    ["\u0304", 230],
+    ["\u0306", 230],
+    ["\u0307", 230],
+    ["\u0308", 230],
+    ["\u0309", 230],
+    ["\u030A", 230],
+    ["\u030B", 230],
+    ["\u030C", 230],
+    ["\u031B", 216],
+    ["\u0323", 220],
+    ["\u0324", 220],
+    ["\u0325", 220],
+    ["\u0326", 220],
+    ["\u0327", 202],
+    ["\u0328", 202],
+    ["\u0331", 220],
 ]);
 
 const S_BASE = 0xac00;
@@ -106,7 +215,12 @@ function composePair(a: string, b: string): string | null {
     if (ac >= L_BASE && ac < L_BASE + L_COUNT && bc >= V_BASE && bc < V_BASE + V_COUNT) {
         return String.fromCodePoint(S_BASE + ((ac - L_BASE) * V_COUNT + (bc - V_BASE)) * T_COUNT);
     }
-    if (isHangulSyllable(ac) && (ac - S_BASE) % T_COUNT === 0 && bc > T_BASE && bc < T_BASE + T_COUNT) {
+    if (
+        isHangulSyllable(ac) &&
+        (ac - S_BASE) % T_COUNT === 0 &&
+        bc > T_BASE &&
+        bc < T_BASE + T_COUNT
+    ) {
         return String.fromCodePoint(ac + (bc - T_BASE));
     }
     return null;
@@ -214,11 +328,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const states = new Map<number, EntityState>();
         for (let k = 0; k < i; k += 1) states.set(k, "sorted");
         states.set(i, "comparing");
-        yield frame(out.length > 0 ? [...out, ...ordered.slice(i)] : ordered.slice(), `Read "${ch}" (class ${charClass}).`, 3, states, {
-            phase: "compose",
-            position: i,
-            starter: starterPos,
-        });
+        yield frame(
+            out.length > 0 ? [...out, ...ordered.slice(i)] : ordered.slice(),
+            `Read "${ch}" (class ${charClass}).`,
+            3,
+            states,
+            {
+                phase: "compose",
+                position: i,
+                starter: starterPos,
+            },
+        );
         step += 1;
 
         let composite: string | null = null;
@@ -227,17 +347,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (composite) {
             out[starterPos] = composite;
-            yield frame(out.slice(), `Compose to "${composite}".`, 4, new Map(), { phase: "compose", composed: composite });
+            yield frame(out.slice(), `Compose to "${composite}".`, 4, new Map(), {
+                phase: "compose",
+                composed: composite,
+            });
         } else {
             if (charClass === 0) starterPos = out.length;
             out.push(ch);
             lastClass = charClass;
-            yield frame(out.slice(), `Keep "${ch}" as its own character.`, 5, new Map(), { phase: "keep" });
+            yield frame(out.slice(), `Keep "${ch}" as its own character.`, 5, new Map(), {
+                phase: "keep",
+            });
         }
         step += 1;
     }
 
-    yield frame(out, `NFC form: ${out.join("")}.`, 6, new Map(), { phase: "done", result: out.join("") });
+    yield frame(out, `NFC form: ${out.join("")}.`, 6, new Map(), {
+        phase: "done",
+        result: out.join(""),
+    });
 }
 
 const module: AlgorithmModule = {
@@ -279,7 +407,7 @@ const module: AlgorithmModule = {
             "Whistler, 'Unicode Normalization', Unicode technical notes",
         ],
         workedExample:
-            'The input "e" + acute + cedilla decomposes to e, acute, cedilla. Reordering puts the cedilla (class 202) before the acute (230), and composition turns e + acute into é, leaving é + cedilla.',
+            'The input "e" + acute + cedilla decomposes to e, acute, cedilla. Reordering puts the cedilla (class 202) before the acute (230), and composition turns e + cedilla into ȩ, leaving ȩ + acute, which has no precomposed form.',
     },
 };
 

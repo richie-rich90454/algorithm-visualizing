@@ -89,7 +89,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeBars(Array.from({ length: levels }, () => 1 / levels), ground, false),
+        entities: makeBars(
+            Array.from({ length: levels }, () => 1 / levels),
+            ground,
+            false,
+        ),
         edges: [],
         description: `Infinite-temperature reference: ${levels} level(s) are equally likely before cooling.`,
         codeLineNumber: 0,
@@ -100,9 +104,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(
+            Array.from({ length: levels }, () => 1 / levels),
+            ground,
+            false,
+        ),
+        edges: [],
+        description: `Lowest level ${ground} has energy ${minEnergy.toFixed(3)}; shifting every energy by it leaves the weights unchanged.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: metaFor("shifted"),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(weights, ground, false),
         edges: [],
-        description: `Apply Boltzmann factors exp(-beta times energy) with beta = ${beta.toFixed(3)}; partition function is ${partition.toFixed(4)}.`,
+        description: `Apply Boltzmann factors exp(-beta times energy) with beta = ${beta.toFixed(3)}.`,
         codeLineNumber: 2,
         layout: "array",
         meta: metaFor("boltzmann"),
@@ -111,10 +130,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(weights, ground, false),
+        edges: [],
+        description: `Sum the weights: partition function Z = ${partition.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: metaFor("partition"),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(probabilities, ground, true),
         edges: [],
-        description: `Normalize the weights; level ${ground} has the largest population ${(probabilities[ground] ?? 0).toFixed(4)}.`,
-        codeLineNumber: 3,
+        description: `Divide each weight by Z; level ${ground} has the largest population ${(probabilities[ground] ?? 0).toFixed(4)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor("normalized"),
     };
@@ -124,8 +154,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(probabilities, ground, true),
         edges: [],
-        description: `Thermal state ready: mean energy ${meanEnergy.toFixed(4)} and entropy ${entropy.toFixed(4)} at beta ${beta.toFixed(3)}.`,
+        description: `Mean energy ${meanEnergy.toFixed(4)} and entropy ${entropy.toFixed(4)} at beta ${beta.toFixed(3)}.`,
         codeLineNumber: 5,
+        layout: "array",
+        meta: metaFor("statistics"),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(probabilities, ground, true),
+        edges: [],
+        description: `Done: thermal populations ${probabilities.map((p) => p.toFixed(4)).join(", ")}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: metaFor("complete"),
     };

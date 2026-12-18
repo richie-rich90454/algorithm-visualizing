@@ -38,9 +38,17 @@ function reference(input: Input): number[] {
         const c = (w[2] - d) & MASK;
         const b = (w[1] - c) & MASK;
         const a = (w[0] - b) & MASK;
-        return [(rotr(a, 1) - k[0]) & MASK, rotr(b, 3) ^ k[1], (rotr(c, 6) - k[2]) & MASK, rotr(d, 11) ^ k[3]];
+        return [
+            (rotr(a, 1) - k[0]) & MASK,
+            rotr(b, 3) ^ k[1],
+            (rotr(c, 6) - k[2]) & MASK,
+            rotr(d, 11) ^ k[3],
+        ];
     };
-    const words = [0, 1, 2, 3].map((index) => ((input.block[2 * index] ?? 0) | ((input.block[2 * index + 1] ?? 0) << 8)) & MASK);
+    const words = [0, 1, 2, 3].map(
+        (index) =>
+            ((input.block[2 * index] ?? 0) | ((input.block[2 * index + 1] ?? 0) << 8)) & MASK,
+    );
     let state = words;
     if (input.mode === "encrypt") {
         for (let round = 0; round < input.rounds; round += 1) {
@@ -102,7 +110,10 @@ describe("LeaCipher", () => {
 
     it("recovers the plaintext on decryption for many blocks", () => {
         for (let variant = 0; variant < 8; variant += 1) {
-            const block = Array.from({ length: 8 }, (_, index) => (variant * 31 + index * 17) & 0xff);
+            const block = Array.from(
+                { length: 8 },
+                (_, index) => (variant * 31 + index * 17) & 0xff,
+            );
             const ciphertext = outputOf({ ...base, block });
             expect(outputOf({ ...base, block: ciphertext, mode: "decrypt" })).toEqual(block);
         }
@@ -114,7 +125,7 @@ describe("LeaCipher", () => {
 
     it("terminates cleanly", () => {
         const generator = mod.run(base);
-        expect([...generator].length).toBe(base.rounds + 2);
+        expect([...generator].length).toBe(base.rounds + 6);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -66,25 +66,31 @@ function cells(matrix: number[][], state: EntityState): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SwitchInput | null) ?? {};
-    const tokens = Array.isArray(task.tokens) && task.tokens.length > 0
-        ? task.tokens.map((row) => [...row])
-        : [
-              [1, 0],
-              [0, 1],
-              [1, 1],
-              [2, 0],
-              [0, 2],
-              [1, 2],
-          ];
+    const tokens =
+        Array.isArray(task.tokens) && task.tokens.length > 0
+            ? task.tokens.map((row) => [...row])
+            : [
+                  [1, 0],
+                  [0, 1],
+                  [1, 1],
+                  [2, 0],
+                  [0, 2],
+                  [1, 2],
+              ];
     const n = tokens.length;
     const d = tokens[0]?.length ?? 2;
-    const E = Math.max(1, typeof task.experts === "number" ? Math.trunc(task.experts) : 3);
-    const capacityFactor = typeof task.capacityFactor === "number" && task.capacityFactor > 0 ? task.capacityFactor : 1;
+    const E = Math.min(64, Math.max(1, typeof task.experts === "number" ? Math.trunc(task.experts) : 3));
+    const capacityFactor =
+        typeof task.capacityFactor === "number" && task.capacityFactor > 0
+            ? task.capacityFactor
+            : 1;
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 13;
     const next = weightStream(seed);
     const W = Array.from({ length: d }, () => Array.from({ length: E }, next));
 
-    const logits = tokens.map((row) => Array.from({ length: E }, (_u, e) => row.reduce((s, x, k) => s + x * (W[k]?.[e] ?? 0), 0)));
+    const logits = tokens.map((row) =>
+        Array.from({ length: E }, (_u, e) => row.reduce((s, x, k) => s + x * (W[k]?.[e] ?? 0), 0)),
+    );
     const probs = logits.map((row) => {
         const max = Math.max(...row);
         const exp = row.map((v) => Math.exp(v - max));
@@ -110,8 +116,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const tokenFraction = counts.map((c) => c / n);
-    const probFraction = Array.from({ length: E }, (_u, e) =>
-        probs.reduce((s, row) => s + (row[e] ?? 0), 0) / n,
+    const probFraction = Array.from(
+        { length: E },
+        (_u, e) => probs.reduce((s, row) => s + (row[e] ?? 0), 0) / n,
     );
     const auxLoss = E * tokenFraction.reduce((s, f, e) => s + f * (probFraction[e] ?? 0), 0);
     const assignment = Array.from({ length: n }, (_u, i) =>
@@ -122,36 +129,105 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     const base = { rows: n, cols: E, n, E, capacity, capacityFactor };
+    const droppedFlags = dropped.map((d) => (d ? 1 : 0));
+    const zeroMatrix = Array.from({ length: n }, () => new Array<number>(E).fill(0));
+    const choiceMatrix = Array.from({ length: n }, (_u, i) =>
+        Array.from({ length: E }, (_v, e) => (e === chosen[i] ? 1 : 0)),
+    );
+    const tokenFractionMatrix = Array.from({ length: n }, () => tokenFraction.slice());
+    const probFractionMatrix = Array.from({ length: n }, () => probFraction.slice());
     yield {
         stepNumber: 0,
+        entities: cells(zeroMatrix, "idle"),
+        edges: [],
+        description: `Initialize the router weights for ${E} experts over ${d}-dimensional tokens.`,
+        codeLineNumber: 0,
+        layout: "grid",
+        meta: { ...base, phase: "init", weights: JSON.stringify(W) },
+    };
+    yield {
+        stepNumber: 1,
         entities: cells(logits, "comparing"),
         edges: [],
         description: `Router logits for ${n} tokens over ${E} experts, with capacity ${capacity} per expert.`,
-        codeLineNumber: 0,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { ...base, phase: "logits", logits: logits.flat(), weights: JSON.stringify(W) },
     };
     yield {
-        stepNumber: 1,
+        stepNumber: 2,
         entities: cells(probs, "active"),
         edges: [],
         description: `Softmax turns each logit row into probabilities that sum to one.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { ...base, phase: "probabilities", probs: probs.flat(), logits: logits.flat() },
     };
     yield {
-        stepNumber: 2,
+        stepNumber: 3,
+        entities: cells(choiceMatrix, "pivot"),
+        edges: [],
+        description: `Top-1 choice per token: experts ${chosen.join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...base, phase: "choose", chosen, probs: probs.flat() },
+    };
+    yield {
+        stepNumber: 4,
         entities: cells(assignment, "sorted"),
         edges: [],
-        description: `Top-1 dispatch: chosen experts ${chosen.join(", ")}; ${dropped.filter(Boolean).length} token(s) dropped. Load-balancing loss ${auxLoss.toFixed(3)}.`,
+        description: `Dispatch tokens until each expert hits capacity ${capacity}; ${dropped.filter(Boolean).length} token(s) dropped.`,
         codeLineNumber: 4,
         layout: "grid",
         meta: {
             ...base,
             phase: "dispatch",
             chosen,
-            dropped: dropped.map((d) => (d ? 1 : 0)),
+            dropped: droppedFlags,
+            counts,
+            assignment: assignment.flat(),
+            probs: probs.flat(),
+        },
+    };
+    yield {
+        stepNumber: 5,
+        entities: cells(tokenFractionMatrix, "sorted"),
+        edges: [],
+        description: `Fraction of tokens actually sent to each expert: ${tokenFraction.map((f) => f.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { ...base, phase: "token-fraction", counts, tokenFraction },
+    };
+    yield {
+        stepNumber: 6,
+        entities: cells(probFractionMatrix, "sorted"),
+        edges: [],
+        description: `Mean router probability per expert: ${probFraction.map((f) => f.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { ...base, phase: "prob-fraction", probFraction, probs: probs.flat() },
+    };
+    yield {
+        stepNumber: 7,
+        entities: cells(probs, "active"),
+        edges: [],
+        description: `Auxiliary load-balancing loss = E * sum(fraction * mean probability) = ${auxLoss.toFixed(4)}.`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: { ...base, phase: "aux-loss", tokenFraction, probFraction, auxLoss },
+    };
+    yield {
+        stepNumber: 8,
+        entities: cells(assignment, "sorted"),
+        edges: [],
+        description: `Done: assignments, ${dropped.filter(Boolean).length} drop(s), and auxiliary loss ${auxLoss.toFixed(4)}.`,
+        codeLineNumber: 8,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "done",
+            chosen,
+            dropped: droppedFlags,
             counts,
             tokenFraction,
             probFraction,

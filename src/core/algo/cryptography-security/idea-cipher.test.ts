@@ -160,7 +160,7 @@ describe("IDEA Teaching Core", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(10);
+        expect(count).toBe(12);
         expect(generator.next().done).toBe(true);
     });
 });

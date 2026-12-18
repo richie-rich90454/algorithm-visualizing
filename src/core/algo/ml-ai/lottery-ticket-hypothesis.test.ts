@@ -66,7 +66,22 @@ describe("Lottery ticket hypothesis (magnitude pruning)", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const expected = iterativeMagnitudePruning(input.weights, input.pruneRate, input.rounds);
+        // Independent oracle: replicate pruning with a plain index set and sort.
+        let aliveIndices = input.weights.map((_, i) => i);
+        for (let round = 0; round < input.rounds && aliveIndices.length > 1; round += 1) {
+            const drop = Math.min(
+                aliveIndices.length - 1,
+                Math.max(0, Math.floor(aliveIndices.length * input.pruneRate)),
+            );
+            const ordered = [...aliveIndices].sort(
+                (p, q) =>
+                    Math.abs(input.weights[p] ?? 0) - Math.abs(input.weights[q] ?? 0) || p - q,
+            );
+            const dropped = new Set(ordered.slice(0, drop));
+            aliveIndices = aliveIndices.filter((i) => !dropped.has(i));
+        }
         const final = frames[frames.length - 1]?.meta;
+        expect(final?.["alive"]).toBe(aliveIndices.length);
         expect(final?.["alive"]).toBe(expected.active);
         const survivors = final?.["survivors"] as number[];
         survivors.forEach((v, i) => expect(v).toBe(expected.survivors[i]));
@@ -76,7 +91,7 @@ describe("Lottery ticket hypothesis (magnitude pruning)", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(7);
         expect(generator.next().done).toBe(true);
     });
 });

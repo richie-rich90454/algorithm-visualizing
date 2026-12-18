@@ -45,10 +45,7 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
  * @param states Optional index to state overrides.
  * @returns Bar entities carrying index metadata.
  */
-function makeBars(
-    values: number[],
-    states: Map<number, EntityState> = new Map(),
-): VisualEntity[] {
+function makeBars(values: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -70,8 +67,10 @@ function makeBars(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { target?: string; words?: string[] } | null) ?? {};
-    const target = task.target ?? "aba";
-    const words = task.words ?? ["aba", "abb", "bab"];
+    const target = String(task.target ?? "aba").slice(0, 100);
+    const words = (Array.isArray(task.words) ? task.words : ["aba", "abb", "bab"])
+        .slice(0, 50)
+        .map((w) => String(w).slice(0, 100));
     const m = target.length;
     const width = words[0]?.length ?? 0;
     const columns = width;
@@ -108,7 +107,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(dp, new Map<number, EntityState>([[0, "active"]])),
         edges: [],
-        description: "dp[j] counts ways to spell the first j target characters with the columns seen so far.",
+        description:
+            "dp[j] counts ways to spell the first j target characters with the columns seen so far.",
         codeLineNumber: 1,
         layout: "array",
         meta: { target, columns },
@@ -181,9 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = dp[m] ?? 0;
     yield {
         stepNumber: step,
-        entities: makeBars(
-            dp,
-            new Map<number, EntityState>([[m, "sorted"]])),
+        entities: makeBars(dp, new Map<number, EntityState>([[m, "sorted"]])),
         edges: [],
         description: `Answer: "${target}" can be formed ${answer} way(s).`,
         codeLineNumber: 5,
@@ -194,26 +192,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Target String Ways module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        intuition: "Walk the dictionary columns left to right. dp[j] counts how many ways the first j target characters have been spelled so far. When a column contains the next needed character c times, each existing way spawns c new ways, so dp[j] grows by dp[j-1] times c. Updating j from high to low stops one column from being reused.",
+        intuition:
+            "Walk the dictionary columns left to right. dp[j] counts how many ways the first j target characters have been spelled so far. When a column contains the next needed character c times, each existing way spawns c new ways, so dp[j] grows by dp[j-1] times c. Updating j from high to low stops one column from being reused.",
         invariants: [
             "dp[j] counts ways to spell target[:j] using processed columns.",
             "dp[0] = 1 represents the empty prefix.",
-            "Downward iteration ensures each column contributes at most one character."
+            "Downward iteration ensures each column contributes at most one character.",
         ],
-        correctness: "After processing a column, any way to spell target[:j] either did not use the column, leaving dp[j], or used it for target[j-1], which requires an earlier way for target[:j-1] and one of the c matching characters. These cases partition the possibilities, so the update is exact. Induction over columns proves the final dp[m] is the number of ways.",
-        complexityRationale: "Each column touches at most m dp entries and counting its characters costs O(words), so the dominant work is O(columns*m) time. The dp array needs O(m) space.",
+        correctness:
+            "After processing a column, any way to spell target[:j] either did not use the column, leaving dp[j], or used it for target[j-1], which requires an earlier way for target[:j-1] and one of the c matching characters. These cases partition the possibilities, so the update is exact. Induction over columns proves the final dp[m] is the number of ways.",
+        complexityRationale:
+            "Each column touches at most m dp entries and counting its characters costs O(words), so the dominant work is O(columns*m) time. The dp array needs O(m) space.",
         uses: [
             "Counting alignments of a pattern to a word list",
             "Combinatorial text generation",
-            "A template for column-by-column counting DP"
+            "A template for column-by-column counting DP",
         ],
         references: [
             "LeetCode problem 1639, Number of Ways to Form a Target String Given a Dictionary",
-            "Cormen et al., Introduction to Algorithms, Chapter 15"
+            "Cormen et al., Introduction to Algorithms, Chapter 15",
         ],
-        workedExample: "For target aba with words aba, abb, and bab, column 0 offers a twice, column 1 offers b twice, and column 2 offers a once. Multiplying the choices gives 2 * 2 * 1 = 4 ways."
+        workedExample:
+            "For target aba with words aba, abb, and bab, column 0 offers a twice, column 1 offers b twice, and column 2 offers a once. Multiplying the choices gives 2 * 2 * 1 = 4 ways.",
     },
     id: "target-string-ways",
     name: "Number of Ways to Form a Target String",

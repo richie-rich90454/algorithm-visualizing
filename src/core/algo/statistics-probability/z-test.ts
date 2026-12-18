@@ -36,7 +36,7 @@ function normalCdf(x: number): number {
     if (x === 0) return 0.5;
     if (x < 0) return 1 - normalCdf(-x);
     const p = 0.2316419;
-    const b1 = 0.319381530;
+    const b1 = 0.31938153;
     const b2 = -0.356563782;
     const b3 = 1.781477937;
     const b4 = -1.821255978;
@@ -47,12 +47,7 @@ function normalCdf(x: number): number {
 }
 
 /** Build one cell per observation. */
-function makeCells(
-    data: number[],
-    mean: number,
-    current: number,
-    done: boolean,
-): VisualEntity[] {
+function makeCells(data: number[], mean: number, current: number, done: boolean): VisualEntity[] {
     return data.map((value, index) => {
         let state: EntityState = "idle";
         if (done) state = "sorted";
@@ -75,9 +70,10 @@ function makeCells(
 /** The one-sample z test generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const data = Array.isArray(task.data) && task.data.length > 0
-        ? task.data.map(Number)
-        : [105, 102, 108, 99, 111, 107, 104, 98, 112, 106];
+    const data =
+        Array.isArray(task.data) && task.data.length > 0
+            ? task.data.map(Number)
+            : [105, 102, 108, 99, 111, 107, 104, 98, 112, 106];
     const mu0 = typeof task.mu0 === "number" ? task.mu0 : 100;
     const sigma = typeof task.sigma === "number" && task.sigma > 0 ? task.sigma : 15;
     const alpha = typeof task.alpha === "number" ? task.alpha : 0.05;
@@ -109,18 +105,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
 
     for (let i = 0; i < n; i += 1) {
+        yield {
+            stepNumber: step++,
+            entities: makeCells(data, total / Math.max(1, i), i, false),
+            edges: [],
+            description: `Observation ${i} enters the loop.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: summary(i > 0 ? total / i : 0, 0, 1),
+        };
         total += data[i] ?? 0;
         const runningMean = total / (i + 1);
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(data, total / n, i, false),
             edges: [],
-            description: `Adding observation ${i} (${(data[i] ?? 0).toFixed(2)}); running sum ${total.toFixed(2)}.`,
-            codeLineNumber: 1,
+            description: `Add ${(data[i] ?? 0).toFixed(2)}; running sum ${total.toFixed(2)}.`,
+            codeLineNumber: 2,
             layout: "grid",
             meta: summary(runningMean, 0, 1),
         };
-        step += 1;
     }
 
     const mean = total / n;
@@ -128,11 +132,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pValue = 2 * (1 - normalCdf(Math.abs(z)));
     const reject = pValue < alpha;
     yield {
+        stepNumber: step++,
+        entities: makeCells(data, mean, n - 1, false),
+        edges: [],
+        description: `Mean = ${total.toFixed(2)} / ${n} = ${mean.toFixed(3)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: summary(mean, 0, 1),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(data, mean, n - 1, false),
+        edges: [],
+        description: `z = (${mean.toFixed(3)} - ${mu0}) / (${sigma} / sqrt(${n})) = ${z.toFixed(3)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: summary(mean, z, 1),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(data, mean, n - 1, false),
+        edges: [],
+        description: `Two-sided p = 2 * upper tail at |z| = ${pValue.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: summary(mean, z, pValue),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(data, mean, n - 1, false),
+        edges: [],
+        description: `${reject ? "Reject" : "Do not reject"} the null because p ${reject ? "<" : ">="} alpha ${alpha}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: summary(mean, z, pValue),
+    };
+    yield {
         stepNumber: step,
         entities: makeCells(data, mean, n - 1, true),
         edges: [],
-        description: `Mean ${mean.toFixed(3)}, z=${z.toFixed(3)}, p=${pValue.toFixed(4)}; ${reject ? "reject" : "do not reject"} the null at alpha ${alpha}.`,
-        codeLineNumber: 3,
+        description: `Done: mean ${mean.toFixed(3)}, z=${z.toFixed(3)}, p=${pValue.toFixed(4)}; ${reject ? "reject" : "do not reject"} the null at alpha ${alpha}.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: summary(mean, z, pValue),
     };
@@ -167,7 +207,12 @@ const module: AlgorithmModule = {
     name: "One-Sample Z Test",
     category: "statistics-probability",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { data: [105, 102, 108, 99, 111, 107, 104, 98, 112, 106], mu0: 100, sigma: 15, alpha: 0.05 },
+    defaultInput: {
+        data: [105, 102, 108, 99, 111, 107, 104, 98, 112, 106],
+        mu0: 100,
+        sigma: 15,
+        alpha: 0.05,
+    },
     visualType: "grid",
     run,
     pseudocode: [

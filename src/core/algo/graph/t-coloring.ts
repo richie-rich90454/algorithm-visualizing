@@ -46,8 +46,7 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
 const DEFAULT_FORBIDDEN = [0, 1];
 
 function normalize(input: unknown): { adjacency: Record<string, string[]>; forbidden: number[] } {
-    const task =
-        (input as { graph?: Record<string, string[]>; forbidden?: number[] } | null) ?? {};
+    const task = (input as { graph?: Record<string, string[]>; forbidden?: number[] } | null) ?? {};
     const source = task.graph ?? DEFAULT_GRAPH;
     const forbidden = (task.forbidden ?? DEFAULT_FORBIDDEN)
         .filter((value) => Number.isInteger(value) && value >= 0)
@@ -89,6 +88,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let tries = 0;
     let rejections = 0;
+    // shortcut: the span search is exponential, so cap the color trials.
+    const MAX_TRIES = 20000;
+    let exhausted = false;
 
     const nodes: VisualEntity[] = labels.map((label) => ({
         id: `node-${label}`,
@@ -139,7 +141,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((node) => ({
                 ...node,
                 state: state(node.label),
-                value: colors.has(node.label) ? `${node.label}=${colors.get(node.label)}` : node.label,
+                value: colors.has(node.label)
+                    ? `${node.label}=${colors.get(node.label)}`
+                    : node.label,
                 metadata: { label: node.label, color: colors.get(node.label) ?? -1 },
             })),
             edges: edges.map((edge) => ({
@@ -148,14 +152,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     colors.has(edge.sourceId.slice(5)) && colors.has(edge.targetId.slice(5))
                         ? "visited"
                         : "idle",
-                label: colors.has(edge.sourceId.slice(5)) && colors.has(edge.targetId.slice(5))
-                    ? String(
-                          Math.abs(
-                              (colors.get(edge.sourceId.slice(5)) as number) -
-                                  (colors.get(edge.targetId.slice(5)) as number),
-                          ),
-                      )
-                    : "",
+                label:
+                    colors.has(edge.sourceId.slice(5)) && colors.has(edge.targetId.slice(5))
+                        ? String(
+                              Math.abs(
+                                  (colors.get(edge.sourceId.slice(5)) as number) -
+                                      (colors.get(edge.targetId.slice(5)) as number),
+                              ),
+                          )
+                        : "",
             })),
             description,
             codeLineNumber,
@@ -172,7 +177,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(`Read the graph and the forbidden differences T = {${forbidden.join(", ")}}.`, 0);
+    yield snapshot(
+        `Read the graph and the forbidden differences T = {${forbidden.join(", ")}}.`,
+        0,
+    );
     yield snapshot(`Order the vertices for coloring: ${order.join(", ")}.`, 1);
 
     for (const vertex of order) {
@@ -197,6 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     colors.clear();
 
     function* search(index: number): Generator<VisualFrame, void, unknown> {
+        if (exhausted) return;
         if (index === order.length) {
             let span = -1;
             for (const value of colors.values()) span = Math.max(span, value);
@@ -211,6 +220,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         current = vertex;
         const limit = bestSpan - 1;
         for (let color = 0; color <= limit; color += 1) {
+            if (tries >= MAX_TRIES) {
+                exhausted = true;
+                return;
+            }
             tries += 1;
             const conflict = (adjacency[vertex] ?? []).find((other) => {
                 if (!colors.has(other)) return false;
@@ -237,9 +250,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     colors.clear();
     for (const [vertex, color] of best) colors.set(vertex, color);
     current = null;
-    yield snapshot(`Done: minimum-span T-coloring with span ${bestSpan}: ${colorsText(best)}.`, 5, {
-        optimal: true,
-    });
+    yield snapshot(
+        `Done: ${exhausted ? "best" : "minimum-span"} T-coloring with span ${bestSpan}: ${colorsText(best)}${exhausted ? " (search capped)" : ""}.`,
+        5,
+        { optimal: !exhausted, exhausted },
+    );
 }
 
 const module: AlgorithmModule = {

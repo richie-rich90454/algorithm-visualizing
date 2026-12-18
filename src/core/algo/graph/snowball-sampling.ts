@@ -60,10 +60,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         J: ["F"],
         K: ["G"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
+    const neighborSets = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
+    for (const [u, targets] of Object.entries(adjacency)) {
+        for (const v of targets) {
+            if (u === v || !neighborSets.has(u) || !neighborSets.has(v)) continue;
+            neighborSets.get(u)?.add(v);
+            neighborSets.get(v)?.add(u);
+        }
+    }
     const neighbors = new Map<string, string[]>();
     for (const label of labels) {
-        neighbors.set(label, [...new Set(adjacency[label] ?? [])].filter((n) => labels.includes(n)).sort());
+        neighbors.set(label, [...(neighborSets.get(label) ?? [])].sort());
     }
     const edgeAdjacency: Record<string, string[]> = {};
     for (const label of labels) {
@@ -126,7 +138,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     paint(null, []);
-    yield snap(`Start at seed ${start}; each wave keeps up to ${waveSize} vertices and ${neighborCap} neighbors each.`, 0);
+    yield snap(
+        `Start at seed ${start}; each wave keeps up to ${waveSize} vertices and ${neighborCap} neighbors each.`,
+        0,
+    );
     step += 1;
 
     for (let wave = 1; wave <= maxWaves; wave += 1) {
@@ -162,7 +177,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         paint(null, []);
-        yield snap(candidates.length === 0 ? "Candidate list is empty; stop." : "Candidates remain; continue.", 6);
+        yield snap(
+            candidates.length === 0
+                ? "Candidate list is empty; stop."
+                : "Candidates remain; continue.",
+            6,
+        );
         step += 1;
 
         if (candidates.length === 0) {
@@ -174,8 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sampled.add(next);
             for (const from of frontier) {
                 if ((neighbors.get(from) ?? []).includes(next)) {
-                    reachedEdges.add(`edge-${from}-${next}`);
-                    reachedEdges.add(`edge-${next}-${from}`);
+                    reachedEdges.add(from < next ? `edge-${from}-${next}` : `edge-${next}-${from}`);
                 }
             }
         }
@@ -186,7 +205,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     paint(null, []);
-    yield snap(`Snowball sample complete: ${sampled.size} vertices [${[...sampled].sort().join(", ")}].`, 7);
+    yield snap(
+        `Snowball sample complete: ${sampled.size} vertices [${[...sampled].sort().join(", ")}].`,
+        7,
+    );
 }
 
 const module: AlgorithmModule = {

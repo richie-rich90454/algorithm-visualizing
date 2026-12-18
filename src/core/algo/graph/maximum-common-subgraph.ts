@@ -39,6 +39,8 @@ interface PairInput {
     graph2?: Record<string, string[]>;
 }
 
+const MAX_VERTICES = 10;
+
 const DEFAULT_INPUT: PairInput = {
     graph1: { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"] },
     graph2: {
@@ -77,9 +79,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels2 = Object.keys(g2);
 
     const combined: Record<string, string[]> = {};
-    for (const [u, neighbors] of Object.entries(g1)) combined[`G1-${u}`] = neighbors.map((v) => `G1-${v}`);
-    for (const [u, neighbors] of Object.entries(g2)) combined[`G2-${u}`] = neighbors.map((v) => `G2-${v}`);
-    const allLabels = [...new Set([...Object.keys(combined), ...Object.values(combined).flat()])].sort();
+    for (const [u, neighbors] of Object.entries(g1))
+        combined[`G1-${u}`] = neighbors.map((v) => `G1-${v}`);
+    for (const [u, neighbors] of Object.entries(g2))
+        combined[`G2-${u}`] = neighbors.map((v) => `G2-${v}`);
+    const allLabels = [
+        ...new Set([...Object.keys(combined), ...Object.values(combined).flat()]),
+    ].sort();
     const nodes = makeGraphNodes(allLabels.length > 0 ? allLabels : ["G1-A"]);
     const edges = makeGraphEdges(combined);
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -115,14 +121,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
+    if (labels1.length > MAX_VERTICES || labels2.length > MAX_VERTICES) {
+        yield snap(
+            `Inputs have ${labels1.length} and ${labels2.length} vertices; the exact search is capped at ${MAX_VERTICES} per graph, so the common subgraph is undecided.`,
+            4,
+            { size: "undecided", capped: true },
+        );
+        return;
+    }
+
     let best: Array<[number, number]> = [];
     let frames = 0;
+    let prunes = 0;
     const mapping: Array<[number, number]> = [];
     const used = new Set<number>();
     const pending: string[] = [];
 
     const search = (i: number): void => {
-        if (mapping.length + (labels1.length - i) <= best.length) return;
+        if (mapping.length + (labels1.length - i) <= best.length) {
+            prunes += 1;
+            return;
+        }
         if (i === labels1.length) {
             if (mapping.length > best.length) {
                 best = mapping.map((pair) => [pair[0], pair[1]] as [number, number]);
@@ -153,6 +172,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     search(0);
+
+    yield snap(
+        "Search branches over G1 vertices, skipping each or mapping it to an unused G2 vertex.",
+        1,
+        {
+            left: labels1.length,
+            right: labels2.length,
+            prunes,
+        },
+    );
+    step += 1;
+    yield snap(`Pruned ${prunes} branch(es) that could not beat the best size.`, 3, { prunes });
+    step += 1;
 
     // Replay the recorded improvements as frames.
     for (const text of pending) {

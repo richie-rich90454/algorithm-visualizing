@@ -53,9 +53,10 @@ describe("Stable Quicksort", () => {
             const n = 1 + (next() % 15);
             const values = Array.from({ length: n }, () => next() % 7);
             const last = finalEntities(collect(values));
-            expect(last.map((e) => Number(e.label)), `trial ${trial}, input ${JSON.stringify(values)}`).toEqual(
-                [...values].sort((a, b) => a - b),
-            );
+            expect(
+                last.map((e) => Number(e.label)),
+                `trial ${trial}, input ${JSON.stringify(values)}`,
+            ).toEqual([...values].sort((a, b) => a - b));
             expect(isStable(last)).toBe(true);
             const frames = collect(values);
             checkFrames(frames);

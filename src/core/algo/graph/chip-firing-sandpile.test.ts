@@ -52,7 +52,12 @@ function stabilize(input: SandpileInput): Map<string, number> {
         if (guard++ > 20000) break;
         const victim = [...labels]
             .reverse()
-            .find((v) => v !== input.sink && (adjacency.get(v)?.size ?? 0) > 0 && (chips.get(v) ?? 0) >= (adjacency.get(v)?.size ?? 0));
+            .find(
+                (v) =>
+                    v !== input.sink &&
+                    (adjacency.get(v)?.size ?? 0) > 0 &&
+                    (chips.get(v) ?? 0) >= (adjacency.get(v)?.size ?? 0),
+            );
         if (victim === undefined) break;
         const degree = adjacency.get(victim)?.size ?? 0;
         chips.set(victim, (chips.get(victim) ?? 0) - degree);
@@ -87,9 +92,18 @@ describe("Abelian Sandpile", () => {
 
     it("agrees with the independent order on other graphs", () => {
         const cases: SandpileInput[] = [
-            { graph: { A: ["B"], B: ["A", "C"], C: ["B"] }, chips: { A: 3, B: 0, C: 0 }, sink: "C" },
             {
-                graph: { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] },
+                graph: { A: ["B"], B: ["A", "C"], C: ["B"] },
+                chips: { A: 3, B: 0, C: 0 },
+                sink: "C",
+            },
+            {
+                graph: {
+                    A: ["B", "C", "D"],
+                    B: ["A", "C", "D"],
+                    C: ["A", "B", "D"],
+                    D: ["A", "B", "C"],
+                },
                 chips: { A: 2, B: 2, C: 2, D: 0 },
                 sink: "D",
             },
@@ -119,6 +133,8 @@ describe("Abelian Sandpile", () => {
 
     it("is deterministic", () => {
         expect(finalMeta(mod.defaultInput, "chips")).toBe(finalMeta(mod.defaultInput, "chips"));
-        expect(finalMeta(mod.defaultInput, "topplings")).toBe(finalMeta(mod.defaultInput, "topplings"));
+        expect(finalMeta(mod.defaultInput, "topplings")).toBe(
+            finalMeta(mod.defaultInput, "topplings"),
+        );
     });
 });

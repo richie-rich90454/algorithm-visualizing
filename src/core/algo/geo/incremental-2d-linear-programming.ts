@@ -22,7 +22,7 @@ function node(id: string, x: number, y: number, label: string, state: EntityStat
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { objective?: [number, number]; bounds?: { x: number; y: number } } | null) ?? {};
-    const c: [number, number] = task.objective ?? [1, 1];
+    const c: [number, number] = [task.objective?.[0] ?? 1, task.objective?.[1] ?? 1];
     const B = task.bounds ?? { x: 6, y: 3 };
     // Constraints a·p ≤ b: −x≤0, −y≤0, x+2y≤6. Feasible vertices: (0,0),(6,0),(0,3).
     const cons = [
@@ -44,7 +44,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: base.map((e) => ({ ...e })),
         edges: [],
-        description: `Max (${c})·p over the triangle – start optimum at origin.`,
+        description: `Max (${c})·p over the triangle – best vertex so far is (${opt}).`,
         codeLineNumber: 0,
         layout: "point",
         meta: { objective: c },
@@ -53,7 +53,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let k = 0; k < cons.length; k += 1) {
         yield {
             stepNumber: step,
-            entities: [...base.map((e) => ({ ...e })), node(`o-${k}`, opt[0], opt[1], "opt", "highlight")],
+            entities: [
+                ...base.map((e) => ({ ...e })),
+                node(`o-${k}`, opt[0], opt[1], "opt", "highlight"),
+            ],
             edges: [],
             description: `Add constraint ${k + 1}: ${cons[k]!.label}.`,
             codeLineNumber: 1,
@@ -64,7 +67,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const ok = cons[k]!.a[0] * opt[0] + cons[k]!.a[1] * opt[1] <= cons[k]!.b + 1e-9;
         yield {
             stepNumber: step,
-            entities: [...base.map((e) => ({ ...e })), node(`o-${k}`, opt[0], opt[1], "opt", "highlight")],
+            entities: [
+                ...base.map((e) => ({ ...e })),
+                node(`o-${k}`, opt[0], opt[1], "opt", "highlight"),
+            ],
             edges: [],
             description: `Check constraint: ${ok ? "optimum still feasible" : "violated, slide along the boundary"}.`,
             codeLineNumber: 3,
@@ -131,24 +137,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 const module: AlgorithmModule = {
     education: {
-        "intuition": "Seidel's incremental linear program adds constraints one at a time and maintains a current optimum. When the optimum violates a newly added constraint, the true optimum must lie on that constraint's boundary, so the algorithm re-solves a smaller one-dimensional problem along that line instead of restarting from scratch.",
-        "invariants": [
+        intuition:
+            "Seidel's incremental linear program adds constraints one at a time and maintains a current optimum. When the optimum violates a newly added constraint, the true optimum must lie on that constraint's boundary, so the algorithm re-solves a smaller one-dimensional problem along that line instead of restarting from scratch.",
+        invariants: [
             "After processing the first k constraints, the current point is optimal for that subproblem.",
             "A violated new constraint must be active at the optimum of the enlarged problem.",
-            "The one-dimensional re-solve along the violating line stays within the earlier feasible region."
+            "The one-dimensional re-solve along the violating line stays within the earlier feasible region.",
         ],
-        "correctness": "If the old optimum satisfies the new constraint, it remains feasible and optimal for the larger set because adding a constraint cannot lower the objective optimum. If it violates the constraint, the new optimum must lie where the new constraint is tight, since the feasible set is the old one intersected with a half-plane and the old optimum is cut off. Restricting the objective to that boundary line reduces to a one-dimensional problem whose solution is found in constant time, restoring optimality.",
-        "complexityRationale": "With a random constraint order, the probability that the i-th constraint is violated is O(1/i), so the expected work is a geometric-like sum giving O(n) expected time. The algorithm keeps only a constant-sized candidate and the constraint list, using O(n) space.",
-        "uses": [
+        correctness:
+            "If the old optimum satisfies the new constraint, it remains feasible and optimal for the larger set because adding a constraint cannot lower the objective optimum. If it violates the constraint, the new optimum must lie where the new constraint is tight, since the feasible set is the old one intersected with a half-plane and the old optimum is cut off. Restricting the objective to that boundary line reduces to a one-dimensional problem whose solution is found in constant time, restoring optimality.",
+        complexityRationale:
+            "With a random constraint order, the probability that the i-th constraint is violated is O(1/i), so the expected work is a geometric-like sum giving O(n) expected time. The algorithm keeps only a constant-sized candidate and the constraint list, using O(n) space.",
+        uses: [
             "Solving small linear programs in computational geometry",
             "Low-dimensional optimization in robotics planning",
-            "Teaching randomized incremental algorithm design"
+            "Teaching randomized incremental algorithm design",
         ],
-        "references": [
+        references: [
             "Seidel, Small-Dimensional Linear Programming and Convex Hulls Made Easy, Discrete & Computational Geometry 6 (1991)",
-            "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 4"
+            "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 4",
         ],
-        "workedExample": "Maximize y subject to y <= x + 1, y <= -x + 3, and y <= 2. After the first two constraints the candidate is their intersection (1,2). The third constraint y <= 2 passes through that point, so it is not violated and the optimum remains (1,2). Had a constraint y <= 1 been added instead, the violation test would move the candidate onto that new line."
+        workedExample:
+            "Maximize y subject to y <= x + 1, y <= -x + 3, and y <= 2. After the first two constraints the candidate is their intersection (1,2). The third constraint y <= 2 passes through that point, so it is not violated and the optimum remains (1,2). Had a constraint y <= 1 been added instead, the violation test would move the candidate onto that new line.",
     },
 
     id: "incremental-2d-linear-programming",
@@ -159,7 +169,7 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "start at the origin as the first optimum",
+        "start from the best vertex of the feasible triangle",
         "add one linear constraint at a time",
         "when the optimum still satisfies it: keep going",
         "otherwise slide the optimum along the new boundary",

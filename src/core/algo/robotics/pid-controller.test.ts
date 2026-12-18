@@ -60,7 +60,7 @@ describe("PID controller", () => {
 
     it("satisfies the control law at every control frame", () => {
         for (const frame of collect(input)) {
-            if (frame.codeLineNumber !== 6) continue;
+            if (frame.codeLineNumber !== 3) continue;
             const error = frame.meta["error"] as number;
             const integral = frame.meta["integral"] as number;
             const derivative = frame.meta["derivative"] as number;
@@ -74,8 +74,12 @@ describe("PID controller", () => {
 
     it("accumulates the integral as dt times the running error sum", () => {
         const frames = collect(input);
-        const errors = frames.filter((frame) => frame.codeLineNumber === 3).map((frame) => frame.meta["error"] as number);
-        const integrals = frames.filter((frame) => frame.codeLineNumber === 4).map((frame) => frame.meta["integral"] as number);
+        const errors = frames
+            .filter((frame) => String(frame.description).startsWith("Error = "))
+            .map((frame) => frame.meta["error"] as number);
+        const integrals = frames
+            .filter((frame) => String(frame.description).startsWith("Integral = "))
+            .map((frame) => frame.meta["integral"] as number);
         let sum = 0;
         errors.forEach((error, index) => {
             sum += error;

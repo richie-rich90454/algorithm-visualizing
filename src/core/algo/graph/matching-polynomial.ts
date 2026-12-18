@@ -71,10 +71,22 @@ function polynomialToString(counts: number[], n: number): string {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
     const adjacency = task.graph ?? DEFAULT_GRAPH;
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    // shortcut: the subset DP is 2^n, so only the first 16 vertices are processed;
+    // lift this when the matching counts are computed without enumerating subsets.
+    const allLabels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
+    const labels = allLabels.slice(0, 16);
     const n = labels.length;
+    const index = new Map(labels.map((label, i) => [label, i]));
+    const displayAdjacency: Record<string, string[]> = {};
+    for (const label of labels) {
+        displayAdjacency[label] = (adjacency[label] ?? []).filter((target) =>
+            index.has(String(target)),
+        );
+    }
     const nodes = makeGraphNodes(n > 0 ? labels : ["A"]);
-    const visualEdges = makeGraphEdges(adjacency);
+    const visualEdges = makeGraphEdges(displayAdjacency);
     let step = 0;
 
     const snap = (
@@ -95,8 +107,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Empty graph – the only matching is the empty one.", 0);
         return;
     }
+    if (allLabels.length > labels.length) {
+        yield snap(
+            `Input has ${allLabels.length} vertices; the subset DP is capped at ${labels.length}, so the matching polynomial is undecided.`,
+            0,
+            { capped: true, polynomial: "undecided" },
+        );
+        return;
+    }
 
-    const index = new Map(labels.map((label, i) => [label, i]));
     const seen = new Set<string>();
     const algorithmEdges: Array<[number, number]> = [];
     for (const [source, neighbors] of Object.entries(adjacency)) {

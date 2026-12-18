@@ -29,7 +29,16 @@ describe("Rosenbrock ROS2", () => {
             { equation: "linear", lambda: 1, y0: 0.5, exact: 1.5 },
         ];
         for (const c of cases) {
-            const frames = [...mod.run({ equation: c.equation, lambda: c.lambda, y0: c.y0, t0: 0, tEnd: 1, h: 0.0025 })];
+            const frames = [
+                ...mod.run({
+                    equation: c.equation,
+                    lambda: c.lambda,
+                    y0: c.y0,
+                    t0: 0,
+                    tEnd: 1,
+                    h: 0.0025,
+                }),
+            ];
             checkFrames(frames);
             const meta = final(frames);
             expect(meta?.["y"]).toBeCloseTo(c.exact, 2);
@@ -45,9 +54,10 @@ describe("Rosenbrock ROS2", () => {
         const b2 = gamma - 0.5;
         const b1 = 1 - b2;
         for (const frame of frames.filter((f) => f.meta["phase"] === "step")) {
-            const den = 1 - input.h * gamma * (-input.lambda);
+            const den = 1 - input.h * gamma * -input.lambda;
             const k1 = (-input.lambda * y) / den;
-            const k2 = (-input.lambda * (y + input.h * k1) + input.h * (-input.lambda) * (-2) * k1) / den;
+            const k2 =
+                (-input.lambda * (y + input.h * k1) + input.h * -input.lambda * -2 * k1) / den;
             y = y + input.h * (b1 * k1 + b2 * k2);
             expect(frame.meta["y"] as number).toBeCloseTo(y, 10);
         }

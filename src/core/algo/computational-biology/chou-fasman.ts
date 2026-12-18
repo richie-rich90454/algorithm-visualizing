@@ -92,7 +92,10 @@ function windowMean(values: number[], index: number, width: number): number {
 function normalize(input: unknown): string[] {
     const task = (input as { sequence?: unknown } | null) ?? {};
     const raw = typeof task.sequence === "string" ? task.sequence : DEFAULT_SEQUENCE;
-    const sequence = raw.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 16);
+    const sequence = raw
+        .toUpperCase()
+        .replace(/[^A-Z]/g, "")
+        .slice(0, 16);
     return sequence.length > 0 ? [...sequence] : [...DEFAULT_SEQUENCE];
 }
 
@@ -110,7 +113,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let current = -1;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = sequence.map((residue, index) => {
             const best = [h[index], e[index], t[index]]
                 .filter((value): value is number => Number.isFinite(value))
@@ -170,30 +177,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let index = 0; index < n; index += 1) {
         current = index;
         h[index] = windowMean(alpha, index, 6);
-        yield frame(`Position ${index}: helix mean over 6 residues is h = ${(h[index] as number).toFixed(4)}.`, 2, {
-            index,
-            h: Number((h[index] as number).toFixed(6)),
-        });
+        yield frame(
+            `Position ${index}: helix mean over 6 residues is h = ${(h[index] as number).toFixed(4)}.`,
+            2,
+            {
+                index,
+                h: Number((h[index] as number).toFixed(6)),
+            },
+        );
         e[index] = windowMean(beta, index, 5);
         t[index] = windowMean(turn, index, 4);
         yield frame(
             `Position ${index}: sheet mean over 5 is e = ${(e[index] as number).toFixed(4)}, turn mean over 4 is t = ${(t[index] as number).toFixed(4)}.`,
             3,
-            { index, e: Number((e[index] as number).toFixed(6)), t: Number((t[index] as number).toFixed(6)) },
+            {
+                index,
+                e: Number((e[index] as number).toFixed(6)),
+                t: Number((t[index] as number).toFixed(6)),
+            },
         );
 
         const best = Math.max(h[index] as number, e[index] as number, t[index] as number);
         if (best < 1) {
             structure[index] = "C";
-            yield frame(`Position ${index}: all means are below 1 (best ${best.toFixed(4)}), so assign coil C.`, 4, {
-                index,
-                best: Number(best.toFixed(6)),
-            });
+            yield frame(
+                `Position ${index}: all means are below 1 (best ${best.toFixed(4)}), so assign coil C.`,
+                4,
+                {
+                    index,
+                    best: Number(best.toFixed(6)),
+                },
+            );
         } else {
-            yield frame(`Position ${index}: the best mean ${best.toFixed(4)} is at least 1, so a structure is assigned.`, 4, {
-                index,
-                best: Number(best.toFixed(6)),
-            });
+            yield frame(
+                `Position ${index}: the best mean ${best.toFixed(4)} is at least 1, so a structure is assigned.`,
+                4,
+                {
+                    index,
+                    best: Number(best.toFixed(6)),
+                },
+            );
             const chosen =
                 (h[index] as number) >= best - 1e-12
                     ? "H"
@@ -207,14 +230,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         }
 
-        yield frame(`Record ${structure[index]} at position ${index}: ${structure.join("")}.`, 6, {
+        yield frame(`Record ${structure[index]} at position ${index}: ${structure.join("")}.`, 5, {
             index,
             structure: structure.join(""),
         });
     }
 
     current = -1;
-    yield frame(`Done: predicted secondary structure is ${structure.join("")}.`, 7, {
+    yield frame(`Done: predicted secondary structure is ${structure.join("")}.`, 6, {
         finalStructure: structure.join(""),
     });
 }
@@ -233,8 +256,7 @@ const module: AlgorithmModule = {
         "for each position i: h <- mean P_alpha over the 6-residue window around i",
         "e <- mean P_beta over the 5-window; t <- mean P_turn over the 4-window",
         "if h, e, and t are all below 1: assign coil C",
-        "otherwise assign the structure with the largest mean, ties ordered H > E > T",
-        "record the assignment for position i",
+        "otherwise assign the largest mean (ties H > E > T) and record it",
         "done: return the secondary-structure string",
     ],
     education: {

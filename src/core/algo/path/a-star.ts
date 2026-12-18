@@ -80,10 +80,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const nodeById = new Map(nodes.map((n) => [n.id, n]));
 
-    // A simple admissible heuristic: straight-line distances to F (all 0 is
-    // admissible, but this example keeps small non-zero values so the guiding
-    // effect is visible).
-    const heuristic: Record<string, number> = {
+    // A simple admissible heuristic for the default graph: estimates to F.
+    // Callers may supply their own; otherwise unknown graphs fall back to 0,
+    // which is always admissible (A* then behaves like Dijkstra).
+    const DEFAULT_HEURISTIC: Record<string, number> = {
         A: 5,
         B: 3,
         C: 4,
@@ -91,6 +91,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: 1,
         F: 0,
     };
+    const providedHeuristic = (task as { heuristic?: Record<string, number> }).heuristic;
+    const heuristic: Record<string, number> =
+        providedHeuristic ?? (task.graph === undefined && target === "F" ? DEFAULT_HEURISTIC : {});
+    const h = (vertex: string): number => heuristic[vertex] ?? 0;
 
     let step = 0;
     let expandedCount = 0;
@@ -127,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         fScore.set(v, Infinity);
     }
     gScore.set(start, 0);
-    fScore.set(start, heuristic[start] ?? 0);
+    fScore.set(start, h(start));
 
     // The open set: vertices discovered but not yet expanded.
     const open = new Set<string>([start]);
@@ -198,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             node.label = String(gScore.get(current) ?? Infinity);
         }
         yield buildFrame(
-            `Expanding ${current} with smallest f-score (g=${gScore.get(current)}, h=${heuristic[current] ?? 0}, f=${fScore.get(current)}).`,
+            `Expanding ${current} with smallest f-score (g=${gScore.get(current)}, h=${h(current)}, f=${fScore.get(current)}).`,
             1,
         );
         step += 1;
@@ -216,8 +220,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const improved = tentativeG < (gScore.get(neighbor) ?? Infinity);
             if (improved) {
                 gScore.set(neighbor, tentativeG);
-                fScore.set(neighbor, tentativeG + (heuristic[neighbor] ?? 0));
+                fScore.set(neighbor, tentativeG + h(neighbor));
                 predecessor.set(neighbor, current);
+                // An admissible but inconsistent heuristic may reopen a closed vertex.
+                if (closed.has(neighbor)) closed.delete(neighbor);
                 open.add(neighbor);
             }
 
@@ -261,25 +267,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The A* module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Like Dijkstra, but order the frontier by estimated total cost: distance so far plus a heuristic estimate to the goal. A good heuristic focuses the search toward the target.",
-        "invariants": [
+        intuition:
+            "Like Dijkstra, but order the frontier by estimated total cost: distance so far plus a heuristic estimate to the goal. A good heuristic focuses the search toward the target.",
+        invariants: [
             "The g score is the best known cost from the start to each vertex.",
-            "With an admissible heuristic, f = g + h never overestimates the true cost through a vertex."
+            "With an admissible heuristic, f = g + h never overestimates the true cost through a vertex.",
         ],
-        "correctness": "If the heuristic never overestimates the remaining cost, the first goal extracted from the frontier has the smallest possible total cost, so the path is optimal. Consistency additionally guarantees that a vertex need not be reopened.",
-        "complexityRationale": "Time is O(E log V) with a priority queue in the typical implementation, but a strong heuristic can dramatically reduce explored vertices. Space is O(V) for scores, predecessors, and the frontier.",
-        "uses": [
+        correctness:
+            "If the heuristic never overestimates the remaining cost, the first goal extracted from the frontier has the smallest possible total cost, so the path is optimal. Consistency additionally guarantees that a vertex need not be reopened.",
+        complexityRationale:
+            "Time is O(E log V) with a priority queue in the typical implementation, but a strong heuristic can dramatically reduce explored vertices. Space is O(V) for scores, predecessors, and the frontier.",
+        uses: [
             "Pathfinding in games and robotics",
             "Route planning with straight-line distance heuristics",
-            "Grid navigation with time or energy costs"
+            "Grid navigation with time or energy costs",
         ],
-        "references": [
+        references: [
             "Hart, Nilsson, and Raphael, A Formal Basis for the Heuristic Determination of Minimum Cost Paths, 1968",
-            "Russell and Norvig, Artificial Intelligence: A Modern Approach"
+            "Russell and Norvig, Artificial Intelligence: A Modern Approach",
         ],
-        "workedExample": "On a grid, start at (0,0), goal (2,2), with Manhattan heuristic. From the frontier, the node with smallest g plus Manhattan distance is expanded first, so the search proceeds diagonally toward the goal instead of scanning uniformly outward."
+        workedExample:
+            "On a grid, start at (0,0), goal (2,2), with Manhattan heuristic. From the frontier, the node with smallest g plus Manhattan distance is expanded first, so the search proceeds diagonally toward the goal instead of scanning uniformly outward.",
     },
     id: "a-star",
     name: "A*",

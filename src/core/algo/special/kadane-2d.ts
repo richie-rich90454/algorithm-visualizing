@@ -122,6 +122,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 rowSums[r] = (rowSums[r] ?? 0) + (grid[r]?.[right] ?? 0);
             }
 
+            yield {
+                stepNumber: step,
+                entities: makeGrid(grid, new Set(bestRect), `${0},${right}`),
+                edges: [],
+                description: `Columns [${left}..${right}] compressed into row sums [${rowSums.join(", ")}].`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { rows, cols, left, right },
+            };
+            step += 1;
+
             // Run 1D Kadane on rowSums, tracking the winning row interval.
             let colBest = -Infinity;
             let colStart = 0;
@@ -160,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeGrid(grid, new Set(bestRect), active),
                 edges: [],
-                description: `Columns [${left}..${right}] compressed – best so far ${best}.`,
+                description: `1D Kadane on the compressed rows gives ${colBest} over rows [${colStart}..${colEnd}]; best so far ${best}.`,
                 codeLineNumber: 2,
                 layout: "grid",
                 meta: { rows, cols, best },
@@ -174,8 +185,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeGrid(grid, highlight),
         edges: [],
-        description: `Maximum submatrix sum = ${best}.`,
+        description: `Best rectangle recorded with ${bestRect.length} cells; every column pair scanned.`,
         codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows, cols, best },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeGrid(grid, highlight),
+        edges: [],
+        description: `Done: maximum submatrix sum = ${best}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows, cols, best },
     };
@@ -183,27 +204,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Kadane 2D module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "2D Kadane finds the maximum-sum rectangle in a matrix by reducing the problem to repeated 1D Kadane scans. It fixes a left and right column, collapses the rows between them into a single array of row sums, and runs classic Kadane on that array. Trying every column pair finds the best rectangle overall.",
-        "invariants": [
+        intuition:
+            "2D Kadane finds the maximum-sum rectangle in a matrix by reducing the problem to repeated 1D Kadane scans. It fixes a left and right column, collapses the rows between them into a single array of row sums, and runs classic Kadane on that array. Trying every column pair finds the best rectangle overall.",
+        invariants: [
             "For a fixed column pair, rowSums[r] equals the sum of row r across the chosen columns.",
             "1D Kadane on rowSums returns the best row interval for the current column band.",
-            "best holds the largest rectangle sum seen over all processed column pairs."
+            "best holds the largest rectangle sum seen over all processed column pairs.",
         ],
-        "correctness": "A rectangle is determined by a left column, right column, top row and bottom row. For a fixed column pair, compressing to row sums turns the choice of top and bottom rows into a maximum-subarray problem, which 1D Kadane solves optimally. Enumerating every column pair therefore examines all rectangles, so the maximum found is global.",
-        "complexityRationale": "There are O(cols^2) column pairs, and each is built and scanned in O(rows) time, giving O(rows·cols^2) total. The only auxiliary storage is the rowSums array of length rows, O(rows) space.",
-        "uses": [
+        correctness:
+            "A rectangle is determined by a left column, right column, top row and bottom row. For a fixed column pair, compressing to row sums turns the choice of top and bottom rows into a maximum-subarray problem, which 1D Kadane solves optimally. Enumerating every column pair therefore examines all rectangles, so the maximum found is global.",
+        complexityRationale:
+            "There are O(cols^2) column pairs, and each is built and scanned in O(rows) time, giving O(rows·cols^2) total. The only auxiliary storage is the rowSums array of length rows, O(rows) space.",
+        uses: [
             "Finding the brightest rectangular region in an image",
             "Two-dimensional maximum-profit and submatrix problems",
             "Geospatial analysis of maximum-sum grid regions",
-            "Computer vision and financial matrix analysis"
+            "Computer vision and financial matrix analysis",
         ],
-        "references": [
+        references: [
             "Bentley, Programming Pearls, Column 7",
-            "Cormen et al., Introduction to Algorithms (CLRS), Chapter 4"
+            "Cormen et al., Introduction to Algorithms (CLRS), Chapter 4",
         ],
-        "workedExample": "For the module's 3x3 grid, fixing columns 0..1 gives row sums [3,1,-4] and a best of 4. Fixing columns 1..2 gives row sums [1,6,-2], whose 1D Kadane returns 7 from rows 0..1. The best rectangle is those two rows and columns 1..2, with sum 2+(-1)+4+2=7."
+        workedExample:
+            "For the module's 3x3 grid, fixing columns 0..1 gives row sums [3,1,-4] and a best of 4. Fixing columns 1..2 gives row sums [1,6,-2], whose 1D Kadane returns 7 from rows 0..1. The best rectangle is those two rows and columns 1..2, with sum 2+(-1)+4+2=7.",
     },
     id: "kadane-2d",
     name: "Kadane (2D)",
@@ -219,12 +243,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize grid with rows and columns loaded",
-        "for left column boundary across the grid",
-        "for right column compress rows into 1D sums",
+        "initialize the grid with rows and columns loaded",
+        "for left column boundary, for right column compress rows into 1D sums",
         "run 1D Kadane over the compressed rows",
-        "remember best sum with its rectangle bounds",
-        "scan all column pairs for maximum",
+        "remember the best sum with its rectangle bounds; scan all column pairs",
         "done: maximum submatrix sum with location",
     ],
 };

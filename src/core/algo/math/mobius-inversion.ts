@@ -74,7 +74,8 @@ function makeCells(mu: number[]): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const limit = typeof task.n === "number" ? task.n : DEFAULT_N;
+    const limit =
+        typeof task.n === "number" ? Math.max(2, Math.min(1000, Math.trunc(task.n))) : DEFAULT_N;
 
     let step = 0;
 
@@ -121,6 +122,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(mu),
         edges: [],
+        description: `Squared prime factors flagged: ${mu.filter((value, index) => index > 0 && value === 0).length} values have μ = 0.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { limit },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(mu),
+        edges: [],
         description: `μ computed: 1 for square-free with even factor count, −1 for odd, 0 for squares.`,
         codeLineNumber: 2,
         layout: "grid",
@@ -153,6 +165,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const f12 = inverted(demoN);
 
+    const divisors: number[] = [];
+    for (let d = 1; d <= demoN; d += 1) if (demoN % d === 0) divisors.push(d);
+    yield {
+        stepNumber: step,
+        entities: makeCells(mu),
+        edges: [],
+        description: `Demo n = ${demoN} has divisors ${divisors.join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { demoN, divisors },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: makeCells(mu),
@@ -166,26 +191,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Möbius Inversion module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The Mobius function assigns 0 to numbers with a squared prime factor, and plus or minus one according to the parity of the number of distinct primes otherwise. Mobius inversion says that if g(n) sums f over the divisors of n, then f can be recovered by summing mu(d)*g(n/d) over divisors. It is the divisor-sum analogue of inclusion-exclusion.",
-        "invariants": [
+        intuition:
+            "The Mobius function assigns 0 to numbers with a squared prime factor, and plus or minus one according to the parity of the number of distinct primes otherwise. Mobius inversion says that if g(n) sums f over the divisors of n, then f can be recovered by summing mu(d)*g(n/d) over divisors. It is the divisor-sum analogue of inclusion-exclusion.",
+        invariants: [
             "mu(n) is zero exactly when n is divisible by a prime square.",
             "For squarefree n, mu(n) equals (-1)^k for k distinct prime factors.",
-            "The convolution mu * 1 equals the identity function at 1."
+            "The convolution mu * 1 equals the identity function at 1.",
         ],
-        "correctness": "The sum of mu over the divisors of n is 1 when n = 1 and 0 otherwise, so convolving with mu inverts the divisor-sum operator. Applying that convolution to g = f * 1 recovers f exactly. The sieve computes mu by factoring, so the inversion identity holds for the values shown.",
-        "complexityRationale": "Sieving mu up to n by marking multiples of primes costs O(n log n) total work. The array of mu values occupies O(n) space.",
-        "uses": [
+        correctness:
+            "The sum of mu over the divisors of n is 1 when n = 1 and 0 otherwise, so convolving with mu inverts the divisor-sum operator. Applying that convolution to g = f * 1 recovers f exactly. The sieve computes mu by factoring, so the inversion identity holds for the values shown.",
+        complexityRationale:
+            "Sieving mu up to n by marking multiples of primes costs O(n log n) total work. The array of mu values occupies O(n) space.",
+        uses: [
             "Inverting divisor sums in analytic number theory",
             "Counting coprime pairs and squarefree numbers",
-            "Fast zeta-transform style computations over divisors"
+            "Fast zeta-transform style computations over divisors",
         ],
-        "references": [
+        references: [
             "Niven and Zuckerman, An Introduction to the Theory of Numbers, Chapter 4",
-            "Apostol, Introduction to Analytic Number Theory, Chapter 2"
+            "Apostol, Introduction to Analytic Number Theory, Chapter 2",
         ],
-        "workedExample": "For n = 6, mu(1)=1, mu(2)=-1, mu(3)=-1, mu(6)=1. If g(n) sums f over divisors, then f(6) = g(6) - g(3) - g(2) + g(1), the inversion formula with these mu weights."
+        workedExample:
+            "For n = 6, mu(1)=1, mu(2)=-1, mu(3)=-1, mu(6)=1. If g(n) sums f over divisors, then f(6) = g(6) - g(3) - g(2) + g(1), the inversion formula with these mu weights.",
     },
     id: "mobius-inversion",
     name: "Möbius Inversion",

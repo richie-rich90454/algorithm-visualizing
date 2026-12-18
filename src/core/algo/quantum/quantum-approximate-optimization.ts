@@ -83,13 +83,14 @@ function makeBars(
 
 /** The QAOA generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        qubits?: number;
-        edges?: Array<[number, number]>;
-        gamma?: number;
-        beta?: number;
-        layers?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            qubits?: number;
+            edges?: Array<[number, number]>;
+            gamma?: number;
+            beta?: number;
+            layers?: number;
+        } | null) ?? {};
     const qubits = Math.min(5, Math.max(1, Math.floor(Number(task.qubits ?? 3)) || 3));
     const n = 1 << qubits;
     const gamma = Number.isFinite(Number(task.gamma)) ? Number(task.gamma) : 0.5;
@@ -110,7 +111,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     if (edges.length === 0) {
         if (qubits >= 3) {
-            edges = [[0, 1], [1, 2], [2, 0]];
+            edges = [
+                [0, 1],
+                [1, 2],
+                [2, 0],
+            ];
         } else if (qubits === 2) {
             edges = [[0, 1]];
         }
@@ -151,7 +156,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialize ${qubits} qubits in the |0...0> state for a MaxCut instance with ${edges.length} edge(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { qubits, n, edges: edges.map((e) => `${e[0]}-${e[1]}`), gamma, beta, layers, amplitudesRe: [...re], amplitudesIm: [...im], probabilities: probabilities(), expectedCut: 0, bestIndex, bestCut: costs[bestIndex] ?? 0, maxCut, gateCount },
+        meta: {
+            qubits,
+            n,
+            edges: edges.map((e) => `${e[0]}-${e[1]}`),
+            gamma,
+            beta,
+            layers,
+            amplitudesRe: [...re],
+            amplitudesIm: [...im],
+            probabilities: probabilities(),
+            expectedCut: 0,
+            bestIndex,
+            bestCut: costs[bestIndex] ?? 0,
+            maxCut,
+            gateCount,
+        },
     };
     step += 1;
 
@@ -168,7 +188,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Hadamard gates create the uniform superposition over all ${n} basis states.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { qubits, n, edges: edges.map((e) => `${e[0]}-${e[1]}`), gamma, beta, layers, amplitudesRe: [...re], amplitudesIm: [...im], probabilities: probabilities(), expectedCut: 0, bestIndex, bestCut: costs[bestIndex] ?? 0, maxCut, gateCount },
+        meta: {
+            qubits,
+            n,
+            edges: edges.map((e) => `${e[0]}-${e[1]}`),
+            gamma,
+            beta,
+            layers,
+            amplitudesRe: [...re],
+            amplitudesIm: [...im],
+            probabilities: probabilities(),
+            expectedCut: 0,
+            bestIndex,
+            bestCut: costs[bestIndex] ?? 0,
+            maxCut,
+            gateCount,
+        },
     };
     step += 1;
 
@@ -191,7 +226,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Layer ${layer + 1} cost step: apply the phase exp(-i * gamma * C(z)) to every basis state.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { qubits, n, edges: edges.map((e) => `${e[0]}-${e[1]}`), gamma, beta, layers, layer: layer + 1, amplitudesRe: [...re], amplitudesIm: [...im], probabilities: probabilities(), expectedCut: 0, bestIndex, bestCut: costs[bestIndex] ?? 0, maxCut, gateCount },
+            meta: {
+                qubits,
+                n,
+                edges: edges.map((e) => `${e[0]}-${e[1]}`),
+                gamma,
+                beta,
+                layers,
+                layer: layer + 1,
+                amplitudesRe: [...re],
+                amplitudesIm: [...im],
+                probabilities: probabilities(),
+                expectedCut: 0,
+                bestIndex,
+                bestCut: costs[bestIndex] ?? 0,
+                maxCut,
+                gateCount,
+            },
         };
         step += 1;
 
@@ -223,7 +274,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Layer ${layer + 1} mixer: rotate each qubit by exp(-i * beta * X) so amplitudes flow between bit strings.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { qubits, n, edges: edges.map((e) => `${e[0]}-${e[1]}`), gamma, beta, layers, layer: layer + 1, amplitudesRe: [...re], amplitudesIm: [...im], probabilities: probabilities(), expectedCut: 0, bestIndex, bestCut: costs[bestIndex] ?? 0, maxCut, gateCount },
+            meta: {
+                qubits,
+                n,
+                edges: edges.map((e) => `${e[0]}-${e[1]}`),
+                gamma,
+                beta,
+                layers,
+                layer: layer + 1,
+                amplitudesRe: [...re],
+                amplitudesIm: [...im],
+                probabilities: probabilities(),
+                expectedCut: 0,
+                bestIndex,
+                bestCut: costs[bestIndex] ?? 0,
+                maxCut,
+                gateCount,
+            },
         };
         step += 1;
     }
@@ -242,7 +309,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `After ${layers} layer(s), the most likely outcome is ${bestBits} with cut ${costs[bestIndex] ?? 0}; expected cut ${expectedCut.toFixed(3)}. Exact small simulator only; no noise or error correction.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { qubits, n, edges: edges.map((e) => `${e[0]}-${e[1]}`), gamma, beta, layers, amplitudesRe: [...re], amplitudesIm: [...im], probabilities: p, expectedCut, bestIndex, bestBits, bestCut: costs[bestIndex] ?? 0, maxCut, gateCount, note: "exact small state-vector simulator, no hardware noise" },
+        meta: {
+            qubits,
+            n,
+            edges: edges.map((e) => `${e[0]}-${e[1]}`),
+            gamma,
+            beta,
+            layers,
+            amplitudesRe: [...re],
+            amplitudesIm: [...im],
+            probabilities: p,
+            expectedCut,
+            bestIndex,
+            bestBits,
+            bestCut: costs[bestIndex] ?? 0,
+            maxCut,
+            gateCount,
+            note: "exact small state-vector simulator, no hardware noise",
+        },
     };
 }
 
@@ -276,7 +360,17 @@ const module: AlgorithmModule = {
     name: "Quantum Approximate Optimization Algorithm (Exact Small Simulator)",
     category: "quantum",
     complexity: { time: "O(layers * N)", space: "O(N)" },
-    defaultInput: { qubits: 3, edges: [[0, 1], [1, 2], [2, 0]], gamma: 0.5, beta: 0.5, layers: 1 },
+    defaultInput: {
+        qubits: 3,
+        edges: [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+        ],
+        gamma: 0.5,
+        beta: 0.5,
+        layers: 1,
+    },
     visualType: "array",
     run,
     pseudocode: [

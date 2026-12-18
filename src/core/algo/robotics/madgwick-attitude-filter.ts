@@ -87,8 +87,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const gyro = vector(task.gyro, DEFAULT_GYRO, 3);
     const rawAccel = vector(task.accel, DEFAULT_ACCEL, 3);
     const beta = Number.isFinite(Number(task.beta)) ? Math.max(0, Number(task.beta)) : DEFAULT_BETA;
-    const dt = Number.isFinite(Number(task.dt)) ? Math.max(1e-4, Math.min(0.1, Number(task.dt))) : DEFAULT_DT;
-    const steps = Number.isFinite(Number(task.steps)) ? Math.round(Math.max(1, Math.min(40, Number(task.steps)))) : DEFAULT_STEPS;
+    const dt = Number.isFinite(Number(task.dt))
+        ? Math.max(1e-4, Math.min(0.1, Number(task.dt)))
+        : DEFAULT_DT;
+    const steps = Number.isFinite(Number(task.steps))
+        ? Math.round(Math.max(1, Math.min(40, Number(task.steps))))
+        : DEFAULT_STEPS;
     const accelNorm = Math.hypot(rawAccel[0]!, rawAccel[1]!, rawAccel[2]!);
     const accel = accelNorm > 1e-9 ? rawAccel.map((value) => value / accelNorm) : [0, 0, 0];
 
@@ -101,12 +105,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let qDot: Quaternion = [0, 0, 0, 0];
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let row = 0; row <= steps; row += 1) {
             const value = history[row];
             for (let col = 0; col < 4; col += 1) {
-                const state: EntityState = !value ? "unvisited" : row === stepIndex ? "comparing" : row < stepIndex ? "sorted" : "idle";
+                const state: EntityState = !value
+                    ? "unvisited"
+                    : row === stepIndex
+                      ? "comparing"
+                      : row < stepIndex
+                        ? "sorted"
+                        : "idle";
                 entities.push({
                     id: `q-${row}-${col}`,
                     type: "cell",
@@ -146,10 +160,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Read gyro (${gyro.join(", ")}) rad/s, accel (${rawAccel.join(", ")}), beta ${beta}, dt ${dt}, ${steps} step(s).`, 0);
+    yield frame(
+        `Read gyro (${gyro.join(", ")}) rad/s, accel (${rawAccel.join(", ")}), beta ${beta}, dt ${dt}, ${steps} step(s).`,
+        0,
+    );
 
     q = normalizeQuaternion(q);
-    yield frame(`Normalize accel to (${accel.map((value) => value.toFixed(3)).join(", ")}) and start from q = [1, 0, 0, 0].`, 1);
+    yield frame(
+        `Normalize accel to (${accel.map((value) => value.toFixed(3)).join(", ")}) and start from q = [1, 0, 0, 0].`,
+        1,
+    );
 
     for (let s = 0; s < steps; s += 1) {
         stepIndex = s + 1;
@@ -159,11 +179,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         f = [gravity[0] - accel[0]!, gravity[1] - accel[1]!, gravity[2] - accel[2]!];
         yield frame(
             `f = gravity(q) - accel = (${f.map((value) => value.toFixed(4)).join(", ")}).`,
-            3,
+            2,
         );
 
         const J = jacobian(q);
-        yield frame(`J is the 3x4 Jacobian of gravity(q); its first row is (${J[0]!.map((value) => value.toFixed(2)).join(", ")}).`, 4);
+        yield frame(
+            `J is the 3x4 Jacobian of gravity(q); its first row is (${J[0]!.map((value) => value.toFixed(2)).join(", ")}).`,
+            2,
+        );
 
         gradient = [
             J[0]![0]! * f[0] + J[1]![0]! * f[1] + J[2]![0]! * f[2],
@@ -172,30 +195,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             J[0]![3]! * f[0] + J[1]![3]! * f[1] + J[2]![3]! * f[2],
         ];
         const gradientNorm = Math.hypot(...gradient) || 1;
-        if (Math.hypot(...gradient) > 1e-12) gradient = gradient.map((value) => value / gradientNorm) as Quaternion;
+        if (Math.hypot(...gradient) > 1e-12)
+            gradient = gradient.map((value) => value / gradientNorm) as Quaternion;
         else gradient = [0, 0, 0, 0];
-        yield frame(`Gradient J^T f, normalized = (${gradient.map((value) => value.toFixed(4)).join(", ")}).`, 5);
+        yield frame(
+            `Gradient J^T f, normalized = (${gradient.map((value) => value.toFixed(4)).join(", ")}).`,
+            3,
+        );
 
         const [w, x, y, z] = q;
         const [gx, gy, gz] = gyro as [number, number, number];
-        gyroDot = [0.5 * (-x * gx - y * gy - z * gz), 0.5 * (w * gx + y * gz - z * gy), 0.5 * (w * gy + z * gx - x * gz), 0.5 * (w * gz + x * gy - y * gx)];
+        gyroDot = [
+            0.5 * (-x * gx - y * gy - z * gz),
+            0.5 * (w * gx + y * gz - z * gy),
+            0.5 * (w * gy + z * gx - x * gz),
+            0.5 * (w * gz + x * gy - y * gx),
+        ];
         qDot = [
             gyroDot[0] - beta * gradient[0],
             gyroDot[1] - beta * gradient[1],
             gyroDot[2] - beta * gradient[2],
             gyroDot[3] - beta * gradient[3],
         ];
-        yield frame(`qDot = 1/2 q (x) gyro - beta·gradient = (${qDot.map((value) => value.toFixed(4)).join(", ")}).`, 6);
+        yield frame(
+            `qDot = 1/2 q (x) gyro - beta·gradient = (${qDot.map((value) => value.toFixed(4)).join(", ")}).`,
+            4,
+        );
 
-        q = normalizeQuaternion([q[0] + qDot[0] * dt, q[1] + qDot[1] * dt, q[2] + qDot[2] * dt, q[3] + qDot[3] * dt]);
+        q = normalizeQuaternion([
+            q[0] + qDot[0] * dt,
+            q[1] + qDot[1] * dt,
+            q[2] + qDot[2] * dt,
+            q[3] + qDot[3] * dt,
+        ]);
         history[s + 1] = [...q] as Quaternion;
-        yield frame(`Integrate q <- normalize(q + qDot·dt) = (${q.map((value) => value.toFixed(4)).join(", ")}).`, 7);
+        yield frame(
+            `Integrate q <- normalize(q + qDot·dt) = (${q.map((value) => value.toFixed(4)).join(", ")}).`,
+            5,
+        );
     }
 
     const angles = euler(q);
     yield frame(
         `Done: quad = (${q.map((value) => value.toFixed(4)).join(", ")}) with roll ${((angles.roll * 180) / Math.PI).toFixed(1)}°, pitch ${((angles.pitch * 180) / Math.PI).toFixed(1)}°, yaw ${((angles.yaw * 180) / Math.PI).toFixed(1)}°.`,
-        8,
+        6,
     );
 }
 
@@ -204,15 +247,19 @@ const module: AlgorithmModule = {
     name: "Madgwick Attitude Filter",
     category: "robotics",
     complexity: { time: "O(T)", space: "O(T)" },
-    defaultInput: { gyro: [...DEFAULT_GYRO], accel: [...DEFAULT_ACCEL], beta: DEFAULT_BETA, dt: DEFAULT_DT, steps: DEFAULT_STEPS },
+    defaultInput: {
+        gyro: [...DEFAULT_GYRO],
+        accel: [...DEFAULT_ACCEL],
+        beta: DEFAULT_BETA,
+        dt: DEFAULT_DT,
+        steps: DEFAULT_STEPS,
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "read gyro, accel, beta, dt, and the number of steps",
         "normalize accel and initialize q <- [1, 0, 0, 0]",
-        "for each step",
-        "  f <- gravity direction(q) - accel",
-        "  J <- Jacobian of the gravity direction with respect to q",
+        "for each step;   f <- gravity direction(q) - accel;   J <- Jacobian of the gravity direction with respect to q",
         "  gradient <- J^T f, normalized",
         "  qDot <- 1/2 q (x) [0, gyro] - beta·gradient",
         "  q <- normalize(q + qDot·dt)",

@@ -52,9 +52,12 @@ function makeCells(
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
-                label: row === 0
-                    ? `p ${(probs[col] as number).toFixed(3)}`
-                    : contributions[col] === null ? "-" : `H ${(contributions[col] as number).toFixed(3)}`,
+                label:
+                    row === 0
+                        ? `p ${(probs[col] as number).toFixed(3)}`
+                        : contributions[col] === null
+                          ? "-"
+                          : `H ${(contributions[col] as number).toFixed(3)}`,
                 value,
                 state,
                 x: 0,
@@ -71,9 +74,10 @@ function makeCells(
 /** The Shannon entropy generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { weights?: number[]; base?: LogBase } | null) ?? {};
-    const raw = Array.isArray(task.weights) && task.weights.length > 0
-        ? task.weights.map(Number).map((w) => Math.max(0, w))
-        : [0.5, 0.25, 0.125, 0.125];
+    const raw =
+        Array.isArray(task.weights) && task.weights.length > 0
+            ? task.weights.map(Number).map((w) => Math.max(0, w))
+            : [0.5, 0.25, 0.125, 0.125];
     const total = raw.reduce((a, b) => a + b, 0);
     const probs = total > 0 ? raw.map((w) => w / total) : raw.map(() => 1 / raw.length);
     const base: LogBase = task.base === "e" || task.base === 10 ? task.base : 2;
@@ -94,17 +98,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
     let entropy = 0;
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(probs, contributions, -1, false),
+        edges: [],
+        description: `Weights normalized to sum to one: ${probs.map((p) => p.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 2, cols: n, n, base: String(base), entropy: 0, maxEntropy, efficiency: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(probs, contributions, -1, false),
+        edges: [],
+        description: `Maximum entropy for ${n} outcomes is log ${n} = ${maxEntropy.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: 2, cols: n, n, base: String(base), entropy: 0, maxEntropy, efficiency: 0 },
+    };
+
     for (let i = 0; i < n; i += 1) {
         const p = probs[i] as number;
         const contribution = p > 0 ? -p * lg(p) : 0;
         contributions[i] = contribution;
-        entropy += contribution;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(probs, contributions, i, false),
             edges: [],
-            description: `Outcome ${i}: p = ${p.toFixed(3)}, contribution -p log p = ${contribution.toFixed(4)}; running entropy ${entropy.toFixed(4)}.`,
-            codeLineNumber: 2,
+            description: `Outcome ${i}: p = ${p.toFixed(3)}, contribution -p log p = ${contribution.toFixed(4)}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -116,15 +138,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 efficiency: maxEntropy > 0 ? entropy / maxEntropy : 0,
             },
         };
-        step += 1;
+        entropy += contribution;
+        yield {
+            stepNumber: step++,
+            entities: makeCells(probs, contributions, i, false),
+            edges: [],
+            description: `Running entropy ${entropy.toFixed(4)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows: 2,
+                cols: n,
+                n,
+                base: String(base),
+                entropy,
+                maxEntropy,
+                efficiency: maxEntropy > 0 ? entropy / maxEntropy : 0,
+            },
+        };
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(probs, contributions, n, true),
+        edges: [],
+        description: `Efficiency versus the uniform maximum: ${maxEntropy > 0 ? (entropy / maxEntropy).toFixed(4) : "0"}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols: n,
+            n,
+            base: String(base),
+            entropy,
+            maxEntropy,
+            efficiency: maxEntropy > 0 ? entropy / maxEntropy : 0,
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeCells(probs, contributions, n, true),
         edges: [],
-        description: `Total entropy ${entropy.toFixed(4)} ${base === 2 ? "bits" : base === 10 ? "bans" : "nats"}, maximum ${maxEntropy.toFixed(4)} for ${n} equally likely outcomes.`,
-        codeLineNumber: 4,
+        description: `Done: total entropy ${entropy.toFixed(4)} ${base === 2 ? "bits" : base === 10 ? "bans" : "nats"}, maximum ${maxEntropy.toFixed(4)} for ${n} equally likely outcomes.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: {
             rows: 2,

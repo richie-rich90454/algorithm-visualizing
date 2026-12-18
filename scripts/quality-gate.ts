@@ -15,14 +15,16 @@ const REQUIRED_FIELDS = [
     "defaultInput",
     "visualType",
 ] as const;
-const BRITISH = /\b(?:colour|behaviour|centre|organise|realise|normalise|analyse|favourite|neighbour|generalise|labelled|travelling|modelling)\b/gi;
+const BRITISH =
+    /\b(?:colour|behaviour|centre|organise|realise|normalise|analyse|favourite|neighbour|generalise|labelled|travelling|modelling)\b/gi;
 const MARKER = /\b(?:TODO|FIXME|XXX|HACK)\b/i;
-const MOJIBAKE = /\uFFFD|\u00EF\u00BF\u00BD|\u00E2\u20AC[\u0080-\u009F\u2018-\u201D]/;
+const MOJIBAKE = /\uFFFD|\u00EF\u00BF\u00BD|\u00E2\u20AC[\u0080-\u009F\u2018-\u201D\u2026\u2122]/;
 
 // Exemptions are data, not code: add a proper noun or standard technical term
 // to scripts/content/quality-exemptions.json rather than editing this script.
-const exemptions = (await Bun.file(path.join(import.meta.dir, "content", "quality-exemptions.json"))
-    .json()) as { properTitles?: string[]; technicalTerms?: string[] };
+const exemptions = (await Bun.file(
+    path.join(import.meta.dir, "content", "quality-exemptions.json"),
+).json()) as { properTitles?: string[]; technicalTerms?: string[] };
 const escapeRegex = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const titleList = exemptions.properTitles ?? [];
 const termList = exemptions.technicalTerms ?? [];
@@ -114,11 +116,31 @@ for (const [key, list] of Object.entries(current)) {
     }
 }
 
+// A baseline entry that no longer occurs means the violation was fixed. Left
+// in place it would silently allow the same violation back, so fail and ask
+// for an explicit baseline update.
+const staleEntries: string[] = [];
+for (const [key, list] of Object.entries(baseline)) {
+    const currentList = new Set(current[key] ?? []);
+    for (const violation of list) {
+        if (!currentList.has(violation)) {
+            staleEntries.push(`${key}: ${violation}`);
+        }
+    }
+}
+
 console.log(`Checked ${files.length} modules.`);
 console.log(`Known baseline violations: ${knownCount}`);
 console.log(`New violations: ${newViolations.length}`);
 for (const violation of newViolations) {
     console.log(`  ${violation}`);
 }
+console.log(`Stale baseline entries: ${staleEntries.length}`);
+for (const entry of staleEntries) {
+    console.log(`  ${entry}`);
+}
+if (staleEntries.length) {
+    console.log("Run `bun scripts/quality-gate.ts --update-baseline` to prune fixed entries.");
+}
 
-process.exit(newViolations.length ? 1 : 0);
+process.exit(newViolations.length || staleEntries.length ? 1 : 0);

@@ -30,15 +30,14 @@ import { makeGraphNodes, makeWeightedEdges } from "../graph/graph-util";
 type WGraph = Record<string, Array<[string, number]>>;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             graph?: WGraph;
             start?: string;
             goal?: string;
             heuristic?: Record<string, number>;
             maxSteps?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const graph: WGraph = task.graph ?? {
         A: [
             ["B", 1],
@@ -86,7 +85,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start = task.start ?? "A";
     const goal = task.goal ?? "F";
     const maxSteps =
-        typeof task.maxSteps === "number" ? Math.max(1, task.maxSteps) : Math.max(4, vertices.length * 2);
+        typeof task.maxSteps === "number"
+            ? Math.max(1, task.maxSteps)
+            : Math.max(4, vertices.length * 2);
 
     const nodes = makeGraphNodes(vertices.length > 0 ? vertices : ["A"]);
     const edges = makeWeightedEdges(graph);
@@ -130,6 +131,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         steps: 0,
     });
     step += 1;
+    yield snap(
+        `Heuristic initialized: ${[...h.entries()].map(([v, hv]) => `${v}=${hv}`).join(", ")}.`,
+        1,
+        {
+            reached: start === goal,
+            cost: 0,
+            path: start,
+            steps: 0,
+        },
+    );
+    step += 1;
 
     let reached = start === goal;
     for (let iteration = 0; iteration < maxSteps && !reached; iteration += 1) {
@@ -172,10 +184,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         path.push(next);
         reached = current === goal;
         yield snap(
-            `At ${path[path.length - 2]}: f-values {${scores.join(", ")}}; learn h = ${bestF}, move to ${next}.`,
-            3,
+            `At ${path[path.length - 2]}: f-values {${scores.join(", ")}}; learn h = ${bestF}.`,
+            2,
             { reached, cost, path: path.join("->"), steps: path.length - 1 },
         );
+        step += 1;
+        yield snap(`Move to ${next} over the path edge; total cost is now ${cost}.`, 3, {
+            reached,
+            cost,
+            path: path.join("->"),
+            steps: path.length - 1,
+        });
         step += 1;
     }
 
@@ -184,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         reached
             ? `Reached ${goal} in ${path.length - 1} step(s) with cost ${cost}.`
             : `Stopped after ${path.length - 1} step(s) without reaching ${goal}.`,
-        6,
+        4,
         { reached, cost, path: path.join("->"), steps: path.length - 1 },
     );
 }
@@ -257,13 +276,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set current to the start state",
-        "while current is not the goal and steps remain",
+        "initialize h from the task heuristic",
         "for each successor compute f = edge cost + h of successor",
-        "set h of current to the minimum f found",
-        "move to the successor with the smallest f",
-        "record the edge and add its cost to the total",
-        "stop when the goal is reached or steps run out",
-        "done: report the path and its cost",
+        "set h of current to the minimum f and move to that successor",
+        "done: stop at the goal or when steps run out; report the path and cost",
     ],
 };
 

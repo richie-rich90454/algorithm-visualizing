@@ -14,7 +14,7 @@
  * ---------------------------------------------------------------------------
  * Complexity
  * ---------------------------------------------------------------------------
- *   Time:  O(n * p^2 + p^3) for n points in p dimensions
+ *   Time:  O(n^2 * p + n * p^2) for n points in p dimensions
  *   Space: O(n * p) for the centered data
  *
  * ---------------------------------------------------------------------------
@@ -202,20 +202,23 @@ function makeEntities(
 /** The Mardia test generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MardiaInput | null) ?? {};
-    const data: number[][] = task.data ?? [
-        [2, 3],
-        [3, 2],
-        [4, 5],
-        [5, 4],
-        [6, 7],
-        [7, 6],
-        [3, 8],
-        [8, 3],
-        [5, 5],
-        [9, 9],
-        [1, 2],
-        [4, 4],
-    ];
+    const data: number[][] =
+        Array.isArray(task.data) && task.data.length > 0
+            ? task.data
+            : [
+                  [2, 3],
+                  [3, 2],
+                  [4, 5],
+                  [5, 4],
+                  [6, 7],
+                  [7, 6],
+                  [3, 8],
+                  [8, 3],
+                  [5, 5],
+                  [9, 9],
+                  [1, 2],
+                  [4, 4],
+              ];
     const n = data.length;
     const p = data[0]?.length ?? 0;
 
@@ -308,7 +311,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const skewness = distances.reduce((sum, d) => sum + d ** 3, 0) / n;
+    // Mardia's multivariate skewness is b1 = (1/n^2) sum_ij g_ij^3 with the
+    // cross products g_ij = (x_i - mean)^T S^-1 (x_j - mean), not just the
+    // cubed squared distances g_ii.
+    const whitened = data.map((point) =>
+        Array.from({ length: p }, (_value, b) =>
+            point.reduce(
+                (sum, value, a) => sum + ((value ?? 0) - (mean[a] ?? 0)) * (inverse[a]?.[b] ?? 0),
+                0,
+            ),
+        ),
+    );
+    let skewSum = 0;
+    for (let i = 0; i < n; i += 1) {
+        for (let j = 0; j < n; j += 1) {
+            let g = 0;
+            for (let b = 0; b < p; b += 1) {
+                g += ((data[i]?.[b] ?? 0) - (mean[b] ?? 0)) * (whitened[j]?.[b] ?? 0);
+            }
+            skewSum += g ** 3;
+        }
+    }
+    const skewness = skewSum / (n * n);
     const kurtosis = distances.reduce((sum, d) => sum + d ** 2, 0) / n;
     yield {
         stepNumber: step,
@@ -387,7 +411,7 @@ const module: AlgorithmModule = {
         correctness:
             "If x is multivariate normal, the whitened vector has identity covariance, so its squared norm is chi-square with p degrees of freedom. The third and fourth moments of that chi-square give exactly the null mean p(p+2) and variance 8p(p+2) used for the kurtosis z-score, and the skewness statistic n * b1 / 6 is asymptotically chi-square with p(p+1)(p+2)/6 degrees of freedom. Whitening is affine invariant, which is why the test does not depend on the coordinate system.",
         complexityRationale:
-            "Centering and accumulating the covariance touch n points with p^2 entries each, the inversion is p^3, and the distances are another n * p^2. The centered data and the distance list are the only large storage, so space is O(n * p).",
+            "Centering and accumulating the covariance touch n points with p^2 entries each, the inversion is p^3, and the distances are another n * p^2. Skewness needs every cross product g_ij, which is O(n^2 p) after whitening the n points once. The centered data and the distance list are the only large storage, so space is O(n * p).",
         uses: [
             "Checking normality assumptions before discriminant analysis",
             "Quality control on multivariate sensor readings",
@@ -403,7 +427,7 @@ const module: AlgorithmModule = {
     id: "mardia-test",
     name: "Mardia's Multivariate Normality Test",
     category: "statistics-probability",
-    complexity: { time: "O(n * p^2 + p^3)", space: "O(n * p)" },
+    complexity: { time: "O(n^2 * p + n * p^2)", space: "O(n * p)" },
     defaultInput: {
         data: [
             [2, 3],

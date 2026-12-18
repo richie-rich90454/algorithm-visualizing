@@ -58,7 +58,9 @@ const DEFAULT_NODES: NodeSpec[] = [
 ];
 const DEFAULT_ROOT = "A";
 
-function cleanNodes(raw: unknown): Array<{ id: string; key: number; left: string | null; right: string | null }> {
+function cleanNodes(
+    raw: unknown,
+): Array<{ id: string; key: number; left: string | null; right: string | null }> {
     const out: Array<{ id: string; key: number; left: string | null; right: string | null }> = [];
     if (!Array.isArray(raw)) {
         return out;
@@ -150,29 +152,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield snapshot(
-        "Read the binary tree and the key stored at every node.",
-        0,
-        { nodes: ids.length },
-    );
+    yield snapshot("Read the binary tree and the key stored at every node.", 0, {
+        nodes: ids.length,
+    });
     step += 1;
 
     const stack: Array<{ id: string; low: number; high: number }> = [];
     if (root.length > 0) {
         stack.push({ id: root, low: Number.NEGATIVE_INFINITY, high: Number.POSITIVE_INFINITY });
     }
-    yield snapshot(
-        `Push the root ${root} with the open bounds (-inf, +inf).`,
-        1,
-        { root, stack: stack.map((entry) => entry.id) },
-    );
+    yield snapshot(`Push the root ${root} with the open bounds (-inf, +inf).`, 1, {
+        root,
+        stack: stack.map((entry) => entry.id),
+    });
     step += 1;
 
+    // Guard against cyclic or shared child links so the walk always terminates.
+    const expanded = new Set<string>();
     while (stack.length > 0) {
         const entry = stack.pop();
-        if (!entry) {
+        if (!entry || expanded.has(entry.id)) {
             continue;
         }
+        expanded.add(entry.id);
         const key = keyOf.get(entry.id) ?? 0;
         boundsOf.set(entry.id, { low: entry.low, high: entry.high });
         stateOf.set(entry.id, "comparing");
@@ -199,11 +201,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         } else {
             stateOf.set(entry.id, "sorted");
-            yield snapshot(
-                `${entry.id} with key ${key} lies inside its bounds.`,
-                3,
-                { node: entry.id, key, violation: false },
-            );
+            yield snapshot(`${entry.id} with key ${key} lies inside its bounds.`, 3, {
+                node: entry.id,
+                key,
+                violation: false,
+            });
         }
         step += 1;
 
@@ -211,20 +213,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const left = leftOf.get(entry.id) ?? null;
         if (right !== null) {
             stack.push({ id: right, low: key, high: entry.high });
-            yield snapshot(
-                `Push right child ${right} with lower bound ${key}.`,
-                4,
-                { node: right, low: key, high: boundLabel(entry.high) },
-            );
+            yield snapshot(`Push right child ${right} with lower bound ${key}.`, 4, {
+                node: right,
+                low: key,
+                high: boundLabel(entry.high),
+            });
             step += 1;
         }
         if (left !== null) {
             stack.push({ id: left, low: entry.low, high: key });
-            yield snapshot(
-                `Push left child ${left} with upper bound ${key}.`,
-                5,
-                { node: left, low: boundLabel(entry.low), high: key },
-            );
+            yield snapshot(`Push left child ${left} with upper bound ${key}.`, 5, {
+                node: left,
+                low: boundLabel(entry.low),
+                high: key,
+            });
             step += 1;
         }
     }

@@ -39,11 +39,18 @@ describe("Snowball Sampling", () => {
     });
 
     it("is deterministic for the same input", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 
     it("stays connected, bounded, and within the wave radius (independent oracle)", () => {
-        const input = mod.defaultInput as { graph: Record<string, string[]>; start: string; waveSize: number; waves: number };
+        const input = mod.defaultInput as {
+            graph: Record<string, string[]>;
+            start: string;
+            waveSize: number;
+            waves: number;
+        };
         const frames = collect(mod.defaultInput);
         const last = frames[frames.length - 1]!;
         const sampled = last.meta.sampled as string[];

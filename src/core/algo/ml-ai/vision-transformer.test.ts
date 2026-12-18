@@ -34,11 +34,15 @@ function extractPatches(image: number[], grid: number, patch: number): number[][
 
 function reference(cfg: VitInput): { tokens: number[]; tokenCount: number; patchCount: number } {
     const patches = extractPatches(cfg.image, cfg.gridSize, cfg.patchSize);
-    const embeddings = patches.map((patch) => cfg.projection[0].map((_, d) => {
-        let sum = cfg.bias[d] ?? 0;
-        patch.forEach((value, i) => { sum += value * cfg.projection[i][d]; });
-        return sum;
-    }));
+    const embeddings = patches.map((patch) =>
+        cfg.projection[0].map((_, d) => {
+            let sum = cfg.bias[d] ?? 0;
+            patch.forEach((value, i) => {
+                sum += value * cfg.projection[i][d];
+            });
+            return sum;
+        }),
+    );
     const tokens = [cfg.classToken, ...embeddings].map((token, index) =>
         token.map((v, d) => v + (cfg.positions[index]?.[d] ?? 0)),
     );
@@ -48,10 +52,23 @@ function reference(cfg: VitInput): { tokens: number[]; tokenCount: number; patch
 function fullConfig(): VitInput {
     return {
         image: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
-        gridSize: 4, patchSize: 2,
-        projection: [[0.1, 0, 0.2], [0, 0.3, 0.1], [0.2, 0, 0.1], [0, 0.1, 0.4]],
-        bias: [0, 0, 0], classToken: [1, 0, 0],
-        positions: [[0.01, 0, 0], [0, 0.01, 0], [0, 0, 0.01], [0.01, 0.01, 0], [0, 0.01, 0.01]],
+        gridSize: 4,
+        patchSize: 2,
+        projection: [
+            [0.1, 0, 0.2],
+            [0, 0.3, 0.1],
+            [0.2, 0, 0.1],
+            [0, 0.1, 0.4],
+        ],
+        bias: [0, 0, 0],
+        classToken: [1, 0, 0],
+        positions: [
+            [0.01, 0, 0],
+            [0, 0.01, 0],
+            [0, 0, 0.01],
+            [0.01, 0.01, 0],
+            [0, 0.01, 0.01],
+        ],
     };
 }
 

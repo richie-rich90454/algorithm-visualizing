@@ -30,8 +30,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edgeList: Array<[string, string, number]> = Array.isArray(task.edges)
         ? task.edges.map(([u, v, w]) => [String(u), String(v), Math.max(0, Math.floor(w))])
         : [
-              ["a", "b", 3], ["a", "c", 2], ["b", "c", 4], ["b", "d", 1],
-              ["c", "d", 5], ["c", "e", 3], ["d", "e", 2], ["d", "f", 4], ["e", "f", 6],
+              ["a", "b", 3],
+              ["a", "c", 2],
+              ["b", "c", 4],
+              ["b", "d", 1],
+              ["c", "d", 5],
+              ["c", "e", 3],
+              ["d", "e", 2],
+              ["d", "f", 4],
+              ["e", "f", 6],
           ];
     const random = rng(task.seed ?? 17);
     const index = new Map<string, number>();
@@ -45,10 +52,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         groups: vertices.map((label) => [label]),
         edges: edgeList
             .filter(([u, v]) => index.has(u) && index.has(v) && index.get(u) !== index.get(v))
-            .map(([u, v, w]) => [index.get(u) ?? 0, index.get(v) ?? 0, w] as [number, number, number]),
+            .map(
+                ([u, v, w]) =>
+                    [index.get(u) ?? 0, index.get(v) ?? 0, w] as [number, number, number],
+            ),
     };
 
-    const emit = (graph: Graph, sinkIndex: number, message: string, line: number, best: number, extra: Record<string, number | string | boolean> = {}): void => {
+    const emit = (
+        graph: Graph,
+        sinkIndex: number,
+        message: string,
+        line: number,
+        best: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): void => {
         const entities: VisualEntity[] = graph.groups.map((group, i) => ({
             id: `group-${i}`,
             type: "node",
@@ -100,7 +117,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             if (value < best) {
                 best = value;
-                side = Array.from({ length: n }, (_, i) => i).filter((i) => ((mask >> i) & 1) === 1);
+                side = Array.from({ length: n }, (_, i) => i).filter(
+                    (i) => ((mask >> i) & 1) === 1,
+                );
             }
         }
         return { value: best, side };
@@ -123,7 +142,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (candidates.length === 0) {
                 break;
             }
-            const chosen = candidates[Math.floor(random() * candidates.length)] as [number, number, number];
+            const chosen = candidates[Math.floor(random() * candidates.length)] as [
+                number,
+                number,
+                number,
+            ];
             const a = find(chosen[0]);
             const b = find(chosen[1]);
             parent[b] = a;
@@ -143,13 +166,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 groups,
                 edges: graph.edges
                     .filter(([u, v]) => find(u) !== find(v))
-                    .map(([u, v, w]) => [remap.get(find(u)) ?? 0, remap.get(find(v)) ?? 0, w] as [number, number, number]),
+                    .map(
+                        ([u, v, w]) =>
+                            [remap.get(find(u)) ?? 0, remap.get(find(v)) ?? 0, w] as [
+                                number,
+                                number,
+                                number,
+                            ],
+                    ),
             };
             emit(
                 contracted,
                 remap.get(a) ?? -1,
                 `Contracted ${chosen[0]} and ${chosen[1]} (weight ${chosen[2]}); ${count} supernode(s) remain.`,
-                3,
+                2,
                 Infinity,
             );
             return contract(contracted, target);
@@ -171,22 +201,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             groups,
             edges: graph.edges
                 .filter(([u, v]) => find(u) !== find(v))
-                .map(([u, v, w]) => [remap.get(find(u)) ?? 0, remap.get(find(v)) ?? 0, w] as [number, number, number]),
+                .map(
+                    ([u, v, w]) =>
+                        [remap.get(find(u)) ?? 0, remap.get(find(v)) ?? 0, w] as [
+                            number,
+                            number,
+                            number,
+                        ],
+                ),
         };
     };
 
-    interface Result { value: number; members: string[] }
+    interface Result {
+        value: number;
+        members: string[];
+    }
     const solve = (graph: Graph): Result => {
         recursions += 1;
         if (graph.groups.length <= 6 || graph.edges.length === 0) {
             const answer = bruteForce(graph);
             const members = answer.side.flatMap((i) => graph.groups[i] ?? []);
-            emit(graph, -1, `Base case: brute-force cut ${answer.value} on ${graph.groups.length} supernode(s).`, 1, answer.value, {
-                baseCut: answer.value,
-            });
+            emit(
+                graph,
+                -1,
+                `Base case: brute-force cut ${answer.value} on ${graph.groups.length} supernode(s).`,
+                0,
+                answer.value,
+                {
+                    baseCut: answer.value,
+                },
+            );
             return { value: answer.value, members };
         }
         const target = Math.ceil(graph.groups.length / Math.SQRT2) + 1;
+        emit(
+            graph,
+            -1,
+            `Set the contraction target to ceil(${graph.groups.length}/sqrt2)+1 = ${target}.`,
+            1,
+            Infinity,
+        );
         let best: Result = { value: Infinity, members: [] };
         for (let trial = 0; trial < 2; trial += 1) {
             const contracted = contract(graph, target);
@@ -195,7 +249,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 best = sub;
             }
         }
-        emit(graph, -1, `Recursive step on ${graph.groups.length} groups: best cut ${best.value}.`, 7, best.value);
+        emit(
+            graph,
+            -1,
+            `Recursive step on ${graph.groups.length} groups: best cut ${best.value}.`,
+            3,
+            best.value,
+        );
         return best;
     };
 
@@ -205,21 +265,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    emit(initial, -1, `Karger-Stein recursive min cut on ${vertices.length} vertices.`, 0, Infinity);
+    emit(
+        initial,
+        -1,
+        `Karger-Stein recursive min cut on ${vertices.length} vertices.`,
+        0,
+        Infinity,
+    );
+    emit(
+        initial,
+        -1,
+        `Base-case threshold ${initial.groups.length} <= 6: no contraction target is needed.`,
+        1,
+        Infinity,
+    );
+    emit(initial, -1, "No random contraction is performed at this size.", 2, Infinity);
+    emit(
+        initial,
+        -1,
+        "The two independent recursive trials are skipped at this size.",
+        3,
+        Infinity,
+    );
     // Karger-Stein finds the minimum with high probability; repeat the whole
     // recursion a bounded number of times so the small demo reliably succeeds.
     let answer: Result = { value: Infinity, members: [] };
     const outerTrials = Math.max(4, Math.min(vertices.length * 2, 24));
     for (let t = 0; t < outerTrials; t += 1) {
+        if (t === 0) {
+            emit(
+                initial,
+                -1,
+                `Top-level repetition ${t + 1}/${outerTrials}: contract and recurse again.`,
+                4,
+                answer.value,
+            );
+        }
         const candidate = solve(initial);
         if (candidate.value < answer.value) {
             answer = candidate;
         }
     }
-    emit(initial, -1, `Global minimum cut is ${answer.value}, side ${answer.members.join(", ") || "empty"}.`, 7, answer.value, {
-        bestCut: answer.value,
-        side: answer.members.join(","),
-    });
+    emit(
+        initial,
+        -1,
+        `Global minimum cut is ${answer.value}, side ${answer.members.join(", ") || "empty"}.`,
+        5,
+        answer.value,
+        {
+            bestCut: answer.value,
+            side: answer.members.join(","),
+        },
+    );
     yield* frames;
 }
 
@@ -231,8 +328,15 @@ const module: AlgorithmModule = {
     defaultInput: {
         vertices: ["a", "b", "c", "d", "e", "f"],
         edges: [
-            ["a", "b", 3], ["a", "c", 2], ["b", "c", 4], ["b", "d", 1],
-            ["c", "d", 5], ["c", "e", 3], ["d", "e", 2], ["d", "f", 4], ["e", "f", 6],
+            ["a", "b", 3],
+            ["a", "c", 2],
+            ["b", "c", 4],
+            ["b", "d", 1],
+            ["c", "d", 5],
+            ["c", "e", 3],
+            ["d", "e", 2],
+            ["d", "f", 4],
+            ["e", "f", 6],
         ],
         seed: 17,
     },
@@ -242,10 +346,8 @@ const module: AlgorithmModule = {
         "if the graph is small, enumerate all cuts directly",
         "set the contraction target to n divided by the square root of two",
         "contract random edges until the target number of supernodes remains",
-        "run the contraction process twice independently",
-        "recurse on the contracted graph with the smaller cut",
-        "map the recursive cut back to original vertices",
-        "repeat until the base case returns a cut value",
+        "recurse twice on contracted graphs and keep the smaller cut",
+        "repeat the whole recursion from the top level",
         "report the minimum cut and one side of the partition",
     ],
     education: {

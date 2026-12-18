@@ -56,7 +56,13 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { clauses?: number[][]; variables?: number } | null) ?? {};
-    const given = Array.isArray(task.clauses) ? task.clauses : [[1, 2], [-1, 2], [-2, 3]];
+    const given = Array.isArray(task.clauses)
+        ? task.clauses
+        : [
+              [1, 2],
+              [-1, 2],
+              [-2, 3],
+          ];
     let vars = typeof task.variables === "number" ? task.variables : 0;
     for (const clause of given) for (const lit of clause) vars = Math.max(vars, Math.abs(lit));
 
@@ -214,13 +220,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (conflict >= 0) {
             conflicts += 1;
             const conflictVars = new Map<number, EntityState>();
-            for (const lit of clauses[conflict] as number[]) conflictVars.set(Math.abs(lit), "error");
-            yield snap(`Conflict ${conflicts} at decision level ${currentLevel}.`, 3, conflictVars);
+            for (const lit of clauses[conflict] as number[])
+                conflictVars.set(Math.abs(lit), "error");
+            yield snap(`Conflict ${conflicts} at decision level ${currentLevel}.`, 1, conflictVars);
             step += 1;
 
             if (currentLevel === 0) {
                 verdict = "UNSAT";
-                yield snap("Conflict at decision level zero – the formula is UNSAT.", 4);
+                yield snap("Conflict at decision level zero – the formula is UNSAT.", 3);
                 step += 1;
                 break;
             }
@@ -228,14 +235,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const { learned, bt } = analyze(conflict);
             clauses.push(learned);
             learnedCount += 1;
-            yield snap(`Learned clause [${learned.join(", ")}]; backjumping to level ${bt}.`, 3, conflictVars);
+            yield snap(
+                `Learned clause [${learned.join(", ")}]; backjumping to level ${bt}.`,
+                1,
+                conflictVars,
+            );
             step += 1;
 
             backtrack(bt);
             assign(learned[0] as number, bt, clauses.length - 1);
             yield snap(
                 `Asserting literal ${learned[0]} at level ${bt}.`,
-                3,
+                1,
                 new Map([[Math.abs(learned[0] as number), "active"]]),
             );
             step += 1;
@@ -252,7 +263,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (next === 0) {
             verdict = "SAT";
             model = trail.map((v) => (values[v] ? v : -v));
-            yield snap("Every variable is assigned and no clause is falsified – SAT.", 4);
+            yield snap("Every variable is assigned and no clause is falsified – SAT.", 3);
             step += 1;
             break;
         }
@@ -261,7 +272,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         currentLevel += 1;
         trailLim.push(trail.length);
         assign(next, currentLevel, -1);
-        yield snap(`Decision ${decisions}: assume x${next} = true at level ${currentLevel}.`, 2, new Map([[next, "comparing"]]));
+        yield snap(
+            `Decision ${decisions}: assume x${next} = true at level ${currentLevel}.`,
+            2,
+            new Map([[next, "comparing"]]),
+        );
         step += 1;
     }
 
@@ -271,7 +286,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield snap(
         `Result ${verdict} after ${decisions} decision(s) and ${conflicts} conflict(s).`,
-        5,
+        4,
         finalStates,
     );
 
@@ -307,14 +322,20 @@ const module: AlgorithmModule = {
     name: "CDCL SAT Solver",
     category: "searching",
     complexity: { time: "exponential worst case", space: "O(clauses + assignments)" },
-    defaultInput: { clauses: [[1, 2], [-1, 2], [-2, 3]], variables: 3 },
+    defaultInput: {
+        clauses: [
+            [1, 2],
+            [-1, 2],
+            [-2, 3],
+        ],
+        variables: 3,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "store the clauses and start with no variables assigned",
-        "repeat unit propagation until no clause is unit; a falsified clause is a conflict",
+        "repeat unit propagation until no clause is unit; a falsified clause is a conflict: analyze it by resolution, learn a clause, backjump and assert its literal",
         "choose an unassigned variable and decide it true at a new level",
-        "analyze the conflict by resolution to learn a clause, backjump and assert its literal",
         "if conflict at level zero report unsatisfiable; if every variable is assigned report the model",
         "done: verdict of satisfiable or unsatisfiable",
     ],

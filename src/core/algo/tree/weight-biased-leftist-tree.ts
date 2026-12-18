@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             root,
             new Set([node.id]),
             `Inserted ${key} by merging a singleton into the root ${String(root?.key)}.`,
-            5,
+            1 + (inserts.indexOf(key) % 2),
             { operation: "insert", key },
         );
         step += 1;
@@ -175,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             root,
             highlight,
             `Extracted minimum ${minimum}; merged its two subtrees in O(log n).`,
-            6,
+            3 + ((extracted.length - 1) % 2),
             { operation: "extract", key: minimum, extracted: [...extracted] },
         );
         step += 1;
@@ -186,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         null,
         new Set(),
         `Extracted ${extracted.length} keys in sorted order: ${extracted.join(", ")}.`,
-        8,
+        4,
         { operation: "done", extracted: [...extracted] },
     );
 }
@@ -226,14 +226,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "each node stores a key, two children, and its subtree weight",
-        "merge two heaps, keeping the smaller key at the root",
-        "recursively merge the larger root's right child with the other heap",
-        "swap children when the left subtree is lighter than the right",
-        "update the root weight from its two children",
+        "merge two heaps, keeping the smaller key at the root and updating weights",
         "insert a key by merging a singleton heap into the root",
         "extract the minimum by merging the root's two children",
-        "repeat extraction to obtain the keys in sorted order",
-        "done: the structure is empty and extraction order is sorted",
+        "repeat extraction to obtain the keys in sorted order; the structure ends empty",
     ],
 };
 

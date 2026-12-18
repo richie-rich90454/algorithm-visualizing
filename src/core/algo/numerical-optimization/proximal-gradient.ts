@@ -66,9 +66,14 @@ function makeBars(x: number, optimum: number, obj: number, final: boolean): Visu
 
 /** The proximal gradient generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { a?: number; lambda?: number; step?: number; iterations?: number; x0?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            a?: number;
+            lambda?: number;
+            step?: number;
+            iterations?: number;
+            x0?: number;
+        } | null) ?? {};
     const a = typeof task.a === "number" ? task.a : 3;
     const lambda = Math.max(0, Number(task.lambda ?? 1));
     const step = Math.min(1, Math.max(Number(task.step ?? 0.5), 1e-6)) || 0.5;
@@ -84,13 +89,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Minimize 0.5*(x - ${a})^2 + ${lambda}*|x|; the closed-form optimum is ${optimum.toFixed(5)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { a, lambda, step, x, optimum, objective: objective(x, a, lambda), error: Math.abs(x - optimum) },
+        meta: {
+            a,
+            lambda,
+            step,
+            x,
+            optimum,
+            objective: objective(x, a, lambda),
+            error: Math.abs(x - optimum),
+        },
     };
     stepNumber += 1;
 
     for (let k = 0; k < iterations; k += 1) {
         const gradient = x - a;
+        if (k === 0) {
+            yield {
+                stepNumber: stepNumber++,
+                entities: makeBars(x, optimum, objective(x, a, lambda), false),
+                edges: [],
+                description: `Gradient of the smooth quadratic at x = ${x}: ${gradient}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    a,
+                    lambda,
+                    step,
+                    iteration: 0,
+                    substep: true,
+                    gradient,
+                    x,
+                    optimum,
+                    objective: objective(x, a, lambda),
+                    error: Math.abs(x - optimum),
+                },
+            };
+        }
         const intermediate = x - step * gradient;
+        if (k === 0) {
+            yield {
+                stepNumber: stepNumber++,
+                entities: makeBars(
+                    intermediate,
+                    optimum,
+                    objective(intermediate, a, lambda),
+                    false,
+                ),
+                edges: [],
+                description: `Gradient step to the intermediate value ${intermediate.toFixed(5)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    a,
+                    lambda,
+                    step,
+                    iteration: 0,
+                    substep: true,
+                    gradient,
+                    intermediate,
+                    x: intermediate,
+                    optimum,
+                    objective: objective(intermediate, a, lambda),
+                    error: Math.abs(intermediate - optimum),
+                },
+            };
+        }
         const next = softThreshold(intermediate, step * lambda);
         x = next;
         const obj = objective(x, a, lambda);
@@ -115,14 +178,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         stepNumber += 1;
+        if (k === 0) {
+            yield {
+                stepNumber: stepNumber++,
+                entities: makeBars(x, optimum, obj, false),
+                edges: [],
+                description: `Set the next iterate to the thresholded value ${x.toFixed(5)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    a,
+                    lambda,
+                    step,
+                    iteration: 1,
+                    substep: true,
+                    gradient,
+                    intermediate,
+                    x,
+                    optimum,
+                    objective: obj,
+                    error: Math.abs(x - optimum),
+                },
+            };
+        }
     }
 
     yield {
-        stepNumber,
+        stepNumber: stepNumber++,
+        entities: makeBars(x, optimum, objective(x, a, lambda), true),
+        edges: [],
+        description: `Iteration limit reached; error to the optimum ${Math.abs(x - optimum).toExponential(2)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            a,
+            lambda,
+            step,
+            substep: true,
+            x,
+            optimum,
+            objective: objective(x, a, lambda),
+            error: Math.abs(x - optimum),
+        },
+    };
+    yield {
+        stepNumber: stepNumber,
         entities: makeBars(x, optimum, objective(x, a, lambda), true),
         edges: [],
         description: `Final x = ${x.toFixed(6)} versus closed-form optimum ${optimum.toFixed(6)}; objective ${objective(x, a, lambda).toFixed(6)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
         meta: {
             a,

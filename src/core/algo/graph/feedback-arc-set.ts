@@ -75,9 +75,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const allArcs: Array<[string, string]> = [];
+    const seenArcs = new Set<string>();
     for (const from of labels) {
-        for (const to of adjacency[from] ?? []) {
-            if (labels.includes(to) && from !== to) allArcs.push([from, to]);
+        for (const rawTo of adjacency[from] ?? []) {
+            const to = String(rawTo);
+            if (!labels.includes(to) || seenArcs.has(`${from}|${to}`)) continue;
+            seenArcs.add(`${from}|${to}`);
+            allArcs.push([from, to]);
         }
     }
     const removed = new Set<string>();
@@ -85,7 +89,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodes = makeGraphNodes(labels);
     let step = 0;
     let cycle: Array<[string, string]> = [];
-    let order = topoOrder(labels, allArcs.filter(([a, b]) => !removed.has(key(a, b)))) ?? [];
+    let order =
+        topoOrder(
+            labels,
+            allArcs.filter(([a, b]) => !removed.has(key(a, b))),
+        ) ?? [];
 
     const snap = (description: string, line: number): VisualFrame => {
         const active = new Set(cycle.map(([a, b]) => key(a, b)));
@@ -97,7 +105,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state: removed.has(key(a, b)) ? "error" : active.has(key(a, b)) ? "comparing" : "idle",
             directed: true,
         }));
-        for (const node of nodes) node.state = order.length === labels.length ? "sorted" : "unvisited";
+        for (const node of nodes)
+            node.state = order.length === labels.length ? "sorted" : "unvisited";
         return {
             stepNumber: step,
             entities: nodes.map((n) => ({ ...n })),
@@ -115,7 +124,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(`Loaded ${labels.length} vertices and ${allArcs.length} arcs; looking for cycles.`, 0);
+    yield snap(
+        `Loaded ${labels.length} vertices and ${allArcs.length} arcs; looking for cycles.`,
+        0,
+    );
+    step += 1;
+    yield snap(`Attempt a topological ordering of the ${allArcs.length} current arc(s).`, 1);
     step += 1;
 
     for (;;) {
@@ -153,17 +167,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (backEdge === null) break;
         const target = backEdge as [string, string];
         cycle = [...stack];
-        removed.add(key(target[0], target[1]));
         yield snap(`Cycle found; delete arc ${target[0]}->${target[1]} to break it.`, 3);
         step += 1;
+        removed.add(key(target[0], target[1]));
+        yield snap(`Deleted arc ${target[0]}->${target[1]} from the arc set.`, 4);
+        step += 1;
         cycle = [];
+        yield snap(`Recorded the deletion; repeat the search on the remaining arcs.`, 5);
+        step += 1;
     }
 
     yield snap(
         order.length === labels.length
             ? `Graph is acyclic after removing ${removed.size} arc(s); topological order ${order.join(", ")}.`
             : `Stopped with ${removed.size} arc(s) removed; no topological order was found.`,
-        6,
+        2,
     );
 }
 
@@ -210,11 +228,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with all directed arcs present",
         "attempt a topological ordering of the current arcs",
-        "if one exists, stop because the graph is acyclic",
+        "if one exists, stop and report the removed arcs and final ordering",
         "otherwise run depth-first search to find a back edge",
         "delete that back edge from the arc set",
         "record the deletion and repeat the search",
-        "report the removed arcs and the final ordering",
     ],
 };
 

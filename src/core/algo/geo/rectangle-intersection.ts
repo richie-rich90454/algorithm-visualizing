@@ -69,8 +69,18 @@ function outline(prefix: string, state: VisualEdge["state"]): VisualEdge[] {
 /** The rectangle intersection generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rectA?: Rect; rectB?: Rect } | null) ?? {};
-    const rectA: Rect = task.rectA ?? [0, 0, 4, 3];
-    const rectB: Rect = task.rectB ?? [3, 1, 6, 5];
+    const rectA: Rect = [
+        task.rectA?.[0] ?? 0,
+        task.rectA?.[1] ?? 0,
+        task.rectA?.[2] ?? 4,
+        task.rectA?.[3] ?? 3,
+    ];
+    const rectB: Rect = [
+        task.rectB?.[0] ?? 3,
+        task.rectB?.[1] ?? 1,
+        task.rectB?.[2] ?? 6,
+        task.rectB?.[3] ?? 5,
+    ];
     let step = 0;
 
     yield {
@@ -129,8 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: [...corners(rectA, "a", "sorted"), ...corners(rectB, "b", "active")],
         edges: [...outline("a", "path"), ...outline("b", "active")],
-        description:
-            `x overlap [${ix1}, ${ix2}] width ${width}, y overlap [${iy1}, ${iy2}] height ${height}.`,
+        description: `x overlap [${ix1}, ${ix2}] width ${width}, y overlap [${iy1}, ${iy2}] height ${height}.`,
         codeLineNumber: 2,
         layout: "point",
         meta: { intersect, area, ix1, iy1, ix2, iy2, width, height },
@@ -141,7 +150,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         entities: intersect
-            ? [...corners(rectA, "a", "unvisited"), ...corners(rectB, "b", "unvisited"), ...corners(overlap, "i", "sorted")]
+            ? [
+                  ...corners(rectA, "a", "unvisited"),
+                  ...corners(rectB, "b", "unvisited"),
+                  ...corners(overlap, "i", "sorted"),
+              ]
             : [...corners(rectA, "a", "sorted"), ...corners(rectB, "b", "active")],
         edges: intersect
             ? [...outline("a", "idle"), ...outline("b", "idle"), ...outline("i", "sorted")]

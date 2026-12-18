@@ -49,8 +49,16 @@ describe("MultinomialDistribution", () => {
         const n = 5;
         const probabilities = [0.5, 0.3, 0.2];
         const expected = enumerate(n, probabilities);
-        expect(Math.abs(Array.from(expected.values()).reduce((a, b) => a + b, 0) - 1)).toBeLessThan(1e-10);
-        for (const counts of [[5, 0, 0], [2, 2, 1], [1, 3, 1], [0, 0, 5], [2, 1, 2]]) {
+        expect(Math.abs(Array.from(expected.values()).reduce((a, b) => a + b, 0) - 1)).toBeLessThan(
+            1e-10,
+        );
+        for (const counts of [
+            [5, 0, 0],
+            [2, 2, 1],
+            [1, 3, 1],
+            [0, 0, 5],
+            [2, 1, 2],
+        ]) {
             const frames = [...mod.run({ n, probabilities, counts, samples: 10 })];
             checkFrames(frames);
             const meta = frames[frames.length - 1]?.meta;
@@ -59,7 +67,9 @@ describe("MultinomialDistribution", () => {
     });
 
     it("reports zero probability for a count vector that does not sum to n", () => {
-        const frames = [...mod.run({ n: 5, probabilities: [0.5, 0.3, 0.2], counts: [2, 2, 2], samples: 10 })];
+        const frames = [
+            ...mod.run({ n: 5, probabilities: [0.5, 0.3, 0.2], counts: [2, 2, 2], samples: 10 }),
+        ];
         checkFrames(frames);
         expect(Number(frames[frames.length - 1]?.meta["pmf"])).toBe(0);
     });
@@ -85,7 +95,7 @@ describe("MultinomialDistribution", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(5);
+        expect(count).toBe(10);
         expect(generator.next().done).toBe(true);
     });
 });

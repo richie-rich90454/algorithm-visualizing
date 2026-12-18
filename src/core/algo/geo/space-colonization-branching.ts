@@ -107,16 +107,32 @@ function makeEdges(nodes: BranchNode[], state: EntityState): VisualEdge[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SpaceInput | null) ?? {};
-    const attractors: Array<[number, number]> = Array.isArray(task.attractors) && task.attractors.length > 0
-        ? task.attractors.map((p) => [Number(p[0] ?? 0), Number(p[1] ?? 0)] as [number, number])
-        : [
-            [-4, 8], [4, 8], [-6, 6], [6, 6], [-3, 5], [3, 5],
-            [-7, 3], [7, 3], [0, 10], [-2, 2], [2, 2],
-        ];
-    const root: [number, number] = Array.isArray(task.root) ? [Number(task.root[0] ?? 0), Number(task.root[1] ?? 0)] : [0, 0];
+    const attractors: Array<[number, number]> =
+        Array.isArray(task.attractors) && task.attractors.length > 0
+            ? task.attractors.map((p) => [Number(p[0] ?? 0), Number(p[1] ?? 0)] as [number, number])
+            : [
+                  [-4, 8],
+                  [4, 8],
+                  [-6, 6],
+                  [6, 6],
+                  [-3, 5],
+                  [3, 5],
+                  [-7, 3],
+                  [7, 3],
+                  [0, 10],
+                  [-2, 2],
+                  [2, 2],
+              ];
+    const root: [number, number] = Array.isArray(task.root)
+        ? [Number(task.root[0] ?? 0), Number(task.root[1] ?? 0)]
+        : [0, 0];
     const stepSize = typeof task.stepSize === "number" && task.stepSize > 0 ? task.stepSize : 1.2;
-    const influenceRadius = typeof task.influenceRadius === "number" && task.influenceRadius > 0 ? task.influenceRadius : 6;
-    const killRadius = typeof task.killRadius === "number" && task.killRadius > 0 ? task.killRadius : 1.2;
+    const influenceRadius =
+        typeof task.influenceRadius === "number" && task.influenceRadius > 0
+            ? task.influenceRadius
+            : 6;
+    const killRadius =
+        typeof task.killRadius === "number" && task.killRadius > 0 ? task.killRadius : 1.2;
     const maxNodes = typeof task.maxNodes === "number" && task.maxNodes > 0 ? task.maxNodes : 80;
 
     const nodes: BranchNode[] = [{ x: root[0], y: root[1], parent: -1 }];
@@ -184,7 +200,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(nodes, remaining, nodes.length - 1),
             edges: makeEdges(nodes, "path"),
-            description: "Average the unit directions from each node toward its assigned attractors.",
+            description:
+                "Average the unit directions from each node toward its assigned attractors.",
             codeLineNumber: 3,
             layout: "graph",
             meta: { attractingNodes: assignment.size },
@@ -240,7 +257,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(nodes, remaining, nodes.length - 1),
             edges: makeEdges(nodes, "path"),
             description: `Removed attractors within ${killRadius} of a branch; ${remaining.length} remain.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "graph",
             meta: { nodes: nodes.length, attractors: remaining.length },
         };
@@ -251,10 +268,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(nodes, remaining, nodes.length - 1),
         edges: makeEdges(nodes, "path"),
-        description: remaining.length === 0
-            ? "Every attractor was reached; the branch skeleton is complete."
-            : `Stopped with ${remaining.length} attractors and ${nodes.length} nodes.`,
-        codeLineNumber: 6,
+        description:
+            remaining.length === 0
+                ? "Every attractor was reached; the branch skeleton is complete."
+                : `Stopped with ${remaining.length} attractors and ${nodes.length} nodes.`,
+        codeLineNumber: 5,
         layout: "graph",
         meta: { nodes: nodes.length, attractors: remaining.length, done: true },
     };
@@ -265,7 +283,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(nodes, remaining, -1),
         edges: makeEdges(nodes, "path"),
         description: `Return the skeleton with ${nodes.length} nodes and ${nodes.length - 1} branch segments.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "graph",
         meta: { nodes: nodes.length, edges: nodes.length - 1 },
     };
@@ -302,8 +320,17 @@ const module: AlgorithmModule = {
     complexity: { time: "O(iters · A · N)", space: "O(N + A)" },
     defaultInput: {
         attractors: [
-            [-4, 8], [4, 8], [-6, 6], [6, 6], [-3, 5], [3, 5],
-            [-7, 3], [7, 3], [0, 10], [-2, 2], [2, 2],
+            [-4, 8],
+            [4, 8],
+            [-6, 6],
+            [6, 6],
+            [-3, 5],
+            [3, 5],
+            [-7, 3],
+            [7, 3],
+            [0, 10],
+            [-2, 2],
+            [2, 2],
         ],
         root: [0, 0],
         stepSize: 1.2,
@@ -318,8 +345,7 @@ const module: AlgorithmModule = {
         "while attractors remain and the node budget is not exhausted",
         "for each attractor: assign it to the nearest node within the influence radius",
         "for each attracting node: average the unit directions toward its attractors",
-        "grow a child node one step along the averaged direction",
-        "remove every attractor within the kill radius of any node",
+        "grow a child node one step along the averaged direction and remove every attractor within the kill radius",
         "stop when no attractor remains or the node budget is spent",
         "return the branch skeleton of nodes and segments",
     ],

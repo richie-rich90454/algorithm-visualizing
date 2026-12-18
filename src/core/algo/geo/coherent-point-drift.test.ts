@@ -46,10 +46,9 @@ describe("Coherent Point Drift", () => {
         const angle = 0.5;
         const t: Point = [3, 1];
         const scene: Point[] = [
-            ...transform(model, angle, t).map(([x, y], i) => [
-                x + ((i % 3) - 1) * 0.03,
-                y + ((i % 2) - 0.5) * 0.04,
-            ] as Point),
+            ...transform(model, angle, t).map(
+                ([x, y], i) => [x + ((i % 3) - 1) * 0.03, y + ((i % 2) - 0.5) * 0.04] as Point,
+            ),
             [0, 5],
             [6, -1],
         ];
@@ -64,7 +63,7 @@ describe("Coherent Point Drift", () => {
     it("reduces the reported residual over the iterations", () => {
         const fs = frames(mod.defaultInput);
         const residuals = fs
-            .filter((f) => (f.codeLineNumber ?? 0) === 6 && f.meta["residual"] !== undefined)
+            .filter((f) => (f.codeLineNumber ?? 0) === 5 && f.meta["residual"] !== undefined)
             .map((f) => Number(f.meta["residual"]));
         expect(residuals.length).toBeGreaterThan(1);
         expect(residuals[residuals.length - 1] ?? 0).toBeLessThan(residuals[0] ?? Infinity);

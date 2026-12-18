@@ -262,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const stepped = search.map((value, index) => value - stepSize * (gradient[index] ?? 0));
         const projected = project(stepped, upper);
-        yield snapshot(3, `Take a gradient step and project onto the box and sum-to-one constraints.`, iteration, { step: "project" });
+        yield snapshot(2, `Take a gradient step and project onto the box and sum-to-one constraints.`, iteration, { step: "project" });
         step += 1;
 
         const nextMomentum = (1 + Math.sqrt(1 + 4 * momentum * momentum)) / 2;
@@ -273,15 +273,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         alpha = projected;
         search = nextSearch;
         momentum = nextMomentum;
-        yield snapshot(4, `Update the dual weights; their sum stays at one and each stays within the box.`, iteration, { step: "weights", shift: Math.max(...alpha.map((value, index) => Math.abs(value - (previous[index] ?? 0)))) });
+        yield snapshot(2, `Update the dual weights; their sum stays at one and each stays within the box.`, iteration, { step: "weights", shift: Math.max(...alpha.map((value, index) => Math.abs(value - (previous[index] ?? 0)))) });
         step += 1;
 
         w = computeW(alpha);
         rho = computeRho(alpha, w);
-        yield snapshot(5, `Form w from the weighted points and set rho = ${rho.toFixed(4)} from the free support vectors.`, iteration, { step: "boundary" });
+        yield snapshot(3, `Form w from the weighted points and set rho = ${rho.toFixed(4)} from the free support vectors.`, iteration, { step: "boundary" });
         step += 1;
 
-        yield snapshot(6, `Dual objective ${dualObjective(alpha).toFixed(4)} with ${alpha.filter((x) => x > 1e-9).length} support vectors.`, iteration, { step: "report" });
+        yield snapshot(3, `Dual objective ${dualObjective(alpha).toFixed(4)} with ${alpha.filter((x) => x > 1e-9).length} support vectors.`, iteration, { step: "report" });
         step += 1;
     }
 
@@ -292,7 +292,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(data, alpha, w, rho, upper),
         edges: [],
         description: `Done: ${alpha.filter((x) => x > 1e-9).length} support vectors, ${outliers} outliers (${((outliers / n) * 100).toFixed(0)} percent), rho = ${rho.toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "point",
         meta: {
             iteration: iterations,
@@ -342,12 +342,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the dual weights uniformly over the points",
-        "repeat for a fixed number of iterations",
-        "compute the kernel gradient K alpha",
+        "repeat for a fixed number of iterations: compute the kernel gradient",
         "take a gradient step and project onto the box and sum-to-one constraints",
-        "form the primal weights w as the weighted sum of the points",
-        "set rho to the average score of the free support vectors",
-        "record the dual objective and the outlier count",
+        "form w, set rho from free support vectors, and record the objective",
         "done: report the boundary and the support vectors",
     ],
 };

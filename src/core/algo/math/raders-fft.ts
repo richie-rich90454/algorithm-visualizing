@@ -122,7 +122,8 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; p?: number } | null) ?? {};
     const values = task.values ?? [1, 2, 3, 4, 5];
-    let p = typeof task.p === "number" ? task.p : values.length;
+    let p = typeof task.p === "number" && Number.isInteger(task.p) ? task.p : values.length;
+    p = Math.max(3, Math.min(97, p));
     while (!primitiveRootSafe(p)) p += 1;
     const serial = values.slice(0, p);
     while (serial.length < p) serial.push(0);
@@ -156,6 +157,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(permuted, -1),
+        edges: [],
+        description: `Build twiddle factors indexed by the same powers of ${g}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { p, g },
+    };
+    step += 1;
+
     const transform = radersDft(serial, p);
     const magnitudes = transform.re.map((real, i) => Math.hypot(real, transform.im[i] ?? 0));
     yield {
@@ -163,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(magnitudes, -1),
         edges: [],
         description: "Cyclic convolution assembled and unmapped to the frequency samples.",
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "array",
         meta: { p, g, magnitudes },
     };
@@ -174,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(magnitudes, -1),
         edges: [],
         description: "Done: the bars show the magnitude of every DFT frequency component.",
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { p, g, real: transform.re, imag: transform.im },
     };
@@ -224,9 +236,9 @@ const module: AlgorithmModule = {
         "find a primitive root g modulo the prime p",
         "reorder samples by powers of g for the nonzero indices",
         "build twiddle factors indexed by those same powers",
-        "compute the cyclic convolution of samples and twiddles; set frequency zero to the sum of all samples; unmap convolution outputs back to frequency indices",
-        "done: report the real and imaginary frequency samples",
-        ],
+        "compute the cyclic convolution of samples and twiddles",
+        "unmap convolution outputs back to frequency indices; set frequency zero to the sum of all samples; report the samples",
+    ],
 };
 
 export default module;

@@ -70,13 +70,17 @@ function sqrtModPrime(value: number, prime: number): number {
 
 function crt(residueP: number, p: number, residueQ: number, q: number): number {
     const n = p * q;
-    const difference = ((residueQ - residueP) % q + q) % q;
+    const difference = (((residueQ - residueP) % q) + q) % q;
     const t = (difference * modInverse(p % q, q)) % q;
     return (residueP + p * t) % n;
 }
 
 /** Encrypt bits; the transmitted state is x_m after m squarings. */
-export function bgEncrypt(bits: number[], n: number, seed: number): { ciphertext: number[]; finalState: number; initialState: number } {
+export function bgEncrypt(
+    bits: number[],
+    n: number,
+    seed: number,
+): { ciphertext: number[]; finalState: number; initialState: number } {
     let x = (seed * seed) % n;
     const initialState = x;
     const ciphertext: number[] = [];
@@ -99,7 +103,12 @@ export function bgRecoverState(finalState: number, p: number, q: number, count: 
 }
 
 /** Decrypt by recovering the seed and regenerating the keystream. */
-export function bgDecrypt(ciphertext: number[], finalState: number, p: number, q: number): number[] {
+export function bgDecrypt(
+    ciphertext: number[],
+    finalState: number,
+    p: number,
+    q: number,
+): number[] {
     const n = p * q;
     let x = bgRecoverState(finalState, p, q, ciphertext.length);
     return ciphertext.map((value) => {
@@ -108,7 +117,13 @@ export function bgDecrypt(ciphertext: number[], finalState: number, p: number, q
     });
 }
 
-function cell(row: number, col: number, label: string, value: number, state: EntityState): VisualEntity {
+function cell(
+    row: number,
+    col: number,
+    label: string,
+    value: number,
+    state: EntityState,
+): VisualEntity {
     return {
         id: `bit-${row}-${col}`,
         type: "cell",
@@ -123,10 +138,17 @@ function cell(row: number, col: number, label: string, value: number, state: Ent
     };
 }
 
-function makeCells(bits: number[], stream: number[], cipher: number[], current: number, done: boolean): VisualEntity[] {
+function makeCells(
+    bits: number[],
+    stream: number[],
+    cipher: number[],
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < bits.length; i += 1) {
-        const state: EntityState = done || i < current ? "sorted" : i === current ? "active" : "idle";
+        const state: EntityState =
+            done || i < current ? "sorted" : i === current ? "active" : "idle";
         const revealed = done || i <= current;
         entities.push(cell(0, i, String(bits[i] ?? 0), bits[i] ?? 0, state));
         entities.push(cell(1, i, revealed ? String(stream[i] ?? 0) : "?", stream[i] ?? -1, state));
@@ -141,9 +163,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const q = typeof task.q === "number" && task.q > 2 ? task.q : 19;
     const n = p * q;
     const seed = typeof task.seed === "number" && task.seed > 1 ? task.seed % n : 7;
-    const bits = Array.isArray(task.bits) && task.bits.length > 0
-        ? task.bits.map((b) => b & 1)
-        : [1, 0, 1, 1, 0, 0, 1, 0, 1, 1];
+    const bits =
+        Array.isArray(task.bits) && task.bits.length > 0
+            ? task.bits.map((b) => b & 1)
+            : [1, 0, 1, 1, 0, 0, 1, 0, 1, 1];
 
     let x = (seed * seed) % n;
     const stream: number[] = [];
@@ -156,7 +179,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Blum-Goldwasser over n = ${p} * ${q} = ${n} with quadratic-residue seed ${seed}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 3, cols: bits.length, n, p, q, x, processed: 0, finalState: x, recovered: [] },
+        meta: {
+            rows: 3,
+            cols: bits.length,
+            n,
+            p,
+            q,
+            x,
+            processed: 0,
+            finalState: x,
+            recovered: [],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(bits, stream, cipher, -1, false),
+        edges: [],
+        description: `Pick quadratic-residue seed ${seed} and set x0 = seed^2 mod n = ${x}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols: bits.length,
+            n,
+            p,
+            q,
+            x,
+            processed: 0,
+            finalState: x,
+            recovered: [],
+        },
     };
     step += 1;
 
@@ -169,23 +223,130 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(bits, stream, cipher, i, false),
             edges: [],
-            description: `Bit ${i}: x = ${x}, keystream ${keyBit}, ciphertext ${cipher[i]}.`,
+            description: `Bit ${i}: square x to ${x}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { rows: 3, cols: bits.length, n, p, q, x, processed: i + 1, finalState: x, recovered: [] },
+            meta: {
+                rows: 3,
+                cols: bits.length,
+                n,
+                p,
+                q,
+                x,
+                processed: i + 1,
+                finalState: x,
+                recovered: [],
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(bits, stream, cipher, i, false),
+            edges: [],
+            description: `Bit ${i}: XOR message ${bits[i]} with low bit ${keyBit} gives ciphertext ${cipher[i]}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: 3,
+                cols: bits.length,
+                n,
+                p,
+                q,
+                x,
+                processed: i + 1,
+                finalState: x,
+                recovered: [],
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(bits, stream, cipher, bits.length, false),
+        edges: [],
+        description: `Transmit ${cipher.length} ciphertext bits and the final state x_m = ${x}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols: bits.length,
+            n,
+            p,
+            q,
+            x,
+            processed: bits.length,
+            finalState: x,
+            recovered: [],
+        },
+    };
+    step += 1;
+
+    const recoveredSeedState = bgRecoverState(x, p, q, cipher.length);
+    yield {
+        stepNumber: step,
+        entities: makeCells(bits, stream, cipher, bits.length, false),
+        edges: [],
+        description: `Recover x0 by taking square roots modulo ${p} and ${q}: ${recoveredSeedState}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols: bits.length,
+            n,
+            p,
+            q,
+            x,
+            processed: bits.length,
+            finalState: x,
+            recovered: [],
+            recoveredSeedState,
+        },
+    };
+    step += 1;
 
     const recovered = bgDecrypt(cipher, x, p, q);
     yield {
         stepNumber: step,
         entities: makeCells(bits, stream, cipher, bits.length, true),
         edges: [],
-        description: `Transmitted x_m = ${x}; factoring n recovers the seed and yields ${recovered.join("")}.`,
-        codeLineNumber: 5,
+        description: `Regenerate the keystream from x0 and XOR it away to recover ${recovered.join("")}.`,
+        codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: 3, cols: bits.length, n, p, q, x, processed: bits.length, finalState: x, recovered },
+        meta: {
+            rows: 3,
+            cols: bits.length,
+            n,
+            p,
+            q,
+            x,
+            processed: bits.length,
+            finalState: x,
+            recovered,
+            recoveredSeedState,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(bits, stream, cipher, bits.length, true),
+        edges: [],
+        description: `Done: recovered bit string ${recovered.join("")}${recovered.join("") === bits.join("") ? " matches the message." : " differs from the message."}`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols: bits.length,
+            n,
+            p,
+            q,
+            x,
+            processed: bits.length,
+            finalState: x,
+            recovered,
+            recoveredSeedState,
+        },
     };
 }
 

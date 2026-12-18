@@ -18,4 +18,19 @@ describe("Lz77Coding", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: triples independently replay to the source text", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const tokens = frames[frames.length - 1]!.meta?.tokens as string[];
+        let out = "";
+        for (const s of tokens) {
+            const m = /^\((\d+),(\d+),(.*)\)$/.exec(s)!;
+            const off = Number(m[1]);
+            const len = Number(m[2]);
+            const next = m[3] === "∅" ? "" : m[3];
+            for (let k = 0; k < len; k += 1) out += out[out.length - off];
+            out += next;
+        }
+        expect(out).toBe("abcababcab");
+    });
 });

@@ -87,7 +87,9 @@ function insertionSort(a: number[]): number {
  * @param input The array of numbers to sort.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const arr = Array.isArray(input) ? [...(input as number[])] : [600, 45, 300, 2, 170, 24, 400, 66];
+    const arr = Array.isArray(input)
+        ? [...(input as number[])]
+        : [600, 45, 300, 2, 170, 24, 400, 66];
 
     let step = 0;
     let comparisons = 0;
@@ -106,7 +108,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (arr.length < 2) {
         yield {
             stepNumber: step,
-            entities: makeBars(arr, new Map(arr.map((_, index) => [index, "sorted" as EntityState]))),
+            entities: makeBars(
+                arr,
+                new Map(arr.map((_, index) => [index, "sorted" as EntityState])),
+            ),
             edges: [],
             description: "An array of fewer than two elements is already sorted.",
             codeLineNumber: 6,

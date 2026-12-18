@@ -41,7 +41,12 @@ export function hash32(input: number): number {
     return (z ^ (z >>> 15)) >>> 0;
 }
 
-function makeBars(values: number[], current: number, verified: Set<number>, done: boolean): VisualEntity[] {
+function makeBars(
+    values: number[],
+    current: number,
+    verified: Set<number>,
+    done: boolean,
+): VisualEntity[] {
     return values.map((value, index) => {
         let state: EntityState = "idle";
         if (index === current) {
@@ -67,7 +72,10 @@ function makeBars(values: number[], current: number, verified: Set<number>, done
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { seed?: number; chainLength?: number; checks?: number } | null) ?? {};
     const seed = Number.isFinite(Number(task.seed)) ? Math.floor(Number(task.seed)) >>> 0 : 12345;
-    const chainLength = Math.max(4, Math.min(256, Math.floor(Number(task.chainLength ?? 64)) || 64));
+    const chainLength = Math.max(
+        4,
+        Math.min(256, Math.floor(Number(task.chainLength ?? 64)) || 64),
+    );
     const checks = Math.max(1, Math.min(8, Math.floor(Number(task.checks ?? 4)) || 4));
 
     const chain = new Array<number>(chainLength + 1);
@@ -116,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(shown, m, verified, false),
             edges: [],
             description: `Prover stores checkpoint ${m} at link ${indices[m]} with value ${(checkpointValues[m] ?? 0).toString(16)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: metaFor("prover", m),
         };
@@ -128,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(shown, checks, verified, false),
         edges: [],
         description: `Prover commits the final chain root ${root.toString(16).padStart(8, "0")}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "array",
         meta: metaFor("commit", checks),
     };
@@ -144,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(shown, m, verified, false),
             edges: [],
             description: `Verifier hashes forward from checkpoint ${m} and ${passes ? "matches" : "fails to match"} the committed root.`,
-            codeLineNumber: passes ? 5 : 6,
+            codeLineNumber: passes ? 3 : 3,
             layout: "array",
             meta: metaFor("verify", m),
         };
@@ -156,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(shown, -1, verified, true),
         edges: [],
         description: `All ${checks} checkpoints verified against the root; the prover demonstrated ${chainLength} stored links.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor("complete", -1),
     };
@@ -196,12 +204,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "derive the first chain value from the challenge seed",
-        "hash repeatedly to build and store the full chain",
         "publish only the final value as the commitment root",
         "for each requested checkpoint reveal its stored value",
-        "hash forward from the checkpoint to the chain end",
         "accept when the result equals the committed root",
-        "reject the proof when any checkpoint fails",
         "done: report how many checkpoints verified",
     ],
 };

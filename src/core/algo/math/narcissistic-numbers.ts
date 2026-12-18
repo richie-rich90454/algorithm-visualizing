@@ -10,7 +10,13 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function cell(row: number, col: number, label: string, value: number, state: EntityState = "idle"): VisualEntity {
+function cell(
+    row: number,
+    col: number,
+    label: string,
+    value: number,
+    state: EntityState = "idle",
+): VisualEntity {
     return {
         id: `cell-${row}-${col}`,
         type: "cell" as const,
@@ -27,7 +33,10 @@ function cell(row: number, col: number, label: string, value: number, state: Ent
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const raw = typeof task.n === "number" && Number.isFinite(task.n) ? Math.trunc(task.n) : 153;
+    const raw =
+        typeof task.n === "number" && Number.isFinite(task.n)
+            ? Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(task.n))
+            : 153;
     let step = 0;
 
     if (raw < 0) {
@@ -44,7 +53,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const n = raw;
-    const digits = String(n).split("").map((d) => Number(d));
+    const digits = String(n)
+        .split("")
+        .map((d) => Number(d));
     const p = digits.length;
     const powers: number[] = [];
     let sum = 0;
@@ -57,10 +68,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const entities: VisualEntity[] = [];
         digits.forEach((digit, index) => {
-            entities.push(cell(0, index, `d${index}=${digit}`, digit, index === active ? "active" : "idle"));
+            entities.push(
+                cell(0, index, `d${index}=${digit}`, digit, index === active ? "active" : "idle"),
+            );
             const power = powers[index];
             if (power !== undefined) {
-                entities.push(cell(1, index, `${digit}^${p}=${power}`, power, index === active ? "comparing" : "sorted"));
+                entities.push(
+                    cell(
+                        1,
+                        index,
+                        `${digit}^${p}=${power}`,
+                        power,
+                        index === active ? "comparing" : "sorted",
+                    ),
+                );
             }
         });
         entities.push(cell(2, 0, `sum=${sum}`, sum, "highlight"));

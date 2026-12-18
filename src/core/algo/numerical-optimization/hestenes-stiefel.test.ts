@@ -22,7 +22,8 @@ function solve(A: number[][], b: number[]): number[] {
         for (let row = 0; row < n; row += 1) {
             if (row === col) continue;
             const factor = m[row]![col] ?? 0;
-            for (let c = col; c <= n; c += 1) m[row]![c] = (m[row]![c] ?? 0) - factor * (m[col]![c] ?? 0);
+            for (let c = col; c <= n; c += 1)
+                m[row]![c] = (m[row]![c] ?? 0) - factor * (m[col]![c] ?? 0);
         }
     }
     return m.map((row) => row[n] ?? 0);
@@ -46,9 +47,29 @@ function checkFrames(frames: VisualFrame[], count: number): void {
 describe("Hestenes-Stiefel Conjugate Gradient", () => {
     it("matches a brute-force linear solve on several systems", () => {
         const cases = [
-            { A: [[4, 1], [1, 3]], b: [1, 2] },
-            { A: [[5, 1, 0], [1, 4, 1], [0, 1, 3]], b: [1, 2, 3] },
-            { A: [[2, 0, 0], [0, 6, 0], [0, 0, 1]], b: [4, -6, 2] },
+            {
+                A: [
+                    [4, 1],
+                    [1, 3],
+                ],
+                b: [1, 2],
+            },
+            {
+                A: [
+                    [5, 1, 0],
+                    [1, 4, 1],
+                    [0, 1, 3],
+                ],
+                b: [1, 2, 3],
+            },
+            {
+                A: [
+                    [2, 0, 0],
+                    [0, 6, 0],
+                    [0, 0, 1],
+                ],
+                b: [4, -6, 2],
+            },
         ];
         for (const { A, b } of cases) {
             const frames = [...mod.run({ A, b, iterations: 12, tolerance: 1e-11 })];
@@ -61,9 +82,20 @@ describe("Hestenes-Stiefel Conjugate Gradient", () => {
     });
 
     it("never increases the quadratic objective", () => {
-        const frames = [...mod.run({ A: [[4, 1], [1, 3]], b: [1, 2], iterations: 8 })];
+        const frames = [
+            ...mod.run({
+                A: [
+                    [4, 1],
+                    [1, 3],
+                ],
+                b: [1, 2],
+                iterations: 8,
+            }),
+        ];
         for (let i = 1; i < frames.length; i += 1) {
-            expect(Number(frames[i]!.meta["f"])).toBeLessThanOrEqual(Number(frames[i - 1]!.meta["f"]) + 1e-10);
+            expect(Number(frames[i]!.meta["f"])).toBeLessThanOrEqual(
+                Number(frames[i - 1]!.meta["f"]) + 1e-10,
+            );
         }
     });
 

@@ -91,6 +91,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < 10000; i += 1) {
         m = d * a - m;
         d = Math.floor((D - m * m) / d);
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(a0, partials, false),
+            edges: [],
+            description: `Step ${i + 1}: m=${m}, d=${d}; the recurrence keeps m squared congruent to ${D} modulo d.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { D, a0, partials: partials.slice(), period: 0, m, d },
+        };
+        step += 1;
+
         a = Math.floor((a0 + m) / d);
         partials.push(a);
 
@@ -98,16 +110,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(a0, partials, false),
             edges: [],
-            description:
-                `Partial ${i + 1}: m=${m}, d=${d}, a=${a}; ` +
-                `the recurrence keeps m squared congruent to ${D} modulo d.`,
-            codeLineNumber: 1,
+            description: `Next partial quotient a=${a} is appended.`,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { D, a0, partials: partials.slice(), period: 0, m, d },
+            meta: { D, a0, partials: partials.slice(), period: 0, m, d, a },
         };
         step += 1;
 
         if (a === 2 * a0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(a0, partials, false),
+                edges: [],
+                description: `a reached 2*a0 = ${2 * a0}, so the period is complete.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { D, a0, partials: partials.slice(), period: partials.length },
+            };
+            step += 1;
             break;
         }
     }
@@ -119,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description:
             `Period complete: sqrt(${D}) = [${a0}; <${partials.join(", ")}>] ` +
             `with period length ${partials.length}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { D, a0, partials: partials.slice(), period: partials.length },
     };
@@ -159,12 +179,12 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "set a0 = floor(sqrt(D)), m = 0, d = 1, a = a0; repeat the recurrence until the period closes",
-        "set m = d*a - m; set d = (D - m squared)/d and a = floor((a0 + m)/d)",
-        "append a to the partial quotient list",
+        "set a0 = floor(sqrt(D)), m = 0, d = 1, a = a0",
+        "set m = d*a - m and d = (D - m squared)/d",
+        "set a = floor((a0 + m)/d) and append a to the partial quotient list",
         "stop when a = 2*a0, completing one period",
         "done: report the repeating block of the expansion",
-        ],
+    ],
 };
 
 export default module;

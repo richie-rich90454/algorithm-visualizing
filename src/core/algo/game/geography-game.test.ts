@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import geographyGame from "./geography-game";
 
 describe("GeographyGame", () => {
+    it("classifies each start from the fixed graph", () => {
+        const expected: Record<string, boolean> = { A: false, B: true, C: true, D: false };
+        for (const [start, winning] of Object.entries(expected)) {
+            const frames = [...geographyGame.run({ start })];
+            expect(Boolean(frames[0]!.meta?.winning)).toBe(winning);
+        }
+    });
+
     it("yields at least one frame", () => {
         const generator = geographyGame.run(geographyGame.defaultInput);
         const first = generator.next();

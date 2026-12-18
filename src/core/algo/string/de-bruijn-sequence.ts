@@ -41,10 +41,19 @@ function makeSequenceCharacters(sequence: string): VisualEntity[] {
 /** The de Bruijn sequence generator via Hierholzer's Eulerian cycle. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DeBruijnInput | null) ?? {};
-    const alphabet = Array.from(new Set(
-        typeof task.alphabet === "string" && task.alphabet.length > 0 ? task.alphabet : "01",
-    ));
-    const order = typeof task.order === "number" ? Math.max(1, Math.floor(task.order)) : 3;
+    const alphabet = Array.from(
+        new Set(
+            typeof task.alphabet === "string" && task.alphabet.length > 0 ? task.alphabet : "01",
+        ),
+    );
+    const requestedOrder = typeof task.order === "number" ? Math.max(1, Math.floor(task.order)) : 3;
+    // The graph has alphabet^order edges; clamp the order so a huge size cannot blow up memory.
+    const alphabetSize = Math.max(1, alphabet.length);
+    const maxOrder =
+        alphabetSize <= 1
+            ? 8
+            : Math.max(1, Math.min(8, Math.floor(Math.log(256) / Math.log(alphabetSize))));
+    const order = Math.min(requestedOrder, maxOrder);
 
     // Vertices are strings of length order - 1; edges extend them by one symbol.
     const vertices: string[] = [""];
@@ -108,6 +117,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const circuitLabels: string[] = [];
     let traversed = 0;
 
+    yield {
+        stepNumber: step,
+        entities: makeSequenceCharacters(""),
+        edges: [],
+        description: `Start the Hierholzer walk at vertex "${start}".`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: {
+            alphabet: alphabet.join(""),
+            order,
+            sequence: "",
+            edgeCount: 0,
+            expectedCount,
+            vertexCount: outgoing.size,
+            path: "",
+        },
+    };
+    step += 1;
+
     while (stack.length > 0) {
         const top = stack[stack.length - 1] as Frame;
         const edges = outgoing.get(top.vertex) ?? [];
@@ -116,13 +144,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edge.used = true;
             stack.push({ vertex: edge.to, via: edge.label });
             traversed += 1;
-            const path = stack.map((frame) => frame.via).filter((label) => label !== null).join("");
+            const path = stack
+                .map((frame) => frame.via)
+                .filter((label) => label !== null)
+                .join("");
             yield {
                 stepNumber: step,
                 entities: makeSequenceCharacters(path),
                 edges: [],
                 description: `Traversed edge ${traversed} of ${expectedCount}; current path "${path}".`,
-                codeLineNumber: 1,
+                codeLineNumber: 2,
                 layout: "text",
                 meta: {
                     alphabet: alphabet.join(""),
@@ -139,6 +170,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const popped = stack.pop() as Frame;
             if (popped.via !== null) {
                 circuitLabels.push(popped.via);
+                yield {
+                    stepNumber: step,
+                    entities: makeSequenceCharacters(circuitLabels.slice().reverse().join("")),
+                    edges: [],
+                    description: `Stuck at "${popped.vertex}": pop and prepend the edge label "${popped.via}".`,
+                    codeLineNumber: 3,
+                    layout: "text",
+                    meta: {
+                        alphabet: alphabet.join(""),
+                        order,
+                        sequence: "",
+                        edgeCount: traversed,
+                        expectedCount,
+                        vertexCount: outgoing.size,
+                    },
+                };
+                step += 1;
             }
         }
     }
@@ -148,9 +196,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeSequenceCharacters(sequence),
         edges: [],
-        description:
-            `de Bruijn sequence B(${alphabet.length}, ${order}) of length ${sequence.length}: "${sequence}".`,
-        codeLineNumber: 3,
+        description: `de Bruijn sequence B(${alphabet.length}, ${order}) of length ${sequence.length}: "${sequence}".`,
+        codeLineNumber: 4,
         layout: "text",
         meta: {
             alphabet: alphabet.join(""),
@@ -200,10 +247,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "create one vertex for every string of length order minus one; create one edge per length-order string from prefix to suffix",
         "start a Hierholzer walk at any vertex",
+        "follow unused edges and push the destination vertex",
         "when stuck, pop and prepend the edge label to the cycle",
-        "follow unused edges and push the destination vertex; reverse the collected labels to obtain the Eulerian cycle",
-        "done: output the de Bruijn sequence of edge labels",
-        ],
+        "done: reverse the collected labels and output the de Bruijn sequence",
+    ],
 };
 
 export default module;

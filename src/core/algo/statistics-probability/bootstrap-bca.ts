@@ -37,7 +37,10 @@ function makeRng(seed: number): () => number {
 /** Abramowitz and Stegun 7.1.26 error-function approximation. */
 function erf(x: number): number {
     const t = 1 / (1 + 0.3275911 * Math.abs(x));
-    const poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+    const poly =
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+            0.254829592) *
+        t;
     const y = 1 - poly * Math.exp(-x * x);
     return x >= 0 ? y : -y;
 }
@@ -74,7 +77,12 @@ function quantile(values: number[], p: number): number {
     return (sorted[lo] ?? 0) * (1 - frac) + (sorted[hi] ?? 0) * frac;
 }
 
-function makeBars(values: number[], prefix: string, current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    values: number[],
+    prefix: string,
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     const scale = Math.max(1e-9, ...values.map((value) => Math.abs(value)));
     return values.map((value, index) => {
         let state: EntityState = "idle";
@@ -95,7 +103,12 @@ function makeBars(values: number[], prefix: string, current: number, done: boole
     });
 }
 
-function makeBootNodes(boots: number[], theta: number, ciLow?: number, ciHigh?: number): VisualEntity[] {
+function makeBootNodes(
+    boots: number[],
+    theta: number,
+    ciLow?: number,
+    ciHigh?: number,
+): VisualEntity[] {
     const nodes: VisualEntity[] = boots.map((value, index) => ({
         id: `boot-${index}`,
         type: "node" as const,
@@ -139,10 +152,18 @@ function makeBootNodes(boots: number[], theta: number, ciLow?: number, ciHigh?: 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BcaInput | null) ?? {};
-    const raw = Array.isArray(task.data) ? task.data.map((value) => Number(value)).filter((value) => Number.isFinite(value)) : [];
+    const raw = Array.isArray(task.data)
+        ? task.data
+              .slice(0, 500)
+              .map((value) => Number(value))
+              .filter((value) => Number.isFinite(value))
+        : [];
     const data = raw.length >= 3 ? raw : [2, 4, 4, 4, 5, 5, 7, 9];
     const n = data.length;
-    const resamples = Math.min(1000, Math.max(10, Math.floor(Number(task.resamples ?? 200)) || 200));
+    const resamples = Math.min(
+        1000,
+        Math.max(10, Math.floor(Number(task.resamples ?? 200)) || 200),
+    );
     const confidence = Math.min(0.999, Math.max(0.5, Number(task.confidence ?? 0.95)));
     const seed = Math.floor(Number(task.seed ?? 42)) || 42;
     const rng = makeRng(seed);
@@ -177,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(jackknife, "jack", -1, false),
         edges: [],
         description: `Leave-one-out jackknife means; acceleration a = ${acceleration.toFixed(5)}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { ...base, phase: "jackknife", jackknife: jackknife.slice() },
     };
@@ -195,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBootNodes(boots, theta),
                 edges: [],
                 description: `Resample ${b + 1}/${resamples}: bootstrap mean ${(boots[b] ?? 0).toFixed(4)}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "point",
                 meta: { ...base, phase: "bootstrap", boots: boots.slice() },
             };
@@ -221,15 +242,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const ciHigh = quantile(boots, adjustedHigh);
 
     yield {
+        stepNumber: step++,
+        entities: makeBootNodes(boots, theta),
+        edges: [],
+        description: `Bias correction z0 = ${z0.toFixed(4)} from ${below} of ${resamples} resamples below the estimate.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { ...base, phase: "bias-correction", boots: boots.slice(), below, z0 },
+    };
+    yield {
         stepNumber: step,
         entities: makeBootNodes(boots, theta, ciLow, ciHigh),
         edges: [],
         description: `BCa ${(confidence * 100).toFixed(1)}% interval [${ciLow.toFixed(4)}, ${ciHigh.toFixed(4)}] from adjusted levels ${adjustedLow.toFixed(4)} and ${adjustedHigh.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "point",
         meta: {
             ...base,
             phase: "interval",
+            boots: boots.slice(),
+            below,
+            z0,
+            adjustedLow,
+            adjustedHigh,
+            ciLow,
+            ciHigh,
+            done: true,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBootNodes(boots, theta, ciLow, ciHigh),
+        edges: [],
+        description: `Done: the BCa interval is [${ciLow.toFixed(4)}, ${ciHigh.toFixed(4)}] around the estimate ${theta.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: {
+            ...base,
+            phase: "done",
             boots: boots.slice(),
             below,
             z0,
@@ -278,12 +329,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the data, resample count, confidence level and seed",
-        "compute the estimate and every leave-one-out estimate",
-        "acceleration a from the cubed jackknife deviations",
+        "compute the estimate and the jackknife acceleration a",
         "draw B resamples with replacement and record each statistic",
         "z0 from the fraction of resamples below the estimate",
-        "for each tail probability p map it through Phi(z0 + (z0 + z)/(1 - a(z0 + z)))",
-        "read the bootstrap quantiles at the adjusted probabilities",
+        "map each tail probability through Phi(z0 + (z0 + z)/(1 - a(z0 + z))) and read the quantiles",
         "done: report the bias-corrected accelerated interval",
     ],
 };

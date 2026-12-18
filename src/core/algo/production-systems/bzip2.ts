@@ -38,7 +38,14 @@ function sentinelFor(text: string): string {
     return "\u0000";
 }
 
-function cell(id: string, row: number, col: number, label: string, value: string | number, state: EntityState): VisualEntity {
+function cell(
+    id: string,
+    row: number,
+    col: number,
+    label: string,
+    value: string | number,
+    state: EntityState,
+): VisualEntity {
     return {
         id,
         type: "cell",
@@ -68,7 +75,9 @@ function huffman(keys: string[]): { codes: Map<string, string>; merges: string[]
     const freq = new Map<string, number>();
     for (const key of keys) freq.set(key, (freq.get(key) ?? 0) + 1);
     type Node = { key: string; freq: number; left?: Node; right?: Node };
-    let leaves: Node[] = [...freq].map(([key, count]) => ({ key, freq: count })).sort((a, b) => a.freq - b.freq || a.key.localeCompare(b.key));
+    let leaves: Node[] = [...freq]
+        .map(([key, count]) => ({ key, freq: count }))
+        .sort((a, b) => a.freq - b.freq || a.key.localeCompare(b.key));
     const merges: string[] = [];
     if (leaves.length === 0) return { codes: new Map(), merges };
     if (leaves.length === 1) {
@@ -98,19 +107,31 @@ function huffman(keys: string[]): { codes: Map<string, string>; merges: string[]
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Bzip2Input | null) ?? {};
-    const raw = typeof task.text === "string" && task.text.length > 0 ? task.text : "ABRACADABRAABRACADABRA";
+    const raw =
+        typeof task.text === "string" && task.text.length > 0
+            ? task.text
+            : "ABRACADABRAABRACADABRA";
     const text = raw.slice(0, 24);
     const sentinel = sentinelFor(text);
     const block = text + sentinel;
     let step = 0;
-    const emit = (entities: VisualEntity[], description: string, line: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const emit = (
+        entities: VisualEntity[],
+        description: string,
+        line: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step++,
         entities,
         edges: [],
         description,
         codeLineNumber: line,
         layout: "grid",
-        meta: { rows: Math.max(1, ...entities.map((e) => (e.metadata["row"] as number) + 1)), cols: block.length, ...meta },
+        meta: {
+            rows: Math.max(1, ...entities.map((e) => (e.metadata["row"] as number) + 1)),
+            cols: block.length,
+            ...meta,
+        },
     });
 
     yield emit(
@@ -128,10 +149,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let r = 0; r < sorted.length; r += 1) {
             const rowStr = sorted[r] as string;
             for (let c = 0; c < block.length; c += 1) {
-                entities.push(cell(`rot-${r}-${c}`, r, c, rowStr[c] === sentinel ? "|" : (rowStr[c] as string), rowStr[c] as string, r === sorted.length - 1 ? "active" : "visited"));
+                entities.push(
+                    cell(
+                        `rot-${r}-${c}`,
+                        r,
+                        c,
+                        rowStr[c] === sentinel ? "|" : (rowStr[c] as string),
+                        rowStr[c] as string,
+                        r === sorted.length - 1 ? "active" : "visited",
+                    ),
+                );
             }
         }
-        yield emit(entities, `Sorted rotation ${sorted.length}/${rotations.length} placed into the rotation matrix.`, 1, { stage: "bwt", sortedCount: sorted.length });
+        yield emit(
+            entities,
+            `Sorted rotation ${sorted.length}/${rotations.length} placed into the rotation matrix.`,
+            1,
+            { stage: "bwt", sortedCount: sorted.length },
+        );
     }
 
     const bwt = sorted.map((r) => r[r.length - 1] as string).join("");
@@ -152,21 +187,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         working.unshift(c);
         mtf.push(rank);
         const entities: VisualEntity[] = [
-            ...mtf.map((v, k) => cell(`mtf-${k}`, 0, k, String(v), v, k === mtf.length - 1 ? "active" : "visited")),
+            ...mtf.map((v, k) =>
+                cell(`mtf-${k}`, 0, k, String(v), v, k === mtf.length - 1 ? "active" : "visited"),
+            ),
             ...working.map((a, k) => cell(`alpha-${k}`, 1, k, a === sentinel ? "|" : a, a, "idle")),
         ];
-        yield emit(entities, `Move-to-front: symbol ${i + 1} has rank ${rank}; it moves to the front.`, 3, { stage: "mtf", alphabet, mtfCount: mtf.length });
+        yield emit(
+            entities,
+            `Move-to-front: symbol ${i + 1} has rank ${rank}; it moves to the front.`,
+            3,
+            { stage: "mtf", alphabet, mtfCount: mtf.length },
+        );
     }
 
     const rle: number[] = [];
-    for (let i = 0; i < mtf.length; ) {
+    for (let i = 0; i < mtf.length;) {
         const value = mtf[i] as number;
         let count = 1;
         while (i + count < mtf.length && mtf[i + count] === value) count += 1;
         rle.push(value, count);
         i += count;
         yield emit(
-            rle.map((v, k) => cell(`rle-${k}`, 0, k, String(v), v, k >= rle.length - 2 ? "active" : "visited")),
+            rle.map((v, k) =>
+                cell(`rle-${k}`, 0, k, String(v), v, k >= rle.length - 2 ? "active" : "visited"),
+            ),
             `Run-length encoding: value ${value} occurs ${count} time(s); emit token pair.`,
             4,
             { stage: "rle", rle: [...rle] },
@@ -189,7 +233,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [...bits].map((bit, i) => cell(`bit-${i}`, 0, i, bit, bit, "sorted")),
         `Wrote ${bits.length} bit(s) of Huffman output; block compressed from ${block.length} symbols.`,
         6,
-        { stage: "done", codes: codeList, bits, originalSymbols: block.length, compressedBits: bits.length, bwt, mtf, rle, alphabet, sentinel },
+        {
+            stage: "done",
+            codes: codeList,
+            bits,
+            originalSymbols: block.length,
+            compressedBits: bits.length,
+            bwt,
+            mtf,
+            rle,
+            alphabet,
+            sentinel,
+        },
     );
 }
 

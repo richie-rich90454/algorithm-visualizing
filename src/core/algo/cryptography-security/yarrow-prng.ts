@@ -64,9 +64,16 @@ function toBytes(value: number): number[] {
 }
 
 /** Absorb entropy into a pool; reseed when the fast pool and gate allow it. */
-export function addEntropy(state: YarrowState, pool: "fast" | "slow", bytes: number[], fastThreshold = 4): YarrowState {
-    const fast = pool === "fast" ? [...state.fast, ...bytes.map((b) => b & 255)] : state.fast.slice();
-    const slow = pool === "slow" ? [...state.slow, ...bytes.map((b) => b & 255)] : state.slow.slice();
+export function addEntropy(
+    state: YarrowState,
+    pool: "fast" | "slow",
+    bytes: number[],
+    fastThreshold = 4,
+): YarrowState {
+    const fast =
+        pool === "fast" ? [...state.fast, ...bytes.map((b) => b & 255)] : state.fast.slice();
+    const slow =
+        pool === "slow" ? [...state.slow, ...bytes.map((b) => b & 255)] : state.slow.slice();
     if (fast.length >= fastThreshold && state.sinceReseed >= 1) {
         const key = mix32([...toBytes(state.key), ...slow, ...fast]);
         return { key, counter: 0, reseeds: state.reseeds + 1, fast: [], slow: [], sinceReseed: 0 };
@@ -75,7 +82,10 @@ export function addEntropy(state: YarrowState, pool: "fast" | "slow", bytes: num
 }
 
 /** Generate output words, performing a scheduled reseed after sixteen blocks. */
-export function generate(state: YarrowState, count: number): { state: YarrowState; values: number[] } {
+export function generate(
+    state: YarrowState,
+    count: number,
+): { state: YarrowState; values: number[] } {
     let current = { ...state, fast: state.fast.slice(), slow: state.slow.slice() };
     const values: number[] = [];
     for (let i = 0; i < count; i += 1) {
@@ -90,12 +100,21 @@ export function generate(state: YarrowState, count: number): { state: YarrowStat
             };
         }
         values.push(mix32([...toBytes(current.key), current.counter & 255, 9]));
-        current = { ...current, counter: current.counter + 1, sinceReseed: current.sinceReseed + 1 };
+        current = {
+            ...current,
+            counter: current.counter + 1,
+            sinceReseed: current.sinceReseed + 1,
+        };
     }
     return { state: current, values };
 }
 
-function makeBars(values: number[], labels: string[], active: number, state: EntityState): VisualEntity[] {
+function makeBars(
+    values: number[],
+    labels: string[],
+    active: number,
+    state: EntityState,
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -111,20 +130,25 @@ function makeBars(values: number[], labels: string[], active: number, state: Ent
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        seed?: number;
-        events?: Array<{ kind: "entropy"; pool: "fast" | "slow"; bytes: number[] } | { kind: "generate"; count: number }>;
-    } | null) ?? {};
+    const task =
+        (input as {
+            seed?: number;
+            events?: Array<
+                | { kind: "entropy"; pool: "fast" | "slow"; bytes: number[] }
+                | { kind: "generate"; count: number }
+            >;
+        } | null) ?? {};
     const seed = Math.floor(Number(task.seed ?? 11)) || 11;
-    const events = Array.isArray(task.events) && task.events.length > 0
-        ? task.events
-        : [
-            { kind: "entropy" as const, pool: "slow" as const, bytes: [1, 2, 3] },
-            { kind: "entropy" as const, pool: "fast" as const, bytes: [4, 5, 6, 7] },
-            { kind: "generate" as const, count: 3 },
-            { kind: "entropy" as const, pool: "fast" as const, bytes: [8, 9, 10, 11] },
-            { kind: "generate" as const, count: 2 },
-        ];
+    const events =
+        Array.isArray(task.events) && task.events.length > 0
+            ? task.events
+            : [
+                  { kind: "entropy" as const, pool: "slow" as const, bytes: [1, 2, 3] },
+                  { kind: "entropy" as const, pool: "fast" as const, bytes: [4, 5, 6, 7] },
+                  { kind: "generate" as const, count: 3 },
+                  { kind: "entropy" as const, pool: "fast" as const, bytes: [8, 9, 10, 11] },
+                  { kind: "generate" as const, count: 2 },
+              ];
 
     let state = yarrowInit(seed);
     let stepNumber = 0;
@@ -154,27 +178,103 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const didReseed = state.reseeds > before;
         const shown = outputs.length > 0 ? outputs : [state.key, state.counter];
         const labels = outputs.length > 0 ? outputs.map((_, i) => `o${i}`) : ["key", "counter"];
-        yield {
-            stepNumber: stepNumber,
-            entities: makeBars(shown, labels, didReseed ? 0 : -1, didReseed ? "comparing" : "sorted"),
-            edges: [],
-            description: event.kind === "entropy"
-                ? `Event ${index}: absorb ${event.bytes.length} byte(s) into the ${event.pool} pool${didReseed ? ", triggering a reseed" : ""}.`
-                : `Event ${index}: generate ${event.count} word(s)${didReseed ? " with a scheduled reseed" : ""}.`,
-            codeLineNumber: event.kind === "entropy" ? (didReseed ? 3 : 1) : 5,
-            layout: "array",
-            meta: {
-                toy: true,
-                key: state.key,
-                counter: state.counter,
-                reseeds: state.reseeds,
-                outputs,
-                fast: state.fast.length,
-                slow: state.slow.length,
-            },
+        const meta = {
+            toy: true,
+            key: state.key,
+            counter: state.counter,
+            reseeds: state.reseeds,
+            outputs,
+            fast: event.kind === "entropy" ? state.fast.length : 0,
+            slow: event.kind === "entropy" ? state.slow.length : 0,
         };
-        stepNumber += 1;
+        if (event.kind === "entropy") {
+            yield {
+                stepNumber: stepNumber,
+                entities: makeBars(shown, labels, -1, "sorted"),
+                edges: [],
+                description: `Event ${index}: absorb ${event.bytes.length} byte(s) into the ${event.pool} pool.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta,
+            };
+            stepNumber += 1;
+            if (didReseed) {
+                yield {
+                    stepNumber: stepNumber,
+                    entities: makeBars(shown, labels, 0, "comparing"),
+                    edges: [],
+                    description: `Fast pool full and gate open: mix a new key ${state.key}.`,
+                    codeLineNumber: 2,
+                    layout: "array",
+                    meta,
+                };
+                stepNumber += 1;
+                yield {
+                    stepNumber: stepNumber,
+                    entities: makeBars(shown, labels, 0, "comparing"),
+                    edges: [],
+                    description: `Reset the counter and empty both pools on the reseed.`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta,
+                };
+                stepNumber += 1;
+            }
+        } else {
+            yield {
+                stepNumber: stepNumber,
+                entities: makeBars(shown, labels, -1, "sorted"),
+                edges: [],
+                description: `Event ${index}: hash the key with the counter to start a block.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta,
+            };
+            stepNumber += 1;
+            yield {
+                stepNumber: stepNumber,
+                entities: makeBars(shown, labels, -1, "sorted"),
+                edges: [],
+                description: `Emit one word per requested block: ${outputs.join(", ")}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta,
+            };
+            stepNumber += 1;
+        }
     }
+
+    yield {
+        stepNumber,
+        entities: makeBars([state.key], ["key"], 0, "idle"),
+        edges: [],
+        description: `Schedule another reseed after a fixed number of blocks.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            toy: true,
+            key: state.key,
+            counter: state.counter,
+            reseeds: state.reseeds,
+            outputs: [],
+        },
+    };
+    stepNumber += 1;
+    yield {
+        stepNumber,
+        entities: makeBars([state.key], ["key"], 0, "idle"),
+        edges: [],
+        description: `Done: key ${state.key}, counter ${state.counter}, ${state.reseeds} reseed(s).`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            toy: true,
+            key: state.key,
+            counter: state.counter,
+            reseeds: state.reseeds,
+            outputs: [],
+        },
+    };
 }
 
 const module: AlgorithmModule = {

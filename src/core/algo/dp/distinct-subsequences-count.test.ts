@@ -18,4 +18,9 @@ describe("DistinctSubsequencesCount", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("counts the five subsequence matches of bag in babgbag", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(5);
+    });
 });

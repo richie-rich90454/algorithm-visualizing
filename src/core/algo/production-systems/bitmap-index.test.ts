@@ -17,7 +17,9 @@ function reference(input: Input): number[] {
     const answer: number[] = [];
     for (let row = 0; row < input.numRows; row += 1) {
         const andOk = input.and.every((term) => (input.columns[term] ?? []).includes(row));
-        const orOk = input.or.length === 0 || input.or.some((term) => (input.columns[term] ?? []).includes(row));
+        const orOk =
+            input.or.length === 0 ||
+            input.or.some((term) => (input.columns[term] ?? []).includes(row));
         if (andOk && orOk) {
             answer.push(row);
         }

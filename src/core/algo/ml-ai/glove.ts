@@ -157,16 +157,15 @@ function makeCells(matrix: number[][], vocab: string[], pair: number): VisualEnt
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             corpus?: string[][];
             window?: number;
             dim?: number;
             steps?: number;
             learningRate?: number;
             seed?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const corpus: string[][] = task.corpus ?? [
         ["king", "queen", "royal", "palace"],
         ["king", "queen", "royal", "crown"],
@@ -175,7 +174,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const window = typeof task.window === "number" ? Math.max(1, Math.floor(task.window)) : 2;
     const dim = typeof task.dim === "number" ? Math.max(1, Math.floor(task.dim)) : 2;
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 10;
+    const steps =
+        typeof task.steps === "number" ? Math.min(500, Math.max(1, Math.floor(task.steps))) : 10;
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 1;
     const seed = typeof task.seed === "number" ? task.seed : 5;
@@ -195,13 +195,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(cooc.matrix, cooc.vocab, -1),
+        edges: [],
+        description: `Counted symmetric co-occurrences within the window for ${cooc.vocab.length} words.`,
+        codeLineNumber: 1,
+        layout: "matrix",
+        meta: { ...metaBase, loss: fit.losses[0]!, step: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(cooc.matrix, cooc.vocab, -1),
+        edges: [],
+        description: `Initialized ${dim}-dimensional word vectors and biases with seeded values.`,
+        codeLineNumber: 2,
+        layout: "matrix",
+        meta: { ...metaBase, loss: fit.losses[0]!, step: 0 },
+    };
+    step += 1;
+
     for (let s = 0; s < steps; s += 1) {
         yield {
             stepNumber: step,
             entities: makeCells(cooc.matrix, cooc.vocab, s),
             edges: [],
-            description: `Gradient step ${s + 1}: weighted squared loss is ${fit.losses[s + 1]!.toFixed(5)} as dot products approach log co-occurrence.`,
-            codeLineNumber: s % 2 === 0 ? 2 : 4,
+            description: `Gradient step ${s + 1}: summed gradients of the weighted squared log-count error; loss ${fit.losses[s + 1]!.toFixed(5)}.`,
+            codeLineNumber: 3,
+            layout: "matrix",
+            meta: { ...metaBase, loss: fit.losses[s + 1]!, step: s + 1 },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(cooc.matrix, cooc.vocab, s),
+            edges: [],
+            description: `Gradient step ${s + 1}: subtracted the scaled average gradient from every vector and bias.`,
+            codeLineNumber: 4,
             layout: "matrix",
             meta: { ...metaBase, loss: fit.losses[s + 1]!, step: s + 1 },
         };
@@ -215,7 +247,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Learned ${dim}-dimensional GloVe vectors; loss fell from ${fit.losses[0]!.toFixed(5)} to ${fit.losses[steps]!.toFixed(5)}.`,
         codeLineNumber: 5,
         layout: "matrix",
-        meta: { ...metaBase, converged: true, loss: fit.losses[steps]!, embeddings: JSON.stringify(fit.embeddings) },
+        meta: {
+            ...metaBase,
+            converged: true,
+            loss: fit.losses[steps]!,
+            embeddings: JSON.stringify(fit.embeddings),
+        },
     };
 }
 

@@ -105,7 +105,10 @@ function checkFrames(frames: VisualFrame[]): void {
 
 const cycle = (k: number): Task => ({
     ids: Array.from({ length: k }, (_, i) => String(i)),
-    edges: Array.from({ length: k }, (_, i) => [String(i), String((i + 1) % k)] as [string, string]),
+    edges: Array.from(
+        { length: k },
+        (_, i) => [String(i), String((i + 1) % k)] as [string, string],
+    ),
 });
 
 describe("Weakly Chordal Recognition", () => {
@@ -149,7 +152,17 @@ describe("Weakly Chordal Recognition", () => {
     it("accepts C4 and K4", () => {
         const tasks: Task[] = [
             cycle(4),
-            { ids: ["0", "1", "2", "3"], edges: [["0", "1"], ["0", "2"], ["0", "3"], ["1", "2"], ["1", "3"], ["2", "3"]] },
+            {
+                ids: ["0", "1", "2", "3"],
+                edges: [
+                    ["0", "1"],
+                    ["0", "2"],
+                    ["0", "3"],
+                    ["1", "2"],
+                    ["1", "3"],
+                    ["2", "3"],
+                ],
+            },
         ];
         for (const task of tasks) {
             expect(oracleWeaklyChordal(task)).toBe(true);

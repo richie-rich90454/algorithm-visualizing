@@ -8,7 +8,7 @@ import mod from "./bonferroni-correction";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], m: number): void {
-    expect(frames.length).toBe(m + 2);
+    expect(frames.length).toBe(m + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -89,7 +89,7 @@ describe("BonferroniCorrection", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(7);
+        expect(count).toBe(8);
         expect(generator.next().done).toBe(true);
     });
 });

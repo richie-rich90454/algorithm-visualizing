@@ -49,14 +49,25 @@ function structureOf(node: XmlNode): MetaValue {
     };
 }
 
-function parse(text: string): { events: Event[]; root: XmlNode | null; elements: number; errorAt: number } {
+function parse(text: string): {
+    events: Event[];
+    root: XmlNode | null;
+    elements: number;
+    errorAt: number;
+} {
     const events: Event[] = [];
     let pos = 0;
     let depth = 0;
     let elements = 0;
     let errorAt = -1;
 
-    const record = (line: number, description: string, at: number, level: number, kind: string): void => {
+    const record = (
+        line: number,
+        description: string,
+        at: number,
+        level: number,
+        kind: string,
+    ): void => {
         events.push({ line, description, pos: at, depth: level, kind });
     };
 
@@ -68,6 +79,37 @@ function parse(text: string): { events: Event[]; root: XmlNode | null; elements:
 
     const skipSpace = (): void => {
         while (pos < text.length && /\s/.test(text[pos] as string)) pos += 1;
+    };
+
+    /** Skip comments, processing instructions, and (before the root) a DOCTYPE. */
+    const skipMisc = (allowDoctype: boolean): boolean => {
+        for (;;) {
+            skipSpace();
+            if (text.startsWith("<!--", pos)) {
+                const end = text.indexOf("-->", pos + 4);
+                if (end < 0) {
+                    fail("Comment is never closed.", pos, 0);
+                    return false;
+                }
+                pos = end + 3;
+            } else if (text.startsWith("<?", pos)) {
+                const end = text.indexOf("?>", pos + 2);
+                if (end < 0) {
+                    fail("Processing instruction is never closed.", pos, 0);
+                    return false;
+                }
+                pos = end + 2;
+            } else if (allowDoctype && text.startsWith("<!DOCTYPE", pos)) {
+                const end = text.indexOf(">", pos);
+                if (end < 0) {
+                    fail("DOCTYPE is never closed.", pos, 0);
+                    return false;
+                }
+                pos = end + 1;
+            } else {
+                return true;
+            }
+        }
     };
 
     const readName = (): string => {
@@ -88,7 +130,8 @@ function parse(text: string): { events: Event[]; root: XmlNode | null; elements:
         else if (body === "gt") value = ">";
         else if (body === "quot") value = '"';
         else if (body === "apos") value = "'";
-        else if (/^#x[0-9a-fA-F]+$/.test(body)) value = codePointToString(parseInt(body.slice(2), 16));
+        else if (/^#x[0-9a-fA-F]+$/.test(body))
+            value = codePointToString(parseInt(body.slice(2), 16));
         else if (/^#[0-9]+$/.test(body)) value = codePointToString(parseInt(body.slice(1), 10));
         if (value === null) return fail(`Unknown or invalid entity &${body};.`, start, level);
         pos = semicolon + 1;
@@ -113,7 +156,8 @@ function parse(text: string): { events: Event[]; root: XmlNode | null; elements:
 
     const readQuoted = (level: number): string | null => {
         const quote = text[pos];
-        if (quote !== '"' && quote !== "'") return fail("Attribute value must be quoted.", pos, level);
+        if (quote !== '"' && quote !== "'")
+            return fail("Attribute value must be quoted.", pos, level);
         pos += 1;
         let out = "";
         while (pos < text.length && text[pos] !== quote) {
@@ -126,7 +170,8 @@ function parse(text: string): { events: Event[]; root: XmlNode | null; elements:
                 pos += 1;
             }
         }
-        if (pos >= text.length) return fail("Attribute value is missing its closing quote.", pos, level);
+        if (pos >= text.length)
+            return fail("Attribute value is missing its closing quote.", pos, level);
         pos += 1;
         return out;
     };
@@ -145,7 +190,8 @@ function parse(text: string): { events: Event[]; root: XmlNode | null; elements:
             if (text.startsWith("/>", pos) || text[pos] === ">") break;
             const attrAt = pos;
             const attrName = readName();
-            if (attrName === "") return fail("Expected an attribute name or the end of the tag.", pos, level);
+            if (attrName === "")
+                return fail("Expected an attribute name or the end of the tag.", pos, level);
             skipSpace();
             if (text[pos] !== "=") return fail(`Attribute ${attrName} is missing '='.`, pos, level);
             pos += 1;
@@ -214,9 +260,10 @@ function parse(text: string): { events: Event[]; root: XmlNode | null; elements:
     };
 
     skipSpace();
+    if (!skipMisc(true)) return { events, root: null, elements, errorAt };
     const root = parseElement(0);
     if (root !== null) {
-        skipSpace();
+        if (!skipMisc(false)) return { events, root, elements, errorAt };
         if (pos !== text.length) fail("Trailing characters after the root element.", pos, 0);
         else record(7, "No structural error: the document is well formed.", pos, 0, "check");
     }
@@ -259,21 +306,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(0, `Parse an XML document of ${text.length} character(s).`, 0);
 
     for (const event of outcome.events) {
-        yield frame(event.pos, event.description, event.line, {
-            depth: event.depth,
-            kind: event.kind,
-            errorAt: outcome.errorAt,
-        }, event.kind === "error");
+        yield frame(
+            event.pos,
+            event.description,
+            event.line,
+            {
+                depth: event.depth,
+                kind: event.kind,
+                errorAt: outcome.errorAt,
+            },
+            event.kind === "error",
+        );
     }
 
-    yield frame(text.length, outcome.errorAt < 0
-        ? `Done: parsed ${outcome.elements} element(s), root <${outcome.root?.name ?? ""}>.`
-        : `Done with an error at position ${outcome.errorAt}.`, 8, {
-        errorAt: outcome.errorAt,
-        elements: outcome.elements,
-        structure: outcome.root === null ? null : structureOf(outcome.root),
-        valid: outcome.errorAt < 0,
-    });
+    yield frame(
+        text.length,
+        outcome.errorAt < 0
+            ? `Done: parsed ${outcome.elements} element(s), root <${outcome.root?.name ?? ""}>.`
+            : `Done with an error at position ${outcome.errorAt}.`,
+        8,
+        {
+            errorAt: outcome.errorAt,
+            elements: outcome.elements,
+            structure: outcome.root === null ? null : structureOf(outcome.root),
+            valid: outcome.errorAt < 0,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -317,7 +375,7 @@ const module: AlgorithmModule = {
             "Aho, Sethi, and Ullman, Compilers: Principles, Techniques, and Tools, chapter 4",
         ],
         workedExample:
-            "For <root id=\"1\"><item>Hello</item><empty/></root>, the root opens with one attribute id=1, then contains an item whose text is Hello and an empty self-closing element. Every open tag is matched by its close tag, so the parser returns the root with two children.",
+            'For <root id="1"><item>Hello</item><empty/></root>, the root opens with one attribute id=1, then contains an item whose text is Hello and an empty self-closing element. Every open tag is matched by its close tag, so the parser returns the root with two children.',
     },
 };
 

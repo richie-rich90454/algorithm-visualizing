@@ -45,7 +45,7 @@ describe("Least-Squares GAN", () => {
 
     it("matches an independent LSGAN objective and gradient", () => {
         const frames = [...mod.run(input)];
-        expect(frames.length).toBe(4);
+        expect(frames.length).toBe(6);
         checkFrames(frames, input.real.length + input.fake.length);
         const meta = frames.at(-1)!.meta;
         expect(Number(meta["dLoss"])).toBeCloseTo(dLoss(input.real, input.fake, input.slope), 10);
@@ -53,7 +53,10 @@ describe("Least-Squares GAN", () => {
         expect(Number(meta["grad"])).toBeCloseTo(grad(input.real, input.fake, input.slope), 10);
         const nextSlope = input.slope - input.lr * grad(input.real, input.fake, input.slope);
         expect(Number(meta["nextSlope"])).toBeCloseTo(nextSlope, 10);
-        expect(Number(meta["dLossAfter"])).toBeCloseTo(dLoss(input.real, input.fake, nextSlope), 10);
+        expect(Number(meta["dLossAfter"])).toBeCloseTo(
+            dLoss(input.real, input.fake, nextSlope),
+            10,
+        );
         expect(Number(meta["gLossAfter"])).toBeCloseTo(gLoss(input.fake, nextSlope), 10);
     });
 
@@ -81,7 +84,7 @@ describe("Least-Squares GAN", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(4);
+        expect(count).toBe(6);
         expect(generator.next().done).toBe(true);
     });
 });

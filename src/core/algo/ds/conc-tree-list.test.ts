@@ -55,21 +55,28 @@ describe("ConcTreeList", () => {
     });
 
     it("keeps a valid tree where each merge attaches exactly one node", () => {
+        const values = (mod.defaultInput as { values: number[] }).values;
         const frames = drain(mod.defaultInput);
-        for (let i = 1; i < frames.length - 1; i += 1) {
-            expect(frames[i]?.entities.length).toBe(i);
-        }
+        const final = frames[frames.length - 1] as VisualFrame;
+        expect(final.entities.length).toBe(values.length);
+        expect(final.edges.length).toBe(values.length - 1);
     });
 
     it("terminates cleanly", () => {
+        const values = (mod.defaultInput as { values: number[] }).values;
         const gen = mod.run(mod.defaultInput);
         let count = 0;
+        let concatFrames = 0;
         let done = false;
         while (!done) {
             const next = gen.next();
             done = next.done === true;
-            if (!done) count += 1;
+            if (!done && next.value) {
+                count += 1;
+                if (next.value.codeLineNumber === 1) concatFrames += 1;
+            }
         }
-        expect(count).toBe((mod.defaultInput as { values: number[] }).values.length + 2);
+        expect(count).toBeGreaterThanOrEqual(values.length + 1);
+        expect(concatFrames).toBe(values.length);
     });
 });

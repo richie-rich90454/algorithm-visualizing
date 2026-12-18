@@ -79,48 +79,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const start =
         task.start && adjacency[task.start] !== undefined ? task.start : (labels[0] as string);
-    const color = new Map<string, number>([[start, 0]]);
-    const queue = [start];
-    setN(start, "comparing");
-    yield snap(`Two-coloring from ${start} (color 0).`, 0, { colored: 1 });
-    step += 1;
+    const color = new Map<string, number>();
+    const queue: string[] = [];
+    // Every component must be colored: an odd cycle disconnected from the
+    // start vertex would otherwise be missed and the graph wrongly passed.
+    const roots = [start, ...labels.filter((label) => label !== start)];
     let ok = true;
     let bad = "";
-    while (queue.length > 0 && ok) {
-        const cur = queue.shift();
-        if (cur === undefined) break;
-        const cc = color.get(cur) ?? 0;
-        setN(cur, "comparing");
-        for (const nb of adjacency[cur] ?? []) {
-            if (!color.has(nb)) {
-                color.set(nb, 1 - cc);
-                queue.push(nb);
-                setE(cur, nb, "active");
-                setN(nb, "visited");
-                yield snap(`${nb} gets color ${1 - cc} (opposite of ${cur}).`, 1, {
-                    colored: color.size,
-                });
-                step += 1;
-            } else if (color.get(nb) === cc) {
-                ok = false;
-                bad = `${cur}–${nb}`;
-                setE(cur, nb, "swapped");
-                yield snap(`Conflict on edge ${bad}: both ends color ${cc} – odd cycle.`, 2, {
-                    edge: bad,
-                });
-                step += 1;
-                break;
-            } else {
-                yield snap(`${nb} already colored ${color.get(nb)} – consistent with ${cur}.`, 2, {
-                    colored: color.size,
-                });
-                step += 1;
+    for (const root of roots) {
+        if (!ok || color.has(root)) continue;
+        color.set(root, 0);
+        queue.push(root);
+        setN(root, "comparing");
+        yield snap(`Two-coloring from ${root} (color 0).`, 0, { colored: color.size });
+        step += 1;
+        while (queue.length > 0 && ok) {
+            const cur = queue.shift();
+            if (cur === undefined) break;
+            const cc = color.get(cur) ?? 0;
+            setN(cur, "comparing");
+            for (const nb of adjacency[cur] ?? []) {
+                if (!color.has(nb)) {
+                    color.set(nb, 1 - cc);
+                    queue.push(nb);
+                    setE(cur, nb, "active");
+                    setN(nb, "visited");
+                    yield snap(`${nb} gets color ${1 - cc} (opposite of ${cur}).`, 1, {
+                        colored: color.size,
+                    });
+                    step += 1;
+                } else if (color.get(nb) === cc) {
+                    ok = false;
+                    bad = `${cur}–${nb}`;
+                    setE(cur, nb, "swapped");
+                    yield snap(`Conflict on edge ${bad}: both ends color ${cc} – odd cycle.`, 2, {
+                        edge: bad,
+                    });
+                    step += 1;
+                    break;
+                } else {
+                    yield snap(
+                        `${nb} already colored ${color.get(nb)} – consistent with ${cur}.`,
+                        2,
+                        {
+                            colored: color.size,
+                        },
+                    );
+                    step += 1;
+                }
             }
+            setN(cur, cc === 0 ? "sorted" : "visited");
         }
-        setN(cur, cc === 0 ? "sorted" : "visited");
     }
     yield snap(
-        ok ? "Queue drained – every edge respects the two colors." : "Stopped at the first conflicting edge.",
+        ok
+            ? "Queue drained – every edge respects the two colors."
+            : "Stopped at the first conflicting edge.",
         3,
         { bipartite: ok },
     );
@@ -137,26 +151,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A graph is bipartite exactly when its vertices can be split into two groups with every edge crossing between them, which is equivalent to having no odd cycle. A breadth-first search colors the start one color and every neighbor the opposite color. If an edge ever joins two equally colored vertices, an odd cycle exists and the graph is not bipartite.",
-        "invariants": [
+        intuition:
+            "A graph is bipartite exactly when its vertices can be split into two groups with every edge crossing between them, which is equivalent to having no odd cycle. A breadth-first search colors the start one color and every neighbor the opposite color. If an edge ever joins two equally colored vertices, an odd cycle exists and the graph is not bipartite.",
+        invariants: [
             "Every colored vertex's color equals the parity of its distance from the start.",
             "An edge between equally colored vertices implies an odd cycle.",
-            "All vertices reached so far respect the two-coloring rule unless a conflict was found."
+            "All vertices reached so far respect the two-coloring rule unless a conflict was found.",
         ],
-        "correctness": "BFS assigns each vertex its distance parity from the start, and any edge in a bipartite graph must connect vertices of opposite parity. If the search finds an edge whose endpoints share a color, the two BFS paths to them plus that edge form an odd cycle, proving non-bipartiteness. If no conflict appears, the coloring itself is a valid bipartition.",
-        "complexityRationale": "One BFS visits each vertex and edge once for O(V + E) time, and the color array plus queue use O(V) space.",
-        "uses": [
+        correctness:
+            "BFS assigns each vertex its distance parity from the start, and any edge in a bipartite graph must connect vertices of opposite parity. If the search finds an edge whose endpoints share a color, the two BFS paths to them plus that edge form an odd cycle, proving non-bipartiteness. If no conflict appears, the coloring itself is a valid bipartition.",
+        complexityRationale:
+            "One BFS visits each vertex and edge once for O(V + E) time, and the color array plus queue use O(V) space.",
+        uses: [
             "Checking whether a graph can be two-colored for scheduling",
             "Detecting odd cycles as a graph property",
-            "A prerequisite test for bipartite matching algorithms"
+            "A prerequisite test for bipartite matching algorithms",
         ],
-        "references": [
+        references: [
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, breadth-first search",
-            "Kleinberg and Tardos, Algorithm Design, bipartite graphs"
+            "Kleinberg and Tardos, Algorithm Design, bipartite graphs",
         ],
-        "workedExample": "The even square A-B-C-D colors cleanly: A gets color 0, B and D get color 1, and C gets color 0. The final edge C-D connects different colors, so no conflict arises and the graph is bipartite with classes {A,C} and {B,D}."
+        workedExample:
+            "The even square A-B-C-D colors cleanly: A gets color 0, B and D get color 1, and C gets color 0. The final edge C-D connects different colors, so no conflict arises and the graph is bipartite with classes {A,C} and {B,D}.",
     },
     id: "bipartite-check-two-coloring",
     name: "Bipartite Check (Two-Coloring)",

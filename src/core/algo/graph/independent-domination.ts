@@ -28,6 +28,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Record<string, string[]>;
 
+const MAX_VERTICES = 16;
+
 const DEFAULT_ADJACENCY: Adjacency = {
     A: ["B", "E"],
     B: ["A", "C"],
@@ -47,7 +49,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 .map((value) => String(value)),
         ]),
     ].sort();
-    const neighbors = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     for (const [from, targets] of Object.entries(adjacency)) {
         for (const target of targets) {
             if (from === target || !neighbors.has(from) || !neighbors.has(target)) continue;
@@ -55,9 +59,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             neighbors.get(target)?.add(from);
         }
     }
-    const closed = (label: string): Set<string> => new Set([label, ...(neighbors.get(label) ?? [])]);
+    const closed = (label: string): Set<string> =>
+        new Set([label, ...(neighbors.get(label) ?? [])]);
     const order = [...labels].sort(
-        (a, b) => (neighbors.get(b)?.size ?? 0) - (neighbors.get(a)?.size ?? 0) || a.localeCompare(b),
+        (a, b) =>
+            (neighbors.get(b)?.size ?? 0) - (neighbors.get(a)?.size ?? 0) || a.localeCompare(b),
     );
     const nodes = makeGraphNodes(labels);
 
@@ -133,6 +139,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield snap(`Start from a greedy maximal independent set of size ${best.length}.`, 0, null);
+
+    if (labels.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${labels.length} vertices; the exact branch-and-bound is capped at ${MAX_VERTICES}, so the independent domination number is undecided.`,
+            7,
+            null,
+            { bestSize: "undecided", greedySize: best.length, capped: true },
+        );
+        return;
+    }
 
     function* search(index: number): Generator<VisualFrame, void, unknown> {
         if (dominated.size === labels.length) {

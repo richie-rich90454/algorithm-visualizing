@@ -110,7 +110,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stream.push(byte);
         frames.push({ byte, n: state.n, j: state.j });
     }
-    const cipher = Array.from(plaintext, (ch, index) => (ch.charCodeAt(0) & 0xff) ^ (stream[index] ?? 0));
+    const cipher = Array.from(
+        plaintext,
+        (ch, index) => (ch.charCodeAt(0) & 0xff) ^ (stream[index] ?? 0),
+    );
     let step = 0;
 
     yield {
@@ -124,26 +127,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(stream, -1, 0),
+        edges: [],
+        description: `Shuffle the permutation with the key, then repeat the mixing rounds.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { keyLength: key.length, length, keystream: stream, ciphertext: cipher },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(stream, -1, 0),
+        edges: [],
+        description: `Set the running indices n and j to zero.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { keyLength: key.length, length, keystream: stream, ciphertext: cipher },
+    };
+    step += 1;
+
     for (let index = 0; index < frames.length; index += 1) {
         const frame = frames[index] ?? { byte: 0, n: 0, j: 0 };
         yield {
             stepNumber: step,
             entities: makeEntities(stream, index, index + 1),
             edges: [],
-            description: `Step ${index + 1}: composing the permutation produced byte ${frame.byte}.`,
-            codeLineNumber: 2,
+            description: `Step ${index + 1}: compose permutation lookups at state-derived indices to get byte ${frame.byte}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { keyLength: key.length, length, n: frame.n, j: frame.j, byte: frame.byte },
         };
         step += 1;
+        if (index === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(stream, 0, 1),
+                edges: [],
+                description: `Swap entries at positions n = ${frame.n} and j = ${frame.j} and advance n.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { keyLength: key.length, length, n: frame.n, j: frame.j, byte: frame.byte },
+            };
+            step += 1;
+        }
     }
 
     yield {
         stepNumber: step,
         entities: makeEntities(stream, -1, stream.length),
         edges: [],
-        description: `VMPC finished: ${stream.length} keystream byte(s) and ${cipher.length} ciphertext byte(s).`,
+        description: `XOR the keystream with the plaintext: ${cipher.length} ciphertext byte(s).`,
         codeLineNumber: 5,
+        layout: "array",
+        meta: { keyLength: key.length, length, keystream: stream, ciphertext: cipher, plaintext },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(stream, -1, stream.length),
+        edges: [],
+        description: `Done: ${stream.length} keystream byte(s) and ciphertext [${cipher.join(", ")}].`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { keyLength: key.length, length, keystream: stream, ciphertext: cipher, plaintext },
     };

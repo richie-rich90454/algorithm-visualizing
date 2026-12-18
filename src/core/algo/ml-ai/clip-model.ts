@@ -40,15 +40,21 @@ function normalize(row: number[]): number[] {
 export function clipLogits(images: number[][], texts: number[][], scale: number): number[][] {
     const I = images.map(normalize);
     const T = texts.map(normalize);
-    return I.map((image) => T.map((text) => {
-        let dot = 0;
-        for (let k = 0; k < image.length; k += 1) dot += image[k]! * (text[k] ?? 0);
-        return dot * scale;
-    }));
+    return I.map((image) =>
+        T.map((text) => {
+            let dot = 0;
+            for (let k = 0; k < image.length; k += 1) dot += image[k]! * (text[k] ?? 0);
+            return dot * scale;
+        }),
+    );
 }
 
 /** Symmetric image-to-text and text-to-image InfoNCE loss. */
-export function clipLoss(logits: number[][]): { loss: number; imageLoss: number; textLoss: number } {
+export function clipLoss(logits: number[][]): {
+    loss: number;
+    imageLoss: number;
+    textLoss: number;
+} {
     const n = logits.length;
     const m = logits[0]?.length ?? 0;
     const softmax = (row: number[], skip: number): number[] => {
@@ -78,7 +84,8 @@ function makeCells(logits: number[][], active: number): VisualEntity[] {
     for (let row = 0; row < logits.length; row += 1) {
         for (let col = 0; col < (logits[row]?.length ?? 0); col += 1) {
             const value = logits[row]?.[col] ?? 0;
-            const state: EntityState = row === col ? "sorted" : row === active ? "comparing" : "idle";
+            const state: EntityState =
+                row === col ? "sorted" : row === active ? "comparing" : "idle";
             entities.push({
                 id: `logit-${row}-${col}`,
                 type: "cell",
@@ -98,16 +105,20 @@ function makeCells(logits: number[][], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ClipInput | null) ?? {};
-    const images = (task.imageEmbeddings ?? [
-        [1, 0, 0],
-        [0, 1, 0],
-        [0, 0, 1],
-    ]).map((row) => [...row]);
-    const texts = (task.textEmbeddings ?? [
-        [1, 0, 0],
-        [0, 1, 0],
-        [0, 0, 1],
-    ]).map((row) => [...row]);
+    const images = (
+        task.imageEmbeddings ?? [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1],
+        ]
+    ).map((row) => [...row]);
+    const texts = (
+        task.textEmbeddings ?? [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1],
+        ]
+    ).map((row) => [...row]);
     const scale = typeof task.logitScale === "number" && task.logitScale > 0 ? task.logitScale : 4;
     const logits = clipLogits(images, texts, scale);
     const loss = clipLoss(logits);
@@ -131,10 +142,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(logits, i),
             edges: [],
-            description: `Image ${i}: similarity to its matching text ${(logits[i]?.[i] ?? 0).toFixed(2)}.`,
-            codeLineNumber: i === 0 ? 2 : 4,
+            description: `Image ${i}: softmax its logits over all ${cols} texts.`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows, cols, scale, logits, loss: loss.loss, imageLoss: loss.imageLoss, textLoss: loss.textLoss, anchor: i },
+            meta: {
+                rows,
+                cols,
+                scale,
+                logits,
+                loss: loss.loss,
+                imageLoss: loss.imageLoss,
+                textLoss: loss.textLoss,
+                anchor: i,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(logits, i),
+            edges: [],
+            description: `Image ${i}: accumulate minus log probability of the matching text, ${(logits[i]?.[i] ?? 0).toFixed(2)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows,
+                cols,
+                scale,
+                logits,
+                loss: loss.loss,
+                imageLoss: loss.imageLoss,
+                textLoss: loss.textLoss,
+                anchor: i,
+            },
         };
         step += 1;
     }
@@ -143,10 +182,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(logits, -1),
         edges: [],
-        description: `Symmetric InfoNCE loss ${loss.loss.toFixed(5)} (image ${loss.imageLoss.toFixed(5)}, text ${loss.textLoss.toFixed(5)}).`,
-        codeLineNumber: 6,
+        description: "For each text column, softmax the logits over all images.",
+        codeLineNumber: 3,
         layout: "grid",
-        meta: { rows, cols, scale, logits, loss: loss.loss, imageLoss: loss.imageLoss, textLoss: loss.textLoss },
+        meta: {
+            rows,
+            cols,
+            scale,
+            logits,
+            loss: loss.loss,
+            imageLoss: loss.imageLoss,
+            textLoss: loss.textLoss,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(logits, -1),
+        edges: [],
+        description: "Accumulate minus log probability of the matching image in each column.",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows,
+            cols,
+            scale,
+            logits,
+            loss: loss.loss,
+            imageLoss: loss.imageLoss,
+            textLoss: loss.textLoss,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(logits, -1),
+        edges: [],
+        description: `Average the two directional losses: ${loss.loss.toFixed(5)} (image ${loss.imageLoss.toFixed(5)}, text ${loss.textLoss.toFixed(5)}).`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows,
+            cols,
+            scale,
+            logits,
+            loss: loss.loss,
+            imageLoss: loss.imageLoss,
+            textLoss: loss.textLoss,
+        },
     };
 }
 
@@ -180,15 +265,22 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n_i * n_t * d)", space: "O(n_i * n_t)" },
     defaultInput: {
-        imageEmbeddings: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-        textEmbeddings: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        imageEmbeddings: [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1],
+        ],
+        textEmbeddings: [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1],
+        ],
         logitScale: 4,
     },
     visualType: "grid",
     run,
     pseudocode: [
-        "L2-normalize every image and text embedding",
-        "multiply all pairwise cosine similarities by the logit scale",
+        "L2-normalize every embedding and scale pairwise cosine similarities",
         "for each image row apply softmax over all texts",
         "accumulate negative log probability of the matching text",
         "for each text column apply softmax over all images",

@@ -63,7 +63,7 @@ const maxflow = (
     edges: FE[],
     s: string,
     t: string,
-): { value: number; paths: string[][] } => {
+): { value: number; paths: string[][]; reachable: Set<string> } => {
     const cap = new Map<string, number>();
     const adj = new Map<string, Set<string>>();
     for (const v of verts) adj.set(v, new Set());
@@ -108,7 +108,17 @@ const maxflow = (
         value += bn;
         paths.push(path);
     }
-    return { value, paths };
+    const reachable = new Set<string>([s]);
+    const stack: string[] = [s];
+    while (stack.length > 0) {
+        const u = stack.pop() as string;
+        for (const v of adj.get(u) ?? [])
+            if (!reachable.has(v) && (cap.get(u + ">" + v) ?? 0) > 0) {
+                reachable.add(v);
+                stack.push(v);
+            }
+    }
+    return { value, paths, reachable };
 };
 
 type In = { vertices: string[]; weights: number[]; arcs: [string, string][] };
@@ -126,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step++,
         N(verts),
         ME(show, new Map(), true),
-        "Projects P1(+5), P2(+4), cost node C(-6): P2 needs P1, P1 needs C.",
+        `Projects ${verts.map((v) => `${v}(${(w.get(v) ?? 0) >= 0 ? "+" : ""}${w.get(v)})`).join(", ")} with prerequisite arcs ${d.arcs.map((a) => `${a[0]}->${a[1]}`).join(", ") || "none"}.`,
         0,
     );
     const S = "S";
@@ -155,6 +165,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         1,
     );
     const f = maxflow(all, fe, S, T);
+    const selected = verts.filter((v) => f.reachable.has(v));
+    const profit = pos - f.value;
     yield FR(
         step++,
         N(all),
@@ -163,63 +175,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Map(),
             true,
         ),
-        `Min cut ${f.value}: best net profit ${pos} - ${f.value} = ${pos - f.value}.`,
+        `Min cut ${f.value}: best net profit ${pos} - ${f.value} = ${profit}.`,
         2,
     );
     yield FR(
         step++,
-        N(
-            verts,
-            new Map([
-                ["P1", "visited"],
-                ["P2", "visited"],
-                ["C", "visited"],
-            ] as [string, EntityState][]),
-        ),
+        N(verts, new Map(selected.map((v) => [v, "visited" as EntityState]))),
         ME(show, new Map(), true),
-        "Enumerating feasible sets: {} =0, {P1,C} =-1, {P1,P2,C} =5+4-6 =3.",
+        `Source side of the min cut is {${f.reachable.has(S) ? [...f.reachable].filter((v) => v !== S && v !== T).join(", ") : ""}}: these projects form the optimal closure.`,
         3,
     );
     yield {
         ...FR(
             step++,
-            N(
-                verts,
-                new Map([
-                    ["P1", "visited"],
-                    ["P2", "visited"],
-                    ["C", "visited"],
-                ] as [string, EntityState][]),
-            ),
+            N(verts, new Map(selected.map((v) => [v, "visited" as EntityState]))),
             ME(show, new Map(), true),
-            "Optimal selection {P1, P2, C} with net profit 3.",
+            `Optimal selection {${selected.join(", ")}} with net profit ${profit}.`,
             4,
         ),
-        meta: { profit: pos - f.value, selected: ["P1", "P2", "C"] },
+        meta: { profit, selected },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Project selection chooses a subset of projects with profits and costs, subject to prerequisites: taking a project forces taking the ones it depends on. It maps directly to maximum-weight closure, and therefore to a minimum cut where infinite arcs encode each prerequisite.",
-        "invariants": [
+        intuition:
+            "Project selection chooses a subset of projects with profits and costs, subject to prerequisites: taking a project forces taking the ones it depends on. It maps directly to maximum-weight closure, and therefore to a minimum cut where infinite arcs encode each prerequisite.",
+        invariants: [
             "An infinite arc from a project to its prerequisite forbids taking one without the other.",
             "Positive weights go to the source side and negative costs to the sink side of the cut.",
-            "Net profit equals the sum of positive weights minus the cut capacity."
+            "Net profit equals the sum of positive weights minus the cut capacity.",
         ],
-        "correctness": "Any feasible project set is a closed set in the dependency graph, and any closed set respects all prerequisites. The min-cut reduction makes maximizing closure weight equivalent to minimizing cut capacity, so the minimum cut identifies the feasible set with the greatest net profit.",
-        "complexityRationale": "The network has one vertex per project plus source and sink and E prerequisite arcs, and one max flow costs about O(V E^2). The dependency graph and flow network use O(V + E) space.",
-        "uses": [
+        correctness:
+            "Any feasible project set is a closed set in the dependency graph, and any closed set respects all prerequisites. The min-cut reduction makes maximizing closure weight equivalent to minimizing cut capacity, so the minimum cut identifies the feasible set with the greatest net profit.",
+        complexityRationale:
+            "The network has one vertex per project plus source and sink and E prerequisite arcs, and one max flow costs about O(V E^2). The dependency graph and flow network use O(V + E) space.",
+        uses: [
             "Capital budgeting with prerequisite constraints",
             "Selecting research or engineering portfolios",
-            "Feature selection with dependency rules"
+            "Feature selection with dependency rules",
         ],
-        "references": [
+        references: [
             "Picard, Maximal Closure of a Graph and Applications to Combinatorial Problems (1976)",
-            "Ahuja, Magnanti, and Orlin, Network Flows, project selection"
+            "Ahuja, Magnanti, and Orlin, Network Flows, project selection",
         ],
-        "workedExample": "Projects P1 profit 5, P2 profit 4, and cost C of 6, with arcs P2 to P1 and P1 to C. Choosing P2 forces P1 which forces C, giving 5+4-6 = 3. The empty set scores 0 and {P1,C} scores -1, so {P1,P2,C} with net profit 3 is optimal."
+        workedExample:
+            "Projects P1 profit 5, P2 profit 4, and cost C of 6, with arcs P2 to P1 and P1 to C. Choosing P2 forces P1 which forces C, giving 5+4-6 = 3. The empty set scores 0 and {P1,C} scores -1, so {P1,P2,C} with net profit 3 is optimal.",
     },
     id: "project-selection-problem",
     name: "Project Selection Problem",

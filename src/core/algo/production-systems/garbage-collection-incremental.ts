@@ -46,7 +46,11 @@ export interface GcResult {
 }
 
 /** Compute the objects reachable from the roots by a plain breadth-first walk. */
-export function reachable(objects: number, edges: Array<[number, number]>, roots: number[]): Set<number> {
+export function reachable(
+    objects: number,
+    edges: Array<[number, number]>,
+    roots: number[],
+): Set<number> {
     const adjacency: number[][] = Array.from({ length: objects }, () => []);
     for (const [from, to] of edges) {
         adjacency[from]?.push(to);
@@ -65,7 +69,12 @@ export function reachable(objects: number, edges: Array<[number, number]>, roots
 /** Run the incremental collector with a fixed number of scan steps. */
 export function collect(input: GcInput): GcResult {
     const objects = Math.max(0, Math.floor(input.objects ?? 6));
-    const edges = input.edges ?? [[0, 1], [1, 2], [3, 4], [0, 3]];
+    const edges = input.edges ?? [
+        [0, 1],
+        [1, 2],
+        [3, 4],
+        [0, 3],
+    ];
     const roots = input.roots ?? [0];
     const writes = input.writes ?? [];
     const steps = Math.max(0, Math.floor(input.steps ?? 6));
@@ -91,7 +100,14 @@ export function collect(input: GcInput): GcResult {
         if (writeIndex < writes.length) {
             const [from, to] = writes[writeIndex] ?? [];
             writeIndex += 1;
-            if (from !== undefined && to !== undefined && from >= 0 && from < objects && to >= 0 && to < objects) {
+            if (
+                from !== undefined &&
+                to !== undefined &&
+                from >= 0 &&
+                from < objects &&
+                to >= 0 &&
+                to < objects
+            ) {
                 adjacency[from]?.push(to);
                 if (colors[from] === 2 && colors[to] === 0) {
                     colors[to] = 1;
@@ -121,7 +137,13 @@ function makeEntities(result: GcResult, active: number): VisualEntity[] {
         type: "bar" as const,
         label: ["white", "gray", "black"][color] ?? "white",
         value: color,
-        state: (index === active ? "comparing" : color === 2 ? "sorted" : color === 1 ? "active" : "idle") as EntityState,
+        state: (index === active
+            ? "comparing"
+            : color === 2
+              ? "sorted"
+              : color === 1
+                ? "active"
+                : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -138,7 +160,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeEntities({ colors: Array.from({ length: objects }, () => 0), barriers: 0, scanned: 0, trace: [] }, -1),
+        entities: makeEntities(
+            {
+                colors: Array.from({ length: objects }, () => 0),
+                barriers: 0,
+                scanned: 0,
+                trace: [],
+            },
+            -1,
+        ),
         edges: [],
         description: `Starting incremental collection over ${objects} object(s): all objects begin white.`,
         codeLineNumber: 0,
@@ -147,8 +177,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    let previous = Array.from({ length: objects }, () => 0 as Color);
+    let previousBarriers = 0;
     for (let index = 0; index < result.trace.length; index += 1) {
         const snapshot = result.trace[index] ?? { colors: [], barriers: 0, active: 0 };
+        const write = task.writes?.[index];
+        const newGray = snapshot.colors
+            .map((color, object) => (color === 1 && previous[object] === 0 ? object : -1))
+            .filter((object) => object >= 0);
+        if (index === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities({ ...result, colors: previous }, -1),
+                edges: [],
+                description: `Work list is not empty; starting the first mark step.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { objects, white: objects, gray: 0, black: 0, barriers: 0 },
+            };
+            step += 1;
+        }
+        if (write) {
+            const [from, to] = write;
+            const fired = snapshot.barriers > previousBarriers;
+            yield {
+                stepNumber: step,
+                entities: makeEntities({ ...result, colors: snapshot.colors }, to),
+                edges: [],
+                description: `Program write ${from} -> ${to}; ${fired ? "the barrier regrayed the white target" : "no barrier was needed"}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    objects,
+                    white: snapshot.colors.filter((c) => c === 0).length,
+                    gray: snapshot.colors.filter((c) => c === 1).length,
+                    black: snapshot.colors.filter((c) => c === 2).length,
+                    barriers: snapshot.barriers,
+                },
+            };
+            step += 1;
+        }
+        if (index === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities({ ...result, colors: snapshot.colors }, snapshot.active),
+                edges: [],
+                description: `Popped object ${snapshot.active} from the work list and scanned its outgoing pointers.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    objects,
+                    gray: snapshot.colors.filter((c) => c === 1).length,
+                    barriers: snapshot.barriers,
+                },
+            };
+            step += 1;
+            if (newGray.length > 0) {
+                yield {
+                    stepNumber: step,
+                    entities: makeEntities(
+                        { ...result, colors: snapshot.colors },
+                        newGray[0] ?? -1,
+                    ),
+                    edges: [],
+                    description: `Painted white child(ren) ${newGray.join(", ")} gray and pushed them onto the work list.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: {
+                        objects,
+                        gray: snapshot.colors.filter((c) => c === 1).length,
+                        barriers: snapshot.barriers,
+                    },
+                };
+                step += 1;
+            }
+        }
         yield {
             stepNumber: step,
             entities: makeEntities({ ...result, colors: snapshot.colors }, snapshot.active),
@@ -165,6 +268,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        previous = snapshot.colors;
+        previousBarriers = snapshot.barriers;
     }
 
     yield {
@@ -213,7 +318,18 @@ const module: AlgorithmModule = {
     name: "Incremental Tri-color Garbage Collection",
     category: "production-systems",
     complexity: { time: "O(V + E)", space: "O(V)" },
-    defaultInput: { objects: 6, edges: [[0, 1], [1, 2], [3, 4], [0, 3]], roots: [0], writes: [[1, 5]], steps: 6 },
+    defaultInput: {
+        objects: 6,
+        edges: [
+            [0, 1],
+            [1, 2],
+            [3, 4],
+            [0, 3],
+        ],
+        roots: [0],
+        writes: [[1, 5]],
+        steps: 6,
+    },
     visualType: "array",
     run,
     pseudocode: [

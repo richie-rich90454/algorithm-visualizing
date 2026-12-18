@@ -44,13 +44,14 @@ function reference(steps: number, width: number, seed: number) {
 }
 
 function checkFrames(frames: VisualFrame[], steps: number): void {
-    expect(frames.length).toBe(steps + 2);
+    expect(frames.length).toBe(2 * steps + 3);
+    let samples = 1;
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
-        // One more sample appears on each iteration frame; the final frame repeats the chain.
-        const expectedNodes = index <= steps ? index + 1 : steps + 1;
-        expect(frame.entities.length).toBe(expectedNodes);
+        // A decision frame appends one sample; proposal frames repeat the chain.
+        if (frame.codeLineNumber === 2) samples += 1;
+        expect(frame.entities.length).toBe(samples);
         expect(frame.entities.every((e) => e.type === "node")).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThan(0);
@@ -69,9 +70,12 @@ describe("Metropolis-Hastings", () => {
         const meta = frames[frames.length - 1]?.meta;
         expect(meta?.["accepted"]).toBe(expected.acceptedCount);
         expect(meta?.["mean"] as number).toBeCloseTo(expected.mean, 12);
-        expect(meta?.["acceptanceRate"] as number).toBeCloseTo(expected.acceptedCount / input.steps, 12);
+        expect(meta?.["acceptanceRate"] as number).toBeCloseTo(
+            expected.acceptedCount / input.steps,
+            12,
+        );
 
-        const samples = frames[input.steps + 1]?.entities ?? [];
+        const samples = frames[2 * input.steps + 1]?.entities ?? [];
         expect(samples.length).toBe(expected.values.length);
         for (let i = 0; i < expected.values.length; i += 1) {
             expect(samples[i]?.value as number).toBeCloseTo(expected.values[i] as number, 12);

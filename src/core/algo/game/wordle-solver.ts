@@ -140,14 +140,21 @@ function patternText(pattern: number[] | null): string {
 
 /** The Wordle solver generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { secret?: string; words?: string[]; maxAttempts?: number } | null) ?? {};
-    const words = Array.isArray(task.words) && task.words.length > 0
-        ? task.words.map((word) => String(word).toLowerCase()).filter((word) => word.length === WORD_LENGTH)
-        : DEFAULT_WORDS;
+    const task =
+        (input as { secret?: string; words?: string[]; maxAttempts?: number } | null) ?? {};
+    const words =
+        Array.isArray(task.words) && task.words.length > 0
+            ? task.words
+                  .map((word) => String(word).toLowerCase())
+                  .filter((word) => word.length === WORD_LENGTH)
+            : DEFAULT_WORDS;
     const secret = typeof task.secret === "string" ? task.secret.toLowerCase() : "spice";
     const maxAttempts = Math.min(
         MAX_ATTEMPTS,
-        Math.max(1, typeof task.maxAttempts === "number" ? Math.floor(task.maxAttempts) : MAX_ATTEMPTS),
+        Math.max(
+            1,
+            typeof task.maxAttempts === "number" ? Math.floor(task.maxAttempts) : MAX_ATTEMPTS,
+        ),
     );
 
     const attempts: Attempt[] = [];
@@ -156,7 +163,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let solved = false;
     let lastEntropy = 0;
 
-    const frame = (description: string, line: number, meta: Record<string, MetaValue>): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        meta: Record<string, MetaValue>,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(attempts),
         edges: [],
@@ -177,14 +188,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(`Loaded ${words.length} words; the secret word is hidden among them.`, 0, {});
     yield frame(`Start with all ${candidates.length} words as candidates.`, 1, {});
 
-    for (let attemptIndex = 0; attemptIndex < maxAttempts && !solved && candidates.length > 0; attemptIndex += 1) {
+    for (
+        let attemptIndex = 0;
+        attemptIndex < maxAttempts && !solved && candidates.length > 0;
+        attemptIndex += 1
+    ) {
         attempts.push({ guess: "", pattern: null });
         yield frame(`Attempt ${attemptIndex + 1}: choose a guess from the dictionary.`, 2, {});
 
         const tried = new Set(attempts.slice(0, -1).map((attempt) => attempt.guess));
-        const pool = candidates.length <= 2
-            ? candidates
-            : words.filter((word) => !tried.has(word));
+        const pool = candidates.length <= 2 ? candidates : words.filter((word) => !tried.has(word));
         const scored = pool.map((word) => ({ word, score: entropy(word, candidates) }));
         const entropies: Record<string, number> = {};
         for (const entry of scored) entropies[entry.word] = Number(entry.score.toFixed(3));
@@ -213,11 +226,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         candidates = filterCandidates(candidates, best.word, pattern);
         solved = pattern.every((value) => value === 2);
-        yield frame(
-            `${candidates.length} word(s) remain consistent with every answer.`,
-            6,
-            { guess: best.word, pattern: patternText(pattern) },
-        );
+        yield frame(`${candidates.length} word(s) remain consistent with every answer.`, 6, {
+            guess: best.word,
+            pattern: patternText(pattern),
+        });
         yield frame(
             solved
                 ? `Solved "${best.word}" in ${attemptIndex + 1} attempt(s).`

@@ -130,6 +130,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         if (step > 8) break;
     }
+    yield {
+        stepNumber: step,
+        entities: nodes(ins, par, new Map()),
+        edges: [],
+        description: `Update weights on the path back to the root after the inserts.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { ops: step },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes(ins, par, new Map()),
+        edges: [],
+        description: `Single and double rotations restore the weight bound where needed.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { ops: step },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes(ins, par, new Map()),
+        edges: [],
+        description: `Repeat until all ${ins.length} key(s) are inserted with bounded ratios.`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { ops: step },
+    };
+    step += 1;
     let cur = ins.length ? 0 : -1;
     let found = -1;
     while (cur !== -1 && cur < ins.length) {
@@ -176,33 +206,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             found >= 0
                 ? `Balance invariant holds. Search ${q} found; rank ${rank}.`
                 : `Search ${q} absent; rank would be ${rank}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 6,
         layout: "tree",
         meta: { ops: step, found: found >= 0, rank },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A weight-balanced tree keeps each subtree size, or weight, within a fixed ratio of its sibling. When an insertion makes a child too heavy, single or double rotations restore the ratio, guaranteeing logarithmic depth.",
-        "invariants": [
+        intuition:
+            "A weight-balanced tree keeps each subtree size, or weight, within a fixed ratio of its sibling. When an insertion makes a child too heavy, single or double rotations restore the ratio, guaranteeing logarithmic depth.",
+        invariants: [
             "At every node each child weight is at most a fixed multiple of the other.",
             "Stored subtree weights are correct.",
-            "Rotations preserve BST key order."
+            "Rotations preserve BST key order.",
         ],
-        "correctness": "Rotations preserve in-order key sequence while rebalancing weights; the heavier subtree is split so the ratio returns within bound. Because the bound forces every child to be a constant fraction smaller, height is O(log n) and search is correct.",
-        "complexityRationale": "Insert updates weights along one path and rotates a constant number of times per level, O(log n); search is O(log n). One node plus a weight per key gives O(n) space.",
-        "uses": [
+        correctness:
+            "Rotations preserve in-order key sequence while rebalancing weights; the heavier subtree is split so the ratio returns within bound. Because the bound forces every child to be a constant fraction smaller, height is O(log n) and search is correct.",
+        complexityRationale:
+            "Insert updates weights along one path and rotates a constant number of times per level, O(log n); search is O(log n). One node plus a weight per key gives O(n) space.",
+        uses: [
             "Balanced ordered dictionaries with simple invariants",
             "Functional maps such as OCaml Map",
-            "Databases needing deterministic balancing"
+            "Databases needing deterministic balancing",
         ],
-        "references": [
+        references: [
             "Nievergelt and Reingold, Binary Search Trees of Bounded Balance, SIAM Journal on Computing 1973",
-            "Adams, Efficient Sets: A Balancing Act, 1993"
+            "Adams, Efficient Sets: A Balancing Act, 1993",
         ],
-        "workedExample": "Insert 5, 3, 7, 2, 6; adding 2 makes the left subtree of 5 too heavy, so a rotation reshapes that part; search for 6 then descends a short balanced path to find it."
+        workedExample:
+            "Insert 5, 3, 7, 2, 6; adding 2 makes the left subtree of 5 too heavy, so a rotation reshapes that part; search for 6 then descends a short balanced path to find it.",
     },
     id: "weight-balanced-tree",
     name: "Weight-Balanced Tree",

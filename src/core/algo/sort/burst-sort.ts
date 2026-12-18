@@ -101,8 +101,20 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { strings?: string[]; capacity?: number } | null) ?? {};
     const strings = task.strings ?? [
-        "cat", "car", "dog", "cab", "bat", "dot", "can", "dove",
-        "bad", "cow", "bar", "data", "dock", "bus",
+        "cat",
+        "car",
+        "dog",
+        "cab",
+        "bat",
+        "dot",
+        "can",
+        "dove",
+        "bad",
+        "cow",
+        "bar",
+        "data",
+        "dock",
+        "bus",
     ];
     const capacity = typeof task.capacity === "number" && task.capacity >= 1 ? task.capacity : 3;
 
@@ -125,11 +137,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows, cols, count: strings.length, capacity, ...extra },
     });
 
-    yield frame(new Map(), `Burst Sort on ${strings.length} strings with bucket capacity ${capacity}.`, 0);
+    yield frame(
+        new Map(),
+        `Burst Sort on ${strings.length} strings with bucket capacity ${capacity}.`,
+        0,
+    );
     step += 1;
 
     if (strings.length === 0) {
-        yield frame(new Map(), "No strings to sort; the trie is empty.", 6, { sorted: [] });
+        yield frame(new Map(), "No strings to sort; the trie is empty.", 4, { sorted: [] });
         return;
     }
 
@@ -144,12 +160,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!bucketOf.has(key)) {
                 bucketOf.set(key, bucketOf.size);
             }
-            states.set(index, PALETTE[(bucketOf.get(key) as number) % PALETTE.length] as EntityState);
+            states.set(
+                index,
+                PALETTE[(bucketOf.get(key) as number) % PALETTE.length] as EntityState,
+            );
         });
         yield frame(
             states,
             `Level ${depth}: ${bucketOf.size} bucket(s) keyed by character position ${depth}.`,
-            2,
+            1,
             { level: depth, buckets: bucketOf.size },
         );
         step += 1;
@@ -158,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         new Map(),
         `No bucket exceeds capacity ${capacity} after ${result.bursts} burst(s); sorting leaf buckets.`,
-        3,
+        2,
         { bursts: result.bursts },
     );
     step += 1;
@@ -167,10 +186,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     strings.forEach((_str, index) => sortedStates.set(index, "sorted"));
     yield frame(
         sortedStates,
-        `Done: ${result.sorted.length} strings sorted in trie order.`,
-        6,
-        { bursts: result.bursts, sorted: result.sorted },
+        `Traverse the trie in character order: ${result.sorted.join(", ")}.`,
+        3,
+        {
+            bursts: result.bursts,
+        },
     );
+    step += 1;
+
+    yield frame(sortedStates, `Done: ${result.sorted.length} strings sorted in trie order.`, 4, {
+        bursts: result.bursts,
+        sorted: result.sorted,
+    });
 }
 
 const module: AlgorithmModule = {
@@ -204,8 +231,20 @@ const module: AlgorithmModule = {
     complexity: { time: "O(total characters + bursts)", space: "O(total characters)" },
     defaultInput: {
         strings: [
-            "cat", "car", "dog", "cab", "bat", "dot", "can", "dove",
-            "bad", "cow", "bar", "data", "dock", "bus",
+            "cat",
+            "car",
+            "dog",
+            "cab",
+            "bat",
+            "dot",
+            "can",
+            "dove",
+            "bad",
+            "cow",
+            "bar",
+            "data",
+            "dock",
+            "bus",
         ],
         capacity: 3,
     },
@@ -213,11 +252,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "place all strings in a root bucket at depth zero",
-        "for each bucket larger than the capacity",
-        "burst it into child buckets keyed by the next character",
+        "burst each oversized bucket into children keyed by the next character",
         "repeat bursting until every bucket fits the capacity",
-        "sort the strings inside each small leaf bucket",
-        "traverse the trie in character order to emit sorted strings",
+        "sort the strings inside each leaf bucket and traverse the trie in character order",
         "done: report the sorted string list",
     ],
 };

@@ -26,7 +26,9 @@ function checkFrames(frames: VisualFrame[], size: number): void {
 function fieldOf(frames: VisualFrame[]): number[][] {
     const last = frames[frames.length - 1]!;
     const size = Number(last.meta["size"]);
-    const field: number[][] = Array.from({ length: size }, () => Array.from({ length: size }, () => 0));
+    const field: number[][] = Array.from({ length: size }, () =>
+        Array.from({ length: size }, () => 0),
+    );
     for (const entity of last.entities) {
         const row = Number(entity.metadata["row"]);
         const col = Number(entity.metadata["col"]);
@@ -60,9 +62,13 @@ describe("Fast Marching Method", () => {
                 const euclidean = Math.hypot(row - sourceRow, col - sourceCol);
                 const value = field[row]![col]!;
                 expect(value).toBeGreaterThanOrEqual(euclidean - 1e-9);
-                expect(value).toBeLessThanOrEqual(Math.abs(row - sourceRow) + Math.abs(col - sourceCol) + 1e-9);
-                if (euclidean > 0.5) worst = Math.max(worst, Math.abs(value - euclidean) / euclidean);
-                if (euclidean > 2) worstFar = Math.max(worstFar, Math.abs(value - euclidean) / euclidean);
+                expect(value).toBeLessThanOrEqual(
+                    Math.abs(row - sourceRow) + Math.abs(col - sourceCol) + 1e-9,
+                );
+                if (euclidean > 0.5)
+                    worst = Math.max(worst, Math.abs(value - euclidean) / euclidean);
+                if (euclidean > 2)
+                    worstFar = Math.max(worstFar, Math.abs(value - euclidean) / euclidean);
             }
         }
         expect(worst).toBeLessThan(0.25);
@@ -79,8 +85,14 @@ describe("Fast Marching Method", () => {
         expect(last["settled"]).toBe(49);
         for (let row = 0; row < 7; row += 1) {
             for (let col = 0; col < 7; col += 1) {
-                if (col + 1 < 7) expect(Math.abs(field[row]![col]! - field[row]![col + 1]!)).toBeLessThanOrEqual(1.5);
-                if (row + 1 < 7) expect(Math.abs(field[row]![col]! - field[row + 1]![col]!)).toBeLessThanOrEqual(1.5);
+                if (col + 1 < 7)
+                    expect(Math.abs(field[row]![col]! - field[row]![col + 1]!)).toBeLessThanOrEqual(
+                        1.5,
+                    );
+                if (row + 1 < 7)
+                    expect(Math.abs(field[row]![col]! - field[row + 1]![col]!)).toBeLessThanOrEqual(
+                        1.5,
+                    );
             }
         }
     });

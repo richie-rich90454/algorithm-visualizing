@@ -110,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Starting ARIES recovery on ${log.length} log records for ${names.length} page(s).`,
-        0,
+        1,
         "analysis",
         null,
         "idle",
@@ -177,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         clrCount += 1;
         yield snap(
             `Undo LSN ${record.lsn} (${record.tx}): restore page ${record.page} to ${record.old}; write CLR ${clrCount}.`,
-            5,
+            3,
             "undo",
             record.page,
             "swapped",
@@ -190,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Recovery complete: ${committed.length} winner(s) kept, ${losers.length} loser(s) rolled back with ${clrCount} CLR(s).`,
-        7,
+        4,
         "done",
         null,
         "sorted",
@@ -236,11 +236,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "collect committed winners and active losers from the log",
         "set the redo point to the earliest logged update",
-        "repeat history: reapply every update in log order",
-        "keep the before-image of each loser update",
-        "undo loser updates in reverse log sequence order",
-        "write a compensation log record for each undone update",
-        "leave all committed winner changes in place",
+        "repeat history: reapply every update in log order; keep the before-image of each loser update; undo loser updates in reverse log sequence order",
+        "write a compensation log record for each undone update; leave all committed winner changes in place",
         "done: report recovered page values and CLR count",
     ],
 };

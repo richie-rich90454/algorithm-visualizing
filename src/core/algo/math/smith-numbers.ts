@@ -132,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(limit, found, checked, value),
             edges: [],
             description: `Testing ${value}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { count: found.size, value },
         };
@@ -145,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(limit, found, checked, value),
                 edges: [],
                 description: `${value} is prime, so it is skipped.`,
-                codeLineNumber: 2,
+                codeLineNumber: 5,
                 layout: "grid",
                 meta: { count: found.size, value, factors: factors.slice() },
             };
@@ -158,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(limit, found, checked, value),
             edges: [],
             description: `${value} = ${factors.join(" x ")}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { count: found.size, value, factors: factors.slice() },
         };
@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(limit, found, checked, value),
             edges: [],
             description: `Digit sum of ${value} is ${valueSum}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { count: found.size, value, factors: factors.slice(), valueSum },
         };
@@ -182,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(limit, found, checked, value),
             edges: [],
             description: `Factor digit sums add to ${factorSum}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { count: found.size, value, factors: factors.slice(), valueSum, factorSum },
         };
@@ -257,11 +257,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the limit and an empty list",
-        "take the next number n",
-        "if n is prime, skip it",
         "factor n into primes with multiplicity",
         "compute the digit sum of n",
         "compute the sum of the digit sums of the factors",
+        "take the next number n",
+        "if n is prime, skip it",
         "if the two sums are equal, record n as a Smith number",
         "done: return the list",
     ],

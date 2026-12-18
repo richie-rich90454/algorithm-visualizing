@@ -116,7 +116,13 @@ export function stalmarckSolve(
                 const clause = clauses[ci] as number[];
                 const status = clauseStatus(clause, assign);
                 if (status === "conflict") {
-                    record("conflict", 1, `Clause ${ci} is falsified during propagation.`, assign, depth);
+                    record(
+                        "conflict",
+                        1,
+                        `Clause ${ci} is falsified during propagation.`,
+                        assign,
+                        depth,
+                    );
                     return false;
                 }
                 if (status === "unit") {
@@ -149,17 +155,35 @@ export function stalmarckSolve(
         while (x <= variables && assign.has(x)) x += 1;
         if (x > variables) return { sat: false };
         dilemmas += 1;
-        record("assume", 3, `Dilemma ${dilemmas}: assume x${x}=true, then x${x}=false.`, assign, depth);
+        record(
+            "assume",
+            3,
+            `Dilemma ${dilemmas}: assume x${x}=true, then x${x}=false.`,
+            assign,
+            depth,
+        );
 
         const withTrue = clone(assign);
         withTrue.set(x, true);
         const trueOk = propagate(withTrue, depth + 1);
-        record("branch", 4, `Branch x${x}=true ${trueOk ? "survives propagation" : "contradicts"}.`, withTrue, depth + 1);
+        record(
+            "branch",
+            4,
+            `Branch x${x}=true ${trueOk ? "survives propagation" : "contradicts"}.`,
+            withTrue,
+            depth + 1,
+        );
 
         const withFalse = clone(assign);
         withFalse.set(x, false);
         const falseOk = propagate(withFalse, depth + 1);
-        record("branch", 4, `Branch x${x}=false ${falseOk ? "survives propagation" : "contradicts"}.`, withFalse, depth + 1);
+        record(
+            "branch",
+            4,
+            `Branch x${x}=false ${falseOk ? "survives propagation" : "contradicts"}.`,
+            withFalse,
+            depth + 1,
+        );
 
         if (!trueOk && !falseOk) return { sat: false };
         if (!trueOk) {
@@ -199,9 +223,21 @@ export function stalmarckSolve(
     };
 
     const empty: Assign = new Map();
-    record("start", 0, `Stålmarck on ${variables} variables and ${clauses.length} clauses.`, empty, 0);
+    record(
+        "start",
+        0,
+        `Stålmarck on ${variables} variables and ${clauses.length} clauses.`,
+        empty,
+        0,
+    );
     const result = dilemma(empty, 0);
-    record("done", 7, result.sat ? "SAT: the assignment satisfies every clause." : "UNSAT.", result.model ?? empty, 0);
+    record(
+        "done",
+        7,
+        result.sat ? "SAT: the assignment satisfies every clause." : "UNSAT.",
+        result.model ?? empty,
+        0,
+    );
     const assignment: Record<number, boolean> = {};
     if (result.sat) {
         const model = result.model ?? empty;
@@ -238,23 +274,38 @@ function makeCells(
     });
 }
 
+const DEFAULT_CLAUSES: number[][] = [
+    [1, 2],
+    [-1, -2],
+    [3, 4],
+    [-3, 4],
+    [3, -4],
+];
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    void input;
-    const variables = 4;
-    const clauses: number[][] = [
-        [1, 2],
-        [-1, -2],
-        [3, 4],
-        [-3, 4],
-        [3, -4],
-    ];
+    const task = (input as { variables?: number; clauses?: number[][] } | null) ?? {};
+    const variables =
+        Number.isInteger(task.variables) && (task.variables as number) > 0
+            ? Math.min(10, task.variables as number)
+            : 4;
+    const clauses: number[][] =
+        Array.isArray(task.clauses) && task.clauses.length > 0
+            ? task.clauses
+                  .map((clause) =>
+                      Array.isArray(clause)
+                          ? clause.filter((lit) => Number.isInteger(lit) && lit !== 0)
+                          : [],
+                  )
+                  .filter((clause) => clause.length > 0)
+            : DEFAULT_CLAUSES;
     const { events } = stalmarckSolve(variables, clauses);
 
     for (let step = 0; step < events.length; step += 1) {
         const event = events[step] as StalEvent;
         const states = new Map<number, EntityState>();
         if (event.kind === "assume") {
-            const next = Object.keys(event.assignment).length + 1;
+            let next = 1;
+            while (next <= variables && event.assignment[next] !== undefined) next += 1;
             states.set(Math.min(variables, next), "comparing");
         }
         if (event.kind === "branch") {
@@ -293,7 +344,16 @@ const module: AlgorithmModule = {
     name: "Stålmarck's Method",
     category: "searching",
     complexity: { time: "O(2^n) worst", space: "O(n+m)" },
-    defaultInput: { variables: 4, clauses: [[1, 2], [-1, -2], [3, 4], [-3, 4], [3, -4]] },
+    defaultInput: {
+        variables: 4,
+        clauses: [
+            [1, 2],
+            [-1, -2],
+            [3, 4],
+            [-3, 4],
+            [3, -4],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

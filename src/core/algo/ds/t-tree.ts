@@ -94,6 +94,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (node.length >= NODE_CAP) {
             node = [];
             nodes.push(node);
+            yield snap(new Set(), `Node full – start a fresh node ${nodes.length - 1}.`, 2);
+            step += 1;
         }
         node.push(k);
         node.sort((a, b) => a - b);
@@ -107,22 +109,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
     }
+    yield snap(
+        new Set(),
+        `Nodes chain in key order: ${nodes.map((node) => `[${node.join(",")}]`).join(" -> ")}.`,
+        3,
+    );
+    step += 1;
     let found = false;
+    let foundNode = -1;
+    let foundSlot = -1;
     outer: for (let ni = 0; ni < nodes.length; ni += 1) {
         const node = nodes[ni] ?? [];
         for (let ki = 0; ki < node.length; ki += 1) {
             yield snap(
                 new Set([`${ni}:${ki}`]),
                 `Searching node ${ni}: is ${node[ki]} the query ${query}?`,
-                2,
+                4,
             );
             step += 1;
             if (node[ki] === query) {
                 found = true;
+                foundNode = ni;
+                foundSlot = ki;
                 break outer;
             }
         }
     }
+    yield snap(
+        found ? new Set([`${foundNode}:${foundSlot}`]) : new Set(),
+        found
+            ? `${query} sits at node ${foundNode}, slot ${foundSlot}.`
+            : `${query} is absent from the T-tree.`,
+        5,
+    );
+    step += 1;
     yield snap(
         new Set(),
         found ? `${query} found in the T-tree.` : `${query} is absent from the T-tree.`,
@@ -131,26 +151,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A T-tree is a balanced main-memory index where each node holds a sorted array of several keys instead of one. This packs more keys per cache line than a binary tree while keeping search logarithmic by scanning within a node then descending.",
-        "invariants": [
+        intuition:
+            "A T-tree is a balanced main-memory index where each node holds a sorted array of several keys instead of one. This packs more keys per cache line than a binary tree while keeping search logarithmic by scanning within a node then descending.",
+        invariants: [
             "Keys within a node are sorted.",
             "All keys in a left child are smaller than node keys and all in a right child larger.",
-            "Leaves stay at similar depth."
+            "Leaves stay at similar depth.",
         ],
-        "correctness": "Search scans a node key array to decide whether the key is present or which child to descend; because child key ranges are disjoint and ordered, the descent narrows to the only possible location. Splitting a full node keeps the range invariant so all keys remain findable.",
-        "complexityRationale": "Each level scans a small fixed-size array and descends one child, O(log n) levels. Storing several keys per node reduces pointer overhead, O(n) space.",
-        "uses": [
+        correctness:
+            "Search scans a node key array to decide whether the key is present or which child to descend; because child key ranges are disjoint and ordered, the descent narrows to the only possible location. Splitting a full node keeps the range invariant so all keys remain findable.",
+        complexityRationale:
+            "Each level scans a small fixed-size array and descends one child, O(log n) levels. Storing several keys per node reduces pointer overhead, O(n) space.",
+        uses: [
             "Main-memory databases and indexes",
             "In-memory key-value stores",
-            "Real-time systems needing cache-friendly ordered access"
+            "Real-time systems needing cache-friendly ordered access",
         ],
-        "references": [
+        references: [
             "Bayer and McCreight, Organization and Maintenance of Large Ordered Indexes, Acta Informatica 1972",
-            "Lehman and Yao, A Study of Balanced Index Structures for Main Memory, 1981"
+            "Lehman and Yao, A Study of Balanced Index Structures for Main Memory, 1981",
         ],
-        "workedExample": "Keys 5, 2, 8, 1, 9, 4 fill nodes with sorted arrays; searching 8 scans the root array, finds it or chooses the correct child, and reports the node and slot where 8 sits."
+        workedExample:
+            "Keys 5, 2, 8, 1, 9, 4 fill nodes with sorted arrays; searching 8 scans the root array, finds it or chooses the correct child, and reports the node and slot where 8 sits.",
     },
     id: "t-tree",
     name: "T-Tree",

@@ -47,7 +47,12 @@ function modifiedMidpoint(n: number, start: number, span: number): number {
 }
 
 /** Bars for one extrapolation row, measured by absolute error. */
-function makeBars(row: number[], exact: number, active: number, state: EntityState = "idle"): VisualEntity[] {
+function makeBars(
+    row: number[],
+    exact: number,
+    active: number,
+    state: EntityState = "idle",
+): VisualEntity[] {
     return row.map((value, index) => {
         const error = Math.abs(value - exact);
         return {
@@ -94,58 +99,101 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber,
         layout: "array",
-        meta: { exact, span, start, estimate: row[row.length - 1] ?? start, error: Math.abs((row[row.length - 1] ?? start) - exact), table, ...meta },
+        meta: {
+            exact,
+            span,
+            start,
+            estimate: row[row.length - 1] ?? start,
+            error: Math.abs((row[row.length - 1] ?? start) - exact),
+            table: table.map((entries) => [...entries]),
+            ...meta,
+        },
     });
 
     table.push([]);
-    yield frame([start], 0, `Integrating y' = y from ${start} over ${span} with substep counts ${sequence.join(", ")}.`, 0, {
-        phase: "setup",
-        table: [],
-    });
+    yield frame(
+        [start],
+        0,
+        `Integrating y' = y from ${start} over ${span} with substep counts ${sequence.join(", ")}.`,
+        0,
+        {
+            phase: "setup",
+            table: [],
+        },
+    );
     step += 1;
 
     for (let k = 0; k < sequence.length; k += 1) {
         const n = sequence[k]!;
         table[k] = [];
         const seedRow = k > 0 ? table[k - 1]! : [start];
-        yield frame(seedRow, seedRow.length - 1, `Considering ${n} substeps of size ${(span / n).toFixed(4)}.`, 1, {
-            phase: "loop",
-            n,
-            level: k,
-        });
+        yield frame(
+            seedRow,
+            seedRow.length - 1,
+            `Considering ${n} substeps of size ${(span / n).toFixed(4)}.`,
+            1,
+            {
+                phase: "loop",
+                n,
+                level: k,
+            },
+        );
         step += 1;
 
         table[k]![0] = modifiedMidpoint(n, start, span);
-        yield frame(table[k]!, 0, `Modified midpoint with ${n} substeps gives ${table[k]![0]!.toFixed(8)}.`, 2, {
-            phase: "midpoint",
-            n,
-            level: k,
-        });
+        yield frame(
+            table[k]!,
+            0,
+            `Modified midpoint with ${n} substeps gives ${table[k]![0]!.toFixed(8)}.`,
+            2,
+            {
+                phase: "midpoint",
+                n,
+                level: k,
+            },
+        );
         step += 1;
 
         if (k > 0) {
-            yield frame(table[k]!, 0, `Starting extrapolation for ${n} substeps.`, 3, { phase: "column", n, level: k });
+            yield frame(table[k]!, 0, `Starting extrapolation for ${n} substeps.`, 3, {
+                phase: "column",
+                n,
+                level: k,
+            });
             step += 1;
         }
         for (let j = 1; j <= k; j += 1) {
             const factor = (n / sequence[k - j]!) ** 2 - 1;
             table[k]![j] = table[k]![j - 1]! + (table[k]![j - 1]! - table[k - 1]![j - 1]!) / factor;
-            yield frame(table[k]!, j, `Column ${j}: Neville weight ${factor.toFixed(3)} combines the last two estimates into ${table[k]![j]!.toFixed(12)}.`, 4, {
-                phase: "neville",
-                n,
-                level: k,
-                column: j,
-                factor,
-            });
+            yield frame(
+                table[k]!,
+                j,
+                `Column ${j}: Neville weight ${factor.toFixed(3)} combines the last two estimates into ${table[k]![j]!.toFixed(12)}.`,
+                4,
+                {
+                    phase: "neville",
+                    n,
+                    level: k,
+                    column: j,
+                    factor,
+                },
+            );
             step += 1;
         }
 
         const best = table[k]![k]!;
-        yield frame(table[k]!, k, `Diagonal estimate for ${n} substeps: ${best.toFixed(12)} with error ${Math.abs(best - exact).toExponential(2)}.`, 5, {
-            phase: "diagonal",
-            n,
-            level: k,
-        }, "sorted");
+        yield frame(
+            table[k]!,
+            k,
+            `Diagonal estimate for ${n} substeps: ${best.toFixed(12)} with error ${Math.abs(best - exact).toExponential(2)}.`,
+            5,
+            {
+                phase: "diagonal",
+                n,
+                level: k,
+            },
+            "sorted",
+        );
         step += 1;
     }
 

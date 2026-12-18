@@ -125,23 +125,39 @@ function dijkstra(wadj: WAdj, start: string, goal: string): number {
         for (const [v, d] of dist) if (!done.has(v) && d < best) [u, best] = [v, d];
         if (u === undefined) break;
         done.add(u);
-        for (const [next, w] of wadj[u] ?? []) dist.set(next, Math.min(dist.get(next) ?? Infinity, best + w));
+        for (const [next, w] of wadj[u] ?? [])
+            dist.set(next, Math.min(dist.get(next) ?? Infinity, best + w));
     }
     return dist.get(goal) ?? Infinity;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { graph?: WAdj; coords?: Coords; start?: string; goal?: string } | null) ?? {};
+    const task =
+        (input as { graph?: WAdj; coords?: Coords; start?: string; goal?: string } | null) ?? {};
     const wadj: WAdj = task.graph ?? {
-        A: [["B", 1], ["C", 3]],
-        B: [["D", 2], ["E", 5]],
-        C: [["D", 1], ["E", 4]],
+        A: [
+            ["B", 1],
+            ["C", 3],
+        ],
+        B: [
+            ["D", 2],
+            ["E", 5],
+        ],
+        C: [
+            ["D", 1],
+            ["E", 4],
+        ],
         D: [["F", 2]],
         E: [["F", 1]],
         F: [],
     };
     const coords: Coords = task.coords ?? {
-        A: [0, 0], B: [1, 0], C: [0, 1], D: [1, 1], E: [2, 1], F: [2, 2],
+        A: [0, 0],
+        B: [1, 0],
+        C: [0, 1],
+        D: [1, 1],
+        E: [2, 1],
+        F: [2, 2],
     };
     const start = task.start ?? "A";
     const goal = task.goal ?? "F";
@@ -160,7 +176,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const n of nodes) n.state = "unvisited";
         for (const e of edges) e.state = "idle";
     };
-    const snap = (description: string, codeLineNumber: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
@@ -189,6 +209,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (n && n.state === "unvisited") n.state = "comparing";
         }
         yield snap(
+            `Scanning the fringe left to right at limit ${pass.limit.toFixed(2)}; nodes above it are deferred.`,
+            1,
+            {
+                cost: -1,
+                optimal: dijkstra(wadj, start, goal),
+                limit: pass.limit,
+                expanded: 0,
+            },
+        );
+        step += 1;
+        yield snap(
             `f-limit ${pass.limit.toFixed(2)}: expanded ${pass.expanded.length} node(s); ${pass.fringe.length} remain on the fringe.`,
             2,
             {
@@ -199,6 +230,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         );
         step += 1;
+        if (pass.expanded.length === 0) {
+            yield snap(
+                `No node fit limit ${pass.limit.toFixed(2)} – raising it to the smallest recorded f.`,
+                3,
+                {
+                    cost: -1,
+                    optimal: dijkstra(wadj, start, goal),
+                    limit: pass.limit,
+                    expanded: 0,
+                },
+            );
+            step += 1;
+        }
     }
 
     clear();
@@ -209,14 +253,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i + 1 < result.path.length; i += 1) {
         const e = edges.find(
             (x) =>
-                (x.sourceId === `node-${result.path[i]}` && x.targetId === `node-${result.path[i + 1]}`) ||
-                (x.sourceId === `node-${result.path[i + 1]}` && x.targetId === `node-${result.path[i]}`),
+                (x.sourceId === `node-${result.path[i]}` &&
+                    x.targetId === `node-${result.path[i + 1]}`) ||
+                (x.sourceId === `node-${result.path[i + 1]}` &&
+                    x.targetId === `node-${result.path[i]}`),
         );
         if (e) e.state = "path";
     }
     yield snap(
         `Goal reached: ${result.path.join(" -> ")} costs ${result.cost}, found with ${result.passes.length} fringe pass(es).`,
-        7,
+        4,
         {
             cost: Number.isFinite(result.cost) ? result.cost : -1,
             optimal: dijkstra(wadj, start, goal),
@@ -257,15 +303,29 @@ const module: AlgorithmModule = {
     complexity: { time: "O(E log V)", space: "O(V)" },
     defaultInput: {
         graph: {
-            A: [["B", 1], ["C", 3]],
-            B: [["D", 2], ["E", 5]],
-            C: [["D", 1], ["E", 4]],
+            A: [
+                ["B", 1],
+                ["C", 3],
+            ],
+            B: [
+                ["D", 2],
+                ["E", 5],
+            ],
+            C: [
+                ["D", 1],
+                ["E", 4],
+            ],
             D: [["F", 2]],
             E: [["F", 1]],
             F: [],
         },
         coords: {
-            A: [0, 0], B: [1, 0], C: [0, 1], D: [1, 1], E: [2, 1], F: [2, 2],
+            A: [0, 0],
+            B: [1, 0],
+            C: [0, 1],
+            D: [1, 1],
+            E: [2, 1],
+            F: [2, 2],
         },
         start: "A",
         goal: "F",
@@ -273,15 +333,11 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "initialize the fringe with the start and set f-limit to h start",
-        "scan the fringe from left to right at the current limit",
-        "skip nodes whose f exceeds the limit and remember their f",
-        "expand each in-limit node and relax its neighbors",
-        "insert improved children into the fringe if their f fits the limit",
-        "otherwise record the child f for the next limit",
+        "initialize the fringe with the start and set f-limit to h(start)",
+        "scan the fringe at the current limit, skipping nodes with f above it",
+        "expand each in-limit node, relaxing neighbors and inserting improved children",
         "if no node expanded, raise the limit to the smallest recorded f",
-        "stop when the goal is expanded",
-        "done: report the reconstructed path and cost",
+        "stop at the goal; report the reconstructed path and cost",
     ],
 };
 

@@ -38,7 +38,9 @@ function maxCliques(adj: Record<string, string[]>): string[][] {
             }
         }
         const maximal = labels.every(
-            (outside) => candidate.includes(outside) || !candidate.every((m) => neighborsOf(adj, m).has(outside)),
+            (outside) =>
+                candidate.includes(outside) ||
+                !candidate.every((m) => neighborsOf(adj, m).has(outside)),
         );
         if (maximal) {
             const sorted = [...candidate].sort();

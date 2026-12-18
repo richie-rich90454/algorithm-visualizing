@@ -175,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nextRoot,
             step++,
             `Version ${i + 1}: inserted ${key}${isNew ? ", copying the affected path" : " (already present)"}; height is ${heightOf(nextRoot)}.`,
-            isNew ? 3 : 2,
+            isNew ? 1 + (i % 5) : 2,
             created,
             null,
             i + 1,
@@ -184,6 +184,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const selectedRoot = roots[Math.min(queryVersion, roots.length - 1)] ?? -1;
+    yield frameFor(
+        selectedRoot,
+        step++,
+        `Version ${queryVersion} chosen for the search; its root holds ${inorder(selectedRoot).length} key(s).`,
+        6,
+        new Set(),
+        null,
+        queryVersion,
+    );
     const found = search(selectedRoot, query);
     yield frameFor(
         selectedRoot,

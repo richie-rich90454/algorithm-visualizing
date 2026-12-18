@@ -21,7 +21,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
 
     const parent = new Map<number, number>();
-    const nodes = [1, 2, 3, 4];
+    const linkedNodes = [...new Set(links.flatMap(([a, b]) => [a, b]))].sort((a, b) => a - b);
+    const nodes = linkedNodes.length > 0 ? linkedNodes : [1];
     const wkey = (a: number, b: number): string => (a < b ? `${a}-${b}` : `${b}-${a}`);
     const snap = (hot: Set<number>, message: string, line: number): VisualFrame => ({
         stepNumber: step,
@@ -61,7 +62,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return path;
     };
 
-    yield snap(new Set(), "Four isolated trees – link them with link(u,v).", 0);
+    yield snap(new Set(), `${nodes.length} isolated trees – link them with link(u,v).`, 0);
     step += 1;
     for (const [a, b] of links) {
         parent.set(b, a);
@@ -72,8 +73,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
     }
-    const path = pathTo(4);
-    yield snap(new Set(path), `access(4) exposes the root path [${path.join(",")}].`, 2);
+    const target = nodes[nodes.length - 1] ?? 1;
+    const path = pathTo(target);
+    yield snap(new Set(path), `access(${target}) exposes the root path [${path.join(",")}].`, 2);
     step += 1;
     let best = Infinity;
     for (let i = 0; i + 1 < path.length; i += 1) {
@@ -82,33 +84,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             best = w;
         }
     }
-    yield snap(new Set(path), `Path-minimum on 1..4 is ${best} – read off the exposed path.`, 3);
+    yield snap(
+        new Set(path),
+        `Path-minimum on ${path.join("..")} is ${Number.isFinite(best) ? best : "none"} – read off the exposed path.`,
+        3,
+    );
     step += 1;
-    parent.delete(3);
-    yield snap(new Set([3, 4]), "cut(3,4) – the forest splits into {1,2,3} and {4}.", 4);
+    const cutEdge = links[links.length - 1];
+    if (cutEdge) {
+        parent.delete(cutEdge[1]);
+        yield snap(
+            new Set(cutEdge),
+            `cut(${cutEdge[0]},${cutEdge[1]}) – detach ${cutEdge[1]} from ${cutEdge[0]}.`,
+            4,
+        );
+    } else {
+        yield snap(new Set(), "cut – nothing to cut in an empty forest.", 4);
+    }
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A link-cut tree maintains a dynamic forest under link and cut operations. Preferred paths are stored in splay trees connected by path-parent pointers, and the access operation exposes the root-to-vertex path as one splay. Link, cut, and path queries then reduce to splay operations on exposed paths.",
-        "invariants": [
+        intuition:
+            "A link-cut tree maintains a dynamic forest under link and cut operations. Preferred paths are stored in splay trees connected by path-parent pointers, and the access operation exposes the root-to-vertex path as one splay. Link, cut, and path queries then reduce to splay operations on exposed paths.",
+        invariants: [
             "Each splay represents a contiguous preferred path in the represented tree.",
             "Path-parent pointers connect splays into the full tree.",
-            "access(v) makes the root-to-v path the preferred path ending at v."
+            "access(v) makes the root-to-v path the preferred path ending at v.",
         ],
-        "correctness": "Exposing a path makes every vertex on it belong to one splay, so a path aggregate can be read from that splay's stored summary. Linking attaches a root as a path child; cutting detaches after exposure. Splay rotations preserve inorder path order, so the represented forest is always encoded correctly.",
-        "complexityRationale": "Each access does O(log n) amortized splay work, so link, cut, and path queries are O(log n) amortized. One node per vertex plus splay links uses O(n) space.",
-        "uses": [
+        correctness:
+            "Exposing a path makes every vertex on it belong to one splay, so a path aggregate can be read from that splay's stored summary. Linking attaches a root as a path child; cutting detaches after exposure. Splay rotations preserve inorder path order, so the represented forest is always encoded correctly.",
+        complexityRationale:
+            "Each access does O(log n) amortized splay work, so link, cut, and path queries are O(log n) amortized. One node per vertex plus splay links uses O(n) space.",
+        uses: [
             "Dynamic connectivity in forests",
             "Network flow and dynamic tree problems",
-            "Path queries on evolving hierarchies"
+            "Path queries on evolving hierarchies",
         ],
-        "references": [
-            "Daniel D. Sleator and Robert E. Tarjan, \"A Data Structure for Dynamic Trees\", JCSS 1983",
-            "D. D. Sleator and R. E. Tarjan, \"Self-Adjusting Binary Search Trees\", JACM 1985"
+        references: [
+            'Daniel D. Sleator and Robert E. Tarjan, "A Data Structure for Dynamic Trees", JCSS 1983',
+            'D. D. Sleator and R. E. Tarjan, "Self-Adjusting Binary Search Trees", JACM 1985',
         ],
-        "workedExample": "Start with isolated A, B, C. Link A-B makes one tree; access(B) exposes path A-B in a splay. Linking B-C adds C to that tree. Cutting A-B after exposing A-B splits the splay, so connectivity from A to C now fails."
+        workedExample:
+            "Start with isolated A, B, C. Link A-B makes one tree; access(B) exposes path A-B in a splay. Linking B-C adds C to that tree. Cutting A-B after exposing A-B splits the splay, so connectivity from A to C now fails.",
     },
     id: "link-cut-tree",
     name: "Link-Cut Tree",

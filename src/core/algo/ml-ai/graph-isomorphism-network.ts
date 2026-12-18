@@ -41,7 +41,12 @@ const dot = (a: number[], b: number[]): number => a.reduce((sum, v, i) => sum + 
 const relu = (v: number): number => (v > 0 ? v : 0);
 
 /** Sum the features of node v's neighbors, giving zero for an isolated node. */
-export function neighborSum(adjacency: Record<string, string[]>, features: Matrix, index: number, ids: string[]): number[] {
+export function neighborSum(
+    adjacency: Record<string, string[]>,
+    features: Matrix,
+    index: number,
+    ids: string[],
+): number[] {
     const d = features[0]?.length ?? 0;
     const result: number[] = new Array(d).fill(0);
     for (const neighbor of adjacency[ids[index] ?? ""] ?? []) {
@@ -53,7 +58,13 @@ export function neighborSum(adjacency: Record<string, string[]>, features: Matri
 }
 
 /** Apply the GIN update to a single aggregated vector. */
-export function ginUpdate(aggregated: number[], w1: Matrix, b1: number[], w2: Matrix, b2: number[]): number[] {
+export function ginUpdate(
+    aggregated: number[],
+    w1: Matrix,
+    b1: number[],
+    w2: Matrix,
+    b2: number[],
+): number[] {
     const hidden = w1.map((row, i) => relu(dot(aggregated, row) + (b1[i] ?? 0)));
     return w2.map((row, i) => relu(dot(hidden, row) + (b2[i] ?? 0)));
 }
@@ -134,7 +145,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: nodes(features, ids.map(() => "unvisited")),
+        entities: nodes(
+            features,
+            ids.map(() => "unvisited"),
+        ),
         edges,
         description: `GIN layer over ${ids.length} nodes with self weight ${eps}.`,
         codeLineNumber: 0,
@@ -144,22 +158,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 0; i < ids.length; i += 1) {
-        const states: EntityState[] = ids.map((_, k) => (k === i ? "active" : k < i ? "sorted" : "unvisited"));
+        const states: EntityState[] = ids.map((_, k) =>
+            k === i ? "active" : k < i ? "sorted" : "unvisited",
+        );
         yield {
             stepNumber: step,
             entities: nodes(features, states),
             edges,
-            description: `Node ${ids[i]}: sum neighbor features, add the weighted self feature, then apply the MLP.`,
+            description: `Node ${ids[i]}: sum the features of its neighbors.`,
             codeLineNumber: 1,
             layout: "graph",
             meta: { phase: "aggregate", eps, currentNode: ids[i], output: [] },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: nodes(features, states),
+            edges,
+            description: `Node ${ids[i]}: add its own feature scaled by one plus epsilon ${eps}.`,
+            codeLineNumber: 2,
+            layout: "graph",
+            meta: { phase: "aggregate", eps, currentNode: ids[i], output: [] },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: nodes(features, states),
+            edges,
+            description: `Node ${ids[i]}: apply the shared MLP with ReLU.`,
+            codeLineNumber: 3,
+            layout: "graph",
+            meta: { phase: "mlp", eps, currentNode: ids[i], updated: output[i] ?? [] },
         };
         step += 1;
     }
 
     yield {
         stepNumber: step,
-        entities: nodes(output, ids.map(() => "sorted")),
+        entities: nodes(
+            output,
+            ids.map(() => "sorted"),
+        ),
         edges,
         description: "Done: every node now carries its GIN-updated feature vector.",
         codeLineNumber: 4,
@@ -191,7 +230,7 @@ const module: AlgorithmModule = {
             "Weisfeiler and Lehman, A Reduction of a Graph to a Canonical Form, 1968",
         ],
         workedExample:
-            "For a node with feature (1,0) and two neighbors with features (0,1) and (1,1), the neighbor sum is (1,2). With eps equal to 0.1 the aggregate is (1.1, 2.1) plus the self feature, giving (2.1, 2.1). The shared MLP maps that vector through a hidden layer and ReLU to the node's updated feature.",
+            "For a node with feature (1,0) and two neighbors with features (0,1) and (1,1), the neighbor sum is (1,2). With eps equal to 0.1 the self feature becomes (1.1, 0), so the aggregate is (2.1, 2.1). The shared MLP maps that vector through a hidden layer and ReLU to the node's updated feature.",
     },
     id: "graph-isomorphism-network",
     name: "Graph Isomorphism Network",

@@ -38,7 +38,9 @@ function checkFrames(frames: VisualFrame[], ticks: number): void {
         const capacity = frame.meta["capacity"] as number;
         expect(frame.meta["queue"] as number).toBeLessThanOrEqual(capacity);
         expect(frame.meta["credits"]).toBe(capacity - (frame.meta["queue"] as number));
-        expect(frame.meta["admitted"]).toBe((frame.meta["served"] as number) + (frame.meta["queue"] as number));
+        expect(frame.meta["admitted"]).toBe(
+            (frame.meta["served"] as number) + (frame.meta["queue"] as number),
+        );
     });
 }
 

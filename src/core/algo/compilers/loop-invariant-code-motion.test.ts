@@ -76,6 +76,35 @@ describe("Loop-invariant code motion", () => {
         });
     });
 
+    it("does not hoist when the variable is read earlier or defined twice", () => {
+        const earlier: Input = {
+            outside: [],
+            body: [
+                { def: "a", uses: ["b"] },
+                { def: "b", uses: [] },
+            ],
+        };
+        expect(drain(earlier).at(-1)!.meta["hoisted"]).toEqual([]);
+
+        const repeated: Input = {
+            outside: [],
+            body: [
+                { def: "t", uses: [] },
+                { def: "t", uses: ["t"] },
+            ],
+        };
+        expect(drain(repeated).at(-1)!.meta["hoisted"]).toEqual([]);
+
+        const ordered: Input = {
+            outside: [],
+            body: [
+                { def: "b", uses: [] },
+                { def: "a", uses: ["b"] },
+            ],
+        };
+        expect(drain(ordered).at(-1)!.meta["hoisted"]).toEqual([0, 1]);
+    });
+
     it("hoists nothing around a dependency cycle", () => {
         const cyclic: Input = {
             outside: [],

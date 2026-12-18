@@ -77,21 +77,24 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<ContextTask> | null) ?? {};
-    const objects: string[] = Array.isArray(task.objects) && task.objects.length > 0
-        ? task.objects.map(String)
-        : ["o1", "o2", "o3", "o4", "o5"];
-    const attributes: string[] = Array.isArray(task.attributes) && task.attributes.length > 0
-        ? task.attributes.map(String)
-        : ["a", "b", "c", "d"];
-    const relation: boolean[][] = Array.isArray(task.relation) && task.relation.length === objects.length
-        ? task.relation
-        : [
-              [true, true, false, false],
-              [true, false, true, false],
-              [false, true, true, false],
-              [false, false, true, true],
-              [true, false, false, true],
-          ];
+    const objects: string[] =
+        Array.isArray(task.objects) && task.objects.length > 0
+            ? task.objects.map(String)
+            : ["o1", "o2", "o3", "o4", "o5"];
+    const attributes: string[] =
+        Array.isArray(task.attributes) && task.attributes.length > 0
+            ? task.attributes.map(String)
+            : ["a", "b", "c", "d"];
+    const relation: boolean[][] =
+        Array.isArray(task.relation) && task.relation.length === objects.length
+            ? task.relation
+            : [
+                  [true, true, false, false],
+                  [true, false, true, false],
+                  [false, true, true, false],
+                  [false, false, true, true],
+                  [true, false, false, true],
+              ];
     const m = attributes.length;
     const allAttributes = Array.from({ length: m }, (_, a) => a);
 
@@ -150,12 +153,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         guard += 1;
         const extent = extentOf(current);
         concepts += 1;
-        conceptList.push(`{${extent.map((o) => objects[o]).join(",")}}|{${[...current].sort((x, y) => x - y).map((a) => attributes[a]).join(",")}}`);
+        conceptList.push(
+            `{${extent.map((o) => objects[o]).join(",")}}|{${[...current]
+                .sort((x, y) => x - y)
+                .map((a) => attributes[a])
+                .join(",")}}`,
+        );
         yield frame(
             current,
             extent,
             new Map(),
-            `Concept ${concepts}: extent {${extent.map((o) => objects[o]).join(", ")}} and intent {${[...current].sort((x, y) => x - y).map((a) => attributes[a]).join(", ")}}.`,
+            `Concept ${concepts}: extent {${extent.map((o) => objects[o]).join(", ")}} and intent {${[
+                ...current,
+            ]
+                .sort((x, y) => x - y)
+                .map((a) => attributes[a])
+                .join(", ")}}.`,
             1,
             { concept: concepts },
         );
@@ -187,7 +200,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 current,
                 extent,
                 closed,
-                `Closure of (B above ${i}) ∪ {${attributes[i]}} adds {${[...candidate].sort((x, y) => x - y).map((a) => attributes[a]).join(", ")}}.`,
+                `Closure of (B above ${i}) ∪ {${attributes[i]}} adds {${[...candidate]
+                    .sort((x, y) => x - y)
+                    .map((a) => attributes[a])
+                    .join(", ")}}.`,
                 3,
                 { attribute: attributes[i] as string, index: i },
             );
@@ -201,7 +217,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     current,
                     candidateExtent,
                     new Map(),
-                    `Agrees above index ${i}, so the next concept is {${[...current].sort((x, y) => x - y).map((a) => attributes[a]).join(", ")}}.`,
+                    `Agrees above index ${i}, so the next concept is {${[...current]
+                        .sort((x, y) => x - y)
+                        .map((a) => attributes[a])
+                        .join(", ")}}.`,
                     4,
                     { attribute: attributes[i] as string, index: i },
                 );

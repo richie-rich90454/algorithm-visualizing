@@ -81,7 +81,7 @@ function reference(input: Input) {
             total += q * ls2[i]![j]! + q2[i]![j]! * ls1[i]![j]!;
         });
     });
-    return { q1, q2, loss: -0.5 * total / input.view1.length };
+    return { q1, q2, loss: (-0.5 * total) / input.view1.length };
 }
 
 describe("Swapped Assignment Clustering", () => {
@@ -100,7 +100,9 @@ describe("Swapped Assignment Clustering", () => {
 
     it("enforces the Sinkhorn row and column marginals", () => {
         const frames = [...mod.run(input)];
-        const frame = frames.find((f) => f.meta["assignments"] !== undefined && f.meta["sample"] !== undefined);
+        const frame = frames.find(
+            (f) => f.meta["assignments"] !== undefined && f.meta["sample"] !== undefined,
+        );
         expect(frame).toBeDefined();
         const rows = Number(frame!.meta["rows"]);
         const cols = Number(frame!.meta["cols"]);

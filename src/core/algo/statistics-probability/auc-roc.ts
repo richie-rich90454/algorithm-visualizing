@@ -58,9 +58,13 @@ function makeBars(items: Item[], threshold: number | null, done: boolean): Visua
 /** Sweep classification thresholds and integrate the ROC curve. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { scores?: number[]; labels?: number[] } | null) ?? {};
-    const scores: number[] = Array.isArray(task.scores) ? task.scores.map(Number) : [0.9, 0.8, 0.7, 0.65, 0.5, 0.4, 0.3, 0.2];
-    const labels: number[] = Array.isArray(task.labels) ? task.labels.map(Number) : [1, 1, 0, 1, 0, 1, 0, 0];
-    const n = Math.min(scores.length, labels.length);
+    const scores: number[] = Array.isArray(task.scores)
+        ? task.scores.map(Number)
+        : [0.9, 0.8, 0.7, 0.65, 0.5, 0.4, 0.3, 0.2];
+    const labels: number[] = Array.isArray(task.labels)
+        ? task.labels.map(Number)
+        : [1, 1, 0, 1, 0, 1, 0, 0];
+    const n = Math.min(500, scores.length, labels.length);
     const items: Item[] = Array.from({ length: n }, (_, index) => ({
         score: scores[index] ?? 0,
         label: labels[index] === 1 ? 1 : 0,
@@ -112,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sorted, threshold, false),
             edges: [],
             description: `Threshold ${threshold}: true-positive rate ${tpr.toFixed(3)}, false-positive rate ${fpr.toFixed(3)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2 + ((roc.length - 1) % 2),
             layout: "array",
             meta: { n, nPos, nNeg, auc: 0, thresholds: roc.length - 1, rocPoints: roc.flat() },
         };
@@ -133,7 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(sorted, null, true),
         edges: [],
         description: `ROC area (AUC) = ${auc.toFixed(6)} over ${roc.length - 2} distinct threshold(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, nPos, nNeg, auc, thresholds: roc.length - 2, rocPoints: roc.flat() },
     };
@@ -177,12 +181,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "pair each score with its binary class label",
-        "sort the samples by decreasing score",
-        "count positives and negatives",
+        "sort the samples by decreasing score and count positives and negatives",
         "sweep thresholds from high to low by distinct score",
         "record true-positive and false-positive rates at each threshold",
-        "append the endpoints (0, 0) and (1, 1)",
-        "integrate the curve with trapezoids to get the area; then report the AUC value",
+        "append the endpoints and integrate with trapezoids to report the AUC",
     ],
 };
 

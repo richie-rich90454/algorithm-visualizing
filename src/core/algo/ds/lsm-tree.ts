@@ -113,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (mem.size >= MEM_CAP) {
             l0.push(new Map(mem));
             mem = new Map();
-            yield snap("", `Memtable full – flushed SSTable ${l0.length} to L0.`, 1);
+            yield snap("", `Memtable full – flushed SSTable ${l0.length} to L0.`, 2);
         } else {
             yield snap(`mem-${k}`, `Put ${k}=${v} into the memtable.`, 1);
         }
@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             "",
             `Compacted L0 into L1 with ${l1.size} entr${l1.size === 1 ? "y" : "ies"}.`,
-            2,
+            3,
         );
         step += 1;
     }
@@ -160,31 +160,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         answer === undefined
             ? `Get "${get}" – not found at any level.`
             : `Get "${get}" = ${answer} found in ${where}.`,
-        3,
+        4,
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An LSM tree buffers writes in an in-memory memtable and flushes it as an immutable sorted run when full. Smaller runs are compacted into larger ones over time. Reads check the newest structures first, so the first copy found is the latest value for a key.",
-        "invariants": [
+        intuition:
+            "An LSM tree buffers writes in an in-memory memtable and flushes it as an immutable sorted run when full. Smaller runs are compacted into larger ones over time. Reads check the newest structures first, so the first copy found is the latest value for a key.",
+        invariants: [
             "Each run is sorted by key and immutable once flushed.",
             "Newer levels contain more recent versions of keys.",
-            "A lookup returns the first matching version from newest to oldest."
+            "A lookup returns the first matching version from newest to oldest.",
         ],
-        "correctness": "Because writes land in the memtable, the newest value of a key is always in the newest structure containing it. Compaction merges sorted runs and discards overwritten versions, preserving the latest value. Searching from newest to oldest therefore returns the correct current value.",
-        "complexityRationale": "Writes are O(1) appends to the memtable and amortized cheap flushes, giving O(1) amortized write cost. Reads may consult several runs, O(log n) levels, with Bloom filters reducing lookups. Space is O(n) with temporary duplication during compaction.",
-        "uses": [
+        correctness:
+            "Because writes land in the memtable, the newest value of a key is always in the newest structure containing it. Compaction merges sorted runs and discards overwritten versions, preserving the latest value. Searching from newest to oldest therefore returns the correct current value.",
+        complexityRationale:
+            "Writes are O(1) appends to the memtable and amortized cheap flushes, giving O(1) amortized write cost. Reads may consult several runs, O(log n) levels, with Bloom filters reducing lookups. Space is O(n) with temporary duplication during compaction.",
+        uses: [
             "Write-heavy databases such as LevelDB and Cassandra",
             "Log-structured storage engines",
-            "Time-series and event stores"
+            "Time-series and event stores",
         ],
-        "references": [
-            "Patrick O'Neil et al., \"The Log-Structured Merge-Tree (LSM-Tree)\", Acta Informatica 1996",
-            "S. Ghemawat and J. Dean, LevelDB design documentation"
+        references: [
+            'Patrick O\'Neil et al., "The Log-Structured Merge-Tree (LSM-Tree)", Acta Informatica 1996',
+            "S. Ghemawat and J. Dean, LevelDB design documentation",
         ],
-        "workedExample": "Insert keys 3, 1, 4 into the memtable; when it fills, flush a sorted run containing 1, 3, 4. Insert 2, flush a newer run, then compact the runs into a larger sorted level. A lookup for 3 checks the newest structures first, finds 3 in the level, and returns it."
+        workedExample:
+            "Insert keys 3, 1, 4 into the memtable; when it fills, flush a sorted run containing 1, 3, 4. Insert 2, flush a newer run, then compact the runs into a larger sorted level. A lookup for 3 checks the newest structures first, finds 3 in the level, and returns it.",
     },
     id: "lsm-tree",
     name: "LSM Tree",
@@ -206,9 +209,7 @@ const module: AlgorithmModule = {
         "insert key into memtable comparing sort order",
         "flush full memtable to disk as new sorted run",
         "compact overlapping runs by merging sorted lists",
-        "search from memtable down through runs by recency",
-        "compare keys across levels to find newest version",
-        "done: LSM holds keys with search answer",
+        "search from memtable down through runs by recency; compare keys across levels to find the newest version; done: LSM holds keys with search answer",
     ],
 };
 

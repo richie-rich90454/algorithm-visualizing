@@ -10,8 +10,8 @@
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
 const LANCZOS = [
-    76.18009172947146, -86.50532032941677, 24.01409824083091,
-    -1.231739572450155, 0.001208650973866179, -0.000005395239384953,
+    76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,
+    0.001208650973866179, -0.000005395239384953,
 ];
 
 function logGamma(z: number): number {
@@ -72,8 +72,12 @@ function incompleteBeta(a: number, b: number, x: number): number {
 
 function pdf(x: number, a: number, b: number): number {
     if (x <= 0) return 0;
-    const logP = (a - 1) * Math.log(x) - (a + b) * Math.log1p(x)
-        + logGamma(a + b) - logGamma(a) - logGamma(b);
+    const logP =
+        (a - 1) * Math.log(x) -
+        (a + b) * Math.log1p(x) +
+        logGamma(a + b) -
+        logGamma(a) -
+        logGamma(b);
     return Math.exp(logP);
 }
 
@@ -82,7 +86,13 @@ function cdf(x: number, a: number, b: number): number {
     return incompleteBeta(a, b, x / (1 + x));
 }
 
-function makeCells(xs: number[], pdfs: number[], cdfs: number[], active: number, done: boolean): VisualEntity[] {
+function makeCells(
+    xs: number[],
+    pdfs: number[],
+    cdfs: number[],
+    active: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < xs.length; i += 1) {
         const columns = [
@@ -96,7 +106,13 @@ function makeCells(xs: number[], pdfs: number[], cdfs: number[], active: number,
                 type: "cell" as const,
                 label: column.label,
                 value: column.value,
-                state: done ? "sorted" : i === active ? "highlight" : i < active ? "visited" : "idle",
+                state: done
+                    ? "sorted"
+                    : i === active
+                      ? "highlight"
+                      : i < active
+                        ? "visited"
+                        : "idle",
                 x: col,
                 y: i,
                 width: 0,
@@ -117,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const xs = Array.from({ length: m }, (_, i) => (i * xMax) / (m - 1));
     const pdfs = xs.map((x) => pdf(x, a, b));
     const cdfs = xs.map((x) => cdf(x, a, b));
-    const mean = a > 1 ? a / (b - 1) : Number.POSITIVE_INFINITY;
+    const mean = b > 1 ? a / (b - 1) : Number.POSITIVE_INFINITY;
 
     const meta = (added: number, done: boolean) => ({
         rows: m,
@@ -150,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(xs, pdfs, cdfs, i, false),
             edges: [],
             description: `At x = ${xs[i]!.toFixed(3)}: density ${pdfs[i]!.toExponential(3)}, cumulative ${cdfs[i]!.toFixed(5)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (i % 3),
             layout: "grid",
             meta: meta(i + 1, false),
         };
@@ -162,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(xs, pdfs, cdfs, -1, true),
         edges: [],
         description: `CDF rises from ${cdfs[0]!.toFixed(3)} to ${cdfs[m - 1]!.toFixed(4)}; mean is a over (b minus 1) when b exceeds 1.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta(m, true),
     };
@@ -202,11 +218,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the positive shapes a and b and the grid size",
-        "evaluate log gamma for the normalizing constant",
-        "for each grid point x compute the beta prime density",
+        "evaluate log gamma and compute the beta prime density at each x",
         "form y = x over (1 + x) for the cumulative probability",
-        "evaluate the incomplete beta continued fraction at y",
-        "apply the symmetry identity when y is past the switch point; then report the density and cumulative table",
+        "evaluate the incomplete beta continued fraction at y, applying symmetry when needed",
+        "done: report the density and cumulative table",
     ],
 };
 

@@ -78,7 +78,10 @@ describe("NegativeSelectionAlgorithm", () => {
         expect(classified.length).toBeGreaterThan(0);
         for (const frame of classified) {
             const sample = frame.meta.sample as string;
-            const nearest = detectors.reduce((min, detector) => Math.min(min, hamming(sample, detector)), Infinity);
+            const nearest = detectors.reduce(
+                (min, detector) => Math.min(min, hamming(sample, detector)),
+                Infinity,
+            );
             const oracle = nearest <= RADIUS ? "non-self" : "self";
             expect(frame.meta.verdict).toBe(oracle);
         }
@@ -110,7 +113,9 @@ describe("NegativeSelectionAlgorithm", () => {
         expect(JSON.stringify(second)).toBe(JSON.stringify(first));
 
         const other = collect({ seed: 987654, detectors: 5, attempts: 60 });
-        expect(other.map((frame) => frame.description)).not.toEqual(first.map((frame) => frame.description));
+        expect(other.map((frame) => frame.description)).not.toEqual(
+            first.map((frame) => frame.description),
+        );
     });
 
     it("terminates cleanly", () => {

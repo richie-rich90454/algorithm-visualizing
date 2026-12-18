@@ -110,7 +110,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (queue.length > 0) {
         yield {
             stepNumber: step,
-            entities: makeView(new Map(queue.map((_, index) => [index, "highlight" as EntityState]))),
+            entities: makeView(
+                new Map(queue.map((_, index) => [index, "highlight" as EntityState])),
+            ),
             edges: [],
             description: `Queue holds ${queue.length} value(s); scanning for the minimum.`,
             codeLineNumber: 1,

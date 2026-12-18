@@ -35,6 +35,8 @@ interface Task {
     edges?: Array<[string, string]>;
 }
 
+const MAX_VERTICES = 10;
+
 const DEFAULT_EDGES: Array<[string, string]> = [
     ["A", "B"],
     ["B", "C"],
@@ -50,9 +52,14 @@ function circularDistance(a: number, b: number, k: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : DEFAULT_EDGES;
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : DEFAULT_EDGES;
     const edgesIn = rawEdges.filter(
-        (pair) => Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string" && pair[0] !== pair[1],
+        (pair) =>
+            Array.isArray(pair) &&
+            typeof pair[0] === "string" &&
+            typeof pair[1] === "string" &&
+            pair[0] !== pair[1],
     );
     const labels = [...new Set(edgesIn.flatMap(([a, b]) => [a, b]))].sort();
     const adjacency: Record<string, string[]> = {};
@@ -68,14 +75,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges = makeGraphEdges(adjacency);
     for (const edge of edges) edge.directed = false;
 
-    const order = [...labels].sort((a, b) => (adjacency[b]?.length ?? 0) - (adjacency[a]?.length ?? 0) || a.localeCompare(b));
+    const order = [...labels].sort(
+        (a, b) => (adjacency[b]?.length ?? 0) - (adjacency[a]?.length ?? 0) || a.localeCompare(b),
+    );
     const index = new Map(order.map((label, i) => [label, i]));
 
     let step = 0;
     let bestK = n;
     let bestD = 1;
     let bestValue = n;
-    let bestColoring: Record<string, number> = Object.fromEntries(labels.map((label, i) => [label, i]));
+    let bestColoring: Record<string, number> = Object.fromEntries(
+        labels.map((label, i) => [label, i]),
+    );
     let active: string | null = null;
     let working: Record<string, number> = {};
 
@@ -103,7 +114,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: edges.map((edge) => {
                 const a = coloring[edge.sourceId.replace("node-", "")];
                 const b = coloring[edge.targetId.replace("node-", "")];
-                const tight = a !== undefined && b !== undefined && circularDistance(a, b, pair.k) === pair.d;
+                const tight =
+                    a !== undefined && b !== undefined && circularDistance(a, b, pair.k) === pair.d;
                 return { ...edge, state: tight ? "path" : "idle" };
             }),
             description,
@@ -120,12 +132,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(`Read ${n} vertices and ${edgesIn.length} edges; order vertices by decreasing degree.`, 0, {
-        order,
-    });
-    yield snapshot(`The trivial proper coloring uses ${n} colors, so the best ratio starts at ${n}/1.`, 1, {
-        bestRatio: `${bestK}/${bestD}`,
-    });
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${n} vertices; the exact circular-coloring search is capped at ${MAX_VERTICES}, so the circular chromatic number is undecided.`,
+            0,
+            { capped: true, bestRatio: "undecided", bestValue: "undecided" },
+        );
+        return;
+    }
+
+    yield snapshot(
+        `Read ${n} vertices and ${edgesIn.length} edges; order vertices by decreasing degree.`,
+        0,
+        {
+            order,
+        },
+    );
+    yield snapshot(
+        `The trivial proper coloring uses ${n} colors, so the best ratio starts at ${n}/1.`,
+        1,
+        {
+            bestRatio: `${bestK}/${bestD}`,
+        },
+    );
 
     for (let d = 1; d <= Math.max(1, n); d += 1) {
         yield snapshot(`Try denominator d = ${d}.`, 2, { d, bestRatio: `${bestK}/${bestD}` });

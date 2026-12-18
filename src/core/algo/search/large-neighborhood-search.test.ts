@@ -87,7 +87,9 @@ describe("Large Neighborhood Search", () => {
 
     it("always keeps a valid permutation of the cities", () => {
         for (const frame of collect()) {
-            const cities = frame.entities.map((entity) => entity.value as number).sort((a, b) => a - b);
+            const cities = frame.entities
+                .map((entity) => entity.value as number)
+                .sort((a, b) => a - b);
             expect(cities).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
         }
     });

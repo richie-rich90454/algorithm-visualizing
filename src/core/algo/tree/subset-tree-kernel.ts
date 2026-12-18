@@ -82,10 +82,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const postorder = (ids: string[], parentMap: Record<string, string | null>, children: Map<string, string[]>): string[] => {
+    const postorder = (
+        ids: string[],
+        parentMap: Record<string, string | null>,
+        children: Map<string, string[]>,
+    ): string[] => {
         const roots = ids.filter((id) => !parentMap[id]);
         const order: string[] = [];
+        const seen = new Set<string>();
         const visit = (node: string): void => {
+            if (seen.has(node)) {
+                return;
+            }
+            seen.add(node);
             for (const child of children.get(node) ?? []) {
                 visit(child);
             }
@@ -157,10 +166,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (entityB) {
                     entityB.state = "visited";
                 }
-                yield frame(`Labels ${treeA.labels[a] ?? a} and ${treeB.labels[b] ?? b} differ, so the pair scores zero.`, 2, {
-                    pair: `${a}:${b}`,
-                    kernel: 0,
-                });
+                yield frame(
+                    `Labels ${treeA.labels[a] ?? a} and ${treeB.labels[b] ?? b} differ, so the pair scores zero.`,
+                    2,
+                    {
+                        pair: `${a}:${b}`,
+                        kernel: 0,
+                    },
+                );
                 continue;
             }
 
@@ -169,9 +182,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const table: number[][] = Array.from({ length: ca.length + 1 }, () =>
                 Array.from({ length: cb.length + 1 }, () => 1),
             );
-            yield frame(`Initialize the ${ca.length + 1} by ${cb.length + 1} child-pair table with empty matches.`, 3, {
-                pair: `${a}:${b}`,
-            });
+            yield frame(
+                `Initialize the ${ca.length + 1} by ${cb.length + 1} child-pair table with empty matches.`,
+                3,
+                {
+                    pair: `${a}:${b}`,
+                },
+            );
 
             for (let i = 1; i <= ca.length; i += 1) {
                 for (let j = 1; j <= cb.length; j += 1) {
@@ -192,7 +209,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         yield frame(
                             `Matching ${childA} with ${childB} multiplies ${table[i - 1]![j - 1]} by ${match}.`,
                             5,
-                            { pair: `${a}:${b}`, matched: `${childA}:${childB}`, product: (table[i - 1]![j - 1] as number) * match },
+                            {
+                                pair: `${a}:${b}`,
+                                matched: `${childA}:${childB}`,
+                                product: (table[i - 1]![j - 1] as number) * match,
+                            },
                         );
                     }
                 }

@@ -71,9 +71,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    const max = Math.max(...arr);
+    // Shift by the minimum so negative values get ordinary nonnegative bits.
+    const min = Math.min(...arr);
+    const span = Math.max(...arr) - min;
     let bits = 0;
-    while ((1 << bits) <= max && bits < 31) {
+    while (1 << bits <= span && bits < 31) {
         bits += 1;
     }
     if (bits === 0) {
@@ -88,7 +90,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let i = lo;
         let j = hi;
 
-        const states = new Map<number, EntityState>([[i, "pivot"], [j, "pivot"]]);
+        const states = new Map<number, EntityState>([
+            [i, "pivot"],
+            [j, "pivot"],
+        ]);
         states.set(lo, "pivot");
         states.set(hi, "pivot");
         yield {
@@ -103,17 +108,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         while (i <= j) {
-            while (i <= j && (((arr[i] as number) >> bit) & 1) === 0) {
+            while (i <= j && ((((arr[i] as number) - min) >> bit) & 1) === 0) {
                 i += 1;
             }
-            while (i <= j && (((arr[j] as number) >> bit) & 1) === 1) {
+            while (i <= j && ((((arr[j] as number) - min) >> bit) & 1) === 1) {
                 j -= 1;
             }
             if (i < j) {
                 const tmp = arr[i] as number;
                 arr[i] = arr[j] as number;
                 arr[j] = tmp;
-                const swapStates = new Map<number, EntityState>([[i, "swapped"], [j, "swapped"]]);
+                const swapStates = new Map<number, EntityState>([
+                    [i, "swapped"],
+                    [j, "swapped"],
+                ]);
                 yield {
                     stepNumber: step,
                     entities: makeBars(arr, swapStates),

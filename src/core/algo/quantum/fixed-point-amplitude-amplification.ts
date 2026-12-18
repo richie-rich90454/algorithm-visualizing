@@ -38,7 +38,13 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 function makeBars(history: number[], active: number, finished: boolean): VisualEntity[] {
     return history.map((probability, index) => {
-        const state: EntityState = finished ? "sorted" : index === active ? "comparing" : index < active ? "sorted" : "idle";
+        const state: EntityState = finished
+            ? "sorted"
+            : index === active
+              ? "comparing"
+              : index < active
+                ? "sorted"
+                : "idle";
         return {
             id: `bar-${index}`,
             type: "bar" as const,
@@ -57,12 +63,14 @@ function makeBars(history: number[], active: number, finished: boolean): VisualE
 /** Fixed-point amplitude amplification generator (cubic error contraction). */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { goodFraction?: number; iterations?: number } | null) ?? {};
-    const good = typeof task.goodFraction === "number" && task.goodFraction > 0 && task.goodFraction < 1
-        ? Math.min(0.99, Math.max(0.01, task.goodFraction))
-        : 0.25;
-    const iterations = typeof task.iterations === "number" && Number.isFinite(task.iterations)
-        ? Math.max(1, Math.min(20, Math.floor(task.iterations)))
-        : 5;
+    const good =
+        typeof task.goodFraction === "number" && task.goodFraction > 0 && task.goodFraction < 1
+            ? Math.min(0.99, Math.max(0.01, task.goodFraction))
+            : 0.25;
+    const iterations =
+        typeof task.iterations === "number" && Number.isFinite(task.iterations)
+            ? Math.max(1, Math.min(20, Math.floor(task.iterations)))
+            : 5;
 
     const initialBad = 1 - good;
     const badHistory = [initialBad];
@@ -75,7 +83,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             k,
             badProbability: bad,
             goodProbability: 1 - bad,
-            contractionFactor: bad === 0 ? 0 : (badHistory[k] ?? initialBad) / (badHistory[Math.max(0, k - 1)] ?? initialBad),
+            contractionFactor:
+                bad === 0
+                    ? 0
+                    : (badHistory[k] ?? initialBad) /
+                      (badHistory[Math.max(0, k - 1)] ?? initialBad),
             probabilities: [...goodHistory],
             done,
             step,
@@ -96,15 +108,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let k = 1; k <= iterations; k += 1) {
         const previousBad = badHistory[k - 1] ?? initialBad;
+        yield {
+            stepNumber: step,
+            entities: makeBars(goodHistory, k - 1, false),
+            edges: [],
+            description: `Iteration ${k}: apply the phase-pi/3 fixed-point operator to the current deviation ${previousBad.toExponential(3)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: meta(step, k - 1, false),
+        };
+        step += 1;
+
         const nextBad = previousBad ** 3;
         badHistory.push(nextBad);
+        yield {
+            stepNumber: step,
+            entities: makeBars([...goodHistory, 1 - nextBad], k, false),
+            edges: [],
+            description: `Cube the bad probability: ${previousBad.toExponential(3)} cubed is ${nextBad.toExponential(3)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: meta(step, k, false),
+        };
+        step += 1;
+
         goodHistory.push(1 - nextBad);
         yield {
             stepNumber: step,
             entities: makeBars(goodHistory, k, false),
             edges: [],
-            description: `Iteration ${k}: bad probability ${previousBad.toExponential(3)} cubed to ${nextBad.toExponential(3)}; good probability is now ${(1 - nextBad).toFixed(8)}.`,
-            codeLineNumber: 2,
+            description: `Set the good probability to one minus the bad probability: ${(1 - nextBad).toFixed(8)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: meta(step, k, false),
         };
@@ -113,10 +147,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(goodHistory, -1, false),
+        edges: [],
+        description:
+            "The phase-pi/3 iteration needs no estimated rotation angle, so the good probability cannot overshoot.",
+        codeLineNumber: 4,
+        layout: "array",
+        meta: meta(step, iterations, false),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(goodHistory, -1, true),
         edges: [],
         description: `After ${iterations} iteration(s) measuring returns good with probability ${(goodHistory[iterations] ?? 1).toFixed(10)}, with no overshoot.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "array",
         meta: meta(step, iterations, true),
     };

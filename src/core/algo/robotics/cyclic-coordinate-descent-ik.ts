@@ -33,7 +33,14 @@
  *   - The result depends only on the input, never on wall-clock time.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     lengths: number[];
@@ -66,14 +73,19 @@ function cloneDefaults(): Task {
 function normalize(input: unknown): Task {
     const task = (input as Partial<Task> | null) ?? {};
     const lengths = Array.isArray(task.lengths)
-        ? task.lengths.map(Number).filter((value) => Number.isFinite(value) && value > 0).slice(0, 6)
+        ? task.lengths
+              .map(Number)
+              .filter((value) => Number.isFinite(value) && value > 0)
+              .slice(0, 6)
         : [];
     const angles = Array.isArray(task.angles) ? task.angles.map(Number) : [];
     const target = task.target as { x?: unknown; y?: unknown } | undefined;
     return {
         lengths: lengths.length > 0 ? lengths : [...DEFAULT_TASK.lengths],
         angles: lengths.map((_length, index) =>
-            Number.isFinite(angles[index]) ? Number(angles[index]) : (DEFAULT_TASK.angles[index] ?? 0),
+            Number.isFinite(angles[index])
+                ? Number(angles[index])
+                : (DEFAULT_TASK.angles[index] ?? 0),
         ),
         target:
             target && Number.isFinite(Number(target.x)) && Number.isFinite(Number(target.y))
@@ -105,7 +117,10 @@ function forward(lengths: number[], angles: number[]): Array<[number, number]> {
     for (let index = 0; index < lengths.length; index += 1) {
         phi += angles[index] ?? 0;
         const [x, y] = joints[index] as [number, number];
-        joints.push([x + (lengths[index] as number) * Math.cos(phi), y + (lengths[index] as number) * Math.sin(phi)]);
+        joints.push([
+            x + (lengths[index] as number) * Math.cos(phi),
+            y + (lengths[index] as number) * Math.sin(phi),
+        ]);
     }
     return joints;
 }
@@ -132,7 +147,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const entities: VisualEntity[] = joints.map(([x, y], index) => {
             const isEnd = index === joints.length - 1;
             const state: EntityState =
-                index === currentJoint ? "comparing" : isEnd ? (error <= tolerance ? "sorted" : "active") : "idle";
+                index === currentJoint
+                    ? "comparing"
+                    : isEnd
+                      ? error <= tolerance
+                          ? "sorted"
+                          : "active"
+                      : "idle";
             return {
                 id: `joint-${index}`,
                 type: "node",
@@ -189,17 +210,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Read ${lengths.length} link(s), target (${target.x}, ${target.y}), tolerance ${tolerance}.`, 0);
+    yield frame(
+        `Read ${lengths.length} link(s), target (${target.x}, ${target.y}), tolerance ${tolerance}.`,
+        0,
+    );
     const initial = forward(lengths, chain);
     const initialEnd = initial[initial.length - 1] as [number, number];
-    yield frame(`Initial forward kinematics puts the end effector at (${round4(initialEnd[0])}, ${round4(initialEnd[1])}).`, 1);
+    yield frame(
+        `Initial forward kinematics puts the end effector at (${round4(initialEnd[0])}, ${round4(initialEnd[1])}).`,
+        1,
+    );
 
     let converged = Math.hypot(initialEnd[0] - target.x, initialEnd[1] - target.y) <= tolerance;
     for (iteration = 1; iteration <= maxIterations && !converged; iteration += 1) {
-        yield frame(`Sweep ${iteration}: joint angles are [${chain.map((a) => round4(degrees(a))).join(", ")}] degrees.`, 2);
+        yield frame(
+            `Sweep ${iteration}: joint angles are [${chain.map((a) => round4(degrees(a))).join(", ")}] degrees.`,
+            2,
+        );
         for (let joint = lengths.length - 1; joint >= 0 && !converged; joint -= 1) {
             currentJoint = joint;
-            yield frame(`Visit joint ${joint}, walking from the end toward the base.`, 3);
+            yield frame(`Visit joint ${joint}, walking from the end toward the base.`, 2);
             const joints = forward(lengths, chain);
             const pivot = joints[joint] as [number, number];
             const end = joints[joints.length - 1] as [number, number];
@@ -207,16 +237,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const toTarget = { x: target.x - pivot[0], y: target.y - pivot[1] };
             yield frame(
                 `Joint ${joint}: vector to the end is (${round4(toEnd.x)}, ${round4(toEnd.y)}), vector to the target is (${round4(toTarget.x)}, ${round4(toTarget.y)}).`,
-                4,
+                3,
             );
             const delta = wrap(Math.atan2(toTarget.y, toTarget.x) - Math.atan2(toEnd.y, toEnd.x));
             chain[joint] = (chain[joint] ?? 0) + delta;
-            yield frame(`Rotate joint ${joint} by ${round4(degrees(delta))} degrees.`, 5);
+            yield frame(`Rotate joint ${joint} by ${round4(degrees(delta))} degrees.`, 4);
             const after = forward(lengths, chain);
             const tail = after[after.length - 1] as [number, number];
             const error = Math.hypot(tail[0] - target.x, tail[1] - target.y);
             converged = error <= tolerance;
-            yield frame(`Forward kinematics after the rotation: error ${round4(error)}.`, 6, {
+            yield frame(`Forward kinematics after the rotation: error ${round4(error)}.`, 5, {
                 converged,
             });
         }
@@ -228,7 +258,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalError = Math.hypot(finalEnd[0] - target.x, finalEnd[1] - target.y);
     yield frame(
         `Done after ${Math.min(iteration - 1, maxIterations)} sweep(s): angles [${chain.map((a) => round4(degrees(a))).join(", ")}], error ${round4(finalError)}.`,
-        7,
+        6,
         { converged: finalError <= tolerance, finalError: round4(finalError) },
     );
 }
@@ -244,8 +274,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read link lengths, initial joint angles, target, and tolerance",
         "compute joint positions by forward kinematics",
-        "repeat until the end effector is close enough or the iteration budget runs out",
-        "for i = last joint down to the first joint:",
+        "repeat until the end effector is close enough or the iteration budget runs out; for i = last joint down to the first joint:",
         "  let v be the vector from joint i to the end effector and u the vector from joint i to the target",
         "  rotate joint i by the signed angle from v to u",
         "  recompute the forward kinematics after the rotation",

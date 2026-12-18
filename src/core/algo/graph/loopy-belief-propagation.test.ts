@@ -43,7 +43,9 @@ function exactMarginals(
     const labels = Object.keys(adj);
     const index = new Map(labels.map((l, i) => [l, i]));
     const edges: Array<[number, number]> = [];
-    for (const u of labels) for (const v of adj[u]) if (u < v) edges.push([index.get(u) as number, index.get(v) as number]);
+    for (const u of labels)
+        for (const v of adj[u])
+            if (u < v) edges.push([index.get(u) as number, index.get(v) as number]);
     const plus = new Array(labels.length).fill(0);
     let z = 0;
     for (let mask = 0; mask < 1 << labels.length; mask++) {
@@ -97,7 +99,9 @@ describe("Loopy Belief Propagation", () => {
     });
 
     it("is deterministic", () => {
-        expect(finalMeta(mod.defaultInput, "beliefs")).toEqual(finalMeta(mod.defaultInput, "beliefs"));
+        expect(finalMeta(mod.defaultInput, "beliefs")).toEqual(
+            finalMeta(mod.defaultInput, "beliefs"),
+        );
         expect(finalMeta(mod.defaultInput, "sweep")).toBe(finalMeta(mod.defaultInput, "sweep"));
     });
 });

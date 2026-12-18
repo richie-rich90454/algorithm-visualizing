@@ -60,7 +60,10 @@ function bar(offer: number, proposer: number, accepted: boolean, best: boolean):
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as UltimatumInput | null) ?? {};
     const pot = Math.max(1, Math.min(typeof task.pot === "number" ? Math.trunc(task.pot) : 10, 12));
-    const threshold = Math.max(0, Math.min(typeof task.threshold === "number" ? Math.trunc(task.threshold) : 4, pot + 2));
+    const threshold = Math.max(
+        0,
+        Math.min(typeof task.threshold === "number" ? Math.trunc(task.threshold) : 4, pot + 2),
+    );
 
     const offers = Array.from({ length: pot + 1 }, (_v, offer) => offer);
     const accepted = offers.map((offer) => offer >= threshold);
@@ -69,7 +72,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestOffer = -1;
     let bestPayoff = 0;
     for (const offer of offers) {
-        if (offer >= threshold && pot - offer > bestPayoff) {
+        if (offer >= threshold && (bestOffer < 0 || pot - offer > bestPayoff)) {
             bestPayoff = pot - offer;
             bestOffer = offer;
         }
@@ -106,9 +109,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(0, `Pot ${pot}; the responder will accept only offers of at least ${threshold}.`, -1, false, {});
+    yield frame(
+        0,
+        `Pot ${pot}; the responder will accept only offers of at least ${threshold}.`,
+        -1,
+        false,
+        {},
+    );
     step += 1;
-    yield frame(1, `Scan every offer from 0 to ${pot} and test it against the threshold.`, -1, false, {});
+    yield frame(
+        1,
+        `Scan every offer from 0 to ${pot} and test it against the threshold.`,
+        -1,
+        false,
+        {},
+    );
     step += 1;
 
     for (const offer of offers) {
@@ -135,7 +150,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         {},
     );
     step += 1;
-    yield frame(5, `Compare the best payoff ${bestPayoff} with the disagreement payoff 0.`, bestOffer, true, {});
+    yield frame(
+        5,
+        `Compare the best payoff ${bestPayoff} with the disagreement payoff 0.`,
+        bestOffer,
+        true,
+        {},
+    );
     step += 1;
     yield frame(
         6,

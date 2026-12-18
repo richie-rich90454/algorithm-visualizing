@@ -151,4 +151,13 @@ describe("Schieber-Vishkin LCA", () => {
         expect(count).toBeGreaterThan(1);
         expect(generator.next().done).toBe(true);
     });
+
+    it("terminates on a cyclic parent map", () => {
+        const frames = [
+            ...mod.run({ parentMap: { A: "B", B: "A" }, ids: ["A", "B"], queries: [["A", "B"]] }),
+        ];
+        const answers = frames[frames.length - 1]?.meta["answers"] as string[];
+        expect(answers).toHaveLength(1);
+        expect(typeof answers[0]).toBe("string");
+    });
 });

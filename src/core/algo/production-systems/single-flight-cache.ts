@@ -23,13 +23,22 @@ interface Request {
 
 type Outcome = "hit" | "load" | "wait";
 
-function makeCells(cached: string[], inFlight: string[], width: number, current: string | null): VisualEntity[] {
+function makeCells(
+    cached: string[],
+    inFlight: string[],
+    width: number,
+    current: string | null,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
-    const rows: Array<[string[], number]> = [[cached, 0], [inFlight, 1]];
+    const rows: Array<[string[], number]> = [
+        [cached, 0],
+        [inFlight, 1],
+    ];
     for (const [values, row] of rows) {
         for (let col = 0; col < width; col += 1) {
             const key = values[col];
-            const state: EntityState = key === current ? "active" : key === undefined ? "idle" : "sorted";
+            const state: EntityState =
+                key === current ? "active" : key === undefined ? "idle" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -52,8 +61,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const requests: Request[] = Array.isArray(task.requests)
         ? task.requests
         : [
-            { key: "a", step: 0 }, { key: "a", step: 0 }, { key: "b", step: 0 },
-            { key: "a", step: 1 }, { key: "b", step: 1 }, { key: "a", step: 2 },
+              { key: "a", step: 0 },
+              { key: "a", step: 0 },
+              { key: "b", step: 0 },
+              { key: "a", step: 1 },
+              { key: "b", step: 1 },
+              { key: "a", step: 2 },
           ];
     const loadTime = Math.max(1, typeof task.loadTime === "number" ? task.loadTime : 2);
     const keys = [...new Set(requests.map((request) => request.key))];
@@ -68,7 +81,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
         entities: makeCells([], [], width, null),
         edges: [],
-        description: "A cache and an in-flight table decide whether each request loads, waits, or hits.",
+        description:
+            "A cache and an in-flight table decide whether each request loads, waits, or hits.",
         codeLineNumber: 0,
         layout: "grid",
         meta: { ...base, phase: "init", loads: 0, waits: 0, hits: 0 },
@@ -99,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells([...cached], [...inFlight.keys()], width, request.key),
                 edges: [],
                 description: `Time ${time}: ${request.key} is a ${outcome}; ${inFlight.size} load(s) in flight.`,
-                codeLineNumber: outcome === "hit" ? 2 : outcome === "wait" ? 4 : 6,
+                codeLineNumber: outcome === "hit" ? 1 : outcome === "wait" ? 2 : 3,
                 layout: "grid",
                 meta: {
                     ...base,
@@ -121,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells([...cached], [...inFlight.keys()], width, null),
         edges: [],
         description: `${outcomes.filter((item) => item === "load").length} backend load(s), ${outcomes.filter((item) => item === "wait").length} waiter(s), ${outcomes.filter((item) => item === "hit").length} cache hit(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             ...base,
@@ -167,20 +181,21 @@ const module: AlgorithmModule = {
     complexity: { time: "O(requests + steps)", space: "O(keys + steps)" },
     defaultInput: {
         requests: [
-            { key: "a", step: 0 }, { key: "a", step: 0 }, { key: "b", step: 0 },
-            { key: "a", step: 1 }, { key: "b", step: 1 }, { key: "a", step: 2 },
+            { key: "a", step: 0 },
+            { key: "a", step: 0 },
+            { key: "b", step: 0 },
+            { key: "a", step: 1 },
+            { key: "b", step: 1 },
+            { key: "a", step: 2 },
         ],
         loadTime: 2,
     },
     visualType: "grid",
     run,
     pseudocode: [
-        "start with an empty cache and in-flight table",
-        "at each time step complete loads scheduled for now",
-        "for each arriving request check the cache first",
-        "if cached count a hit and return the value",
-        "if key is loading count a waiter and join it",
-        "otherwise start one load and count it",
+        "start with an empty cache and in-flight table; at each time step complete loads scheduled for now",
+        "for each arriving request check the cache first; if cached count a hit and return the value",
+        "if key is loading count a waiter and join it; otherwise start one load and count it",
         "when a load finishes store the value in the cache",
         "done: report load, waiter, and hit counts",
     ],

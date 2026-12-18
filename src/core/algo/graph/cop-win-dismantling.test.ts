@@ -40,7 +40,10 @@ function verifyDismantling(graph: Record<string, string[]>, order: string[]): vo
         let dominated = false;
         for (const u of alive) {
             if (u === v) continue;
-            const closedU = new Set([u, ...[...(adjacency.get(u) ?? [])].filter((x) => alive.has(x))]);
+            const closedU = new Set([
+                u,
+                ...[...(adjacency.get(u) ?? [])].filter((x) => alive.has(x)),
+            ]);
             if ([...closedV].every((x) => closedU.has(x))) {
                 dominated = true;
                 break;
@@ -67,7 +70,10 @@ describe("Cop-Win Dismantling", () => {
             [{ A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"] }, true], // tree
             [{ A: ["B", "D"], B: ["A", "C"], C: ["B", "D"], D: ["A", "C"] }, false], // C4
             [{ A: ["B", "E"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D", "A"] }, false], // C5
-            [{ A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] }, true], // K4
+            [
+                { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] },
+                true,
+            ], // K4
             [{ A: ["B", "C", "D"], B: ["A"], C: ["A"], D: ["A"] }, true], // star
         ];
         for (const [graph, expected] of cases) {

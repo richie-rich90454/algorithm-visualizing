@@ -51,9 +51,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, moves, ...extra },
     });
 
-    yield frame(arr, new Map(), "Interpolation sort: map each value into a slot by its position in the range.", 0, {
-        n,
-    });
+    yield frame(
+        arr,
+        new Map(),
+        "Interpolation sort: map each value into a slot by its position in the range.",
+        0,
+        {
+            n,
+        },
+    );
     step += 1;
 
     if (n < 2) {
@@ -65,7 +71,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const max = Math.max(...arr);
     const buckets: number[][] = Array.from({ length: n }, () => []);
     const slotOf = (value: number): number =>
-        max === min ? 0 : Math.max(0, Math.min(n - 1, Math.floor(((value - min) / (max - min)) * n)));
+        max === min
+            ? 0
+            : Math.max(0, Math.min(n - 1, Math.floor(((value - min) / (max - min)) * n)));
 
     yield frame(
         arr,
@@ -131,7 +139,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const allSorted = new Map<number, EntityState>(out.map((_, i) => [i, "sorted"] as [number, EntityState]));
+    const allSorted = new Map<number, EntityState>(
+        out.map((_, i) => [i, "sorted"] as [number, EntityState]),
+    );
     yield frame(
         out,
         allSorted,

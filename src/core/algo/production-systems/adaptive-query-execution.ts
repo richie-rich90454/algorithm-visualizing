@@ -136,7 +136,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const partitions = Array.isArray(task.partitions)
         ? task.partitions.map((size) => Math.max(0, Math.floor(Number(size))))
         : [...DEFAULT_PARTITIONS];
-    const threshold = typeof task.broadcastThreshold === "number" ? Math.max(1, task.broadcastThreshold) : 10;
+    const threshold =
+        typeof task.broadcastThreshold === "number" ? Math.max(1, task.broadcastThreshold) : 10;
     const target = typeof task.targetRows === "number" ? Math.max(1, task.targetRows) : 4;
     const rows = partitions.reduce((sum, size) => sum + size, 0);
     const estimate = typeof task.estimatedRows === "number" ? task.estimatedRows : 4;

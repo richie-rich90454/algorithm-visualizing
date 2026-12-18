@@ -47,9 +47,24 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Difference in Differences", () => {
     it("matches an independent recomputation on several datasets", () => {
         const cases: Array<[number[], number[], number[], number[]]> = [
-            [[10, 12, 11, 13], [20, 23, 21, 25], [10, 11, 12, 11], [14, 16, 15, 16]],
-            [[5, 7, 9], [8, 9, 14], [4, 6, 8], [5, 8, 9]],
-            [[1, 2, 3, 4, 5], [3, 5, 7, 9, 11], [2, 3, 4, 5, 6], [2, 4, 6, 8, 10]],
+            [
+                [10, 12, 11, 13],
+                [20, 23, 21, 25],
+                [10, 11, 12, 11],
+                [14, 16, 15, 16],
+            ],
+            [
+                [5, 7, 9],
+                [8, 9, 14],
+                [4, 6, 8],
+                [5, 8, 9],
+            ],
+            [
+                [1, 2, 3, 4, 5],
+                [3, 5, 7, 9, 11],
+                [2, 3, 4, 5, 6],
+                [2, 4, 6, 8, 10],
+            ],
         ];
         for (const [tp, tq, cp, cq] of cases) {
             const result = differenceInDifferences(tp, tq, cp, cq);

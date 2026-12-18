@@ -37,12 +37,15 @@ function reference(input: Input) {
         const row: number[] = [];
         for (let c = 0; c < h; c += 1) {
             let sum = 0;
-            for (let s = 0; s < S; s += 1) sum += (input.spatialWeights[t]?.[s] ?? 0) * (norm[s]?.[c] ?? 0);
+            for (let s = 0; s < S; s += 1)
+                sum += (input.spatialWeights[t]?.[s] ?? 0) * (norm[s]?.[c] ?? 0);
             row.push(sum);
         }
         gate.push(row);
     }
-    const output: Matrix = input.x.map((row, t) => row.slice(0, h).map((v, c) => v * (gate[t]?.[c] ?? 0)));
+    const output: Matrix = input.x.map((row, t) =>
+        row.slice(0, h).map((v, c) => v * (gate[t]?.[c] ?? 0)),
+    );
     return { norm, gate, output };
 }
 
@@ -76,9 +79,15 @@ describe("gMLP spatial gating", () => {
         const norm = frames[1]?.meta["normV"] as Matrix;
         const gate = frames[2]?.meta["gate"] as Matrix;
         const output = frames[frames.length - 1]?.meta["output"] as Matrix;
-        norm.forEach((row, i) => row.forEach((v, j) => expect(close(v, expected.norm[i]![j]!)).toBe(true)));
-        gate.forEach((row, i) => row.forEach((v, j) => expect(close(v, expected.gate[i]![j]!)).toBe(true)));
-        output.forEach((row, i) => row.forEach((v, j) => expect(close(v, expected.output[i]![j]!)).toBe(true)));
+        norm.forEach((row, i) =>
+            row.forEach((v, j) => expect(close(v, expected.norm[i]![j]!)).toBe(true)),
+        );
+        gate.forEach((row, i) =>
+            row.forEach((v, j) => expect(close(v, expected.gate[i]![j]!)).toBe(true)),
+        );
+        output.forEach((row, i) =>
+            row.forEach((v, j) => expect(close(v, expected.output[i]![j]!)).toBe(true)),
+        );
     });
 
     it("produces a spatially mixed gate with nonzero off-token weights", () => {
@@ -122,14 +131,16 @@ describe("gMLP spatial gating", () => {
         const expected = reference(input);
         const frames = [...mod.run(input)];
         const output = frames[frames.length - 1]?.meta["output"] as Matrix;
-        output.forEach((row, i) => row.forEach((v, j) => expect(close(v, expected.output[i]![j]!)).toBe(true)));
+        output.forEach((row, i) =>
+            row.forEach((v, j) => expect(close(v, expected.output[i]![j]!)).toBe(true)),
+        );
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(6);
         expect(generator.next().done).toBe(true);
     });
 });

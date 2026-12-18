@@ -57,6 +57,7 @@ const EMPTY = (step: number, what: string): VisualFrame => ({
 const isEmptyInput = (input: unknown): boolean =>
     input == null ||
     (typeof input === "object" && Object.keys(input as Record<string, unknown>).length === 0);
+const C_text = (cost: number[][]): string => cost.map((row) => `[${row.join(",")}]`).join(",");
 
 type In = { supply: number[]; demand: number[]; cost: number[][] };
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -77,7 +78,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step++,
         N(labels),
         ME(show, new Map(), true),
-        `Transport: supply [${d.supply.join(",")}], demand [${d.demand.join(",")}], cost [[1,3],[2,1]].`,
+        `Transport: supply [${d.supply.join(",")}], demand [${d.demand.join(",")}], cost ${C_text(d.cost)}.`,
         0,
     );
     const S0 = d.supply[0] as number;
@@ -86,6 +87,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const C = d.cost;
     let best = Infinity;
     let bestX = 0;
+    let bestPlan: [number, number, number, number] = [0, 0, 0, 0];
+    yield FR(
+        step++,
+        N(labels),
+        ME(show, new Map(), true),
+        `Enumerate feasible plans: x00 runs from 0 to min(S0, D0) = ${Math.min(S0, D0)}; the other shipments follow from the margins.`,
+        1,
+    );
     for (let x00 = 0; x00 <= Math.min(S0, D0); x00 += 1) {
         const x01 = S0 - x00;
         const x10 = D0 - x00;
@@ -99,57 +108,82 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (c < best) {
             best = c;
             bestX = x00;
+            bestPlan = [x00, x01, x10, x11];
         }
-        yield FR(
-            step++,
-            N(labels),
-            ME(show, new Map(), true),
-            `Plan S0->D0=${x00}, S0->D1=${x01}, S1->D0=${x10}, S1->D1=${x11}: cost ${c}.`,
-            1,
-        );
-        if (step > 11) break;
+        // Frame budget only: the enumeration still visits every plan.
+        if (step < 12)
+            yield FR(
+                step++,
+                N(labels),
+                ME(show, new Map(), true),
+                `Plan S0->D0=${x00}, S0->D1=${x01}, S1->D0=${x10}, S1->D1=${x11}: cost ${c}.`,
+                2,
+            );
     }
+    yield FR(
+        step++,
+        N(labels),
+        ME(show, new Map(), true),
+        `Track the cheapest plan seen: cost ${best} at S0->D0=${bestX}.`,
+        3,
+    );
+    yield FR(
+        step++,
+        N(labels),
+        ME(show, new Map(), true),
+        "Every feasible plan was enumerated, so the cheapest one is verified optimal.",
+        4,
+    );
+    const balanced = S0 + S1 === D0 + (d.demand[1] as number);
+    const terms = bestPlan
+        .map((amount, i) => `${amount}*${(C[Math.floor(i / 2)]?.[i % 2] ?? 0)}`)
+        .join(" + ");
     yield {
         ...FR(
             step++,
             N(labels),
             ME(
                 show,
-                new Map([
-                    [0, "sorted"],
-                    [1, "sorted"],
-                    [3, "sorted"],
-                ] as [number, EntityState][]),
+                new Map(
+                    bestPlan
+                        .map((amount, i) => [i, amount > 0 ? "sorted" : "idle"] as [number, EntityState])
+                        .filter(([, state]) => state !== "idle"),
+                ),
                 true,
             ),
-            `Optimum ${best} at S0->D0=${bestX}: ship [2,1,0,2] (2*1 + 1*3 + 2*1).`,
-            2,
+            balanced
+                ? `Optimum ${best} at S0->D0=${bestX}: ship [${bestPlan.join(",")}] (${terms}).`
+                : `Best row-saturating plan ${best} at S0->D0=${bestX}: ship [${bestPlan.join(",")}]; supply and demand totals differ so some demand is unmet.`,
+            5,
         ),
-        meta: { optimum: best },
+        meta: { optimum: best, plan: bestPlan },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The transportation problem ships goods from suppliers with fixed supplies to demanders with fixed demands at minimum cost. When totals match, any feasible shipping plan saturates every supply and demand. This demo enumerates all such plans on a tiny instance and keeps the cheapest, showing the structure that network-simplex exploits at scale.",
-        "invariants": [
+        intuition:
+            "The transportation problem ships goods from suppliers with fixed supplies to demanders with fixed demands at minimum cost. When totals match, any feasible shipping plan saturates every supply and demand. This demo enumerates all such plans on a tiny instance and keeps the cheapest, showing the structure that network-simplex exploits at scale.",
+        invariants: [
             "Every row's shipped amount equals its supply and every column's equals its demand.",
             "All shipments are nonnegative integers in this small demonstration.",
-            "Total cost is the sum of flow times unit cost over every route."
+            "Total cost is the sum of flow times unit cost over every route.",
         ],
-        "correctness": "Enumerating every matrix of shipments satisfying the supply and demand margins covers the entire feasible set, so the minimum-cost member found is globally optimal. This brute-force certificate is practical only for tiny instances, where it verifies the answer that a transportation simplex would produce.",
-        "complexityRationale": "The number of feasible plans grows combinatorially with supplies and demanders, and enumerating them costs about O(S D) per plan for S suppliers and D demanders. The shipment matrix and cost table use O(S D) space.",
-        "uses": [
+        correctness:
+            "Enumerating every matrix of shipments satisfying the supply and demand margins covers the entire feasible set, so the minimum-cost member found is globally optimal. This brute-force certificate is practical only for tiny instances, where it verifies the answer that a transportation simplex would produce.",
+        complexityRationale:
+            "The number of feasible plans grows combinatorially with supplies and demanders, and enumerating them costs about O(S D) per plan for S suppliers and D demanders. The shipment matrix and cost table use O(S D) space.",
+        uses: [
             "Logistics planning from warehouses to customers",
             "Production distribution with per-site capacity",
-            "A teaching model for min-cost flow and linear programming"
+            "A teaching model for min-cost flow and linear programming",
         ],
-        "references": [
+        references: [
             "Hitchcock, The Distribution of a Product from Several Sources to Numerous Localities (1941)",
-            "Ahuja, Magnanti, and Orlin, Network Flows, transportation problem"
+            "Ahuja, Magnanti, and Orlin, Network Flows, transportation problem",
         ],
-        "workedExample": "Supplies are [3,2], demands [2,3], with costs [[1,3],[2,1]]. Ship 2 from supplier 0 to demander 0, 1 from supplier 0 to demander 1, and 2 from supplier 1 to demander 1. Cost is 2*1 + 1*3 + 2*1 = 7, the cheapest feasible plan."
+        workedExample:
+            "Supplies are [3,2], demands [2,3], with costs [[1,3],[2,1]]. Ship 2 from supplier 0 to demander 0, 1 from supplier 0 to demander 1, and 2 from supplier 1 to demander 1. Cost is 2*1 + 1*3 + 2*1 = 7, the cheapest feasible plan.",
     },
     id: "transportation-problem",
     name: "Transportation Problem",

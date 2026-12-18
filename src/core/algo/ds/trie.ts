@@ -104,6 +104,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Insert each word by walking one edge per character, creating nodes as needed.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { words: words.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Shared prefixes reuse existing nodes: ${nodes.length} node(s) for ${words.length} word(s).`,
+        codeLineNumber: 2,
+        layout: "tree",
+        meta: { words: words.length },
+    };
+    step += 1;
+    const terminalCount = nodes.filter((n) => n.state === "sorted").length;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Mark ${terminalCount} terminal node(s) for stored words.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { words: words.length },
+    };
+    step += 1;
+
     // Walk the search word through the trie.
     let node = root;
     let matched = true;
@@ -131,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 state: e.label === char && e.sourceId === `n-${node.id}` ? "active" : e.state,
             })),
             description: `Followed "${char}" – prefix "${path.join("")}" exists.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "tree",
             meta: { words: words.length, prefix: path.join("") },
         };
@@ -145,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: matched
             ? `"${search}" is a valid prefix${node.end ? " and a stored word" : " (not a full word)"}.`
             : `"${search}" is not in the trie.`,
-        codeLineNumber: 3,
+        codeLineNumber: 5,
         layout: "tree",
         meta: { words: words.length, found: matched },
     };
@@ -153,26 +185,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Trie module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A trie is a tree of prefixes: each edge carries one character and a root-to-node path spells a prefix. Insert, search, and prefix queries walk one edge per character, independent of how many words are stored.",
-        "invariants": [
+        intuition:
+            "A trie is a tree of prefixes: each edge carries one character and a root-to-node path spells a prefix. Insert, search, and prefix queries walk one edge per character, independent of how many words are stored.",
+        invariants: [
             "Edges leaving a node carry distinct characters.",
             "A terminal marker identifies complete words.",
-            "Every stored word has a path from the root."
+            "Every stored word has a path from the root.",
         ],
-        "correctness": "Following a word characters from the root either finds the path, proving the word or prefix exists, or hits a missing edge, proving it does not. Creating nodes on insertion adds exactly the needed path, so all inserted words are represented.",
-        "complexityRationale": "Each operation visits one node per character, O(L) for word length L, regardless of the number of words. Space is one node per distinct prefix, O(total characters).",
-        "uses": [
+        correctness:
+            "Following a word characters from the root either finds the path, proving the word or prefix exists, or hits a missing edge, proving it does not. Creating nodes on insertion adds exactly the needed path, so all inserted words are represented.",
+        complexityRationale:
+            "Each operation visits one node per character, O(L) for word length L, regardless of the number of words. Space is one node per distinct prefix, O(total characters).",
+        uses: [
             "Autocomplete and type-ahead suggestions",
             "Spell checkers",
-            "IP prefix routing and dictionary lookups"
+            "IP prefix routing and dictionary lookups",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 3, Section 6.3 on digital searching",
-            "Sedgewick and Wayne, Algorithms, 4th Edition, Section 5.2"
+            "Sedgewick and Wayne, Algorithms, 4th Edition, Section 5.2",
         ],
-        "workedExample": "Words cat, car, cart, dog share nodes c-a and c-a-r; searching car follows c, a, r and reaches a terminal marker, while ca reaches a node that is a prefix but not a word."
+        workedExample:
+            "Words cat, car, cart, dog share nodes c-a and c-a-r; searching car follows c, a, r and reaches a terminal marker, while ca reaches a node that is a prefix but not a word.",
     },
     id: "trie",
     name: "Trie",
@@ -186,8 +221,7 @@ const module: AlgorithmModule = {
         "insert word: walk one edge per character creating nodes as needed",
         "shared prefixes reuse existing nodes automatically",
         "mark the terminal node when the full word is stored",
-        "search query: follow one edge per character from the root",
-        "a missing edge means the prefix is absent entirely",
+        "search query: follow one edge per character from the root (a missing edge means absent)",
         "done: words share prefixes and the query verdict is reported",
     ],
 };

@@ -37,7 +37,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { graph?: Record<string, string[]>; start?: string; target?: string } | null) ??
         {};
-    const adjacency: Record<string, string[]> = task.graph ?? {
+    const raw: Record<string, string[]> = task.graph ?? {
         A: ["B", "C"],
         B: ["D"],
         C: ["E"],
@@ -45,7 +45,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: [],
     };
 
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
+    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])];
+    const adjacency: Record<string, string[]> = {};
+    for (const label of labels) adjacency[label] = [];
+    for (const [u, neighbors] of Object.entries(raw)) {
+        for (const v of neighbors) {
+            if (u === v || !adjacency[u] || !adjacency[v]) continue;
+            if (!adjacency[u].includes(v)) adjacency[u].push(v);
+            if (!adjacency[v].includes(u)) adjacency[v].push(u);
+        }
+    }
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -87,7 +96,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
     let found: string[] | null = null;
-    for (let limit = 0; limit <= labels.length && !found; limit += 1) {
+    // The repeated probes are exponential in the depth; stop after a sane
+    // number of vertex visits so a large dense graph cannot hang.
+    let budget = 200000;
+    let exhausted = false;
+    for (let limit = 0; limit <= labels.length && !found && !exhausted; limit += 1) {
         clr();
         setN(start, "highlight");
         yield snap(`Depth limit ${limit} – probe from ${start}.`, 1, { limit });
@@ -98,6 +111,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (stack.length > 0 && !found) {
             const top = stack.pop();
             if (!top) break;
+            budget -= 1;
+            if (budget < 0) {
+                exhausted = true;
+                break;
+            }
             clr();
             for (const p of top.path) setN(p, "comparing");
             setN(top.v, "highlight");
@@ -128,32 +146,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(`Found ${target} at depth ${found.length - 1} via ${found.join("→")}.`, 4, {
             depth: found.length - 1,
         });
+    } else if (exhausted) {
+        yield snap(`Search budget exhausted before reaching ${target}.`, 4, { exhausted: true });
     } else {
         yield snap(`${target} unreachable from ${start} at any depth.`, 4, {});
     }
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Iterative deepening reruns a depth-limited depth-first search with limits 0, 1, 2, and so on. The first limit that reaches the target gives the shallowest possible path, matching breadth-first optimality, while the search stack never grows beyond the target depth.",
-        "invariants": [
+        intuition:
+            "Iterative deepening reruns a depth-limited depth-first search with limits 0, 1, 2, and so on. The first limit that reaches the target gives the shallowest possible path, matching breadth-first optimality, while the search stack never grows beyond the target depth.",
+        invariants: [
             "A probe with limit L visits exactly the vertices within L edges of the start.",
             "If a target is found at limit L, no shallower path exists.",
-            "Increasing the limit explores all previously visited vertices plus one more layer."
+            "Increasing the limit explores all previously visited vertices plus one more layer.",
         ],
-        "correctness": "Each probe is a complete depth-limited DFS, so it finds any vertex within its limit. The smallest limit that reaches the target is the minimum number of edges on any path to it, giving a shortest path. Repeating shallow levels costs only a constant-factor overhead because the geometric series of work is dominated by the last probe.",
-        "complexityRationale": "The total work is O(b^d) for a branching factor b and target depth d, the same order as BFS, and the stack uses O(d) space.",
-        "uses": [
+        correctness:
+            "Each probe is a complete depth-limited DFS, so it finds any vertex within its limit. The smallest limit that reaches the target is the minimum number of edges on any path to it, giving a shortest path. Repeating shallow levels costs only a constant-factor overhead because the geometric series of work is dominated by the last probe.",
+        complexityRationale:
+            "The total work is O(b^d) for a branching factor b and target depth d, the same order as BFS, and the stack uses O(d) space.",
+        uses: [
             "Pathfinding when memory is limited but optimal depth matters",
             "Game-tree search with progressive deepening",
-            "A space-efficient alternative to breadth-first search"
+            "A space-efficient alternative to breadth-first search",
         ],
-        "references": [
+        references: [
             "Korf, Iterative-Deepening A*: A Simple and Optimal Admissible Heuristic Search (1985)",
-            "Russell and Norvig, Artificial Intelligence: A Modern Approach, uninformed search"
+            "Russell and Norvig, Artificial Intelligence: A Modern Approach, uninformed search",
         ],
-        "workedExample": "From A toward E, probes at limits 0 and 1 find nothing. At limit 2 the DFS explores A-C-E and reaches E, so the shortest path has length 2 and the search stops without deeper exploration."
+        workedExample:
+            "From A toward E, probes at limits 0 and 1 find nothing. At limit 2 the DFS explores A-C-E and reaches E, so the shortest path has length 2 and the search stops without deeper exploration.",
     },
     id: "iterative-deepening-dfs",
     name: "Iterative Deepening DFS",

@@ -104,9 +104,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         state: "idle" as EntityState,
         directed: false,
     }));
-    const used = new Map<string, Set<number>>([...left, ...right].map((v) => [v, new Set<number>()]));
+    const used = new Map<string, Set<number>>(
+        [...left, ...right].map((v) => [v, new Set<number>()]),
+    );
+    for (const [u, v] of edgeList) {
+        if (!used.has(u)) used.set(u, new Set<number>());
+        if (!used.has(v)) used.set(v, new Set<number>());
+    }
     const stateForColor = (color: number): EntityState => {
-        const palette: EntityState[] = ["sorted", "comparing", "highlight", "pivot", "active", "visited"];
+        const palette: EntityState[] = [
+            "sorted",
+            "comparing",
+            "highlight",
+            "pivot",
+            "active",
+            "visited",
+        ];
         return color < 0 ? "idle" : (palette[color % palette.length] as EntityState);
     };
 
@@ -141,11 +154,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(
-        `König edge coloring: Δ = ${delta} colors suffice for this bipartite graph.`,
-        0,
-        { delta, colored: 0, swaps: 0 },
-    );
+    yield snap(`König edge coloring: Δ = ${delta} colors suffice for this bipartite graph.`, 0, {
+        delta,
+        colored: 0,
+        swaps: 0,
+    });
     step += 1;
 
     let swaps = 0;
@@ -154,8 +167,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const n of nodes) n.state = "unvisited";
         setN(u, "pivot", "left");
         setN(v, "pivot", "right");
-        const freeU = [...Array<number>(delta).keys()].find((c) => !(used.get(u) as Set<number>).has(c));
-        const freeV = [...Array<number>(delta).keys()].find((c) => !(used.get(v) as Set<number>).has(c));
+        const freeU = [...Array<number>(delta).keys()].find(
+            (c) => !(used.get(u) as Set<number>).has(c),
+        );
+        const freeV = [...Array<number>(delta).keys()].find(
+            (c) => !(used.get(v) as Set<number>).has(c),
+        );
         const a = freeU ?? 0;
         const b = freeV ?? 0;
 
@@ -167,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         if (a === b) {
-            yield snap(`Both endpoints share free color ${a}; no recoloring needed.`, 2, {
+            yield snap(`Both endpoints share free color ${a}; no recoloring needed.`, 1, {
                 delta,
                 colored: index,
                 swaps,
@@ -188,7 +205,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (;;) {
                 const next = edgeList.findIndex(
                     ([x, y], e) =>
-                        colors[e] === want && !pathEdges.includes(e) && (x === current || y === current),
+                        colors[e] === want &&
+                        !pathEdges.includes(e) &&
+                        (x === current || y === current),
                 );
                 if (next < 0) break;
                 pathEdges.push(next);
@@ -197,12 +216,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 want = want === a ? b : a;
             }
             for (const e of pathEdges) edges[e]!.state = "path";
-            pathVertices.forEach((vertex, i) => setN(vertex, "path", i % 2 === 0 ? "right" : "left"));
-            yield snap(
-                `Alternating ${a}/${b} path: ${pathVertices.join(" → ")}.`,
-                3,
-                { delta, colored: index, swaps },
+            pathVertices.forEach((vertex, i) =>
+                setN(vertex, "path", i % 2 === 0 ? "right" : "left"),
             );
+            yield snap(`Alternating ${a}/${b} path: ${pathVertices.join(" → ")}.`, 2, {
+                delta,
+                colored: index,
+                swaps,
+            });
             step += 1;
 
             for (const e of pathEdges) {
@@ -216,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 colors[e] = nextColor;
             }
             swaps += 1;
-            yield snap(`Swapped ${a} and ${b} along the path; ${a} is now free at ${v}.`, 4, {
+            yield snap(`Swapped ${a} and ${b} along the path; ${a} is now free at ${v}.`, 3, {
                 delta,
                 colored: index,
                 swaps,
@@ -228,11 +249,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         (used.get(u) as Set<number>).add(a);
         (used.get(v) as Set<number>).add(a);
         edges[index]!.state = stateForColor(a);
-        yield snap(`Colored ${u}–${v} with ${a}.`, 5, { delta, colored: index + 1, swaps });
+        yield snap(`Colored ${u}–${v} with ${a}.`, 4, { delta, colored: index + 1, swaps });
         step += 1;
     }
 
-    yield snap("Every edge is colored; no two edges at a vertex share a color.", 6, {
+    yield snap("Every edge is colored; no two edges at a vertex share a color.", 5, {
         delta,
         colored: edgeList.length,
         swaps,
@@ -240,7 +261,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     yield snap(
         `Done: a proper edge coloring with ${delta} colors and ${swaps} recoloring swap(s).`,
-        7,
+        5,
         { delta, colored: edgeList.length, swaps },
     );
 }
@@ -293,12 +314,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "for each edge (u, v) in order",
-        "c1 ← a color free at u, c2 ← a color free at v",
-        "if c1 = c2: color (u, v) with c1 and continue",
+        "c1 ← a color free at u, c2 ← a color free at v; if c1 = c2 color and continue",
         "build the alternating c1/c2 path starting at v",
         "swap c1 and c2 along that path",
         "color (u, v) with c1, now free at both ends",
-        "repeat until every edge is colored",
         "done: a proper coloring with Δ colors",
     ],
 };

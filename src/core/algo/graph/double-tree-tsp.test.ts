@@ -60,7 +60,9 @@ describe("Double-Tree TSP Approximation", () => {
     });
 
     it("is deterministic for the same input", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 
     it("returns a Hamiltonian tour no longer than twice the MST (independent oracle)", () => {
@@ -75,7 +77,8 @@ describe("Double-Tree TSP Approximation", () => {
         const index = new Map(input.cities.map((city, i) => [city, i]));
         let length = 0;
         for (let i = 0; i < tour.length; i += 1) {
-            length += input.distances[index.get(tour[i]!)!]![index.get(tour[(i + 1) % tour.length]!)!]!;
+            length +=
+                input.distances[index.get(tour[i]!)!]![index.get(tour[(i + 1) % tour.length]!)!]!;
         }
         expect(length).toBe(last.meta.tourLength);
 

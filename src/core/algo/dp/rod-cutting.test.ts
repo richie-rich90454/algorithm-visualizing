@@ -18,4 +18,9 @@ describe("RodCutting", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("earns ten by cutting into two length-two pieces", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(10);
+    });
 });

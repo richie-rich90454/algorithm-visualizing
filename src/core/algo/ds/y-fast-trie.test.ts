@@ -22,4 +22,14 @@ describe("YFastTrie", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports the true predecessor for several queries", () => {
+        const keys = (mod.defaultInput as { keys: number[] }).keys;
+        for (const query of [0, 2, 6, 12, 20]) {
+            const last = [...mod.run({ keys, query })].at(-1)!;
+            const below = keys.filter((key) => key <= query);
+            const expected = below.length > 0 ? Math.max(...below) : -1;
+            expect(last.description).toBe(`predecessor(${query}) = ${expected}.`);
+        }
+    });
 });

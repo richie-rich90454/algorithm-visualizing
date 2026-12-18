@@ -26,7 +26,9 @@ function apply(states: St[], op: Op): void {
     const value = op.value ?? "x";
     const st = states[r]!;
     if (op.op === "remove") {
-        const visible = [...(st.adds.get(value) ?? [])].filter((t) => !(st.tombs.get(value) ?? new Set()).has(t));
+        const visible = [...(st.adds.get(value) ?? [])].filter(
+            (t) => !(st.tombs.get(value) ?? new Set()).has(t),
+        );
         if (!st.tombs.has(value)) st.tombs.set(value, new Set());
         for (const tag of visible) st.tombs.get(value)!.add(tag);
     } else {
@@ -40,7 +42,12 @@ function apply(states: St[], op: Op): void {
 /** Independent union merge. */
 function mergeRef(a: St, b: St): St {
     const out = empty();
-    const values = new Set([...a.adds.keys(), ...b.adds.keys(), ...a.tombs.keys(), ...b.tombs.keys()]);
+    const values = new Set([
+        ...a.adds.keys(),
+        ...b.adds.keys(),
+        ...a.tombs.keys(),
+        ...b.tombs.keys(),
+    ]);
     for (const v of values) {
         out.adds.set(v, new Set([...(a.adds.get(v) ?? []), ...(b.adds.get(v) ?? [])]));
         out.tombs.set(v, new Set([...(a.tombs.get(v) ?? []), ...(b.tombs.get(v) ?? [])]));
@@ -65,7 +72,7 @@ function referenceElements(ops: Op[]): string[] {
 }
 
 function checkFrames(frames: VisualFrame[], opCount: number, valueCount: number): void {
-    expect(frames.length).toBe(opCount + 2);
+    expect(frames.length).toBe(opCount + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -132,19 +139,33 @@ describe("CrdtOrSet", () => {
         apply([b], { replica: 0, op: "add", value: "k" });
         apply([b], { replica: 0, op: "remove", value: "k" });
         apply([c], { replica: 0, op: "add", value: "k" });
-        const key = (s: St) => [...s.adds.entries()].filter(([, t]) => t.size > 0).sort().map(([v, tags]) => `${v}:${[...tags].sort().join(",")}`).join("|")
-            + "#" + [...s.tombs.entries()].filter(([, t]) => t.size > 0).sort().map(([v, tags]) => `${v}:${[...tags].sort().join(",")}`).join("|");
+        const key = (s: St) =>
+            [...s.adds.entries()]
+                .filter(([, t]) => t.size > 0)
+                .sort()
+                .map(([v, tags]) => `${v}:${[...tags].sort().join(",")}`)
+                .join("|") +
+            "#" +
+            [...s.tombs.entries()]
+                .filter(([, t]) => t.size > 0)
+                .sort()
+                .map(([v, tags]) => `${v}:${[...tags].sort().join(",")}`)
+                .join("|");
         expect(key(mergeRef(a, b))).toBe(key(mergeRef(b, a)));
         expect(key(mergeRef(mergeRef(a, b), c))).toBe(key(mergeRef(a, mergeRef(b, c))));
         expect(key(mergeRef(a, a))).toBe(key(a));
     });
 
     it("a concurrent add survives a remove that never observed it", () => {
-        const frames = [...mod.run({ ops: [
-            { replica: 0, op: "add", value: "b" },
-            { replica: 1, op: "add", value: "b" },
-            { replica: 0, op: "remove", value: "b" },
-        ] })];
+        const frames = [
+            ...mod.run({
+                ops: [
+                    { replica: 0, op: "add", value: "b" },
+                    { replica: 1, op: "add", value: "b" },
+                    { replica: 0, op: "remove", value: "b" },
+                ],
+            }),
+        ];
         const final = frames[frames.length - 1]?.meta["elements"] as string[];
         expect(final).toEqual(["b"]);
     });
@@ -153,7 +174,7 @@ describe("CrdtOrSet", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(6 + 2);
+        expect(count).toBe(6 + 4);
         expect(generator.next().done).toBe(true);
     });
 });

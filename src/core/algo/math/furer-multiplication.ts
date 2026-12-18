@@ -85,7 +85,11 @@ function toLimbs(value: number): number[] {
     return limbs;
 }
 
-function makeBars(limbs: number[], states: Map<number, EntityState>, active: number): VisualEntity[] {
+function makeBars(
+    limbs: number[],
+    states: Map<number, EntityState>,
+    active: number,
+): VisualEntity[] {
     return limbs.map((value, i) => ({
         id: `bar-${i}`,
         type: "bar" as const,
@@ -102,8 +106,8 @@ function makeBars(limbs: number[], states: Map<number, EntityState>, active: num
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number; b?: number } | null) ?? {};
-    const a = Math.floor(typeof task.a === "number" ? task.a : 12345);
-    const b = Math.floor(typeof task.b === "number" ? task.b : 6789);
+    const a = Math.floor(typeof task.a === "number" && Number.isFinite(task.a) ? task.a : 12345);
+    const b = Math.floor(typeof task.b === "number" && Number.isFinite(task.b) ? task.b : 6789);
     const limbsA = toLimbs(a);
     const limbsB = toLimbs(b);
     let N = 1;
@@ -133,8 +137,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const fa = new Array<C>(N).fill([0, 0]);
     const fb = new Array<C>(N).fill([0, 0]);
-    limbsA.forEach((v, i) => { fa[i] = [v, 0]; });
-    limbsB.forEach((v, i) => { fb[i] = [v, 0]; });
+    limbsA.forEach((v, i) => {
+        fa[i] = [v, 0];
+    });
+    limbsB.forEach((v, i) => {
+        fb[i] = [v, 0];
+    });
     const Fa = fft(fa, false);
     const Fb = fft(fb, false);
     const Fc = Fa.map((v, i) => cMul(v, Fb[i]!));
@@ -153,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const conv = new Array<number>(limbsA.length + limbsB.length).fill(0);
     let carry = 0;
     for (let i = 0; i < conv.length; i += 1) {
-        const raw = Math.round((convComplex[i]?.[0] ?? 0)) + carry;
+        const raw = Math.round(convComplex[i]?.[0] ?? 0) + carry;
         conv[i] = ((raw % BASE) + BASE) % BASE;
         carry = Math.floor(raw / BASE);
         if (step < 120) {
@@ -169,14 +177,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         }
     }
-    while (carry > 0) {
-        conv.push(carry % BASE);
-        carry = Math.floor(carry / BASE);
+    while (carry !== 0) {
+        const digit = ((carry % BASE) + BASE) % BASE;
+        conv.push(digit);
+        carry = Math.floor((carry - digit) / BASE);
     }
 
+    const negative = a < 0 !== b < 0;
     let product = 0n;
-    for (let i = conv.length - 1; i >= 0; i -= 1) product = product * BigInt(BASE) + BigInt(conv[i]!);
-    const expected = BigInt(Math.abs(a)) * BigInt(Math.abs(b));
+    for (let i = conv.length - 1; i >= 0; i -= 1)
+        product = product * BigInt(BASE) + BigInt(conv[i]!);
+    if (negative) product = -product;
+    const expected = BigInt(a) * BigInt(b);
     yield {
         stepNumber: step,
         entities: makeBars(conv, new Map(conv.map((_, i) => [i, "sorted" as EntityState])), -1),
@@ -237,7 +249,7 @@ const module: AlgorithmModule = {
         "evaluate each limb polynomial at the roots of unity with an FFT",
         "multiply the two evaluation vectors pointwise",
         "apply the inverse FFT and round to obtain convolution coefficients; propagate carries in base B and rebuild the integer; done: return the exact product",
-        ],
+    ],
 };
 
 export default module;

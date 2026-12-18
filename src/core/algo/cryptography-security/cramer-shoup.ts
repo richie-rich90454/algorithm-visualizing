@@ -118,7 +118,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const clear = valid ? (deliveredU3 * invert(pow(u1, z, p), p)) % p : -1;
     const tuple = [u1, u2, deliveredU3, u4];
     let step = 0;
-    const emit = (description: string, codeLine: number, states: EntityState[], extra: Record<string, unknown>) => ({
+    const emit = (
+        description: string,
+        codeLine: number,
+        states: EntityState[],
+        extra: Record<string, unknown>,
+    ) => ({
         stepNumber: step++,
         entities: makeCells(tuple, states),
         edges: [],
@@ -146,21 +151,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(`Cramer-Shoup setup in a group of size ${p} with public elements c=${publicC}, d=${publicD}.`, 0, ["idle", "idle", "idle", "idle"], { phase: "setup" });
-    yield emit(`Pick exponent r=${r}; the message group element is g1^${k}=${message}.`, 2, ["idle", "idle", "idle", "idle"], { phase: "random" });
-    yield emit(`Compute u1=${u1}, u2=${u2} and the blinded message u3=${u3}.`, 4, ["active", "active", "active", "idle"], { phase: "blind" });
-    yield emit(`Hash the first three elements to alpha=${alpha} and build the check value u4=${u4}.`, 6, ["idle", "idle", "idle", "active"], { phase: "check" });
+    yield emit(
+        `Cramer-Shoup setup in a group of size ${p} with public elements c=${publicC}, d=${publicD}.`,
+        0,
+        ["idle", "idle", "idle", "idle"],
+        { phase: "setup" },
+    );
+    yield emit(
+        `Encode the message as a power of the generator: g1^${k} = ${message}.`,
+        1,
+        ["idle", "idle", "idle", "idle"],
+        { phase: "message" },
+    );
+    yield emit(`Pick a random exponent r=${r}.`, 2, ["idle", "idle", "idle", "idle"], {
+        phase: "random",
+    });
+    yield emit(
+        `Compute the two generator powers u1=g1^r=${u1} and u2=g2^r=${u2}.`,
+        3,
+        ["active", "active", "idle", "idle"],
+        { phase: "powers" },
+    );
+    yield emit(
+        `Blind the message into u3=h^r * m = ${u3}.`,
+        4,
+        ["active", "active", "active", "idle"],
+        { phase: "blind" },
+    );
+    yield emit(
+        `Hash u1, u2, u3 into exponent alpha=${alpha}.`,
+        5,
+        ["idle", "idle", "idle", "idle"],
+        { phase: "hash" },
+    );
+    yield emit(
+        `Compute the check value u4=(c * d^alpha)^r = ${u4}.`,
+        6,
+        ["idle", "idle", "idle", "active"],
+        { phase: "check" },
+    );
     yield emit(
         valid
-            ? `The check value matches ${check}; the tuple is authentic.`
-            : `The check value ${check} differs from ${u4}; reject the modified tuple.`,
-        8,
+            ? `On decryption verify u4 before unblinding: the check value matches ${check}.`
+            : `On decryption verify u4 before unblinding: the check value ${check} differs from ${u4}; reject.`,
+        7,
         valid ? ["sorted", "sorted", "sorted", "sorted"] : ["idle", "idle", "error", "error"],
         { phase: "verify" },
     );
     if (valid) {
-        yield emit(`Unblind with u1^z to recover group element ${clear}, equal to the message ${message}.`, 9, ["idle", "idle", "sorted", "idle"], { phase: "open", recovered: clear });
+        yield emit(
+            `Divide out u1^z to recover group element ${clear}, equal to the message ${message}.`,
+            8,
+            ["idle", "idle", "sorted", "idle"],
+            { phase: "open", recovered: clear },
+        );
     }
+    yield emit(
+        `Done: ciphertext tuple (${tuple.join(", ")}) is ${valid ? "authentic" : "rejected"}; recovered ${clear}.`,
+        9,
+        valid ? ["sorted", "sorted", "sorted", "sorted"] : ["idle", "idle", "error", "error"],
+        { phase: "done", recovered: clear },
+    );
 }
 
 const module: AlgorithmModule = {

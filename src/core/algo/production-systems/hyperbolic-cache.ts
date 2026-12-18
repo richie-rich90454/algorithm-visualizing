@@ -50,7 +50,12 @@ function admissionThreshold(state: HyperbolicState, key: string, exponent: numbe
     return state.total * probability;
 }
 
-function access(state: HyperbolicState, key: string, capacity: number, exponent: number): { hit: boolean; admitted: boolean; threshold: number } {
+function access(
+    state: HyperbolicState,
+    key: string,
+    capacity: number,
+    exponent: number,
+): { hit: boolean; admitted: boolean; threshold: number } {
     state.total += 1;
     state.frequency.set(key, (state.frequency.get(key) ?? 0) + 1);
     if (state.cached.includes(key)) {
@@ -76,10 +81,15 @@ function access(state: HyperbolicState, key: string, capacity: number, exponent:
     return { hit: false, admitted, threshold };
 }
 
-function makeCells(state: HyperbolicState, capacity: number, current: string | null): VisualEntity[] {
+function makeCells(
+    state: HyperbolicState,
+    capacity: number,
+    current: string | null,
+): VisualEntity[] {
     return Array.from({ length: capacity }, (_, col) => {
         const key = state.cached[col];
-        const stateName: EntityState = key === current ? "active" : key === undefined ? "idle" : "sorted";
+        const stateName: EntityState =
+            key === current ? "active" : key === undefined ? "idle" : "sorted";
         return {
             id: `cell-0-${col}`,
             type: "cell" as const,
@@ -97,7 +107,9 @@ function makeCells(state: HyperbolicState, capacity: number, current: string | n
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { trace?: string[]; capacity?: number; exponent?: number } | null) ?? {};
-    const trace = Array.isArray(task.trace) ? task.trace.map(String) : ["a", "a", "b", "c", "a", "d", "b", "a", "e", "b"];
+    const trace = Array.isArray(task.trace)
+        ? task.trace.map(String)
+        : ["a", "a", "b", "c", "a", "d", "b", "a", "e", "b"];
     const capacity = Math.max(1, typeof task.capacity === "number" ? task.capacity : 3);
     const exponent = typeof task.exponent === "number" && task.exponent > 0 ? task.exponent : 0.8;
     const state: HyperbolicState = { frequency: new Map(), cached: [], total: 0, inserted: 0 };
@@ -128,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(state, capacity, key),
             edges: [],
             description: `Access ${i}: ${key} ${result.hit ? "hits" : result.admitted ? "is admitted" : "is rejected"}; observed ${state.frequency.get(key)} vs threshold ${result.threshold.toFixed(2)}.`,
-            codeLineNumber: result.hit ? 2 : result.admitted ? 5 : 6,
+            codeLineNumber: result.hit ? 1 : result.admitted ? 2 : 3,
             layout: "grid",
             meta: {
                 ...base,
@@ -148,9 +160,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(state, capacity, null),
         edges: [],
         description: `${hits} hit(s), ${admitted} admission(s); ${state.cached.length} of ${capacity} slots occupied.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { ...base, phase: "done", hits, admitted, cached: state.cached, frequency: Object.fromEntries(state.frequency) },
+        meta: {
+            ...base,
+            phase: "done",
+            hits,
+            admitted,
+            cached: state.cached,
+            frequency: Object.fromEntries(state.frequency),
+        },
     };
 }
 
@@ -183,15 +202,16 @@ const module: AlgorithmModule = {
     name: "Hyperbolic Cache Admission",
     category: "production-systems",
     complexity: { time: "O(distinct log distinct)", space: "O(distinct)" },
-    defaultInput: { trace: ["a", "a", "b", "c", "a", "d", "b", "a", "e", "b"], capacity: 3, exponent: 0.8 },
+    defaultInput: {
+        trace: ["a", "a", "b", "c", "a", "d", "b", "a", "e", "b"],
+        capacity: 3,
+        exponent: 0.8,
+    },
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize the frequency table and empty cache slots",
-        "for each requested object increment its count",
-        "on a hit keep the object in the cache",
-        "on a miss estimate the object rank and expected rate",
-        "admit the object only when its count beats the expected rate",
+        "initialize the frequency table and empty cache slots; for each requested object increment its count",
+        "on a hit keep the object in the cache; on a miss estimate the object rank and expected rate; admit the object only when its count beats the expected rate",
         "if full evict the cached object with the smallest count",
         "record the hit or admission decision",
         "done: report hits, admissions, and the cached set",

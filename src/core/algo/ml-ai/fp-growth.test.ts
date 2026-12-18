@@ -16,7 +16,9 @@ function bruteForce(transactions: string[][], minSupport: number): Map<string, n
     const result = new Map<string, number>();
     for (let mask = 1; mask < 1 << universe.length; mask += 1) {
         const items = universe.filter((_item, index) => ((mask >> index) & 1) === 1);
-        const support = transactions.filter((transaction) => items.every((item) => transaction.includes(item))).length;
+        const support = transactions.filter((transaction) =>
+            items.every((item) => transaction.includes(item)),
+        ).length;
         if (support >= minSupport) {
             result.set(items.join("|"), support);
         }
@@ -80,7 +82,9 @@ describe("FP-Growth", () => {
             const supports = frame.meta["itemsetSupports"] as number[];
             keys.forEach((key, index) => {
                 const items = key.split("|");
-                const support = input.transactions.filter((transaction) => items.every((item) => transaction.includes(item))).length;
+                const support = input.transactions.filter((transaction) =>
+                    items.every((item) => transaction.includes(item)),
+                ).length;
                 expect(support).toBe(supports[index]);
                 expect(support).toBeGreaterThanOrEqual(input.minSupport);
             });
@@ -106,6 +110,28 @@ describe("FP-Growth", () => {
         const found = new Map<string, number>();
         keys.forEach((key, index) => found.set(key.split("|").sort().join("|"), supports[index]!));
         expect(found).toEqual(expected);
+    });
+
+    it("counts an itemset once when transactions list items in different orders", () => {
+        const input: Input = {
+            transactions: [
+                ["a", "b"],
+                ["b", "a"],
+            ],
+            minSupport: 2,
+        };
+        const frames = [...mod.run(input)];
+        checkFrames(frames);
+        const final = frames[frames.length - 1]!;
+        const keys = final.meta["itemsets"] as string[];
+        const supports = final.meta["itemsetSupports"] as number[];
+        const found = new Map<string, number>();
+        keys.forEach((key, index) => {
+            const normalized = key.split("|").sort().join("|");
+            expect(found.has(normalized)).toBe(false);
+            found.set(normalized, supports[index]!);
+        });
+        expect(found).toEqual(bruteForce(input.transactions, input.minSupport));
     });
 
     it("is deterministic and terminates cleanly", () => {

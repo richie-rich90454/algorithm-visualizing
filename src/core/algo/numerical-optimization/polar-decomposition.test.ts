@@ -20,15 +20,19 @@ function transpose(A: Matrix): Matrix {
 function multiply(A: Matrix, B: Matrix): Matrix {
     const m = B[0]?.length ?? 0;
     return A.map((row) =>
-        Array.from({ length: m }, (_, j) => row.reduce((sum, value, k) => sum + value * (B[k]?.[j] ?? 0), 0)),
+        Array.from({ length: m }, (_, j) =>
+            row.reduce((sum, value, k) => sum + value * (B[k]?.[j] ?? 0), 0),
+        ),
     );
 }
 
 function maxDifference(A: Matrix, B: Matrix): number {
     let worst = 0;
-    A.forEach((row, i) => row.forEach((value, j) => {
-        worst = Math.max(worst, Math.abs(value - (B[i]?.[j] ?? 0)));
-    }));
+    A.forEach((row, i) =>
+        row.forEach((value, j) => {
+            worst = Math.max(worst, Math.abs(value - (B[i]?.[j] ?? 0)));
+        }),
+    );
     return worst;
 }
 
@@ -64,9 +68,12 @@ function isPSD3(H: Matrix): boolean {
         }
     }
     const det =
-        (H[0]?.[0] ?? 0) * ((H[1]?.[1] ?? 0) * (H[2]?.[2] ?? 0) - (H[1]?.[2] ?? 0) * (H[2]?.[1] ?? 0)) -
-        (H[0]?.[1] ?? 0) * ((H[1]?.[0] ?? 0) * (H[2]?.[2] ?? 0) - (H[1]?.[2] ?? 0) * (H[2]?.[0] ?? 0)) +
-        (H[0]?.[2] ?? 0) * ((H[1]?.[0] ?? 0) * (H[2]?.[1] ?? 0) - (H[1]?.[1] ?? 0) * (H[2]?.[0] ?? 0));
+        (H[0]?.[0] ?? 0) *
+            ((H[1]?.[1] ?? 0) * (H[2]?.[2] ?? 0) - (H[1]?.[2] ?? 0) * (H[2]?.[1] ?? 0)) -
+        (H[0]?.[1] ?? 0) *
+            ((H[1]?.[0] ?? 0) * (H[2]?.[2] ?? 0) - (H[1]?.[2] ?? 0) * (H[2]?.[0] ?? 0)) +
+        (H[0]?.[2] ?? 0) *
+            ((H[1]?.[0] ?? 0) * (H[2]?.[1] ?? 0) - (H[1]?.[1] ?? 0) * (H[2]?.[0] ?? 0));
     return det >= -1e-8;
 }
 
@@ -88,10 +95,22 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 describe("Polar decomposition", () => {
     it("matches the closed-form 2 by 2 factor", () => {
         const cases: Matrix[] = [
-            [[4, 2], [1, 3]],
-            [[2, -1], [1, 2]],
-            [[1, 2], [3, 4]],
-            [[3, 0], [0, 2]],
+            [
+                [4, 2],
+                [1, 3],
+            ],
+            [
+                [2, -1],
+                [1, 2],
+            ],
+            [
+                [1, 2],
+                [3, 4],
+            ],
+            [
+                [3, 0],
+                [0, 2],
+            ],
         ];
         for (const matrix of cases) {
             const frames = [...mod.run({ matrix })];
@@ -110,9 +129,21 @@ describe("Polar decomposition", () => {
 
     it("produces an orthogonal factor and a symmetric PSD factor for 3 by 3", () => {
         const cases: Matrix[] = [
-            [[2, 1, 0], [1, 3, 1], [0, 1, 2]],
-            [[1, 2, 3], [0, 1, 4], [5, 6, 0]],
-            [[0, -1, 0], [1, 0, 0], [0, 0, 2]],
+            [
+                [2, 1, 0],
+                [1, 3, 1],
+                [0, 1, 2],
+            ],
+            [
+                [1, 2, 3],
+                [0, 1, 4],
+                [5, 6, 0],
+            ],
+            [
+                [0, -1, 0],
+                [1, 0, 0],
+                [0, 0, 2],
+            ],
         ];
         for (const matrix of cases) {
             const frames = [...mod.run({ matrix })];
@@ -129,13 +160,22 @@ describe("Polar decomposition", () => {
             }
             expect(maxDifference(H, transpose(H))).toBeLessThan(1e-8);
             expect(maxDifference(multiply(U, H), matrix)).toBeLessThan(1e-7);
-            expect(maxDifference(multiply(H, H), multiply(transpose(matrix), matrix))).toBeLessThan(1e-7);
+            expect(maxDifference(multiply(H, H), multiply(transpose(matrix), matrix))).toBeLessThan(
+                1e-7,
+            );
             expect(isPSD3(H)).toBe(true);
         }
     });
 
     it("leaves an orthogonal matrix fixed", () => {
-        const frames = [...mod.run({ matrix: [[0, -1], [1, 0]] })];
+        const frames = [
+            ...mod.run({
+                matrix: [
+                    [0, -1],
+                    [1, 0],
+                ],
+            }),
+        ];
         const final = frames[frames.length - 1]!.meta;
         expect(Number(final["change"])).toBeLessThan(1e-10);
     });

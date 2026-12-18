@@ -19,4 +19,12 @@ describe("Incremental2dLinearProgramming", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reaches the hand-computed optimum of the triangle", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const final = frames[frames.length - 1]!;
+        // Objective (1,1): the vertices are (0,0), (6,0), (0,3), so max = 6 at (6,0).
+        expect(final.meta.optimum).toEqual([6, 0]);
+        expect(final.meta.value).toBe(6);
+    });
 });

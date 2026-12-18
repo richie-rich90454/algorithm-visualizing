@@ -20,7 +20,8 @@ interface LsganInput {
 }
 
 function discriminatorLoss(real: number[], fake: number[], slope: number): number {
-    const realPart = real.reduce((sum, x) => sum + Math.pow(slope * x - 1, 2), 0) / (2 * real.length);
+    const realPart =
+        real.reduce((sum, x) => sum + Math.pow(slope * x - 1, 2), 0) / (2 * real.length);
     const fakePart = fake.reduce((sum, x) => sum + Math.pow(slope * x, 2), 0) / (2 * fake.length);
     return realPart + fakePart;
 }
@@ -37,7 +38,8 @@ function gradient(real: number[], fake: number[], slope: number): number {
 
 function makeBars(values: number[], fakeStart: number, active: number): VisualEntity[] {
     return values.map((value, i) => {
-        const state: EntityState = i === active ? "comparing" : (i >= fakeStart ? "active" : "sorted");
+        const state: EntityState =
+            i === active ? "comparing" : i >= fakeStart ? "active" : "sorted";
         return {
             id: `bar-${i}`,
             type: "bar" as const,
@@ -55,8 +57,10 @@ function makeBars(values: number[], fakeStart: number, active: number): VisualEn
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<LsganInput> | null) ?? {};
-    const real: number[] = Array.isArray(task.real) && task.real.length > 0 ? task.real.slice() : [0.8, 1.0, 1.2];
-    const fake: number[] = Array.isArray(task.fake) && task.fake.length > 0 ? task.fake.slice() : [0.2, 0.4, 0.6];
+    const real: number[] =
+        Array.isArray(task.real) && task.real.length > 0 ? task.real.slice() : [0.8, 1.0, 1.2];
+    const fake: number[] =
+        Array.isArray(task.fake) && task.fake.length > 0 ? task.fake.slice() : [0.2, 0.4, 0.6];
     const slope = typeof task.slope === "number" ? task.slope : 0.4;
     const lr = Math.max(0, task.lr ?? 0.1);
     const n = real.length + fake.length;
@@ -69,7 +73,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const gLossAfter = generatorLoss(fake, nextSlope);
     const scores = real.map((x) => slope * x).concat(fake.map((x) => slope * x));
     const nextScores = real.map((x) => nextSlope * x).concat(fake.map((x) => nextSlope * x));
-    const base = { realCount: real.length, fakeCount: fake.length, n, slope, nextSlope, grad, lr, dLoss, gLoss, dLossAfter, gLossAfter, rows: 1, cols: n };
+    const base = {
+        realCount: real.length,
+        fakeCount: fake.length,
+        n,
+        slope,
+        nextSlope,
+        grad,
+        lr,
+        dLoss,
+        gLoss,
+        dLossAfter,
+        gLossAfter,
+        rows: 1,
+        cols: n,
+    };
 
     let step = 0;
     yield {
@@ -87,8 +105,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(scores, real.length, 0),
         edges: [],
-        description: `Real scores are pulled toward one and fake scores toward zero with squared error.`,
+        description: `Real scores are pulled toward one with squared error; discriminator loss ${dLoss.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ...base, scores },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(scores, real.length, 0),
+        edges: [],
+        description: `Fake scores are pulled toward zero with squared error; generator loss ${gLoss.toFixed(4)}.`,
         codeLineNumber: 2,
+        layout: "array",
+        meta: { ...base, scores },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(scores, real.length, -1),
+        edges: [],
+        description: `Gradient of the combined objective with respect to the slope is ${grad.toFixed(4)}.`,
+        codeLineNumber: 3,
         layout: "array",
         meta: { ...base, scores },
     };
@@ -99,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(nextScores, real.length, -1),
         edges: [],
         description: `One discriminator step changes the slope from ${slope.toFixed(3)} to ${nextSlope.toFixed(3)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...base, scores: nextScores },
     };
@@ -110,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(nextScores, real.length, -1),
         edges: [],
         description: `Done: discriminator loss ${dLossAfter.toFixed(4)}, generator loss ${gLossAfter.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...base, scores: nextScores, done: true },
     };
@@ -139,7 +179,7 @@ const module: AlgorithmModule = {
             "Goodfellow et al., Generative Adversarial Networks, NeurIPS, 2014",
         ],
         workedExample:
-            "With real samples 0.8, 1.0, 1.2 and fake samples 0.2, 0.4, 0.6, slope 0.4, and learning rate 0.1, the discriminator scores real samples below one and fake samples near zero. The gradient of the squared objective is positive, so the slope increases toward about 0.82. At that optimum the average real score is about 0.82 and the average fake score about 0.33, so the two groups are clearly separated and the discriminator loss is minimized.",
+            "With real samples 0.8, 1.0, 1.2 and fake samples 0.2, 0.4, 0.6, slope 0.4, and learning rate 0.1, the discriminator scores real samples below one and fake samples near zero. The gradient of the squared objective is negative at this slope, so the slope increases toward about 0.82. At that optimum the average real score is about 0.82 and the average fake score about 0.33, so the two groups are clearly separated and the discriminator loss is minimized.",
     },
     id: "least-squares-gan",
     name: "Least-Squares GAN",
@@ -154,8 +194,7 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the real samples, fake samples, initial slope, and learning rate",
-        "score each sample as the slope times its value",
+        "read the real samples, fake samples, initial slope, and learning rate; score each sample",
         "compute half the squared distance to one on real scores",
         "compute half the squared fake score on generated samples",
         "differentiate the combined objective with respect to the slope",

@@ -144,7 +144,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 1,
         entities: makeBars(encoded, "sorted", 0),
         edges: [],
-        description: "Encoding maps a|0> + b|1> to a|000> + b|111>, a distance-one repetition of each branch.",
+        description:
+            "Encoding maps a|0> + b|1> to a|000> + b|111>, a distance-one repetition of each branch.",
         codeLineNumber: 1,
         layout: "array",
         meta: { ...baseMeta, amplitudes: [...encoded], phase: "encode" },
@@ -152,11 +153,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 2,
-        entities: makeBars(errored, "error", error < 0 ? -1 : (support < 0 ? 0 : support)),
+        entities: makeBars(errored, "error", error < 0 ? -1 : support < 0 ? 0 : support),
         edges: [],
-        description: error < 0
-            ? "No error was injected; both parity checks still read zero."
-            : `A bit-flip error is injected on physical qubit ${error}, moving amplitude to the erroneous basis states.`,
+        description:
+            error < 0
+                ? "No error was injected; both parity checks still read zero."
+                : `A bit-flip error is injected on physical qubit ${error}, moving amplitude to the erroneous basis states.`,
         codeLineNumber: 2,
         layout: "array",
         meta: { ...baseMeta, amplitudes: [...errored], phase: "error" },
@@ -176,9 +178,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 4,
         entities: makeBars(corrected, "comparing", correction < 0 ? -1 : 0),
         edges: [],
-        description: correction < 0
-            ? "The zero syndrome needs no correction."
-            : `Applying X again on qubit ${correction} cancels the injected flip.`,
+        description:
+            correction < 0
+                ? "The zero syndrome needs no correction."
+                : `Applying X again on qubit ${correction} cancels the injected flip.`,
         codeLineNumber: 4,
         layout: "array",
         meta: { ...baseMeta, amplitudes: [...corrected], phase: "correct" },
@@ -191,7 +194,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Decoding succeeds with fidelity ${fidelity.toFixed(4)}; exact for a single X error on up to three qubits.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { ...baseMeta, amplitudes: [...corrected], phase: "done", probabilities: corrected.map((x) => x * x) },
+        meta: {
+            ...baseMeta,
+            amplitudes: [...corrected],
+            phase: "done",
+            probabilities: corrected.map((x) => x * x),
+        },
     };
 }
 

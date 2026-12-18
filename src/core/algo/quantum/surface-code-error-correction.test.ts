@@ -37,7 +37,11 @@ function syndrome(bits: number[], blocks: number[][]): number[] {
 }
 
 /** Independent minimum-weight decode by exhaustive enumeration. */
-function decode(target: number[], blocks: number[][], n: number): { bits: number[]; weight: number } {
+function decode(
+    target: number[],
+    blocks: number[][],
+    n: number,
+): { bits: number[]; weight: number } {
     const key = target.join("");
     let best = new Array<number>(n).fill(0);
     let bestWeight = Number.POSITIVE_INFINITY;
@@ -66,7 +70,9 @@ describe("Surface code error correction (small toy simulator)", () => {
             const frames = [...mod.run(testCase)];
             checkFrames(frames, n, blocks.length);
             const meta = frames[frames.length - 1]?.meta;
-            const errorBits = Array.from({ length: n }, (_, i) => (testCase.errors.includes(i) ? 1 : 0));
+            const errorBits = Array.from({ length: n }, (_, i) =>
+                testCase.errors.includes(i) ? 1 : 0,
+            );
 
             const expectedSyndrome = syndrome(errorBits, blocks);
             const measured = frames[2]?.meta["syndrome"] as number[];

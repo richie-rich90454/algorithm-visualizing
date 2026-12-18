@@ -82,14 +82,24 @@ describe("Signal delivery", () => {
     it("withholds a blocked signal until it is unblocked", () => {
         const events = ["raise SIGINT", "unblock SIGINT"];
         const frames = collect({ blocked: ["SIGINT"], events });
-        const raised = frames.find((frame) => frame.codeLineNumber === 3)!;
+        const raised = frames.find((frame) =>
+            String(frame.description).startsWith("SIGINT is blocked"),
+        )!;
         expect(raised.meta["delivered"]).toEqual([]);
         expect(raised.meta["pending"]).toEqual(["SIGINT"]);
         expect(frames.at(-1)!.meta["delivered"]).toEqual(["SIGINT"]);
     });
 
     it("delivers the lowest-numbered pending signal first", () => {
-        const events = ["block SIGINT", "block SIGUSR1", "raise SIGUSR1", "raise SIGINT", "unblock SIGINT", "unblock SIGUSR1", "return"];
+        const events = [
+            "block SIGINT",
+            "block SIGUSR1",
+            "raise SIGUSR1",
+            "raise SIGINT",
+            "unblock SIGINT",
+            "unblock SIGUSR1",
+            "return",
+        ];
         const last = collect({ blocked: [], events }).at(-1)!;
         const delivered = last.meta["delivered"] as string[];
         expect(delivered.indexOf("SIGINT")).toBeLessThan(delivered.indexOf("SIGUSR1"));

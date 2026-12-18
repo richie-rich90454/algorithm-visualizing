@@ -38,7 +38,7 @@
  */
 
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface LongPathTask {
     parentMap?: Record<string, string | null>;
@@ -65,6 +65,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ),
     );
+    breakParentCycles(parentMap);
     const ids = task.ids ?? ["A", "B", "C", "D", "E", "F", "G", "H"];
 
     const nodes = makeTreeNodes(parentMap, ids);
@@ -143,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             node.state = "comparing";
             node.label = `${id} h=${h}`;
         }
-        yield buildFrame(`Height of ${id} is ${h}.`, 2, { node: id, height: h });
+        yield buildFrame(`Height of ${id} is ${h}.`, 1, { node: id, height: h });
         if (node) {
             node.state = "visited";
         }
@@ -172,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 node.state = "path";
                 node.label = `${cursor} p${paths.length}`;
             }
-            yield buildFrame(`Path ${paths.length}: appended ${cursor}.`, 4, {
+            yield buildFrame(`Path ${paths.length}: appended ${cursor}.`, cursor === seed ? 2 : 3, {
                 path: paths.length,
                 node: cursor,
             });
@@ -212,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Done – ${paths.length} paths cover all ${ids.length} nodes.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "tree",
         meta: {
             root,
@@ -264,12 +265,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "root the tree and list vertices in post-order",
-        "height(v) ← 0 for a leaf, else 1 + max height(child)",
-        "for each vertex v still unassigned:",
-        "  start a new path at v",
-        "  while v is not a leaf:",
-        "    v ← child of v with maximum height",
-        "    append v to the current path",
+        "height(v) = 0 for a leaf, else 1 + max height(child)",
+        "for each vertex still unassigned, start a new path at v",
+        "while v is not a leaf, move to the maximum-height child and append it",
         "return the list of paths covering the tree",
     ],
 };

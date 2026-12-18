@@ -35,7 +35,12 @@ function verifyTrail(edges: Array<[string, string]>, path: string[]): void {
 
 describe("Fleury Eulerian Trail", () => {
     it("finds a valid open Eulerian trail starting at an odd vertex", () => {
-        const edges: Array<[string, string]> = [["A", "B"], ["A", "C"], ["B", "C"], ["C", "D"]];
+        const edges: Array<[string, string]> = [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "C"],
+            ["C", "D"],
+        ];
         const frames = [...mod.run({ edges })];
         checkFrames(frames);
         const meta = frames[frames.length - 1]?.meta;
@@ -49,7 +54,12 @@ describe("Fleury Eulerian Trail", () => {
 
     it("finds a closed circuit when all degrees are even", () => {
         const edges: Array<[string, string]> = [
-            ["A", "B"], ["B", "C"], ["C", "A"], ["C", "D"], ["D", "E"], ["E", "C"],
+            ["A", "B"],
+            ["B", "C"],
+            ["C", "A"],
+            ["C", "D"],
+            ["D", "E"],
+            ["E", "C"],
         ];
         const frames = [...mod.run({ edges })];
         const meta = frames[frames.length - 1]?.meta;
@@ -57,6 +67,19 @@ describe("Fleury Eulerian Trail", () => {
         verifyTrail(edges, path);
         expect(meta?.["oddVertices"]).toEqual([]);
         expect(path[0]).toBe(path[path.length - 1]);
+    });
+
+    it("walks parallel edges without collapsing them", () => {
+        const edges: Array<[string, string]> = [
+            ["A", "B"],
+            ["A", "B"],
+            ["B", "C"],
+        ];
+        const frames = [...mod.run({ edges })];
+        const meta = frames[frames.length - 1]?.meta;
+        expect(meta?.["usedEdges"]).toHaveLength(3);
+        expect(meta?.["remaining"]).toBe(0);
+        expect((meta?.["path"] as string[]).length).toBe(4);
     });
 
     it("terminates cleanly", () => {

@@ -75,7 +75,8 @@ function removeAt(heap: Item[], pos: number, min: boolean, field: "mp" | "xp"): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { keys?: number[]; mins?: number; maxs?: number } | null) ?? {};
-    const keys = Array.isArray(task.keys) && task.keys.length > 0 ? [...task.keys] : [5, 2, 9, 1, 7, 3];
+    const keys =
+        Array.isArray(task.keys) && task.keys.length > 0 ? [...task.keys] : [5, 2, 9, 1, 7, 3];
     const mins = typeof task.mins === "number" ? Math.max(0, task.mins) : 2;
     const maxs = typeof task.maxs === "number" ? Math.max(0, task.maxs) : 2;
 
@@ -96,7 +97,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell" as const,
                     label: String(item.value),
                     value: item.value,
-                    state: (item.id === hot ? "comparing" : col === 0 ? "pivot" : "idle") as EntityState,
+                    state: (item.id === hot
+                        ? "comparing"
+                        : col === 0
+                          ? "pivot"
+                          : "idle") as EntityState,
                     x: 0,
                     y: 0,
                     width: 0,
@@ -122,7 +127,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return out;
     };
 
-    const frame = (hot: number, message: string, line: number, extra: Record<string, number | string | boolean | Array<number | string>>): VisualFrame => {
+    const frame = (
+        hot: number,
+        message: string,
+        line: number,
+        extra: Record<string, number | string | boolean | Array<number | string>>,
+    ): VisualFrame => {
         const result: VisualFrame = {
             stepNumber: step,
             entities: cells(hot),
@@ -150,27 +160,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         nextId += 1;
         minHeap.push(item);
         item.mp = minHeap.length - 1;
-        siftUp(minHeap, item.mp, true, "mp");
         maxHeap.push(item);
         item.xp = maxHeap.length - 1;
+        yield frame(item.id, `Insert ${value} as a shared item into both heaps.`, 1, {
+            last: value,
+        });
+        siftUp(minHeap, item.mp, true, "mp");
+        yield frame(item.id, `Sift ${value} upward in the min-heap to position ${item.mp}.`, 2, {
+            last: value,
+        });
         siftUp(maxHeap, item.xp, false, "xp");
-        yield frame(item.id, `Inserted ${value} into both linked heaps.`, 1, { last: value });
+        yield frame(item.id, `Sift ${value} upward in the max-heap to position ${item.xp}.`, 3, {
+            last: value,
+        });
     }
 
     for (let k = 0; k < mins; k += 1) {
         const item = removeAt(minHeap, 0, true, "mp");
         if (!item) break;
+        yield frame(item.id, `Pop the min-heap root ${item.value}.`, 4, { last: item.value });
         removeAt(maxHeap, item.xp, false, "xp");
         poppedMin.push(item.value);
-        yield frame(item.id, `delete-min removed ${item.value}; its twin left the max-heap too.`, 4, { last: item.value });
+        yield frame(
+            item.id,
+            `Delete the same item from the max-heap at stored position ${item.xp}.`,
+            5,
+            { last: item.value },
+        );
     }
 
     for (let k = 0; k < maxs; k += 1) {
         const item = removeAt(maxHeap, 0, false, "xp");
         if (!item) break;
+        yield frame(item.id, `Pop the max-heap root ${item.value}.`, 6, { last: item.value });
         removeAt(minHeap, item.mp, true, "mp");
         poppedMax.push(item.value);
-        yield frame(item.id, `delete-max removed ${item.value}; its twin left the min-heap too.`, 6, { last: item.value });
+        yield frame(
+            item.id,
+            `Delete the same item from the min-heap at stored position ${item.mp}.`,
+            7,
+            { last: item.value },
+        );
     }
 
     const remaining = minHeap.map((item) => item.value).sort((a, b) => a - b);

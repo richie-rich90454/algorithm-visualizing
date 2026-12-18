@@ -101,9 +101,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const diff = b - ratio * a;
         return 0.5 * Math.log(2 * Math.PI * variance) + (diff * diff) / (2 * variance);
     };
-    const nullCost = (length: number): number => NULL_PENALTY + pairCost(length, 0);
+    const nullCost = (a: number, b: number): number => NULL_PENALTY + pairCost(a, b);
 
-    const dp: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(Infinity));
+    const dp: number[][] = Array.from({ length: n + 1 }, () =>
+        new Array<number>(m + 1).fill(Infinity),
+    );
     const back: Array<Array<[number, number] | null>> = Array.from({ length: n + 1 }, () =>
         new Array<[number, number] | null>(m + 1).fill(null),
     );
@@ -160,7 +162,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sourceLengths: [...sourceLengths],
             targetLengths: [...targetLengths],
             ratio: round6(ratio),
-            dp: dp.map((row) => row.map((value) => (Number.isFinite(value) ? round6(value) : null))),
+            dp: dp.map((row) =>
+                row.map((value) => (Number.isFinite(value) ? round6(value) : null)),
+            ),
             ...extra,
         },
     });
@@ -180,7 +184,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             currentRow = i;
             currentCol = j;
             if (i === 0 && j === 0) {
-                yield frame("Cell (0, 0) is the empty prefix: cost 0, matched moves only.", 3, { row: i, col: j });
+                yield frame("Cell (0, 0) is the empty prefix: cost 0, matched moves only.", 3, {
+                    row: i,
+                    col: j,
+                });
                 yield frame("No matched segment fits at (0, 0).", 4, { row: i, col: j });
                 yield frame("No skip fits at (0, 0).", 5, { row: i, col: j });
                 yield frame("Store dp[0][0] = 0 with no backpointer.", 6, { row: i, col: j });
@@ -225,8 +232,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (i < di || j < dj) continue;
                 const previous = dp[i - di]?.[j - dj] ?? Infinity;
                 if (!Number.isFinite(previous)) continue;
-                const length = di === 1 ? sourceLengths[i - 1] ?? 0 : targetLengths[j - 1] ?? 0;
-                const candidate = previous + nullCost(length);
+                const a = di === 1 ? (sourceLengths[i - 1] ?? 0) : 0;
+                const b = dj === 1 ? (targetLengths[j - 1] ?? 0) : 0;
+                const candidate = previous + nullCost(a, b);
                 if (candidate < best) {
                     best = candidate;
                     move = [di, dj];
@@ -264,7 +272,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const [di, dj] = move;
         const a = sourceLengths.slice(i - di, i).reduce((sum, length) => sum + length, 0);
         const b = targetLengths.slice(j - dj, j).reduce((sum, length) => sum + length, 0);
-        const cost = di === 0 || dj === 0 ? nullCost(di === 1 ? a : b) : pairCost(a, b);
+        const cost = (di === 0 || dj === 0 ? NULL_PENALTY : 0) + pairCost(a, b);
         segments.unshift({ ds: di, dt: dj, cost });
         i -= di;
         j -= dj;
@@ -285,7 +293,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done: ${segments.length} aligned segment(s) with total cost ${round6(totalCost)}.`,
         8,
         {
-            alignment: segments.map((segment) => ({ ds: segment.ds, dt: segment.dt, cost: round6(segment.cost) })),
+            alignment: segments.map((segment) => ({
+                ds: segment.ds,
+                dt: segment.dt,
+                cost: round6(segment.cost),
+            })),
             totalCost: Number.isFinite(totalCost) ? round6(totalCost) : null,
         },
     );

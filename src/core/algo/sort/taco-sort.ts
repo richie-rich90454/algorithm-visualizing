@@ -65,7 +65,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TacoInput | null) ?? {};
     const arr = Array.isArray(task.values) ? [...task.values] : [2, 1, 4, 3, 5];
     const seed = typeof task.seed === "number" ? task.seed >>> 0 : 12345;
-    const maxMutations = typeof task.maxMutations === "number" ? Math.max(0, Math.floor(task.maxMutations)) : 40;
+    const maxMutations =
+        typeof task.maxMutations === "number" ? Math.max(0, Math.floor(task.maxMutations)) : 40;
     const maxDelta = typeof task.maxDelta === "number" ? Math.max(1, Math.floor(task.maxDelta)) : 2;
     let state = seed || 1;
     const random = (): number => {
@@ -119,7 +120,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const sorted = isSorted(arr);
         yield {
             stepNumber: step,
-            entities: makeBars(arr, sorted ? new Map<number, EntityState>(arr.map((_, i) => [i, "sorted"])) : new Map()),
+            entities: makeBars(
+                arr,
+                sorted ? new Map<number, EntityState>(arr.map((_, i) => [i, "sorted"])) : new Map(),
+            ),
             edges: [],
             description: sorted
                 ? `Mutation ${mutations} produced a sorted array; stopping.`
@@ -134,7 +138,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const done = isSorted(arr);
     yield {
         stepNumber: step,
-        entities: makeBars(arr, new Map<number, EntityState>(arr.map((_, i) => [i, done ? "sorted" : "idle"]))),
+        entities: makeBars(
+            arr,
+            new Map<number, EntityState>(arr.map((_, i) => [i, done ? "sorted" : "idle"])),
+        ),
         edges: [],
         description: done
             ? `Done: ${arr.join(", ")} after ${mutations} mutation(s).`

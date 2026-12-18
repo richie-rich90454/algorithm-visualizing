@@ -21,4 +21,18 @@ describe("MinEnclosingRectangleRotating", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds the 2 x triangle-area rectangle for a right triangle", () => {
+        const frames = [
+            ...rect.run({
+                points: [
+                    [0, 0],
+                    [4, 0],
+                    [0, 3],
+                ],
+            }),
+        ];
+        // Min enclosing rectangle area of any triangle is twice its area: 2 * 6 = 12.
+        expect(frames[frames.length - 1]!.meta.area).toBeCloseTo(12, 6);
+    });
 });

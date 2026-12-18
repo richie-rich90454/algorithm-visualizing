@@ -57,30 +57,34 @@ function makeBars(probabilities: number[], active: boolean[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             layers?: number;
             initialProbability?: number;
             probabilities?: number[];
             trials?: number;
             seed?: number;
-        } | null
-    ) ?? {};
-    const layers = typeof task.layers === "number" ? Math.max(1, Math.floor(task.layers)) : 8;
+        } | null) ?? {};
+    const layers =
+        typeof task.layers === "number" ? Math.min(256, Math.max(1, Math.floor(task.layers))) : 8;
     const initialProbability =
         typeof task.initialProbability === "number" ? task.initialProbability : 0.5;
     const probabilities: number[] =
         Array.isArray(task.probabilities) && task.probabilities.length > 0
             ? task.probabilities
             : survivalSchedule(layers, initialProbability);
-    const trials = typeof task.trials === "number" ? Math.max(1, Math.floor(task.trials)) : 6;
+    const trials =
+        typeof task.trials === "number" ? Math.min(1000, Math.max(1, Math.floor(task.trials))) : 6;
     const baseSeed = typeof task.seed === "number" ? task.seed : 3;
     const expected = expectedDepth(probabilities);
 
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeBars(probabilities, probabilities.map(() => true)),
+        entities: makeBars(
+            probabilities,
+            probabilities.map(() => true),
+        ),
         edges: [],
         description: `Stochastic depth over ${probabilities.length} layers with expected active depth ${expected.toFixed(2)}.`,
         codeLineNumber: 0,
@@ -91,21 +95,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let t = 0; t < trials; t += 1) {
         const sample = stochasticDepthSample(probabilities, baseSeed + t);
-        yield {
-            stepNumber: step,
-            entities: makeBars(probabilities, sample.active),
-            edges: [],
-            description: `Trial ${t + 1}: ${sample.depth} of ${probabilities.length} layers survive, expected ${expected.toFixed(2)}; skipped layers are shown dimmed.`,
-            codeLineNumber: sample.depth >= expected ? 2 : 3,
-            layout: "array",
-            meta: { trial: t + 1, expected, depth: sample.depth, active: sample.active.map((a) => (a ? 1 : 0)) },
+        const meta = {
+            trial: t + 1,
+            expected,
+            depth: sample.depth,
+            active: sample.active.map((a) => (a ? 1 : 0)),
         };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [1, `Trial ${t + 1}: begin a forward pass with a fresh subnetwork.`],
+            [2, `Trial ${t + 1}: draw one uniform number per layer from seed ${baseSeed + t}.`],
+            [
+                3,
+                `Trial ${t + 1}: ${sample.depth} of ${probabilities.length} layers survive; skipped layers are shown dimmed.`,
+            ],
+            [4, `Trial ${t + 1}: train the surviving subnetwork on the current example.`],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(probabilities, sample.active),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "array",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
         stepNumber: step,
-        entities: makeBars(probabilities, probabilities.map(() => true)),
+        entities: makeBars(
+            probabilities,
+            probabilities.map(() => true),
+        ),
         edges: [],
         description: `At inference all layers are active with their expected scale; expected depth is ${expected.toFixed(2)} of ${probabilities.length} layers.`,
         codeLineNumber: 5,

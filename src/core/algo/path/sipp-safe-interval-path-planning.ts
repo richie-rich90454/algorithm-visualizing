@@ -68,10 +68,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             goal?: [number, number];
             obstacles?: Obstacle[];
         } | null) ?? {};
-    const rows = task.rows ?? 4;
-    const cols = task.cols ?? 4;
-    const start: [number, number] = task.start ?? [0, 0];
-    const goal: [number, number] = task.goal ?? [3, 3];
+    const pairOf = (value: unknown, fallback: [number, number]): [number, number] => {
+        if (!Array.isArray(value)) return fallback;
+        const r = Number(value[0]);
+        const c = Number(value[1]);
+        return [Number.isFinite(r) ? r : fallback[0], Number.isFinite(c) ? c : fallback[1]];
+    };
+    const rows = Math.max(0, Math.floor(task.rows ?? 4));
+    const cols = Math.max(0, Math.floor(task.cols ?? 4));
+    const start: [number, number] = pairOf(task.start, [0, 0]);
+    const goal: [number, number] = pairOf(task.goal, [3, 3]);
     const obstacles: Obstacle[] = task.obstacles ?? [
         { r: 1, c: 1, from: 1, to: 3 },
         { r: 1, c: 2, from: 0, to: 1 },
@@ -139,7 +145,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     priority.set(startKey, heuristic(start[0], start[1]));
 
     let step = 0;
-    const makeCells = (current: string | null, reachedGoal: boolean, pathCells: Set<string>): VisualEntity[] => {
+    const makeCells = (
+        current: string | null,
+        reachedGoal: boolean,
+        pathCells: Set<string>,
+    ): VisualEntity[] => {
         const cells: VisualEntity[] = [];
         for (let r = 0; r < rows; r += 1) {
             for (let c = 0; c < cols; c += 1) {
@@ -149,10 +159,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (isBlocked) {
                     state = "error";
                 }
-                if (open.some((openKey) => stateOf.get(openKey)?.r === r && stateOf.get(openKey)?.c === c)) {
+                if (
+                    open.some(
+                        (openKey) => stateOf.get(openKey)?.r === r && stateOf.get(openKey)?.c === c,
+                    )
+                ) {
                     state = "visited";
                 }
-                if (closed.has(id) || [...closed].some((closedKey) => closedKey.startsWith(`${r},${c},`))) {
+                if (
+                    closed.has(id) ||
+                    [...closed].some((closedKey) => closedKey.startsWith(`${r},${c},`))
+                ) {
                     state = "sorted";
                 }
                 if (pathCells.has(id)) {
@@ -161,7 +178,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (reachedGoal && r === goal[0] && c === goal[1]) {
                     state = "path";
                 }
-                if (current !== null && stateOf.get(current)?.r === r && stateOf.get(current)?.c === c) {
+                if (
+                    current !== null &&
+                    stateOf.get(current)?.r === r &&
+                    stateOf.get(current)?.c === c
+                ) {
                     state = "comparing";
                 }
                 if (r === start[0] && c === start[1]) {
@@ -299,7 +320,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const [from, to] = list[i] as [number, number];
                 const earliest = current.t + 1;
                 const arrival = Math.max(earliest, from);
-                if (arrival - 1 <= (safeIntervals.get(key(current.r, current.c))?.[current.interval]?.[1] ?? Infinity) && arrival <= to) {
+                if (
+                    arrival - 1 <=
+                        (safeIntervals.get(key(current.r, current.c))?.[current.interval]?.[1] ??
+                            Infinity) &&
+                    arrival <= to
+                ) {
                     chosen = { index: i, arrival };
                     break;
                 }
@@ -321,13 +347,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 5,
                 `Neighbor (${nr},${nc}) interval ${chosen.index}: arrival ${chosen.arrival}${chosen.arrival > current.t + 1 ? " (waited for the interval to open)" : ""}.`,
                 currentKey,
-                { neighbor: `${nr},${nc}`, arrival: chosen.arrival, previous: previous === Infinity ? "∞" : previous },
+                {
+                    neighbor: `${nr},${nc}`,
+                    arrival: chosen.arrival,
+                    previous: previous === Infinity ? "∞" : previous,
+                },
             );
 
             if (chosen.arrival < previous) {
                 gScore.set(neighborKey, chosen.arrival);
                 parent.set(neighborKey, currentKey);
-                stateOf.set(neighborKey, { r: nr, c: nc, interval: chosen.index, t: chosen.arrival });
+                stateOf.set(neighborKey, {
+                    r: nr,
+                    c: nc,
+                    interval: chosen.index,
+                    t: chosen.arrival,
+                });
                 priority.set(neighborKey, heuristic(nr, nc));
                 open.push(neighborKey);
                 yield frame(
@@ -350,18 +385,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             true,
         );
     } else {
-        yield frame(
-            7,
-            "Done – the goal is unreachable within the safe intervals.",
-            null,
-            { arrival: "none" },
-        );
+        yield frame(7, "Done – the goal is unreachable within the safe intervals.", null, {
+            arrival: "none",
+        });
     }
 }
 
 /** The SIPP module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
         intuition:
             "With moving obstacles, a cell is not simply free or blocked: it is free during time intervals. Collapse each cell into its maximal free intervals and search over (cell, interval) states. Arriving earlier inside the same interval is always better, so one earliest arrival per state is enough.",
@@ -380,8 +411,8 @@ const module: AlgorithmModule = {
             "Game AI for units with scheduled hazards",
         ],
         references: [
-            "Phillips and Likhachev, \"SIPP: Safe Interval Path Planning for Dynamic Environments\", ICRA 2011",
-            "Narayanan, Phillips, Likhachev, \"Anytime Safe Interval Path Planning for Dynamic Environments\", IROS 2012",
+            'Phillips and Likhachev, "SIPP: Safe Interval Path Planning for Dynamic Environments", ICRA 2011',
+            'Narayanan, Phillips, Likhachev, "Anytime Safe Interval Path Planning for Dynamic Environments", IROS 2012',
         ],
         workedExample:
             "If cell (1,1) is blocked during times 1–3, its safe intervals are [0,0] and [4,∞). An agent arriving at time 2 waits until time 4 and enters the second interval, instead of storing one state per arrival time.",

@@ -38,7 +38,7 @@ export function createMt19937(seed: number): { next: () => number } {
     mt[0] = seed >>> 0;
     for (let i = 1; i < N; i += 1) {
         const prev = mt[i - 1]!;
-        mt[i] = ((Math.imul(1812433253, (prev ^ (prev >>> 30)) >>> 0) + i) >>> 0);
+        mt[i] = (Math.imul(1812433253, (prev ^ (prev >>> 30)) >>> 0) + i) >>> 0;
     }
     let index = N;
 
@@ -102,7 +102,8 @@ function makeBars(outputs: number[], activeIndex: number): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { seed?: number; count?: number } | null) ?? {};
     const seed = (typeof task.seed === "number" ? Math.trunc(task.seed) : 5489) >>> 0;
-    const count = typeof task.count === "number" ? Math.max(1, Math.min(64, Math.floor(task.count))) : 16;
+    const count =
+        typeof task.count === "number" ? Math.max(1, Math.min(64, Math.floor(task.count))) : 16;
     const outputs = mt19937Sequence(seed, count);
 
     let step = 0;
@@ -123,14 +124,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(outputs.slice(0, i + 1), i),
             edges: [],
             description: `Word ${i + 1}: generated ${outputs[i]} (0x${outputs[i]!.toString(16).toUpperCase()}).`,
-            codeLineNumber: i % 624 === 623 ? 2 : 1,
+            codeLineNumber: i % 624 === 0 ? 2 : i === 1 ? 1 : 3,
             layout: "array",
             meta: {
                 seed,
                 count,
                 generated: i + 1,
                 outputs: outputs.slice(0, i + 1),
-                twisted: i % 624 === 623,
+                twisted: i % 624 === 0,
             },
         };
         step += 1;
@@ -141,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(outputs, -1),
         edges: [],
         description: `Generated ${count} word(s); the stream is deterministic for seed ${seed} but is not cryptographically secure.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { seed, count, generated: count, outputs, first: outputs[0] ?? 0 },
     };
@@ -183,8 +184,7 @@ const module: AlgorithmModule = {
         "seed the 624-word state from the given seed",
         "for each requested word",
         "if the state is exhausted, twist all 624 words",
-        "take the next internal word and apply the tempering shifts",
-        "emit the resulting unsigned 32-bit value",
+        "take the next internal word, temper, and emit it",
         "done: report the generated stream",
     ],
 };

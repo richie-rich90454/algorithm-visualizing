@@ -22,4 +22,16 @@ describe("Earley Parsing", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("accepts exactly the strings in the language of S→AB, A→a, B→b", () => {
+        const accepts = (input: string): boolean => {
+            const frames = [...mod.run({ input })];
+            return frames[frames.length - 1]?.meta["accept"] === true;
+        };
+        expect(accepts("ab")).toBe(true);
+        expect(accepts("aa")).toBe(false);
+        expect(accepts("a")).toBe(false);
+        expect(accepts("abc")).toBe(false);
+        expect(accepts("")).toBe(false);
+    });
 });

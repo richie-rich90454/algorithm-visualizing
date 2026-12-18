@@ -33,7 +33,7 @@ function reference(S: number[][], damping: number, maxIterations: number) {
                 for (let k2 = 0; k2 < n; k2 += 1) {
                     if (k2 !== k) best = Math.max(best, a[i]![k2]! + S[i]![k2]!);
                 }
-                nr[i]![k] = S[i]![k]! - best;
+                nr[i]![k] = damping * r[i]![k]! + (1 - damping) * (S[i]![k]! - best);
             }
         }
         const na = S.map(() => S[0]!.map(() => 0));

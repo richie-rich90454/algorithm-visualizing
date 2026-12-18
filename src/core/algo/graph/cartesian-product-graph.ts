@@ -61,7 +61,8 @@ function uniqueUndirected(adjacency: Record<string, string[]>): Array<[string, s
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { left?: Record<string, string[]>; right?: Record<string, string[]> } | null) ?? {};
+        (input as { left?: Record<string, string[]>; right?: Record<string, string[]> } | null) ??
+        {};
     const left = task.left ?? DEFAULT_LEFT;
     const right = task.right ?? DEFAULT_RIGHT;
     const leftVertices = verticesOf(left);
@@ -87,7 +88,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges: VisualEdge[] = [];
 
     let step = 0;
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: [...nodes.values()].map((node) => ({ ...node, metadata: { ...node.metadata } })),
         edges: edges.map((edge) => ({ ...edge })),

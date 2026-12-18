@@ -68,7 +68,8 @@ export interface ShorData {
 
 /** Exact toy Shor reduction: find the order, then split N with gcds. */
 export function shorToy(n: number, a: number): ShorData {
-    const N = Math.max(3, Math.floor(n));
+    // The order search is linear in N, so cap the toy modulus to keep it bounded.
+    const N = Math.min(100000, Math.max(3, Math.floor(n)));
     const base = ((a % N) + N) % N;
     const sequence: number[] = [];
     let order = 0;
@@ -114,8 +115,8 @@ function makeBars(sequence: number[], active: number, state: EntityState = "idle
 /** The toy Shor generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; a?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.max(3, Math.floor(task.n)) : 15;
-    const a = typeof task.a === "number" ? task.a : 7;
+    const n = Number.isFinite(task.n) ? Math.max(3, Math.floor(Number(task.n))) : 15;
+    const a = Number.isFinite(task.a) ? Number(task.a) : 7;
     const data = shorToy(n, a);
 
     let step = 0;
@@ -123,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: makeBars(data.sequence, -1),
         edges: [],
-        description: `Toy Shor factorization of N = ${n} with base ${a} (exact order search, not a quantum run).`,
+        description: `Toy Shor factorization of N = ${data.n} with base ${data.a} (exact order search, not a quantum run).`,
         codeLineNumber: 0,
         layout: "array",
         meta: { n: data.n, a: data.a, order: 0, halfPower: -1, factors: [], success: false },
@@ -136,7 +137,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Residue sequence a^x mod N over one period: [${data.sequence.join(", ")}].`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { n: data.n, a: data.a, order: 0, sequence: [...data.sequence], halfPower: -1, factors: [], success: false },
+        meta: {
+            n: data.n,
+            a: data.a,
+            order: 0,
+            sequence: [...data.sequence],
+            halfPower: -1,
+            factors: [],
+            success: false,
+        },
     };
 
     yield {
@@ -146,7 +155,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The period-finding step gives order r = ${data.order}, where a^r mod N = 1.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { n: data.n, a: data.a, order: data.order, sequence: [...data.sequence], halfPower: data.halfPower, factors: [], success: false },
+        meta: {
+            n: data.n,
+            a: data.a,
+            order: data.order,
+            sequence: [...data.sequence],
+            halfPower: data.halfPower,
+            factors: [],
+            success: false,
+        },
     };
 
     yield {
@@ -158,7 +175,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `No nontrivial split: order ${data.order} is odd or a^(r/2) equals N-1, so try another base.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { n: data.n, a: data.a, order: data.order, halfPower: data.halfPower, factors: data.factors ?? [], success: data.success },
+        meta: {
+            n: data.n,
+            a: data.a,
+            order: data.order,
+            halfPower: data.halfPower,
+            factors: data.factors ?? [],
+            success: data.success,
+        },
     };
 
     yield {

@@ -37,7 +37,8 @@ function makeEntities(chain: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { message?: number[]; k1?: number; k2?: number; k3?: number } | null) ?? {};
+    const task =
+        (input as { message?: number[]; k1?: number; k2?: number; k3?: number } | null) ?? {};
     const message = task.message ?? [1, 2, 3, 4, 5];
     const k1 = (task.k1 ?? 0x2b) & 0xff;
     const k2 = (task.k2 ?? 0x5a) & 0xff;
@@ -65,7 +66,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(chain, i + 1),
             edges: [],
             description: `CBC chain step ${i + 1} encrypted state XOR message byte ${message[i] ?? 0}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { phase: "chain", chain: [...chain], tag: null },
         };
@@ -74,14 +75,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const last = message[message.length - 1] ?? 0;
     const finalKey = k2;
-    const tag = encryptBlock(state ^ last ^ finalKey, k1);
+    const mixed = state ^ last ^ finalKey;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(chain, -1),
+        edges: [],
+        description: `Final block ${last} mixed with the full-block key two gives ${mixed}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { phase: "mix", chain: [...chain], mixed },
+    };
+    step += 1;
+    const tag = encryptBlock(mixed, k1);
     chain.push(tag);
     yield {
         stepNumber: step,
         entities: makeEntities(chain, chain.length - 1),
         edges: [],
-        description: `Final block mixed with the full-block key and encrypted to form tag ${tag}.`,
-        codeLineNumber: message.length === 1 ? 4 : 5,
+        description: `Encrypt the mixed final value under key one to form tag ${tag}.`,
+        codeLineNumber: 3,
         layout: "array",
         meta: { phase: "tag", chain: [...chain], tag },
     };
@@ -92,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(chain, -1),
         edges: [],
         description: `XCBC authentication tag for the message is ${tag}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", chain: [...chain], tag },
     };
@@ -131,12 +143,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the message and the three secret keys",
-        "start the CBC chain at zero",
+        "read the message and keys; start the CBC chain at zero",
         "for each block except the last encrypt state XOR block under key one",
         "mix the final block with the full-block key two",
         "encrypt the mixed final value under key one to form the tag",
-        "report the chain values and the tag",
+        "done: report the chain values and the tag",
     ],
 };
 

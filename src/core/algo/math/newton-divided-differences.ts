@@ -104,6 +104,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(coefficients, -1),
+        edges: [],
+        description: `Coefficient array initialized to the y values; start sweeping.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ...metaBase },
+    };
+    step += 1;
+
     for (let order = 1; order < n; order += 1) {
         for (let i = n - 1; i >= order; i -= 1) {
             const denominator = xs[i]! - xs[i - order]!;
@@ -116,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(flat, flat.length - 1),
             edges: [],
             description: `Order ${order} divided differences computed; the diagonal now has ${n - order} new coefficients.`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
             layout: "array",
             meta: { ...metaBase, coefficients: [...coefficients], table: flat },
         };
@@ -128,8 +139,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(coefficients, coefficients.length - 1),
         edges: [],
-        description: `Newton form ready: f(${query}) is approximately ${value.toFixed(4)} from the ${n} coefficients.`,
-        codeLineNumber: 2,
+        description: `Evaluate the nested Newton form at x = ${query}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { ...metaBase, coefficients: [...coefficients], query },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(coefficients, coefficients.length - 1),
+        edges: [],
+        description: `Done: f(${query}) is approximately ${value.toFixed(4)} from the ${n} coefficients.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...metaBase, coefficients: [...coefficients], query, value },
     };
@@ -173,10 +194,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "store the sample x and y values",
-        "copy the y values into a divided-difference array",
-        "for each order from one to n minus one; evaluate the nested form at the query point; done: report coefficients and interpolated value",
-        "sweep backward and divide differences by x spacing",
-        "read the Newton coefficients from the array",
+        "copy the y values into the divided-difference array",
+        "for each order from one to n minus one, sweep backward dividing by x spacing",
+        "evaluate the nested Newton form at the query point",
+        "done: report the coefficients and the interpolated value",
             ],
 };
 

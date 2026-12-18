@@ -93,6 +93,8 @@ describe("Path Relinking", () => {
 
     it("is deterministic for the same input", () => {
         expect(JSON.stringify(collect())).toBe(JSON.stringify(collect()));
-        expect(JSON.stringify(collect({ start, target }))).toBe(JSON.stringify(collect({ start, target })));
+        expect(JSON.stringify(collect({ start, target }))).toBe(
+            JSON.stringify(collect({ start, target })),
+        );
     });
 });

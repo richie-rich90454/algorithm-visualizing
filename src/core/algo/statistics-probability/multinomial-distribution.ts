@@ -36,7 +36,7 @@ interface MultinomialInput {
 }
 
 function makeUniform(seed: number): () => number {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(1664525, state) + 1013904223) >>> 0;
         return (state + 0.5) / 4294967296;
@@ -57,7 +57,7 @@ function makeBars(
 ): VisualEntity[] {
     return probabilities.map((probability, index) => {
         const known = index <= current;
-        const value = current < 0 ? probability : empirical[index] ?? probability;
+        const value = current < 0 ? probability : (empirical[index] ?? probability);
         let state: EntityState = "idle";
         if (known && index === current && current >= 0) state = "comparing";
         else if (current < 0 || known) state = "sorted";
@@ -80,17 +80,27 @@ function makeBars(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MultinomialInput | null) ?? {};
     const n = typeof task.n === "number" ? Math.max(1, Math.min(200, Math.floor(task.n))) : 8;
-    const raw = Array.isArray(task.probabilities) && task.probabilities.length >= 2 && task.probabilities.length <= 12
-        ? task.probabilities.map((value) => Math.max(0, Number(value) || 0))
-        : [0.5, 0.3, 0.2];
+    const raw =
+        Array.isArray(task.probabilities) &&
+        task.probabilities.length >= 2 &&
+        task.probabilities.length <= 12
+            ? task.probabilities.map((value) => Math.max(0, Number(value) || 0))
+            : [0.5, 0.3, 0.2];
     const sumProbabilities = raw.reduce((total, value) => total + value, 0);
-    const probabilities = sumProbabilities > 0 ? raw.map((value) => value / sumProbabilities) : raw.map(() => 1 / raw.length);
+    const probabilities =
+        sumProbabilities > 0
+            ? raw.map((value) => value / sumProbabilities)
+            : raw.map(() => 1 / raw.length);
     const k = probabilities.length;
-    const counts = Array.isArray(task.counts) && task.counts.length === k
-        ? task.counts.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
-        : probabilities.map((value) => Math.floor(n * value));
-    const samples = typeof task.samples === "number" ? Math.max(1, Math.min(50000, Math.floor(task.samples))) : 4000;
-    const seed = typeof task.seed === "number" ? (task.seed >>> 0) : 12345;
+    const counts =
+        Array.isArray(task.counts) && task.counts.length === k
+            ? task.counts.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
+            : probabilities.map((value) => Math.floor(n * value));
+    const samples =
+        typeof task.samples === "number"
+            ? Math.max(1, Math.min(50000, Math.floor(task.samples)))
+            : 4000;
+    const seed = typeof task.seed === "number" ? task.seed >>> 0 : 12345;
     const countsSum = counts.reduce((total, value) => total + value, 0);
     const valid = countsSum === n;
 
@@ -101,9 +111,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating a multinomial law with ${n} trials across ${k} categories.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, k, probabilities, counts, logPmf: 0, pmf: 0, sampledCounts: new Array<number>(k).fill(0), empirical: new Array<number>(k).fill(0), expected: probabilities.map((p) => n * p), valid, complete: false },
+        meta: {
+            n,
+            k,
+            probabilities,
+            counts,
+            logPmf: 0,
+            pmf: 0,
+            sampledCounts: new Array<number>(k).fill(0),
+            empirical: new Array<number>(k).fill(0),
+            expected: probabilities.map((p) => n * p),
+            valid,
+            complete: false,
+        },
     };
     let step = 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(probabilities, counts, -1, []),
+        edges: [],
+        description: `Normalize the probabilities to sum to one: ${probabilities.map((value) => value.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            k,
+            probabilities,
+            counts,
+            logPmf: 0,
+            pmf: 0,
+            sampledCounts: new Array<number>(k).fill(0),
+            empirical: new Array<number>(k).fill(0),
+            expected: probabilities.map((p) => n * p),
+            valid,
+            complete: false,
+        },
+    };
+    step += 1;
 
     let logPmf = valid ? logFactorial(n) : Number.NEGATIVE_INFINITY;
     let runningTerm = logFactorial(n);
@@ -124,7 +169,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : `Count vector sums to ${countsSum}, not ${n}; the PMF is zero.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { n, k, probabilities, counts, logPmf, pmf: Number.isFinite(logPmf) ? Math.exp(logPmf) : 0, sampledCounts: new Array<number>(k).fill(0), empirical: new Array<number>(k).fill(0), expected: probabilities.map((p) => n * p), valid, complete: false },
+            meta: {
+                n,
+                k,
+                probabilities,
+                counts,
+                logPmf,
+                pmf: Number.isFinite(logPmf) ? Math.exp(logPmf) : 0,
+                sampledCounts: new Array<number>(k).fill(0),
+                empirical: new Array<number>(k).fill(0),
+                expected: probabilities.map((p) => n * p),
+                valid,
+                complete: false,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(probabilities, counts, i, []),
+            edges: [],
+            description: valid
+                ? `Category ${i}: add N_i times log(p_i) with N_i = ${counts[i]}, partial log P = ${logPmf.toFixed(4)}.`
+                : `Category ${i}: the invalid count vector keeps the PMF at zero.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                n,
+                k,
+                probabilities,
+                counts,
+                logPmf,
+                pmf: Number.isFinite(logPmf) ? Math.exp(logPmf) : 0,
+                sampledCounts: new Array<number>(k).fill(0),
+                empirical: new Array<number>(k).fill(0),
+                expected: probabilities.map((p) => n * p),
+                valid,
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -153,10 +234,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(probabilities, counts, -1, empirical),
         edges: [],
+        description: `For each trial pick a category by inverse CDF over ${probabilities.map((value) => value.toFixed(3)).join(", ")}; ${totalDraws} draws tallied.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            n,
+            k,
+            probabilities,
+            counts,
+            logPmf,
+            pmf: Number.isFinite(logPmf) ? Math.exp(logPmf) : 0,
+            sampledCounts,
+            empirical,
+            expected: probabilities.map((p) => n * p),
+            valid,
+            complete: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(probabilities, counts, -1, empirical),
+        edges: [],
         description: `Sampled ${samples} vectors: proportions ${empirical.map((value) => value.toFixed(3)).join(", ")} versus theoretical ${probabilities.map((value) => value.toFixed(3)).join(", ")}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { n, k, probabilities, counts, logPmf, pmf: Number.isFinite(logPmf) ? Math.exp(logPmf) : 0, sampledCounts, empirical, expected: probabilities.map((p) => n * p), valid, complete: true },
+        meta: {
+            n,
+            k,
+            probabilities,
+            counts,
+            logPmf,
+            pmf: Number.isFinite(logPmf) ? Math.exp(logPmf) : 0,
+            sampledCounts,
+            empirical,
+            expected: probabilities.map((p) => n * p),
+            valid,
+            complete: true,
+        },
     };
 }
 
@@ -191,7 +307,13 @@ const module: AlgorithmModule = {
     name: "Multinomial Distribution",
     category: "statistics-probability",
     complexity: { time: "O(k + n * samples * k)", space: "O(k)" },
-    defaultInput: { n: 8, probabilities: [0.5, 0.3, 0.2], counts: [4, 3, 1], samples: 4000, seed: 12345 },
+    defaultInput: {
+        n: 8,
+        probabilities: [0.5, 0.3, 0.2],
+        counts: [4, 3, 1],
+        samples: 4000,
+        seed: 12345,
+    },
     visualType: "array",
     run,
     pseudocode: [

@@ -8,7 +8,7 @@ import mod from "./kurtosis";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], values: number[]): void {
-    expect(frames.length).toBe(values.length + 2);
+    expect(frames.length).toBe(values.length + 6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -58,7 +58,8 @@ describe("Kurtosis", () => {
         const base = [1, 2, 2, 4, 7];
         const shifted = base.map((v) => v + 25);
         const scaled = base.map((v) => v * 3);
-        const excess = (values: number[]) => Number([...mod.run({ values })].at(-1)?.meta["excess"]);
+        const excess = (values: number[]) =>
+            Number([...mod.run({ values })].at(-1)?.meta["excess"]);
         expect(excess(shifted)).toBeCloseTo(excess(base), 10);
         expect(excess(scaled)).toBeCloseTo(excess(base), 10);
     });
@@ -78,7 +79,7 @@ describe("Kurtosis", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(12);
+        expect(count).toBe(16);
         expect(generator.next().done).toBe(true);
     });
 });

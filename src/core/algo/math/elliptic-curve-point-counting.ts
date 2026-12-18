@@ -144,9 +144,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(`Count the points of y^2 = x^3 + ${a}x + ${b} over F_${p}, starting with the point at infinity.`, 0, {
-        x: -1,
-    });
+    yield frame(
+        `Count the points of y^2 = x^3 + ${a}x + ${b} over F_${p}, starting with the point at infinity.`,
+        0,
+        {
+            x: -1,
+        },
+    );
     step += 1;
 
     for (let x = 0; x < p; x += 1) {
@@ -180,10 +184,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else if (legendre === 1) {
             added = 2;
             states.set(`${row},3`, "active");
-            yield frame(`r is a nonzero square, so two points share x = ${x}.`, 5, { x, added });
+            yield frame(`r is a nonzero square, so two points share x = ${x}.`, 4, { x, added });
         } else {
             states.set(`${row},3`, "error");
-            yield frame(`r is a nonsquare, so no point has x = ${x}.`, 6, { x, added });
+            yield frame(`r is a nonsquare, so no point has x = ${x}.`, 4, { x, added });
         }
         labels.set(`${row},3`, String(added));
         count += added;
@@ -194,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const hasseOk = deviation <= 2 * Math.sqrt(p) + 1e-9;
     yield frame(
         `Hasse check: |${count} - ${p + 1}| = ${deviation} <= 2*sqrt(${p}) ~ ${(2 * Math.sqrt(p)).toFixed(2)} is ${hasseOk}.`,
-        7,
+        5,
         { hasseOk, deviation },
     );
     step += 1;
@@ -204,7 +208,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             states.set(`${row},${col}`, "sorted");
         }
     }
-    yield frame(`Done: the curve has ${count} points, including infinity.`, 8, { hasseOk, groupOrder: count });
+    yield frame(`Done: the curve has ${count} points, including infinity.`, 6, {
+        hasseOk,
+        groupOrder: count,
+    });
 }
 
 /** The Elliptic Curve Point Counting module. */
@@ -245,9 +252,7 @@ const module: AlgorithmModule = {
         "for each x from 0 to p-1",
         "compute r = x^3 + a x + b mod p",
         "compute the Legendre symbol r^((p-1)/2) mod p",
-        "if r is zero, add the one point (x, 0)",
-        "if r is a nonzero square, add two points",
-        "if r is a nonsquare, add none",
+        "add one point if r is zero, two if a nonzero square, none if a nonsquare",
         "check the total against the Hasse bound p + 1 +/- 2 sqrt(p)",
         "done: the count is the order of the curve group",
     ],

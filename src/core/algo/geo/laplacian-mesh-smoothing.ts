@@ -73,16 +73,20 @@ function meshEdges(edges: Array<[number, number]>, states: Map<number, EntitySta
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        vertices?: Pt[];
-        edges?: Array<[number, number]>;
-        lambda?: number;
-        iterations?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            vertices?: Pt[];
+            edges?: Array<[number, number]>;
+            lambda?: number;
+            iterations?: number;
+        } | null) ?? {};
     const vertices = (task.vertices ?? DEFAULT_VERTICES).map((point) => [...point] as Pt);
     const edges = task.edges ?? DEFAULT_EDGES;
     const lambda = typeof task.lambda === "number" ? task.lambda : 0.5;
-    const iterations = typeof task.iterations === "number" ? task.iterations : 4;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.max(0, Math.min(20, Math.floor(task.iterations)))
+            : 4;
     const n = vertices.length;
 
     const adjacency: number[][] = Array.from({ length: n }, () => []);
@@ -159,10 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             const here = current[v] ?? [0, 0];
-            next[v] = [
-                (1 - lambda) * here[0] + lambda * ax,
-                (1 - lambda) * here[1] + lambda * ay,
-            ];
+            next[v] = [(1 - lambda) * here[0] + lambda * ax, (1 - lambda) * here[1] + lambda * ay];
             yield {
                 stepNumber: step,
                 entities: vertexNodes(

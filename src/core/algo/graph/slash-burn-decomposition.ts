@@ -57,7 +57,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 .map((value) => String(value)),
         ]),
     ].sort();
-    const neighbors = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     const edgeKeys = new Set<string>();
     for (const [from, targets] of Object.entries(adjacency)) {
         for (const target of targets) {
@@ -205,9 +207,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const sorted = [...components].sort(
-            (a, b) =>
-                b.length - a.length ||
-                (a[0] ?? "").localeCompare(b[0] ?? ""),
+            (a, b) => b.length - a.length || (a[0] ?? "").localeCompare(b[0] ?? ""),
         );
         const kept = sorted[0] as string[];
         for (const label of kept) keptSet.add(label);

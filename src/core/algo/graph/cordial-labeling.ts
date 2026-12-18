@@ -213,6 +213,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: edges.length,
     });
 
+    const MAX_VERTICES = 16;
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${n} vertices; the exhaustive 2^n labeling search is capped at ${MAX_VERTICES}, so cordiality is undecided.`,
+            0,
+            { capped: true, vertices: n, cordial: "undecided" },
+        );
+        return;
+    }
+
     const success = yield* assign(0);
 
     cursor = -1;

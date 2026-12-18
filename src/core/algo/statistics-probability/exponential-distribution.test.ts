@@ -7,7 +7,7 @@ import mod from "./exponential-distribution";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], steps: number): void {
-    expect(frames.length).toBe(steps + 3);
+    expect(frames.length).toBe(steps + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -53,7 +53,9 @@ describe("Exponential distribution", () => {
         const meta = frames[frames.length - 1]?.meta;
         const pdf = meta?.["pdf"] as number[];
         const cdf = meta?.["cdf"] as number[];
-        const trapezoid = pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) * (20 / 200);
+        const trapezoid =
+            pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) *
+            (20 / 200);
         expect(trapezoid).toBeCloseTo(1, 2);
         expect(Number(meta?.["area"])).toBeCloseTo(trapezoid, 10);
         for (let i = 1; i < cdf.length; i += 1) {
@@ -71,7 +73,7 @@ describe("Exponential distribution", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(15);
+        expect(count).toBe(17);
         expect(generator.next().done).toBe(true);
     });
 });

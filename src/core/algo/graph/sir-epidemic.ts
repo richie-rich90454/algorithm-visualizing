@@ -42,20 +42,30 @@ import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 type Health = "S" | "I" | "R";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: Record<string, string[]>;
-        start?: string;
-        infectiousPeriod?: number;
-    } | null) ?? {};
-    const adjacency: Record<string, string[]> = task.graph ?? {
+    const task =
+        (input as {
+            graph?: Record<string, string[]>;
+            start?: string;
+            infectiousPeriod?: number;
+        } | null) ?? {};
+    const raw: Record<string, string[]> = task.graph ?? {
         A: ["B", "C"],
         B: ["A", "D"],
         C: ["A", "D"],
         D: ["B", "C", "E"],
         E: ["D"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])].sort();
     const vertices = labels.length > 0 ? labels : ["A"];
+    const adjacency: Record<string, string[]> = {};
+    for (const vertex of vertices) adjacency[vertex] = [];
+    for (const [u, targets] of Object.entries(raw)) {
+        for (const v of targets) {
+            if (u === v || !adjacency[u] || !adjacency[v]) continue;
+            if (!adjacency[u].includes(v)) adjacency[u].push(v);
+            if (!adjacency[v].includes(u)) adjacency[v].push(u);
+        }
+    }
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -173,7 +183,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const u of recovered) health.set(u, "R");
         paint();
         yield snap(
-            recovered.length > 0 ? `Recovered: ${recovered.join(", ")}.` : "No recoveries this tick.",
+            recovered.length > 0
+                ? `Recovered: ${recovered.join(", ")}.`
+                : "No recoveries this tick.",
             6,
         );
         step += 1;
@@ -182,7 +194,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const c = counts();
     yield snap(
-        `Outbreak over – ${c.s} susceptible, ${c.i} infectious, ${c.r} recovered.`,
+        c.i > 0
+            ? `Stopped at the ${tick}-tick cap with ${c.i} still infectious – ${c.s} susceptible, ${c.i} infectious, ${c.r} recovered (not an equilibrium).`
+            : `Outbreak over – ${c.s} susceptible, ${c.i} infectious, ${c.r} recovered.`,
         7,
     );
 }

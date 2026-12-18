@@ -18,4 +18,15 @@ describe("GreenwaldKhannaQuantiles", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: median estimate is within eps*n of the true median rank", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const last = frames[frames.length - 1]!;
+        const m = /Median estimate (\d+) vs true median (\d+)/.exec(last.description);
+        expect(m).not.toBeNull();
+        const est = Number(m![1]);
+        const sorted = [7, 2, 9, 4, 1, 8, 3, 6, 5, 10].sort((a, b) => a - b);
+        const rank = sorted.filter((v) => v <= est).length;
+        expect(Math.abs(rank - 5)).toBeLessThanOrEqual(Math.floor(0.2 * 10));
+    });
 });

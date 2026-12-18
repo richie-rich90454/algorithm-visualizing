@@ -74,9 +74,15 @@ function makeBars(values: number[], states: Map<number, EntityState> = new Map()
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { demand?: number[]; setupCost?: number; holdingCost?: number } | null) ?? {};
-    const demand = task.demand ?? [1, 2, 3, 4];
-    const setup = typeof task.setupCost === "number" ? task.setupCost : 5;
-    const hold = typeof task.holdingCost === "number" ? task.holdingCost : 1;
+    const demand = (Array.isArray(task.demand) ? task.demand : [1, 2, 3, 4])
+        .slice(0, 50)
+        .map((d) => Math.max(0, Number(d) || 0));
+    const setup =
+        typeof task.setupCost === "number" && Number.isFinite(task.setupCost) ? task.setupCost : 5;
+    const hold =
+        typeof task.holdingCost === "number" && Number.isFinite(task.holdingCost)
+            ? task.holdingCost
+            : 1;
     const periods = demand.length;
     let step = 0;
 

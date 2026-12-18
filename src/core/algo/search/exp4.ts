@@ -166,7 +166,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const reward = REWARDS[chosen] ?? 0;
         totalReward += reward;
         yield build(
-            new Map<number, EntityState>(weights.map((_, index) => [index, "comparing"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                weights.map((_, index) => [index, "comparing"] as [number, EntityState]),
+            ),
             `Played arm ${chosen} and received reward ${reward.toFixed(2)}.`,
             3,
             { chosenArm: chosen, reward, mixture: [...mixture] },
@@ -175,11 +177,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // --- 4. Unbiased estimate of the played arm's reward.
         const probability = mixture[chosen] ?? 1;
         const estimate = reward / probability;
-        yield build(new Map(), `Unbiased estimate r̂ = ${reward.toFixed(2)} / ${probability.toFixed(3)} = ${estimate.toFixed(3)}.`, 4, {
-            chosenArm: chosen,
-            reward,
-            estimate,
-        });
+        yield build(
+            new Map(),
+            `Unbiased estimate r̂ = ${reward.toFixed(2)} / ${probability.toFixed(3)} = ${estimate.toFixed(3)}.`,
+            4,
+            {
+                chosenArm: chosen,
+                reward,
+                estimate,
+            },
+        );
 
         // --- 5. Exponential update of every expert.
         const previousWeights = [...weights];
@@ -187,11 +194,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const expertShare = EXPERT_PROBABILITIES[e]?.[chosen] ?? 0;
             weights[e] = (weights[e] ?? 0) * Math.exp((GAMMA * estimate * expertShare) / ARMS);
         }
-        const heaviest = weights.reduce((best, weight, index) => (weight > (weights[best] ?? -Infinity) ? index : best), 0);
+        const heaviest = weights.reduce(
+            (best, weight, index) => (weight > (weights[best] ?? -Infinity) ? index : best),
+            0,
+        );
         yield build(
             new Map<number, EntityState>([[heaviest, "sorted"]]),
             `Updated all ${EXPERTS} weights – expert ${heaviest} is now heaviest.`,
-            5,
+            4,
             {
                 chosenArm: chosen,
                 estimate,
@@ -201,15 +211,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         // --- 6. Round complete.
-        yield build(new Map(), `Round ${round} complete – repeat.`, 6, {
+        yield build(new Map(), `Round ${round} complete – repeat.`, 1, {
             totalReward,
         });
     }
 
     yield build(
-        new Map<number, EntityState>(weights.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            weights.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Done – total reward ${totalReward.toFixed(2)} after ${ROUNDS} rounds.`,
-        7,
+        5,
         { totalReward },
     );
 }
@@ -225,12 +237,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start: set every expert weight to 1 and choose the learning rate γ",
-        "each round: every expert e proposes a distribution p_e over the arms",
+        "each round (repeat for T rounds): every expert e proposes a distribution p_e over the arms",
         "mix the experts: p = Σ w_e·p_e / Σ w_e",
         "play the arm with the largest mixture probability and observe its reward r",
-        "form the unbiased estimate r̂ = r / p_a for the played arm a",
-        "update each expert: w_e ← w_e · exp(γ · r̂ · p_e,a / K)",
-        "repeat for T rounds",
+        "form the estimate r̂ = r / p_a and update each expert: w_e ← w_e · exp(γ · r̂ · p_e,a / K)",
         "done: report the total reward and the final weights",
     ],
     education: {

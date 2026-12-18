@@ -120,12 +120,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         distance.set(source, dist);
     }
     for (const node of nodes) node.state = "visited";
-    yield snap(
-        `Shortest-path distances computed from all ${vertices.length} sources.`,
-        0,
-        [],
-        { sources: vertices.length },
-    );
+    yield snap(`Shortest-path distances computed from all ${vertices.length} sources.`, 0, [], {
+        sources: vertices.length,
+    });
     step += 1;
 
     const d = (a: string, b: string): number => distance.get(a)?.get(b) ?? Infinity;
@@ -143,19 +140,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const b = vertices[j] as string;
                     const c = vertices[k] as string;
                     const e = vertices[l] as string;
-                    const pairSums = [
-                        d(a, b) + d(c, e),
-                        d(a, c) + d(b, e),
-                        d(a, e) + d(b, c),
-                    ];
+                    const pairSums = [d(a, b) + d(c, e), d(a, c) + d(b, e), d(a, e) + d(b, c)];
                     if (pairSums.some((value) => !Number.isFinite(value))) continue;
 
                     if (first) {
-                        yield snap(
-                            `First quadruple: (${a}, ${b}, ${c}, ${e}).`,
-                            1,
-                            [a, b, c, e],
-                        );
+                        yield snap(`First quadruple: (${a}, ${b}, ${c}, ${e}).`, 1, [a, b, c, e]);
                         step += 1;
                     }
                     const sorted = [...pairSums].sort((x, y) => y - x);

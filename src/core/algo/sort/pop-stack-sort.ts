@@ -123,7 +123,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 reversals += 1;
 
                 const states = new Map<number, EntityState>();
-                for (let k = i; k <= j; k += 1) states.set(k, k === i || k === j ? "comparing" : "highlight");
+                for (let k = i; k <= j; k += 1)
+                    states.set(k, k === i || k === j ? "comparing" : "highlight");
                 yield {
                     stepNumber: step,
                     entities: makeBars(arr, states),
@@ -140,7 +141,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (isSorted(arr)) {
-            const sortedStates = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted"]));
+            const sortedStates = new Map<number, EntityState>(
+                arr.map((_, index) => [index, "sorted"]),
+            );
             yield {
                 stepNumber: step,
                 entities: makeBars(arr, sortedStates),

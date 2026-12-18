@@ -74,7 +74,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const queryInput = task.queryInput ?? [1, 0.5, -0.5];
     const keyInput = task.keyInput ?? [0.9, 0.4, -0.6];
     const queue = [...(task.queue ?? [-0.4, 0.2, -0.1, 0.6])];
-    const temperature = typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 0.2;
+    const temperature =
+        typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 0.2;
     const momentum = typeof task.momentum === "number" ? task.momentum : 0.99;
 
     const query = dot(queryWeights, queryInput);
@@ -97,9 +98,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars([query, positiveKey], "comparing", "encoded"),
+        edges: [],
+        description: `Encoded query ${query.toFixed(4)} and positive key ${positiveKey.toFixed(4)} with their encoders.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { step, query, positiveKey },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars([posLogit, ...negLogits], "comparing", "scaled"),
+        edges: [],
+        description: `Divided the query-key dot products by temperature ${temperature}: positive ${posLogit.toFixed(4)}, ${negLogits.length} negatives.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { step, query, positiveKey, posLogit, negLogits, temperature },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars([posLogit, ...negLogits], "comparing", "logit"),
         edges: [],
-        description: `Query ${query.toFixed(4)} gives positive logit ${posLogit.toFixed(4)} against ${negLogits.length} negative logits.`,
+        description: `InfoNCE loss is log-sum-exp of all logits minus the positive logit: ${loss.toFixed(6)}.`,
         codeLineNumber: 3,
         layout: "array",
         meta: { step, query, positiveKey, posLogit, negLogits, loss },
@@ -116,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(queue, "active"),
         edges: [],
         description: `Dequeued the oldest negative and enqueued the new key ${positiveKey.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { step, previousQueue: before, queue: queue.slice(), enqueued: positiveKey },
     };
@@ -126,6 +149,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < keyWeights.length; i += 1) {
         keyWeights[i] = momentum * (keyWeights[i] ?? 0) + (1 - momentum) * (queryWeights[i] ?? 0);
     }
+    yield {
+        stepNumber: step,
+        entities: makeBars(keyWeights, "sorted", "keyw"),
+        edges: [],
+        description: `Advanced the key encoder by momentum ${momentum}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            step,
+            loss,
+            queue: queue.slice(),
+            keyWeights: keyWeights.slice(),
+            previousKeyWeights: beforeWeights,
+            momentum,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(keyWeights, "sorted", "keyw"),
+        edges: [],
+        description: `Recorded loss ${loss.toFixed(6)} and the updated queue of ${queue.length} negatives.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { step, loss, queue: queue.slice(), keyWeights: keyWeights.slice(), momentum },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: makeBars(keyWeights, "sorted", "keyw"),

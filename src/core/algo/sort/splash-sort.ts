@@ -118,16 +118,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     sampleValues.sort((a, b) => a - b);
     const splitters: number[] = [];
     for (let j = 1; j < bucketCount; j += 1) {
-        const idx = Math.min(sampleValues.length - 1, Math.floor((j * sampleValues.length) / bucketCount));
+        const idx = Math.min(
+            sampleValues.length - 1,
+            Math.floor((j * sampleValues.length) / bucketCount),
+        );
         splitters.push(sampleValues[idx] ?? 0);
     }
     const splitterStates = new Map<number, EntityState>();
     arr.forEach((value, index) => {
         if (splitters.includes(value)) splitterStates.set(index, "pivot");
     });
-    yield frame(`Chose ${splitters.length} splitter(s): [${splitters.join(", ")}].`, 2, splitterStates, {
-        splitters: splitters.length,
-    });
+    yield frame(
+        `Chose ${splitters.length} splitter(s): [${splitters.join(", ")}].`,
+        2,
+        splitterStates,
+        {
+            splitters: splitters.length,
+        },
+    );
     step += 1;
 
     const counts = new Array<number>(bucketCount).fill(0);
@@ -136,18 +144,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const bucket = upperBound(splitters, value);
         counts[bucket] = (counts[bucket] ?? 0) + 1;
     }
-    yield frame(`Histogram over ${bucketCount} bucket(s): [${counts.join(", ")}].`, 3, new Map([[0, "comparing"]]), {
-        counts: counts.slice(),
-    });
+    yield frame(
+        `Histogram over ${bucketCount} bucket(s): [${counts.join(", ")}].`,
+        3,
+        new Map([[0, "comparing"]]),
+        {
+            counts: counts.slice(),
+        },
+    );
     step += 1;
 
     const offsets = new Array<number>(bucketCount + 1).fill(0);
     for (let b = 0; b < bucketCount; b += 1) {
         offsets[b + 1] = (offsets[b] ?? 0) + (counts[b] ?? 0);
     }
-    yield frame(`Prefix sums give bucket start positions [${offsets.slice(0, bucketCount).join(", ")}].`, 4, new Map([[0, "highlight"]]), {
-        offsets: offsets.slice(),
-    });
+    yield frame(
+        `Prefix sums give bucket start positions [${offsets.slice(0, bucketCount).join(", ")}].`,
+        4,
+        new Map([[0, "highlight"]]),
+        {
+            offsets: offsets.slice(),
+        },
+    );
     step += 1;
 
     const buckets: number[][] = Array.from({ length: bucketCount }, () => []);
@@ -169,9 +187,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (bucket.length > 0) scatterStates.set(cursor, "highlight");
         cursor += bucket.length;
     }
-    yield frame(`Scattered items into ${bucketCount} bucket(s); the array is bucket-ordered.`, 5, scatterStates, {
-        buckets: bucketCount,
-    });
+    yield frame(
+        `Scattered items into ${bucketCount} bucket(s); the array is bucket-ordered.`,
+        5,
+        scatterStates,
+        {
+            buckets: bucketCount,
+        },
+    );
     step += 1;
 
     cursor = 0;

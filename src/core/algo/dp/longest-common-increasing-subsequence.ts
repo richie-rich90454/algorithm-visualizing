@@ -86,8 +86,8 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number[]; b?: number[] } | null) ?? {};
-    const a = task.a ?? [3, 1, 4, 2, 5];
-    const b = task.b ?? [1, 3, 2, 4, 5];
+    const a = (Array.isArray(task.a) ? task.a : [3, 1, 4, 2, 5]).slice(0, 30);
+    const b = (Array.isArray(task.b) ? task.b : [1, 3, 2, 4, 5]).slice(0, 30);
     const n = a.length;
     const m = b.length;
     let step = 0;
@@ -118,7 +118,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 dp[j] = Math.max(dp[j] as number, current + 1);
                 yield {
                     stepNumber: step,
-                    entities: makeCells([...history, row], new Map<string, EntityState>([[`${i + 1},${j}`, "comparing"]])),
+                    entities: makeCells(
+                        [...history, row],
+                        new Map<string, EntityState>([[`${i + 1},${j}`, "comparing"]]),
+                    ),
                     edges: [],
                     description: `a[${i}] = b[${j}] = ${a[i]}: dp[${j}] <- max(dp[${j}], ${current} + 1) = ${dp[j]}.`,
                     codeLineNumber: 2,
@@ -150,7 +153,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         history.push(row);
         yield {
             stepNumber: step,
-            entities: makeCells(history, new Map(Array.from({ length: m }, (_, j) => [`${i + 1},${j}`, "sorted"] as [string, EntityState]))),
+            entities: makeCells(
+                history,
+                new Map(
+                    Array.from(
+                        { length: m },
+                        (_, j) => [`${i + 1},${j}`, "sorted"] as [string, EntityState],
+                    ),
+                ),
+            ),
             edges: [],
             description: `Finished a[${i}]; best LCIS length so far ${best}.`,
             codeLineNumber: 3,

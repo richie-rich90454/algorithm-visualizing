@@ -48,12 +48,14 @@ function makeCells(
             const revealed = done || i < currentRow || (i === currentRow && j <= currentCol);
             const sign = signs[i]?.[j];
             let state: EntityState = "idle";
-            if (revealed && sign !== undefined) state = sign > 0 ? "sorted" : sign < 0 ? "visited" : "highlight";
+            if (revealed && sign !== undefined)
+                state = sign > 0 ? "sorted" : sign < 0 ? "visited" : "highlight";
             if (!done && i === currentRow && j === currentCol) state = "comparing";
             entities.push({
                 id: `cell-${i}-${j}`,
                 type: "cell",
-                label: revealed && sign !== undefined ? (sign > 0 ? "+" : sign < 0 ? "-" : "0") : "?",
+                label:
+                    revealed && sign !== undefined ? (sign > 0 ? "+" : sign < 0 ? "-" : "0") : "?",
                 value: sign ?? 0,
                 state,
                 x: 0,
@@ -70,8 +72,8 @@ function makeCells(
 /** The Cliff's delta generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CliffInput | null) ?? {};
-    const a = Array.isArray(task.a) ? task.a.slice() : [3, 5, 7, 9];
-    const b = Array.isArray(task.b) ? task.b.slice() : [1, 4, 6, 8, 10];
+    const a = Array.isArray(task.a) ? task.a.slice(0, 40) : [3, 5, 7, 9];
+    const b = Array.isArray(task.b) ? task.b.slice(0, 40) : [1, 4, 6, 8, 10];
     const n = a.length;
     const m = b.length;
     const signs: number[][] = a.map((x) => b.map((y) => (x > y ? 1 : x < y ? -1 : 0)));

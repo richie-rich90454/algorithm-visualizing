@@ -38,31 +38,53 @@ export function sigmoid(v: number): number {
 }
 
 /** Compute the KTO loss for one example given its group's baseline risk. */
-export function ktoExample(policyLogp: number, referenceLogp: number, desirable: boolean, groupBaseline: number, beta: number) {
+export function ktoExample(
+    policyLogp: number,
+    referenceLogp: number,
+    desirable: boolean,
+    groupBaseline: number,
+    beta: number,
+) {
     const logRatio = Math.max(-20, Math.min(20, policyLogp - referenceLogp));
     const value = desirable ? logRatio - groupBaseline : groupBaseline - logRatio;
     return { logRatio, value, loss: 1 - sigmoid(beta * value) };
 }
 
 /** Run KTO over a batch, using each label group's mean log ratio as baseline. */
-export function ktoBatch(policy: number[], reference: number[], desirable: boolean[], beta: number) {
+export function ktoBatch(
+    policy: number[],
+    reference: number[],
+    desirable: boolean[],
+    beta: number,
+) {
     const groups = [true, false];
     const baselines: Record<string, number> = {};
     for (const flag of groups) {
         const ratios: number[] = [];
         for (let i = 0; i < policy.length; i += 1) {
-            if ((desirable[i] ?? false) === flag) ratios.push((policy[i] ?? 0) - (reference[i] ?? 0));
+            if ((desirable[i] ?? false) === flag)
+                ratios.push(Math.max(-20, Math.min(20, (policy[i] ?? 0) - (reference[i] ?? 0))));
         }
-        baselines[String(flag)] = ratios.length === 0
-            ? 0
-            : ratios.reduce((a, b) => a + b, 0) / ratios.length;
+        baselines[String(flag)] =
+            ratios.length === 0 ? 0 : ratios.reduce((a, b) => a + b, 0) / ratios.length;
     }
     const examples = policy.map((_, i) => {
         const flag = desirable[i] ?? false;
-        return ktoExample(policy[i] ?? 0, reference[i] ?? 0, flag, baselines[String(flag)] ?? 0, beta);
+        return ktoExample(
+            policy[i] ?? 0,
+            reference[i] ?? 0,
+            flag,
+            baselines[String(flag)] ?? 0,
+            beta,
+        );
     });
     const losses = examples.map((e) => e.loss);
-    return { baselines, examples, losses, total: losses.reduce((a, b) => a + b, 0) / Math.max(1, losses.length) };
+    return {
+        baselines,
+        examples,
+        losses,
+        total: losses.reduce((a, b) => a + b, 0) / Math.max(1, losses.length),
+    };
 }
 
 function bars(values: number[], states: EntityState[]): VisualEntity[] {
@@ -103,14 +125,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < examples.length; i += 1) {
         const example = examples[i]!;
+        const states = desirable.map((flag, k) =>
+            k === i ? "comparing" : flag ? "sorted" : "swapped",
+        );
         yield {
             stepNumber: step,
-            entities: bars(losses, desirable.map((flag, k) => (k === i ? "comparing" : flag ? "sorted" : "swapped"))),
+            entities: bars(losses, states),
             edges: [],
-            description: `Example ${i} (${desirable[i] ? "desirable" : "undesirable"}): log ratio ${example.logRatio.toFixed(3)}, KTO loss ${example.loss.toFixed(3)}.`,
+            description: `Example ${i}: clipped log ratio ${example.logRatio.toFixed(3)} versus baseline ${(baselines[String(desirable[i] ?? false)] ?? 0).toFixed(3)}.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { phase: "example", beta, index: i, desirable, baselines, losses, total: 0 },
+            meta: {
+                phase: "ratio",
+                beta,
+                index: i,
+                desirable,
+                baselines,
+                losses,
+                logRatio: example.logRatio,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: bars(losses, states),
+            edges: [],
+            description: `Example ${i} (${desirable[i] ? "desirable" : "undesirable"}): KTO value ${example.value.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                phase: "value",
+                beta,
+                index: i,
+                desirable,
+                baselines,
+                losses,
+                value: example.value,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: bars(losses, states),
+            edges: [],
+            description: `Example ${i}: logistic loss 1 - sigmoid(beta * value) = ${example.loss.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                phase: "loss",
+                beta,
+                index: i,
+                desirable,
+                baselines,
+                losses,
+                loss: example.loss,
+            },
         };
         step += 1;
     }
@@ -166,12 +235,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read policy and reference log probabilities with binary labels",
-        "for each label group compute its mean log ratio baseline",
+        "read policy and reference log probabilities with binary labels; compute each label group's mean baseline",
         "for each example compute the clipped policy-to-reference log ratio",
         "form the KTO value with a sign set by the label",
-        "map the value through a logistic to get the example loss; then report the batch KTO loss",
-        "average all example losses for the batch loss",
+        "map the value through a logistic to get the example loss",
+        "average all example losses and report the batch KTO loss",
     ],
 };
 

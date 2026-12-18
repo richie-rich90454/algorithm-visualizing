@@ -163,19 +163,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(
-        `Build the symmetric adjacency matrix of a ${n}-vertex graph.`,
-        0,
-        new Map(),
-        { energy: 0, partialEnergy: 0 },
-    );
-    step += 1;
-
-    yield frame("Initialize the working matrix and the identity basis for the rotations.", 1, new Map(), {
+    yield frame(`Build the symmetric adjacency matrix of a ${n}-vertex graph.`, 0, new Map(), {
         energy: 0,
         partialEnergy: 0,
-        sweeps: 0,
     });
+    step += 1;
+
+    yield frame(
+        "Initialize the working matrix and the identity basis for the rotations.",
+        1,
+        new Map(),
+        {
+            energy: 0,
+            partialEnergy: 0,
+            sweeps: 0,
+        },
+    );
     step += 1;
 
     const { values, vectors, sweeps } = jacobiEigen(matrix);
@@ -210,7 +213,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         partial += Math.abs(entry.value);
         const states = new Map<number, EntityState>();
         entry.vector.forEach((component, vertex) => {
-            states.set(vertex, component > 1e-9 ? "active" : component < -1e-9 ? "visited" : "idle");
+            states.set(
+                vertex,
+                component > 1e-9 ? "active" : component < -1e-9 ? "visited" : "idle",
+            );
         });
         yield frame(
             `lambda ${i + 1} = ${entry.value.toFixed(4)}; |lambda| adds ${Math.abs(entry.value).toFixed(4)} for a partial energy of ${partial.toFixed(4)}.`,

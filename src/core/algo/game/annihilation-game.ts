@@ -55,9 +55,10 @@ function analyze(tokens: string[]): { sg: Map<string, number>; rootSG: number; m
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { tokens?: string[] } | null) ?? {};
-    const supplied = Array.isArray(task.tokens) && task.tokens.length >= 2 && task.tokens.length <= 12
-        ? task.tokens.map((t) => String(t))
-        : ["R", "R", "B", "B", "R", "B"];
+    const supplied =
+        Array.isArray(task.tokens) && task.tokens.length >= 2 && task.tokens.length <= 12
+            ? task.tokens.map((t) => String(t))
+            : ["R", "R", "B", "B", "R", "B"];
     const key = supplied.join("");
     const { moves, rootSG } = analyze(supplied);
     const winning = rootSG !== 0;
@@ -70,7 +71,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             label: t,
             value: t,
             state: (i === highlight || i === highlight + 1 ? "comparing" : "idle") as EntityState,
-            x: 0, y: 0, width: 0, height: 0,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { index: i, color: t },
         }));
 
@@ -82,32 +86,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Annihilation game on the row ${key}; a move removes two adjacent matching tokens.`,
         codeLineNumber: 0,
         layout: "text",
-        meta: { tokens: [...supplied], length: supplied.length, rootSG, winning, moves: moves.length },
+        meta: {
+            tokens: [...supplied],
+            length: supplied.length,
+            rootSG,
+            winning,
+            moves: moves.length,
+        },
     };
     step += 1;
 
     for (const m of moves) {
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: chars(m.index),
             edges: [],
-            description: `Removing tokens ${m.index} and ${m.index + 1} leaves Grundy numbers ${m.leftSG} and ${m.rightSG}, whose xor is ${m.xor}.`,
+            description: `Adjacent matching tokens at ${m.index} and ${m.index + 1} can be annihilated.`,
+            codeLineNumber: 1,
+            layout: "text",
+            meta: { index: m.index, rootSG, winning },
+        };
+        yield {
+            stepNumber: step++,
+            entities: chars(m.index),
+            edges: [],
+            description: `The left remainder has Grundy number ${m.leftSG} and the right remainder has ${m.rightSG}.`,
+            codeLineNumber: 2,
+            layout: "text",
+            meta: { index: m.index, leftSG: m.leftSG, rightSG: m.rightSG, rootSG, winning },
+        };
+        yield {
+            stepNumber: step++,
+            entities: chars(m.index),
+            edges: [],
+            description: `Their exclusive or is ${m.leftSG} xor ${m.rightSG} = ${m.xor}.`,
             codeLineNumber: 3,
             layout: "text",
-            meta: { index: m.index, leftSG: m.leftSG, rightSG: m.rightSG, xor: m.xor, rootSG, winning },
+            meta: {
+                index: m.index,
+                leftSG: m.leftSG,
+                rightSG: m.rightSG,
+                xor: m.xor,
+                rootSG,
+                winning,
+            },
         };
-        step += 1;
     }
 
     yield {
         stepNumber: step,
         entities: chars(-1),
         edges: [],
-        description: `Grundy number ${rootSG} makes this position ${winning ? "winning for the first player" : "losing for the first player"}.`,
-        codeLineNumber: 6,
+        description: `Done: Grundy number ${rootSG} makes this position ${winning ? "winning for the first player" : "losing for the first player"}.`,
+        codeLineNumber: 4,
         layout: "text",
         meta: {
-            tokens: [...supplied], rootSG, winning,
+            tokens: [...supplied],
+            rootSG,
+            winning,
             firstWinningMove: firstWinningMove ? firstWinningMove.index : -1,
             moveIndices: moves.map((m) => m.index),
             moveXors: moves.map((m) => m.xor),
@@ -150,11 +186,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the row of colored tokens",
         "for every adjacent matching pair record the removal",
-        "compute the Grundy number of the left remainder",
-        "compute the Grundy number of the right remainder",
+        "compute the Grundy numbers of the left and right remainders",
         "combine the two numbers with exclusive or",
-        "take the minimum excluded value over all moves",
-        "report the Grundy number and the winning verdict",
+        "done: report the Grundy number and the winning verdict",
     ],
 };
 

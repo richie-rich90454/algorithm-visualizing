@@ -69,7 +69,8 @@ const module: AlgorithmModule = {
             for (let i = 0; i <= shown && i < total; i += 1) {
                 const f = fractions[i]!;
                 const radius = 1 / (2 * f.q * f.q);
-                const state: EntityState = i === newest ? "active" : i < newest ? "sorted" : "visited";
+                const state: EntityState =
+                    i === newest ? "active" : i < newest ? "sorted" : "visited";
                 entities.push({
                     id: `f-${i}`,
                     type: "node" as const,
@@ -112,31 +113,65 @@ const module: AlgorithmModule = {
             };
         };
 
-        yield frame(0, -1, `List the ${total} fractions with denominator at most ${maxDenominator}.`, 0);
+        yield frame(
+            0,
+            -1,
+            `List the ${total} fractions with denominator at most ${maxDenominator}.`,
+            0,
+        );
         for (let i = 0; i < total; i += 1) {
             const f = fractions[i]!;
             const radius = 1 / (2 * f.q * f.q);
-            yield frame(i, i, `Place ${f.p}/${f.q}: center (${(f.p / f.q).toFixed(3)}, ${radius.toFixed(3)}), radius ${radius.toFixed(3)}.`, 1);
-            yield frame(i, i, `Radius of ${f.p}/${f.q} is 1 / (2 * ${f.q}^2) = ${radius.toFixed(4)}.`, 2);
+            yield frame(
+                i,
+                i,
+                `Place ${f.p}/${f.q}: center (${(f.p / f.q).toFixed(3)}, ${radius.toFixed(3)}), radius ${radius.toFixed(3)}.`,
+                1,
+            );
+            yield frame(
+                i,
+                i,
+                `Radius of ${f.p}/${f.q} is 1 / (2 * ${f.q}^2) = ${radius.toFixed(4)}.`,
+                2,
+            );
             let touches = 0;
             for (let j = 0; j < i; j += 1) {
                 if (tangent(f, fractions[j]!)) touches += 1;
             }
-            yield frame(i, i, `Compare ${f.p}/${f.q} with the ${i} earlier circles; ${touches} are tangent.`, 3);
-            yield frame(i, i, `Tangency holds exactly when |p d - q c| = 1, giving ${touches} Farey edges.`, 4);
+            yield frame(
+                i,
+                i,
+                `Compare ${f.p}/${f.q} with the ${i} earlier circles; ${touches} are tangent.`,
+                3,
+            );
+            yield frame(
+                i,
+                i,
+                `Tangency holds exactly when |p d - q c| = 1, giving ${touches} Farey edges.`,
+                4,
+            );
             if (touches > 0) {
-                yield frame(i, i, `Draw the ${touches} tangency edge(s) that join ${f.p}/${f.q} to the Farey graph.`, 5);
+                yield frame(
+                    i,
+                    i,
+                    `Draw the ${touches} tangency edge(s) that join ${f.p}/${f.q} to the Farey graph.`,
+                    4,
+                );
             }
         }
-        yield frame(total - 1, -1, `Done: ${total} pairwise disjoint circles with the Farey graph as tangencies.`, 6);
+        yield frame(
+            total - 1,
+            -1,
+            `Done: ${total} pairwise disjoint circles with the Farey graph as tangencies.`,
+            5,
+        );
     },
     pseudocode: [
         "list every fraction p/q in lowest terms with q at most N",
         "place its Ford circle tangent to the line at x = p/q",
         "set the radius to 1/(2 q^2)",
         "for each new circle, compare it with the circles already placed",
-        "two circles are tangent exactly when |p d - q c| = 1",
-        "draw a tangency edge for each such pair",
+        "two circles are tangent exactly when |p d - q c| = 1, so draw that edge",
         "done: the circles are disjoint and the edges form the Farey graph",
     ],
     education: {

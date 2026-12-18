@@ -106,13 +106,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const u = deque.shift() as string;
         clr();
         setN(u, "comparing");
+        let improved = 0;
+        let toFront = 0;
+        let toBack = 0;
         for (const [v, w] of wadj[u] ?? []) {
             const nd = (dist.get(u) as number) + w;
             if (nd < (dist.get(v) as number)) {
                 dist.set(v, nd);
                 prev.set(v, u);
-                if (w === 0) deque.unshift(v);
-                else deque.push(v);
+                if (w === 0) {
+                    deque.unshift(v);
+                    toFront += 1;
+                } else {
+                    deque.push(v);
+                    toBack += 1;
+                }
+                improved += 1;
                 setE(u, v, "active");
                 setN(v, "visited");
             }
@@ -120,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         setN(u, "sorted");
         yield snap(
             `Pop vertex ${u} at distance ${dist.get(u)} from the deque front (remaining deque holds [${deque.join(", ") || "empty"}]).`,
-            3,
+            1,
             {
                 distance: dist.get(u) as number,
                 settled: labels.filter((v) => (dist.get(v) as number) < Infinity).length,
@@ -128,12 +137,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         );
         step += 1;
+        if (improved > 0) {
+            yield snap(`Relaxed ${improved} neighbor(s) of ${u} along 0/1 edges.`, 2, {
+                distance: dist.get(u) as number,
+                settled: labels.filter((v) => (dist.get(v) as number) < Infinity).length,
+                visits: step,
+            });
+            step += 1;
+            yield snap(`${toFront} pushed to the front (w=0), ${toBack} to the back (w=1).`, 3, {
+                distance: dist.get(u) as number,
+                settled: labels.filter((v) => (dist.get(v) as number) < Infinity).length,
+                visits: step,
+            });
+            step += 1;
+        }
     }
     const path: string[] = [];
     let cur: string | null = target;
     while (cur !== null) {
         path.unshift(cur);
-        cur = prev.get(cur) as string | null;
+        cur = prev.get(cur) ?? null;
     }
     const ok = path[0] === start;
     clr();
@@ -146,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ok
             ? `Shortest path ${start} to ${target} costs ${dist.get(target)} via ${path.join(" → ")} using 0 and 1 weights.`
             : `${target} is unreachable from ${start}.`,
-        6,
+        4,
         {
             distance: ok ? (dist.get(target) as number) : -1,
             path: ok ? path.join("→") : "",
@@ -157,26 +180,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "When every edge weight is 0 or 1, a priority queue is unnecessary. A deque works because relaxing a 0-weight edge can push the vertex to the front while a 1-weight edge pushes it to the back, keeping the deque ordered by distance. This yields shortest paths in linear time.",
-        "invariants": [
+        intuition:
+            "When every edge weight is 0 or 1, a priority queue is unnecessary. A deque works because relaxing a 0-weight edge can push the vertex to the front while a 1-weight edge pushes it to the back, keeping the deque ordered by distance. This yields shortest paths in linear time.",
+        invariants: [
             "The deque is sorted by tentative distance.",
             "A vertex pushed to the front has the same distance as the current one.",
-            "A vertex pushed to the back has distance one greater."
+            "A vertex pushed to the back has distance one greater.",
         ],
-        "correctness": "Because edge weights are only 0 or 1, relaxing an edge changes distance by at most one, so front and back insertion preserve sorted order. Popping from the front therefore always selects a minimum-distance vertex, making the relaxations equivalent to Dijkstra's and the distances correct.",
-        "complexityRationale": "Each vertex and edge is handled once with O(1) deque operations, giving O(V + E) time and O(V) space for distances and the deque.",
-        "uses": [
+        correctness:
+            "Because edge weights are only 0 or 1, relaxing an edge changes distance by at most one, so front and back insertion preserve sorted order. Popping from the front therefore always selects a minimum-distance vertex, making the relaxations equivalent to Dijkstra's and the distances correct.",
+        complexityRationale:
+            "Each vertex and edge is handled once with O(1) deque operations, giving O(V + E) time and O(V) space for distances and the deque.",
+        uses: [
             "Shortest paths on graphs with binary weights",
             "0-1 cost problems such as minimum flips",
-            "A linear-time alternative to Dijkstra for special weights"
+            "A linear-time alternative to Dijkstra for special weights",
         ],
-        "references": [
+        references: [
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, single-source shortest paths, exercises",
-            "Dijkstra, A Note on Two Problems in Connexion with Graphs (1959)"
+            "Dijkstra, A Note on Two Problems in Connexion with Graphs (1959)",
         ],
-        "workedExample": "Starting from A with edge A-B of weight 0 and A-C of weight 1, B goes to the front and C to the back. Both candidate routes from A to D end up with cost 1, and the deque ordering ensures that result is found without a heap."
+        workedExample:
+            "Starting from A with edge A-B of weight 0 and A-C of weight 1, B goes to the front and C to the back. Both candidate routes from A to D end up with cost 1, and the deque ordering ensures that result is found without a heap.",
     },
     id: "zero-one-bfs",
     name: "0-1 BFS",
@@ -200,11 +226,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "dist[s] ← 0, deque holds only source s",
         "pop front vertex u with smallest distance",
-        "for each edge u→v with weight w in {0,1}",
-        "if dist[u]+w < dist[v]: update dist[v] via u",
+        "for each edge u→v with weight w in {0,1}: if dist[u]+w < dist[v], update via u",
         "push v front when w = 0, else push v back",
-        "repeat until the deque is empty",
-        "done: reconstruct path to t via predecessors",
+        "done: repeat until the deque is empty; reconstruct path to t",
     ],
 };
 

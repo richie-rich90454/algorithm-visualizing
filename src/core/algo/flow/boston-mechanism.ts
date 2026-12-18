@@ -138,19 +138,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let round = 0;
     for (;;) {
         const active = students.filter(
-            (student) => !assigned.has(student) && nextChoice[students.indexOf(student)]! <
-                (studentPrefs[students.indexOf(student)]?.length ?? 0),
+            (student) =>
+                !assigned.has(student) &&
+                nextChoice[students.indexOf(student)]! <
+                    (studentPrefs[students.indexOf(student)]?.length ?? 0),
         );
         if (active.length === 0) {
             break;
         }
         round += 1;
 
-        const proposals: Array<[string, string]> = active.map((student) => {
+        const rawProposals: Array<[string, string]> = active.map((student) => {
             const index = students.indexOf(student);
             const school = studentPrefs[index]?.[nextChoice[index]!] ?? "";
             return [student, school];
         });
+        const proposals = rawProposals.filter(([, target]) => schools.includes(target));
 
         yield {
             stepNumber: step,
@@ -163,7 +166,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
-        const rejected: string[] = [];
+        const rejected: string[] = rawProposals
+            .filter(([, target]) => !schools.includes(target))
+            .map(([student]) => student);
         for (let schoolIndex = 0; schoolIndex < schools.length; schoolIndex += 1) {
             const school = schools[schoolIndex] as string;
             const applicants = proposals
@@ -178,7 +183,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const rb = priority.indexOf(b);
                 return (ra < 0 ? priority.length : ra) - (rb < 0 ? priority.length : rb);
             });
-            const free = Math.max(0, (capacities[schoolIndex] ?? 0) - (seatsUsed[schoolIndex] ?? 0));
+            const free = Math.max(
+                0,
+                (capacities[schoolIndex] ?? 0) - (seatsUsed[schoolIndex] ?? 0),
+            );
             const accepted = ranked.slice(0, free);
             const turnedAway = ranked.slice(free);
             for (const student of accepted) {
@@ -189,7 +197,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield {
                 stepNumber: step,
                 entities: entities(),
-                edges: [...assignmentEdges(), ...proposalEdges(proposals.filter(([, t]) => t === school))],
+                edges: [
+                    ...assignmentEdges(),
+                    ...proposalEdges(proposals.filter(([, t]) => t === school)),
+                ],
                 description:
                     accepted.length > 0
                         ? `${school} admits ${accepted.join(", ")} and rejects ${turnedAway.length === 0 ? "nobody" : turnedAway.join(", ")}.`

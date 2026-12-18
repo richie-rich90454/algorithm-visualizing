@@ -50,7 +50,9 @@ function medianOfThree(a: number[], i: number, j: number, k: number): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const a: number[] = Array.isArray(input) ? [...(input as number[])] : [7, 2, 9, 4, 1, 6, 3, 8, 5];
+    const a: number[] = Array.isArray(input)
+        ? [...(input as number[])]
+        : [7, 2, 9, 4, 1, 6, 3, 8, 5];
     let step = 0;
 
     const emit = (
@@ -94,7 +96,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const compareStates = new Map<number, EntityState>(pivotStates);
             compareStates.set(j, "comparing");
             compareStates.set(hi - 1, "pivot");
-            yield emit(`Compare A[${j}]=${a[j]} with pivot ${pivot}.`, 2, compareStates, { lo, hi, pivotValue: pivot, j });
+            yield emit(`Compare A[${j}]=${a[j]} with pivot ${pivot}.`, 2, compareStates, {
+                lo,
+                hi,
+                pivotValue: pivot,
+                j,
+            });
             if ((a[j] as number) <= pivot) {
                 i += 1;
                 const t = a[i] as number;
@@ -104,7 +111,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const swapStates = new Map<number, EntityState>(pivotStates);
                     swapStates.set(i, "swapped");
                     swapStates.set(j, "swapped");
-                    yield emit(`A[${j}] <= pivot, swap into the low region at ${i}.`, 2, swapStates, { lo, hi, pivotValue: pivot });
+                    yield emit(
+                        `A[${j}] <= pivot, swap into the low region at ${i}.`,
+                        2,
+                        swapStates,
+                        { lo, hi, pivotValue: pivot },
+                    );
                 }
             }
         }
@@ -113,8 +125,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         a[final] = a[hi - 1] as number;
         a[hi - 1] = t;
         const placeStates = new Map<number, EntityState>([[final, "pivot"]]);
-        yield emit(`Pivot ${pivot} placed at index ${final}; left and right remain to sort.`, 3, placeStates, { lo, hi, pivotValue: pivot, pivotIndex: final });
-        yield emit(`Recursing on both sides of pivot index ${final}.`, 4, placeStates, { lo, hi, pivotIndex: final });
+        yield emit(
+            `Pivot ${pivot} placed at index ${final}; left and right remain to sort.`,
+            3,
+            placeStates,
+            { lo, hi, pivotValue: pivot, pivotIndex: final },
+        );
+        yield emit(`Recursing on both sides of pivot index ${final}.`, 4, placeStates, {
+            lo,
+            hi,
+            pivotIndex: final,
+        });
         yield* quick(lo, final);
         yield* quick(final + 1, hi);
     }

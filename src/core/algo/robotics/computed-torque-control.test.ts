@@ -49,14 +49,12 @@ function dynamics(q: number[], qdot: number[]): { mass: number[][]; bias: number
             m1 * lc1 * lc1 + i1 + m2 * (l1 * l1 + lc2 * lc2 + 2 * l1 * lc2 * c2) + i2,
             m2 * (lc2 * lc2 + l1 * lc2 * c2) + i2,
         ],
-        [
-            m2 * (lc2 * lc2 + l1 * lc2 * c2) + i2,
-            m2 * lc2 * lc2 + i2,
-        ],
+        [m2 * (lc2 * lc2 + l1 * lc2 * c2) + i2, m2 * lc2 * lc2 + i2],
     ];
     const coriolis = [-h * (2 * dq1 * dq2 + dq2 * dq2), h * dq1 * dq1];
     const gravity = [
-        (m1 * lc1 + m2 * l1) * input.gravity * Math.cos(q1) + m2 * lc2 * input.gravity * Math.cos(q1 + q2),
+        (m1 * lc1 + m2 * l1) * input.gravity * Math.cos(q1) +
+            m2 * lc2 * input.gravity * Math.cos(q1 + q2),
         m2 * lc2 * input.gravity * Math.cos(q1 + q2),
     ];
     return { mass, bias: [coriolis[0]! + gravity[0]!, coriolis[1]! + gravity[1]!] };
@@ -74,7 +72,10 @@ describe("Computed torque control", () => {
             const { mass, bias } = dynamics(qHistory[t] as number[], qdotHistory[t] as number[]);
             const v = desired[t] as number[];
             for (let row = 0; row < 2; row += 1) {
-                const expected = (mass[row]?.[0] ?? 0) * (v[0] as number) + (mass[row]?.[1] ?? 0) * (v[1] as number) + (bias[row] as number);
+                const expected =
+                    (mass[row]?.[0] ?? 0) * (v[0] as number) +
+                    (mass[row]?.[1] ?? 0) * (v[1] as number) +
+                    (bias[row] as number);
                 expect(torques[t]?.[row] as number).toBeCloseTo(expected, 6);
             }
         }
@@ -88,7 +89,8 @@ describe("Computed torque control", () => {
             row.forEach((value, j) => expect(value).toBeCloseTo(desired[t]?.[j] as number, 9));
         });
         for (const frame of framesOf()) {
-            if (frame.meta["matchesDesired"] !== undefined) expect(frame.meta["matchesDesired"]).toBe(true);
+            if (frame.meta["matchesDesired"] !== undefined)
+                expect(frame.meta["matchesDesired"]).toBe(true);
         }
     });
 
@@ -105,7 +107,7 @@ describe("Computed torque control", () => {
                 const expected = (e0 + (de0 + omega * e0) * t) * Math.exp(-omega * t);
                 expect(Math.abs(value - expected)).toBeLessThan(1e-2);
             });
-            expect(Math.abs((errors[j]?.at(-1) as number))).toBeLessThan(Math.abs(e0));
+            expect(Math.abs(errors[j]?.at(-1) as number)).toBeLessThan(Math.abs(e0));
         }
     });
 

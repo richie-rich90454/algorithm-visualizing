@@ -58,7 +58,11 @@ function makeBars(x: number[], highlight: number, done: boolean): VisualEntity[]
         type: "bar" as const,
         label: `x${i}: ${value.toFixed(4)}`,
         value,
-        state: done ? "sorted" as EntityState : i === highlight ? "comparing" as EntityState : "idle" as EntityState,
+        state: done
+            ? ("sorted" as EntityState)
+            : i === highlight
+              ? ("comparing" as EntityState)
+              : ("idle" as EntityState),
         x: 0,
         y: 0,
         width: 0,
@@ -70,23 +74,29 @@ function makeBars(x: number[], highlight: number, done: boolean): VisualEntity[]
 /** The randomized Kaczmarz generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as KaczmarzInput | null) ?? {};
-    const A: number[][] = Array.isArray(task.A) && task.A.length > 0
-        ? task.A
-        : [
-              [2, 1, 0],
-              [1, 3, 1],
-              [0, 1, 2],
-          ];
+    const A: number[][] =
+        Array.isArray(task.A) && task.A.length > 0
+            ? task.A
+            : [
+                  [2, 1, 0],
+                  [1, 3, 1],
+                  [0, 1, 2],
+              ];
     const m = A.length;
     const n = A[0]?.length ?? 1;
     const b: number[] = Array.isArray(task.b) && task.b.length === m ? task.b : [4, 6, 0];
     const iterations = Math.max(1, Math.min(500, Math.floor(task.iterations ?? 30)));
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 1;
     const rowNorms = A.map((row) => dot(row, row));
-    const valid = rowNorms.map((norm, i) => (norm > 1e-15 && Number.isFinite(b[i] ?? 0) ? norm : 0));
+    const valid = rowNorms.map((norm, i) =>
+        norm > 1e-15 && Number.isFinite(b[i] ?? 0) ? norm : 0,
+    );
     const total = valid.reduce((sum, v) => sum + v, 0);
     const rand = mulberry32(seed);
-    let x: number[] = Array.isArray(task.x0) && task.x0.length === n ? [...task.x0] : Array.from({ length: n }, () => 0);
+    let x: number[] =
+        Array.isArray(task.x0) && task.x0.length === n
+            ? [...task.x0]
+            : Array.from({ length: n }, () => 0);
     let step = 0;
 
     const residual = (vec: number[]): number => {
@@ -131,6 +141,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const row = A[chosen]!;
         const norm = rowNorms[chosen] ?? 0;
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, -1, false),
+                edges: [],
+                description: `Picked row ${chosen} at random with probability proportional to its squared norm.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { ...meta(0, chosen, false), substep: true },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, -1, false),
+                edges: [],
+                description: `Row residual b - a dot x = ${((b[chosen] ?? 0) - dot(row, x)).toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { ...meta(0, chosen, false), substep: true },
+            };
+        }
         const correction = norm > 1e-15 ? ((b[chosen] ?? 0) - dot(row, x)) / norm : 0;
         const changed = row.findIndex((v, j) => Math.abs(v * correction) > 1e-12);
         x = x.map((xj, j) => xj + correction * (row[j] ?? 0));
@@ -143,14 +173,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "array",
             meta: meta(k + 1, chosen, false),
         };
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, changed, false),
+                edges: [],
+                description: `Moved x along row ${chosen} by the scaled residual.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: meta(k + 1, chosen, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, changed, false),
+                edges: [],
+                description: `Row ${chosen} is now satisfied exactly.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: meta(k + 1, chosen, false),
+            };
+        }
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x, -1, true),
+        edges: [],
+        description: `Iteration limit reached; residual norm ${residual(x).toExponential(2)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: meta(iterations, -1, true),
+    };
     yield {
         stepNumber: step,
         entities: makeBars(x, -1, true),
         edges: [],
         description: `After ${iterations} projections the estimate is [${x.map((v) => v.toFixed(4)).join(", ")}] with residual ${residual(x).toExponential(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "array",
         meta: meta(iterations, -1, true),
     };

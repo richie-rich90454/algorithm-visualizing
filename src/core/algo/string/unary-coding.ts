@@ -33,10 +33,20 @@ function decode(bits: string): number[] {
 
 function bitEntities(bits: string): VisualEntity[] {
     if (bits.length === 0) {
-        return [{
-            id: "bit-empty", type: "character" as const, label: "empty", value: "empty",
-            state: "idle" as EntityState, x: 0, y: 0, width: 0, height: 0, metadata: { index: 0 },
-        }];
+        return [
+            {
+                id: "bit-empty",
+                type: "character" as const,
+                label: "empty",
+                value: "empty",
+                state: "idle" as EntityState,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: { index: 0 },
+            },
+        ];
     }
     return [...bits].map((bit, index) => ({
         id: `bit-${index}`,
@@ -54,8 +64,12 @@ function bitEntities(bits: string): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cfg = (input as { numbers?: number[] } | null) ?? {};
+    // Cap each value so one huge input cannot allocate an unbounded bit string.
     const numbers = Array.isArray(cfg.numbers)
-        ? cfg.numbers.filter((n) => Number.isInteger(n) && n >= 0).slice(0, 16)
+        ? cfg.numbers
+              .filter((n) => Number.isInteger(n) && n >= 0)
+              .slice(0, 16)
+              .map((n) => Math.min(n, 64))
         : [0, 1, 2, 3, 4];
     const values = numbers.length > 0 ? numbers : [0];
     const codes = values.map(encode);
@@ -74,7 +88,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { bits: stream, roundTrip, count: values.length },
     });
 
-    yield F(bitEntities(""), `Unary coding of [${values.join(", ")}]: each value is ones followed by a zero.`, 0);
+    yield F(
+        bitEntities(""),
+        `Unary coding of [${values.join(", ")}]: each value is ones followed by a zero.`,
+        0,
+    );
     step += 1;
     for (let i = 0; i < values.length; i += 1) {
         const n = values[i] as number;
@@ -87,19 +105,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield F(bitEntities(stream), `Concatenated stream has ${stream.length} bits.`, 2);
     step += 1;
-    yield F(bitEntities(stream), `Counting ones until each zero decodes to [${decoded.join(", ")}] (match: ${roundTrip}).`, 3);
+    yield F(
+        bitEntities(stream),
+        `Counting ones until each zero decodes to [${decoded.join(", ")}] (match: ${roundTrip}).`,
+        3,
+    );
+    step += 1;
+    yield F(
+        bitEntities(stream),
+        `Verify the round trip: decoded [${decoded.join(", ")}] versus input [${values.join(", ")}] is ${roundTrip ? "a match" : "a mismatch"}.`,
+        4,
+    );
 }
 
 const module: AlgorithmModule = {
     education: {
-        intuition: "Unary coding writes a value n as a run of n ones closed by a single zero. It is the most direct way to make a self-delimiting code: the terminating zero tells the decoder where one number ends and the next begins. Small values are extremely cheap, which is why unary prefixes appear inside many more general universal codes.",
+        intuition:
+            "Unary coding writes a value n as a run of n ones closed by a single zero. It is the most direct way to make a self-delimiting code: the terminating zero tells the decoder where one number ends and the next begins. Small values are extremely cheap, which is why unary prefixes appear inside many more general universal codes.",
         invariants: [
             "The code of n has exactly n + 1 bits.",
             "No code is a prefix of another because every code ends with its only zero.",
             "Decoding the concatenated stream recovers the original integers in order.",
         ],
-        correctness: "A unary code contains exactly one zero, at the end, so reading until the first zero consumes precisely one codeword and yields its count of ones as the value. Because every valid codeword ends at its first zero, no longer codeword can start with a complete shorter one, so the set is prefix-free and any concatenation has a unique parse.",
-        complexityRationale: "Encoding n writes n + 1 bits, so the total work and emitted length are both the sum of (n + 1) over the inputs, which is the total number of bits. Decoding scans each bit once, giving linear time and linear output space.",
+        correctness:
+            "A unary code contains exactly one zero, at the end, so reading until the first zero consumes precisely one codeword and yields its count of ones as the value. Because every valid codeword ends at its first zero, no longer codeword can start with a complete shorter one, so the set is prefix-free and any concatenation has a unique parse.",
+        complexityRationale:
+            "Encoding n writes n + 1 bits, so the total work and emitted length are both the sum of (n + 1) over the inputs, which is the total number of bits. Decoding scans each bit once, giving linear time and linear output space.",
         uses: [
             "The leading run in Golomb and Rice codes for quotient values",
             "Part of Elias and Levenshtein universal integer codes",
@@ -109,7 +140,8 @@ const module: AlgorithmModule = {
             "Knuth, The Art of Computer Programming, Volume 3 (unary and prefix codes)",
             "Cover and Thomas, Elements of Information Theory, Chapter 5 (prefix codes)",
         ],
-        workedExample: "The value 0 encodes as 0, 1 as 10, 2 as 110, and 5 as 111110. The concatenation for [0, 1, 2] is 0110110, which decodes by reading 0, then 10, then 110, recovering 0, 1, 2.",
+        workedExample:
+            "The value 0 encodes as 0, 1 as 10, 2 as 110, and 5 as 111110. The concatenation for [0, 1, 2] is 0110110, which decodes by reading 0, then 10, then 110, recovering 0, 1, 2.",
     },
     id: "unary-coding",
     name: "Unary Coding",

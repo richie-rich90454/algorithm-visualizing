@@ -65,7 +65,7 @@ function sumRemaining(prefix: number[], bit: number): number {
 
 /** Deterministic verifier challenges from a seed. */
 export function challenges(seed: number): number[] {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return Array.from({ length: VARIABLES }, () => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         return mod(state >>> 8);
@@ -148,14 +148,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const message = messages[round]!;
         const consistent = mod(message.atZero + message.atOne) === expected;
         const challenge = choices[round]!;
+        const roundMeta = {
+            seed,
+            claim,
+            round: round + 1,
+            atZero: message.atZero,
+            atOne: message.atOne,
+            challenge,
+            consistent,
+        };
+        if (round === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(expected, 0, 0, 0),
+                edges: [],
+                description: `For each of ${VARIABLES} variables in turn:`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: roundMeta,
+            };
+            step += 1;
+        }
+        yield {
+            stepNumber: step,
+            entities: makeBars(expected, message.atZero, 0, 0),
+            edges: [],
+            description: `Round ${round + 1}: sum g with this bit zero gives f(0) = ${message.atZero}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: roundMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(expected, 0, message.atOne, 0),
+            edges: [],
+            description: `Round ${round + 1}: repeat with the bit one and send both, f(1) = ${message.atOne}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: roundMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(expected, message.atZero, message.atOne, 0),
+            edges: [],
+            description: `Round ${round + 1}: f(0) + f(1) = ${mod(message.atZero + message.atOne)} ${consistent ? "matches" : "breaks"} the previous claim ${expected}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: roundMeta,
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: makeBars(expected, message.atZero, message.atOne, challenge),
             edges: [],
-            description: `Round ${round + 1}: f(0)=${message.atZero}, f(1)=${message.atOne}, sum ${consistent ? "matches" : "breaks"} the claim; challenge ${challenge}.`,
-            codeLineNumber: 1,
+            description: `Choose random challenge ${challenge} and fix this variable to it.`,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { seed, claim, round: round + 1, atZero: message.atZero, atOne: message.atOne, challenge, consistent },
+            meta: roundMeta,
         };
         step += 1;
         prefix = [...prefix, challenge];
@@ -169,8 +220,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(claim, claimedFinal, finalSum, verified ? 1 : 0),
         edges: [],
-        description: `Verifier evaluates g at the challenges: ${finalSum} versus the final message ${claimedFinal}; ${verified ? "accept" : "reject"}.`,
-        codeLineNumber: 2,
+        description: `Evaluate g once at all challenges: ${finalSum} versus the final message ${claimedFinal}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { seed, claim, challenges: choices.join(","), finalSum, verified },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(claim, claimedFinal, finalSum, verified ? 1 : 0),
+        edges: [],
+        description: `Done: ${verified ? "accept" : "reject"} the claim ${claim}.`,
+        codeLineNumber: 7,
         layout: "array",
         meta: { seed, claim, challenges: choices.join(","), finalSum, verified },
     };

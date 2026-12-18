@@ -52,9 +52,11 @@ describe("D-ary Heap Sort", () => {
             expect(dAryHeapSortValues(input, 2)).toEqual(expected);
             expect(dAryHeapSortValues(input, 5)).toEqual(expected);
             for (const frame of frames) {
-                expect(frame.entities.map((e) => e.value).sort((a, b) => (a as number) - (b as number))).toEqual(
-                    [...input].sort((a, b) => a - b),
-                );
+                expect(
+                    frame.entities
+                        .map((e) => e.value)
+                        .sort((a, b) => (a as number) - (b as number)),
+                ).toEqual([...input].sort((a, b) => a - b));
             }
         }
     });
@@ -64,9 +66,21 @@ describe("D-ary Heap Sort", () => {
         expect(empty[0]?.entities).toEqual([]);
         expect(empty.at(-1)?.codeLineNumber).toBe(6);
 
-        expect(framesFor([42]).at(-1)?.entities.map((e) => e.value)).toEqual([42]);
-        expect(framesFor([3, 3, 1, 1, 2]).at(-1)?.entities.map((e) => e.value)).toEqual([1, 1, 2, 3, 3]);
-        expect(framesFor([6, 5, 4, 3, 2, 1]).at(-1)?.entities.map((e) => e.value)).toEqual([1, 2, 3, 4, 5, 6]);
+        expect(
+            framesFor([42])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([42]);
+        expect(
+            framesFor([3, 3, 1, 1, 2])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([1, 1, 2, 3, 3]);
+        expect(
+            framesFor([6, 5, 4, 3, 2, 1])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([1, 2, 3, 4, 5, 6]);
     });
 
     it("emits well-formed frames that terminate and cover the pseudocode", () => {

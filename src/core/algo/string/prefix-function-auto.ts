@@ -137,13 +137,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield buildFrame(`Prefix-function automaton built for "${pattern}".`, 0, 1, 0);
+    yield buildFrame(`Prefix function of "${pattern}": [${pi.join(", ")}].`, 0, 0, 0);
+    step += 1;
+    yield buildFrame(`Initialized the automaton table for ${m + 1} states.`, 0, 1, 0);
+    step += 1;
+    yield buildFrame(
+        `Filled direct and fallback transitions via failure links for "${pattern}".`,
+        0,
+        2,
+        0,
+    );
     step += 1;
 
     // An empty pattern is already "matched" everywhere and nowhere useful;
     // report it without searching.
     if (m === 0) {
-        yield buildFrame(`Empty pattern "" – nothing to search for in "${text}".`, 0, 6, 0);
+        yield buildFrame(`Empty pattern "" – nothing to search for in "${text}".`, 0, 4, 0);
         step += 1;
         return;
     }
@@ -163,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield buildFrame(
                 `Pattern "${pattern}" found at index ${i - m + 1}!`,
                 state,
-                4,
+                3,
                 matches.length,
             );
             step += 1;
@@ -187,32 +196,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? `"${pattern}" does not occur in the text.`
             : `"${pattern}" occurs at ${matches.join(", ")}.`,
         state,
-        6,
+        4,
         matches.length,
     );
 }
 
 /** The Prefix-Function Automaton module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "This turns the KMP failure function into a full deterministic automaton. For every state, which is a matched prefix length, and every character, a precomputed table gives the next state directly, replacing KMP's fallback loop with a single lookup.",
-        "invariants": [
+        intuition:
+            "This turns the KMP failure function into a full deterministic automaton. For every state, which is a matched prefix length, and every character, a precomputed table gives the next state directly, replacing KMP's fallback loop with a single lookup.",
+        invariants: [
             "aut[state][c] is the length of the longest prefix of the pattern that is a suffix of the matched prefix plus c.",
-            "The accepting state m means a full pattern occurrence has just ended."
+            "The accepting state m means a full pattern occurrence has just ended.",
         ],
-        "correctness": "The table is built by following prefix-function links until a transition on c is found, yielding exactly the longest border extended by c. Scanning the text therefore updates the matched length identically to KMP, and reaching state m means the last m characters equal the pattern.",
-        "complexityRationale": "Building the table fills (m+1)·sigma entries, each following links in amortized O(1) time, giving O(m·sigma) build time; scanning is O(n) with one lookup per character and O(m·sigma) space.",
-        "uses": [
+        correctness:
+            "The table is built by following prefix-function links until a transition on c is found, yielding exactly the longest border extended by c. Scanning the text therefore updates the matched length identically to KMP, and reaching state m means the last m characters equal the pattern.",
+        complexityRationale:
+            "Building the table fills (m+1)·sigma entries, each following links in amortized O(1) time, giving O(m·sigma) build time; scanning is O(n) with one lookup per character and O(m·sigma) space.",
+        uses: [
             "Linear-time substring search with constant-time transitions",
             "Speeding up multi-pattern search alongside Aho-Corasick",
-            "Streaming pattern detectors"
+            "Streaming pattern detectors",
         ],
-        "references": [
+        references: [
             "Knuth, Morris, and Pratt, Fast Pattern Matching in Strings, 1977",
-            "CLRS, Introduction to Algorithms, Chapter 32"
+            "CLRS, Introduction to Algorithms, Chapter 32",
         ],
-        "workedExample": "For pattern \"ababcab\" with prefix function [0,0,1,2,0,1,2], scanning text \"ababcabababcab\" moves to the next state with one lookup per character and reaches state 7 at the two occurrences starting at indices 0 and 7."
+        workedExample:
+            'For pattern "ababcab" with prefix function [0,0,1,2,0,1,2], scanning text "ababcabababcab" moves to the next state with one lookup per character and reaches state 7 at the two occurrences starting at indices 0 and 7.',
     },
     id: "prefix-function-auto",
     name: "Prefix-Function Automaton",
@@ -223,12 +235,10 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "compute prefix function for all pattern prefixes",
-        "initialize automaton table for every state",
-        "add direct transition on matching next character",
-        "compute fallback transition via failure links",
-        "fill missing edges with fallback destinations",
-        "scan text following automaton transitions only",
+        "compute the prefix function for all pattern prefixes",
+        "initialize the automaton table for every state",
+        "add direct and fallback transitions via failure links",
+        "scan the text following automaton transitions only",
         "report match positions and final state",
     ],
 };

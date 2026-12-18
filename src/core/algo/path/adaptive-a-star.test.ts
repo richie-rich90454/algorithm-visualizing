@@ -25,7 +25,10 @@ function dijkstra(adj: WAdj, start: string, goal: string): number {
         let u: string | null = null;
         let best = Infinity;
         for (const v of labels) {
-            if (!seen.has(v) && (dist[v] ?? Infinity) < best) { best = dist[v] as number; u = v; }
+            if (!seen.has(v) && (dist[v] ?? Infinity) < best) {
+                best = dist[v] as number;
+                u = v;
+            }
         }
         if (u === null) break;
         seen.add(u);
@@ -38,7 +41,12 @@ function dijkstra(adj: WAdj, start: string, goal: string): number {
     return dist[goal] ?? Infinity;
 }
 
-type RecordShape = { start: string; pathCost: number; updated: Record<string, number>; g: Record<string, number> };
+type RecordShape = {
+    start: string;
+    pathCost: number;
+    updated: Record<string, number>;
+    g: Record<string, number>;
+};
 
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThanOrEqual(2);
@@ -50,7 +58,10 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
         expect(frame.meta).toBeDefined();
-        for (const e of frame.entities) { expect(e.type).toBe("node"); ids.add(e.id); }
+        for (const e of frame.entities) {
+            expect(e.type).toBe("node");
+            ids.add(e.id);
+        }
     });
     for (const frame of frames) {
         for (const edge of frame.edges) {
@@ -61,6 +72,13 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 describe("Adaptive A*", () => {
+    it("references every pseudocode line", () => {
+        const referenced = new Set(
+            [...mod.run(mod.defaultInput)].map((frame) => frame.codeLineNumber),
+        );
+        (mod.pseudocode ?? []).forEach((_line, index) => expect(referenced.has(index)).toBe(true));
+    });
+
     it("returns optimal paths for every search in the sequence", () => {
         const input = mod.defaultInput as { graph: WAdj; searches: string[]; goal: string };
         const frames = [...mod.run(mod.defaultInput)];
@@ -94,7 +112,12 @@ describe("Adaptive A*", () => {
     });
 
     it("handles an unreachable goal without throwing", () => {
-        const input = { graph: { A: [["B", 1]], B: [], C: [["D", 1]], D: [] }, start: "A", goal: "D", searches: ["A"] };
+        const input = {
+            graph: { A: [["B", 1]], B: [], C: [["D", 1]], D: [] },
+            start: "A",
+            goal: "D",
+            searches: ["A"],
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const records = frames[frames.length - 1]?.meta["searches"] as RecordShape[];

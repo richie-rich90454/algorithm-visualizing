@@ -20,7 +20,11 @@ function makeChars(seq: string[], active: number[] = []): VisualEntity[] {
         type: "character" as const,
         label: symbol,
         value: symbol,
-        state: (active.includes(index) ? "comparing" : index === seq.length - 1 ? "sorted" : "idle") as EntityState,
+        state: (active.includes(index)
+            ? "comparing"
+            : index === seq.length - 1
+              ? "sorted"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -34,10 +38,20 @@ type Pair = { key: string; left: string; right: string; count: number };
 function findRepeat(seqs: string[][]): Pair | null {
     const counts = new Map<string, { count: number; first: number; left: string; right: string }>();
     for (const seq of seqs) {
+        const nextFree = new Map<string, number>();
         for (let i = 0; i + 1 < seq.length; i += 1) {
             const key = seq[i]! + seq[i + 1]!;
-            const entry = counts.get(key) ?? { count: 0, first: i, left: seq[i] ?? "", right: seq[i + 1] ?? "" };
-            entry.count += 1;
+            const entry = counts.get(key) ?? {
+                count: 0,
+                first: i,
+                left: seq[i] ?? "",
+                right: seq[i + 1] ?? "",
+            };
+            // Count only non-overlapping occurrences, matching what replaceIn can replace.
+            if ((nextFree.get(key) ?? 0) <= i) {
+                entry.count += 1;
+                nextFree.set(key, i + 2);
+            }
             counts.set(key, entry);
         }
     }
@@ -45,7 +59,11 @@ function findRepeat(seqs: string[][]): Pair | null {
     let bestFirst = Infinity;
     for (const [key, entry] of counts) {
         if (entry.count < 2) continue;
-        if (!best || entry.count > best.count || (entry.count === best.count && entry.first < bestFirst)) {
+        if (
+            !best ||
+            entry.count > best.count ||
+            (entry.count === best.count && entry.first < bestFirst)
+        ) {
             best = { key, left: entry.left, right: entry.right, count: entry.count };
             bestFirst = entry.first;
         }
@@ -56,7 +74,7 @@ function findRepeat(seqs: string[][]): Pair | null {
 function replaceIn(seq: string[], pair: string, name: string): { seq: string[]; count: number } {
     const out: string[] = [];
     let count = 0;
-    for (let i = 0; i < seq.length; ) {
+    for (let i = 0; i < seq.length;) {
         if (i + 1 < seq.length && seq[i]! + seq[i + 1]! === pair) {
             out.push(name);
             count += 1;
@@ -77,7 +95,9 @@ function countSymbol(needle: string, seqs: string[][]): number {
 
 function expand(symbol: string, rules: Rule[], depth = 0): string {
     const rule = rules.find((r) => r.name === symbol);
-    if (!rule || depth > 1000) return symbol;
+    // Rules only reference rules created before them, so depth is bounded by
+    // the rule count.
+    if (!rule || depth > rules.length) return symbol;
     return rule.body.map((s) => expand(s, rules, depth + 1)).join("");
 }
 
@@ -102,7 +122,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (text.length === 0) {
         yield frame([], "Empty input has an empty grammar.", 0, {
-            rules: [], decoded: "", final: "",
+            rules: [],
+            decoded: "",
+            final: "",
         });
         return;
     }
@@ -113,6 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let guard = 0;
+    let repeatIndex = 0;
     while (guard++ < 2000) {
         const allSeqs = [start, ...rules.map((r) => r.body)];
         const repeat = findRepeat(allSeqs);
@@ -134,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 start,
                 `Repeated pair "${repeat.key}" became ${name} (${repeat.count} occurrence(s)).`,
-                2,
+                repeatIndex === 0 ? 1 : 2,
                 {
                     pair: repeat.key,
                     rule: name,
@@ -144,6 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
             if (replaced === 0) break;
+            repeatIndex += 1;
             continue;
         }
         const single = rules
@@ -159,10 +183,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             start = seqs[0] ?? start;
             rules.splice(idx, 1);
-            yield frame(start, `Rule ${single.name} was used once, so it was inlined and removed.`, 3, {
-                inlined: single.name,
-                rules: rules.map((r) => `${r.name}->${r.body.join("")}`),
-            });
+            yield frame(
+                start,
+                `Rule ${single.name} was used once, so it was inlined and removed.`,
+                3,
+                {
+                    inlined: single.name,
+                    rules: rules.map((r) => `${r.name}->${r.body.join("")}`),
+                },
+            );
             step += 1;
             continue;
         }
@@ -171,8 +200,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const decoded = start.map((s) => expand(s, rules)).join("");
     yield frame(
         start,
+        `No repeated pair and no single-use rule remain: ${rules.length} rule(s).`,
+        3,
+        {
+            rules: rules.map((r) => `${r.name}->${r.body.join("")}`),
+        },
+    );
+    step += 1;
+    yield frame(
+        start,
         `Grammar has ${rules.length} rule(s) and regenerates the input exactly.`,
-        5,
+        4,
         {
             rules: rules.map((r) => `${r.name}->${r.body.join("")}`),
             decoded,
@@ -215,12 +253,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the input symbols as the start rule",
-        "scan all rules for an adjacent pair that appears twice",
-        "when found: create or reuse a rule for that pair",
-        "replace every occurrence of the pair with the rule name",
-        "find any rule referenced exactly once and inline it",
-        "repeat until no pair repeats and no rule is single use; report the grammar and verify it regenerates the input",
-        ],
+        "scan for a repeated adjacent pair",
+        "create or reuse a rule for it and replace every occurrence with the rule name",
+        "inline any rule referenced exactly once",
+        "repeat until neither applies; report the grammar and verify it regenerates the input",
+    ],
 };
 
 export default module;

@@ -49,7 +49,12 @@ export interface ProjectedSplat {
 }
 
 /** Perspective projection of an axis-aligned 3D Gaussian to a 2D ellipse. */
-export function projectGaussian(g: Gaussian, focal: number, cx: number, cy: number): ProjectedSplat {
+export function projectGaussian(
+    g: Gaussian,
+    focal: number,
+    cx: number,
+    cy: number,
+): ProjectedSplat {
     const [x, y, z] = g.mean;
     const depth = Math.max(1e-6, z);
     const u = (focal * x) / depth + cx;
@@ -79,17 +84,23 @@ export function alphaBlend(splats: ProjectedSplat[]): [number, number, number] {
     let transmittance = 1;
     const result: [number, number, number] = [0, 0, 0];
     for (const splat of splats) {
-        const alpha = Math.max(0, Math.min(1, splat.opacity)) * transmittance;
+        const opacity = Math.max(0, Math.min(1, splat.opacity));
+        const alpha = opacity * transmittance;
         for (let c = 0; c < 3; c += 1) {
             result[c] += alpha * (splat.color[c] ?? 0);
         }
-        transmittance *= 1 - alpha;
+        transmittance *= 1 - opacity;
     }
     return result;
 }
 
 /** Project, sort near to far, and composite all Gaussians at one pixel. */
-export function splatScene(gaussians: Gaussian[], focal: number, cx: number, cy: number): { splats: ProjectedSplat[]; color: [number, number, number] } {
+export function splatScene(
+    gaussians: Gaussian[],
+    focal: number,
+    cx: number,
+    cy: number,
+): { splats: ProjectedSplat[]; color: [number, number, number] } {
     const projected = gaussians.map((g) => projectGaussian(g, focal, cx, cy));
     projected.sort((a, b) => a.depth - b.depth);
     return { splats: projected, color: alphaBlend(projected) };
@@ -110,7 +121,11 @@ function metaSplats(splats: ProjectedSplat[]): Array<Record<string, number | num
 function makeCells(splats: ProjectedSplat[], active: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const values = (splat: ProjectedSplat): number[] => [
-        splat.u, splat.v, splat.depth, splat.opacity, ...splat.color,
+        splat.u,
+        splat.v,
+        splat.depth,
+        splat.opacity,
+        ...splat.color,
     ];
     for (let row = 0; row < splats.length; row += 1) {
         values(splats[row]!).forEach((value, col) => {
@@ -133,12 +148,19 @@ function makeCells(splats: ProjectedSplat[], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SplattingInput | null) ?? {};
-    const gaussians: Gaussian[] = (task.gaussians ?? [
-        { mean: [-1, 0, 3], scale: [0.2, 0.3, 0.1], color: [1, 0, 0], opacity: 0.8 },
-        { mean: [0, 0.5, 2], scale: [0.3, 0.2, 0.2], color: [0, 1, 0], opacity: 0.6 },
-        { mean: [1, -0.4, 4], scale: [0.4, 0.1, 0.3], color: [0, 0, 1], opacity: 0.5 },
-        { mean: [0.2, 0.1, 5], scale: [0.2, 0.2, 0.2], color: [1, 1, 0], opacity: 0.3 },
-    ]).map((g) => ({ mean: [...g.mean], scale: [...g.scale], color: [...g.color], opacity: g.opacity }));
+    const gaussians: Gaussian[] = (
+        task.gaussians ?? [
+            { mean: [-1, 0, 3], scale: [0.2, 0.3, 0.1], color: [1, 0, 0], opacity: 0.8 },
+            { mean: [0, 0.5, 2], scale: [0.3, 0.2, 0.2], color: [0, 1, 0], opacity: 0.6 },
+            { mean: [1, -0.4, 4], scale: [0.4, 0.1, 0.3], color: [0, 0, 1], opacity: 0.5 },
+            { mean: [0.2, 0.1, 5], scale: [0.2, 0.2, 0.2], color: [1, 1, 0], opacity: 0.3 },
+        ]
+    ).map((g) => ({
+        mean: [...g.mean],
+        scale: [...g.scale],
+        color: [...g.color],
+        opacity: g.opacity,
+    }));
     const focal = typeof task.focal === "number" ? task.focal : 2;
     const cx = task.center?.[0] ?? 0;
     const cy = task.center?.[1] ?? 0;
@@ -153,29 +175,124 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Projecting ${gaussians.length} 3D Gaussians and sorting them from nearest to farthest.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: splats.length, cols, focal, cx, cy, splats: metaSplats(splats), color: [0, 0, 0] },
+        meta: {
+            rows: splats.length,
+            cols,
+            focal,
+            cx,
+            cy,
+            splats: metaSplats(splats),
+            color: [0, 0, 0],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(splats, -1),
+        edges: [],
+        description: `Projected each Gaussian's 3D covariance through the perspective Jacobian into a 2D ellipse.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: splats.length,
+            cols,
+            focal,
+            cx,
+            cy,
+            splats: metaSplats(splats),
+            color: [0, 0, 0],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(splats, -1),
+        edges: [],
+        description: `Projected each mean to image coordinates and recorded its depth [${splats.map((s) => s.depth.toFixed(2)).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: splats.length,
+            cols,
+            focal,
+            cx,
+            cy,
+            splats: metaSplats(splats),
+            color: [0, 0, 0],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(splats, -1),
+        edges: [],
+        description: "Sorted all splats by increasing depth, nearest first.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: splats.length,
+            cols,
+            focal,
+            cx,
+            cy,
+            splats: metaSplats(splats),
+            color: [0, 0, 0],
+        },
     };
     step += 1;
 
     let transmittance = 1;
     let accumulated: [number, number, number] = [0, 0, 0];
+    yield {
+        stepNumber: step,
+        entities: makeCells(splats, -1),
+        edges: [],
+        description: "Initialize transmittance to one and color to zero.",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: splats.length,
+            cols,
+            focal,
+            cx,
+            cy,
+            splats: metaSplats(splats),
+            transmittance,
+            color: accumulated,
+        },
+    };
+    step += 1;
     for (let i = 0; i < splats.length; i += 1) {
         const splat = splats[i]!;
-        const alpha = Math.max(0, Math.min(1, splat.opacity)) * transmittance;
+        const opacity = Math.max(0, Math.min(1, splat.opacity));
+        const alpha = opacity * transmittance;
         accumulated = [
             accumulated[0] + alpha * splat.color[0],
             accumulated[1] + alpha * splat.color[1],
             accumulated[2] + alpha * splat.color[2],
         ];
-        transmittance *= 1 - alpha;
+        transmittance *= 1 - opacity;
         yield {
             stepNumber: step,
             entities: makeCells(splats, i),
             edges: [],
             description: `Splat ${i} at depth ${splat.depth.toFixed(2)}: effective alpha ${alpha.toFixed(3)}, accumulated color (${accumulated.map((v) => v.toFixed(2)).join(",")}).`,
-            codeLineNumber: i === 0 ? 2 : 4,
+            codeLineNumber: 4,
             layout: "grid",
-            meta: { rows: splats.length, cols, focal, cx, cy, splats: metaSplats(splats), color: accumulated, transmittance, composited: i + 1 },
+            meta: {
+                rows: splats.length,
+                cols,
+                focal,
+                cx,
+                cy,
+                splats: metaSplats(splats),
+                color: accumulated,
+                transmittance,
+                composited: i + 1,
+            },
         };
         step += 1;
     }
@@ -185,7 +302,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(splats, splats.length - 1),
         edges: [],
         description: `Composited ${splats.length} splats; final color (${color.map((v) => v.toFixed(3)).join(",")}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: splats.length, cols, focal, cx, cy, splats: metaSplats(splats), color },
     };
@@ -233,13 +350,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "for each 3D Gaussian compute the perspective Jacobian",
-        "push its covariance through the Jacobian to get a 2D ellipse",
+        "project each Gaussian's covariance through the perspective Jacobian to a 2D ellipse",
         "project the mean to image coordinates and record depth",
         "sort all splats by increasing depth",
         "initialize transmittance to one and color to zero",
-        "for each splat in sorted order accumulate alpha times color",
-        "multiply transmittance by one minus the splat alpha; then return the composited pixel color",
+        "for each splat accumulate alpha times color and multiply transmittance by one minus alpha; done: return the composited pixel color",
     ],
 };
 

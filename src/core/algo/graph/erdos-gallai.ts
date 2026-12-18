@@ -38,12 +38,7 @@
  *   - Any degree above n − 1 is impossible in a simple graph on n vertices.
  */
 
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 interface ErdosGallaiInput {
     degrees?: number[];
@@ -59,7 +54,9 @@ const DEFAULT_DEGREES = [4, 3, 2, 2, 1];
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ErdosGallaiInput | null) ?? {};
     const raw = task.degrees ?? DEFAULT_DEGREES;
-    const sequence = raw.map((value) => Math.max(0, Math.floor(Number.isFinite(value) ? value : 0)));
+    const sequence = raw.map((value) =>
+        Math.max(0, Math.floor(Number.isFinite(value) ? value : 0)),
+    );
     sequence.sort((a, b) => b - a);
     const n = sequence.length;
 
@@ -120,7 +117,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         even && inRange ? {} : { final: "no" },
     );
     if (!even || !inRange) {
-        yield snap("Done – the sequence is not graphical.", 6, { graphical: false }, { final: "no" });
+        yield snap(
+            "Done – the sequence is not graphical.",
+            6,
+            { graphical: false },
+            { final: "no" },
+        );
         return;
     }
 
@@ -133,27 +135,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const capped = sequence.map((value, i) => (i < k ? value : Math.min(value, k)));
         const right =
-            k * (k - 1) +
-            sequence.slice(k).reduce((sum, value) => sum + Math.min(value, k), 0);
-        yield snap(`The right side is ${k}·${k - 1} + Σ min(d_i, ${k}) = ${right}.`, 4, {
-            k,
-            left,
-            right,
-            capped,
-        }, { activeCount: k });
-
-        if (left > right) {
-            graphical = false;
-            yield snap(`left = ${left} > right = ${right}, so the sequence fails.`, 5, {
+            k * (k - 1) + sequence.slice(k).reduce((sum, value) => sum + Math.min(value, k), 0);
+        yield snap(
+            `The right side is ${k}·${k - 1} + Σ min(d_i, ${k}) = ${right}.`,
+            4,
+            {
                 k,
                 left,
                 right,
-            }, { error: k - 1, final: "no" });
+                capped,
+            },
+            { activeCount: k },
+        );
+
+        if (left > right) {
+            graphical = false;
+            yield snap(
+                `left = ${left} > right = ${right}, so the sequence fails.`,
+                5,
+                {
+                    k,
+                    left,
+                    right,
+                },
+                { error: k - 1, final: "no" },
+            );
             break;
         }
-        yield snap(`left = ${left} ≤ right = ${right}; continue.`, 5, { k, left, right }, {
-            activeCount: k,
-        });
+        yield snap(
+            `left = ${left} ≤ right = ${right}; continue.`,
+            5,
+            { k, left, right },
+            {
+                activeCount: k,
+            },
+        );
     }
 
     yield snap(

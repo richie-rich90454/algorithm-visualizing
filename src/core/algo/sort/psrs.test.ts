@@ -55,9 +55,11 @@ describe("Parallel Sorting by Regular Sampling", () => {
             const frames = framesFor({ array: input, processors: 3 });
             expect(frames.at(-1)?.entities.map((e) => e.value)).toEqual(expected);
             for (const frame of frames) {
-                expect(frame.entities.map((e) => e.value).sort((a, b) => (a as number) - (b as number))).toEqual(
-                    [...input].sort((a, b) => a - b),
-                );
+                expect(
+                    frame.entities
+                        .map((e) => e.value)
+                        .sort((a, b) => (a as number) - (b as number)),
+                ).toEqual([...input].sort((a, b) => a - b));
             }
         }
     });
@@ -67,7 +69,11 @@ describe("Parallel Sorting by Regular Sampling", () => {
         expect(psrsSortValues([7], 4)).toEqual([7]);
         const emptyFrames = framesFor({ array: [], processors: 3 });
         expect(emptyFrames[0]?.entities).toEqual([]);
-        expect(framesFor({ array: [9], processors: 2 }).at(-1)?.entities.map((e) => e.value)).toEqual([9]);
+        expect(
+            framesFor({ array: [9], processors: 2 })
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([9]);
     });
 
     it("emits well-formed frames that terminate and cover the pseudocode", () => {

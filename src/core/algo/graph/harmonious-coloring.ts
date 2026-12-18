@@ -75,12 +75,15 @@ const MAX_VERTICES = 8;
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HarmoniousInput | null) ?? {};
     const adjacency = normalize(task.graph ?? DEFAULT_GRAPH);
-    const labels = Object.keys(adjacency).slice(0, MAX_VERTICES);
+    const allLabels = Object.keys(adjacency);
+    const labels = allLabels.slice(0, MAX_VERTICES);
     const n = labels.length;
     const nodes = makeGraphNodes(labels);
     const index = new Map(labels.map((label, i) => [label, i]));
     const neighbors = labels.map((label) =>
-        (adjacency[label] ?? []).map((other) => index.get(other)).filter((v): v is number => v !== undefined),
+        (adjacency[label] ?? [])
+            .map((other) => index.get(other))
+            .filter((v): v is number => v !== undefined),
     );
     const edges: VisualEdge[] = [];
     const seen = new Set<string>();
@@ -158,10 +161,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ...extra,
     });
 
-    yield emit(`Read ${n} vertices and ${edges.length} edges; start with one color.`, 0, meta());
+    yield emit(
+        `Read ${n} vertices and ${edges.length} edges; start with one color.${allLabels.length > MAX_VERTICES ? ` (capped to the first ${MAX_VERTICES} of ${allLabels.length})` : ""}`,
+        0,
+        meta(),
+    );
     if (n === 0) {
         best = 0;
         yield emit("The harmonious chromatic number is 0.", 6, meta({ best, solved: true }));
+        return;
+    }
+    if (allLabels.length > MAX_VERTICES) {
+        yield emit(
+            `Input has ${allLabels.length} vertices; the exact search is capped at ${MAX_VERTICES}, so the harmonious chromatic number is undecided.`,
+            6,
+            meta({ best: "undecided", capped: true, solved: false }),
+        );
         return;
     }
 
@@ -169,13 +184,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (v === n) {
             solved = true;
             best = k;
-            yield emit(`All vertices are colored with k = ${k}; this coloring is harmonious.`, 5, meta());
+            yield emit(
+                `All vertices are colored with k = ${k}; this coloring is harmonious.`,
+                5,
+                meta(),
+            );
             return true;
         }
         current = v;
         for (let c = 0; c < k; c += 1) {
             colors[v] = c;
-            yield emit(`Try ${labels[v]} with color c${c}.`, 2, meta({ vertex: labels[v], color: c, k }));
+            yield emit(
+                `Try ${labels[v]} with color c${c}.`,
+                2,
+                meta({ vertex: labels[v], color: c, k }),
+            );
             let ok = true;
             let reason = 0;
             const added: string[] = [];

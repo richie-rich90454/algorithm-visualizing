@@ -35,14 +35,16 @@ interface HerInput {
 }
 
 type Row = [number, number, number, number, number];
-const rewardFor = (achieved: number, goal: number, success: number, fail: number) => (achieved === goal ? success : fail);
+const rewardFor = (achieved: number, goal: number, success: number, fail: number) =>
+    achieved === goal ? success : fail;
 
 function makeCells(rows: Row[], activeRow: number, processed: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let r = 0; r < rows.length; r += 1) {
         for (let c = 0; c < 5; c += 1) {
             const value = rows[r]![c] ?? 0;
-            const state: EntityState = r === activeRow ? "active" : r < processed ? "sorted" : "idle";
+            const state: EntityState =
+                r === activeRow ? "active" : r < processed ? "sorted" : "idle";
             entities.push({
                 id: `cell-${r}-${c}`,
                 type: "cell" as const,
@@ -63,24 +65,36 @@ function makeCells(rows: Row[], activeRow: number, processed: number): VisualEnt
 /** The hindsight experience replay generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HerInput | null) ?? {};
-    const states = Array.isArray(task.states) && task.states.length >= 2 ? [...task.states] : [0, 1, 2, 3];
+    const states =
+        Array.isArray(task.states) && task.states.length >= 2 ? [...task.states] : [0, 1, 2, 3];
     const transitions = states.length - 1;
-    const actions = Array.isArray(task.actions) && task.actions.length >= transitions
-        ? task.actions.slice(0, transitions)
-        : Array.from({ length: transitions }, () => 0);
+    const actions =
+        Array.isArray(task.actions) && task.actions.length >= transitions
+            ? task.actions.slice(0, transitions)
+            : Array.from({ length: transitions }, () => 0);
     const kFuture = typeof task.kFuture === "number" ? Math.max(1, Math.floor(task.kFuture)) : 2;
     const success = typeof task.rewardSuccess === "number" ? task.rewardSuccess : 1;
     const fail = typeof task.rewardFail === "number" ? task.rewardFail : 0;
 
     const finalGoal = states[transitions] ?? 0;
     const rows: Row[] = [];
+    const goalsPerTransition: number[][] = [];
     for (let i = 0; i < transitions; i += 1) {
         const achieved = states[i + 1] ?? 0;
         const start = Math.max(i + 1, transitions - kFuture + 1);
+        const goals: number[] = [];
         for (let j = start; j <= transitions; j += 1) {
             const goal = states[j] ?? 0;
-            rows.push([states[i] ?? 0, actions[i] ?? 0, achieved, goal, rewardFor(achieved, goal, success, fail)]);
+            goals.push(goal);
+            rows.push([
+                states[i] ?? 0,
+                actions[i] ?? 0,
+                achieved,
+                goal,
+                rewardFor(achieved, goal, success, fail),
+            ]);
         }
+        goalsPerTransition.push(goals);
     }
     const totalRows = rows.length;
 
@@ -95,11 +109,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: totalRows, cols: 5, relabeled: rows.flat(), count: 0, totalRows },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, -1, 0),
+        edges: [],
+        description: `Episode states ${states.join(" -> ")} recorded; ${transitions} transition(s) to relabel.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: totalRows,
+            cols: 5,
+            relabeled: rows.flat(),
+            count: 0,
+            totalRows,
+            states: states.slice(),
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, -1, 0),
+        edges: [],
+        description: `For each transition, keep the intended goal and add up to ${kFuture} goals achieved later.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: totalRows, cols: 5, relabeled: rows.flat(), count: 0, totalRows },
+    };
+    step += 1;
 
     for (let index = 0; index < rows.length; index += 1) {
         const row = rows[index];
         if (!row) {
             continue;
+        }
+        if (index === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(rows, index, index),
+                edges: [],
+                description: `Keep the original transition with the intended goal ${row[3]}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: totalRows,
+                    cols: 5,
+                    relabeled: rows.flat(),
+                    count: 0,
+                    totalRows,
+                    goal: row[3],
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(rows, index, index),
+                edges: [],
+                description: `Choose future goals for this transition: ${(goalsPerTransition[0] ?? []).join(", ")}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: totalRows,
+                    cols: 5,
+                    relabeled: rows.flat(),
+                    count: 0,
+                    totalRows,
+                    goals: goalsPerTransition[0] ?? [],
+                },
+            };
+            step += 1;
         }
         yield {
             stepNumber: step,
@@ -108,9 +185,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Relabeled transition ${index + 1}: goal ${row[3]}, achieved ${row[2]}, new reward ${row[4]}.`,
             codeLineNumber: 5,
             layout: "grid",
-            meta: { rows: totalRows, cols: 5, relabeled: rows.flat(), count: index + 1, totalRows, goal: row[3], achieved: row[2], reward: row[4] },
+            meta: {
+                rows: totalRows,
+                cols: 5,
+                relabeled: rows.flat(),
+                count: index + 1,
+                totalRows,
+                goal: row[3],
+                achieved: row[2],
+                reward: row[4],
+            },
         };
         step += 1;
+        if (index === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(rows, index, index + 1),
+                edges: [],
+                description: `Recompute the reward: achieved ${row[2]} equals goal ${row[3]} ? ${row[4]}.`,
+                codeLineNumber: 6,
+                layout: "grid",
+                meta: {
+                    rows: totalRows,
+                    cols: 5,
+                    relabeled: rows.flat(),
+                    count: index + 1,
+                    totalRows,
+                    goal: row[3],
+                    achieved: row[2],
+                    reward: row[4],
+                },
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -120,7 +227,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Built ${totalRows} replay entries from a ${transitions}-step episode by relabeling goals in hindsight.`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { rows: totalRows, cols: 5, relabeled: rows.flat(), count: totalRows, totalRows, finalGoal },
+        meta: {
+            rows: totalRows,
+            cols: 5,
+            relabeled: rows.flat(),
+            count: totalRows,
+            totalRows,
+            finalGoal,
+        },
     };
 }
 
@@ -154,7 +268,13 @@ const module: AlgorithmModule = {
     name: "Hindsight Experience Replay",
     category: "ml-ai",
     complexity: { time: "O(transitions * futureGoals)", space: "O(transitions * futureGoals)" },
-    defaultInput: { states: [0, 1, 2, 3], actions: [0, 1, 0], kFuture: 2, rewardSuccess: 1, rewardFail: 0 },
+    defaultInput: {
+        states: [0, 1, 2, 3],
+        actions: [0, 1, 0],
+        kFuture: 2,
+        rewardSuccess: 1,
+        rewardFail: 0,
+    },
     visualType: "grid",
     run,
     pseudocode: [

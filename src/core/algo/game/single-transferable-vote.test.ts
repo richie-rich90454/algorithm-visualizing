@@ -31,15 +31,26 @@ interface BallotState {
     weight: number;
 }
 
-function reference(ballots: number[][], m: number, seats: number): { quota: number; elected: number[] } {
+function reference(
+    ballots: number[][],
+    m: number,
+    seats: number,
+): { quota: number; elected: number[] } {
     const s = Math.max(1, Math.min(m, Math.floor(seats)));
     const quota = Math.floor(ballots.length / (s + 1)) + 1;
-    const states: BallotState[] = ballots.map((order) => ({ order: [...order], index: 0, weight: 1 }));
+    const states: BallotState[] = ballots.map((order) => ({
+        order: [...order],
+        index: 0,
+        weight: 1,
+    }));
     const finished = new Set<number>();
     const elected: number[] = [];
     for (let iteration = 0; iteration < 100 && elected.length < s; iteration += 1) {
         for (const ballot of states) {
-            while (ballot.index < ballot.order.length && finished.has(ballot.order[ballot.index] ?? -1)) {
+            while (
+                ballot.index < ballot.order.length &&
+                finished.has(ballot.order[ballot.index] ?? -1)
+            ) {
                 ballot.index += 1;
             }
         }
@@ -75,7 +86,10 @@ function reference(ballots: number[][], m: number, seats: number): { quota: numb
             }
             break;
         }
-        const lowest = running.reduce((worst, c) => ((tally[c] ?? 0) < (tally[worst] ?? 0) ? c : worst), running[0] ?? 0);
+        const lowest = running.reduce(
+            (worst, c) => ((tally[c] ?? 0) < (tally[worst] ?? 0) ? c : worst),
+            running[0] ?? 0,
+        );
         finished.add(lowest);
         for (const ballot of states) {
             if (ballot.index < ballot.order.length && ballot.order[ballot.index] === lowest) {
@@ -141,7 +155,14 @@ describe("Single Transferable Vote", () => {
     });
 
     it("elects a first-round quota winner", () => {
-        const ballots = [[0, 1, 2], [0, 2, 1], [0, 1, 2], [0, 2, 1], [1, 2, 0], [2, 1, 0]];
+        const ballots = [
+            [0, 1, 2],
+            [0, 2, 1],
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 2, 0],
+            [2, 1, 0],
+        ];
         const frames = [...mod.run({ ballots, candidates: 3, seats: 1 })];
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;

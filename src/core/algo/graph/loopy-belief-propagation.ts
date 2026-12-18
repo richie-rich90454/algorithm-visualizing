@@ -51,7 +51,7 @@ type Pair = [number, number];
 
 function normalizePair(pair: Pair): Pair {
     const total = pair[0] + pair[1];
-    return total > 0 ? [pair[0] / total, pair[1] / total] : [0.5, 0.5];
+    return Number.isFinite(total) && total > 0 ? [pair[0] / total, pair[1] / total] : [0.5, 0.5];
 }
 
 /** Turn the input into a symmetric, sorted adjacency list. */
@@ -76,18 +76,26 @@ function normalize(input: unknown): Record<string, string[]> {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: Record<string, string[]>;
-        fields?: Record<string, number>;
-        coupling?: number;
-        iterations?: number;
-        damping?: number;
-        tolerance?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: Record<string, string[]>;
+            fields?: Record<string, number>;
+            coupling?: number;
+            iterations?: number;
+            damping?: number;
+            tolerance?: number;
+        } | null) ?? {};
     const adjacency = normalize(input);
     const labels = Object.keys(adjacency);
-    const fields = task.fields ?? DEFAULT_FIELDS;
-    const coupling = Number(task.coupling ?? 0.7);
+    const clampNum = (v: number, lo: number, hi: number): number =>
+        Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : 0));
+    const fields = Object.fromEntries(
+        Object.entries(task.fields ?? DEFAULT_FIELDS).map(([k, v]) => [
+            k,
+            clampNum(Number(v), -5, 5),
+        ]),
+    );
+    const coupling = clampNum(Number(task.coupling ?? 0.7), -5, 5);
     const iterations = Math.max(1, Math.min(100, Math.floor(task.iterations ?? 8)));
     const damping = Math.max(0, Math.min(1, Number(task.damping ?? 0.5)));
     const tolerance = Math.max(0, Number(task.tolerance ?? 1e-6));
@@ -96,10 +104,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const directed: Array<[string, string]> = [];
     for (const u of labels) {
-        for (const v of adjacency[u]) if (u < v) {
-            directed.push([u, v]);
-            directed.push([v, u]);
-        }
+        for (const v of adjacency[u])
+            if (u < v) {
+                directed.push([u, v]);
+                directed.push([v, u]);
+            }
     }
     directed.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
 
@@ -139,9 +148,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const edge of edges) {
             const from = edge.sourceId.replace(/^node-/, "");
             const to = edge.targetId.replace(/^node-/, "");
-            edge.state = (sampleEdge === `${from}->${to}` || sampleEdge === `${to}->${from}`
-                ? "comparing"
-                : "idle") as EntityState;
+            edge.state = (
+                sampleEdge === `${from}->${to}` || sampleEdge === `${to}->${from}`
+                    ? "comparing"
+                    : "idle"
+            ) as EntityState;
         }
         return {
             stepNumber: step++,
@@ -204,7 +215,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const normalized = normalizePair(raw);
             fresh.set(`${i}->${j}`, normalized);
-            if (sample.edge === "") sample = { edge: `${i}->${j}`, product: [...product] as Pair, raw };
+            if (sample.edge === "")
+                sample = { edge: `${i}->${j}`, product: [...product] as Pair, raw };
         }
 
         yield snap(
@@ -225,7 +237,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 (1 - damping) * before[0] + damping * target[0],
                 (1 - damping) * before[1] + damping * target[1],
             ]);
-            maxDelta = Math.max(maxDelta, Math.abs(blended[0] - before[0]), Math.abs(blended[1] - before[1]));
+            maxDelta = Math.max(
+                maxDelta,
+                Math.abs(blended[0] - before[0]),
+                Math.abs(blended[1] - before[1]),
+            );
             messages.set(key, blended);
         }
         yield snap(
@@ -239,7 +255,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `Beliefs: ${Object.entries(current)
                 .map(([v, p]) => `${v}=${p[1].toFixed(3)}`)
                 .join(", ")}.`,
-            6,
+            5,
             { maxDelta },
         );
 
@@ -248,7 +264,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             converged
                 ? `Largest change ${maxDelta.toExponential(2)} is below the tolerance; stop.`
                 : `Largest change ${maxDelta.toExponential(2)} is above the tolerance; continue.`,
-            7,
+            2,
             { maxDelta, converged },
         );
     }
@@ -262,7 +278,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done: approximate marginals ${Object.entries(finalBeliefs)
             .map(([v, p]) => `${v}=${p[1].toFixed(3)}`)
             .join(", ")} after ${sweep} sweep(s).`,
-        8,
+        6,
         { converged, final: true },
     );
 }
@@ -285,12 +301,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the graph, node fields h, edge coupling J, damping, and a tolerance",
         "initialize every directed message to the uniform pair [1, 1]",
-        "repeat for a fixed number of sweeps",
+        "repeat for a fixed number of sweeps, stopping early when the largest message change is below the tolerance",
         "for each directed edge i -> j, multiply the messages into i from all neighbors except j",
         "weight each sender state by exp(J x_i x_j + h_i x_i) and sum over x_i",
-        "normalize the pair and damp it toward the old message",
-        "read each node's belief from its field and incoming messages",
-        "stop early when the largest message change is below the tolerance",
+        "normalize the pair, damp it toward the old message, and read each node's belief from its field and incoming messages",
         "done: report the approximate marginals",
     ],
     education: {

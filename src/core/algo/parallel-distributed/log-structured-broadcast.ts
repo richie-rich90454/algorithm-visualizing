@@ -25,27 +25,49 @@ export function messageKey(m: GossipMessage): string {
 
 /** The gossip broadcast generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { nodes?: number; messages?: GossipMessage[]; rounds?: Array<[number, number]> } | null) ?? {};
+    const task =
+        (input as {
+            nodes?: number;
+            messages?: GossipMessage[];
+            rounds?: Array<[number, number]>;
+        } | null) ?? {};
     const nodes = typeof task.nodes === "number" && task.nodes > 0 ? Math.floor(task.nodes) : 4;
     const seenInput = new Set<string>();
-    const messages: GossipMessage[] = (Array.isArray(task.messages) ? task.messages : [
-        { source: 0, seq: 0, payload: "a" },
-        { source: 0, seq: 1, payload: "b" },
-        { source: 1, seq: 0, payload: "c" },
-        { source: 2, seq: 0, payload: "d" },
-    ]).filter((m) => {
-        if (!m || typeof m.source !== "number") return false;
-        const key = messageKey(m);
-        if (seenInput.has(key)) return false;
-        seenInput.add(key);
-        return true;
-    }).map((m) => ({ source: Math.max(0, Math.min(nodes - 1, Math.floor(m.source))), seq: Math.max(0, Math.floor(m.seq)), payload: String(m.payload ?? "") }));
+    const messages: GossipMessage[] = (
+        Array.isArray(task.messages)
+            ? task.messages
+            : [
+                  { source: 0, seq: 0, payload: "a" },
+                  { source: 0, seq: 1, payload: "b" },
+                  { source: 1, seq: 0, payload: "c" },
+                  { source: 2, seq: 0, payload: "d" },
+              ]
+    )
+        .filter((m) => {
+            if (!m || typeof m.source !== "number") return false;
+            const key = messageKey(m);
+            if (seenInput.has(key)) return false;
+            seenInput.add(key);
+            return true;
+        })
+        .map((m) => ({
+            source: Math.max(0, Math.min(nodes - 1, Math.floor(m.source))),
+            seq: Math.max(0, Math.floor(m.seq)),
+            payload: String(m.payload ?? ""),
+        }));
     const ordered = messages.slice().sort((a, b) => a.source - b.source || a.seq - b.seq);
     const keys = ordered.map(messageKey);
     const cols = keys.length;
     const rounds: Array<[number, number]> = Array.isArray(task.rounds)
-        ? task.rounds.filter((r) => Array.isArray(r) && r.length === 2).map((r) => [Math.floor(r[0] as number), Math.floor(r[1] as number)])
-        : [[0, 1], [2, 3], [1, 2], [0, 3]];
+        ? task.rounds
+              .filter((r) => Array.isArray(r) && r.length === 2)
+              .map((r) => [Math.floor(r[0] as number), Math.floor(r[1] as number)])
+        : [
+              [0, 1],
+              [2, 3],
+              [1, 2],
+              [0, 3],
+          ];
 
     const logs: Set<string>[] = Array.from({ length: nodes }, () => new Set<string>());
     for (const m of ordered) logs[m.source]?.add(messageKey(m));
@@ -67,7 +89,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     y: 0,
                     width: 0,
                     height: 0,
-                    metadata: { row: p, col: c, source: ordered[c]?.source ?? 0, seq: ordered[c]?.seq ?? 0, present: has },
+                    metadata: {
+                        row: p,
+                        col: c,
+                        source: ordered[c]?.source ?? 0,
+                        seq: ordered[c]?.seq ?? 0,
+                        present: has,
+                    },
                 });
             }
         }
@@ -82,7 +110,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${nodes} nodes begin with ${ordered.length} record(s), each held only by its source node.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: nodes, cols, nodes, keys, round: -1, delivered: delivered(), messages: ordered.map((m) => `${m.source}:${m.seq}:${m.payload}`) },
+        meta: {
+            rows: nodes,
+            cols,
+            nodes,
+            keys,
+            round: -1,
+            delivered: delivered(),
+            messages: ordered.map((m) => `${m.source}:${m.seq}:${m.payload}`),
+        },
     };
     step += 1;
 
@@ -99,9 +135,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(new Set([a, b])),
             edges: [],
             description: `Gossip ${index + 1}: nodes ${a} and ${b} exchanged summaries and appended ${union.size - Math.min(logs[a]?.size ?? 0, logs[b]?.size ?? 0)} missing record(s) in order.`,
-            codeLineNumber: 2,
+            codeLineNumber: (index % 3) + 1,
             layout: "grid",
-            meta: { rows: nodes, cols, nodes, keys, round: index, pair: [a, b], delivered: delivered(), messages: ordered.map((m) => `${m.source}:${m.seq}:${m.payload}`) },
+            meta: {
+                rows: nodes,
+                cols,
+                nodes,
+                keys,
+                round: index,
+                pair: [a, b],
+                delivered: delivered(),
+                messages: ordered.map((m) => `${m.source}:${m.seq}:${m.payload}`),
+            },
         };
         step += 1;
     }
@@ -113,7 +158,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Broadcast converged: all ${nodes} node logs contain the same ${ordered.length} record(s) in (source, sequence) order.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: nodes, cols, nodes, keys, round: rounds.length, delivered: delivered(), messages: ordered.map((m) => `${m.source}:${m.seq}:${m.payload}`) },
+        meta: {
+            rows: nodes,
+            cols,
+            nodes,
+            keys,
+            round: rounds.length,
+            delivered: delivered(),
+            messages: ordered.map((m) => `${m.source}:${m.seq}:${m.payload}`),
+        },
     };
 }
 
@@ -154,7 +207,12 @@ const module: AlgorithmModule = {
             { source: 1, seq: 0, payload: "c" },
             { source: 2, seq: 0, payload: "d" },
         ],
-        rounds: [[0, 1], [2, 3], [1, 2], [0, 3]],
+        rounds: [
+            [0, 1],
+            [2, 3],
+            [1, 2],
+            [0, 3],
+        ],
     },
     visualType: "grid",
     run,
@@ -162,10 +220,7 @@ const module: AlgorithmModule = {
         "each node writes its own records into an append-only log",
         "for every gossip round pick two nodes",
         "exchange the set of record keys each node holds",
-        "compute the union of the two log summaries",
         "append missing records in source then sequence order",
-        "never delete or reorder an existing record",
-        "repeat until every node holds every record",
         "done: report the converged logs and delivered count",
     ],
 };

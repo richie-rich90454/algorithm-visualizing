@@ -392,7 +392,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const scheme = generalize(valueType, env);
                 yield frame(
                     `Generalize ${show(valueType)} to a scheme with ${scheme.vars.length} quantified variable(s).`,
-                    8,
+                    4,
                     { node: id, scheme: show(scheme.type), quantified: scheme.vars.length },
                 );
                 const childEnv = new Map(env);

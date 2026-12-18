@@ -90,8 +90,8 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number[]; b?: number[] } | null) ?? {};
-    const a = task.a ?? [1, 3, 5, 4];
-    const b = task.b ?? [1, 2, 3, 7];
+    const a = (Array.isArray(task.a) ? task.a : [1, 3, 5, 4]).slice(0, 60);
+    const b = (Array.isArray(task.b) ? task.b : [1, 2, 3, 7]).slice(0, 60);
     const n = Math.min(a.length, b.length);
     let step = 0;
 
@@ -126,9 +126,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(a, b, keep, swap, new Map<string, EntityState>([[`2,0`, "active"], [`3,0`, "active"]])),
+        entities: makeCells(
+            a,
+            b,
+            keep,
+            swap,
+            new Map<string, EntityState>([
+                [`2,0`, "active"],
+                [`3,0`, "active"],
+            ]),
+        ),
         edges: [],
-        description: "keep[i] is the fewest swaps with no swap at i; swap[i] is the fewest with a swap at i.",
+        description:
+            "keep[i] is the fewest swaps with no swap at i; swap[i] is the fewest with a swap at i.",
         codeLineNumber: 1,
         layout: "grid",
         meta: { n },
@@ -235,26 +245,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Minimum Swaps module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        intuition: "At each index you either swap the pair or leave it. Whether the arrays stay increasing depends only on the previous index, so two states suffice: the best cost ending without a swap and the best cost ending with one. Each index tries the natural continuation and the crossed continuation.",
+        intuition:
+            "At each index you either swap the pair or leave it. Whether the arrays stay increasing depends only on the previous index, so two states suffice: the best cost ending without a swap and the best cost ending with one. Each index tries the natural continuation and the crossed continuation.",
         invariants: [
             "keep[i] is the fewest swaps making both prefixes strictly increasing with no swap at i.",
             "swap[i] is the fewest swaps making both prefixes strictly increasing with a swap at i.",
-            "Unreachable states stay at infinity."
+            "Unreachable states stay at infinity.",
         ],
-        correctness: "Any valid assignment of swaps for the prefix ending at i either swaps index i or not. The last decision is legal exactly when the natural or the crossed ordering with i-1 holds, and each case reads the matching previous state. Trying both cases and taking the minimum covers all valid assignments, so the final minimum is optimal.",
-        complexityRationale: "Each index performs a constant number of comparisons and updates, giving O(n) time. The two state arrays use O(n) space.",
+        correctness:
+            "Any valid assignment of swaps for the prefix ending at i either swaps index i or not. The last decision is legal exactly when the natural or the crossed ordering with i-1 holds, and each case reads the matching previous state. Trying both cases and taking the minimum covers all valid assignments, so the final minimum is optimal.",
+        complexityRationale:
+            "Each index performs a constant number of comparisons and updates, giving O(n) time. The two state arrays use O(n) space.",
         uses: [
             "Repairing two nearly sorted sequences",
             "Constraint satisfaction with local swaps",
-            "A compact two-state dynamic program"
+            "A compact two-state dynamic program",
         ],
         references: [
             "LeetCode problem 801, Minimum Swaps To Make Sequences Increasing",
-            "Bellman, Dynamic Programming (1957)"
+            "Bellman, Dynamic Programming (1957)",
         ],
-        workedExample: "For A = [1,3,5,4] and B = [1,2,3,7], swapping index 3 turns A into [1,3,5,7] and B into [1,2,3,4], both increasing, so the answer is 1."
+        workedExample:
+            "For A = [1,3,5,4] and B = [1,2,3,7], swapping index 3 turns A into [1,3,5,7] and B into [1,2,3,4], both increasing, so the answer is 1.",
     },
     id: "minimum-swaps-sequences-increasing",
     name: "Minimum Swaps to Make Sequences Increasing",

@@ -31,7 +31,10 @@ function eigenvalues2x2(a: number[][]): number[] {
 
 describe("Inverse Iteration", () => {
     it("converges to the eigenvalue nearest the shift for a symmetric matrix", () => {
-        const a = [[2, 1], [1, 2]];
+        const a = [
+            [2, 1],
+            [1, 2],
+        ];
         const [high, low] = eigenvalues2x2(a);
         const cases = [
             { shift: high! + 0.2, expected: high! },
@@ -58,7 +61,11 @@ describe("Inverse Iteration", () => {
     });
 
     it("handles a diagonal matrix with distinct eigenvalues", () => {
-        const a = [[5, 0, 0], [0, -2, 0], [0, 0, 9]];
+        const a = [
+            [5, 0, 0],
+            [0, -2, 0],
+            [0, 0, 9],
+        ];
         const data = inverseIteration(a, 8.7, 15, [1, 1, 1]);
         const final = data.history[data.history.length - 1]!;
         expect(final.eigenvalue).toBeCloseTo(9, 8);

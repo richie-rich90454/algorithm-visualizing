@@ -47,7 +47,8 @@ describe("Fair-share scheduling", () => {
         for (let i = 1; i < frames.length - 1; i += 1) {
             const previous = frames[i - 1]?.meta["usage"] as Record<string, number>;
             const current = frames[i]?.meta["usage"] as Record<string, number>;
-            const chosen = Object.keys(current).find((g) => (current[g] ?? 0) > (previous[g] ?? 0)) ?? "";
+            const chosen =
+                Object.keys(current).find((g) => (current[g] ?? 0) > (previous[g] ?? 0)) ?? "";
             expect(chosen).not.toBe("");
             for (const group of Object.keys(previous)) {
                 const share = group === "A" ? 2 : 1;
@@ -60,7 +61,9 @@ describe("Fair-share scheduling", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
+        for (const _frame of generator) {
+            count += 1;
+        }
         expect(count).toBeGreaterThan(0);
         expect(generator.next().done).toBe(true);
     });

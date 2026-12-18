@@ -86,22 +86,35 @@ function maxFlow(capacity: number[][], source: number, sink: number): FlowResult
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges
-        : ([
-            ["A", "B", 2], ["A", "C", 1], ["B", "C", 2], ["B", "D", 3],
-            ["C", "D", 1], ["D", "E", 2], ["E", "F", 3], ["D", "F", 2],
-        ] as Array<[string, string, number?]>);
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges
+            : ([
+                  ["A", "B", 2],
+                  ["A", "C", 1],
+                  ["B", "C", 2],
+                  ["B", "D", 3],
+                  ["C", "D", 1],
+                  ["D", "E", 2],
+                  ["E", "F", 3],
+                  ["D", "F", 2],
+              ] as Array<[string, string, number?]>);
     const clean = rawEdges
         .filter((e) => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string")
-        .map(([a, b, w]) => [a, b, typeof w === "number" && w > 0 ? w : 1] as [string, string, number]);
+        .map(
+            ([a, b, w]) =>
+                [a, b, typeof w === "number" && w > 0 ? w : 1] as [string, string, number],
+        );
     const vertices = [...new Set(clean.flatMap(([a, b]) => [a, b]))].sort();
     const n = vertices.length;
     const index = new Map(vertices.map((v, i) => [v, i]));
     const requested = Array.isArray(task.terminals)
         ? task.terminals.filter((t): t is string => typeof t === "string" && index.has(t))
         : [];
-    const terminals = requested.length >= 2 ? [...new Set(requested)].slice(0, Math.min(4, n)) : [vertices[0] ?? "A", vertices[n - 1] ?? "B"];
+    const terminals =
+        requested.length >= 2
+            ? [...new Set(requested)].slice(0, Math.min(4, n))
+            : [vertices[0] ?? "A", vertices[n - 1] ?? "B"];
 
     const infinite = clean.reduce((s, e) => s + e[2], 0) + 1;
     const terminalIndices = terminals.map((t) => index.get(t) as number);
@@ -145,7 +158,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 phase,
                 labels: vertices,
                 terminals: terminals.join(","),
-                cutEdges: edgeList.filter((e) => cutEdges.has(e.id)).map((e) => `${e.a}-${e.b}`).join(","),
+                cutEdges: edgeList
+                    .filter((e) => cutEdges.has(e.id))
+                    .map((e) => `${e.a}-${e.b}`)
+                    .join(","),
                 cost,
                 terminalCount: terminals.length,
             },
@@ -156,9 +172,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (const terminal of terminals) {
+        yield makeFrame(
+            `Isolating terminal ${terminal} from the other ${terminals.length - 1}.`,
+            1,
+            "terminal",
+        );
+        step += 1;
         const source = n;
         const sink = n + 1;
-        const capacity: number[][] = Array.from({ length: n + 2 }, () => new Array<number>(n + 2).fill(0));
+        const capacity: number[][] = Array.from({ length: n + 2 }, () =>
+            new Array<number>(n + 2).fill(0),
+        );
         for (const e of edgeList) {
             const u = index.get(e.a) as number;
             const v = index.get(e.b) as number;
@@ -170,7 +194,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (terminals[terminalIndices.indexOf(other)] === terminal) continue;
             capacity[other]![sink] = infinite;
         }
+        yield makeFrame(
+            `Connect the super source to ${terminal} and the other terminals to the super sink with capacity ${infinite}.`,
+            2,
+            "connect",
+        );
+        step += 1;
         const result = maxFlow(capacity, source, sink);
+        yield makeFrame(
+            `Maximum flow isolating ${terminal} is ${result.flow}; ${result.reachable.filter(Boolean).length} vertex(es) stay reachable from the source side.`,
+            3,
+            "maxflow",
+        );
+        step += 1;
         let isolated = 0;
         for (const e of edgeList) {
             const u = index.get(e.a) as number;
@@ -182,10 +218,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const frame = makeFrame(
             `Isolating cut for ${terminal}: cut ${isolated} edge(s) at cost ${result.flow}.`,
-            2,
+            4,
             "isolate",
         );
         yield frame;
+        step += 1;
+        yield makeFrame(`Removal set now holds ${cutEdges.size} edge(s).`, 4, "union");
         step += 1;
     }
 
@@ -222,13 +260,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return vertices.filter((_, i) => assignment[i] === owner).join(",");
     });
 
+    yield makeFrame(
+        `Remove the union and find the remaining components; assignment labels are ${assignment.join(", ")}.`,
+        5,
+        "components",
+    );
+    step += 1;
+    yield makeFrame(
+        `Assign each component to the terminal it contains: ${groups.join(" | ")}.`,
+        6,
+        "assign",
+    );
+    step += 1;
     const final = makeFrame(
         `Removed ${cutEdges.size} edge(s); ${terminals.length} terminals are now separated.`,
-        5,
+        7,
         "done",
     );
     final.meta["groups"] = groups.join("|");
-    final.meta["valid"] = new Set(terminalIndices.map((t) => assignment[t])).size === terminals.length;
+    final.meta["valid"] =
+        new Set(terminalIndices.map((t) => assignment[t])).size === terminals.length;
     yield final;
 }
 
@@ -262,7 +313,16 @@ const module: AlgorithmModule = {
     category: "flow",
     complexity: { time: "O(k * MF(n, m))", space: "O(n^2)" },
     defaultInput: {
-        edges: [["A", "B", 2], ["A", "C", 1], ["B", "C", 2], ["B", "D", 3], ["C", "D", 1], ["D", "E", 2], ["E", "F", 3], ["D", "F", 2]],
+        edges: [
+            ["A", "B", 2],
+            ["A", "C", 1],
+            ["B", "C", 2],
+            ["B", "D", 3],
+            ["C", "D", 1],
+            ["D", "E", 2],
+            ["E", "F", 3],
+            ["D", "F", 2],
+        ],
         terminals: ["A", "C", "F"],
     },
     visualType: "graph",

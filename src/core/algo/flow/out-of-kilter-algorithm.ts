@@ -57,10 +57,12 @@ function arcEdges(arcs: Arc[], names: string[], states: Map<number, EntityState>
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const names = Array.from(new Set<string>([
-        ...(task.vertices ?? []).map(String),
-        ...(task.arcs ?? []).flatMap((a) => [String(a[0]), String(a[1])]),
-    ]));
+    const names = Array.from(
+        new Set<string>([
+            ...(task.vertices ?? []).map(String),
+            ...(task.arcs ?? []).flatMap((a) => [String(a[0]), String(a[1])]),
+        ]),
+    );
     const index = new Map<string, number>(names.map((n, i) => [n, i]));
     const source = String(task.source ?? names[0] ?? "");
     const sink = String(task.sink ?? names[names.length - 1] ?? "");
@@ -181,13 +183,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const end = increase ? a.u : a.v;
         const { dist, pred } = shortest(start, end, target);
 
-        if (step - lastFrameStep >= 4) {
+        if (repairs === 1 || step - lastFrameStep >= 4) {
             yield {
                 stepNumber: step++,
                 entities: nodeEntities(names, piMap(), new Map([[start, "active" as EntityState]])),
                 edges: arcEdges(arcs, names, new Map([[target, "comparing" as EntityState]])),
                 description: `Arc ${a.tag === "return" ? "return" : `${names[a.u]}->${names[a.v]}`} is out of kilter; repairing ${increase ? "forward" : "backward"} flow.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "graph",
                 meta: { sent: arcs[returnIndex]!.flow, cost: 0, augmentations, repairs },
             };
@@ -233,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ]),
             ),
             description: `Augmented ${bottleneck} unit(s) around the correction cycle; ${arcs[returnIndex]!.flow}/${maxFlow} units sent.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "graph",
             meta: { sent: arcs[returnIndex]!.flow, augmentations, repairs },
         };
@@ -255,9 +257,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: arcEdges(arcs, names, finalStates),
         description:
             sent >= maxFlow
+                ? "Every arc is in kilter – no further correction cycle improves the flow."
+                : "No augmenting correction cycle remains, so the iteration stops.",
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { sent, maxFlow, converged: sent >= maxFlow },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodeEntities(names, piMap(), new Map()),
+        edges: arcEdges(arcs, names, finalStates),
+        description:
+            sent >= maxFlow
                 ? `Optimal flow of ${sent} units costs ${realCost}; all arcs are in kilter.`
                 : `Stopped with ${sent}/${maxFlow} units: no augmenting correction cycle exists.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { sent, maxFlow, cost: realCost, augmentations, repairs, converged: sent >= maxFlow },
     };
@@ -286,11 +301,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with zero flow and zero node potentials",
         "find an arc whose flow is out of kilter with its reduced cost",
-        "search a shortest residual path between the arc endpoints",
-        "update potentials from the shortest path distances",
+        "search a shortest residual path and update potentials",
         "augment the correction cycle by its bottleneck capacity",
-        "repeat until every arc is in kilter",
-        "report the minimum cost of the required flow",
+        "repeat until every arc is in kilter and report the minimum cost",
     ],
     education: {
         intuition:

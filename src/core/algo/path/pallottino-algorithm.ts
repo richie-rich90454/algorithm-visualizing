@@ -64,17 +64,23 @@ function snapshot(
         description,
         codeLineNumber: line,
         layout: "graph",
-        meta: { ...extra, source: verts[0] ?? "" },
+        meta: { source: verts[0] ?? "", ...extra },
     };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const arcList: Arc[] = (task.edges ?? []).map((e) => ({ u: String(e[0]), v: String(e[1]), w: Number(e[2]) }));
-    const verts = Array.from(new Set<string>([
-        ...(task.vertices ?? []).map(String),
-        ...arcList.flatMap((a) => [a.u, a.v]),
-    ]));
+    const arcList: Arc[] = (task.edges ?? []).map((e) => ({
+        u: String(e[0]),
+        v: String(e[1]),
+        w: Number(e[2]),
+    }));
+    const verts = Array.from(
+        new Set<string>([
+            ...(task.vertices ?? []).map(String),
+            ...arcList.flatMap((a) => [a.u, a.v]),
+        ]),
+    );
     const source = task.source !== undefined ? String(task.source) : (verts[0] ?? "");
     let step = 0;
 
@@ -106,9 +112,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         dist,
         new Map([[source, "active" as EntityState]]),
         new Map(),
+        `${source} sits at the front of the deque and is marked queued.`,
+        1,
+        { relaxations: 0, source },
+    );
+
+    yield snapshot(
+        step++,
+        verts,
+        arcList,
+        dist,
+        new Map([[source, "active" as EntityState]]),
+        new Map(),
         `Pallottino label-correcting from ${source}: only ${source} has a finite label.`,
         0,
-        { relaxations: 0 },
+        { relaxations: 0, source },
     );
 
     let relaxations = 0;
@@ -151,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edgeStates,
             `Scan ${u}: ${changed ? "improved labels and requeued affected nodes" : "no improvement"}; deque size ${deque.length}.`,
             changed ? 3 : 2,
-            { relaxations, deque: deque.length },
+            { relaxations, deque: deque.length, source },
         );
     }
 
@@ -167,8 +185,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         finalStates,
         new Map(),
         `Final labels from ${source}: ${verts.map((v) => `${v}=${Number.isFinite(dist.get(v) ?? Infinity) ? dist.get(v) : "inf"}`).join(", ")}.`,
-        5,
-        { relaxations, converged: guard <= guardLimit },
+        4,
+        { relaxations, converged: guard <= guardLimit, source },
     );
 }
 
@@ -193,10 +211,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set label of source to zero and all others to infinity",
         "place the source in a deque and mark it queued",
-        "while the deque is nonempty take the front node u",
-        "mark u as scanned and relax every outgoing arc",
-        "on improvement update the label and predecessor of v",
-        "if v was scanned push it to the front, else to the back",
+        "while the deque is nonempty take the front node u, mark it scanned and relax every outgoing arc",
+        "on improvement update label and predecessor of v; push it to the front if scanned, else the back",
         "when the deque empties report the final labels",
     ],
     education: {

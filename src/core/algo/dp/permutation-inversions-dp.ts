@@ -82,7 +82,7 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; k?: number } | null) ?? {};
     const requested = task.n ?? 5;
-    const n = Number.isFinite(requested) ? Math.max(0, Math.floor(requested)) : 5;
+    const n = Number.isFinite(requested) ? Math.max(0, Math.min(15, Math.floor(requested))) : 5;
     const maxInversions = (n * (n - 1)) / 2;
     const requestedK = task.k ?? 4;
     const k = Number.isFinite(requestedK)
@@ -145,7 +145,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(
                 table,
-                new Map(Array.from({ length: cols }, (_, j) => [`${i},${j}`, "sorted"] as [string, EntityState])),
+                new Map(
+                    Array.from(
+                        { length: cols },
+                        (_, j) => [`${i},${j}`, "sorted"] as [string, EntityState],
+                    ),
+                ),
             ),
             edges: [],
             description: `Row ${i} is complete and sums to ${i}!.`,

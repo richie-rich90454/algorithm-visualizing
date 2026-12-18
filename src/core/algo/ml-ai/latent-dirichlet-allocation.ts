@@ -24,15 +24,20 @@ interface LdaInput {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<LdaInput> | null) ?? {};
-    const documents: number[][] = Array.isArray(task.documents) && task.documents.length > 0
-        ? task.documents.map((doc) => doc.slice())
-        : [[0, 0, 1, 2], [1, 1, 2, 2], [0, 1, 2, 0]];
+    const documents: number[][] =
+        Array.isArray(task.documents) && task.documents.length > 0
+            ? task.documents.map((doc) => doc.slice())
+            : [
+                  [0, 0, 1, 2],
+                  [1, 1, 2, 2],
+                  [0, 1, 2, 0],
+              ];
     const topics = Math.max(1, Math.floor(task.topics ?? 2));
     const alpha = Math.max(1e-9, task.alpha ?? 0.5);
     const beta = Math.max(1e-9, task.beta ?? 0.5);
     const iterations = Math.max(1, Math.floor(task.iterations ?? 6));
     const vocabSize = Math.max(1, Math.floor(task.vocabSize ?? 3));
-    let rngState = (Math.floor(task.seed ?? 11) >>> 0) || 1;
+    let rngState = Math.floor(task.seed ?? 11) >>> 0 || 1;
     const random = (): number => {
         rngState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0;
         return rngState / 4294967296;
@@ -47,26 +52,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         documents[d]!.forEach((word, i) => {
             const topic = assignments[d]![i]!;
             docTopic[d]![topic]! += 1;
-            topicWord[topic]![word % vocabSize]! += 1;
+            topicWord[topic]![((word % vocabSize) + vocabSize) % vocabSize]! += 1;
             topicTotal[topic]! += 1;
         });
     }
 
-    const flattenCounts = (matrix: number[][]): number[] => matrix.reduce((acc: number[], row) => acc.concat(row), []);
-    const allAssignments = (): number[] => assignments.reduce((acc: number[], row) => acc.concat(row), []);
+    const flattenCounts = (matrix: number[][]): number[] =>
+        matrix.reduce((acc: number[], row) => acc.concat(row), []);
+    const allAssignments = (): number[] =>
+        assignments.reduce((acc: number[], row) => acc.concat(row), []);
     const cells = (): VisualEntity[] =>
-        docTopic.flatMap((row, d) => row.map((count, k) => ({
-            id: `cell-${d}-${k}`,
-            type: "cell" as const,
-            label: `d${d} t${k}: ${count}`,
-            value: count,
-            state: (count > 0 ? "sorted" : "idle") as EntityState,
-            x: 0,
-            y: 0,
-            width: 0,
-            height: 0,
-            metadata: { row: d, col: k },
-        })));
+        docTopic.flatMap((row, d) =>
+            row.map((count, k) => ({
+                id: `cell-${d}-${k}`,
+                type: "cell" as const,
+                label: `d${d} t${k}: ${count}`,
+                value: count,
+                state: (count > 0 ? "sorted" : "idle") as EntityState,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: { row: d, col: k },
+            })),
+        );
     const frameMeta = (iteration: number, logLikelihood: number) => ({
         D,
         topics,
@@ -93,21 +102,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: frameMeta(0, 0),
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(),
+        edges: [],
+        description: `Tallied document-topic and topic-word counts from the random assignments.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: frameMeta(0, 0),
+    };
+    step += 1;
 
+    let firstToken = true;
     for (let iter = 1; iter <= iterations; iter += 1) {
         logLikelihood = 0;
         for (let d = 0; d < D; d += 1) {
             const doc = documents[d]!;
             for (let i = 0; i < doc.length; i += 1) {
-                const word = doc[i]! % vocabSize;
+                const word = ((doc[i]! % vocabSize) + vocabSize) % vocabSize;
                 const old = assignments[d]![i]!;
                 docTopic[d]![old]! -= 1;
                 topicWord[old]![word]! -= 1;
                 topicTotal[old]! -= 1;
+                if (firstToken) {
+                    yield {
+                        stepNumber: step,
+                        entities: cells(),
+                        edges: [],
+                        description: `Removed token (doc ${d}, word ${word}) from topic ${old} before resampling.`,
+                        codeLineNumber: 2,
+                        layout: "grid",
+                        meta: frameMeta(iter, 0),
+                    };
+                    step += 1;
+                }
 
-                const probs = Array.from({ length: topics }, (_unused, k) =>
-                    (docTopic[d]![k]! + alpha) * (topicWord[k]![word]! + beta) / (topicTotal[k]! + vocabSize * beta),
+                const probs = Array.from(
+                    { length: topics },
+                    (_unused, k) =>
+                        ((docTopic[d]![k]! + alpha) * (topicWord[k]![word]! + beta)) /
+                        (topicTotal[k]! + vocabSize * beta),
                 );
+                if (firstToken) {
+                    yield {
+                        stepNumber: step,
+                        entities: cells(),
+                        edges: [],
+                        description: `Conditional weights from smoothed count products: ${probs.map((p) => p.toFixed(4)).join(", ")}.`,
+                        codeLineNumber: 3,
+                        layout: "grid",
+                        meta: { ...frameMeta(iter, 0), probs: probs.slice() },
+                    };
+                    step += 1;
+                }
                 const total = probs.reduce((a, b) => a + b, 0);
                 const draw = random() * total;
                 let cumulative = 0;
@@ -118,6 +165,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         chosen = k;
                         break;
                     }
+                }
+                if (firstToken) {
+                    firstToken = false;
+                    yield {
+                        stepNumber: step,
+                        entities: cells(),
+                        edges: [],
+                        description: `Normalized the weights and sampled topic ${chosen} for the token.`,
+                        codeLineNumber: 4,
+                        layout: "grid",
+                        meta: { ...frameMeta(iter, 0), probs: probs.slice(), chosen },
+                    };
+                    step += 1;
                 }
                 assignments[d]![i] = chosen;
                 docTopic[d]![chosen]! += 1;
@@ -177,9 +237,16 @@ const module: AlgorithmModule = {
     id: "latent-dirichlet-allocation",
     name: "Latent Dirichlet Allocation (Collapsed Gibbs)",
     category: "ml-ai",
-    complexity: { time: "O(iterations * tokens * topics)", space: "O(topics * vocabSize + documents * topics)" },
+    complexity: {
+        time: "O(iterations * tokens * topics)",
+        space: "O(topics * vocabSize + documents * topics)",
+    },
     defaultInput: {
-        documents: [[0, 0, 1, 2], [1, 1, 2, 2], [0, 1, 2, 0]],
+        documents: [
+            [0, 0, 1, 2],
+            [1, 1, 2, 2],
+            [0, 1, 2, 0],
+        ],
         topics: 2,
         alpha: 0.5,
         beta: 0.5,

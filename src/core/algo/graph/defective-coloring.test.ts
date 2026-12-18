@@ -39,7 +39,9 @@ describe("Defective Coloring", () => {
     });
 
     it("is deterministic for the same input", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 
     it("respects the defect bound (independent oracle)", () => {
@@ -55,7 +57,9 @@ describe("Defective Coloring", () => {
         for (let color = 0; color < colorCount; color += 1) {
             const members = new Set(labels.filter((_, index) => assignment[index] === color));
             for (const vertex of members) {
-                const sameColorNeighbors = (graph[vertex] ?? []).filter((neighbor) => members.has(neighbor));
+                const sameColorNeighbors = (graph[vertex] ?? []).filter((neighbor) =>
+                    members.has(neighbor),
+                );
                 expect(sameColorNeighbors.length).toBeLessThanOrEqual(defect);
             }
         }

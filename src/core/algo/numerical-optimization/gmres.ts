@@ -138,7 +138,11 @@ export function gmres(a: number[][], b: number[], iterations: number): GmresData
 }
 
 /** Build solution-estimate bars. */
-function makeBars(solution: number[], active: boolean, state: EntityState = "idle"): VisualEntity[] {
+function makeBars(
+    solution: number[],
+    active: boolean,
+    state: EntityState = "idle",
+): VisualEntity[] {
     return solution.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -155,10 +159,18 @@ function makeBars(solution: number[], active: boolean, state: EntityState = "idl
 
 /** The GMRES generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { matrix?: number[][]; vector?: number[]; iterations?: number } | null) ?? {};
-    const matrix = Array.isArray(task.matrix) ? task.matrix : [[4, 1, 1], [1, 3, 0], [1, 0, 2]];
+    const task =
+        (input as { matrix?: number[][]; vector?: number[]; iterations?: number } | null) ?? {};
+    const matrix = Array.isArray(task.matrix)
+        ? task.matrix
+        : [
+              [4, 1, 1],
+              [1, 3, 0],
+              [1, 0, 2],
+          ];
     const vector = Array.isArray(task.vector) ? task.vector : [6, 4, 5];
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 3;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 3;
     const n = vector.length;
     const data = gmres(matrix, vector, iterations);
 
@@ -171,16 +183,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Solving a ${n} by ${n} system with GMRES (up to ${iterations} Arnoldi steps).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { iteration: 0, residual: norm(vector), solution: initial, basisSize: 0, orthError: 0 },
+        meta: {
+            iteration: 0,
+            residual: norm(vector),
+            solution: initial,
+            basisSize: 0,
+            orthError: 0,
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(initial, false),
+        edges: [],
+        description: `Arnoldi loop: up to ${iterations} iterations extending the Krylov basis.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            iteration: 0,
+            residual: norm(vector),
+            solution: initial,
+            basisSize: 0,
+            orthError: 0,
+        },
     };
 
     for (const entry of data.history) {
+        if (entry.iter === 1) {
+            const detail = [
+                { line: 2, text: `Multiplied the last basis vector by the matrix.` },
+                { line: 3, text: `Subtracted projections onto all previous basis vectors.` },
+                { line: 4, text: `Stored the coefficients in the Hessenberg matrix.` },
+                { line: 5, text: `Normalized the remainder into the next basis vector.` },
+            ];
+            for (const item of detail) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(entry.solution, true),
+                    edges: [],
+                    description: item.text,
+                    codeLineNumber: item.line,
+                    layout: "array",
+                    meta: {
+                        iteration: entry.iter,
+                        residual: entry.residual,
+                        solution: [...entry.solution],
+                        basisSize: entry.iter,
+                        orthError: data.orthError,
+                    },
+                };
+            }
+        }
         yield {
             stepNumber: step++,
             entities: makeBars(entry.solution, true),
             edges: [],
             description: `Iteration ${entry.iter}: Krylov basis size ${entry.iter}, residual norm ${entry.residual.toExponential(3)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 6,
             layout: "array",
             meta: {
                 iteration: entry.iter,
@@ -240,7 +299,15 @@ const module: AlgorithmModule = {
     name: "GMRES",
     category: "numerical-optimization",
     complexity: { time: "O(m^2*n)", space: "O(m*n)" },
-    defaultInput: { matrix: [[4, 1, 1], [1, 3, 0], [1, 0, 2]], vector: [6, 4, 5], iterations: 3 },
+    defaultInput: {
+        matrix: [
+            [4, 1, 1],
+            [1, 3, 0],
+            [1, 0, 2],
+        ],
+        vector: [6, 4, 5],
+        iterations: 3,
+    },
     visualType: "array",
     run,
     pseudocode: [

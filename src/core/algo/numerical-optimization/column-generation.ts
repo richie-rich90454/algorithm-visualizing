@@ -52,7 +52,13 @@ const EPS = 1e-9;
 function enumeratePatterns(items: number[], stock: number): number[][] {
     const patterns: number[][] = [];
     const counts = new Array(items.length).fill(0);
+    // shortcut: pattern space grows with stock/item ratios, cap the enumeration so a large
+    // stock cannot stall the demo; upgrade to a knapsack pricing oracle if full coverage matters.
+    const limit = 50_000;
     const walk = (index: number, remaining: number): void => {
+        if (patterns.length >= limit) {
+            return;
+        }
         if (index === items.length) {
             if (counts.some((count) => count > 0)) {
                 patterns.push([...counts]);
@@ -64,6 +70,9 @@ function enumeratePatterns(items: number[], stock: number): number[][] {
         for (let count = 0; count <= most; count += 1) {
             counts[index] = count;
             walk(index + 1, remaining - count * length);
+            if (patterns.length >= limit) {
+                break;
+            }
         }
         counts[index] = 0;
     };
@@ -216,19 +225,26 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ColumnGenerationInput | null) ?? {};
     const stock = typeof task.stock === "number" && task.stock > 0 ? task.stock : defaultStock;
-    const items =
+    const rawItems =
         Array.isArray(task.items) &&
         task.items.length > 0 &&
         task.items.every((item) => Number(item) > 0)
             ? task.items.map(Number)
             : [...defaultItems];
-    const demands =
+    const rawDemands =
         Array.isArray(task.demands) &&
-        task.demands.length === items.length &&
+        task.demands.length === rawItems.length &&
         task.demands.every((demand) => Number(demand) >= 0)
             ? task.demands.map((demand) => Math.floor(Number(demand)))
-            : [...defaultDemands].slice(0, items.length);
-    const m = items.length;
+            : Array.from(
+                  { length: rawItems.length },
+                  (_, index) => defaultDemands[index % defaultDemands.length] ?? 1,
+              );
+    // shortcut: the master enumerates every basis, so cap items and rounds to keep
+    // C(columns, m) bounded; upgrade to a simplex master for larger instances.
+    const m = Math.min(5, rawItems.length);
+    const items = rawItems.slice(0, m);
+    const demands = rawDemands.slice(0, m);
     const patterns = enumeratePatterns(items, stock);
     const columns: number[][] = Array.from({ length: m }, (_, index) => {
         const column = new Array(m).fill(0);
@@ -280,7 +296,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let iterations = 0;
-    while (iterations < 50) {
+    while (iterations < 20) {
         const master = solveMaster(columns, demands);
         if (!master) {
             yield {

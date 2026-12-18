@@ -30,9 +30,13 @@ function lcg(seed: number): () => number {
 }
 function sample(width: number, height: number, r: number, seed: number): Pt[] {
     const rand = lcg(seed);
-    const cell = r / Math.SQRT2;
+    // Keep the grid bounded for extreme radius/domain ratios; reach grows to match.
+    const MAX_CELLS = 1_000_000;
+    const MAX_POINTS = 2048;
+    const cell = Math.max(r / Math.SQRT2, Math.sqrt((width * height) / MAX_CELLS));
     const gw = Math.ceil(width / cell),
         gh = Math.ceil(height / cell);
+    const reach = Math.max(1, Math.ceil(r / cell));
     const grid: number[] = new Array(gw * gh).fill(-1);
     const pts: Pt[] = [];
     const put = (p: Pt): number => {
@@ -47,15 +51,16 @@ function sample(width: number, height: number, r: number, seed: number): Pt[] {
         if (p[0] < 0 || p[0] >= width || p[1] < 0 || p[1] >= height) return false;
         const cx = Math.floor(p[0] / cell),
             cy = Math.floor(p[1] / cell);
-        for (let y = Math.max(0, cy - 2); y <= Math.min(gh - 1, cy + 2); y += 1)
-            for (let x = Math.max(0, cx - 2); x <= Math.min(gw - 1, cx + 2); x += 1) {
+        for (let y = Math.max(0, cy - reach); y <= Math.min(gh - 1, cy + reach); y += 1)
+            for (let x = Math.max(0, cx - reach); x <= Math.min(gw - 1, cx + reach); x += 1) {
                 const gi = grid[y * gw + x] as number;
                 if (gi >= 0 && Math.hypot((pts[gi] as Pt)[0] - p[0], (pts[gi] as Pt)[1] - p[1]) < r)
                     return false;
             }
         return true;
     };
-    while (active.length > 0) {
+    // shortcut: capped at MAX_POINTS samples, upgrade if unbounded blue-noise output is needed.
+    while (active.length > 0 && pts.length < MAX_POINTS) {
         const ai = Math.floor((rand() as number) * active.length);
         const src = pts[active[ai] as number] as Pt;
         let placed = false;
@@ -94,7 +99,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pts = sample(W, H, R, 123456789);
     yield {
         stepNumber: step++,
-        entities: pts.slice(0, Math.min(6, pts.length)).map((p, i) => node(`p-${i}`, p, "active", String(i))),
+        entities: pts
+            .slice(0, Math.min(6, pts.length))
+            .map((p, i) => node(`p-${i}`, p, "active", String(i))),
         edges: [],
         description: `Start from an active front of ${pts.length} spaced samples.`,
         codeLineNumber: 0,
@@ -153,24 +160,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 const module: AlgorithmModule = {
     education: {
-        "intuition": "Poisson disk sampling places points so that no two are closer than a chosen radius r, producing a natural blue-noise distribution. Bridson's algorithm keeps a list of active points and, for each, tries a fixed number of random candidates in the annulus between r and 2r, accepting those that fit and rejecting those too close to existing samples.",
-        "invariants": [
+        intuition:
+            "Poisson disk sampling places points so that no two are closer than a chosen radius r, producing a natural blue-noise distribution. Bridson's algorithm keeps a list of active points and, for each, tries a fixed number of random candidates in the annulus between r and 2r, accepting those that fit and rejecting those too close to existing samples.",
+        invariants: [
             "No two accepted samples are closer than r.",
             "Every accepted sample comes from the annulus around an active point.",
-            "The background grid cell size r/sqrt(2) allows at most one sample per cell, so neighbor checks are constant."
+            "The background grid cell size r/sqrt(2) allows at most one sample per cell, so neighbor checks are constant.",
         ],
-        "correctness": "Candidates are accepted only after checking all grid-neighbor cells within distance r, so the minimum-distance constraint holds by induction for every accepted point. Every new sample is generated from an existing active point, so the output is connected in the sampling process until the active list empties. When no candidate survives k attempts for every active point, no further legal point can be added from that process, so the result is a maximal Poisson disk sample.",
-        "complexityRationale": "Each active point makes at most k attempts, and each attempt checks a constant number of grid cells, so expected time is O(n) for n accepted samples. The grid and active list use O(n) space.",
-        "uses": [
+        correctness:
+            "Candidates are accepted only after checking all grid-neighbor cells within distance r, so the minimum-distance constraint holds by induction for every accepted point. Every new sample is generated from an existing active point, so the output is connected in the sampling process until the active list empties. When no candidate survives k attempts for every active point, no further legal point can be added from that process, so the result is a maximal Poisson disk sample.",
+        complexityRationale:
+            "Each active point makes at most k attempts, and each attempt checks a constant number of grid cells, so expected time is O(n) for n accepted samples. The grid and active list use O(n) space.",
+        uses: [
             "Generating natural-looking textures and stippling",
             "Placing samples uniformly for graphics and simulations",
-            "Creating blue-noise point distributions for rendering"
+            "Creating blue-noise point distributions for rendering",
         ],
-        "references": [
+        references: [
             "Bridson, Fast Poisson Disk Sampling in Arbitrary Dimensions, SIGGRAPH 2007",
-            "Cook, Sampling and Reconstruction with Spatial Statistics, SIGGRAPH 1986"
+            "Cook, Sampling and Reconstruction with Spatial Statistics, SIGGRAPH 1986",
         ],
-        "workedExample": "With r = 1 on a 10 by 10 domain, seed 123456789, and k = 8, the first sample sits near the center. Eight candidates in the annulus [1,2] are tested on a grid of cell size 0.707; those violating the distance rule are rejected, accepted ones become active, and the process repeats until the list is empty."
+        workedExample:
+            "With r = 1 on a 10 by 10 domain, seed 123456789, and k = 8, the first sample sits near the center. Eight candidates in the annulus [1,2] are tested on a grid of cell size 0.707; those violating the distance rule are rejected, accepted ones become active, and the process repeats until the list is empty.",
     },
 
     id: "poisson-disk-sampling",

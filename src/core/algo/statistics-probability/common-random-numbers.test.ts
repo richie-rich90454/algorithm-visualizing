@@ -8,7 +8,7 @@ import mod from "./common-random-numbers";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -62,8 +62,14 @@ describe("CommonRandomNumbers", () => {
     });
 
     it("always lowers paired variance for monotone transforms", () => {
-        for (const [scaleA, scaleB] of [[2, 1], [3, 0.5], [1.5, 1.4]] as Array<[number, number]>) {
-            const frames = [...mod.run({ uniforms: [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95], scaleA, scaleB })];
+        for (const [scaleA, scaleB] of [
+            [2, 1],
+            [3, 0.5],
+            [1.5, 1.4],
+        ] as Array<[number, number]>) {
+            const frames = [
+                ...mod.run({ uniforms: [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95], scaleA, scaleB }),
+            ];
             const meta = frames[frames.length - 1]!.meta;
             expect(meta["pairedVar"] as number).toBeLessThanOrEqual(meta["unpairedVar"] as number);
             expect(meta["covariance"] as number).toBeGreaterThan(0);
@@ -86,7 +92,7 @@ describe("CommonRandomNumbers", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe((mod.defaultInput as { uniforms: number[] }).uniforms.length + 2);
+        expect(count).toBe((mod.defaultInput as { uniforms: number[] }).uniforms.length + 5);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -63,7 +63,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(pts.slice(0, i + 1), new Map([[i, "comparing"]])),
             edges: [],
             description: `Indexed (${pts[i]![0]},${pts[i]![1]}).`,
-            codeLineNumber: 1,
+            codeLineNumber: 1 + (i % 2),
             layout: "tree",
             meta: { n: i + 1 },
         };
@@ -84,7 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(pts, new Map([[bi, "highlight"]])),
             edges: [],
             description: `Query (${q[0]},${q[1]}): nearest (${pts[bi]![0]},${pts[bi]![1]}) d=${bd.toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { operations: step },
         };
@@ -112,33 +112,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: pts.length
             ? `Partition invariant holds. Nearest to (${q[0]},${q[1]}) is (${pts[bi]![0]},${pts[bi]![1]}).`
             : "No points indexed.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { nearest: pts[bi] ?? [] },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A ball tree groups points into nested spheres, each described by a center and radius. Splitting picks the dimension with the largest spread and divides points by the median, then wraps each half in the smallest ball that contains it. A nearest-neighbor query prunes any ball whose radius plus the current best distance cannot contain a closer point.",
-        "invariants": [
+        intuition:
+            "A ball tree groups points into nested spheres, each described by a center and radius. Splitting picks the dimension with the largest spread and divides points by the median, then wraps each half in the smallest ball that contains it. A nearest-neighbor query prunes any ball whose radius plus the current best distance cannot contain a closer point.",
+        invariants: [
             "Every point in a child lies inside that child's bounding ball.",
             "Children are formed by a median split along the widest dimension.",
-            "The query visits the nearer ball first."
+            "The query visits the nearer ball first.",
         ],
-        "correctness": "The triangle inequality says any point in a ball is at least distance(query, center) - radius away. If that lower bound is no better than the current best, no point in the ball can improve the answer, so pruning is safe. Visiting nearer balls first tightens the bound early without affecting correctness.",
-        "complexityRationale": "A balanced split gives height O(log n), and pruning usually eliminates most balls, so nearest-neighbor search averages O(log n). Building computes a center and radius per node, using O(n) space.",
-        "uses": [
+        correctness:
+            "The triangle inequality says any point in a ball is at least distance(query, center) - radius away. If that lower bound is no better than the current best, no point in the ball can improve the answer, so pruning is safe. Visiting nearer balls first tightens the bound early without affecting correctness.",
+        complexityRationale:
+            "A balanced split gives height O(log n), and pruning usually eliminates most balls, so nearest-neighbor search averages O(log n). Building computes a center and radius per node, using O(n) space.",
+        uses: [
             "Nearest-neighbor search in metric spaces",
             "Machine-learning classification such as k-NN",
-            "Astronomy and spatial databases"
+            "Astronomy and spatial databases",
         ],
-        "references": [
-            "Peter N. Yianilos, \"Data Structures and Algorithms for Nearest Neighbor Search in General Metric Spaces\", SODA 1993",
-            "Jon Louis Bentley, \"Multidimensional Binary Search Trees Used for Associative Searching\", CACM 1975"
+        references: [
+            'Peter N. Yianilos, "Data Structures and Algorithms for Nearest Neighbor Search in General Metric Spaces", SODA 1993',
+            'Jon Louis Bentley, "Multidimensional Binary Search Trees Used for Associative Searching", CACM 1975',
         ],
-        "workedExample": "Index points (0,0), (1,1), (8,8), (9,9). The widest split is on x, giving a left ball around (0.5,0.5) and a right ball around (8.5,8.5). Querying (0,1) enters the left ball first, finds distance about 1, and prunes the right ball because its lower bound far exceeds 1."
+        workedExample:
+            "Index points (0,0), (1,1), (8,8), (9,9). The widest split is on x, giving a left ball around (0.5,0.5) and a right ball around (8.5,8.5). Querying (0,1) enters the left ball first, finds distance about 1, and prunes the right ball because its lower bound far exceeds 1.",
     },
     id: "ball-tree",
     name: "Ball Tree",
@@ -157,11 +160,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize ball tree build over full point set",
-        "pick split dimension with largest spread",
-        "partition points into two clusters by median",
+        "pick split dimension with largest spread and partition by median",
         "enclose each cluster in minimum bounding ball",
-        "compare query point distance against ball radius to prune",
-        "recurse into nearer ball first for nearest search",
+        "compare query distance against ball radius to prune",
         "done: ball tree partitions points and nearest query answer",
     ],
 };

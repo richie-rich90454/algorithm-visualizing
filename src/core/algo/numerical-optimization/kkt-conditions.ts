@@ -90,10 +90,15 @@ function makeBars(vector: number[], state: EntityState): VisualEntity[] {
 
 /** The active-set KKT generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { Q?: number[][]; c?: number[]; A?: number[][]; b?: number[]; start?: number[]; maxIter?: number }
-        | null
-    ) ?? {};
+    const task =
+        (input as {
+            Q?: number[][];
+            c?: number[];
+            A?: number[][];
+            b?: number[];
+            start?: number[];
+            maxIter?: number;
+        } | null) ?? {};
     const Q: number[][] =
         Array.isArray(task.Q) && task.Q.length > 0
             ? task.Q.map((row) => (Array.isArray(row) ? [...row] : []))
@@ -103,12 +108,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               ];
     const d = Q.length;
     const c: number[] = Array.isArray(task.c) && task.c.length === d ? [...task.c] : [-2, -4];
-    const A: number[][] = Array.isArray(task.A) && task.A.length > 0
-        ? task.A.map((row) => (Array.isArray(row) ? [...row] : []))
-        : [[1, 1]];
+    const A: number[][] =
+        Array.isArray(task.A) && task.A.length > 0
+            ? task.A.map((row) => (Array.isArray(row) ? [...row] : []))
+            : [[1, 1]];
     const m = A.length;
     const b: number[] = Array.isArray(task.b) && task.b.length === m ? [...task.b] : [2];
-    const start: number[] = Array.isArray(task.start) && task.start.length === d ? [...task.start] : Array.from({ length: d }, () => 0);
+    const start: number[] =
+        Array.isArray(task.start) && task.start.length === d
+            ? [...task.start]
+            : Array.from({ length: d }, () => 0);
     const maxIter = Math.min(50, Math.max(1, Math.floor(Number(task.maxIter ?? 20)) || 20));
 
     // The gradient is Q x + c componentwise.
@@ -120,6 +129,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let active: boolean[] = Array.from({ length: d }, () => false);
     let converged = false;
     let used = 0;
+    let shownDrop = false;
+    let shownHolds = false;
 
     const residuals = () => {
         const g = gradient(x);
@@ -188,7 +199,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const na = activeIndices.length;
         const size = d + m + na;
-        const matrix: number[][] = Array.from({ length: size }, () => Array.from({ length: size }, () => 0));
+        const matrix: number[][] = Array.from({ length: size }, () =>
+            Array.from({ length: size }, () => 0),
+        );
         const rhs: number[] = Array.from({ length: size }, () => 0);
 
         for (let i = 0; i < d; i += 1) {
@@ -212,9 +225,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rhs[d + e] = b[e] ?? 0;
         }
 
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Stated the KKT system: ${size} by ${size} for ${d} variables, ${m} equalities and ${na} active bounds.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: meta(false),
+            };
+        }
         const solution = solveLinear(matrix, rhs);
         if (!solution) {
             break;
+        }
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description: `Solved the linear system for the point and multipliers.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: meta(false),
+            };
         }
         const nextX = solution.slice(0, d);
         const nextLambda = solution.slice(d, d + m);
@@ -237,6 +272,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 addIndex = i;
             }
         }
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, "comparing"),
+                edges: [],
+                description:
+                    addIndex >= 0
+                        ? `Variable ${addIndex} is negative, so it was added to the active set.`
+                        : `No inactive variable is negative; the active set is unchanged.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: meta(false),
+            };
+        }
         if (addIndex >= 0) {
             active[addIndex] = true;
         } else {
@@ -252,8 +301,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             if (dropIndex >= 0) {
                 active[dropIndex] = false;
+                if (!shownDrop) {
+                    shownDrop = true;
+                    yield {
+                        stepNumber: step++,
+                        entities: makeBars(x, "comparing"),
+                        edges: [],
+                        description: `Variable ${dropIndex} is nonnegative but its multiplier ${worstMu.toExponential(2)} is negative, so the bound was dropped.`,
+                        codeLineNumber: 4,
+                        layout: "array",
+                        meta: meta(false),
+                    };
+                }
             } else {
                 converged = true;
+                if (!shownHolds) {
+                    shownHolds = true;
+                    yield {
+                        stepNumber: step++,
+                        entities: makeBars(x, "sorted"),
+                        edges: [],
+                        description: `No active multiplier is negative; no bound needed dropping.`,
+                        codeLineNumber: 4,
+                        layout: "array",
+                        meta: meta(false),
+                    };
+                    yield {
+                        stepNumber: step++,
+                        entities: makeBars(x, "sorted"),
+                        edges: [],
+                        description: `No variable is negative and every active multiplier is nonnegative: all four KKT conditions hold.`,
+                        codeLineNumber: 5,
+                        layout: "array",
+                        meta: meta(false),
+                    };
+                }
             }
         }
 
@@ -281,6 +363,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? `KKT point found at x = (${x.map((v) => v.toFixed(6)).join(", ")}); stationarity, primal, dual, and slackness residuals are all below tolerance.`
             : `No verified KKT point after ${used} iteration(s).`,
         codeLineNumber: 7,
+        layout: "array",
+        meta: meta(converged),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(x, converged ? "sorted" : "idle"),
+        edges: [],
+        description: `Done: KKT point (${x.map((v) => v.toFixed(6)).join(", ")}) with max residual ${Math.max(r.stationarity, r.primalEq, r.primalIneq, r.dual, r.comp).toExponential(2)}.`,
+        codeLineNumber: 8,
         layout: "array",
         meta: meta(converged),
     };

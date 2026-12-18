@@ -48,7 +48,8 @@ describe("Configuration Model", () => {
     });
 
     it("realizes a graphical sequence exactly and is deterministic", () => {
-        const run = (): Record<string, unknown> => [...mod.run({ degrees: [2, 2, 2, 2, 2, 2], seed: 4 })].at(-1)!.meta;
+        const run = (): Record<string, unknown> =>
+            [...mod.run({ degrees: [2, 2, 2, 2, 2, 2], seed: 4 })].at(-1)!.meta;
         const a = run();
         const b = run();
         expect(JSON.stringify(a)).toBe(JSON.stringify(b));

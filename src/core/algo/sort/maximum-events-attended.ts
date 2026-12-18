@@ -38,7 +38,8 @@ const DEFAULT_INPUT: number[][] = [
 type Interval = [number, number];
 
 function normalize(input: unknown): Interval[] {
-    if (!Array.isArray(input)) return DEFAULT_INPUT.map((pair) => [pair[0] as number, pair[1] as number]);
+    if (!Array.isArray(input))
+        return DEFAULT_INPUT.map((pair) => [pair[0] as number, pair[1] as number]);
     const out: Interval[] = [];
     for (const item of input) {
         if (!Array.isArray(item)) continue;
@@ -53,7 +54,10 @@ function normalize(input: unknown): Interval[] {
     return out;
 }
 
-function makeBars(events: Interval[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    events: Interval[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return events.map(([start, end], index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -75,7 +79,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let attended = 0;
 
-    const frame = (states: Map<number, EntityState>, description: string, codeLineNumber: number, extra: Record<string, number> = {}): VisualFrame => ({
+    const frame = (
+        states: Map<number, EntityState>,
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(events, states),
         edges: [],
@@ -90,7 +99,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     yield frame(
-        new Map<number, EntityState>(events.map((_, index) => [index, "highlight"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            events.map((_, index) => [index, "highlight"] as [number, EntityState]),
+        ),
         "Events are ordered by start day, then by end day.",
         1,
     );
@@ -131,8 +142,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const left = 2 * parent + 1;
                 const right = left + 1;
                 let best = parent;
-                if (left < heap.length && before(heap[left] as number, heap[best] as number)) best = left;
-                if (right < heap.length && before(heap[right] as number, heap[best] as number)) best = right;
+                if (left < heap.length && before(heap[left] as number, heap[best] as number))
+                    best = left;
+                if (right < heap.length && before(heap[right] as number, heap[best] as number))
+                    best = right;
                 if (best === parent) break;
                 const held = heap[parent] as number;
                 heap[parent] = heap[best] as number;
@@ -162,7 +175,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             added.push(next);
             next += 1;
         }
-        yield frame(states(added), added.length > 0 ? `Day ${day}: add ${added.length} event(s) that have started.` : `Day ${day}: no event starts now.`, 3, { day, heapSize: heap.length, added: added.length });
+        yield frame(
+            states(added),
+            added.length > 0
+                ? `Day ${day}: add ${added.length} event(s) that have started.`
+                : `Day ${day}: no event starts now.`,
+            3,
+            { day, heapSize: heap.length, added: added.length },
+        );
         step += 1;
 
         const discarded: number[] = [];
@@ -171,7 +191,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             discarded.push(gone);
             expiredSet.add(gone);
         }
-        yield frame(states(), discarded.length > 0 ? `Day ${day}: discard ${discarded.length} event(s) whose deadline passed.` : `Day ${day}: every waiting event is still open.`, 4, { day, heapSize: heap.length, discarded: discarded.length });
+        yield frame(
+            states(),
+            discarded.length > 0
+                ? `Day ${day}: discard ${discarded.length} event(s) whose deadline passed.`
+                : `Day ${day}: every waiting event is still open.`,
+            4,
+            { day, heapSize: heap.length, discarded: discarded.length },
+        );
         step += 1;
 
         let chosen = -1;
@@ -182,7 +209,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield frame(
             chosen >= 0 ? states([chosen]) : states(),
-            chosen >= 0 ? `Day ${day}: attend the event ending on ${(events[chosen] as Interval)[1]}.` : `Day ${day}: nothing to attend.`,
+            chosen >= 0
+                ? `Day ${day}: attend the event ending on ${(events[chosen] as Interval)[1]}.`
+                : `Day ${day}: nothing to attend.`,
             5,
             { day, heapSize: heap.length, attended },
         );
@@ -197,7 +226,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        new Map<number, EntityState>(events.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            events.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Done: ${attended} events can be attended.`,
         7,
         { day, attended },

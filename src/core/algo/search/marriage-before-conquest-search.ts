@@ -79,19 +79,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const rangeStates = (aLo: number, aHi: number, probe = -1): Map<number, EntityState> => {
         const states = new Map<number, EntityState>();
-        for (let i = Math.max(aLo, 0); i <= Math.min(aHi, keys.length - 1); i += 1) states.set(i, "highlight");
+        for (let i = Math.max(aLo, 0); i <= Math.min(aHi, keys.length - 1); i += 1)
+            states.set(i, "highlight");
         if (probe >= 0) states.set(probe, "comparing");
         return states;
     };
 
     yield frame(`Search ${queries.length} sorted queries among ${keys.length} sorted keys.`, 0);
 
-    function* solve(aLo: number, aHi: number, bLo: number, bHi: number): Generator<VisualFrame, void, unknown> {
+    function* solve(
+        aLo: number,
+        aHi: number,
+        bLo: number,
+        bHi: number,
+    ): Generator<VisualFrame, void, unknown> {
         if (bLo > bHi) {
             yield frame(`Query range [${bLo}, ${bHi}] is empty; return.`, 1);
             return;
         }
-        yield frame(`Conquer queries [${bLo}, ${bHi}] against keys [${aLo}, ${aHi}].`, 1, rangeStates(aLo, aHi));
+        yield frame(
+            `Conquer queries [${bLo}, ${bHi}] against keys [${aLo}, ${aHi}].`,
+            1,
+            rangeStates(aLo, aHi),
+        );
         const midB = Math.floor((bLo + bHi) / 2);
         const q = queries[midB] ?? 0;
         let lo = aLo;
@@ -116,7 +126,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         predecessors[midB] = best;
         yield frame(
-            best >= 0 ? `Predecessor of query ${q} is key ${keys[best]} at index ${best}.` : `No key is ≤ query ${q}; record -1.`,
+            best >= 0
+                ? `Predecessor of query ${q} is key ${keys[best]} at index ${best}.`
+                : `No key is ≤ query ${q}; record -1.`,
             3,
             new Map<number, EntityState>(best >= 0 ? [[best, "sorted"]] : []),
             { query: q, predecessor: best },
@@ -128,7 +140,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rangeStates(aLo, aHi),
             { query: q, predecessor: best },
         );
-        yield frame(`Recurse on the left pair, then on the right pair.`, 5, rangeStates(aLo, aHi), { query: q });
+        yield frame(`Recurse on the left pair, then on the right pair.`, 5, rangeStates(aLo, aHi), {
+            query: q,
+        });
         yield* solve(aLo, best >= 0 ? best : aLo, bLo, midB - 1);
         yield* solve(best >= 0 ? best : aLo, aHi, midB + 1, bHi);
     }
@@ -138,7 +152,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `Done: predecessors ${predecessors.map((p) => (p >= 0 ? keys[p] : "none")).join(", ")} after ${comparisons} comparisons.`,
         6,
-        new Map<number, EntityState>(predecessors.filter((p) => p >= 0).map((p) => [p, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            predecessors.filter((p) => p >= 0).map((p) => [p, "sorted"] as [number, EntityState]),
+        ),
         { predecessors: [...predecessors] },
     );
 }

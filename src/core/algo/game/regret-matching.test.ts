@@ -22,7 +22,12 @@ function shapes(fs: VisualFrame[]): void {
     });
 }
 
-function recomputeRegrets(histA: number[], histB: number[], A: number[], B: number[]): { a: [number, number]; b: [number, number] } {
+function recomputeRegrets(
+    histA: number[],
+    histB: number[],
+    A: number[],
+    B: number[],
+): { a: [number, number]; b: [number, number] } {
     const out = { a: [0, 0] as [number, number], b: [0, 0] as [number, number] };
     for (let t = 0; t < histA.length; t += 1) {
         const a = histA[t] ?? 0;
@@ -39,11 +44,27 @@ describe("RegretMatching", () => {
     const A = [4, 1, 3, 0];
     const B = [3, 1, 2, 0];
     it("recomputes regrets and strategy probabilities from the recorded action history", () => {
-        const fs = frames({ payoffsA: [[4, 1], [3, 0]], payoffsB: [[3, 1], [2, 0]], rounds: 30, seed: 12345 });
+        const fs = frames({
+            payoffsA: [
+                [4, 1],
+                [3, 0],
+            ],
+            payoffsB: [
+                [3, 1],
+                [2, 0],
+            ],
+            rounds: 30,
+            seed: 12345,
+        });
         shapes(fs);
         for (const f of fs) {
             if (!Array.isArray(f.meta.historyA)) continue;
-            const expected = recomputeRegrets(f.meta.historyA as number[], f.meta.historyB as number[], A, B);
+            const expected = recomputeRegrets(
+                f.meta.historyA as number[],
+                f.meta.historyB as number[],
+                A,
+                B,
+            );
             const gotA = f.meta.regretA as number[];
             const gotB = f.meta.regretB as number[];
             for (let k = 0; k < 2; k += 1) {

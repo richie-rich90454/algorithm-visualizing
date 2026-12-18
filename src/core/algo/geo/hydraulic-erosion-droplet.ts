@@ -247,7 +247,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 deposited: Number(result.deposited.toFixed(6)),
             },
         );
-        yield snapshot(result, `Water left ${result.water.toFixed(4)}; sediment cleared.`, 5, {
+        yield snapshot(result, `Water left ${result.water.toFixed(4)}; sediment cleared.`, 4, {
             droplet: d,
             water: Number(result.water.toFixed(6)),
         });
@@ -256,7 +256,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snapshot(
         null,
         `Erosion complete: the terrain is carved into valleys.`,
-        6,
+        5,
         { totalHeight: height.flat().reduce((a, b) => a + b, 0) },
         true,
     );
@@ -300,8 +300,7 @@ const module: AlgorithmModule = {
         "for each droplet",
         "repeat for its lifetime",
         "follow the height gradient downhill",
-        "erode where the slope steepens and deposit where it flattens",
-        "carry sediment and evaporate the water",
+        "erode where the slope steepens and deposit where it flattens, carrying sediment and evaporating water",
         "done: the terrain is carved into valleys",
     ],
 };

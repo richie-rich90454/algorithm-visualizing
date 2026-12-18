@@ -36,7 +36,12 @@ export function jaccardFor(prediction: number[], truth: number[], eps = 1e-6): J
     return { intersection, union, iou, loss: 1 - iou };
 }
 
-function makeCells(prediction: number[], truth: number[], revealed: number, current: number): VisualEntity[] {
+function makeCells(
+    prediction: number[],
+    truth: number[],
+    revealed: number,
+    current: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const columns = ["index", "pred", "truth", "product"];
     prediction.forEach((p, row) => {
@@ -64,12 +69,14 @@ function makeCells(prediction: number[], truth: number[], revealed: number, curr
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { prediction?: number[]; truth?: number[] } | null) ?? {};
-    const prediction: number[] = Array.isArray(task.prediction) && task.prediction.length > 0
-        ? task.prediction
-        : [0.9, 0.8, 0.2, 0.1, 0.7, 0.05];
-    const truth: number[] = Array.isArray(task.truth) && task.truth.length === prediction.length
-        ? task.truth
-        : [1, 1, 0, 0, 1, 0];
+    const prediction: number[] =
+        Array.isArray(task.prediction) && task.prediction.length > 0
+            ? task.prediction
+            : [0.9, 0.8, 0.2, 0.1, 0.7, 0.05];
+    const truth: number[] =
+        Array.isArray(task.truth) && task.truth.length === prediction.length
+            ? task.truth
+            : [1, 1, 0, 0, 1, 0];
     const result = jaccardFor(prediction, truth);
     const rows = Math.min(prediction.length, truth.length);
     const metaBase = { rows, cols: 4, iou: result.iou, intersection: result.intersection };
@@ -87,17 +94,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 0; i < rows; i += 1) {
+        const runningOverlap = prediction
+            .slice(0, i + 1)
+            .reduce((s, p, j) => s + p * (truth[j] ?? 0), 0);
         yield {
             stepNumber: step,
             entities: makeCells(prediction, truth, i, i),
             edges: [],
-            description: `Pixel ${i}: prediction ${(prediction[i] ?? 0).toFixed(3)}, truth ${(truth[i] ?? 0).toFixed(3)}, overlap product ${((prediction[i] ?? 0) * (truth[i] ?? 0)).toFixed(3)}.`,
+            description: `Pixel ${i}: add prediction times truth ${((prediction[i] ?? 0) * (truth[i] ?? 0)).toFixed(3)} to the overlap, now ${runningOverlap.toFixed(3)}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...metaBase, current: i, overlap: runningOverlap, loss: result.loss },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(prediction, truth, i, i),
+            edges: [],
+            description: `Pixel ${i}: prediction sum ${prediction
+                .slice(0, i + 1)
+                .reduce((s, p) => s + p, 0)
+                .toFixed(3)}, truth sum ${truth
+                .slice(0, i + 1)
+                .reduce((s, t) => s + t, 0)
+                .toFixed(3)}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { ...metaBase, current: i, loss: result.loss },
+            meta: { ...metaBase, current: i, overlap: runningOverlap, loss: result.loss },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(prediction, truth, rows - 1, -1),
+        edges: [],
+        description: `Union = both sums minus the overlap = ${(prediction.reduce((a, b) => a + b, 0) + truth.reduce((a, b) => a + b, 0) - result.intersection).toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...metaBase, loss: result.loss },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(prediction, truth, rows - 1, -1),
+        edges: [],
+        description: `Intersection over union = ${result.intersection.toFixed(4)} / union = ${result.iou.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { ...metaBase, loss: result.loss },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

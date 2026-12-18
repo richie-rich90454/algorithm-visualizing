@@ -22,7 +22,8 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 function amplitudes(frame: VisualFrame): [number, number, number, number] {
-    const value = (id: string): number => Number(frame.entities.find((entity) => entity.id === id)?.value ?? 0);
+    const value = (id: string): number =>
+        Number(frame.entities.find((entity) => entity.id === id)?.value ?? 0);
     return [value("re-0"), value("im-0"), value("re-1"), value("im-1")];
 }
 
@@ -31,7 +32,7 @@ describe("S Gate", () => {
         for (let k = 0; k <= 4; k += 1) {
             const frames = [...mod.run({ basis: 1, repeats: k })];
             checkFrames(frames);
-            const [re0, im0, re1, im1] = amplitudes(frames[k] ?? frames[frames.length - 1]!);
+            const [re0, im0, re1, im1] = amplitudes(frames[k + 1] ?? frames[frames.length - 1]!);
             expect(re0).toBeCloseTo(0, 9);
             expect(im0).toBeCloseTo(0, 9);
             expect(re1).toBeCloseTo(Math.cos((k * Math.PI) / 2), 9);
@@ -42,21 +43,23 @@ describe("S Gate", () => {
     it("maps the plus state to the minus state after two applications", () => {
         const frames = [...mod.run({ superposed: true, repeats: 2 })];
         checkFrames(frames);
-        const result = amplitudes(frames[2]!);
+        const result = amplitudes(frames[3]!);
         expect(result[0]).toBeCloseTo(Math.SQRT1_2, 9);
         expect(result[1]).toBeCloseTo(0, 9);
         expect(result[2]).toBeCloseTo(-Math.SQRT1_2, 9);
         expect(result[3]).toBeCloseTo(0, 9);
         const full = [...mod.run({ superposed: true, repeats: 4 })];
-        const returned = amplitudes(full[4]!);
-        returned.forEach((value, index) => expect(value).toBeCloseTo(amplitudes(full[0]!)[index] ?? 0, 9));
+        const returned = amplitudes(full[5]!);
+        returned.forEach((value, index) =>
+            expect(value).toBeCloseTo(amplitudes(full[0]!)[index] ?? 0, 9),
+        );
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(6);
         expect(generator.next().done).toBe(true);
     });
 });

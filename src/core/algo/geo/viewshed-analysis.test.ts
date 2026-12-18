@@ -39,6 +39,13 @@ describe("ViewshedAnalysis", () => {
         expect(set.has("2,4")).toBe(false);
     });
 
+    it("does not let a tall target block its own line of sight", () => {
+        const heights: Grid = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => 0));
+        heights[0]![4] = 5;
+        const set = visibleSet({ heights, observer: [0, 0], eyeHeight: 1, radius: 4 });
+        expect(set.has("0,4")).toBe(true);
+    });
+
     it("is monotone in eye height", () => {
         const input = mod.defaultInput as {
             heights: Grid;
@@ -67,9 +74,7 @@ describe("ViewshedAnalysis", () => {
                 expect(ids.has(edge.targetId)).toBe(true);
             }
         });
-        expect([...lines].sort((a, b) => a - b)).toEqual(
-            mod.pseudocode!.map((_, index) => index),
-        );
+        expect([...lines].sort((a, b) => a - b)).toEqual(mod.pseudocode!.map((_, index) => index));
     });
 
     it("terminates and is deterministic", () => {

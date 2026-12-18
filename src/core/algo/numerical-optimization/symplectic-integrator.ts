@@ -107,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(path, false),
             edges: makeEdges(path.length),
             description: `Step ${n}: updated momentum then position; energy ${h.toFixed(6)}, drift ${(h - h0).toExponential(2)}.`,
-            codeLineNumber: 1,
+            codeLineNumber: n === 1 ? 1 : n === steps ? 3 : 2,
             layout: "point",
             meta: { q, p, energy: h, drift: h - h0, maxDrift, step: n, dt, steps, k },
         };
@@ -118,9 +118,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(path, true),
         edges: makeEdges(path.length),
         description: `Integrated ${steps} steps; peak energy drift ${maxDrift.toExponential(2)} while phase-space area stays conserved.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "point",
-        meta: { q, p, energy: energy(q, p), drift: energy(q, p) - h0, maxDrift, step: steps, dt, steps, k, done: true },
+        meta: {
+            q,
+            p,
+            energy: energy(q, p),
+            drift: energy(q, p) - h0,
+            maxDrift,
+            step: steps,
+            dt,
+            steps,
+            k,
+            done: true,
+        },
     };
 }
 
@@ -159,10 +170,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose a step size and the initial (q, p)",
-        "compute the force from the current position",
+        "for each step compute the force from the position",
         "update momentum with the force times the step size",
-        "update position with the new momentum times the step size",
-        "record the point and repeat for all steps",
+        "update position with the new momentum times the step size and record the point",
         "done: report the trajectory and energy drift",
     ],
 };

@@ -122,10 +122,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         remaining.splice(remaining.indexOf(m), 1);
         extracted.push(m);
         last = m;
-        yield snap(distribute(), -1, `Extracted ${m}; last = ${last}, keys redistribute.`, 2);
+        yield snap(
+            distribute(),
+            -1,
+            `Extracted ${m}; last = ${last}, keys redistribute.`,
+            remaining.length > 0 ? 2 : 3,
+        );
         step += 1;
     }
-    yield snap([[]], -1, `Drained in monotone order [${extracted.join(",")}].`, 3);
+    yield snap([[]], -1, `Drained in monotone order [${extracted.join(",")}].`, 4);
 }
 
 const module: AlgorithmModule = {
@@ -158,12 +163,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "start with empty buckets keyed by highest differing bit",
-        "distribute keys into buckets by msb of key xor last extracted",
+        "start with empty buckets and distribute keys by highest differing bit vs last",
         "find the first nonempty bucket holding the smallest keys",
         "redistribute that bucket around its minimum and tighten last",
         "extract the minimum and set last to its value (monotone)",
-        "repeat until every key leaves in nondecreasing order",
         "done: keys drained in monotone order with last tracked",
     ],
 };

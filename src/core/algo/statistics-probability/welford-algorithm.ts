@@ -78,7 +78,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(seen, i),
             edges: [],
             description: `Observation ${x.toFixed(3)}: count ${count}, running mean ${mean.toFixed(4)}, M2 ${m2.toFixed(4)}.`,
-            codeLineNumber: count === 1 ? 2 : count < values.length ? 4 : 6,
+            codeLineNumber: count === 1 ? 1 : count < values.length ? 2 : 3,
             layout: "array",
             meta: { count, mean, m2, variance, delta, values: [...seen] },
         };
@@ -90,7 +90,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(seen, -1),
         edges: [],
         description: `Finished: ${count} observations, mean ${mean.toFixed(4)}, unbiased variance ${(count > 1 ? m2 / (count - 1) : 0).toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             count,
@@ -137,11 +137,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize count = 0, mean = 0, M2 = 0",
-        "for each observation x in the stream",
         "count = count + 1",
-        "delta = x - mean",
         "mean = mean + delta / count",
-        "M2 = M2 + delta * (x - mean)",
         "variance = M2 / (count - 1) when count > 1",
         "done: report count, mean, M2, and variance",
     ],

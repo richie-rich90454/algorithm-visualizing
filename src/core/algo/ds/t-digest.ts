@@ -67,7 +67,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(seen, new Map([[seen.length - 1, "comparing"]])),
             edges: [],
             description: `Ingest ${v} (${seen.length} seen).`,
-            codeLineNumber: 1,
+            codeLineNumber: seen.length === vals.length ? 2 : 1,
             layout: "grid",
             meta: { ops: step },
         };
@@ -94,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(s, new Map([[Math.floor(s.length / 2), "highlight"]])),
         edges: [],
         description: `Sorted ${s.join(", ")}; median candidate ${med}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { ops: step },
     };
@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(s, new Map([[0, "sorted"]])),
         edges: [],
         description: `Estimate: min ${mn}, median~${med}, max ${mx} over ${s.length} values verified.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { median: med, n: s.length },
     };
@@ -143,9 +143,7 @@ const module: AlgorithmModule = {
         "start with an empty digest and no centroids",
         "ingest value: place it into the nearest small centroid",
         "merge centroids while respecting the size-versus-quantile bound",
-        "large middle clusters stay big, edge clusters stay small",
-        "estimate median, min, and max from centroid means",
-        "report counts seen so far alongside each estimate",
+        "estimate median, min, and max from centroid means and report counts",
         "done: centroids compress the stream and estimates verify",
     ],
 };

@@ -86,10 +86,22 @@ function buildState(key: number[], nonce: number[], counter: number): number[] {
     const low = counter >>> 0;
     const high = Math.floor(counter / Math.pow(2, 32)) >>> 0;
     return [
-        CONSTANTS[0] ?? 0, keyWords[0] ?? 0, keyWords[1] ?? 0, keyWords[2] ?? 0,
-        keyWords[3] ?? 0, CONSTANTS[1] ?? 0, nonceWords[0] ?? 0, nonceWords[1] ?? 0,
-        low, high, CONSTANTS[2] ?? 0, keyWords[4] ?? 0,
-        keyWords[5] ?? 0, keyWords[6] ?? 0, keyWords[7] ?? 0, CONSTANTS[3] ?? 0,
+        CONSTANTS[0] ?? 0,
+        keyWords[0] ?? 0,
+        keyWords[1] ?? 0,
+        keyWords[2] ?? 0,
+        keyWords[3] ?? 0,
+        CONSTANTS[1] ?? 0,
+        nonceWords[0] ?? 0,
+        nonceWords[1] ?? 0,
+        low,
+        high,
+        CONSTANTS[2] ?? 0,
+        keyWords[4] ?? 0,
+        keyWords[5] ?? 0,
+        keyWords[6] ?? 0,
+        keyWords[7] ?? 0,
+        CONSTANTS[3] ?? 0,
     ];
 }
 
@@ -133,6 +145,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let block = 0; block < blocks; block += 1) {
         const original = buildState(key, nonce, counter + block);
         const working = original.slice();
+        yield {
+            stepNumber: step,
+            entities: makeBars(working, "visited", true),
+            edges: [],
+            description: `Block ${block + 1}: copy the initial state.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { step: step, block: block + 1, round: 0, counter: counter + block },
+        };
+        step += 1;
         for (let round = 0; round < 10; round += 1) {
             rowRound(working);
             columnRound(working);
@@ -140,27 +162,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeBars(working, "active", true),
                 edges: [],
-                description: `Block ${block + 1}, double round ${round + 1}: applied row and column quarter-rounds.`,
-                codeLineNumber: 1,
+                description: `Block ${block + 1}, double round ${round + 1}: four row then four column quarter-rounds.`,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: { step: step, block: block + 1, round: round + 1, counter: counter + block },
             };
             step += 1;
+            if (round === 0) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(working, "active", true),
+                    edges: [],
+                    description: `A quarter-round mixes four words with add, rotate, and XOR.`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: {
+                        step: step,
+                        block: block + 1,
+                        round: round + 1,
+                        counter: counter + block,
+                    },
+                };
+                step += 1;
+            }
         }
         const outputWords = working.map((value, index) => (value + (original[index] ?? 0)) >>> 0);
+        yield {
+            stepNumber: step,
+            entities: makeBars(outputWords, "active", true),
+            edges: [],
+            description: `Add the original state words back to the mixed words.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { step: step, block: block + 1, round: 10, counter: counter + block },
+        };
+        step += 1;
         const outputBytes: number[] = [];
         for (const word of outputWords) {
             for (let j = 0; j < 4; j += 1) {
                 outputBytes.push((word >>> (8 * j)) & 0xff);
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(outputBytes, "active", false),
+            edges: [],
+            description: `Serialize the result little-endian as ${outputBytes.length} keystream bytes.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: { step: step, block: block + 1, round: 10, counter: counter + block },
+        };
+        step += 1;
         lastHex = outputBytes.map((value) => value.toString(16).padStart(2, "0")).join("");
         yield {
             stepNumber: step,
             entities: makeBars(outputBytes, block === blocks - 1 ? "sorted" : "idle"),
             edges: [],
-            description: `Generated ${outputBytes.length} Salsa20 keystream bytes for block ${block + 1}.`,
-            codeLineNumber: 2,
+            description: `Emit the keystream for block ${block + 1} and advance the counter.`,
+            codeLineNumber: 6,
             layout: "array",
             meta: { step: step, block: block + 1, keystream: lastHex, counter: counter + block },
         };
@@ -171,8 +230,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(initial, "sorted", true),
         edges: [],
-        description: `Finished ${blocks} Salsa20 block(s); first keystream bytes ${lastHex.slice(0, 16)}.`,
-        codeLineNumber: 3,
+        description: `Done: ${blocks} Salsa20 block(s); first keystream bytes ${lastHex.slice(0, 16)}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { step, blocks, keystream: lastHex, counter },
     };
@@ -218,8 +277,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build sixteen state words from constants, key, counter, and nonce",
         "for each requested block copy the initial state",
-        "for ten double rounds do four row quarter-rounds",
-        "then do four column quarter-rounds",
+        "for ten double rounds do four row then four column quarter-rounds",
         "a quarter-round mixes four words with add, rotate, and XOR",
         "add the original state words back to the mixed words",
         "serialize the result little-endian as sixty-four keystream bytes",

@@ -69,7 +69,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let mean = 0;
     let step = 0;
 
-    const frame = (current: number, done: boolean, description: string, codeLineNumber: number): VisualFrame => ({
+    const frame = (
+        current: number,
+        done: boolean,
+        description: string,
+        codeLineNumber: number,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(
             pmf.length === 0
@@ -95,6 +100,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(-1, false, `Building a Zipf mass function over ${N} ranks with exponent ${s}.`, 0);
     step += 1;
+    yield frame(-1, false, `Normalizer H(N,s) = ${harmonic.toFixed(5)}.`, 1);
+    step += 1;
+    yield frame(-1, false, "Cumulative mass and mean rank start at zero.", 2);
+    step += 1;
 
     for (let k = 1; k <= N; k += 1) {
         const mass = Math.pow(k, -s) / harmonic;
@@ -102,11 +111,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         mean += k * mass;
         pmf.push(mass);
         cdf.push(cumulative);
-        yield frame(k - 1, false, `Rank ${k}: weight ${Math.pow(k, -s).toFixed(5)}, mass ${mass.toFixed(5)}, cumulative ${cumulative.toFixed(5)}.`, 3);
+        yield frame(
+            k - 1,
+            false,
+            `Rank ${k}: weight ${Math.pow(k, -s).toFixed(5)}, mass ${mass.toFixed(5)}.`,
+            3,
+        );
+        step += 1;
+        yield frame(
+            k - 1,
+            false,
+            `Rank ${k}: cumulative ${cumulative.toFixed(5)}, mean rank ${mean.toFixed(4)}.`,
+            4,
+        );
         step += 1;
     }
 
-    yield frame(-1, true, `Zipf law complete: mass sums to ${cumulative.toFixed(5)} using H(N,s) = ${harmonic.toFixed(5)}; mean rank ${mean.toFixed(4)}.`, 5);
+    yield frame(
+        -1,
+        true,
+        `Done: mass sums to ${cumulative.toFixed(5)} using H(N,s) = ${harmonic.toFixed(5)}; mean rank ${mean.toFixed(4)}.`,
+        5,
+    );
 }
 
 const module: AlgorithmModule = {

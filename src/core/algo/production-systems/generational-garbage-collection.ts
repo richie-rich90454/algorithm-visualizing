@@ -42,11 +42,16 @@ function makeCells(
 ): VisualEntity[] {
     return objects.map((id, index) => {
         const current = status.get(id) ?? "unvisited";
-        const state: EntityState = current === "kept" ? "sorted"
-            : current === "promoted" ? "active"
-            : current === "collected" ? "error"
-            : current === "checking" ? "comparing"
-            : "unvisited";
+        const state: EntityState =
+            current === "kept"
+                ? "sorted"
+                : current === "promoted"
+                  ? "active"
+                  : current === "collected"
+                    ? "error"
+                    : current === "checking"
+                      ? "comparing"
+                      : "unvisited";
         return {
             id: `cell-${index}`,
             type: "cell" as const,
@@ -84,13 +89,15 @@ function traceFrom(
 /** The generational collector generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const objects = Array.isArray(task.objects) && task.objects.length > 0
-        ? task.objects.slice()
-        : ["A", "B", "C", "D", "E", "F", "G"];
+    const objects =
+        Array.isArray(task.objects) && task.objects.length > 0
+            ? task.objects.slice()
+            : ["A", "B", "C", "D", "E", "F", "G"];
     const generations = objects.map((_, i) => (task.generations?.[i] === 1 ? 1 : 0));
-    const refs: Record<string, string[]> = task.refs && typeof task.refs === "object"
-        ? task.refs
-        : { A: ["B"], B: ["C"], C: [], D: ["E"], E: [], F: ["G"], G: [] };
+    const refs: Record<string, string[]> =
+        task.refs && typeof task.refs === "object"
+            ? task.refs
+            : { A: ["B"], B: ["C"], C: [], D: ["E"], E: [], F: ["G"], G: [] };
     const roots = Array.isArray(task.roots) ? task.roots.slice() : ["A"];
     const status = new Map<string, Status>(objects.map((id) => [id, "unvisited"]));
     const alive = new Set(objects);
@@ -100,7 +107,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         rows: objects.length,
         cols: 1,
         phase,
-        generations: objects.map((id) => (alive.has(id) ? (generations[objects.indexOf(id)] ?? 0) : -1)),
+        generations: objects.map((id) =>
+            alive.has(id) ? (generations[objects.indexOf(id)] ?? 0) : -1,
+        ),
         collected: collected.slice(),
         aliveCount: alive.size,
     });
@@ -117,8 +126,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
 
     // Minor collection: treat old objects as extra roots, collect unreachable young.
-    const oldObjects = objects.filter((id) => alive.has(id) && generations[objects.indexOf(id)] === 1);
+    const oldObjects = objects.filter(
+        (id) => alive.has(id) && generations[objects.indexOf(id)] === 1,
+    );
     const minorSeen = traceFrom([...roots, ...oldObjects], refs, alive);
+    yield {
+        stepNumber: step,
+        entities: makeCells(objects, generations, status),
+        edges: [],
+        description: `Minor trace from roots [${roots.join(", ")}] plus ${oldObjects.length} old object(s) reached ${minorSeen.size} live object(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: summary("minor"),
+    };
+    step += 1;
     const young = objects.filter((id) => alive.has(id) && generations[objects.indexOf(id)] === 0);
     for (const id of young) {
         status.set(id, "checking");
@@ -140,10 +161,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             alive.delete(id);
             collected.push(id);
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(objects, generations, status),
+            edges: [],
+            description: `Young object ${id} ${minorSeen.has(id) ? "was reached and promoted to generation 1" : "was unreachable and reclaimed"}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: summary("minor"),
+        };
+        step += 1;
     }
 
     // Major collection: trace the whole surviving heap from the roots.
     const majorSeen = traceFrom(roots, refs, alive);
+    yield {
+        stepNumber: step,
+        entities: makeCells(objects, generations, status),
+        edges: [],
+        description: `Major trace from roots reached ${majorSeen.size} of ${alive.size} surviving object(s).`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: summary("major"),
+    };
+    step += 1;
     const oldSurvivors = objects.filter((id) => alive.has(id));
     for (const id of oldSurvivors) {
         status.set(id, "checking");
@@ -164,6 +205,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             alive.delete(id);
             collected.push(id);
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(objects, generations, status),
+            edges: [],
+            description: `Object ${id} ${majorSeen.has(id) ? "was reached and kept" : "was unreachable and reclaimed"}.`,
+            codeLineNumber: 6,
+            layout: "grid",
+            meta: summary("major"),
+        };
+        step += 1;
     }
 
     const final = summary("done");

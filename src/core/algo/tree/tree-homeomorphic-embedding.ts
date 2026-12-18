@@ -38,7 +38,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 type Parents = Record<string, string | null>;
 
@@ -82,8 +82,15 @@ function postOrder(ids: string[], children: Map<string, string[]>, roots: string
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { pattern?: TreeSpec; target?: TreeSpec } | null) ?? {};
-    const pattern = task.pattern ?? DEFAULT_PATTERN;
-    const target = task.target ?? DEFAULT_TARGET;
+    const sanitize = (spec: TreeSpec): TreeSpec => {
+        const parents = new Map<string, string | null>(
+            spec.ids.map((id) => [id, spec.parentMap[id] ?? null]),
+        );
+        breakParentCycles(parents);
+        return { ...spec, parentMap: Object.fromEntries(parents) };
+    };
+    const pattern = sanitize(task.pattern ?? DEFAULT_PATTERN);
+    const target = sanitize(task.target ?? DEFAULT_TARGET);
 
     const build = (spec: TreeSpec): { children: Map<string, string[]>; roots: string[] } => {
         const children = new Map<string, string[]>(spec.ids.map((id) => [id, []]));
@@ -179,7 +186,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             pattern: p,
         });
 
-        const sameLabel = target.ids.filter((t) => (target.labels[t] ?? "?") === (pattern.labels[p] ?? "?"));
+        const sameLabel = target.ids.filter(
+            (t) => (target.labels[t] ?? "?") === (pattern.labels[p] ?? "?"),
+        );
         const labelMarks = new Map(patternMarks);
         for (const t of sameLabel) labelMarks.set(`node-T:${t}`, "highlight");
         yield snap(
@@ -203,7 +212,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     );
                 }
                 const ordered = [...pChildren].sort((a, b) => {
-                    const diff = (candidates.get(a)?.length ?? 0) - (candidates.get(b)?.length ?? 0);
+                    const diff =
+                        (candidates.get(a)?.length ?? 0) - (candidates.get(b)?.length ?? 0);
                     return diff !== 0 ? diff : a.localeCompare(b);
                 });
                 const used: string[] = [];
@@ -211,7 +221,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     if (index === ordered.length) return true;
                     const child = ordered[index] as string;
                     for (const x of candidates.get(child) ?? []) {
-                        if (used.some((u) => u === x || isAncestor(u, x) || isAncestor(x, u))) continue;
+                        if (used.some((u) => u === x || isAncestor(u, x) || isAncestor(x, u)))
+                            continue;
                         used.push(x);
                         if (assign(index + 1)) return true;
                         used.pop();
@@ -254,9 +265,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const patternRoot = patternInfo.roots[0] as string;
     const targetRoot = targetInfo.roots[0] as string;
-    const result = patternRoot !== undefined && targetRoot !== undefined
-        ? embeds.get(key(patternRoot, targetRoot)) === true
-        : false;
+    const result =
+        patternRoot !== undefined && targetRoot !== undefined
+            ? embeds.get(key(patternRoot, targetRoot)) === true
+            : false;
     const finalMarks = new Map<string, EntityState>(
         [...pattern.ids.map((id) => `node-P:${id}`), ...target.ids.map((id) => `node-T:${id}`)].map(
             (id) => [id, result ? "path" : "unvisited"],

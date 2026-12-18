@@ -83,11 +83,13 @@ function makePoints(result: CrankNicolsonResult): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { h?: number; steps?: number; lambda?: number; tolerance?: number } | null) ?? {};
+    const task =
+        (input as { h?: number; steps?: number; lambda?: number; tolerance?: number } | null) ?? {};
     const h = typeof task.h === "number" && task.h > 0 ? task.h : 0.05;
     const steps = Math.min(60, Math.max(1, Math.floor(Number(task.steps ?? 20)) || 20));
     const lambda = typeof task.lambda === "number" ? task.lambda : -10;
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-12;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-12;
     const f = (_t: number, value: number): number => lambda * value;
     const result = crankNicolson(f, 1, h, steps, tolerance);
 
@@ -107,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makePoints({ t: result.t.slice(0, i + 1), y: result.y.slice(0, i + 1) }),
             edges: [],
             description: `Step ${i}: average the endpoint slopes at t=${(result.t[i] ?? 0).toFixed(3)}; y=${(result.y[i] ?? 0).toExponential(5)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: i === 2 ? 1 : i === 3 ? 2 : i === 4 ? 4 : i === 5 ? 6 : 3,
             layout: "point",
             meta: { lambda, h, steps, step: i, t: result.t[i] ?? 0, y: result.y[i] ?? 0 },
         };

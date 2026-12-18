@@ -55,8 +55,12 @@ describe("Fox block matrix multiplication", () => {
             return seed / 2147483647;
         };
         for (let t = 0; t < 8; t += 1) {
-            const a = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => Math.floor(rand() * 9) - 4));
-            const b = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => Math.floor(rand() * 9) - 4));
+            const a = Array.from({ length: 4 }, () =>
+                Array.from({ length: 4 }, () => Math.floor(rand() * 9) - 4),
+            );
+            const b = Array.from({ length: 4 }, () =>
+                Array.from({ length: 4 }, () => Math.floor(rand() * 9) - 4),
+            );
             const frames = [...mod.run({ a, b })];
             checkFrames(frames);
             expect(frames[frames.length - 1]!.meta["result"]).toEqual(naive(a, b));

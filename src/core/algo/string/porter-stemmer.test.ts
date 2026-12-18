@@ -22,4 +22,48 @@ describe("Porter Stemmer", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("stems the documented examples", () => {
+        const stem = (word: string): string => {
+            const frames = [...mod.run({ word })];
+            return frames[frames.length - 1]!.meta["stem"] as string;
+        };
+        expect(stem("caresses")).toBe("caress");
+        expect(stem("cats")).toBe("cat");
+        expect(stem("feeding")).toBe("feed");
+        expect(stem("ponies")).toBe("poni");
+    });
+
+    it("matches Porter's published vocabulary (independent oracle)", () => {
+        const vocabulary: Array<[string, string]> = [
+            ["relational", "relat"],
+            ["conditional", "condit"],
+            ["vietnamization", "vietnam"],
+            ["predication", "predic"],
+            ["triplicate", "triplic"],
+            ["formative", "form"],
+            ["electrical", "electr"],
+            ["goodness", "good"],
+            ["revival", "reviv"],
+            ["allowance", "allow"],
+            ["inference", "infer"],
+            ["adjustable", "adjust"],
+            ["dependent", "depend"],
+            ["adoption", "adopt"],
+            ["effective", "effect"],
+            ["bowdlerize", "bowdler"],
+            ["hopping", "hop"],
+            ["falling", "fall"],
+            ["happy", "happi"],
+            ["sky", "sky"],
+            ["rate", "rate"],
+            ["cease", "ceas"],
+            ["controll", "control"],
+            ["roll", "roll"],
+        ];
+        for (const [word, expected] of vocabulary) {
+            const frames = [...mod.run({ word })];
+            expect(frames[frames.length - 1]!.meta["stem"], word).toBe(expected);
+        }
+    });
 });

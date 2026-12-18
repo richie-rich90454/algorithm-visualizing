@@ -22,7 +22,11 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 /** Solve (I - alpha A) x = beta by independent Gaussian elimination. */
-function linearSolution(edges: Array<[string, string]>, alpha: number, beta: number): Map<string, number> {
+function linearSolution(
+    edges: Array<[string, string]>,
+    alpha: number,
+    beta: number,
+): Map<string, number> {
     const labels = [...new Set(edges.flatMap(([a, b]) => [a, b]))].sort();
     const n = labels.length;
     const matrix = labels.map((_, i) => {
@@ -66,7 +70,11 @@ function linearSolution(edges: Array<[string, string]>, alpha: number, beta: num
 
 describe("Katz Centrality", () => {
     it("converges to the exact linear-system solution on the default graph", () => {
-        const input = mod.defaultInput as { edges: Array<[string, string]>; alpha: number; beta: number };
+        const input = mod.defaultInput as {
+            edges: Array<[string, string]>;
+            alpha: number;
+            beta: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const meta = frames[frames.length - 1]?.meta;
@@ -84,14 +92,19 @@ describe("Katz Centrality", () => {
 
     it("ranks the center of a star highest and respects the attenuation parameter", () => {
         const edges: Array<[string, string]> = [
-            ["A", "C"], ["B", "C"], ["D", "C"], ["E", "C"],
+            ["A", "C"],
+            ["B", "C"],
+            ["D", "C"],
+            ["E", "C"],
         ];
         const frames = [...mod.run({ edges, alpha: 0.3, beta: 1 })];
         const meta = frames[frames.length - 1]?.meta;
         const labels = meta?.["labels"] as string[];
         const centrality = meta?.["centrality"] as number[];
         const expected = linearSolution(edges, 0.3, 1);
-        labels.forEach((label, index) => expect(centrality[index]).toBeCloseTo(expected.get(label) ?? 0, 8));
+        labels.forEach((label, index) =>
+            expect(centrality[index]).toBeCloseTo(expected.get(label) ?? 0, 8),
+        );
         expect(centrality[labels.indexOf("C")]).toBeGreaterThan(centrality[labels.indexOf("A")]);
     });
 

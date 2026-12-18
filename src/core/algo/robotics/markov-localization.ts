@@ -47,11 +47,7 @@ const DEFAULT_TASK: Task = {
         [1, -1],
         [1, 0],
     ],
-    senses: [
-        Math.hypot(6 - 2, 1 - 3),
-        Math.hypot(6 - 3, 1 - 2),
-        Math.hypot(6 - 4, 1 - 2),
-    ],
+    senses: [Math.hypot(6 - 2, 1 - 3), Math.hypot(6 - 3, 1 - 2), Math.hypot(6 - 4, 1 - 2)],
 };
 
 const KERNEL: number[][] = [
@@ -81,10 +77,17 @@ function normalize(input: unknown): Task {
     const moves = Array.isArray(task.moves)
         ? task.moves
               .filter((move): move is [number, number] => Array.isArray(move) && move.length >= 2)
-              .map((move) => [Math.trunc(Number(move[0]) || 0), Math.trunc(Number(move[1]) || 0)] as [number, number])
+              .map(
+                  (move) =>
+                      [Math.trunc(Number(move[0]) || 0), Math.trunc(Number(move[1]) || 0)] as [
+                          number,
+                          number,
+                      ],
+              )
+              .slice(0, 12)
         : DEFAULT_TASK.moves.map((move) => [...move] as [number, number]);
     const senses = Array.isArray(task.senses)
-        ? task.senses.map((sense) => (Number.isFinite(sense) ? Number(sense) : 0))
+        ? task.senses.map((sense) => (Number.isFinite(sense) ? Number(sense) : 0)).slice(0, 12)
         : DEFAULT_TASK.senses.map((sense) => sense);
     const steps = Math.max(1, moves.length);
     return {
@@ -121,7 +124,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return best;
     };
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const peak = argmax();
         const entities: VisualEntity[] = Array.from({ length: cells }, (_, at) => {
             const p = belief[at] ?? 0;
@@ -167,16 +174,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Initialize a uniform belief of ${uniform.toFixed(4)} over ${width} by ${height} poses.`, 0);
+    yield frame(
+        `Initialize a uniform belief of ${uniform.toFixed(4)} over ${width} by ${height} poses.`,
+        0,
+    );
 
     for (let s = 0; s < moves.length; s += 1) {
         stepIndex = s;
         const [dx, dy] = moves[s] as [number, number];
         const sense = senses[s] as number;
-        yield frame(`Step ${s}: move by (${dx}, ${dy}) and sense distance ${sense.toFixed(3)} to the beacon.`, 1, {
-            move: [dx, dy],
-            sense,
-        });
+        yield frame(
+            `Step ${s}: move by (${dx}, ${dy}) and sense distance ${sense.toFixed(3)} to the beacon.`,
+            1,
+            {
+                move: [dx, dy],
+                sense,
+            },
+        );
 
         const moved = new Array<number>(cells).fill(0);
         for (let y = 0; y < height; y += 1) {

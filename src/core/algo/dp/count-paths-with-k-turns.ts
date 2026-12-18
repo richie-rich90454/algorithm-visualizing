@@ -80,9 +80,14 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rows?: number; cols?: number; turns?: number } | null) ?? {};
-    const rows = Number.isInteger(task.rows) && (task.rows ?? 0) > 0 ? (task.rows as number) : 3;
-    const cols = Number.isInteger(task.cols) && (task.cols ?? 0) > 0 ? (task.cols as number) : 3;
-    const turns = Number.isInteger(task.turns) && (task.turns ?? 0) >= 0 ? (task.turns as number) : 1;
+    const rows =
+        Number.isInteger(task.rows) && (task.rows ?? 0) > 0 ? Math.min(task.rows as number, 12) : 3;
+    const cols =
+        Number.isInteger(task.cols) && (task.cols ?? 0) > 0 ? Math.min(task.cols as number, 12) : 3;
+    const turns =
+        Number.isInteger(task.turns) && (task.turns ?? 0) >= 0
+            ? Math.min(task.turns as number, 12)
+            : 1;
 
     const right = cube(rows, cols, turns);
     const down = cube(rows, cols, turns);
@@ -106,7 +111,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { t, rows, cols, turns, ...meta },
     });
 
-    yield frame("Seed the first right and down moves with zero turns.", 0, 0, new Map([["0,0", "comparing"]]), {});
+    yield frame(
+        "Seed the first right and down moves with zero turns.",
+        0,
+        0,
+        new Map([["0,0", "comparing"]]),
+        {},
+    );
 
     if (rows === 1 || cols === 1) {
         const answer = turns === 0 ? 1 : 0;
@@ -127,7 +138,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const rr = right[r]![c]![t] ?? 0;
                 const dd = down[r]![c]![t] ?? 0;
                 if (rr + dd === 0) continue;
-                yield frame(`Process cell (${r}, ${c}) on layer ${t}.`, 2, t, new Map([[`${r},${c}`, "comparing"]]), { r, c });
+                yield frame(
+                    `Process cell (${r}, ${c}) on layer ${t}.`,
+                    2,
+                    t,
+                    new Map([[`${r},${c}`, "comparing"]]),
+                    { r, c },
+                );
 
                 if (rr > 0 && c + 1 < cols) {
                     right[r]![c + 1]![t] = (right[r]![c + 1]![t] ?? 0) + rr;
@@ -185,7 +202,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const answer = (right[rows - 1]![cols - 1]![turns] ?? 0) + (down[rows - 1]![cols - 1]![turns] ?? 0);
+    const answer =
+        (right[rows - 1]![cols - 1]![turns] ?? 0) + (down[rows - 1]![cols - 1]![turns] ?? 0);
     yield frame(
         `Answer: ${answer} monotone paths with exactly ${turns} turns.`,
         7,

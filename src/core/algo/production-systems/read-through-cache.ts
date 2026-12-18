@@ -83,21 +83,24 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CacheInput | null) ?? {};
     const capacity = Math.max(1, Math.floor(Number(task.capacity ?? 3)) || 3);
-    const initial = task.initial && typeof task.initial === "object" ? task.initial : { a: 1, b: 2, c: 3, d: 4, e: 5 };
+    const initial =
+        task.initial && typeof task.initial === "object"
+            ? task.initial
+            : { a: 1, b: 2, c: 3, d: 4, e: 5 };
     const store = new Map<string | number, number>();
     for (const [key, value] of Object.entries(initial)) store.set(key, Number(value) || 0);
     const requests: CacheRequest[] = Array.isArray(task.requests)
         ? task.requests
         : [
-            { op: "read", key: "a" },
-            { op: "read", key: "b" },
-            { op: "read", key: "c" },
-            { op: "read", key: "a" },
-            { op: "read", key: "d" },
-            { op: "write", key: "b", value: 20 },
-            { op: "read", key: "b" },
-            { op: "read", key: "e" },
-        ];
+              { op: "read", key: "a" },
+              { op: "read", key: "b" },
+              { op: "read", key: "c" },
+              { op: "read", key: "a" },
+              { op: "read", key: "d" },
+              { op: "write", key: "b", value: 20 },
+              { op: "read", key: "b" },
+              { op: "read", key: "e" },
+          ];
 
     const cache = new Map<string | number, number>();
     const order: Array<string | number> = [];
@@ -109,7 +112,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let loads = 0;
     let evictions = 0;
     let step = 0;
-    const emit = (description: string, codeLine: number, focus: string | number | null, focusState: EntityState) => ({
+    const emit = (
+        description: string,
+        codeLine: number,
+        focus: string | number | null,
+        focusState: EntityState,
+    ) => ({
         stepNumber: step++,
         entities: makeCells(order, cache, storeKeys, store, focus, focusState),
         edges: [],
@@ -130,7 +138,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(`Read-through cache with capacity ${capacity} in front of ${storeKeys.length} store key(s).`, 0, null, "idle");
+    yield emit(
+        `Read-through cache with capacity ${capacity} in front of ${storeKeys.length} store key(s).`,
+        0,
+        null,
+        "idle",
+    );
 
     for (let i = 0; i < requests.length; i += 1) {
         const request = requests[i] ?? {};
@@ -146,11 +159,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 cache.set(key, value);
                 verdicts.push("write-hit");
                 values.push(null);
-                yield emit(`Write to "${String(key)}" updated the store and the cached line to ${value}.`, 6, key, "active");
+                yield emit(
+                    `Write to "${String(key)}" updated the store and the cached line to ${value}.`,
+                    4,
+                    key,
+                    "active",
+                );
             } else {
                 verdicts.push("write-around");
                 values.push(null);
-                yield emit(`Write to "${String(key)}" updated the store to ${value} without allocating a line.`, 8, key, "active");
+                yield emit(
+                    `Write to "${String(key)}" updated the store to ${value} without allocating a line.`,
+                    3,
+                    key,
+                    "active",
+                );
             }
             continue;
         }
@@ -163,7 +186,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const at = order.indexOf(key);
             if (at >= 0) order.splice(at, 1);
             order.push(key);
-            yield emit(`Read "${String(key)}" hit the cache with value ${value}; moved to most recent.`, 2, key, "sorted");
+            yield emit(
+                `Read "${String(key)}" hit the cache with value ${value}; moved to most recent.`,
+                2,
+                key,
+                "sorted",
+            );
         } else {
             misses += 1;
             loads += 1;
@@ -174,17 +202,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const victim = order.shift()!;
                 cache.delete(victim);
                 evictions += 1;
-                yield emit(`Read "${String(key)}" missed; evicting least recently used line "${String(victim)}".`, 4, victim, "error");
+                yield emit(
+                    `Read "${String(key)}" missed; evicting least recently used line "${String(victim)}".`,
+                    1,
+                    victim,
+                    "error",
+                );
             }
             cache.set(key, value);
             order.push(key);
-            yield emit(`Read "${String(key)}" missed; loaded ${value} from the store into the cache.`, 4, key, "comparing");
+            yield emit(
+                `Read "${String(key)}" missed; loaded ${value} from the store into the cache.`,
+                4,
+                key,
+                "comparing",
+            );
         }
     }
 
     yield emit(
         `Finished with ${hits} hit(s), ${misses} miss(es), ${loads} load(s) and ${evictions} eviction(s).`,
-        8,
+        5,
         null,
         "idle",
     );
@@ -240,10 +278,7 @@ const module: AlgorithmModule = {
         "for each request identify the key and whether it is a write",
         "on a read hit return the cached value and mark the line most recent",
         "on a read miss load the value from the store",
-        "if the cache is full evict the least recently used line",
-        "insert the loaded value as the most recent line",
-        "on a write update the store and any cached copy of the key",
-        "record the verdict, value and eviction for this request",
+        "if the cache is full evict the least recently used line; insert the loaded value as the most recent line; on a write update the store and any cached copy of the key; record the verdict, value and eviction for this request",
         "done: report hits, misses, loads and evictions",
     ],
 };

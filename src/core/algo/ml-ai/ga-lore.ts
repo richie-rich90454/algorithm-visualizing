@@ -63,7 +63,13 @@ function eig2x2(a: number, b: number, c: number): { q: number[][]; values: numbe
         v1x = 0;
         v1y = 1;
     }
-    return { q: [[v1x, -v1y], [v1y, v1x]], values: [l1, l2] };
+    return {
+        q: [
+            [v1x, -v1y],
+            [v1y, v1x],
+        ],
+        values: [l1, l2],
+    };
 }
 
 function makeBars(matrix: number[][], state: EntityState): VisualEntity[] {
@@ -93,10 +99,12 @@ function lossAt(matrix: number[][]): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GaLoreInput | null) ?? {};
-    const theta = (task.parameters ?? [
-        [1, -0.5],
-        [0.5, -1],
-    ]).map((row) => row.slice());
+    const theta = (
+        task.parameters ?? [
+            [1, -0.5],
+            [0.5, -1],
+        ]
+    ).map((row) => row.slice());
     const gradients = task.gradients ?? [
         [
             [0.9, -0.4],
@@ -137,6 +145,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         const timeStep = t + 1;
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Step ${timeStep}: take gradient G and build its low-rank basis.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), learningRate: lr },
+            };
+            step += 1;
+        }
         const gt = [
             [g[0]?.[0] ?? 0, g[1]?.[0] ?? 0],
             [g[0]?.[1] ?? 0, g[1]?.[1] ?? 0],
@@ -144,26 +164,91 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const ggT = mm(g, gt);
         const eig = eig2x2(ggT[0]?.[0] ?? 0, ggT[0]?.[1] ?? 0, ggT[1]?.[1] ?? 0);
         const u = [eig.q[0]?.[0] ?? 1, eig.q[1]?.[0] ?? 0];
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Leading eigenvector of G G^T is u = (${u[0].toFixed(4)}, ${u[1].toFixed(4)}).`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    step: timeStep,
+                    loss: lossAt(theta),
+                    leadingEigenvector: u.slice(),
+                    eigenvalues: eig.values.slice(),
+                },
+            };
+            step += 1;
+        }
         const gLow = [
             (u[0] ?? 0) * (g[0]?.[0] ?? 0) + (u[1] ?? 0) * (g[1]?.[0] ?? 0),
             (u[0] ?? 0) * (g[0]?.[1] ?? 0) + (u[1] ?? 0) * (g[1]?.[1] ?? 0),
         ];
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Projected gradient in the rank-one subspace: gLow = (${gLow[0].toFixed(4)}, ${gLow[1].toFixed(4)}).`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), gLow: gLow.slice() },
+            };
+            step += 1;
+        }
         m = m.map((value, j) => beta1 * value + (1 - beta1) * (gLow[j] ?? 0));
         v = v.map((value, j) => beta2 * value + (1 - beta2) * (gLow[j] ?? 0) * (gLow[j] ?? 0));
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Adam moments in the subspace: m = (${m[0].toFixed(4)}, ${m[1].toFixed(4)}), v = (${v[0].toFixed(4)}, ${v[1].toFixed(4)}).`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), m: m.slice(), v: v.slice() },
+            };
+            step += 1;
+        }
         const updateLow = m.map(
             (value, j) =>
                 value /
                 (1 - Math.pow(beta1, timeStep)) /
                 (Math.sqrt((v[j] ?? 0) / (1 - Math.pow(beta2, timeStep))) + epsilon),
         );
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Bias-corrected low-rank update: (${updateLow[0].toFixed(4)}, ${updateLow[1].toFixed(4)}).`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), updateLow: updateLow.slice() },
+            };
+            step += 1;
+        }
         const delta = [
             [(u[0] ?? 0) * (updateLow[0] ?? 0), (u[0] ?? 0) * (updateLow[1] ?? 0)],
             [(u[1] ?? 0) * (updateLow[0] ?? 0), (u[1] ?? 0) * (updateLow[1] ?? 0)],
         ];
-        for (let i = 0; i < 2; i += 1) {
-            for (let j = 0; j < 2; j += 1) {
+        for (let i = 0; i < theta.length; i += 1) {
+            for (let j = 0; j < (theta[i]?.length ?? 0); j += 1) {
                 theta[i]![j] = (theta[i]?.[j] ?? 0) - lr * (delta[i]?.[j] ?? 0);
             }
+        }
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "active"),
+                edges: [],
+                description: `Lifted delta = u * updateLow back to 2x2 and applied theta = theta - lr * delta.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), delta: delta.flat() },
+            };
+            step += 1;
         }
         yield {
             stepNumber: step,

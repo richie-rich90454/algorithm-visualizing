@@ -113,7 +113,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const g = genome.length;
 
     const e: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(g + 1).fill(NEG));
-    const intron: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(g + 1).fill(NEG));
+    const intron: number[][] = Array.from({ length: m + 1 }, () =>
+        new Array<number>(g + 1).fill(NEG),
+    );
     for (let j = 0; j <= g; j += 1) {
         e[0]![j] = 0;
     }
@@ -145,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let j = 0; j <= g; j += 1) {
         yield frame(
-            6,
+            3,
             `Genomic column ${j}: process mRNA prefixes from 0 to ${m}; every predecessor lies in an earlier column.`,
             new Map(),
             { column: j },
@@ -160,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         e[i]![j] = candidate;
                     }
                     yield frame(
-                        2,
+                        4,
                         `Extend exon: E[${i - 1}][${j - 1}] ${fromE} + ${sub} = ${candidate} (mRNA ${mrna[i - 1]} vs genome ${genome[j - 1]}).`,
                         new Map([
                             [`e-${i}-${j}`, "comparing"],
@@ -177,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                             e[i]![j] = candidate;
                         }
                         yield frame(
-                            3,
+                            2,
                             `Close intron at acceptor AG before genomic base ${j - 1}: I[${i - 1}][${j - 1}] ${fromI} + ${sub} = ${candidate}.`,
                             new Map([
                                 [`e-${i}-${j}`, "comparing"],
@@ -197,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         intron[i]![j] = candidate;
                     }
                     yield frame(
-                        4,
+                        5,
                         `Extend intron: I[${i}][${j - 1}] ${fromI} - ${INTRON_COST} = ${candidate}, skipping genomic base ${genome[j - 1]}.`,
                         new Map([
                             [`n-${i}-${j}`, "comparing"],
@@ -216,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         intron[i]![j + 1] = candidate;
                     }
                     yield frame(
-                        5,
+                        6,
                         `Open intron at donor GT ${j}${j + 1}: E[${i}][${j}] ${fromE} - ${DONOR_COST} - ${INTRON_COST} = ${candidate}.`,
                         new Map([
                             [`n-${i}-${j + 1}`, "comparing"],
@@ -259,11 +261,11 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set up E[0][j] <- 0 for every genomic start and I[i][j] <- -infinity elsewhere",
         "E[i][j] is the best score ending with an exon base at j-1; I[i][j] is the best score inside an intron",
-        "extend an exon: E[i][j] <- max(E[i][j], E[i-1][j-1] + match or mismatch)",
         "close an intron at an acceptor AG: E[i][j] <- max(E[i][j], I[i-1][j-1] + match or mismatch)",
+        "process genomic positions left to right and mRNA prefixes top to bottom so every predecessor is final",
+        "extend an exon: E[i][j] <- max(E[i][j], E[i-1][j-1] + match or mismatch)",
         "extend an intron: I[i][j] <- max(I[i][j], I[i][j-1] - intron cost)",
         "open an intron at a donor GT: I[i][j+1] <- max(I[i][j+1], E[i][j] - donor cost - intron cost)",
-        "process genomic positions left to right and mRNA prefixes top to bottom so every predecessor is final",
         "answer <- max over j of E[m][j], allowing free leading and trailing genomic bases",
     ],
     education: {

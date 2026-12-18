@@ -18,4 +18,17 @@ describe("HyperLogLog", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: true distinct count is right and registers never shrink", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]!.meta?.trueCount).toBe(6);
+        const regs = frames.map((f) =>
+            f.entities.filter((e) => e.id.startsWith("reg-")).map((e) => e.value as number),
+        );
+        for (let i = 1; i < regs.length; i += 1) {
+            for (let j = 0; j < regs[i]!.length; j += 1) {
+                expect(regs[i]![j]).toBeGreaterThanOrEqual(regs[i - 1]![j]!);
+            }
+        }
+    });
 });

@@ -78,8 +78,8 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number[]; b?: number[] } | null) ?? {};
-    const a = [...(task.a ?? [2, 4, 5, 8, 10])];
-    const b = [...(task.b ?? [4, 6, 8, 9])];
+    const a = [...(Array.isArray(task.a) ? task.a : [2, 4, 5, 8, 10])].slice(0, 200);
+    const b = [...(Array.isArray(task.b) ? task.b : [4, 6, 8, 9])].slice(0, 200);
     const common = new Set(a.filter((value) => b.includes(value)));
 
     let i = 0;
@@ -113,11 +113,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (av < bv) {
             sumA += av;
             i += 1;
-            yield frame(`a[${i - 1}] is smaller, so add it to sumA = ${sumA}.`, 2, new Map([[`0,${i - 1}`, "visited"]]), {});
+            yield frame(
+                `a[${i - 1}] is smaller, so add it to sumA = ${sumA}.`,
+                2,
+                new Map([[`0,${i - 1}`, "visited"]]),
+                {},
+            );
         } else if (av > bv) {
             sumB += bv;
             j += 1;
-            yield frame(`b[${j - 1}] is smaller, so add it to sumB = ${sumB}.`, 3, new Map([[`1,${j - 1}`, "visited"]]), {});
+            yield frame(
+                `b[${j - 1}] is smaller, so add it to sumB = ${sumB}.`,
+                3,
+                new Map([[`1,${j - 1}`, "visited"]]),
+                {},
+            );
         } else {
             answer += Math.max(sumA, sumB) + av;
             yield frame(
@@ -140,19 +150,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         sumA += a[i] as number;
         i += 1;
     }
-    yield frame(i < a.length ? "Continue through a." : `No elements remain in a; sumA = ${sumA}.`, 5, new Map(), {});
+    yield frame(
+        i < a.length ? "Continue through a." : `No elements remain in a; sumA = ${sumA}.`,
+        5,
+        new Map(),
+        {},
+    );
 
     while (j < b.length) {
         sumB += b[j] as number;
         j += 1;
     }
-    yield frame(j < b.length ? "Continue through b." : `No elements remain in b; sumB = ${sumB}.`, 6, new Map(), {});
+    yield frame(
+        j < b.length ? "Continue through b." : `No elements remain in b; sumB = ${sumB}.`,
+        6,
+        new Map(),
+        {},
+    );
 
     answer += Math.max(sumA, sumB);
     yield frame(`Answer = ${answer} from the best switch choices.`, 7, new Map(), {});
 
     if (a.length === 0 && b.length === 0) {
-        yield frame("Both arrays are empty, so the best path sum is 0.", 7, new Map(), { answer: 0 });
+        yield frame("Both arrays are empty, so the best path sum is 0.", 7, new Map(), {
+            answer: 0,
+        });
     }
 }
 

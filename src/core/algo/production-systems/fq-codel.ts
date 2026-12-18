@@ -51,11 +51,13 @@ export interface FqResult {
 
 /** Run the FQ-CoDel scheduler and return every service or drop event. */
 export function simulate(input: FqCodelInput): FqResult {
-    const flows = (input.flows ?? [
-        [0, 0, 0, 0],
-        [0, 0, 0, 0],
-        [0, 0, 0, 0],
-    ]).map((queue) => [...queue]);
+    const flows = (
+        input.flows ?? [
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+        ]
+    ).map((queue) => [...queue]);
     const target = Math.max(0, Math.floor(input.target ?? 4));
     const interval = Math.max(1, Math.floor(input.interval ?? 3));
     const ticks = Math.max(0, Math.floor(input.ticks ?? 12));
@@ -103,11 +105,12 @@ function makeEntities(initial: number[][], result: FqResult, upto: number): Visu
             .filter((event) => event.flow === index).length;
         const left = queue.length - delivered;
         const last = result.events[upto - 1];
-        const state: EntityState = last?.dropped && last.flow === index
-            ? "error"
-            : last?.flow === index
-                ? "comparing"
-                : left === 0
+        const state: EntityState =
+            last?.dropped && last.flow === index
+                ? "error"
+                : last?.flow === index
+                  ? "comparing"
+                  : left === 0
                     ? "sorted"
                     : "idle";
         return {
@@ -127,11 +130,13 @@ function makeEntities(initial: number[][], result: FqResult, upto: number): Visu
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FqCodelInput | null) ?? {};
-    const flows = (task.flows ?? [
-        [0, 0, 0, 0],
-        [0, 0, 0, 0],
-        [0, 0, 0, 0],
-    ]).map((queue) => [...queue]);
+    const flows = (
+        task.flows ?? [
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+        ]
+    ).map((queue) => [...queue]);
     const target = Math.max(0, Math.floor(task.target ?? 4));
     const interval = Math.max(1, Math.floor(task.interval ?? 3));
     const result = simulate(task);
@@ -149,13 +154,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let index = 0; index < result.events.length; index += 1) {
-        const event = result.events[index] ?? { tick: 0, flow: 0, arrival: 0, sojourn: 0, dropped: false };
+        const event = result.events[index] ?? {
+            tick: 0,
+            flow: 0,
+            arrival: 0,
+            sojourn: 0,
+            dropped: false,
+        };
+        if (index === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(flows, result, index),
+                edges: [],
+                description: `Tick ${event.tick}: round-robin selects flow ${event.flow}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { flows: flows.length, target, interval, tick: event.tick, flow: event.flow },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeEntities(flows, result, index),
+                edges: [],
+                description: `Head packet of flow ${event.flow} arrived at ${event.arrival}; its sojourn is ${event.sojourn} tick(s).`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    flows: flows.length,
+                    target,
+                    interval,
+                    tick: event.tick,
+                    sojourn: event.sojourn,
+                },
+            };
+            step += 1;
+        }
+        if (event.sojourn > target) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(flows, result, index),
+                edges: [],
+                description: `Flow ${event.flow} sojourn ${event.sojourn} exceeds target ${target}; the above-target timer is ${event.dropped ? "due" : "running"}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    flows: flows.length,
+                    target,
+                    interval,
+                    tick: event.tick,
+                    sojourn: event.sojourn,
+                },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeEntities(flows, result, index + 1),
             edges: [],
             description: `Tick ${event.tick}: flow ${event.flow} ${event.dropped ? "drops" : "sends"} a packet that waited ${event.sojourn} tick(s).`,
-            codeLineNumber: event.dropped ? 4 : 6,
+            codeLineNumber: event.dropped ? 4 : 5,
             layout: "array",
             meta: {
                 flows: flows.length,
@@ -210,7 +267,16 @@ const module: AlgorithmModule = {
     name: "FQ-CoDel Queue Management",
     category: "production-systems",
     complexity: { time: "O(ticks * flows)", space: "O(packets)" },
-    defaultInput: { flows: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], target: 4, interval: 3, ticks: 12 },
+    defaultInput: {
+        flows: [
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+        ],
+        target: 4,
+        interval: 3,
+        ticks: 12,
+    },
     visualType: "array",
     run,
     pseudocode: [

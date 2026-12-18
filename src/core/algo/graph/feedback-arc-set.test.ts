@@ -28,7 +28,8 @@ function checkFrames(frames: VisualFrame[]): void {
 function arcsOf(adjacency: Adj): Array<[string, string]> {
     const labels = Object.keys(adjacency).sort();
     const out: Array<[string, string]> = [];
-    for (const a of labels) for (const b of adjacency[a] ?? []) if (labels.includes(b)) out.push([a, b]);
+    for (const a of labels)
+        for (const b of adjacency[a] ?? []) if (labels.includes(b)) out.push([a, b]);
     return out;
 }
 
@@ -79,6 +80,7 @@ describe("Feedback Arc Set", () => {
             { A: ["B"], B: ["C"], C: ["A"] },
             { A: ["B", "C"], B: ["C"], C: ["A"] },
             { A: ["B"], B: ["C", "D"], C: ["A"], D: [] },
+            { A: ["B", "A", "B"], B: ["C"], C: [] },
         ];
         for (const adjacency of graphs) {
             const frames = [...mod.run({ adjacency })];
@@ -88,7 +90,8 @@ describe("Feedback Arc Set", () => {
             const labels = Object.keys(adjacency).sort();
             const original = arcsOf(adjacency);
             const removed = new Set((meta?.["removedArcs"] as string[]) ?? []);
-            for (const arc of removed) expect(original.some(([a, b]) => `${a}>${b}` === arc)).toBe(true);
+            for (const arc of removed)
+                expect(original.some(([a, b]) => `${a}>${b}` === arc)).toBe(true);
             const survivors = original.filter(([a, b]) => !removed.has(`${a}>${b}`));
             expect(isAcyclic(labels, survivors)).toBe(true);
             expect(Number(meta?.["removed"])).toBe(removed.size);

@@ -125,23 +125,31 @@ function flatten(prototypes: Sample[]): number[] {
 
 /** The LVQ generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { samples?: number[][]; prototypes?: number[][]; epochs?: number; lr?: number } | null) ?? {};
-    const rawSamples = Array.isArray(task.samples) && task.samples.length > 0
-        ? task.samples
-        : [
-              [0.2, 0.1, 1],
-              [0.3, 0.2, 1],
-              [-0.2, -0.1, -1],
-              [0.8, 0.9, 1],
-              [0.9, 1.0, -1],
-              [0.2, 0.2, -1],
-          ];
-    const rawPrototypes = Array.isArray(task.prototypes) && task.prototypes.length > 0
-        ? task.prototypes
-        : [
-              [0, 0, 1],
-              [1, 1, -1],
-          ];
+    const task =
+        (input as {
+            samples?: number[][];
+            prototypes?: number[][];
+            epochs?: number;
+            lr?: number;
+        } | null) ?? {};
+    const rawSamples =
+        Array.isArray(task.samples) && task.samples.length > 0
+            ? task.samples
+            : [
+                  [0.2, 0.1, 1],
+                  [0.3, 0.2, 1],
+                  [-0.2, -0.1, -1],
+                  [0.8, 0.9, 1],
+                  [0.9, 1.0, -1],
+                  [0.2, 0.2, -1],
+              ];
+    const rawPrototypes =
+        Array.isArray(task.prototypes) && task.prototypes.length > 0
+            ? task.prototypes
+            : [
+                  [0, 0, 1],
+                  [1, 1, -1],
+              ];
     const samples: Sample[] = rawSamples.map((row) => ({
         x: Number(row[0] ?? 0),
         y: Number(row[1] ?? 0),
@@ -152,7 +160,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         y: Number(row[1] ?? 0),
         label: Number(row[2] ?? 1) >= 0 ? 1 : -1,
     }));
-    const epochs = Math.max(1, Math.floor(Number(task.epochs ?? 4)) || 4);
+    // shortcut: epochs capped at 50 to bound the frame count, raise when long runs are needed
+    const epochs = Math.max(1, Math.min(50, Math.floor(Number(task.epochs ?? 4)) || 4));
     const lr0 = Number.isFinite(Number(task.lr)) ? Math.max(1e-6, Number(task.lr)) : 0.5;
 
     let step = 0;
@@ -166,7 +175,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialize ${prototypes.length} prototypes and learning rate ${lr}.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { epoch: 0, lr, accuracy: accuracy(samples, prototypes), prototypes: flatten(prototypes), updates: 0, nearest: -1, index: -1 },
+        meta: {
+            epoch: 0,
+            lr,
+            accuracy: accuracy(samples, prototypes),
+            prototypes: flatten(prototypes),
+            updates: 0,
+            nearest: -1,
+            index: -1,
+        },
     };
     step += 1;
 
@@ -180,7 +197,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Epoch ${epoch + 1} of ${epochs} with learning rate ${lr.toFixed(4)}.`,
             codeLineNumber: 1,
             layout: "point",
-            meta: { epoch, lr, accuracy: accuracy(samples, prototypes), prototypes: flatten(prototypes), updates, nearest: -1, index: -1 },
+            meta: {
+                epoch,
+                lr,
+                accuracy: accuracy(samples, prototypes),
+                prototypes: flatten(prototypes),
+                updates,
+                nearest: -1,
+                index: -1,
+            },
         };
         step += 1;
 
@@ -194,7 +219,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Visit sample ${i + 1} labeled ${s.label} at (${s.x}, ${s.y}).`,
                 codeLineNumber: 2,
                 layout: "point",
-                meta: { epoch, lr, accuracy: accuracy(samples, prototypes), prototypes: flatten(prototypes), updates, nearest: -1, index: i },
+                meta: {
+                    epoch,
+                    lr,
+                    accuracy: accuracy(samples, prototypes),
+                    prototypes: flatten(prototypes),
+                    updates,
+                    nearest: -1,
+                    index: i,
+                },
             };
             step += 1;
 
@@ -208,7 +241,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Nearest prototype is P${j} at (${p.x.toFixed(3)}, ${p.y.toFixed(3)}) with label ${p.label}.`,
                 codeLineNumber: 3,
                 layout: "point",
-                meta: { epoch, lr, accuracy: accuracy(samples, prototypes), prototypes: flatten(prototypes), updates, nearest: j, index: i },
+                meta: {
+                    epoch,
+                    lr,
+                    accuracy: accuracy(samples, prototypes),
+                    prototypes: flatten(prototypes),
+                    updates,
+                    nearest: j,
+                    index: i,
+                },
             };
             step += 1;
 
@@ -226,7 +267,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Labels agree, so move P${j} toward the sample to (${p.x.toFixed(4)}, ${p.y.toFixed(4)}).`,
                     codeLineNumber: 4,
                     layout: "point",
-                    meta: { epoch, lr, accuracy: accuracy(samples, prototypes), prototypes: flatten(prototypes), updates, nearest: j, index: i },
+                    meta: {
+                        epoch,
+                        lr,
+                        accuracy: accuracy(samples, prototypes),
+                        prototypes: flatten(prototypes),
+                        updates,
+                        nearest: j,
+                        index: i,
+                    },
                 };
             } else {
                 p.x -= lr * dx;
@@ -240,7 +289,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Labels differ, so move P${j} away from the sample to (${p.x.toFixed(4)}, ${p.y.toFixed(4)}).`,
                     codeLineNumber: 5,
                     layout: "point",
-                    meta: { epoch, lr, accuracy: accuracy(samples, prototypes), prototypes: flatten(prototypes), updates, nearest: j, index: i },
+                    meta: {
+                        epoch,
+                        lr,
+                        accuracy: accuracy(samples, prototypes),
+                        prototypes: flatten(prototypes),
+                        updates,
+                        nearest: j,
+                        index: i,
+                    },
                 };
             }
             step += 1;
@@ -255,7 +312,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `End of epoch ${epoch + 1}: shrink the learning rate to ${lr.toFixed(4)}.`,
             codeLineNumber: 6,
             layout: "point",
-            meta: { epoch, lr, accuracy: accuracy(samples, prototypes), prototypes: flatten(prototypes), updates, nearest: -1, index: -1 },
+            meta: {
+                epoch,
+                lr,
+                accuracy: accuracy(samples, prototypes),
+                prototypes: flatten(prototypes),
+                updates,
+                nearest: -1,
+                index: -1,
+            },
         };
         step += 1;
     }
@@ -268,7 +333,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Finished after ${updates} prototype moves with accuracy ${accuracy(samples, prototypes).toFixed(4)}.`,
         codeLineNumber: 7,
         layout: "point",
-        meta: { epoch: epochs, lr, accuracy: accuracy(samples, prototypes), prototypes: flatten(prototypes), updates, nearest: -1, index: -1, converged: true },
+        meta: {
+            epoch: epochs,
+            lr,
+            accuracy: accuracy(samples, prototypes),
+            prototypes: flatten(prototypes),
+            updates,
+            nearest: -1,
+            index: -1,
+            converged: true,
+        },
     };
 }
 
@@ -296,7 +370,7 @@ const module: AlgorithmModule = {
             "Kohonen, Self-Organizing Maps, Chapter 6, 2001",
         ],
         workedExample:
-            "With prototypes P0 = (0, 0) labeled +1 and P1 = (1, 1) labeled -1, the sample (0.8, 0.9) labeled +1 is closest to P1. Since the labels differ, the learning rate 0.5 pushes P1 away from the sample to (0.9, 0.95). The next sample (0.9, 1.0) labeled -1 is again closest to P1, but now the labels agree, so P1 moves back toward it.",
+            "With prototypes P0 = (0, 0) labeled +1 and P1 = (1, 1) labeled -1, the sample (0.8, 0.9) labeled +1 is closest to P1. Since the labels differ, the learning rate 0.5 pushes P1 away from the sample to (1.1, 1.05). The next sample (0.9, 1.0) labeled -1 is again closest to P1, but now the labels agree, so P1 moves back toward it.",
     },
     id: "learning-vector-quantization",
     name: "Learning Vector Quantization",

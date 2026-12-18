@@ -55,7 +55,7 @@ function makeText(text: string, states: Map<number, EntityState> = new Map()): V
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; suffixArray?: number[] } | null) ?? {};
-    const text = task.text ?? "banana";
+    const text = (typeof task.text === "string" ? task.text : "banana").slice(0, 400);
     const n = text.length;
 
     // A default suffix array for "banana": [5, 3, 1, 0, 4, 2].
@@ -109,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeText(text, states),
                 edges: [],
                 description: `LCP of suffix ${i} ("${text.slice(i)}") and suffix ${prev} ("${text.slice(prev)}") is ${h}.`,
-                codeLineNumber: 1,
+                codeLineNumber: step === 1 ? 1 : step % 2 === 1 ? 2 : 3,
                 layout: "text",
                 meta: { comparisons, shifts: 0, matches: [], maxLcp: Math.max(0, ...lcp) },
             };
@@ -129,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeText(text),
         edges: [],
         description: `LCP array: [${lcp.join(", ")}].`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "text",
         meta: {
             comparisons,
@@ -143,25 +143,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The LCP (Kasai) module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The LCP array stores, for adjacent suffixes in the suffix array, the length of their longest common prefix. Kasai's algorithm computes it in linear time by scanning suffixes in text order and reusing the previous comparison: if suffix i and its neighbor share h characters, the next suffix shares at least h-1.",
-        "invariants": [
+        intuition:
+            "The LCP array stores, for adjacent suffixes in the suffix array, the length of their longest common prefix. Kasai's algorithm computes it in linear time by scanning suffixes in text order and reusing the previous comparison: if suffix i and its neighbor share h characters, the next suffix shares at least h-1.",
+        invariants: [
             "h is the LCP of the current suffix i and its suffix-array predecessor.",
-            "After decreasing h by one it is a lower bound for the next suffix's LCP, so further comparisons only extend it."
+            "After decreasing h by one it is a lower bound for the next suffix's LCP, so further comparisons only extend it.",
         ],
-        "correctness": "Removing the first character from two suffixes with a common prefix of length h leaves suffixes with a common prefix of at least h-1. Because the algorithm visits suffixes in text order and the rank array maps each to its suffix-array neighbor, this bound always applies, so each extension is valid and every LCP value is exact.",
-        "complexityRationale": "h increases by one per successful comparison and decreases by at most one per suffix, so total comparisons are O(n) across the scan. Storing the rank and LCP arrays uses O(n) space.",
-        "uses": [
+        correctness:
+            "Removing the first character from two suffixes with a common prefix of length h leaves suffixes with a common prefix of at least h-1. Because the algorithm visits suffixes in text order and the rank array maps each to its suffix-array neighbor, this bound always applies, so each extension is valid and every LCP value is exact.",
+        complexityRationale:
+            "h increases by one per successful comparison and decreases by at most one per suffix, so total comparisons are O(n) across the scan. Storing the rank and LCP arrays uses O(n) space.",
+        uses: [
             "Building suffix-array-based indexes",
             "Longest repeated substring queries",
-            "Full-text search accelerators"
+            "Full-text search accelerators",
         ],
-        "references": [
+        references: [
             "Kasai et al., Linear-Time Longest-Common-Prefix Computation in Suffix Arrays, 2001",
-            "Gusfield, Algorithms on Strings, Trees, and Sequences"
+            "Gusfield, Algorithms on Strings, Trees, and Sequences",
         ],
-        "workedExample": "For \"banana\" with suffix array [5,3,1,0,4,2], scanning in text order reuses h: suffixes \"ana\" and \"anana\" share 3 characters, the next pair starts from h=2, and the resulting LCP array is [1,3,0,0,2]."
+        workedExample:
+            'For "banana" with suffix array [5,3,1,0,4,2], scanning in text order reuses h: suffixes "ana" and "anana" share 3 characters, the next pair starts from h=2, and the resulting LCP array is [1,3,0,0,2].',
     },
     id: "lcp-kasai",
     name: "LCP Array (Kasai)",
@@ -173,11 +176,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build rank array inverting suffix array order",
-        "initialize shared prefix length h to zero; compare suffixes extending previous match length",
-        "record longest common prefix for current rank; decrement h preserving overlap for next suffix",
-        "repeat for all suffixes in text order",
+        "initialize shared prefix length h to zero",
+        "for each suffix in text order: extend the match with its suffix-array predecessor",
+        "record the longest common prefix for the current rank; decrement h preserving overlap",
         "report full LCP array",
-        ],
+    ],
 };
 
 export default module;

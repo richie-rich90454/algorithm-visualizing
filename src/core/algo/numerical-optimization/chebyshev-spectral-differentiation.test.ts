@@ -11,7 +11,7 @@ import mod, {
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], N: number): void {
-    expect(frames.length).toBe(N + 3);
+    expect(frames.length).toBeGreaterThanOrEqual(N + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

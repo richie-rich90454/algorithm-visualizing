@@ -50,7 +50,12 @@ export function topProposals(proposals: Proposal[], n: number): Proposal[] {
 }
 
 /** Region-of-interest max pooling with quantized bin boundaries. */
-export function roiPool(featureMap: number[][], roi: Box, pooledH: number, pooledW: number): number[][] {
+export function roiPool(
+    featureMap: number[][],
+    roi: Box,
+    pooledH: number,
+    pooledW: number,
+): number[][] {
     const [x1, y1, x2, y2] = roi;
     const width = (x2 ?? 0) - (x1 ?? 0);
     const height = (y2 ?? 0) - (y1 ?? 0);
@@ -85,7 +90,7 @@ function makeCells(matrix: number[][], rows: number, cols: number): VisualEntity
     const entities: VisualEntity[] = [];
     for (let row = 0; row < rows; row += 1) {
         for (let col = 0; col < cols; col += 1) {
-            const value = row < matrix.length ? matrix[row]?.[col] ?? 0 : 0;
+            const value = row < matrix.length ? (matrix[row]?.[col] ?? 0) : 0;
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -105,21 +110,32 @@ function makeCells(matrix: number[][], rows: number, cols: number): VisualEntity
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FasterInput | null) ?? {};
-    const proposals: Proposal[] = (task.proposals ?? [
-        { box: [0, 0, 8, 8], score: 0.91 },
-        { box: [1, 1, 7, 7], score: 0.82 },
-        { box: [4, 4, 12, 12], score: 0.67 },
-        { box: [0, 0, 4, 4], score: 0.55 },
-    ]).map((p) => ({ box: [...p.box], score: p.score }));
-    const featureMap = (task.featureMap ?? [
-        [1, 2, 3, 4],
-        [5, 6, 7, 8],
-        [9, 10, 11, 12],
-        [13, 14, 15, 16],
-    ]).map((row) => [...row]);
+    const proposals: Proposal[] = (
+        task.proposals ?? [
+            { box: [0, 0, 8, 8], score: 0.91 },
+            { box: [1, 1, 7, 7], score: 0.82 },
+            { box: [4, 4, 12, 12], score: 0.67 },
+            { box: [0, 0, 4, 4], score: 0.55 },
+        ]
+    ).map((p) => ({ box: [...p.box], score: p.score }));
+    const featureMap = (
+        task.featureMap ?? [
+            [1, 2, 3, 4],
+            [5, 6, 7, 8],
+            [9, 10, 11, 12],
+            [13, 14, 15, 16],
+        ]
+    ).map((row) => [...row]);
     const roi: Box = [...(task.roi ?? [0.5, 0.5, 3.5, 3.5])] as Box;
-    const pooledSize: [number, number] = task.pooledSize ?? [2, 2];
-    const topN = Math.max(1, Math.floor(task.topN ?? 2));
+    const requested = task.pooledSize ?? [2, 2];
+    const pooledSize: [number, number] = [
+        Math.min(64, Math.max(1, Math.floor(requested[0]) || 1)),
+        Math.min(64, Math.max(1, Math.floor(requested[1]) || 1)),
+    ];
+    const topN = Math.max(
+        1,
+        typeof task.topN === "number" && Number.isFinite(task.topN) ? Math.floor(task.topN) : 2,
+    );
     const ranked = topProposals(proposals, topN);
     const pooled = roiPool(featureMap, roi, pooledSize[0], pooledSize[1]);
     const rows = Math.max(ranked.length, pooled.length);
@@ -133,7 +149,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Faster R-CNN: ${proposals.length} proposals ranked, top ${topN} sent to RoI pooling.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows, cols, proposals: metaProposals(proposals), ranked: metaProposals(ranked), roi, pooledSize, pooled: [] },
+        meta: {
+            rows,
+            cols,
+            proposals: metaProposals(proposals),
+            ranked: metaProposals(ranked),
+            roi,
+            pooledSize,
+            pooled: [],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells([], rows, cols),
+        edges: [],
+        description: `Keep the top ${topN} proposal(s): ${ranked.map((p) => (p.box ?? []).join(",")).join(" | ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows,
+            cols,
+            proposals: metaProposals(proposals),
+            ranked: metaProposals(ranked),
+            roi,
+            pooledSize,
+            pooled: [],
+        },
     };
     step += 1;
 
@@ -142,10 +185,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells([], rows, cols),
             edges: [],
-            description: `Proposal ${i}: box ${(ranked[i]?.box ?? []).join(",")} with objectness ${(ranked[i]?.score ?? 0).toFixed(2)}.`,
-            codeLineNumber: i === 0 ? 2 : 4,
+            description: `Proposal ${i}: quantize box ${(ranked[i]?.box ?? []).join(",")} with objectness ${(ranked[i]?.score ?? 0).toFixed(2)} into ${pooledSize[0]} by ${pooledSize[1]} bins.`,
+            codeLineNumber: 2,
             layout: "grid",
-            meta: { rows, cols, proposals: metaProposals(proposals), ranked: metaProposals(ranked), roi, pooledSize, pooled: [], selected: i },
+            meta: {
+                rows,
+                cols,
+                proposals: metaProposals(proposals),
+                ranked: metaProposals(ranked),
+                roi,
+                pooledSize,
+                pooled: [],
+                selected: i,
+            },
         };
         step += 1;
     }
@@ -155,10 +207,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(pooled.slice(0, r + 1), rows, cols),
             edges: [],
-            description: `Pooling row ${r} of ${pooled.length}: ${(pooled[r] ?? []).join(",")}.`,
-            codeLineNumber: 6,
+            description: `Bin row ${r}: collect the feature cells inside its quantized boundaries.`,
+            codeLineNumber: 3,
             layout: "grid",
-            meta: { rows, cols, proposals: metaProposals(proposals), ranked: metaProposals(ranked), roi, pooledSize, pooled: pooled.slice(0, r + 1) },
+            meta: {
+                rows,
+                cols,
+                proposals: metaProposals(proposals),
+                ranked: metaProposals(ranked),
+                roi,
+                pooledSize,
+                pooled: pooled.slice(0, r + 1),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(pooled.slice(0, r + 1), rows, cols),
+            edges: [],
+            description: `Bin row ${r} of ${pooled.length}: maximum ${(pooled[r] ?? []).join(",")}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows,
+                cols,
+                proposals: metaProposals(proposals),
+                ranked: metaProposals(ranked),
+                roi,
+                pooledSize,
+                pooled: pooled.slice(0, r + 1),
+            },
         };
         step += 1;
     }
@@ -167,10 +245,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(pooled, rows, cols),
         edges: [],
+        description: `Every one of the ${pooledSize[0] * pooledSize[1]} bins is filled.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows,
+            cols,
+            proposals: metaProposals(proposals),
+            ranked: metaProposals(ranked),
+            roi,
+            pooledSize,
+            pooled,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(pooled, rows, cols),
+        edges: [],
+        description: "Pass the fixed-size pooled grid to the classifier.",
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows,
+            cols,
+            proposals: metaProposals(proposals),
+            ranked: metaProposals(ranked),
+            roi,
+            pooledSize,
+            pooled,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(pooled, rows, cols),
+        edges: [],
         description: `RoI pooling produced a ${pooledSize[0]} by ${pooledSize[1]} feature grid: ${pooled.flat().join(",")}.`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { rows, cols, proposals: metaProposals(proposals), ranked: metaProposals(ranked), roi, pooledSize, pooled },
+        meta: {
+            rows,
+            cols,
+            proposals: metaProposals(proposals),
+            ranked: metaProposals(ranked),
+            roi,
+            pooledSize,
+            pooled,
+        },
     };
 }
 
@@ -210,7 +334,12 @@ const module: AlgorithmModule = {
             { box: [4, 4, 12, 12], score: 0.67 },
             { box: [0, 0, 4, 4], score: 0.55 },
         ],
-        featureMap: [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16]],
+        featureMap: [
+            [1, 2, 3, 4],
+            [5, 6, 7, 8],
+            [9, 10, 11, 12],
+            [13, 14, 15, 16],
+        ],
         roi: [0.5, 0.5, 3.5, 3.5],
         pooledSize: [2, 2],
         topN: 2,
@@ -220,8 +349,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "rank region proposals by objectness score",
         "keep the highest scoring proposals",
-        "for each pooled output bin compute quantized boundaries",
-        "collect feature cells whose coordinates fall in that bin",
+        "for each kept proposal quantize its region into output bins",
+        "for each pooled output bin collect the source feature cells",
         "write the maximum feature value into the bin",
         "repeat until every bin is filled",
         "pass the fixed-size grid to the classifier",

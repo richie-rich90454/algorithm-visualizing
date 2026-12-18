@@ -24,7 +24,7 @@
  *   - The final frame reports the one-step-ahead forecast.
  */
 
-import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 interface Task {
     series?: number[];
@@ -75,9 +75,8 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const fallback = [7, 10, 13, 16, 11, 14, 17, 20, 15, 18, 21, 24];
-    const series = Array.isArray(task.series) && task.series.length > 0
-        ? task.series.map(Number)
-        : fallback;
+    const series =
+        Array.isArray(task.series) && task.series.length > 0 ? task.series.map(Number) : fallback;
     const givenPeriod = typeof task.period === "number" ? Math.floor(task.period) : 4;
     const period = Math.max(1, Math.min(givenPeriod, Math.floor(series.length / 2)));
     const alpha = smooth(task.alpha, 0.4);
@@ -86,9 +85,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const firstAvg = series.slice(0, period).reduce((sum, v) => sum + v, 0) / period;
     const secondSlice = series.slice(period, 2 * period);
-    const secondAvg = secondSlice.length > 0
-        ? secondSlice.reduce((sum, v) => sum + v, 0) / secondSlice.length
-        : firstAvg;
+    const secondAvg =
+        secondSlice.length > 0
+            ? secondSlice.reduce((sum, v) => sum + v, 0) / secondSlice.length
+            : firstAvg;
     let level = firstAvg;
     let trend = (secondAvg - firstAvg) / period;
     const seasonal = series.slice(0, period).map((v) => v - firstAvg);
@@ -123,34 +123,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    const initFrame = (line: number, description: string): VisualFrame => ({
+        stepNumber: step++,
+        entities: makeCells(series, fitted, levels, trends, -1, false),
+        edges: [],
+        description,
+        codeLineNumber: line,
+        layout: "grid",
+        meta: { ...metaAll },
+    });
+    yield initFrame(1, `Initial level is the mean of the first cycle: ${level.toFixed(3)}.`);
+    yield initFrame(
+        2,
+        `Initial trend is the change between the first two cycle means, divided by the period: ${trend.toFixed(3)}.`,
+    );
+    yield initFrame(
+        3,
+        `Initial seasonal factors are the first cycle minus the level: ${seasonal.map((v) => v.toFixed(2)).join(", ")}.`,
+    );
+
     for (let t = period; t < series.length; t += 1) {
         const slot = t % period;
         const prediction = level + trend + (seasonal[slot] ?? 0);
         fitted[t] = prediction;
 
+        const frameMeta = (): Record<string, MetaValue> => ({
+            ...metaAll,
+            current: t,
+            fitted: fitted.map((v) => Number(v.toFixed(6))),
+            levels: levels.map((v) => Number(v.toFixed(6))),
+            trends: trends.map((v) => Number(v.toFixed(6))),
+        });
+        yield {
+            stepNumber: step++,
+            entities: makeCells(series, fitted, levels, trends, t, false),
+            edges: [],
+            description: `t=${t}: forecast from level ${level.toFixed(2)}, trend ${trend.toFixed(2)}, and seasonal ${(seasonal[slot] ?? 0).toFixed(2)} is ${prediction.toFixed(2)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: frameMeta(),
+        };
+
         const previousLevel = level;
         level = alpha * ((series[t] ?? 0) - (seasonal[slot] ?? 0)) + (1 - alpha) * (level + trend);
+        yield {
+            stepNumber: step++,
+            entities: makeCells(series, fitted, levels, trends, t, false),
+            edges: [],
+            description: `Level moves from ${previousLevel.toFixed(2)} to ${level.toFixed(2)} toward the deseasonalized observation.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: frameMeta(),
+        };
         trend = beta * (level - previousLevel) + (1 - beta) * trend;
         seasonal[slot] = gamma * ((series[t] ?? 0) - level) + (1 - gamma) * (seasonal[slot] ?? 0);
         levels[t] = level;
         trends[t] = trend;
-
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(series, fitted, levels, trends, t, false),
             edges: [],
-            description: `t=${t}: observed ${(series[t] ?? 0).toFixed(2)}, predicted ${prediction.toFixed(2)}, new level ${level.toFixed(2)}, trend ${trend.toFixed(2)}.`,
-            codeLineNumber: 4,
+            description: `Trend becomes ${trend.toFixed(2)} and the seasonal factor for slot ${slot} becomes ${(seasonal[slot] ?? 0).toFixed(2)}.`,
+            codeLineNumber: 6,
             layout: "grid",
-            meta: {
-                ...metaAll,
-                current: t,
-                fitted: fitted.map((v) => Number(v.toFixed(6))),
-                levels: levels.map((v) => Number(v.toFixed(6))),
-                trends: trends.map((v) => Number(v.toFixed(6))),
-            },
+            meta: frameMeta(),
         };
-        step += 1;
     }
 
     const forecast = level + trend + (seasonal[series.length % period] ?? 0);
@@ -201,7 +238,13 @@ const module: AlgorithmModule = {
     name: "Holt-Winters Triple Exponential Smoothing",
     category: "statistics-probability",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { series: [7, 10, 13, 16, 11, 14, 17, 20, 15, 18, 21, 24], period: 4, alpha: 0.4, beta: 0.2, gamma: 0.5 },
+    defaultInput: {
+        series: [7, 10, 13, 16, 11, 14, 17, 20, 15, 18, 21, 24],
+        period: 4,
+        alpha: 0.4,
+        beta: 0.2,
+        gamma: 0.5,
+    },
     visualType: "grid",
     run,
     pseudocode: [

@@ -146,7 +146,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const paint = (core: string[]): void => {
         const coreSet = new Set(core);
-        for (const node of nodes) node.state = coreSet.has(String(node.value)) ? "sorted" : "unvisited";
+        for (const node of nodes)
+            node.state = coreSet.has(String(node.value)) ? "sorted" : "unvisited";
         for (const edge of edges) {
             const u = edge.sourceId.replace("node-", "");
             const v = edge.targetId.replace("node-", "");
@@ -154,11 +155,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
 
-    yield snap("Core-periphery search scores every candidate core against an ideal block matrix.", 0, {
-        bestCorrelation: best,
-        subsetsExamined: examined,
-    });
+    yield snap(
+        "Core-periphery search scores every candidate core against an ideal block matrix.",
+        0,
+        {
+            bestCorrelation: best,
+            subsetsExamined: examined,
+        },
+    );
     step += 1;
+
+    const MAX_VERTICES = 16;
+    if (vertices.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${vertices.length} vertices; the exhaustive core search is capped at ${MAX_VERTICES}.`,
+            1,
+            { capped: true, vertexCount: vertices.length },
+        );
+        return;
+    }
 
     if (vertices.length >= 2) {
         yield snap("Enumerate each nonempty proper subset as a candidate core.", 1, {
@@ -173,31 +188,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             examined += 1;
             paint(core);
 
-            const ideal: number[] = pairs.map(([u, v]) => (coreSet.has(u) || coreSet.has(v) ? 1 : 0));
+            const ideal: number[] = pairs.map(([u, v]) =>
+                coreSet.has(u) || coreSet.has(v) ? 1 : 0,
+            );
             const ones = ideal.reduce((sum, value) => sum + value, 0);
-            yield snap(`Candidate core {${core.join(", ")}} gives an ideal matrix with ${ones} one(s).`, 2, {
-                core,
-                idealOnes: ones,
-                subsetsExamined: examined,
-            });
+            yield snap(
+                `Candidate core {${core.join(", ")}} gives an ideal matrix with ${ones} one(s).`,
+                2,
+                {
+                    core,
+                    idealOnes: ones,
+                    subsetsExamined: examined,
+                },
+            );
             step += 1;
 
             const correlation = pearson(ideal, observed);
-            yield snap(`Correlation of ideal and observed adjacency: ${correlation.toFixed(4)}.`, 3, {
-                core,
-                correlation,
-                bestCorrelation: best,
-            });
+            yield snap(
+                `Correlation of ideal and observed adjacency: ${correlation.toFixed(4)}.`,
+                3,
+                {
+                    core,
+                    correlation,
+                    bestCorrelation: best,
+                },
+            );
             step += 1;
 
             if (correlation > best + 1e-12) {
                 best = correlation;
                 bestCore = core;
-                yield snap(`New best core {${core.join(", ")}} with correlation ${best.toFixed(4)}.`, 4, {
-                    core,
-                    bestCore,
-                    bestCorrelation: best,
-                });
+                yield snap(
+                    `New best core {${core.join(", ")}} with correlation ${best.toFixed(4)}.`,
+                    4,
+                    {
+                        core,
+                        bestCore,
+                        bestCorrelation: best,
+                    },
+                );
                 step += 1;
             }
         }

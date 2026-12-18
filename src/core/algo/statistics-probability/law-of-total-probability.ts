@@ -34,8 +34,8 @@ interface Outcome {
 
 const DEFAULT_OUTCOMES: Outcome[] = [
     { group: "B1", inA: true, mass: 0.15 },
-    { group: "B1", inA: false, mass: 0.10 },
-    { group: "B2", inA: true, mass: 0.20 },
+    { group: "B1", inA: false, mass: 0.1 },
+    { group: "B2", inA: true, mass: 0.2 },
     { group: "B2", inA: false, mass: 0.05 },
     { group: "B3", inA: true, mass: 0.25 },
     { group: "B3", inA: false, mass: 0.25 },
@@ -109,6 +109,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(groups, pB, pAB, new Map()),
+        edges: [],
+        description: `For each cell: P(Bi) and P(A and Bi) from the normalized outcome masses.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { groups: groups.length, accumulated: 0, pA: 0 },
+    };
+    step += 1;
+
     let accumulated = 0;
     const states = new Map<string, EntityState>();
     for (const group of groups) {
@@ -134,6 +145,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 accumulated,
                 pA: accumulated,
             },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(groups, pB, pAB, states),
+            edges: [],
+            description: `Add P(A|B) times P(B) = ${contribution.toFixed(3)} to the total, now ${accumulated.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { group, contribution, accumulated, pA: accumulated },
         };
         step += 1;
         states.set(group, "sorted");

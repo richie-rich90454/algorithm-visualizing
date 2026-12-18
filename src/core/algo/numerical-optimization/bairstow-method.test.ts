@@ -84,7 +84,10 @@ describe("Bairstow method", () => {
             re: r[0] ?? 0,
             im: r[1] ?? 0,
         }));
-        const realRoots = roots.filter((r) => Math.abs(r.im) < 1e-6).map((r) => r.re).sort((a, b) => a - b);
+        const realRoots = roots
+            .filter((r) => Math.abs(r.im) < 1e-6)
+            .map((r) => r.re)
+            .sort((a, b) => a - b);
         const imag = roots.filter((r) => Math.abs(r.im) >= 1e-6).map((r) => Math.abs(r.im));
         expect(realRoots[0]).toBeCloseTo(1, 4);
         expect(realRoots[1]).toBeCloseTo(2, 4);

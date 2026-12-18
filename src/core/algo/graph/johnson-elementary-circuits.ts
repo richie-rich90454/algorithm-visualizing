@@ -36,10 +36,13 @@ function enumerate(labels: string[], adjacency: Record<string, string[]>): Circu
     const n = labels.length;
     const index = new Map<string, number>(labels.map((label, i) => [label, i]));
     const adj: number[][] = labels.map((label) =>
-        (adjacency[label] ?? [])
-            .filter((v) => index.has(v))
-            .map((v) => index.get(v) as number)
-            .sort((a, b) => a - b),
+        [
+            ...new Set(
+                (adjacency[label] ?? [])
+                    .filter((v) => index.has(v))
+                    .map((v) => index.get(v) as number),
+            ),
+        ].sort((a, b) => a - b),
     );
     const circuits: number[][] = [];
     const frames: CircuitResult["frames"] = [];
@@ -127,7 +130,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["A", "E"],
         E: ["D"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const edges = makeEdges(adjacency);
     const result = enumerate(labels, adjacency);
     let step = 0;
@@ -158,11 +163,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    let currentSource = "";
     for (const item of result.frames) {
+        if (item.source !== currentSource) {
+            if (currentSource !== "") {
+                yield frame("Released blocked vertices; moving to the next source.", 3, new Map(), {
+                    vertices: labels.length,
+                    edges: edges.length,
+                    circuits: result.circuits.length,
+                });
+                step += 1;
+            }
+            currentSource = item.source;
+            yield frame(`Blocked depth-first search from source ${item.source}.`, 1, new Map(), {
+                vertices: labels.length,
+                edges: edges.length,
+                circuits: result.circuits.length,
+                source: item.source,
+            });
+            step += 1;
+        }
         const states = new Map<string, EntityState>();
         states.set(item.source, "highlight");
         for (const label of item.cycle) states.set(label, "path");
-        yield frame(item.description, 3, states, {
+        yield frame(item.description, 2, states, {
             vertices: labels.length,
             edges: edges.length,
             circuits: result.circuits.length,
@@ -171,19 +195,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         if (step > 80) break;
     }
+    yield frame(
+        "All sources processed; every elementary circuit was returned once.",
+        3,
+        new Map(),
+        {
+            vertices: labels.length,
+            edges: edges.length,
+            circuits: result.circuits.length,
+        },
+    );
+    step += 1;
 
     const finalStates = new Map<string, EntityState>(
         labels.map((label) => [label, "sorted" as EntityState]),
     );
     yield frame(
         `Found ${result.circuits.length} elementary circuit(s) with each minimum vertex as source.`,
-        5,
+        4,
         finalStates,
         {
             vertices: labels.length,
             edges: edges.length,
             circuits: result.circuits.length,
-            cycles: result.circuits.map((c) => [...c, c[0] as number].map((idx) => labels[idx]).join(" -> ")),
+            cycles: result.circuits.map((c) =>
+                [...c, c[0] as number].map((idx) => labels[idx]).join(" -> "),
+            ),
         },
     );
 }
@@ -229,13 +266,10 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "order vertices and fix a source s from smallest to largest",
-        "ignore any vertex smaller than s for this search",
-        "depth-first walk: mark the current vertex blocked and push it",
-        "an edge back to s reports the stack as an elementary circuit",
-        "recurse through unblocked neighbors at least s",
-        "if a branch found a circuit, unblock its vertices via the B lists",
-        "move to the next source after releasing all blocked vertices",
+        "order vertices and fix a source from smallest to largest",
+        "run the blocked depth-first search from the source",
+        "an edge back to the source reports the stack as a circuit",
+        "move to the next source after releasing blocked vertices",
         "done: return every elementary circuit exactly once",
     ],
 };

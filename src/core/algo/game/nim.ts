@@ -76,7 +76,9 @@ function makeGrid(piles: number[], highlight = -1): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { piles?: number[] } | null) ?? {};
-    const piles = Array.isArray(task.piles) ? task.piles : [3, 4, 5];
+    const piles = Array.isArray(task.piles)
+        ? task.piles.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
+        : [3, 4, 5];
 
     let step = 0;
     const nimSum = piles.reduce((a, b) => a ^ b, 0);
@@ -122,6 +124,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const winning = nimSum !== 0;
 
     if (winning) {
+        yield {
+            stepNumber: step,
+            entities: makeGrid(piles),
+            edges: [],
+            description: `Nim-sum ${nimSum} ≠ 0, so this is an N-position: some pile can be reduced to zero the xor.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { nimSum, winning: true },
+        };
+        step += 1;
+
         // Find a winning move: a pile p where (p XOR nimSum) < p.
         let chosen = -1;
         let newSize = 0;
@@ -143,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 chosen >= 0
                     ? `Winning move: reduce pile ${chosen} from ${piles[chosen]} to ${newSize} (making the nim-sum 0).`
                     : "Winning position.",
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { nimSum, winning: true, chosen, newSize },
         };
@@ -159,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeGrid(after),
                 edges: [],
                 description: `After the move [${after.join(", ")}] – nim-sum = ${afterSum}, a P-position (losing for the next player).`,
-                codeLineNumber: 3,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { nimSum: afterSum, winning: true, chosen, newSize },
             };
@@ -207,26 +220,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Nim module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Nim is the archetypal impartial game: several piles of stones, and a move removes any positive number from one pile. Despite its simplicity it has a complete theory. A position is winning exactly when the bitwise xor of the pile sizes, called the nim-sum, is nonzero.",
-        "invariants": [
+        intuition:
+            "Nim is the archetypal impartial game: several piles of stones, and a move removes any positive number from one pile. Despite its simplicity it has a complete theory. A position is winning exactly when the bitwise xor of the pile sizes, called the nim-sum, is nonzero.",
+        invariants: [
             "The nim-sum is the xor of all pile sizes.",
             "A zero nim-sum means every move makes it nonzero.",
-            "A nonzero nim-sum always has a move that restores it to zero."
+            "A nonzero nim-sum always has a move that restores it to zero.",
         ],
-        "correctness": "If the nim-sum is zero, changing one pile from x to y with y smaller changes the xor by x xor y, which is nonzero, so every move leaves a nonzero sum. If the sum is s nonzero, choose a pile whose leading bit matches s and reduce it to p xor s, which is smaller; the new xor is zero. This gives the standard invariant proof of Bouton's theorem.",
-        "complexityRationale": "Xoring p pile sizes and scanning for a reducible pile costs O(p) time with O(1) extra space.",
-        "uses": [
+        correctness:
+            "If the nim-sum is zero, changing one pile from x to y with y smaller changes the xor by x xor y, which is nonzero, so every move leaves a nonzero sum. If the sum is s nonzero, choose a pile whose leading bit matches s and reduce it to p xor s, which is smaller; the new xor is zero. This gives the standard invariant proof of Bouton's theorem.",
+        complexityRationale:
+            "Xoring p pile sizes and scanning for a reducible pile costs O(p) time with O(1) extra space.",
+        uses: [
             "The foundational example of Sprague-Grundy theory",
             "Xor-based invariants in programming and checksums",
-            "Solving any impartial game by reducing it to Nim heaps"
+            "Solving any impartial game by reducing it to Nim heaps",
         ],
-        "references": [
+        references: [
             "Bouton, Nim, a Game with a Complete Mathematical Theory (1901)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, bitwise XOR"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, bitwise XOR",
         ],
-        "workedExample": "Piles [3,4,5] have nim-sum 3 xor 4 xor 5 = 2. The pile of 3 satisfies 3 xor 2 = 1, which is smaller, so reduce it to 1. The new piles [1,4,5] xor to zero, a losing position for the opponent."
+        workedExample:
+            "Piles [3,4,5] have nim-sum 3 xor 4 xor 5 = 2. The pile of 3 satisfies 3 xor 2 = 1, which is smaller, so reduce it to 1. The new piles [1,4,5] xor to zero, a losing position for the opponent.",
     },
     id: "nim",
     name: "Nim Game",
@@ -241,9 +257,7 @@ const module: AlgorithmModule = {
         "for each pile i: show pile[i] binary contribution to running xor",
         "if xor = 0: losing P-position, every move makes xor nonzero",
         "else find pile i with (pile[i] ⊕ xor) < pile[i] to adjust",
-        "reduce pile i to pile[i] ⊕ xor, zeroing the total nim-sum",
-        "show resulting piles with nim-sum 0 for the opponent to face",
-        "winner is the player taking the last stone from nonzero xor",
+        "reduce pile i to pile[i] ⊕ xor and show the zeroed nim-sum",
     ],
 };
 

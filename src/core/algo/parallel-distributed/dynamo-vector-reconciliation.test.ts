@@ -22,7 +22,14 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 /** Independent dominance test and last-writer-wins resolution. */
-function reference(a: number[], b: number[], aTime: number, bTime: number, aValue: string, bValue: string) {
+function reference(
+    a: number[],
+    b: number[],
+    aTime: number,
+    bTime: number,
+    aValue: string,
+    bValue: string,
+) {
     let aWins = false;
     let bWins = false;
     for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
@@ -62,15 +69,20 @@ describe("DynamoVectorReconciliation", () => {
         ];
         for (const a of vectors) {
             for (const b of vectors) {
-                for (const [aTime, bTime] of [[10, 20], [30, 5]]) {
-                    const frames = [...mod.run({
-                        aVector: a,
-                        bVector: b,
-                        aValue: "red",
-                        bValue: "blue",
-                        aTime,
-                        bTime,
-                    })];
+                for (const [aTime, bTime] of [
+                    [10, 20],
+                    [30, 5],
+                ]) {
+                    const frames = [
+                        ...mod.run({
+                            aVector: a,
+                            bVector: b,
+                            aValue: "red",
+                            bValue: "blue",
+                            aTime,
+                            bTime,
+                        }),
+                    ];
                     checkFrames(frames);
                     const final = frames[frames.length - 1]?.meta;
                     const expected = reference(a, b, aTime, bTime, "red", "blue");
@@ -94,7 +106,7 @@ describe("DynamoVectorReconciliation", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(4);
+        expect(count).toBe(5);
         expect(generator.next().done).toBe(true);
     });
 });

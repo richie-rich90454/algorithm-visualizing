@@ -25,7 +25,11 @@ function refSimplest(left: number, right: number, bound: number): number {
             if (n > 0 && k % 2 === 0) continue;
             const value = k / denominator;
             if (!(value > left && value < right)) continue;
-            if (bestK === null || Math.abs(k) < Math.abs(bestK) || (Math.abs(k) === Math.abs(bestK) && k < bestK)) {
+            if (
+                bestK === null ||
+                Math.abs(k) < Math.abs(bestK) ||
+                (Math.abs(k) === Math.abs(bestK) && k < bestK)
+            ) {
                 bestK = k;
             }
         }
@@ -80,7 +84,8 @@ describe("Blue-Red Hackenbush", () => {
 
     it("values a single-color stalk by its length", () => {
         for (let n = 1; n <= 5; n += 1) {
-            const blue = [...mod.run({ stalk: Array.from({ length: n }, () => "blue") })].pop()!.meta;
+            const blue = [...mod.run({ stalk: Array.from({ length: n }, () => "blue") })].pop()!
+                .meta;
             const red = [...mod.run({ stalk: Array.from({ length: n }, () => "red") })].pop()!.meta;
             expect(blue["value"] as number).toBeCloseTo(n, 12);
             expect(red["value"] as number).toBeCloseTo(-n, 12);
@@ -99,7 +104,9 @@ describe("Blue-Red Hackenbush", () => {
     it("strictly increases when a blue edge is added on top", () => {
         for (const stalk of allStalks(4)) {
             const before = [...mod.run({ stalk })].pop()!.meta["value"] as number;
-            const after = [...mod.run({ stalk: [...stalk, "blue"] })].pop()!.meta["value"] as number;
+            const after = [...mod.run({ stalk: [...stalk, "blue"] })].pop()!.meta[
+                "value"
+            ] as number;
             expect(after).toBeGreaterThan(before + 1e-12);
         }
     });

@@ -66,7 +66,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = labels.length;
     const indexOf = new Map(labels.map((label, index) => [label, index]));
 
-    const adjacency: boolean[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => false));
+    const adjacency: boolean[][] = Array.from({ length: n }, () =>
+        Array.from({ length: n }, () => false),
+    );
     for (const [u, neighbors] of Object.entries(raw)) {
         const iu = indexOf.get(u);
         if (iu === undefined || !Array.isArray(neighbors)) {
@@ -148,6 +150,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let currentColor: number[] = [];
     let targetVertex: number | null = null;
     let leaves = 0;
+    let capped = false;
+    const MAX_LEAVES = 20000;
 
     const snap = (
         description: string,
@@ -194,7 +198,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const si = indexOf.get(source) ?? -1;
                 const ti = indexOf.get(target) ?? -1;
                 const active =
-                    targetCell.has(si) && targetCell.has(ti) && currentColor[si] === currentColor[ti];
+                    targetCell.has(si) &&
+                    targetCell.has(ti) &&
+                    currentColor[si] === currentColor[ti];
                 return { ...edge, state: active ? "active" : "idle" };
             }),
             description,
@@ -215,11 +221,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     function* search(coloring: number[]): Generator<VisualFrame, void, unknown> {
+        // shortcut: the individualization tree can have n! leaves.
+        if (leaves >= MAX_LEAVES) {
+            capped = true;
+            return;
+        }
         currentColor = coloring;
         targetVertex = null;
-        yield snap(`Split classes by neighbor-color multisets, starting from ${new Set(coloring).size} class(es).`, 1, {
-            classes: new Set(coloring).size,
-        });
+        yield snap(
+            `Split classes by neighbor-color multisets, starting from ${new Set(coloring).size} class(es).`,
+            1,
+            {
+                classes: new Set(coloring).size,
+            },
+        );
         step += 1;
 
         const refined = refine(coloring);
@@ -245,11 +260,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (nonSingleton.length === 0) {
             leaves += 1;
             const cert = certificate(refined.color);
-            yield snap(`Discrete coloring ${orderOf(refined.color).join(" < ")} gives certificate ${cert}.`, 3, {
-                certificate: cert,
-                order: orderOf(refined.color),
-                leaves,
-            });
+            yield snap(
+                `Discrete coloring ${orderOf(refined.color).join(" < ")} gives certificate ${cert}.`,
+                3,
+                {
+                    certificate: cert,
+                    order: orderOf(refined.color),
+                    leaves,
+                },
+            );
             step += 1;
             if (best === null || cert < best) {
                 best = cert;
@@ -294,9 +313,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     currentColor = Array.from({ length: n }, (_, v) => v);
     targetVertex = null;
     yield snap(
-        `Canonical order ${bestOrder.join(" < ")} gives the smallest certificate ${best}.`,
+        capped
+            ? `Search capped after ${leaves} leaves: the canonical form is undecided.`
+            : `Canonical order ${bestOrder.join(" < ")} gives the smallest certificate ${best}.`,
         6,
-        { best: best ?? "", order: bestOrder, leaves, canonical: true },
+        {
+            best: capped ? "undecided" : (best ?? ""),
+            order: bestOrder,
+            leaves,
+            canonical: !capped,
+        },
     );
 }
 

@@ -54,7 +54,10 @@ function bruteForce(points: Point[]): number {
             if (next === undefined) {
                 continue;
             }
-            permute([...prefix, next], remaining.filter((_v, j) => j !== i));
+            permute(
+                [...prefix, next],
+                remaining.filter((_v, j) => j !== i),
+            );
         }
     };
     permute([0], rest);
@@ -76,9 +79,25 @@ describe("Branch and Bound TSP", () => {
 
     it("matches brute force on other small city sets", () => {
         const cases: Point[][] = [
-            [[0, 0], [2, 0], [2, 2], [0, 2]],
-            [[0, 0], [1, 0], [1, 1], [0, 1], [2, 3]],
-            [[-2, -1], [3, 0], [0, 4], [5, 5]],
+            [
+                [0, 0],
+                [2, 0],
+                [2, 2],
+                [0, 2],
+            ],
+            [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+                [0, 1],
+                [2, 3],
+            ],
+            [
+                [-2, -1],
+                [3, 0],
+                [0, 4],
+                [5, 5],
+            ],
         ];
         for (const points of cases) {
             const frames = [...mod.run({ points })];
@@ -89,7 +108,14 @@ describe("Branch and Bound TSP", () => {
     });
 
     it("handles tiny inputs", () => {
-        const two = [...mod.run({ points: [[0, 0], [3, 4]] })];
+        const two = [
+            ...mod.run({
+                points: [
+                    [0, 0],
+                    [3, 4],
+                ],
+            }),
+        ];
         checkFrames(two);
         expect(Number(two[two.length - 1]?.meta["bestLength"])).toBeCloseTo(10, 9);
         const one = [...mod.run({ points: [[0, 0]] })];

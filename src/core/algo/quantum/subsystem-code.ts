@@ -48,12 +48,14 @@ function gf2Rank(values: number[]): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; generators?: GeneratorSpec[] } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.min(5, Math.max(1, task.n)) : 4;
-    const specs: GeneratorSpec[] = (task.generators ?? [
-        { x: [1, 1, 0, 0], z: [0, 0, 0, 0], label: "X1 X2" },
-        { x: [0, 0, 0, 0], z: [0, 1, 1, 0], label: "Z2 Z3" },
-        { x: [0, 0, 1, 1], z: [0, 0, 0, 0], label: "X3 X4" },
-    ]).slice(0, 6);
+    const n = typeof task.n === "number" ? Math.min(5, Math.max(1, Math.floor(task.n))) : 4;
+    const specs: GeneratorSpec[] = (
+        task.generators ?? [
+            { x: [1, 1, 0, 0], z: [0, 0, 0, 0], label: "X1 X2" },
+            { x: [0, 0, 0, 0], z: [0, 1, 1, 0], label: "Z2 Z3" },
+            { x: [0, 0, 1, 1], z: [0, 0, 0, 0], label: "X3 X4" },
+        ]
+    ).slice(0, 6);
     const maskN = (1 << n) - 1;
 
     const toBits = (spec: GeneratorSpec): number => {
@@ -67,7 +69,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const generators = specs.map(toBits);
     const commutes = (a: number, b: number): boolean => {
         const first = parity(a & ((b >> n) & maskN));
-        const second = parity(((a >> n) & maskN) & (b & maskN));
+        const second = parity((a >> n) & maskN & (b & maskN));
         return (first ^ second) === 0;
     };
 
@@ -97,16 +99,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fullGroup = enumerateGroup(generators);
     const center = centerOf(generators, fullGroup);
     const g = rankOf(generators);
-    const s = center.length > 0 && (center.length & (center.length - 1)) === 0 ? Math.log2(center.length) : 0;
+    const s =
+        center.length > 0 && (center.length & (center.length - 1)) === 0
+            ? Math.log2(center.length)
+            : 0;
     const rankB = g - s;
     const gaugeQubits = rankB / 2;
     const k = n - s - gaugeQubits;
     const centralizer = centralizerSize(center);
     const consistent = rankB % 2 === 0 && k >= 0 && centralizer === 1 << (2 * n - s);
 
-    const makeCells = (gens: number[], groupSize: number, centerSize: number, extra: Array<[string, string]>): VisualEntity[] => {
+    const makeCells = (
+        gens: number[],
+        groupSize: number,
+        centerSize: number,
+        extra: Array<[string, string]>,
+    ): VisualEntity[] => {
         const fields: Array<[string, string]> = [
-            ...gens.map((_, i): [string, string] => [`generator ${i + 1}`, specs[i]?.label ?? `g${i + 1}`]),
+            ...gens.map((_, i): [string, string] => [
+                `generator ${i + 1}`,
+                specs[i]?.label ?? `g${i + 1}`,
+            ]),
             ["|G|", String(groupSize)],
             ["|S|", String(centerSize)],
             ...extra,
@@ -137,6 +150,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(generators, fullGroup.length, center.length, [
+            ["|G|", String(fullGroup.length)],
+        ]),
+        edges: [],
+        description: `Enumerated the gauge group G by XOR combinations: ${fullGroup.length} element(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 1, cols: generators.length + 4, groupSize: fullGroup.length },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(generators, fullGroup.length, center.length, [
+            ["|S|", String(center.length)],
+        ]),
+        edges: [],
+        description: `Collected the ${center.length} element(s) of G that commute with every generator into the stabilizer group S.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: generators.length + 4,
+            groupSize: fullGroup.length,
+            centerSize: center.length,
+        },
+    };
+    step += 1;
+
     for (let i = 1; i <= generators.length; i += 1) {
         const prefix = generators.slice(0, i);
         const group = enumerateGroup(prefix);
@@ -148,10 +192,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Adding generator ${i} gives a gauge group of ${group.length} element(s) with a center of ${centerPrefix.length} element(s).`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: 1, cols: i + 3, prefix: i, groupSize: group.length, centerSize: centerPrefix.length },
+            meta: {
+                rows: 1,
+                cols: i + 3,
+                prefix: i,
+                groupSize: group.length,
+                centerSize: centerPrefix.length,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(generators, fullGroup.length, center.length, [["g-s", String(rankB)]]),
+        edges: [],
+        description: `Ranks g=${g} and s=${s}: g - s = ${rankB} is ${rankB % 2 === 0 ? "even" : "odd"}, so it counts ${gaugeQubits} gauge qubit(s).`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: generators.length + 5,
+            gaugeRank: g,
+            stabilizerRank: s,
+            gaugeQubits,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(generators, fullGroup.length, center.length, [
+            ["logical k", String(k)],
+        ]),
+        edges: [],
+        description: `Set gauge qubits to (g-s)/2 = ${gaugeQubits} and logical qubits to n-s-(g-s)/2 = ${k}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: 1, cols: generators.length + 5, logicalQubits: k, gaugeQubits },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(generators, fullGroup.length, center.length, [
+            ["centralizer", String(centralizer)],
+        ]),
+        edges: [],
+        description: `Counted ${centralizer} Paulis commuting with S, equal to 2^(2n-s) = ${2 ** (2 * n - s)}: ${centralizer === 2 ** (2 * n - s) ? "confirmed" : "mismatch"}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { rows: 1, cols: generators.length + 5, centralizerSize: centralizer },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

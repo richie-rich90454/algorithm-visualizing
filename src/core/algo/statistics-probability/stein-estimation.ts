@@ -75,7 +75,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Only ${p} coordinates; James-Stein shrinkage requires at least three.`,
             codeLineNumber: 0,
             layout: "array",
-            meta: { shrink: 1, riskMean: p, riskStein: p, shrunk: [...values], p, degeneracy: true },
+            meta: {
+                shrink: 1,
+                riskMean: p,
+                riskStein: p,
+                shrunk: [...values],
+                p,
+                degeneracy: true,
+            },
         };
         return;
     }
@@ -87,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const shrunk = values.map((v, i) => (target[i] ?? 0) + shrink * (v - (target[i] ?? 0)));
     const riskMean = p;
-    const riskStein = p - ((p - 2) ** 2) / Math.max(squaredNorm, 1e-12);
+    const riskStein = p - (p - 2) ** 2 / Math.max(squaredNorm, 1e-12);
 
     yield {
         stepNumber: 0,
@@ -99,18 +106,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { shrink, riskMean, riskStein, shrunk, squaredNorm, p, positivePart },
     };
     let step = 1;
+    const frame = (
+        line: number,
+        description: string,
+        extra: Record<string, number | boolean | number[]> = {},
+    ): VisualFrame => ({
+        stepNumber: step++,
+        entities: makeBars(shrunk, -1, false),
+        edges: [],
+        description,
+        codeLineNumber: line,
+        layout: "array",
+        meta: { shrink, riskMean, riskStein, shrunk, squaredNorm, p, positivePart, ...extra },
+    });
+    yield frame(1, `p = ${p} coordinates, so shrinkage applies (at least three).`);
+    yield frame(2, `Squared distance from the target: ${squaredNorm.toFixed(4)}.`);
+    const rawShrink = squaredNorm > 0 ? 1 - (p - 2) / squaredNorm : 1;
+    yield frame(3, `Factor 1 - (${p} - 2) / ${squaredNorm.toFixed(4)} = ${rawShrink.toFixed(4)}.`);
+    yield frame(
+        4,
+        positivePart
+            ? `Positive-part variant clamps the factor to ${shrink.toFixed(4)}.`
+            : `Factor kept without clamping: ${shrink.toFixed(4)}.`,
+    );
 
     for (let i = 0; i < p; i += 1) {
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(shrunk, i, false),
             edges: [],
             description: `Coordinate ${i}: observed ${values[i]!.toFixed(3)}, shrunk ${shrunk[i]!.toFixed(3)} with factor ${shrink.toFixed(3)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { shrink, riskMean, riskStein, shrunk, squaredNorm, p, positivePart, revealed: i + 1 },
+            meta: {
+                shrink,
+                riskMean,
+                riskStein,
+                shrunk,
+                squaredNorm,
+                p,
+                positivePart,
+                revealed: i + 1,
+            },
         };
-        step += 1;
     }
 
     yield {

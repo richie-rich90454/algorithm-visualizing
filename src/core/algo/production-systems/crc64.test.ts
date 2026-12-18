@@ -16,16 +16,17 @@ function reference(bytes: number[]): bigint {
     for (const byte of bytes) {
         register ^= BigInt(byte) << 56n;
         for (let bit = 0; bit < 8; bit += 1) {
-            register = register & 0x8000000000000000n
-                ? (((register << 1n) & MASK) ^ 0x42f0e1eba9ea3693n)
-                : ((register << 1n) & MASK);
+            register =
+                register & 0x8000000000000000n
+                    ? ((register << 1n) & MASK) ^ 0x42f0e1eba9ea3693n
+                    : (register << 1n) & MASK;
         }
     }
     return register;
 }
 
 function checkFrames(frames: VisualFrame[], byteCount: number): void {
-    expect(frames.length).toBe(byteCount + 2);
+    expect(frames.length).toBe(byteCount === 0 ? 2 : byteCount + 10);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");

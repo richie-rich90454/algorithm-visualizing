@@ -216,7 +216,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const u of order) {
             const neighbors = adjacency.get(u) ?? [];
             for (const v of neighbors) {
-                const count = parent.get(v) === u ? (sub.get(v) ?? 1) : totalLeaves - (sub.get(u) ?? 1);
+                const count =
+                    parent.get(v) === u ? (sub.get(v) ?? 1) : totalLeaves - (sub.get(u) ?? 1);
                 countOf.set(`${u}|${v}`, count);
             }
             const sum = neighbors.reduce((acc, v) => acc + (countOf.get(`${u}|${v}`) ?? 0), 0);
@@ -243,7 +244,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const neighbors = adjacency.get(u) ?? [];
             yield snap(
                 `${u} assigns a slice of ${neighbors
-                    .map((v) => `${((widthOf.get(`${u}|${v}`) ?? 0) * 180) / Math.PI} degrees to ${v}`)
+                    .map(
+                        (v) =>
+                            `${((widthOf.get(`${u}|${v}`) ?? 0) * 180) / Math.PI} degrees to ${v}`,
+                    )
                     .join(", ")}.`,
                 3,
                 { node: u, sumDegrees: 360 },
@@ -261,7 +265,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         step += 1;
 
-        function* place(u: string, parentAngle: number | null): Generator<VisualFrame, void, unknown> {
+        function* place(
+            u: string,
+            parentAngle: number | null,
+        ): Generator<VisualFrame, void, unknown> {
             const neighbors = adjacency.get(u) ?? [];
             const parentLabel = parent.get(u) ?? null;
             const children = neighbors.filter((v) => v !== parentLabel);
@@ -269,11 +276,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 parentLabel === null ? 0 : (widthOf.get(`${u}|${parentLabel}`) ?? 0);
             const arcStart = parentAngle === null ? 0 : parentAngle + parentWidth / 2;
             const arcLength = TAU - parentWidth;
-            const childTotal = children.reduce((sum, v) => sum + (widthOf.get(`${u}|${v}`) ?? 0), 0);
+            const childTotal = children.reduce(
+                (sum, v) => sum + (widthOf.get(`${u}|${v}`) ?? 0),
+                0,
+            );
             let cursor = arcStart;
             for (const child of children) {
+                if (placed.has(child)) continue;
                 const rawWidth = widthOf.get(`${u}|${child}`) ?? 0;
-                const width = childTotal === 0 ? arcLength / Math.max(1, children.length) : (arcLength * rawWidth) / childTotal;
+                const width =
+                    childTotal === 0
+                        ? arcLength / Math.max(1, children.length)
+                        : (arcLength * rawWidth) / childTotal;
                 const direction = cursor + width / 2;
                 const base = position.get(u) ?? { x: 0, y: 0 };
                 const x = base.x + radius * Math.cos(direction);

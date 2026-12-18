@@ -57,7 +57,9 @@ function makeRng(seed: number): () => number {
 const pairKey = (a: string, b: string): string => (a < b ? `${a}-${b}` : `${b}-${a}`);
 
 const labelFor = (index: number): string =>
-    index < 26 ? String.fromCharCode(65 + index) : `${String.fromCharCode(65 + (index % 26))}${Math.floor(index / 26)}`;
+    index < 26
+        ? String.fromCharCode(65 + index)
+        : `${String.fromCharCode(65 + (index % 26))}${Math.floor(index / 26)}`;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DdInput | null) ?? {};
@@ -156,32 +158,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         let deleted = 0;
         if (neighbors.length === 0) {
-            yield snap(`${u} has no neighbors, so there is nothing to diverge.`, 3, { [copy]: "highlight" });
+            yield snap(`${u} has no neighbors, so there is nothing to diverge.`, 3, {
+                [copy]: "highlight",
+            });
             yield snap("Keep the copy as it is.", 4, { [copy]: "highlight" });
         }
         for (const w of neighbors) {
-            yield snap(`Compare the two edges from ${u} and ${copy} to ${w}.`, 3, {
-                [u]: "comparing",
-                [copy]: "highlight",
-                [w]: "visited",
-            }, new Set([pairKey(u, w), pairKey(copy, w)]));
+            yield snap(
+                `Compare the two edges from ${u} and ${copy} to ${w}.`,
+                3,
+                {
+                    [u]: "comparing",
+                    [copy]: "highlight",
+                    [w]: "visited",
+                },
+                new Set([pairKey(u, w), pairKey(copy, w)]),
+            );
 
             if (rng() < q) {
                 const dropFromCopy = rng() < 0.5;
                 const dropped = dropFromCopy ? pairKey(copy, w) : pairKey(u, w);
                 edgeSet.delete(dropped);
                 deleted += 1;
-                yield snap(`Divergence: delete edge ${dropped} and keep the other one.`, 4, {
-                    [u]: "comparing",
-                    [copy]: "highlight",
-                    [w]: "visited",
-                }, new Set([dropped]), { droppedEdge: dropped });
+                yield snap(
+                    `Divergence: delete edge ${dropped} and keep the other one.`,
+                    4,
+                    {
+                        [u]: "comparing",
+                        [copy]: "highlight",
+                        [w]: "visited",
+                    },
+                    new Set([dropped]),
+                    { droppedEdge: dropped },
+                );
             } else {
-                yield snap(`No divergence for ${w}: keep both edges.`, 4, {
-                    [u]: "comparing",
-                    [copy]: "highlight",
-                    [w]: "visited",
-                }, new Set([pairKey(u, w), pairKey(copy, w)]));
+                yield snap(
+                    `No divergence for ${w}: keep both edges.`,
+                    4,
+                    {
+                        [u]: "comparing",
+                        [copy]: "highlight",
+                        [w]: "visited",
+                    },
+                    new Set([pairKey(u, w), pairKey(copy, w)]),
+                );
             }
         }
 
@@ -198,10 +218,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { added, deleted },
         );
 
-        yield snap(`Step ${s + 1} complete: ${vertices.length} vertices and ${edgeSet.size} edges.`, 6);
+        yield snap(
+            `Step ${s + 1} complete: ${vertices.length} vertices and ${edgeSet.size} edges.`,
+            6,
+        );
     }
 
-    yield snap(`Done: the grown network has ${vertices.length} vertices and ${edgeSet.size} edges.`, 7);
+    yield snap(
+        `Done: the grown network has ${vertices.length} vertices and ${edgeSet.size} edges.`,
+        7,
+    );
 }
 
 const module: AlgorithmModule = {

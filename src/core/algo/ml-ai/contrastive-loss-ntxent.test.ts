@@ -42,13 +42,17 @@ function reference(embeddings: Vector[], tau: number): number {
 }
 
 function checkFrames(frames: VisualFrame[], m: number): void {
-    expect(frames.length).toBe(m + 2);
+    expect(frames.length).toBe(m + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
         expect(frame.entities.length).toBe(m * m);
         expect(frame.entities.every((e) => e.type === "cell")).toBe(true);
-        expect(frame.entities.every((e) => (e.metadata["row"] as number) >= 0 && (e.metadata["col"] as number) >= 0)).toBe(true);
+        expect(
+            frame.entities.every(
+                (e) => (e.metadata["row"] as number) >= 0 && (e.metadata["col"] as number) >= 0,
+            ),
+        ).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThan(0);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
@@ -59,21 +63,66 @@ function checkFrames(frames: VisualFrame[], m: number): void {
 describe("NTXentLoss", () => {
     it("matches an independent oracle across temperatures and batch sizes", () => {
         const cases: Input[] = [
-            { embeddings: [[1, 0], [0.9, 0.1], [-1, 0], [-0.9, -0.1]], temperature: 0.5 },
-            { embeddings: [[1, 0, 0], [1, 0.1, 0], [0, 1, 0], [0, 0.9, 0.1], [-1, 0, 0], [-0.9, 0, 0.2]], temperature: 1 },
-            { embeddings: [[2, 1], [2.1, 1.1], [-2, -1], [-1.9, -1.2]], temperature: 0.1 },
+            {
+                embeddings: [
+                    [1, 0],
+                    [0.9, 0.1],
+                    [-1, 0],
+                    [-0.9, -0.1],
+                ],
+                temperature: 0.5,
+            },
+            {
+                embeddings: [
+                    [1, 0, 0],
+                    [1, 0.1, 0],
+                    [0, 1, 0],
+                    [0, 0.9, 0.1],
+                    [-1, 0, 0],
+                    [-0.9, 0, 0.2],
+                ],
+                temperature: 1,
+            },
+            {
+                embeddings: [
+                    [2, 1],
+                    [2.1, 1.1],
+                    [-2, -1],
+                    [-1.9, -1.2],
+                ],
+                temperature: 0.1,
+            },
         ];
         for (const input of cases) {
             const frames = [...mod.run(input)];
             checkFrames(frames, input.embeddings.length);
             const finalMeta = frames[frames.length - 1]?.meta ?? {};
-            expect(Number(finalMeta["loss"])).toBeCloseTo(reference(input.embeddings, input.temperature), 6);
+            expect(Number(finalMeta["loss"])).toBeCloseTo(
+                reference(input.embeddings, input.temperature),
+                6,
+            );
         }
     });
 
     it("gives a lower loss when positive pairs are closer", () => {
-        const tight: Input = { embeddings: [[1, 0], [1, 0.01], [-1, 0], [-1, 0.01]], temperature: 0.5 };
-        const loose: Input = { embeddings: [[1, 0], [0.2, 0.98], [-1, 0], [-0.2, 0.98]], temperature: 0.5 };
+        const tight: Input = {
+            embeddings: [
+                [1, 0],
+                [1, 0.01],
+                [-1, 0],
+                [-1, 0.01],
+            ],
+            temperature: 0.5,
+        };
+        const loose: Input = {
+            embeddings: [
+                [1, 0],
+                [0.2, 0.98],
+                [-1, 0],
+                [-0.2, 0.98],
+            ],
+            temperature: 0.5,
+        };
         const lossOf = (input: Input): number => {
             const frames = [...mod.run(input)];
             return Number(frames[frames.length - 1]?.meta["loss"]);

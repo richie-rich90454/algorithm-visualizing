@@ -38,16 +38,23 @@ function makeCells(cells: Array<[string, string]>, highlight: number): VisualEnt
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        n?: number; a?: number; b?: number; chains?: number; chainLength?: number; target?: number; seed?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            n?: number;
+            a?: number;
+            b?: number;
+            chains?: number;
+            chainLength?: number;
+            target?: number;
+            seed?: number;
+        } | null) ?? {};
     const n = BigInt(Math.max(101, Math.floor(task.n ?? 10007)));
     const a = BigInt(Math.floor(task.a ?? 445));
     const b = BigInt(Math.floor(task.b ?? 3391));
-    const chainCount = Math.max(1, Math.floor(task.chains ?? 48));
-    const chainLength = Math.max(2, Math.floor(task.chainLength ?? 60));
+    const chainCount = Math.min(2000, Math.max(1, Math.floor(task.chains ?? 48)));
+    const chainLength = Math.min(1000, Math.max(2, Math.floor(task.chainLength ?? 60)));
     const target = BigInt(Math.max(0, Math.floor(task.target ?? 4321)));
-    let seed = (Math.floor(task.seed ?? 7) >>> 0) || 7;
+    let seed = Math.floor(task.seed ?? 7) >>> 0 || 7;
     const rand = (): number => {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
         return seed / 4294967296;
@@ -55,11 +62,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const f = (x: bigint): bigint => (a * x + b) % n;
     const aInv = powMod(a, n - 2n, n);
-    const fInv = (y: bigint): bigint => (((aInv * (((y - b) % n + n) % n)) % n) + n) % n;
+    const fInv = (y: bigint): bigint => (((aInv * ((((y - b) % n) + n) % n)) % n) + n) % n;
 
     const frames: VisualFrame[] = [];
     const table = new Map<bigint, bigint>();
-    const push = (cells: Array<[string, string]>, desc: string, line: number, highlight = -1, preimage = -1n, verified = false, steps = 0): void => {
+    const push = (
+        cells: Array<[string, string]>,
+        desc: string,
+        line: number,
+        highlight = -1,
+        preimage = -1n,
+        verified = false,
+        steps = 0,
+    ): void => {
         frames.push({
             stepNumber: frames.length,
             entities: makeCells(cells, highlight),
@@ -81,12 +96,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     };
 
-    push([
-        ["modulus", n.toString()],
-        ["chains", String(chainCount)],
-        ["length", String(chainLength)],
-        ["target", target.toString()],
-    ], `Building ${chainCount} chains of length ${chainLength} over ${n} values.`, 0);
+    push(
+        [
+            ["modulus", n.toString()],
+            ["chains", String(chainCount)],
+            ["length", String(chainLength)],
+            ["target", target.toString()],
+        ],
+        `Building ${chainCount} chains of length ${chainLength} over ${n} values.`,
+        0,
+    );
 
     for (let c = 0; c < chainCount; c += 1) {
         let start = BigInt(1 + Math.floor(rand() * (Number(n) - 1)));
@@ -94,7 +113,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k < chainLength; k += 1) end = f(end);
         if (!table.has(end)) table.set(end, start);
     }
-    push([["endpoints", String(table.size)], ["coverage", String(chainCount * chainLength)], ["target", target.toString()], ["stored", "endpoints only"]], `Stored ${table.size} distinct chain endpoints.`, 2);
+    push(
+        [
+            ["chains", String(chainCount)],
+            ["length", String(chainLength)],
+            ["hashed", String(chainCount * chainLength)],
+        ],
+        `Hashed ${chainCount} chains of length ${chainLength}.`,
+        1,
+    );
+    push(
+        [
+            ["endpoints", String(table.size)],
+            ["coverage", String(chainCount * chainLength)],
+            ["target", target.toString()],
+            ["stored", "endpoints only"],
+        ],
+        `Stored ${table.size} distinct chain endpoints.`,
+        2,
+    );
 
     let cur = target;
     let preimage = -1n;
@@ -116,9 +153,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 verified = true;
             }
             push(
-                [["endpoint hit", "yes"], ["chain start", start.toString()], ["preimage", preimage.toString()], ["verified", verified ? "yes" : "no"]],
+                [
+                    ["endpoint hit", "yes"],
+                    ["chain start", start.toString()],
+                    ["preimage", preimage.toString()],
+                    ["verified", verified ? "yes" : "no"],
+                ],
                 `Endpoint found after ${t} step(s); candidate predecessor is ${preimage.toString()}.`,
-                4,
+                3,
                 3,
                 preimage,
                 verified,
@@ -128,23 +170,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         steps += 1;
         if (frames.length < 26) {
-            push([["search step", String(t)], ["current", cur.toString()], ["target", target.toString()], ["endpoints", String(table.size)]], `Step ${t}: current value ${cur} is not a stored endpoint.`, 3, -1, -1n, false, t);
+            push(
+                [
+                    ["search step", String(t)],
+                    ["current", cur.toString()],
+                    ["target", target.toString()],
+                    ["endpoints", String(table.size)],
+                ],
+                `Step ${t}: current value ${cur} is not a stored endpoint.`,
+                2,
+                -1,
+                -1n,
+                false,
+                t,
+            );
         }
         cur = f(cur);
     }
+
+    push(
+        [
+            ["preimage", preimage.toString()],
+            ["verified", verified ? "yes" : "no"],
+        ],
+        verified
+            ? `Verify f(${preimage.toString()}) = ${target.toString()}.`
+            : "No candidate preimage was found to verify.",
+        3,
+    );
 
     for (const frame of frames) yield frame;
     yield {
         stepNumber: frames.length,
         entities: makeCells(
-            [["target", target.toString()], ["preimage", preimage.toString()], ["verified", verified ? "yes" : "no"], ["steps", String(steps)]],
+            [
+                ["target", target.toString()],
+                ["preimage", preimage.toString()],
+                ["verified", verified ? "yes" : "no"],
+                ["steps", String(steps)],
+            ],
             2,
         ),
         edges: [],
         description: verified
             ? `Done: inverted ${target} to a predecessor in ${steps} step(s).`
             : `Done: no stored chain led back to ${target}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             n: n.toString(),
@@ -194,12 +265,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose a one-way permutation and a chain count and length",
-        "for each chain, start at a pseudorandom value and hash length times",
-        "store the chain start and its endpoint in a table",
-        "to invert a target, hash it repeatedly until an endpoint is found",
-        "replay the matching chain from its start to the position before the target",
-        "verify that one more hash gives the target; done: return the predecessor or report failure",
-        ],
+        "for each chain, start at a pseudorandom value and hash length times, storing the start and endpoint",
+        "to invert a target, hash it repeatedly until an endpoint is found, then replay that chain",
+        "verify that one more hash of the candidate gives the target",
+        "done: return the predecessor or report failure",
+    ],
 };
 
 export default module;

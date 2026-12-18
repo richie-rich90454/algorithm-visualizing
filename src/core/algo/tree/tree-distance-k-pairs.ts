@@ -40,8 +40,11 @@ import { makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { parentMap?: Record<string, string | null>; ids?: string[]; k?: number } | null) ??
-        {};
+        (input as {
+            parentMap?: Record<string, string | null>;
+            ids?: string[];
+            k?: number;
+        } | null) ?? {};
     const parentMap = new Map<string, string | null>(
         Object.entries(
             task.parentMap ?? {
@@ -74,8 +77,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const order: string[] = [];
     const stack: string[] = [root];
+    const seen = new Set<string>();
     while (stack.length > 0) {
         const current = stack.pop() as string;
+        if (seen.has(current)) continue;
+        seen.add(current);
         order.push(current);
         for (const child of children.get(current) ?? []) {
             stack.push(child);
@@ -134,20 +140,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 added += left * right;
             }
             pairs += added;
-            yield snap(
-                `Crossing pairs: ${added} more, total ${pairs}.`,
-                3,
-                { vertex, child, pairs },
-            );
+            yield snap(`Crossing pairs: ${added} more, total ${pairs}.`, 3, {
+                vertex,
+                child,
+                pairs,
+            });
 
             for (let d = 1; d <= k; d += 1) {
                 arr[d] = (arr[d] ?? 0) + (childArr[d - 1] ?? 0);
             }
-            yield snap(`Shift ${child}'s distances up by one: down[${vertex}] = [${arr.join(", ")}].`, 4, {
-                vertex,
-                child,
-                down: [...arr],
-            });
+            yield snap(
+                `Shift ${child}'s distances up by one: down[${vertex}] = [${arr.join(", ")}].`,
+                4,
+                {
+                    vertex,
+                    child,
+                    down: [...arr],
+                },
+            );
         }
         const node = nodeById.get(`node-${vertex}`);
         if (node) {

@@ -80,22 +80,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield snap(
-        `TEA encrypting one 64-bit block with 128-bit key over ${rounds} rounds.`,
-        0,
-        null,
-    );
+    yield snap(`TEA encrypting one 64-bit block with 128-bit key over ${rounds} rounds.`, 0, null);
     step += 1;
 
+    yield snap(`For each of ${rounds} round(s):`, 1, null);
+    step += 1;
     for (let r = 0; r < rounds; r += 1) {
         sum = wrap(sum + DELTA);
+        yield snap(
+            `Round ${r + 1}: add the golden-ratio constant, sum 0x${sum.toString(16)}.`,
+            2,
+            null,
+        );
+        step += 1;
         v0 = wrap(
             v0 +
                 (wrap((v1 << 4) + (key[0] ?? 0)) ^
                     wrap(v1 + sum) ^
                     wrap((v1 >>> 5) + (key[1] ?? 0))),
         );
-        yield snap(`Round ${r + 1}: mix key words 0 and 1 into v0 with sum 0x${sum.toString(16)}.`, 2, 0);
+        yield snap(`Round ${r + 1}: mix key words 0 and 1 into v0 from v1.`, 3, 0);
         step += 1;
         v1 = wrap(
             v1 +
@@ -103,13 +107,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     wrap(v0 + sum) ^
                     wrap((v0 >>> 5) + (key[3] ?? 0))),
         );
-        yield snap(`Round ${r + 1}: mix key words 2 and 3 into v1 with the same sum.`, 3, 1);
+        yield snap(`Round ${r + 1}: mix key words 2 and 3 into v1 from the new v0.`, 4, 1);
         step += 1;
+        if (r === 0) {
+            yield snap(`Every word is wrapped to 32 bits after each operation.`, 5, null);
+            step += 1;
+        }
     }
 
     yield snap(
-        `TEA complete after ${rounds} rounds; ciphertext 0x${wrap(v0).toString(16).padStart(8, "0")}${wrap(v1).toString(16).padStart(8, "0")}.`,
-        5,
+        `Done: ciphertext 0x${wrap(v0).toString(16).padStart(8, "0")}${wrap(v1).toString(16).padStart(8, "0")}; decryption subtracts in reverse sum order.`,
+        6,
         null,
     );
 }
@@ -158,8 +166,7 @@ const module: AlgorithmModule = {
         "mix key words zero and one into v0 from v1",
         "mix key words two and three into v1 from the new v0",
         "wrap every word to 32 bits after each operation",
-        "after all rounds report v0 and v1 as ciphertext",
-        "done: decryption subtracts in reverse sum order",
+        "done: report ciphertext; decryption subtracts in reverse sum order",
     ],
 };
 

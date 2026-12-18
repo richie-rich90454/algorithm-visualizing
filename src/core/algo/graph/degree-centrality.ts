@@ -31,14 +31,23 @@ interface Pair {
 /** Read and validate an undirected edge list from an unknown input. */
 function readEdges(raw: unknown): Array<[string, string]> {
     const fallback: Array<[string, string]> = [
-        ["A", "B"], ["A", "C"], ["A", "D"], ["B", "C"], ["E", "C"],
+        ["A", "B"],
+        ["A", "C"],
+        ["A", "D"],
+        ["B", "C"],
+        ["E", "C"],
     ];
     if (!Array.isArray(raw) || raw.length === 0) {
         return fallback;
     }
     const pairs: Array<[string, string]> = [];
     for (const item of raw) {
-        if (Array.isArray(item) && typeof item[0] === "string" && typeof item[1] === "string" && item[0] !== item[1]) {
+        if (
+            Array.isArray(item) &&
+            typeof item[0] === "string" &&
+            typeof item[1] === "string" &&
+            item[0] !== item[1]
+        ) {
             pairs.push([item[0], item[1]]);
         }
     }
@@ -105,9 +114,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const setup = snapshot(new Map(), "Degree centrality counts the neighbors of every vertex.", 0, []);
+    const setup = snapshot(
+        new Map(),
+        "Degree centrality counts the neighbors of every vertex.",
+        0,
+        [],
+    );
     setup.stepNumber = step;
     yield setup;
+    step += 1;
+
+    const sizeFrame = snapshot(
+        new Map(),
+        `The graph has n = ${labels.length} distinct vertices.`,
+        1,
+        [],
+    );
+    sizeFrame.stepNumber = step;
+    yield sizeFrame;
+    step += 1;
+
+    const degreeFrame = snapshot(
+        new Map(),
+        `Neighbor counts: ${labels.map((label, index) => `${label}:${degrees[index] ?? 0}`).join(", ")}.`,
+        2,
+        [],
+    );
+    degreeFrame.stepNumber = step;
+    yield degreeFrame;
     step += 1;
 
     for (let index = 0; index < labels.length; index += 1) {
@@ -118,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const frame = snapshot(
             states,
             `Vertex ${label} has degree ${degree}, so its normalized centrality is ${score.toFixed(2)}.`,
-            2,
+            3,
             [],
         );
         frame.stepNumber = step;
@@ -133,7 +167,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const node of nodes) {
         node.state = "sorted";
     }
-    const final = snapshot(new Map(), `Most central vertex: ${labels[leader] ?? ""} with score ${(centrality[leader] ?? 0).toFixed(2)}.`, 4, ranking);
+    const ranked = snapshot(new Map(), "Ranked vertices by descending centrality.", 4, ranking);
+    ranked.stepNumber = step;
+    yield ranked;
+    step += 1;
+    const final = snapshot(
+        new Map(),
+        `Most central vertex: ${labels[leader] ?? ""} with score ${(centrality[leader] ?? 0).toFixed(2)}.`,
+        5,
+        ranking,
+    );
     final.stepNumber = step;
     yield final;
 }
@@ -168,7 +211,13 @@ const module: AlgorithmModule = {
     category: "graph",
     complexity: { time: "O(V + E)", space: "O(V + E)" },
     defaultInput: {
-        edges: [["A", "B"], ["A", "C"], ["A", "D"], ["B", "C"], ["E", "C"]],
+        edges: [
+            ["A", "B"],
+            ["A", "C"],
+            ["A", "D"],
+            ["B", "C"],
+            ["E", "C"],
+        ],
     },
     visualType: "graph",
     run,

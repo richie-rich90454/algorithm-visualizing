@@ -51,14 +51,26 @@ function dphi(alpha: number, a: number, b: number): number {
     return 2 * a * alpha + b;
 }
 
-function makeBars(alpha: number, value: number, slope: number, accepted: boolean, zooming: boolean): VisualEntity[] {
+function makeBars(
+    alpha: number,
+    value: number,
+    slope: number,
+    accepted: boolean,
+    zooming: boolean,
+): VisualEntity[] {
     const values = [alpha, value, slope];
     return values.map((v, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
         label: v.toFixed(5),
         value: v,
-        state: (index === 0 ? (accepted ? "sorted" : zooming ? "comparing" : "active") : "idle") as EntityState,
+        state: (index === 0
+            ? accepted
+                ? "sorted"
+                : zooming
+                  ? "comparing"
+                  : "active"
+            : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -95,11 +107,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(alpha0, phi(alpha0, a, b, c), dphi(alpha0, a, b), false, false),
+        edges: [],
+        description: `Bracket set to [0, ${alpha0.toFixed(4)}] with the initial trial step.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            alpha: alpha0,
+            phi: phi(alpha0, a, b, c),
+            slope: dphi(alpha0, a, b),
+            c1,
+            c2,
+            phase: "init",
+            accepted: false,
+        },
+    };
+    step += 1;
+
     let result: number | null = null;
 
     /** Bisect a bracket that straddles a point satisfying the strong Wolfe conditions. */
     function* zoom(lo: number, hi: number): Generator<VisualFrame, number | null, unknown> {
         const phiLo = phi(lo, a, b, c);
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                (lo + hi) / 2,
+                phi((lo + hi) / 2, a, b, c),
+                dphi((lo + hi) / 2, a, b),
+                false,
+                true,
+            ),
+            edges: [],
+            description: `Zooming into [${lo.toFixed(4)}, ${hi.toFixed(4)}] to satisfy both strong Wolfe conditions.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                alpha: (lo + hi) / 2,
+                phi: phiLo,
+                c1,
+                c2,
+                alphaLo: lo,
+                alphaHi: hi,
+                phase: "zoom",
+                accepted: false,
+            },
+        };
+        step += 1;
         for (let j = 0; j < maxIter; j += 1) {
             const mid = (lo + hi) / 2;
             const pMid = phi(mid, a, b, c);
@@ -115,9 +171,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         entities: makeBars(mid, pMid, dMid, true, true),
                         edges: [],
                         description: `Zoom iteration ${j + 1}: alpha ${mid.toFixed(5)} satisfies both strong Wolfe conditions.`,
-                        codeLineNumber: 8,
+                        codeLineNumber: 4,
                         layout: "array",
-                        meta: { alpha: mid, phi: pMid, slope: dMid, c1, c2, alphaLo: lo, alphaHi: hi, phase: "zoom", accepted: true },
+                        meta: {
+                            alpha: mid,
+                            phi: pMid,
+                            slope: dMid,
+                            c1,
+                            c2,
+                            alphaLo: lo,
+                            alphaHi: hi,
+                            phase: "zoom",
+                            accepted: true,
+                        },
                     };
                     step += 1;
                     return mid;
@@ -132,9 +198,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(mid, pMid, dMid, false, true),
                 edges: [],
                 description: `Zoom iteration ${j + 1}: alpha ${mid.toFixed(5)}, phi ${pMid.toFixed(4)}, narrowing the bracket.`,
-                codeLineNumber: 7,
+                codeLineNumber: 4,
                 layout: "array",
-                meta: { alpha: mid, phi: pMid, slope: dMid, c1, c2, alphaLo: nextLo, alphaHi: nextHi, phase: "zoom", accepted: false },
+                meta: {
+                    alpha: mid,
+                    phi: pMid,
+                    slope: dMid,
+                    c1,
+                    c2,
+                    alphaLo: nextLo,
+                    alphaHi: nextHi,
+                    phase: "zoom",
+                    accepted: false,
+                },
             };
             step += 1;
             lo = nextLo;
@@ -148,25 +224,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < maxIter && result === null; i += 1) {
         const pI = phi(alpha0, a, b, c);
         const dI = dphi(alpha0, a, b);
-        let codeLine = 6;
-        if (pI > armijoBound(alpha0) || (i > 0 && pI >= previousValue)) {
-            codeLine = 3;
+        yield {
+            stepNumber: step,
+            entities: makeBars(alpha0, pI, dI, false, false),
+            edges: [],
+            description: `Expansion ${i + 1}: alpha ${alpha0.toFixed(5)}, phi ${pI.toFixed(4)}, Armijo bound ${armijoBound(alpha0).toFixed(4)}, slope ${dI.toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                alpha: alpha0,
+                phi: pI,
+                slope: dI,
+                c1,
+                c2,
+                armijo: armijoBound(alpha0),
+                alphaLo: lo,
+                alphaHi: alpha0,
+                phase: "evaluate",
+                accepted: false,
+            },
+        };
+        step += 1;
+        const armijoFails = pI > armijoBound(alpha0) || (i > 0 && pI >= previousValue);
+        const curvatureHolds = Math.abs(dI) <= -c2 * dp0;
+        const decision = armijoFails
+            ? "Armijo fails, so zoom into the bracket"
+            : curvatureHolds
+              ? "the curvature condition holds, so accept the step"
+              : dI >= 0
+                ? "the slope is nonnegative, so zoom toward the current point"
+                : "double the step and widen the bracket";
+        yield {
+            stepNumber: step,
+            entities: makeBars(alpha0, pI, dI, curvatureHolds && !armijoFails, false),
+            edges: [],
+            description: `Expansion ${i + 1}: ${decision}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                alpha: alpha0,
+                phi: pI,
+                slope: dI,
+                c1,
+                c2,
+                alphaLo: lo,
+                alphaHi: alpha0,
+                phase: "decide",
+                accepted: curvatureHolds && !armijoFails,
+            },
+        };
+        step += 1;
+        if (armijoFails) {
             result = yield* zoom(lo, alpha0);
-        } else if (Math.abs(dI) <= -c2 * dp0) {
-            codeLine = 4;
+        } else if (curvatureHolds) {
             result = alpha0;
             yield {
                 stepNumber: step,
                 entities: makeBars(alpha0, pI, dI, true, false),
                 edges: [],
                 description: `Expansion ${i + 1}: alpha ${alpha0.toFixed(5)} satisfies both strong Wolfe conditions.`,
-                codeLineNumber: codeLine,
+                codeLineNumber: 3,
                 layout: "array",
-                meta: { alpha: alpha0, phi: pI, slope: dI, c1, c2, phase: "expand", accepted: true },
+                meta: {
+                    alpha: alpha0,
+                    phi: pI,
+                    slope: dI,
+                    c1,
+                    c2,
+                    phase: "expand",
+                    accepted: true,
+                },
             };
             step += 1;
         } else if (dI >= 0) {
-            codeLine = 5;
             result = yield* zoom(alpha0, lo);
         }
         if (result !== null) {
@@ -177,9 +307,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(alpha0, pI, dI, false, false),
             edges: [],
             description: `Expansion ${i + 1}: alpha ${alpha0.toFixed(5)}, phi ${pI.toFixed(4)}, widening the bracket.`,
-            codeLineNumber: codeLine,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { alpha: alpha0, phi: pI, slope: dI, c1, c2, alphaLo: lo, alphaHi: alpha0, phase: "expand", accepted: false },
+            meta: {
+                alpha: alpha0,
+                phi: pI,
+                slope: dI,
+                c1,
+                c2,
+                alphaLo: lo,
+                alphaHi: alpha0,
+                phase: "expand",
+                accepted: false,
+            },
         };
         step += 1;
         previousValue = pI;
@@ -197,10 +337,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(finalAlpha, finalValue, finalSlope, result !== null, false),
         edges: [],
-        description: result === null
-            ? `Stopped at the step limit; best trial alpha ${finalAlpha.toFixed(5)} with phi ${finalValue.toFixed(4)}.`
-            : `Accepted step alpha ${finalAlpha.toFixed(5)} with phi ${finalValue.toFixed(4)} and slope ${finalSlope.toFixed(4)}.`,
-        codeLineNumber: 8,
+        description:
+            result === null
+                ? `Stopped at the step limit; best trial alpha ${finalAlpha.toFixed(5)} with phi ${finalValue.toFixed(4)}.`
+                : `Accepted step alpha ${finalAlpha.toFixed(5)} with phi ${finalValue.toFixed(4)} and slope ${finalSlope.toFixed(4)}.`,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             alpha: finalAlpha,
@@ -252,11 +393,8 @@ const module: AlgorithmModule = {
         "define phi and its derivative along the search direction",
         "set the bracket endpoints to zero and the initial step",
         "evaluate phi and the Armijo sufficient-decrease bound",
-        "if Armijo fails or phi rises, zoom into the bracket",
-        "if the curvature condition holds, accept this step",
-        "if the slope is nonnegative, zoom toward the current point",
-        "otherwise double the step and widen the bracket",
-        "in zoom bisect until both strong Wolfe conditions hold",
+        "zoom when Armijo fails or the slope is nonnegative, accept when the curvature condition holds, else double the step",
+        "in zoom, bisect the bracket until both strong Wolfe conditions hold",
         "done: return the accepted step length",
     ],
 };

@@ -27,8 +27,10 @@ interface CovResult {
 function covariance(data: number[][]): CovResult {
     const n = data.length;
     const p = n > 0 ? data[0]!.length : 0;
-    const mean = Array.from({ length: p }, (_, j) =>
-        data.reduce((sum, row) => sum + (row[j] ?? 0), 0) / Math.max(1, n));
+    const mean = Array.from(
+        { length: p },
+        (_, j) => data.reduce((sum, row) => sum + (row[j] ?? 0), 0) / Math.max(1, n),
+    );
     const centered = data.map((row) => row.map((v, j) => v - (mean[j] ?? 0)));
     const sample = Array.from({ length: p }, () => new Array<number>(p).fill(0));
     const variance = Array.from({ length: p }, () => new Array<number>(p).fill(0));
@@ -50,10 +52,12 @@ function covariance(data: number[][]): CovResult {
             variance[i]![j] = squaredDeviations / (n * denominator);
         }
     }
-    const averageVariance = Array.from({ length: p }, (_, i) => sample[i]![i] ?? 0)
-        .reduce((a, b) => a + b, 0) / Math.max(1, p);
+    const averageVariance =
+        Array.from({ length: p }, (_, i) => sample[i]![i] ?? 0).reduce((a, b) => a + b, 0) /
+        Math.max(1, p);
     const target = Array.from({ length: p }, (_, i) =>
-        Array.from({ length: p }, (_, j) => (i === j ? averageVariance : 0)));
+        Array.from({ length: p }, (_, j) => (i === j ? averageVariance : 0)),
+    );
     let numerator = 0;
     let denominatorIntensity = 0;
     for (let i = 0; i < p; i += 1) {
@@ -63,12 +67,14 @@ function covariance(data: number[][]): CovResult {
             denominatorIntensity += (sample[i]![j] ?? 0) ** 2;
         }
     }
-    const intensity = denominatorIntensity > 0
-        ? Math.min(1, Math.max(0, numerator / denominatorIntensity))
-        : 1;
+    const intensity =
+        denominatorIntensity > 0 ? Math.min(1, Math.max(0, numerator / denominatorIntensity)) : 1;
     const shrunk = Array.from({ length: p }, (_, i) =>
-        Array.from({ length: p }, (_, j) =>
-            (1 - intensity) * (sample[i]![j] ?? 0) + intensity * (target[i]![j] ?? 0)));
+        Array.from(
+            { length: p },
+            (_, j) => (1 - intensity) * (sample[i]![j] ?? 0) + intensity * (target[i]![j] ?? 0),
+        ),
+    );
     return { mean, sample, variance, target, intensity, shrunk };
 }
 
@@ -82,7 +88,13 @@ function makeCells(matrix: number[][], active: number, done: boolean): VisualEnt
                 type: "cell" as const,
                 label: value.toFixed(4),
                 value,
-                state: done ? "sorted" : index === active ? "highlight" : index < active ? "visited" : "idle",
+                state: done
+                    ? "sorted"
+                    : index === active
+                      ? "highlight"
+                      : index < active
+                        ? "visited"
+                        : "idle",
                 x: j,
                 y: i,
                 width: 0,
@@ -96,13 +108,22 @@ function makeCells(matrix: number[][], active: number, done: boolean): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LWInput | null) ?? {};
-    const raw = Array.isArray(task.data) ? task.data.filter(Array.isArray).map((row) => row.map(Number)) : [];
-    const data = raw.length >= 2 && raw.every((row) => row.length === raw[0]!.length)
-        ? raw
-        : [
-            [1.0, 2.1, -0.3], [1.9, 3.0, 0.2], [3.2, 2.8, 1.1], [2.7, 4.1, 0.7],
-            [0.4, 1.2, -1.0], [2.2, 2.0, 0.4], [3.8, 3.6, 1.4], [1.1, 2.7, -0.2],
-          ];
+    const raw = Array.isArray(task.data)
+        ? task.data.filter(Array.isArray).map((row) => row.map(Number))
+        : [];
+    const data =
+        raw.length >= 2 && raw.every((row) => row.length === raw[0]!.length)
+            ? raw
+            : [
+                  [1.0, 2.1, -0.3],
+                  [1.9, 3.0, 0.2],
+                  [3.2, 2.8, 1.1],
+                  [2.7, 4.1, 0.7],
+                  [0.4, 1.2, -1.0],
+                  [2.2, 2.0, 0.4],
+                  [3.8, 3.6, 1.4],
+                  [1.1, 2.7, -0.2],
+              ];
     const result = covariance(data);
     const p = result.sample.length;
     const traceBefore = result.sample.reduce((sum, row, i) => sum + (row[i] ?? 0), 0);
@@ -130,10 +151,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeCells(result.sample, -1, false),
+        edges: [],
+        description: `Formed the sample covariance of ${p} features with denominator n - 1 = ${data.length - 1}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: p,
+            cols: p,
+            p,
+            n: data.length,
+            intensity: 0,
+            traceBefore,
+            traceAfter: 0,
+            sample: result.sample,
+            shrunk: result.sample,
+            done: false,
+        },
+    };
     for (let i = 0; i < p; i += 1) {
         for (let j = 0; j < p; j += 1) {
             yield {
-                stepNumber: step,
+                stepNumber: step++,
                 entities: makeCells(result.sample, i * p + j, false),
                 edges: [],
                 description: `Estimate the sampling variance of covariance entry (${i}, ${j}) to gauge how noisy that entry is.`,
@@ -153,16 +194,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     done: false,
                 },
             };
-            step += 1;
         }
     }
 
+    const shrinkMeta = {
+        rows: p,
+        cols: p,
+        p,
+        n: data.length,
+        intensity: result.intensity,
+        traceBefore,
+        traceAfter,
+        sample: result.sample,
+        variance: result.variance,
+        target: result.target,
+        shrunk: result.shrunk,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(result.sample, -1, false),
+        edges: [],
+        description: `Target matrix is the identity times the average sample variance ${(result.target[0]?.[0] ?? 0).toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: shrinkMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(result.sample, -1, false),
+        edges: [],
+        description:
+            "Intensity = sum of off-diagonal sampling variances / sum of squared off-diagonal covariances.",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: shrinkMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(result.sample, -1, false),
+        edges: [],
+        description: `Clip the intensity to [0, 1]: ${result.intensity.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: shrinkMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(result.shrunk, -1, false),
+        edges: [],
+        description: `Blend (1 - ${result.intensity.toFixed(4)}) * sample + ${result.intensity.toFixed(4)} * target.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: shrinkMeta,
+    };
     yield {
         stepNumber: step,
         entities: makeCells(result.shrunk, -1, true),
         edges: [],
-        description: `Shrinkage intensity ${result.intensity.toFixed(4)}: blend the sample covariance with the scaled identity, preserving the trace.`,
-        codeLineNumber: 5,
+        description: `Done: shrinkage intensity ${result.intensity.toFixed(4)}: blend the sample covariance with the scaled identity, preserving the trace.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: p,
@@ -212,8 +302,14 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n p^2)", space: "O(p^2)" },
     defaultInput: {
         data: [
-            [1.0, 2.1, -0.3], [1.9, 3.0, 0.2], [3.2, 2.8, 1.1], [2.7, 4.1, 0.7],
-            [0.4, 1.2, -1.0], [2.2, 2.0, 0.4], [3.8, 3.6, 1.4], [1.1, 2.7, -0.2],
+            [1.0, 2.1, -0.3],
+            [1.9, 3.0, 0.2],
+            [3.2, 2.8, 1.1],
+            [2.7, 4.1, 0.7],
+            [0.4, 1.2, -1.0],
+            [2.2, 2.0, 0.4],
+            [3.8, 3.6, 1.4],
+            [1.1, 2.7, -0.2],
         ],
     },
     visualType: "grid",

@@ -37,12 +37,21 @@ describe("Raptor Fountain Code (teaching model)", () => {
             expect(solution).not.toBeNull();
             for (const r of rows) {
                 let xorValue = 0;
-                for (let i = 0; i < n; i += 1) if ((r.coeff & (1n << BigInt(i))) !== 0n) xorValue ^= solution![i]!;
+                for (let i = 0; i < n; i += 1)
+                    if ((r.coeff & (1n << BigInt(i))) !== 0n) xorValue ^= solution![i]!;
                 expect(xorValue).toBe(r.rhs);
             }
             expect(solveGF2(rows.slice(0, n - 1), n)).toBeNull();
         }
-        expect(solveGF2([{ coeff: 1n, rhs: 5 }, { coeff: 1n, rhs: 6 }], 1)).toBeNull();
+        expect(
+            solveGF2(
+                [
+                    { coeff: 1n, rhs: 5 },
+                    { coeff: 1n, rhs: 6 },
+                ],
+                1,
+            ),
+        ).toBeNull();
     });
 
     it("round-trips random source blocks through droplets", () => {

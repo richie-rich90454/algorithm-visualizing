@@ -76,7 +76,7 @@ const edgeCountOf = (adj: number[]): number => {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LcInput | null) ?? {};
     const source = task.graph ?? DEFAULT_GRAPH;
-    const labels = Object.keys(source);
+    const labels = [...new Set([...Object.keys(source), ...Object.values(source).flat()])];
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
 
@@ -129,7 +129,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     };
 
-    const buildEdges = (state: number[], toggled: Array<[number, number]>): VisualFrame["edges"] => {
+    const buildEdges = (
+        state: number[],
+        toggled: Array<[number, number]>,
+    ): VisualFrame["edges"] => {
         const toggledSet = new Set(toggled.map(([a, b]) => `${Math.min(a, b)}-${Math.max(a, b)}`));
         return edgePairs(state).map(([a, b]) => ({
             id: `edge-${labels[a]}-${labels[b]}`,
@@ -150,6 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const states: State[] = [{ adj: [...adj], key: adj.join(","), via: null }];
     const seen = new Map<string, number>([[states[0]!.key, 0]]);
     let head = 0;
+    let capped = false;
 
     const snap = (
         state: number[],
@@ -175,7 +179,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield snap(adj, `Start with a graph on ${n} vertices; its orbit under local complementation is unknown.`, 0);
+    yield snap(
+        adj,
+        `Start with a graph on ${n} vertices; its orbit under local complementation is unknown.`,
+        0,
+    );
     yield snap(adj, "Queue the starting graph as the first orbit member.", 1);
 
     while (head < states.length) {
@@ -213,18 +221,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 states.push({ adj: next, key: nextKey, via: labels[v] ?? null });
                 yield snap(next, `New orbit member discovered via ${labels[v]}; enqueue it.`, 5, v);
             } else {
+                capped = true;
                 yield snap(next, "Orbit cap reached; do not enqueue this graph.", 4, v);
             }
         }
     }
 
     const last = states[states.length - 1]!;
-    yield snap(last.adj, "The queue is empty: the orbit is fully explored.", 6);
-    yield snap(last.adj, `Done: the local-complementation orbit has ${seen.size} graph(s).`, 7, null, [], {
-        orbitSize: seen.size,
-        orbitEdgeSets: states.map((state) => edgeLabels(state.adj)),
-        capped: states.length >= maxStates,
-    });
+    yield snap(
+        last.adj,
+        capped
+            ? "The queue is empty, but the orbit cap was hit, so the orbit may be larger."
+            : "The queue is empty: the orbit is fully explored.",
+        6,
+    );
+    yield snap(
+        last.adj,
+        capped
+            ? `Stopped at the orbit cap: found at least ${seen.size} graph(s), more may exist.`
+            : `Done: the local-complementation orbit has ${seen.size} graph(s).`,
+        7,
+        null,
+        [],
+        {
+            orbitSize: seen.size,
+            orbitEdgeSets: states.map((state) => edgeLabels(state.adj)),
+            capped,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

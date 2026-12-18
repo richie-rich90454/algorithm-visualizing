@@ -57,7 +57,8 @@ describe("Generalized Euclidean Algorithm", () => {
             const meta = finalMeta(frames);
             expect(meta.gcd).toBe(bruteGcd(values));
             let combination = 0;
-            for (let i = 0; i < values.length; i += 1) combination += values[i]! * (meta.coefficients[i] ?? 0);
+            for (let i = 0; i < values.length; i += 1)
+                combination += values[i]! * (meta.coefficients[i] ?? 0);
             expect(combination).toBe(meta.gcd);
             expect(meta.check).toBe(meta.gcd);
         }
@@ -67,6 +68,11 @@ describe("Generalized Euclidean Algorithm", () => {
         expect(finalMeta([...mod.run({ values: [0, 0, 0] })]).gcd).toBe(0);
         expect(finalMeta([...mod.run({ values: [-12, 18, -30] })]).gcd).toBe(6);
         expect(finalMeta([...mod.run(mod.defaultInput)]).gcd).toBe(1);
+    });
+
+    it("terminates on non-finite inputs", () => {
+        const frames = [...mod.run({ values: [Number.NaN, 12, 18] })];
+        expect(frames.at(-1)?.meta["gcd"]).toBe(6);
     });
 
     it("terminates cleanly on the default input", () => {

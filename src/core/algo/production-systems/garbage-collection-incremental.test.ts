@@ -8,7 +8,11 @@ import mod, { collect, reachable } from "./garbage-collection-incremental";
 import type { VisualFrame } from "@/types";
 
 /** Independent transitive-closure helper built by repeated relaxation. */
-function bruteReachable(objects: number, edges: Array<[number, number]>, roots: number[]): Set<number> {
+function bruteReachable(
+    objects: number,
+    edges: Array<[number, number]>,
+    roots: number[],
+): Set<number> {
     const seen = new Set<number>(roots.filter((r) => r >= 0 && r < objects));
     let changed = true;
     while (changed) {
@@ -57,7 +61,12 @@ describe("Incremental Tri-color Garbage Collection", () => {
     });
 
     it("marks exactly the reachable objects black when there are no writes", () => {
-        const edges: Array<[number, number]> = [[0, 1], [1, 2], [3, 4], [0, 3]];
+        const edges: Array<[number, number]> = [
+            [0, 1],
+            [1, 2],
+            [3, 4],
+            [0, 3],
+        ];
         const result = collect({ objects: 6, edges, roots: [0], writes: [], steps: 6 });
         const expected = bruteReachable(6, edges, [0]);
         result.colors.forEach((color, index) => {
@@ -68,7 +77,10 @@ describe("Incremental Tri-color Garbage Collection", () => {
 
     it("regrays a white object reached by a write from a black object", () => {
         const edges: Array<[number, number]> = [[0, 1]];
-        const writes: Array<[number, number]> = [[0, 2], [0, 3]];
+        const writes: Array<[number, number]> = [
+            [0, 2],
+            [0, 3],
+        ];
         const result = collect({ objects: 4, edges, roots: [0], writes, steps: 10 });
         expect(result.barriers).toBeGreaterThan(0);
         expect(result.colors[3]).toBe(2);
@@ -80,8 +92,17 @@ describe("Incremental Tri-color Garbage Collection", () => {
 
     it("keeps every reachable object black after many random writes", () => {
         const objects = 8;
-        const edges: Array<[number, number]> = [[0, 1], [1, 2], [2, 3]];
-        const writes: Array<[number, number]> = [[3, 4], [4, 5], [5, 6], [6, 7]];
+        const edges: Array<[number, number]> = [
+            [0, 1],
+            [1, 2],
+            [2, 3],
+        ];
+        const writes: Array<[number, number]> = [
+            [3, 4],
+            [4, 5],
+            [5, 6],
+            [6, 7],
+        ];
         const result = collect({ objects, edges, roots: [0], writes, steps: 30 });
         const expected = bruteReachable(objects, [...edges, ...writes], [0]);
         for (const index of expected) {

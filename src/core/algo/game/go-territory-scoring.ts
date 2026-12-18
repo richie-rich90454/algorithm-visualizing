@@ -36,15 +36,7 @@ interface GoInput {
     komi?: number;
 }
 
-const DEFAULT_BOARD = [
-    "BBBBBBB",
-    "B.....B",
-    "B.WWW.B",
-    "B.W.W.B",
-    "B.WWW.B",
-    "B.....B",
-    "BBBBBBB",
-];
+const DEFAULT_BOARD = ["BBBBBBB", "B.....B", "B.WWW.B", "B.W.W.B", "B.WWW.B", "B.....B", "BBBBBBB"];
 
 interface ParsedBoard {
     size: number;
@@ -62,8 +54,7 @@ function parseBoard(input: GoInput): ParsedBoard {
             return ch === "B" || ch === "W" ? ch : ".";
         }),
     );
-    const komi =
-        typeof input.komi === "number" && Number.isFinite(input.komi) ? input.komi : 5.5;
+    const komi = typeof input.komi === "number" && Number.isFinite(input.komi) ? input.komi : 5.5;
     return { size, stones, komi };
 }
 

@@ -82,10 +82,12 @@ describe("StarColoring", () => {
         const all = frames();
         const last = all[all.length - 1] as Frame;
         const entries = last.meta.coloring as string[];
-        const coloring = new Map(entries.map((entry) => {
-            const [id, color] = entry.split(":") as [string, string];
-            return [id, Number(color)] as [string, number];
-        }));
+        const coloring = new Map(
+            entries.map((entry) => {
+                const [id, color] = entry.split(":") as [string, string];
+                return [id, Number(color)] as [string, number];
+            }),
+        );
         expect(coloring.size).toBe(VERTICES.length);
         expect(isValid(coloring)).toBe(true);
         expect(Math.max(...coloring.values())).toBeLessThan(last.meta.starChromatic as number);

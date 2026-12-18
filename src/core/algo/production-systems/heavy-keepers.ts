@@ -33,20 +33,46 @@ interface HeavyInput {
 
 const DEFAULT_STREAM = [1, 2, 1, 3, 2, 1, 4, 1, 2, 1, 3, 1, 5, 1, 2, 1];
 
-function cell(id: string, row: number, col: number, label: string, value: string | number, state: EntityState): VisualEntity {
-    return { id, type: "cell", label, value, state, x: 0, y: 0, width: 0, height: 0, metadata: { row, col } };
+function cell(
+    id: string,
+    row: number,
+    col: number,
+    label: string,
+    value: string | number,
+    state: EntityState,
+): VisualEntity {
+    return {
+        id,
+        type: "cell",
+        label,
+        value,
+        state,
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        metadata: { row, col },
+    };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HeavyInput | null) ?? {};
-    const stream = Array.isArray(task.stream) && task.stream.length > 0 ? task.stream.map(Number) : DEFAULT_STREAM;
+    const stream =
+        Array.isArray(task.stream) && task.stream.length > 0
+            ? task.stream.map(Number)
+            : DEFAULT_STREAM;
     const k = Math.max(1, typeof task.k === "number" ? Math.floor(task.k) : 4);
     const counters = new Map<number, number>();
     const exact = new Map<number, number>();
     for (const item of stream) exact.set(item, (exact.get(item) ?? 0) + 1);
     let step = 0;
     const cols = Math.max(stream.length, k);
-    const emit = (entities: VisualEntity[], description: string, line: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const emit = (
+        entities: VisualEntity[],
+        description: string,
+        line: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step++,
         entities,
         edges: [],
@@ -56,7 +82,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: 2, cols, k, ...meta },
     });
     const entitiesFor = (current: number, lastAction: string): VisualEntity[] => [
-        ...stream.map((item, i) => cell(`s-${i}`, 0, i, String(item), item, i === current ? "active" : i < current ? "visited" : "idle")),
+        ...stream.map((item, i) =>
+            cell(
+                `s-${i}`,
+                0,
+                i,
+                String(item),
+                item,
+                i === current ? "active" : i < current ? "visited" : "idle",
+            ),
+        ),
         ...Array.from({ length: k }, (_, slot) => {
             const entry = [...counters.entries()][slot];
             return cell(
@@ -65,16 +100,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 slot,
                 entry ? `${entry[0]}:${entry[1]}` : "-",
                 entry ? `${entry[0]}:${entry[1]}` : "-",
-                entry && lastAction === "increment" && entry[0] === stream[current] ? "sorted" : "idle",
+                entry && lastAction === "increment" && entry[0] === stream[current]
+                    ? "sorted"
+                    : "idle",
             );
         }),
     ];
 
-    yield emit(entitiesFor(-1, "init"), `Tracking up to ${k} candidate heavy hitters over ${stream.length} items.`, 0, {
-        stage: "init",
-        stream: [...stream],
-        exact: [...exact].map(([key, count]) => `${key}:${count}`),
-    });
+    yield emit(
+        entitiesFor(-1, "init"),
+        `Tracking up to ${k} candidate heavy hitters over ${stream.length} items.`,
+        0,
+        {
+            stage: "init",
+            stream: [...stream],
+            exact: [...exact].map(([key, count]) => `${key}:${count}`),
+        },
+    );
 
     for (let i = 0; i < stream.length; i += 1) {
         const item = stream[i] as number;
@@ -94,18 +136,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             action = "decrement";
         }
-        yield emit(entitiesFor(i, action), `Item ${i + 1}: ${item} -> ${action}; counters ${[...counters].map(([key, c]) => `${key}:${c}`).join(", ") || "empty"}.`, action === "decrement" ? 3 : action === "insert" ? 2 : 1, {
-            stage: "stream",
-            action,
-            counters: [...counters].map(([key, c]) => `${key}:${c}`),
-        });
+        yield emit(
+            entitiesFor(i, action),
+            `Item ${i + 1}: ${item} -> ${action}; counters ${[...counters].map(([key, c]) => `${key}:${c}`).join(", ") || "empty"}.`,
+            action === "decrement" ? 3 : action === "insert" ? 2 : 1,
+            {
+                stage: "stream",
+                action,
+                counters: [...counters].map(([key, c]) => `${key}:${c}`),
+            },
+        );
     }
 
     const threshold = stream.length / k;
-    const reported = [...counters].filter(([, count]) => count > 0).map(([key]) => key).sort((a, b) => a - b);
-    const lost = [...exact.keys()].filter((key) => (exact.get(key) as number) > threshold && !reported.includes(key));
+    const reported = [...counters]
+        .filter(([, count]) => count > 0)
+        .map(([key]) => key)
+        .sort((a, b) => a - b);
+    const lost = [...exact.keys()].filter(
+        (key) => (exact.get(key) as number) > threshold && !reported.includes(key),
+    );
     yield emit(
-        [...reported.map((key, i) => cell(`h-${i}`, 0, i, `${key}:${exact.get(key)}`, `${key}:${exact.get(key)}`, "sorted")), ...[...exact].map(([key, count], i) => cell(`e-${i}`, 1, i, `${key}:${count}`, `${key}:${count}`, "visited"))],
+        [
+            ...reported.map((key, i) =>
+                cell(
+                    `h-${i}`,
+                    0,
+                    i,
+                    `${key}:${exact.get(key)}`,
+                    `${key}:${exact.get(key)}`,
+                    "sorted",
+                ),
+            ),
+            ...[...exact].map(([key, count], i) =>
+                cell(`e-${i}`, 1, i, `${key}:${count}`, `${key}:${count}`, "visited"),
+            ),
+        ],
         `Done: ${reported.length} heavy candidate(s); every item above frequency ${threshold.toFixed(2)} was kept.`,
         4,
         {
@@ -142,7 +208,7 @@ const module: AlgorithmModule = {
             "Misra and Gries, Finding Repeated Elements, 1982",
         ],
         workedExample:
-            "With k=2 and the stream 1, 2, 1, 3, 1, 1, the counters evolve from {1:1} to {1:1, 2:1}, a decrement clears both on the 3, and the remaining ones rebuild {1:3}. Key 1 occurs four times out of six, above the 3-item threshold, and is reported.",
+            "With k=2 and the stream 1, 2, 1, 3, 1, 1, the counters evolve from {1:1} to {1:2, 2:1}. The 3 arrives with the table full, so the minimum one is subtracted from both counters: 2 is cleared and 1 drops to one. The last two 1s rebuild it to {1:3}. Key 1 occurs four times out of six, above the 3-item threshold, and is reported.",
     },
     id: "heavy-keepers",
     name: "Heavy Keepers",

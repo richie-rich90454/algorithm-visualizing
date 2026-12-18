@@ -103,7 +103,7 @@ function makeCells(weights: number[][], revealed: number, current: number): Visu
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
                 label: shown ? (weights[row]?.[col] ?? 0).toFixed(3) : "?",
-                value: shown ? weights[row]?.[col] ?? 0 : 0,
+                value: shown ? (weights[row]?.[col] ?? 0) : 0,
                 state,
                 x: 0,
                 y: 0,
@@ -136,7 +136,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const result = linformerAttention(Q, K, V, E, F);
     const { k, d, dv, scores, weights, output } = result;
-    const flatten = (m: number[][]): number[] => m.reduce<number[]>((acc, row) => acc.concat(row), []);
+    const flatten = (m: number[][]): number[] =>
+        m.reduce<number[]>((acc, row) => acc.concat(row), []);
 
     let step = 0;
     yield {
@@ -156,6 +157,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(weights, i + 1, i),
             edges: [],
             description: `Query ${i}: scaled scores ${(scores[i] ?? []).map((s) => s.toFixed(2)).join(", ")} over ${k} projected keys.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: Q.length,
+                cols: k,
+                n: Q.length,
+                k,
+                d,
+                dv,
+                phase: "scores",
+                current: i,
+                scores: flatten(scores.slice(0, i + 1)),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(weights, i + 1, i),
+            edges: [],
+            description: `Query ${i}: softmax weights ${(weights[i] ?? []).map((s) => s.toFixed(2)).join(", ")} across ${k} positions.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: {
@@ -165,10 +186,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 k,
                 d,
                 dv,
-                phase: "weights",
+                phase: "softmax",
                 current: i,
-                scores: flatten(scores.slice(0, i + 1)),
                 attention: flatten(weights.slice(0, i + 1)),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(output, i + 1, i),
+            edges: [],
+            description: `Query ${i}: mixed output row [${(output[i] ?? []).map((s) => s.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: Q.length,
+                cols: dv,
+                n: Q.length,
+                k,
+                d,
+                dv,
+                phase: "mix",
+                current: i,
+                output: flatten(output.slice(0, i + 1)),
             },
         };
         step += 1;
@@ -179,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(output, Q.length, -1),
         edges: [],
         description: `Done: ${Q.length} outputs of width ${dv} from an n-by-${k} attention matrix.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: Q.length,
@@ -256,8 +296,7 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "project keys with matrix E from n rows to k rows",
-        "project values with matrix F from n rows to k rows",
+        "project keys with matrix E and values with matrix F from n rows to k rows",
         "for each query scale dot products with the k projected keys",
         "apply softmax across the k projected key positions",
         "mix the projected values with those weights",

@@ -53,7 +53,10 @@ function makeRng(seed: number): () => number {
     };
 }
 
-function makeBars(probabilities: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    probabilities: number[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return probabilities.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -122,23 +125,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // Sample two candidates from the current product distribution.
         const first = probabilities.map((p) => (rand() < p ? 1 : 0));
         const second = probabilities.map((p) => (rand() < p ? 1 : 0));
-        yield emit(
-            `Sample A = ${first.join("")} and B = ${second.join("")}.`,
-            1,
-            new Map(),
-            { first: first.join(""), second: second.join("") },
-        );
+        yield emit(`Sample A = ${first.join("")} and B = ${second.join("")}.`, 1, new Map(), {
+            first: first.join(""),
+            second: second.join(""),
+        });
 
         // Evaluate both on OneMax: the number of ones.
         const fitnessFirst = first.reduce<number>((sum, bit) => sum + bit, 0);
         const fitnessSecond = second.reduce<number>((sum, bit) => sum + bit, 0);
         bestFitness = Math.max(bestFitness, fitnessFirst, fitnessSecond);
-        yield emit(
-            `Fitness A = ${fitnessFirst}, B = ${fitnessSecond}.`,
-            2,
-            new Map(),
-            { fitnessFirst, fitnessSecond },
-        );
+        yield emit(`Fitness A = ${fitnessFirst}, B = ${fitnessSecond}.`, 2, new Map(), {
+            fitnessFirst,
+            fitnessSecond,
+        });
 
         // Keep the better candidate as the winner.
         const winner = fitnessFirst >= fitnessSecond ? first : second;
@@ -156,7 +155,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (winner[index] === loser[index]) {
                 continue;
             }
-            probabilities[index] = (probabilities[index] ?? 0.5) + (winner[index] === 1 ? floor : -floor);
+            probabilities[index] =
+                (probabilities[index] ?? 0.5) + (winner[index] === 1 ? floor : -floor);
             moved.set(index, "comparing");
         }
 
@@ -170,7 +170,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return value;
         });
         yield emit("Moved the differing probabilities toward the winner.", 4, moved);
-        yield emit(`Clamped every probability to [${floor.toFixed(2)}, ${ceiling.toFixed(2)}].`, 5, clamped);
+        yield emit(
+            `Clamped every probability to [${floor.toFixed(2)}, ${ceiling.toFixed(2)}].`,
+            4,
+            clamped,
+        );
 
         // Stop once every probability sits on a boundary.
         converged = probabilities.every((p) => p <= floor + 1e-12 || p >= ceiling - 1e-12);
@@ -181,8 +185,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ]),
         );
         yield emit(
-            converged ? "Every probability has converged." : "Some probabilities are still in the middle.",
-            6,
+            converged
+                ? "Every probability has converged."
+                : "Some probabilities are still in the middle.",
+            4,
             settled,
         );
         if (converged) {
@@ -194,11 +200,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalStates = new Map<number, EntityState>(
         probabilities.map((p, index) => [index, p >= 0.5 ? "sorted" : "unvisited"]),
     );
+    const completed = converged ? generation : generation - 1;
     yield emit(
-        `Done after ${generation - 1} generation(s): most probable string ${bits.join("")}.`,
-        7,
+        `Done after ${completed} generation(s): most probable string ${bits.join("")}.`,
+        5,
         finalStates,
-        { converged, bits: bits.join(""), ones: bits.reduce<number>((sum, bit) => sum + bit, 0) },
+        {
+            generation: completed,
+            converged,
+            bits: bits.join(""),
+            ones: bits.reduce<number>((sum, bit) => sum + bit, 0),
+        },
     );
 }
 
@@ -216,9 +228,7 @@ const module: AlgorithmModule = {
         "sample two candidate bit strings",
         "evaluate both fitness values",
         "keep the better one as the winner",
-        "move each probability toward the winner by 1/n",
-        "clamp probabilities to [1/n, 1 - 1/n]",
-        "stop when every probability has converged",
+        "move each probability toward the winner by 1/n, clamp to [1/n, 1 - 1/n], and stop when every probability has converged",
         "done: return the most probable bit string",
     ],
     education: {

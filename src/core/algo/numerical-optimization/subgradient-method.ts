@@ -66,10 +66,16 @@ function makeEntities(path: Array<[number, number]>): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SubgradientInput | null) ?? {};
     const start: [number, number] =
-        Array.isArray(task.start) && task.start.length === 2 && typeof task.start[0] === "number" && typeof task.start[1] === "number"
+        Array.isArray(task.start) &&
+        task.start.length === 2 &&
+        typeof task.start[0] === "number" &&
+        typeof task.start[1] === "number"
             ? [task.start[0], task.start[1]]
             : [4, 3];
-    const iterations = typeof task.iterations === "number" && task.iterations >= 1 ? Math.floor(task.iterations) : 40;
+    const iterations =
+        typeof task.iterations === "number" && task.iterations >= 1
+            ? Math.floor(task.iterations)
+            : 40;
     const optimum = 0;
     let x = start[0];
     let y = start[1];
@@ -88,20 +94,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     for (let iteration = 0; iteration < iterations; iteration += 1) {
+        const detailed = iteration === 0;
         const evaluation = evalFunction(x, y);
         const normSq = evaluation.gradient[0] ** 2 + evaluation.gradient[1] ** 2;
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(path),
+                edges: [],
+                description: `At (${x.toFixed(2)}, ${y.toFixed(2)}) the active piece has value ${evaluation.value.toFixed(3)} and subgradient (${evaluation.gradient.join(", ")}).`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: {
+                    x,
+                    y,
+                    f: evaluation.value,
+                    subgradient: [...evaluation.gradient],
+                    alpha: 0,
+                    iteration,
+                    best,
+                    done: false,
+                },
+            };
+        }
         const alpha = (evaluation.value - optimum) / normSq;
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(path),
+                edges: [],
+                description: `Polyak step is the gap ${evaluation.value.toFixed(3)} over the squared norm ${normSq.toFixed(3)}: ${alpha.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: {
+                    x,
+                    y,
+                    f: evaluation.value,
+                    subgradient: [...evaluation.gradient],
+                    alpha,
+                    iteration,
+                    best,
+                    done: false,
+                },
+            };
+        }
         x -= alpha * evaluation.gradient[0];
         y -= alpha * evaluation.gradient[1];
         const value = evalFunction(x, y).value;
         best = Math.min(best, value);
         path.push([x, y]);
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(path),
+                edges: [],
+                description: `Moved opposite the subgradient to (${x.toFixed(3)}, ${y.toFixed(3)}).`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    x,
+                    y,
+                    f: value,
+                    subgradient: [...evaluation.gradient],
+                    alpha,
+                    iteration: iteration + 1,
+                    best,
+                    done: false,
+                },
+            };
+        }
         yield {
             stepNumber: step++,
             entities: makeEntities(path),
             edges: [],
             description: `Iteration ${iteration + 1}: subgradient (${evaluation.gradient.join(", ")}), step ${alpha.toFixed(4)}, f = ${value.toFixed(4)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "point",
             meta: {
                 x,
@@ -111,9 +178,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 alpha,
                 iteration: iteration + 1,
                 best,
+                phase: "step",
                 done: false,
             },
         };
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(path),
+                edges: [],
+                description: `Repeating for the remaining ${iterations - 1} iteration(s).`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: {
+                    x,
+                    y,
+                    f: value,
+                    subgradient: [...evaluation.gradient],
+                    alpha,
+                    iteration: iteration + 1,
+                    best,
+                    done: false,
+                },
+            };
+        }
     }
 
     yield {
@@ -123,7 +211,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `After ${iterations} iterations the best objective is ${best.toFixed(6)} at (${x.toFixed(4)}, ${y.toFixed(4)}).`,
         codeLineNumber: 6,
         layout: "point",
-        meta: { x, y, f: evalFunction(x, y).value, subgradient: [0, 0], alpha: 0, iteration: iterations, best, done: true },
+        meta: {
+            x,
+            y,
+            f: evalFunction(x, y).value,
+            subgradient: [0, 0],
+            alpha: 0,
+            iteration: iterations,
+            best,
+            done: true,
+        },
     };
 }
 

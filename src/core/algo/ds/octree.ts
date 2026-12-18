@@ -94,6 +94,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let bi = 0;
     let bd = pts.length ? dist(pts[0]!, q) : Infinity;
+    yield {
+        stepNumber: step,
+        entities: nodes(pts, new Map()),
+        edges: [],
+        description: `Query (${q[0]},${q[1]}): begin the search with best distance infinite.`,
+        codeLineNumber: 2,
+        layout: "tree",
+        meta: { ops: step, query: q },
+    };
+    step += 1;
     for (let i = 1; i < pts.length; i += 1) {
         const d = dist(pts[i]!, q);
         if (d < bd) {
@@ -107,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(pts, new Map([[bi, "highlight"]])),
             edges: [],
             description: `Query (${q[0]},${q[1]}): compared distances, nearest is (${pts[bi]![0]},${pts[bi]![1]}) at d=${bd.toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { ops: step },
         };
@@ -135,33 +145,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: pts.length
             ? `Partition invariant holds. Nearest to (${q[0]},${q[1]}) is (${pts[bi]![0]},${pts[bi]![1]}).`
             : "No points indexed.",
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { ops: step, nearest: pts[bi] ?? [] },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An octree recursively splits 3D space into eight octants. Points descend into the octant containing them, and a leaf subdivides when it overflows. A nearest-neighbor query visits only octants whose bounding cube could contain a point closer than the best one found so far.",
-        "invariants": [
+        intuition:
+            "An octree recursively splits 3D space into eight octants. Points descend into the octant containing them, and a leaf subdivides when it overflows. A nearest-neighbor query visits only octants whose bounding cube could contain a point closer than the best one found so far.",
+        invariants: [
             "Each point lies in exactly one leaf.",
             "A node bounding cube contains every point below it.",
-            "A cube whose closest face is farther than the current best distance is pruned."
+            "A cube whose closest face is farther than the current best distance is pruned.",
         ],
-        "correctness": "If the distance from the query to a cube already exceeds the best point distance, then by the triangle inequality every point inside that cube is at least that far away. Discarding such a cube cannot lose the nearest point, so the closest point found among visited octants is globally nearest.",
-        "complexityRationale": "Balanced subdivision gives O(log n) expected depth, so inserts and well-behaved queries touch O(log n) nodes; heavily clustered inputs can degrade to O(n). One node per subdivision plus one per point gives O(n) space.",
-        "uses": [
+        correctness:
+            "If the distance from the query to a cube already exceeds the best point distance, then by the triangle inequality every point inside that cube is at least that far away. Discarding such a cube cannot lose the nearest point, so the closest point found among visited octants is globally nearest.",
+        complexityRationale:
+            "Balanced subdivision gives O(log n) expected depth, so inserts and well-behaved queries touch O(log n) nodes; heavily clustered inputs can degrade to O(n). One node per subdivision plus one per point gives O(n) space.",
+        uses: [
             "Three-dimensional collision detection",
             "Point-cloud nearest neighbor in robotics",
-            "Spatial indexing for computer graphics and games"
+            "Spatial indexing for computer graphics and games",
         ],
-        "references": [
+        references: [
             "Meagher, Geometric Modeling Using Octree Encoding, Computer Graphics and Image Processing, 1982",
-            "Samet, Foundations of Multidimensional and Metric Data Structures, Chapter 2"
+            "Samet, Foundations of Multidimensional and Metric Data Structures, Chapter 2",
         ],
-        "workedExample": "Insert points such as (2,3,z), (5,1,z), (7,6,z), (1,7,z) into a root cube; each falls into a different octant. A query near (4,2,z) visits only octants overlapping its search ball and prunes the distant cubes."
+        workedExample:
+            "Insert points such as (2,3,z), (5,1,z), (7,6,z), (1,7,z) into a root cube; each falls into a different octant. A query near (4,2,z) visits only octants overlapping its search ball and prunes the distant cubes.",
     },
     id: "octree",
     name: "Octree",
@@ -181,8 +194,6 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with empty cube covering all points",
         "insert point: descend to the octant containing it",
-        "if a leaf overflows: subdivide it into 8 octants",
-        "repeat until every point sits in exactly one leaf",
         "query: visit only octants overlapping the search ball",
         "track the closest point seen and prune distant octants",
         "done: space is partitioned and the nearest neighbor is reported",

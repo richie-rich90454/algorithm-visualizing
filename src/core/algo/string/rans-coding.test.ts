@@ -20,7 +20,15 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 describe("rANS entropy coding", () => {
-    const cases = ["abracadabra", "mississippi", "a", "banana_bandana", "aaaaaaaaaaaa", ""];
+    const cases = [
+        "abracadabra",
+        "mississippi",
+        "a",
+        "banana_bandana",
+        "aaaaaaaaaaaa",
+        "",
+        "😀a😀",
+    ];
 
     for (const text of cases) {
         it(`round-trips ${JSON.stringify(text)}`, () => {

@@ -67,7 +67,11 @@ const RING: Array<[number, number]> = [
  * @param states `row,col` → state overrides.
  * @returns Cell entities with row and column metadata.
  */
-function makeCells(image: Image, codes: number[][], states: Map<string, EntityState>): VisualEntity[] {
+function makeCells(
+    image: Image,
+    codes: number[][],
+    states: Map<string, EntityState>,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < image.length; row += 1) {
         const imageRow = image[row];
@@ -131,11 +135,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let c = 1; c + 1 < cols; c += 1) {
             const center = image[r]?.[c] ?? 0;
             codes[r]![c] = 0;
-            yield emit(1, `Process pixel (${r}, ${c}) with center value ${center}.`, new Map([[`${r},${c}`, "comparing"]]), {
-                row: r,
-                col: c,
-                center,
-            });
+            yield emit(
+                1,
+                `Process pixel (${r}, ${c}) with center value ${center}.`,
+                new Map([[`${r},${c}`, "comparing"]]),
+                {
+                    row: r,
+                    col: c,
+                    center,
+                },
+            );
             yield emit(2, `Start the code at 0.`, new Map([[`${r},${c}`, "comparing"]]), {
                 row: r,
                 col: c,
@@ -151,12 +160,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     [`${r},${c}`, "comparing"],
                     [`${nr},${nc}`, "highlight"],
                 ]);
-                yield emit(
-                    3,
-                    `Bit ${k}: neighbor ${neighbor} vs center ${center}.`,
-                    states,
-                    { row: r, col: c, bit: k, neighbor, center },
-                );
+                yield emit(3, `Bit ${k}: neighbor ${neighbor} vs center ${center}.`, states, {
+                    row: r,
+                    col: c,
+                    bit: k,
+                    neighbor,
+                    center,
+                });
                 if (neighbor >= center) {
                     codes[r]![c] = (codes[r]?.[c] ?? 0) + 2 ** k;
                     yield emit(
@@ -170,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             done.add(`${r},${c}`);
             yield emit(
-                5,
+                4,
                 `Store code ${codes[r]?.[c] ?? 0} at (${r}, ${c}).`,
                 new Map([[`${r},${c}`, "visited"]]),
                 { row: r, col: c, code: codes[r]?.[c] ?? 0 },
@@ -181,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalStates = new Map<string, EntityState>(
         [...done].map((key) => [key, "visited"] as [string, EntityState]),
     );
-    yield emit(6, "Done: every interior pixel holds its 8-bit local binary pattern.", finalStates);
+    yield emit(5, "Done: every interior pixel holds its 8-bit local binary pattern.", finalStates);
 }
 
 /** The local binary pattern module, registered with the engine. */
@@ -224,8 +234,7 @@ const module: AlgorithmModule = {
         "for each interior pixel (r, c)",
         "code <- 0",
         "for k <- 0 to 7 around the 3×3 ring",
-        "if neighbor[k] ≥ center then code <- code + 2^k",
-        "C[r,c] <- code",
+        "if neighbor[k] ≥ center then code <- code + 2^k; C[r,c] <- code",
         "done: C holds the local binary pattern of every pixel",
     ],
 };

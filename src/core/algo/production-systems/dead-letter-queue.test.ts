@@ -75,8 +75,8 @@ describe("Dead-Letter Queue", () => {
                             event.status === "delivered"
                                 ? `${event.attempt}:delivered`
                                 : event.status === "dead-lettered"
-                                    ? `${event.attempt}:dead`
-                                    : `${event.attempt}:retry@${event.delay}`,
+                                  ? `${event.attempt}:dead`
+                                  : `${event.attempt}:retry@${event.delay}`,
                         );
                     expect(own).toEqual(expected.events);
                 }

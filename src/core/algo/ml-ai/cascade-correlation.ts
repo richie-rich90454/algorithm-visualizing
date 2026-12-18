@@ -9,8 +9,8 @@
  * weights. When the error stalls, it adds one hidden unit, trains that unit to
  * correlate with the remaining residual, freezes it, and connects it to the
  * output. The output is then retrained with the enlarged feature set. Each new
- * hidden unit sees every input plus every earlier hidden unit, so the network
- * deepens without ever retraining the frozen weights.
+ * hidden unit sees the inputs and is trained against the residual left by the
+ * earlier units, so the network deepens without retraining frozen input weights.
  *
  * ---------------------------------------------------------------------------
  * Complexity
@@ -59,10 +59,17 @@ function predict(net: Network, x: number[]): number {
 }
 
 function mse(net: Network): number {
-    return DATA_X.reduce((sum, x, i) => sum + ((DATA_Y[i] ?? 0) - predict(net, x)) ** 2, 0) / DATA_X.length;
+    return (
+        DATA_X.reduce((sum, x, i) => sum + ((DATA_Y[i] ?? 0) - predict(net, x)) ** 2, 0) /
+        DATA_X.length
+    );
 }
 
-function makeEntities(net: Network, activeHidden: number, outputState: EntityState): {
+function makeEntities(
+    net: Network,
+    activeHidden: number,
+    outputState: EntityState,
+): {
     entities: VisualEntity[];
     edges: VisualEdge[];
 } {
@@ -178,10 +185,18 @@ function trainHidden(net: Network, unit: HiddenUnit, lr: number): number {
 
 /** The cascade correlation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { epochs?: number; hiddenSteps?: number; maxHidden?: number; lr?: number } | null) ?? {};
+    const task =
+        (input as {
+            epochs?: number;
+            hiddenSteps?: number;
+            maxHidden?: number;
+            lr?: number;
+        } | null) ?? {};
     const epochs = typeof task.epochs === "number" ? Math.max(1, Math.min(8, task.epochs)) : 6;
-    const hiddenSteps = typeof task.hiddenSteps === "number" ? Math.max(1, Math.min(6, task.hiddenSteps)) : 4;
-    const maxHidden = typeof task.maxHidden === "number" ? Math.max(1, Math.min(3, task.maxHidden)) : 2;
+    const hiddenSteps =
+        typeof task.hiddenSteps === "number" ? Math.max(1, Math.min(6, task.hiddenSteps)) : 4;
+    const maxHidden =
+        typeof task.maxHidden === "number" ? Math.max(1, Math.min(3, task.maxHidden)) : 2;
     const lr = typeof task.lr === "number" ? task.lr : 0.15;
     const net: Network = { outW: [0, 0], outB: 0, hidden: [] };
 
@@ -272,7 +287,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Hidden step ${s + 1}: covariance with the residual ${covariance.toFixed(4)}, incoming weights (${unit.u[0]?.toFixed(3)}, ${unit.u[1]?.toFixed(3)}, ${unit.u[2]?.toFixed(3)}).`,
                 codeLineNumber: 5,
                 layout: "tree",
-                meta: { error: mse(net), hidden: net.hidden.length, covariance, hiddenU: [...unit.u] },
+                meta: {
+                    error: mse(net),
+                    hidden: net.hidden.length,
+                    covariance,
+                    hiddenU: [...unit.u],
+                },
             };
             step += 1;
         }
@@ -285,7 +305,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Freeze h${h} and connect it to the output with weight ${unit.w.toFixed(3)}.`,
             codeLineNumber: 6,
             layout: "tree",
-            meta: { error: mse(net), hidden: net.hidden.length, hiddenU: [...unit.u], hiddenW: unit.w },
+            meta: {
+                error: mse(net),
+                hidden: net.hidden.length,
+                hiddenU: [...unit.u],
+                hiddenW: unit.w,
+            },
         };
         step += 1;
 
@@ -301,7 +326,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Retrained the output layer with h${h} in place; error is now ${mse(net).toFixed(4)}.`,
             codeLineNumber: 7,
             layout: "tree",
-            meta: { error: mse(net), hidden: net.hidden.length, outW: [...net.outW], outB: net.outB },
+            meta: {
+                error: mse(net),
+                hidden: net.hidden.length,
+                outW: [...net.outW],
+                outB: net.outB,
+            },
         };
         step += 1;
     }
@@ -329,9 +359,9 @@ const module: AlgorithmModule = {
         intuition:
             "Fixed networks must be trained end to end, and adding a layer means retraining everything. Cascade correlation flips this around: train a small network, notice what it still gets wrong, and create a hidden unit whose output tracks that leftover error. Once the unit is useful, freeze it and only train the output layer again. The network grows one unit at a time and never revisits old weights.",
         invariants: [
-            "Frozen hidden units keep the same incoming and outgoing weights for the rest of the run.",
-            "Every hidden unit receives connections from all inputs and from all earlier hidden units.",
-            "The output weights are the only parameters changed while an output-training epoch runs.",
+            "Frozen hidden units keep the same incoming weights for the rest of the run; only their weight to the output keeps training.",
+            "Every hidden unit receives a connection from every input.",
+            "The output weights, including each hidden unit's weight to the output, are the only parameters changed while an output-training epoch runs.",
         ],
         correctness:
             "Output training performs gradient descent on the squared error with respect to the output weights, so the error cannot increase for a small enough step. The hidden unit is trained by ascent on the covariance between its activation and the residual, which is exactly the direction that lets the output layer reduce the remaining error. Freezing preserves those learned features while the output layer adapts. Repeating the two phases monotonically enlarges the function class, which is the constructive argument behind the method.",

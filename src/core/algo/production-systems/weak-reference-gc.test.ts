@@ -61,7 +61,8 @@ describe("Mark-Sweep GC with Weak References", () => {
 
         const expectedCleared: Array<{ from: number; to: number }> = [];
         for (const obj of input.objects) {
-            for (const target of obj.weak) if (!expected.has(target)) expectedCleared.push({ from: obj.id, to: target });
+            for (const target of obj.weak)
+                if (!expected.has(target)) expectedCleared.push({ from: obj.id, to: target });
         }
         expect(meta?.["clearedWeak"]).toEqual(expectedCleared);
     });

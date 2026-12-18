@@ -35,9 +35,14 @@ describe("Backtracking line search", () => {
         for (const start of [-2, 0, 1, 4]) {
             for (const direction of [3, 6, -4]) {
                 const slope = 2 * (start - 3) * direction;
-                if (slope >= 0) { continue; }
+                if (slope >= 0) {
+                    continue;
+                }
                 for (const c1 of [1e-4, 0.1, 0.4]) {
-                    const result = backtrackingLineSearch(quadratic, start, direction, slope, { rho: 0.5, c1 });
+                    const result = backtrackingLineSearch(quadratic, start, direction, slope, {
+                        rho: 0.5,
+                        c1,
+                    });
                     for (const trial of result.trials) {
                         const bound = result.fStart + c1 * trial.t * slope;
                         expect(bound).toBeCloseTo(trial.bound, 12);
@@ -61,7 +66,9 @@ describe("Backtracking line search", () => {
     it("emits well-formed frames and terminates", () => {
         const generator = mod.run(mod.defaultInput);
         const frames: VisualFrame[] = [];
-        for (const frame of generator) { frames.push(frame); }
+        for (const frame of generator) {
+            frames.push(frame);
+        }
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["accepted"]).toBe(true);

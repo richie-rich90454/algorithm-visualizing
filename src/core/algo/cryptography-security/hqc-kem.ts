@@ -26,7 +26,10 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-interface HqcInput { p?: number; q?: number }
+interface HqcInput {
+    p?: number;
+    q?: number;
+}
 
 const COLUMNS: number[][] = [
     [1, 0, 0, 0, 0],
@@ -43,7 +46,12 @@ function parity(row: number, col: number): number {
     return COLUMNS[col]?.[row] ?? 0;
 }
 
-function makeCells(syndrome: number[], error: number[], valid: boolean, phase: string): VisualEntity[] {
+function makeCells(
+    syndrome: number[],
+    error: number[],
+    valid: boolean,
+    phase: string,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row <= M; row += 1) {
         for (let col = 0; col <= N; col += 1) {
@@ -52,9 +60,10 @@ function makeCells(syndrome: number[], error: number[], valid: boolean, phase: s
             else if (row < M && col === N) value = syndrome[row] ?? 0;
             else if (row === M && col < N) value = error[col] ?? 0;
             else value = valid ? 1 : 0;
-            const active = (phase === "syndrome" && col === N && row < M)
-                || (phase === "error" && row === M && col < N)
-                || (phase === "decode" && row === M && col === N);
+            const active =
+                (phase === "syndrome" && col === N && row < M) ||
+                (phase === "error" && row === M && col < N) ||
+                (phase === "decode" && row === M && col === N);
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
@@ -74,7 +83,8 @@ function makeCells(syndrome: number[], error: number[], valid: boolean, phase: s
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HqcInput | null) ?? {};
-    const clamp = (v: unknown): number => typeof v === "number" && v >= 0 && v < N ? Math.trunc(v) : 0;
+    const clamp = (v: unknown): number =>
+        typeof v === "number" && v >= 0 && v < N ? Math.trunc(v) : 0;
     const p = clamp(task.p);
     const qRaw = clamp(task.q);
     const q = qRaw === p ? (p + 1) % N : qRaw;
@@ -139,6 +149,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     yield {
         stepNumber: 3,
+        entities: makeCells(syndrome, error, false, "search"),
+        edges: [],
+        description: `Search every column pair for the syndrome ${syndrome.join("")}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...base, phase: "search", syndrome, error, decoded: [], valid: false },
+    };
+    yield {
+        stepNumber: 4,
         entities: makeCells(syndrome, error, valid, "decode"),
         edges: [],
         description: `Brute-force pair search decodes to positions ${decoded.join(" and ")}: ${valid ? "correct" : "wrong"}.`,
@@ -184,9 +203,7 @@ const module: AlgorithmModule = {
         "build a parity-check matrix with distinct pairwise column sums",
         "encode a weight-two error vector from the message",
         "compute the syndrome as matrix times error over GF(2)",
-        "for every pair of columns compute their sum",
-        "stop when a pair sum matches the syndrome",
-        "check that re-encoding the found pair reproduces the syndrome",
+        "search every pair of columns for a sum matching the syndrome",
         "done: report the decoded error positions",
     ],
 };

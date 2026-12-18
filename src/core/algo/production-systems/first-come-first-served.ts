@@ -41,7 +41,10 @@ interface Segment {
 
 /** Normalize possibly absent input into well-formed processes. */
 function normalize(input: unknown): Proc[] {
-    const task = (input as { processes?: Array<{ id?: string; burst?: number; arrival?: number }> } | null) ?? {};
+    const task =
+        (input as {
+            processes?: Array<{ id?: string; burst?: number; arrival?: number }>;
+        } | null) ?? {};
     const specs = Array.isArray(task.processes)
         ? task.processes
         : [
@@ -56,7 +59,11 @@ function normalize(input: unknown): Proc[] {
     }));
 }
 
-function makeCells(processes: Proc[], remaining: Record<string, number>, running: string | null): VisualEntity[] {
+function makeCells(
+    processes: Proc[],
+    remaining: Record<string, number>,
+    running: string | null,
+): VisualEntity[] {
     return processes.map((process, index) => {
         const left = remaining[process.id] ?? 0;
         let state: EntityState = "idle";
@@ -75,7 +82,13 @@ function makeCells(processes: Proc[], remaining: Record<string, number>, running
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: 0, col: index, id: process.id, remaining: left, arrival: process.arrival },
+            metadata: {
+                row: 0,
+                col: index,
+                id: process.id,
+                remaining: left,
+                arrival: process.arrival,
+            },
         };
     });
 }
@@ -108,6 +121,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(processes, remaining, null),
+        edges: [],
+        description: `Sorted by arrival: ${order.map((item) => `${item.process.id}@${item.process.arrival}`).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 1, cols: processes.length, time: 0, gantt: [] as string[] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(processes, remaining, null),
+        edges: [],
+        description: `Clock set to 0 with all ${processes.length} process(es) unfinished.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: 1, cols: processes.length, time: 0, gantt: [] as string[] },
+    };
+    step += 1;
+
+    let first = true;
     for (const { process } of order) {
         if (process.arrival > time) {
             segments.push({ id: "IDLE", start: time, end: process.arrival });
@@ -116,18 +152,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const start = time;
         time += process.burst;
         segments.push({ id: process.id, start, end: time });
-        completion[process.id] = time;
         remaining[process.id] = 0;
         yield {
             stepNumber: step,
             entities: makeCells(processes, remaining, process.id),
             edges: [],
             description: `Dispatch ${process.id} from ${start} to ${time}; it arrived at ${process.arrival} and ran ${process.burst} unit(s).`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { rows: 1, cols: processes.length, time, gantt: ganttStrings(segments) },
         };
         step += 1;
+        completion[process.id] = time;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(processes, remaining, null),
+                edges: [],
+                description: `Recorded ${process.id}'s completion time as ${time}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: { rows: 1, cols: processes.length, time, gantt: ganttStrings(segments) },
+            };
+            step += 1;
+            first = false;
+        }
     }
 
     const turnaround: Record<string, number> = {};
@@ -146,8 +195,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(processes, remaining, null),
         edges: [],
-        description: `All processes finished at time ${time}; average waiting time ${(waitSum / count).toFixed(2)}.`,
+        description: `Computed turnaround and waiting per process: ${processes.map((process) => `${process.id} T=${turnaround[process.id] ?? 0} W=${waiting[process.id] ?? 0}`).join(", ")}.`,
         codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: processes.length,
+            time,
+            gantt: ganttStrings(segments),
+            turnaround: processes.map((process) => turnaround[process.id] ?? 0),
+            waiting: processes.map((process) => waiting[process.id] ?? 0),
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(processes, remaining, null),
+        edges: [],
+        description: `All processes finished at time ${time}; average waiting time ${(waitSum / count).toFixed(2)}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: {
             rows: 1,
@@ -207,8 +273,7 @@ const module: AlgorithmModule = {
         "read each process with its arrival time and burst",
         "sort processes by arrival time, breaking ties by input order",
         "set the clock to zero and keep every process unfinished",
-        "if the CPU is idle, advance the clock to the next arrival and log idle time",
-        "run the chosen process to completion and log its Gantt segment",
+        "if the CPU is idle, advance to the next arrival, then run the process to completion and log its Gantt segment",
         "record its completion time as the current clock",
         "compute turnaround as completion minus arrival and waiting as turnaround minus burst",
         "done: report the timeline and average waiting time",

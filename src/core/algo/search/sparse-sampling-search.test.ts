@@ -58,7 +58,9 @@ describe("Sparse Sampling Search", () => {
         const { final } = runAll(input);
         const expected = expectimax(input.start, input.horizon, input.actions);
         expect(final.meta["bestValue"]).toBeCloseTo(expected, 6);
-        expect(final.meta["bestAction"]).toBe(bestActionName(input.start, input.horizon, input.actions));
+        expect(final.meta["bestAction"]).toBe(
+            bestActionName(input.start, input.horizon, input.actions),
+        );
     });
 
     it("brackets the estimate between the extreme returns", () => {

@@ -13,6 +13,12 @@ describe("DynamicSegmentTree", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("counts one point per insert in the root sum", () => {
+        const input = dynamicSegmentTree.defaultInput as { inserts: number[] };
+        const frames = [...dynamicSegmentTree.run(input)];
+        expect(frames[frames.length - 1]?.entities[0]?.value).toBe(input.inserts.length);
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = dynamicSegmentTree.run(dynamicSegmentTree.defaultInput);
         let frames = 0;

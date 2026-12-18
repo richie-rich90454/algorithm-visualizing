@@ -88,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sample, -1, true),
             edges: [],
             description: "Empty sample; Anderson-Darling statistic is zero.",
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
             meta: { n, mean: 0, sd: 0, statistic: 0 },
         };
@@ -102,7 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sample, -1, true),
             edges: [],
             description: "A single observation cannot depart from a fitted normal.",
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
             meta: { n, mean, sd: 0, statistic: 0 },
         };
@@ -114,6 +114,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         sumSquares += (value - mean) ** 2;
     }
     const sd = Math.sqrt(sumSquares / (n - 1));
+    yield {
+        stepNumber: step,
+        entities: makeBars(sample, -1, false),
+        edges: [],
+        description: `Fitted normal: mean ${mean.toFixed(3)}, standard deviation ${sd.toFixed(3)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, mean, sd, statistic: 0 },
+    };
+    step += 1;
     let weightedSum = 0;
 
     if (sd > 0) {
@@ -128,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(sample, i, false),
                 edges: [],
                 description: `Order statistic ${i + 1}: z = ${zLow.toFixed(3)}, weighted tail sum is ${weightedSum.toFixed(4)}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2 + (i % 2),
                 layout: "array",
                 meta: { n, mean, sd, statistic: 0, weightedSum },
             };
@@ -142,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(sample, -1, true),
         edges: [],
         description: `Anderson-Darling A squared = ${statistic.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, mean, sd, statistic, weightedSum },
     };
@@ -186,9 +196,7 @@ const module: AlgorithmModule = {
         "compute the sample mean and standard deviation",
         "for each sorted value standardize it to a z score",
         "add (2 i minus 1) times the two normal log tail probabilities",
-        "divide the accumulated sum by the sample size",
-        "subtract the sample size to obtain A squared",
-        "done: report the Anderson-Darling statistic",
+        "done: report A squared = -n - sum / n",
     ],
 };
 

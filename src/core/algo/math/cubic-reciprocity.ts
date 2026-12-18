@@ -64,7 +64,7 @@ function toPrimary(a: Eis): Eis | null {
 }
 
 function findPrimaryPrime(p: number): Eis | null {
-    const bound = Math.ceil(Math.sqrt(p)) + 1;
+    const bound = Math.ceil(2 * Math.sqrt(p / 3)) + 1;
     for (let a = -bound; a <= bound; a += 1) {
         for (let b = -bound; b <= bound; b += 1) {
             if (norm([a, b]) === p) {
@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities.push({
                     id: `cell-${i}-${j}`,
                     type: "cell",
-                    label: i === j ? "-" : CHAR_LABEL[char ?? 0] ?? "?",
+                    label: i === j ? "-" : (CHAR_LABEL[char ?? 0] ?? "?"),
                     value: char ?? -1,
                     state: i === j ? "idle" : active ? "active" : "unvisited",
                     x: 0,
@@ -145,6 +145,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeGrid(-1, -1, "setup"),
+        edges: [],
+        description: `Primary Eisenstein primes: ${primary.map((pi, i) => (pi ? `${primes[i]}: ${pi[0]} + ${pi[1]}w` : `${primes[i]}: none`)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: primes.length,
+            cols: primes.length,
+            primes,
+            primary: primary.map((pi) => (pi ? pi.join(",") : "none")),
+        },
+    };
+    step += 1;
+
     let pairs = 0;
     let failures = 0;
     for (let i = 0; i < primes.length; i += 1) {
@@ -160,8 +176,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeGrid(i, j, holds ? "holds" : "failed"),
                 edges: [],
-                description: `pi=${primes[i]}, rho=${primes[j]}: [pi/rho] = ${CHAR_LABEL[left ?? 0]}, [rho/pi] = ${CHAR_LABEL[right ?? 0]}, reciprocity ${holds ? "holds" : "fails"}.`,
+                description: `Pair (${primes[i]}, ${primes[j]}): map Z[w] into the residue field and raise each prime to (norm-1)/3.`,
                 codeLineNumber: 2,
+                layout: "grid",
+                meta: { rows: primes.length, cols: primes.length, i, j, pairs },
+            };
+            step += 1;
+
+            yield {
+                stepNumber: step,
+                entities: makeGrid(i, j, holds ? "holds" : "failed"),
+                edges: [],
+                description: `pi=${primes[i]}, rho=${primes[j]}: [pi/rho] = ${CHAR_LABEL[left ?? 0]}, [rho/pi] = ${CHAR_LABEL[right ?? 0]}, reciprocity ${holds ? "holds" : "fails"}.`,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: {
                     rows: primes.length,
@@ -184,9 +211,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeGrid(-1, -1, failures === 0 ? "verified" : "failed"),
         edges: [],
         description: `Cubic reciprocity verified on ${pairs} prime pairs with ${failures} failure(s).`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: primes.length, cols: primes.length, pairs, failures, verified: failures === 0 },
+        meta: {
+            rows: primes.length,
+            cols: primes.length,
+            pairs,
+            failures,
+            verified: failures === 0,
+        },
     };
 }
 
@@ -200,11 +233,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "represent Eisenstein integers as a + b*omega",
-        "for each pair (pi, rho) of primary primes",
-        "for each rational prime p = 1 mod 3 find a primary prime pi above p; map Z[omega] into the field mod norm(rho) sending omega to a cube root",
-        "raise rho to the power (norm(pi)-1)/3 to get [rho/pi]; raise pi to the power (norm(rho)-1)/3 to get [pi/rho]; compare the two cubic character values",
+        "for each rational prime p = 1 mod 3 find a primary prime pi above p",
+        "for each pair (pi, rho), map Z[omega] into the residue field and find a cube root",
+        "raise rho to (norm(pi)-1)/3 for [rho/pi] and pi to (norm(rho)-1)/3 for [pi/rho]; compare",
         "done: report whether the reciprocity law held on all pairs",
-        ],
+    ],
     education: {
         intuition:
             "Cubic residues live in the Eisenstein integers rather than the ordinary integers. Just as quadratic reciprocity compares two Legendre symbols, cubic reciprocity compares two cubic residue characters. Writing each prime in a canonical primary form removes the ambiguity from multiplication by the six units.",

@@ -55,7 +55,10 @@ function makeCells(
             cells.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
-                label: (kind === "lower" && row === 0) || (kind === "upper" && row === n - 1) ? "" : value.toFixed(3),
+                label:
+                    (kind === "lower" && row === 0) || (kind === "upper" && row === n - 1)
+                        ? ""
+                        : value.toFixed(3),
                 value,
                 state,
                 x: 0,
@@ -70,13 +73,11 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { lower?: number[]; main?: number[]; upper?: number[]; rhs?: number[] } | null
-    ) ?? {};
+    const task =
+        (input as { lower?: number[]; main?: number[]; upper?: number[]; rhs?: number[] } | null) ??
+        {};
     const main: number[] =
-        Array.isArray(task.main) && task.main.length > 0
-            ? task.main.map(Number)
-            : [4, 4, 4, 4, 4];
+        Array.isArray(task.main) && task.main.length > 0 ? task.main.map(Number) : [4, 4, 4, 4, 4];
     const n = main.length;
     const lower: number[] =
         Array.isArray(task.lower) && task.lower.length === n - 1
@@ -87,7 +88,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? task.upper.map(Number)
             : Array.from({ length: Math.max(0, n - 1) }, () => -1);
     const rhs: number[] =
-        Array.isArray(task.rhs) && task.rhs.length === n ? task.rhs.map(Number) : [2, 4, 6, 8, 16].slice(0, n);
+        Array.isArray(task.rhs) && task.rhs.length === n
+            ? task.rhs.map(Number)
+            : [2, 4, 6, 8, 16].slice(0, n);
 
     const d = [...main];
     const b = [...rhs];
@@ -101,7 +104,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Tridiagonal solve of size ${n}; the forward sweep will eliminate the subdiagonal.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: n, cols: 5, n, lower: [...lower], main: [...d], upper: [...upper], rhs: [...b], solution: [...solution], residual: 0 },
+        meta: {
+            rows: n,
+            cols: 5,
+            n,
+            lower: [...lower],
+            main: [...d],
+            upper: [...upper],
+            rhs: [...b],
+            solution: [...solution],
+            residual: 0,
+        },
     };
     step += 1;
 
@@ -120,15 +133,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(lower, d, upper, b, solution, i, "forward"),
             edges: [],
             description: `Forward sweep at row ${i}: multiplier ${factor.toFixed(4)}, updated diagonal ${(d[i] ?? 0).toFixed(4)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: n, cols: 5, n, lower: [...lower], main: [...d], upper: [...upper], rhs: [...b], solution: [...solution], residual: 0 },
+            meta: {
+                rows: n,
+                cols: 5,
+                n,
+                lower: [...lower],
+                main: [...d],
+                upper: [...upper],
+                rhs: [...b],
+                solution: [...solution],
+                residual: 0,
+            },
         };
         step += 1;
     }
 
     if (!failed) {
         solution[n - 1] = (b[n - 1] ?? 0) / (d[n - 1] ?? 1);
+        yield {
+            stepNumber: step,
+            entities: makeCells(lower, d, upper, b, solution, n - 1, "back"),
+            edges: [],
+            description: `Back substitution starts at the last row: x[${n - 1}] = ${(solution[n - 1] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: n,
+                cols: 5,
+                n,
+                lower: [...lower],
+                main: [...d],
+                upper: [...upper],
+                rhs: [...b],
+                solution: [...solution],
+                residual: 0,
+            },
+        };
+        step += 1;
         for (let i = n - 2; i >= 0; i -= 1) {
             solution[i] = ((b[i] ?? 0) - (upper[i] ?? 0) * (solution[i + 1] ?? 0)) / (d[i] ?? 1);
             yield {
@@ -136,9 +179,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(lower, d, upper, b, solution, i, "back"),
                 edges: [],
                 description: `Back substitution at row ${i}: x[${i}] = ${(solution[i] ?? 0).toFixed(4)}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "grid",
-                meta: { rows: n, cols: 5, n, lower: [...lower], main: [...d], upper: [...upper], rhs: [...b], solution: [...solution], residual: 0 },
+                meta: {
+                    rows: n,
+                    cols: 5,
+                    n,
+                    lower: [...lower],
+                    main: [...d],
+                    upper: [...upper],
+                    rhs: [...b],
+                    solution: [...solution],
+                    residual: 0,
+                },
             };
             step += 1;
         }
@@ -162,9 +215,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: failed
             ? "Elimination broke down because a pivot was zero; the system needs pivoting."
             : `Solution complete with maximum equation residual ${residual.toExponential(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: n, cols: 5, n, lower: [...lower], main: [...main], upper: [...upper], rhs: [...rhs], solution: [...solution], residual, failed },
+        meta: {
+            rows: n,
+            cols: 5,
+            n,
+            lower: [...lower],
+            main: [...main],
+            upper: [...upper],
+            rhs: [...rhs],
+            solution: [...solution],
+            residual,
+            failed,
+        },
     };
 }
 
@@ -207,12 +271,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "copy the main diagonal and right-hand side into working arrays",
-        "for each row i from one to n minus one",
-        "compute the multiplier lower[i-1] divided by the working diagonal at i-1",
-        "subtract the multiplier times upper[i-1] from the diagonal and rhs at i",
+        "forward sweep: for each row i, compute the multiplier and subtract it from the diagonal and rhs",
         "set the last unknown to its rhs divided by the working diagonal",
-        "for each row i from n minus two down to zero",
-        "subtract upper[i] times the next unknown and divide by the diagonal",
+        "back substitution: for each row i from n minus two down to zero, subtract upper[i] times x[i+1] and divide by the diagonal",
         "done: report the solution and its maximum equation residual",
     ],
 };

@@ -6,8 +6,13 @@ import { describe, expect, it } from "vitest";
 import mod from "./nelson-aalen-estimator";
 import type { VisualFrame } from "@/types";
 
-function reference(times: number[], events: number[]): { distinct: number[]; hazard: number[]; atRisk: number[] } {
-    const records = times.map((time, index) => ({ time, event: events[index] === 1 ? 1 : 0 })).sort((a, b) => a.time - b.time);
+function reference(
+    times: number[],
+    events: number[],
+): { distinct: number[]; hazard: number[]; atRisk: number[] } {
+    const records = times
+        .map((time, index) => ({ time, event: events[index] === 1 ? 1 : 0 }))
+        .sort((a, b) => a.time - b.time);
     const distinct = [...new Set(records.map((record) => record.time))].sort((a, b) => a - b);
     const hazard: number[] = [];
     const atRisk: number[] = [];
@@ -52,7 +57,9 @@ describe("Nelson-Aalen Estimator", () => {
             expect(final?.meta["atRisk"]).toEqual(expected.atRisk);
             const hazard = final?.meta["cumulativeHazard"] as number[];
             expect(hazard.length).toBe(expected.hazard.length);
-            expected.hazard.forEach((value, index) => expect(hazard[index] as number).toBeCloseTo(value, 12));
+            expected.hazard.forEach((value, index) =>
+                expect(hazard[index] as number).toBeCloseTo(value, 12),
+            );
         }
     });
 
@@ -66,13 +73,18 @@ describe("Nelson-Aalen Estimator", () => {
             expect(survival[i] as number).toBeCloseTo(Math.exp(-(hazard[i] as number)), 12);
             if (i > 0) expect(hazard[i] as number).toBeGreaterThanOrEqual(hazard[i - 1] as number);
         }
-        expect(final?.meta["finalSurvival"] as number).toBeCloseTo(Math.exp(-(final?.meta["finalHazard"] as number)), 12);
+        expect(final?.meta["finalSurvival"] as number).toBeCloseTo(
+            Math.exp(-(final?.meta["finalHazard"] as number)),
+            12,
+        );
     });
 
     it("returns zero hazard when no events occur", () => {
         const frames = [...mod.run({ times: [1, 2, 3], events: [0, 0, 0] })];
         const final = frames[frames.length - 1];
-        expect((final?.meta["cumulativeHazard"] as number[]).every((value) => value === 0)).toBe(true);
+        expect((final?.meta["cumulativeHazard"] as number[]).every((value) => value === 0)).toBe(
+            true,
+        );
         expect((final?.meta["survival"] as number[]).every((value) => value === 1)).toBe(true);
         expect(final?.meta["finalHazard"]).toBe(0);
     });

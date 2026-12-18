@@ -22,4 +22,18 @@ describe("Wu-Manber", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("reports every occurrence of every pattern (independent oracle)", () => {
+        const text = "ababcab";
+        const patterns = ["ab", "bc"];
+        const frames = [...mod.run({ text, patterns })];
+        const hits = (frames[frames.length - 1]?.meta["hits"] as string[]) ?? [];
+        const expected: string[] = [];
+        for (let start = 0; start < text.length; start += 1) {
+            for (const pattern of patterns) {
+                if (text.startsWith(pattern, start)) expected.push(`${pattern}@${start}`);
+            }
+        }
+        expect(hits).toEqual(expected);
+    });
 });

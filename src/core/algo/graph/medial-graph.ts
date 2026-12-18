@@ -120,7 +120,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const medialEdges: VisualEdge[] = [];
 
     let step = 0;
-    const frame = (description: string, line: number, meta: Record<string, MetaValue> = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        meta: Record<string, MetaValue> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: [...originalNodes, ...medialNodes].map((node) => ({ ...node })),
         edges: [...originalEdges, ...medialEdges].map((edge) => ({ ...edge })),
@@ -169,13 +173,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             face.push(current);
             const [u, v] = current;
             current = [v, nextAround(v, u)];
-        } while (`${current[0]}>${current[1]}` !== start && !visited.has(`${current[0]}>${current[1]}`));
-
-        yield frame(
-            `Walk face ${faceIndex}: ${face.map(([u, v]) => `${u}→${v}`).join(", ")}.`,
-            2,
-            { face: faceIndex, length: face.length, dartsVisited: visited.size },
+        } while (
+            `${current[0]}>${current[1]}` !== start &&
+            !visited.has(`${current[0]}>${current[1]}`)
         );
+
+        yield frame(`Walk face ${faceIndex}: ${face.map(([u, v]) => `${u}→${v}`).join(", ")}.`, 2, {
+            face: faceIndex,
+            length: face.length,
+            dartsVisited: visited.size,
+        });
 
         for (let index = 0; index < face.length; index += 1) {
             const [u, v] = face[index];

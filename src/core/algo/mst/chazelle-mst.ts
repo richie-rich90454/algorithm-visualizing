@@ -87,7 +87,9 @@ function exactKruskal(vertices: string[], edges: Edge[]): { weight: number; used
         while (parent.get(r) !== r) r = parent.get(r) as string;
         return r;
     };
-    const order = edges.map((e, i) => i).sort((a, b) => (edges[a]?.[2] ?? 0) - (edges[b]?.[2] ?? 0));
+    const order = edges
+        .map((e, i) => i)
+        .sort((a, b) => (edges[a]?.[2] ?? 0) - (edges[b]?.[2] ?? 0));
     const used = new Set<number>();
     let weight = 0;
     for (const index of order) {
@@ -107,8 +109,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { vertices?: string[]; edges?: Edge[]; epsilon?: number } | null) ?? {};
     const vertices = task.vertices ?? ["A", "B", "C", "D", "E", "F"];
     const edges: Edge[] = task.edges ?? [
-        ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
-        ["C", "D", 8], ["C", "E", 10], ["D", "E", 2], ["D", "F", 6], ["E", "F", 3],
+        ["A", "B", 4],
+        ["A", "C", 2],
+        ["B", "C", 1],
+        ["B", "D", 5],
+        ["C", "D", 8],
+        ["C", "E", 10],
+        ["D", "E", 2],
+        ["D", "F", 6],
+        ["E", "F", 3],
     ];
     const epsilon = Math.max(1, task.epsilon ?? 1);
     const nodes = makeGraphNodes(vertices);
@@ -125,7 +134,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const n of nodes) n.state = "unvisited";
         for (const e of visualEdges) e.state = "idle";
     };
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean>): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: visualEdges.map((e) => ({ ...e })),
@@ -177,7 +190,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (edge) edge.state = "path";
         }
         yield snap(
-            `Extract edge ${a}-${b} with rank ${item.rank} (true weight ${item.trueKey})${item.key !== item.trueKey ? ", a corrupted key" : ""}; ${accepted ? "union joins two components" : "endpoints already connected, skipped"}.`,
+            `Extract edge ${a}-${b} with rank ${item.rank} (true weight ${item.trueKey})${item.key !== item.trueKey ? ", a corrupted key" : ""}.`,
+            2,
+            { cost: -1, accepted: candidate.length, corruptions: heap.corruptions },
+        );
+        step += 1;
+        yield snap(
+            accepted
+                ? `Union joins two components; the tree now has ${candidate.length} edge(s).`
+                : "Endpoints already connected, so the edge is skipped.",
             3,
             { cost: -1, accepted: candidate.length, corruptions: heap.corruptions },
         );
@@ -187,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const e of visualEdges) e.state = "idle";
             yield snap(
                 `Soft heap sifting raised ${heap.corruptions - lastCorruptions} key(s) to coarser ranks, bundling future operations.`,
-                2,
+                1,
                 { cost: -1, accepted: candidate.length, corruptions: heap.corruptions },
             );
             step += 1;
@@ -203,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield snap(
         `Exact certification repaired any corrupted ordering: the true MST has weight ${exact.weight} using ${exact.used.size} edge(s).`,
-        6,
+        4,
         {
             cost: exact.weight,
             optimal: exact.weight,
@@ -245,8 +266,15 @@ const module: AlgorithmModule = {
     defaultInput: {
         vertices: ["A", "B", "C", "D", "E", "F"],
         edges: [
-            ["A", "B", 4], ["A", "C", 2], ["B", "C", 1], ["B", "D", 5],
-            ["C", "D", 8], ["C", "E", 10], ["D", "E", 2], ["D", "F", 6], ["E", "F", 3],
+            ["A", "B", 4],
+            ["A", "C", 2],
+            ["B", "C", 1],
+            ["B", "D", 5],
+            ["C", "D", 8],
+            ["C", "E", 10],
+            ["D", "E", 2],
+            ["D", "F", 6],
+            ["E", "F", 3],
         ],
         epsilon: 1,
     },
@@ -254,14 +282,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "insert every edge into the soft heap with its weight as key",
-        "group items by rank and raise overfull groups' largest keys",
+        "group items by rank, raise overfull groups' largest keys, and record corruptions",
         "extract the item with the smallest current rank",
-        "if its endpoints are in different components, add the edge",
-        "record corruption events when ranks are raised",
-        "repeat until the soft heap is empty",
-        "certify the candidate tree against exact sorted edge weights",
-        "repair any wrong edge with the cut property",
-        "done: report the certified minimum spanning tree weight",
+        "if its endpoints are in different components, add the edge and repeat",
+        "certify against exact sorted weights, repair wrong edges, and report the MST weight",
     ],
 };
 

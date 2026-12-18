@@ -26,7 +26,7 @@ function checkFrames(frames: VisualFrame[], cells: number): void {
 
 /** Replicate the linear-congruential mask without importing the helper. */
 function independentMask(seed: number, size: number, p: number): number[] {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return Array.from({ length: size }, () => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         return state / 4294967296 < p ? 1 : 0;
@@ -39,7 +39,7 @@ describe("DropConnect", () => {
 
     it("matches an independent mask and recomputes every output", () => {
         const frames = [...mod.run(input)];
-        expect(frames.length).toBe(input.weights.length + 2);
+        expect(frames.length).toBe(input.weights.length + 4);
         checkFrames(frames, cellCount);
         const meta = frames.at(-1)!.meta;
         const mask = independentMask(input.seed, cellCount, input.keepProb);
@@ -86,7 +86,7 @@ describe("DropConnect", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(input.weights.length + 2);
+        expect(count).toBe(input.weights.length + 4);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -34,8 +34,11 @@ interface LongformerInput {
 export function longformerMask(n: number, window: number, globals: number[]): boolean[][] {
     const globalSet = new Set(globals);
     return Array.from({ length: n }, (_v, i) =>
-        Array.from({ length: n }, (_w, j) =>
-            Math.abs(i - j) <= window || globalSet.has(i) || globalSet.has(j)));
+        Array.from(
+            { length: n },
+            (_w, j) => Math.abs(i - j) <= window || globalSet.has(i) || globalSet.has(j),
+        ),
+    );
 }
 
 /** Masked softmax attention using the Longformer sparse pattern. */
@@ -49,19 +52,22 @@ export function longformerAttention(
     const mask = longformerMask(n, window, globals);
     const scale = Math.sqrt(d);
     const weights = tokens.map((q, i) => {
-        const scores = tokens.map((k, j) =>
-            (mask[i]?.[j] ? 1 : 0) *
-            (q.reduce((sum, value, dim) => sum + value * (k[dim] ?? 0), 0) / scale)
-            - (mask[i]?.[j] ? 0 : Infinity),
+        const scores = tokens.map(
+            (k, j) =>
+                (mask[i]?.[j] ? 1 : 0) *
+                    (q.reduce((sum, value, dim) => sum + value * (k[dim] ?? 0), 0) / scale) -
+                (mask[i]?.[j] ? 0 : Infinity),
         );
         const max = Math.max(...scores.filter(Number.isFinite));
-        const exps = scores.map((score) => Number.isFinite(score) ? Math.exp(score - max) : 0);
+        const exps = scores.map((score) => (Number.isFinite(score) ? Math.exp(score - max) : 0));
         const total = exps.reduce((a, b) => a + b, 0);
         return exps.map((value) => value / total);
     });
     const output = tokens.map((_row, i) =>
         Array.from({ length: d }, (_v, dim) =>
-            weights[i]!.reduce((sum, weight, j) => sum + weight * (tokens[j]?.[dim] ?? 0), 0)));
+            weights[i]!.reduce((sum, weight, j) => sum + weight * (tokens[j]?.[dim] ?? 0), 0),
+        ),
+    );
     return { mask, weights, output };
 }
 
@@ -82,7 +88,14 @@ function cells(values: number[], states: EntityState[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LongformerInput | null) ?? {};
-    const tokens: number[][] = task.tokens ?? [[1, 0], [0, 1], [1, 1], [0.5, 0.5], [1, 0.2], [0.2, 1]];
+    const tokens: number[][] = task.tokens ?? [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+        [0.5, 0.5],
+        [1, 0.2],
+        [0.2, 1],
+    ];
     const window = typeof task.window === "number" ? Math.max(0, task.window) : 1;
     const globals: number[] = task.globals ?? [0, 5];
     const { mask, weights, output } = longformerAttention(tokens, window, globals);
@@ -93,7 +106,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: cells(maskFlat.map(() => 0), maskFlat.map(() => "unvisited")),
+        entities: cells(
+            maskFlat.map(() => 0),
+            maskFlat.map(() => "unvisited"),
+        ),
         edges: [],
         description: `Prepare ${n} tokens with a sliding window of ${window} and ${globals.length} global token(s).`,
         codeLineNumber: 0,
@@ -104,7 +120,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: cells(maskFlat, maskFlat.map((v) => v ? "active" : "idle")),
+        entities: cells(
+            maskFlat,
+            maskFlat.map((v) => (v ? "active" : "idle")),
+        ),
         edges: [],
         description: `Build the sparse mask: a sliding band plus global rows and columns.`,
         codeLineNumber: 1,
@@ -115,7 +134,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: cells(weightFlat, weightFlat.map(() => "comparing")),
+        entities: cells(
+            weightFlat,
+            weightFlat.map(() => "comparing"),
+        ),
         edges: [],
         description: `Apply masked softmax so each token attends only to its allowed positions.`,
         codeLineNumber: 2,
@@ -126,12 +148,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: cells(output.flat(), output.flat().map(() => "sorted")),
+        entities: cells(
+            output.flat(),
+            output.flat().map(() => "sorted"),
+        ),
         edges: [],
-        description: `Done: each token has a context vector from its sparse neighborhood.`,
+        description: `Average values with the softmax weights to get each token's context vector.`,
         codeLineNumber: 3,
         layout: "matrix",
         meta: { n, window, globals, mask, weights: weightFlat, output: output.flat() },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(
+            output.flat(),
+            output.flat().map(() => "sorted"),
+        ),
+        edges: [],
+        description: `Done: each token has a context vector from its sparse neighborhood.`,
+        codeLineNumber: 4,
+        layout: "matrix",
+        meta: { n, window, globals, mask, weights: weightFlat, output: output.flat(), done: true },
     };
 }
 
@@ -165,7 +204,14 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n (w + g) d)", space: "O(n (w + g))" },
     defaultInput: {
-        tokens: [[1, 0], [0, 1], [1, 1], [0.5, 0.5], [1, 0.2], [0.2, 1]],
+        tokens: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0.5, 0.5],
+            [1, 0.2],
+            [0.2, 1],
+        ],
         window: 1,
         globals: [0, 5],
     },
@@ -174,10 +220,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read tokens, window radius and global token indices",
         "for each pair allow attention if close or either token is global",
-        "compute scaled dot-product scores for allowed pairs",
-        "set disallowed scores to negative infinity; then report the sparse attention output",
-        "apply softmax over allowed scores only",
+        "compute scaled dot-product scores for allowed pairs, mask the rest, and apply softmax",
         "average values with the resulting weights",
+        "done: report the sparse attention output",
     ],
 };
 

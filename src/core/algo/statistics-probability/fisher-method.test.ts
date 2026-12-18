@@ -8,7 +8,7 @@ import mod from "./fisher-method";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], k: number): void {
-    expect(frames.length).toBe(k + 2);
+    expect(frames.length).toBe(k + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -56,7 +56,7 @@ describe("FisherMethod", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(6);
+        expect(count).toBe(8);
         expect(generator.next().done).toBe(true);
     });
 });

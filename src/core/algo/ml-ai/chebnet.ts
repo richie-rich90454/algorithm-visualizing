@@ -57,7 +57,8 @@ export function scaledLaplacian(adjacency: Matrix, lambdaMax: number): Matrix {
     const degree = adjacency.map((row) => row.reduce((a, b) => a + b, 0));
     const L = identity(n).map((_row, i) =>
         Array.from({ length: n }, (_, j) => {
-            const scaled = (adjacency[i]?.[j] ?? 0) / (Math.sqrt(degree[i] || 1) * Math.sqrt(degree[j] || 1));
+            const scaled =
+                (adjacency[i]?.[j] ?? 0) / (Math.sqrt(degree[i] || 1) * Math.sqrt(degree[j] || 1));
             return (i === j ? 1 : 0) - scaled;
         }),
     );
@@ -80,13 +81,24 @@ export function chebyshevPolynomials(Ltilde: Matrix, k: number): Matrix[] {
 }
 
 /** Run a ChebNet layer and return the polynomial sum per order plus the final output. */
-export function chebnetForward(adjacency: Matrix, features: Matrix, weights: Matrix[], k: number, lambdaMax: number) {
+export function chebnetForward(
+    adjacency: Matrix,
+    features: Matrix,
+    weights: Matrix[],
+    k: number,
+    lambdaMax: number,
+) {
     const Ltilde = scaledLaplacian(adjacency, lambdaMax);
     const polynomials = chebyshevPolynomials(Ltilde, k);
     const partials: Matrix[] = [];
-    let total = identity(features.length).map(() => new Array(weights[0]?.[0]?.length ?? 0).fill(0));
+    let total = identity(features.length).map(() =>
+        new Array(weights[0]?.[0]?.length ?? 0).fill(0),
+    );
     for (let order = 0; order < k; order += 1) {
-        const term = multiply(multiply(polynomials[order] ?? identity(features.length), features), weights[order] ?? []);
+        const term = multiply(
+            multiply(polynomials[order] ?? identity(features.length), features),
+            weights[order] ?? [],
+        );
         total = total.map((row, i) => row.map((v, j) => v + (term[i]?.[j] ?? 0)));
         partials.push(total.map((row) => row.slice()));
     }
@@ -120,23 +132,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0, 1],
         [2, -1],
     ];
-    const k = typeof task.k === "number" && task.k > 0 ? Math.floor(task.k) : 3;
+    const requestedK =
+        typeof task.k === "number" && task.k > 0 ? Math.min(16, Math.floor(task.k)) : 3;
     const lambdaMax = typeof task.lambdaMax === "number" && task.lambdaMax > 0 ? task.lambdaMax : 2;
-    const weights: Matrix[] = task.weights ?? [
-        [
-            [1, 0],
-            [0, 1],
-        ],
-        [
-            [0.5, 0],
-            [0, 0.5],
-        ],
-        [
-            [0, 0.2],
-            [0.2, 0],
-        ],
-    ].slice(0, k);
-    const { Ltilde, polynomials, partials, output } = chebnetForward(adjacency, features, weights, k, lambdaMax);
+    const weights: Matrix[] = (
+        task.weights && task.weights.length > 0
+            ? task.weights
+            : [
+                  [
+                      [1, 0],
+                      [0, 1],
+                  ],
+                  [
+                      [0.5, 0],
+                      [0, 0.5],
+                  ],
+                  [
+                      [0, 0.2],
+                      [0.2, 0],
+                  ],
+              ]
+    ).slice(0, requestedK);
+    const k = Math.max(1, Math.min(requestedK, weights.length));
+    const { Ltilde, polynomials, partials, output } = chebnetForward(
+        adjacency,
+        features,
+        weights,
+        k,
+        lambdaMax,
+    );
     const n = adjacency.length;
     const edges: VisualFrame["edges"] = [];
     for (let i = 0; i < n; i += 1) {
@@ -157,7 +181,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: nodes(features, features.map(() => "unvisited")),
+        entities: nodes(
+            features,
+            features.map(() => "unvisited"),
+        ),
         edges,
         description: `Build the scaled Laplacian for a ${n}-node graph and prepare ${k} Chebyshev orders.`,
         codeLineNumber: 0,
@@ -166,22 +193,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: nodes(
+            features,
+            features.map(() => "unvisited"),
+        ),
+        edges,
+        description: `Scale the Laplacian by 2 / ${lambdaMax} so its spectrum fits the Chebyshev interval.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: { phase: "scale", k, lambdaMax, Ltilde, output: [] },
+    };
+    step += 1;
+
     for (let order = 0; order < k; order += 1) {
         yield {
             stepNumber: step,
-            entities: nodes(partials[order] ?? output, features.map((_, i) => (i < order + 1 ? "active" : "unvisited"))),
+            entities: nodes(
+                partials[order] ?? output,
+                features.map((_, i) => (i < order + 1 ? "active" : "unvisited")),
+            ),
             edges,
-            description: `Order ${order}: add T_${order}(Ltilde) times the features times weight ${order} to the output sum.`,
-            codeLineNumber: 1,
+            description:
+                order < 2
+                    ? `Order ${order}: ${order === 0 ? "T_0 is the identity" : "T_1 is the scaled Laplacian"} times the features times weight ${order} added to the output sum.`
+                    : `Order ${order}: apply the recurrence T_${order} = 2 Ltilde T_${order - 1} - T_${order - 2}, then add T_${order} times the features times weight ${order}.`,
+            codeLineNumber: order < 2 ? 2 : 3,
             layout: "graph",
-            meta: { phase: "order", k, order, lambdaMax, polynomials, Ltilde, output: partials[order] ?? output },
+            meta: {
+                phase: "order",
+                k,
+                order,
+                lambdaMax,
+                polynomials,
+                Ltilde,
+                output: partials[order] ?? output,
+            },
         };
         step += 1;
     }
 
     yield {
         stepNumber: step,
-        entities: nodes(output, features.map(() => "sorted")),
+        entities: nodes(
+            output,
+            features.map(() => "sorted"),
+        ),
         edges,
         description: "Done: the Chebyshev polynomial sum is the ChebNet output.",
         codeLineNumber: 4,

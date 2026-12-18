@@ -52,6 +52,8 @@ interface RankWidthInput {
 /** Extra metadata entries used by the frames of this module. */
 type RankExtra = Record<string, number | string | boolean | number[] | string[]>;
 
+const MAX_VERTICES = 12;
+
 /**
  * The rank-width generator.
  *
@@ -195,7 +197,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // ---- Frame 0: the untouched graph. ----
     yield snapGraph(`Rank-width of a ${n}-vertex graph – cut-rank is GF(2) matrix rank.`, 0, 0, 0);
     if (n === 0) {
-        yield snapGraph("Empty graph – rank-width is 0.", 9, 0, 0, { rankWidth: 0 });
+        yield snapGraph("Empty graph – rank-width is 0.", 8, 0, 0, { rankWidth: 0 });
+        return;
+    }
+    if (n > MAX_VERTICES) {
+        yield snapGraph(
+            `Input has ${n} vertices; the exact subset DP is capped at ${MAX_VERTICES}, so the rank-width is undecided.`,
+            8,
+            0,
+            0,
+            { rankWidth: "undecided", capped: true },
+        );
         return;
     }
 
@@ -277,7 +289,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         rw[mask] = best;
         bestSplit[mask] = bestA;
-        yield snapGraph(`Store rw(S) = ${best} and the split that achieved it.`, 7, mask, bestA, {
+        yield snapGraph(`Store rw(S) = ${best} and the split that achieved it.`, 6, mask, bestA, {
             candidate: best,
         });
     }
@@ -332,7 +344,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: sliceNodes.map((node) => ({ ...node })),
             edges: sliceEdges.map((edge) => ({ ...edge })),
             description: `Rebuild the split tree – ${Math.min(treeNodes.length, i + 16)} of ${treeNodes.length} nodes placed.`,
-            codeLineNumber: 8,
+            codeLineNumber: 7,
             layout: "tree",
             meta: { rankWidth: answer, treeNodes: treeNodes.length },
         };
@@ -344,7 +356,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: treeNodes.map((node) => ({ ...node })),
         edges: treeEdges.map((edge) => ({ ...edge })),
         description: `Done – exact rank-width ${answer}: every split in the tree has cut-rank at most ${answer}.`,
-        codeLineNumber: 9,
+        codeLineNumber: 8,
         layout: "tree",
         meta: {
             rankWidth: answer,
@@ -379,8 +391,7 @@ const module: AlgorithmModule = {
         "for each subset S by increasing size, fix the smallest vertex r in S",
         "for each split S = A ∪ B with r ∈ A and both sides nonempty",
         "candidate ← max(cutrank(A), cutrank(B), rw(A), rw(B))",
-        "keep the smallest candidate and remember its split A",
-        "rw(S) ← the smallest candidate",
+        "keep the smallest candidate, remember its split A, and set rw(S) to it",
         "rebuild the split tree from the remembered splits",
         "done: rw(V) is the exact rank-width",
     ],

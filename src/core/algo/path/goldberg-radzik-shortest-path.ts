@@ -107,6 +107,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             order.push(u);
         };
         for (const v of labels) if (!seen.has(v) && (dist.get(v) as number) < Infinity) dfs(v);
+        yield snap(
+            `Round ${round}: DFS order ${[...order].reverse().join(" → ")} over reachable vertices.`,
+            1,
+            { round, settled: 0, visits: round },
+        );
+        step += 1;
         let changed = false;
         for (let i = order.length - 1; i >= 0; i -= 1) {
             const u = order[i] as string;
@@ -125,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if ((dist.get(v) as number) < Infinity && v !== start) setN(v, "visited");
         yield snap(
             `Round ${round}: DFS order ${[...order].reverse().join(" → ")} with distances ${labels.map((v) => `${v}=${dist.get(v)}`).join(", ")}${changed ? "" : " with no change, so distances are optimal"}.`,
-            3,
+            2,
             {
                 round,
                 settled: labels.filter((v) => (dist.get(v) as number) < Infinity).length,
@@ -141,11 +147,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if ((dist.get(u) as number) + w < (dist.get(v) as number)) negCycle = true;
         }
     for (const v of labels) if ((dist.get(v) as number) < Infinity) setN(v, "sorted");
+    if (!negCycle) {
+        yield snap(
+            "Post-check over every edge: no edge can still be relaxed, so no negative cycle exists.",
+            3,
+            { round: labels.length, settled: labels.length, visits: labels.length },
+        );
+        step += 1;
+    }
     yield snap(
         negCycle
             ? "Negative cycle detected through a still-relaxable edge: distances are unbounded."
             : `Final distances from ${start}: ${labels.map((v) => `${v}=${dist.get(v)}`).join(", ")}.`,
-        6,
+        negCycle ? 3 : 4,
         {
             negativeCycle: negCycle,
             settled: labels.length,
@@ -156,26 +170,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Goldberg-Radzik finds single-source shortest paths when edges may be negative as long as no negative cycle exists. Each round runs a depth-first search over reachable vertices to get an order, then relaxes edges in that order so improvements propagate quickly. A round with no change certifies that all distances are optimal.",
-        "invariants": [
+        intuition:
+            "Goldberg-Radzik finds single-source shortest paths when edges may be negative as long as no negative cycle exists. Each round runs a depth-first search over reachable vertices to get an order, then relaxes edges in that order so improvements propagate quickly. A round with no change certifies that all distances are optimal.",
+        invariants: [
             "Distances only decrease over successive rounds.",
             "A round with no relaxation means the distance labels satisfy every edge inequality.",
-            "If a change persists after enough rounds in a reachable region, a negative cycle exists."
+            "If a change persists after enough rounds in a reachable region, a negative cycle exists.",
         ],
-        "correctness": "When no edge can relax a distance, the labels satisfy d[v] at most d[u] plus w for every edge, which is the certificate of shortest paths in the absence of negative cycles, so the distances are optimal. The DFS ordering accelerates propagation but the repeated relaxation still converges to that fixed point.",
-        "complexityRationale": "Each of up to V rounds scans E edges, giving O(V E) worst case, with O(V + E) space for distances and the DFS stack.",
-        "uses": [
+        correctness:
+            "When no edge can relax a distance, the labels satisfy d[v] at most d[u] plus w for every edge, which is the certificate of shortest paths in the absence of negative cycles, so the distances are optimal. The DFS ordering accelerates propagation but the repeated relaxation still converges to that fixed point.",
+        complexityRationale:
+            "Each of up to V rounds scans E edges, giving O(V E) worst case, with O(V + E) space for distances and the DFS stack.",
+        uses: [
             "Shortest paths with negative edges but no negative cycles",
             "A practical alternative to Bellman-Ford",
-            "Difference-constraint systems and scheduling models"
+            "Difference-constraint systems and scheduling models",
         ],
-        "references": [
+        references: [
             "Goldberg and Radzik, A Heuristic Improvement of the Bellman-Ford Algorithm (1993)",
-            "Bellman, On a Routing Problem (1958)"
+            "Bellman, On a Routing Problem (1958)",
         ],
-        "workedExample": "For edges A-B 2, B-C -1, and C-D 2, the DFS order lets one round propagate A 0, B 2, C 1, D 3. A following round changes nothing, certifying optimality; a negative cycle would keep producing decreases."
+        workedExample:
+            "For edges A-B 2, B-C -1, and C-D 2, the DFS order lets one round propagate A 0, B 2, C 1, D 3. A following round changes nothing, certifying optimality; a negative cycle would keep producing decreases.",
     },
     id: "goldberg-radzik-shortest-path",
     name: "Goldberg–Radzik Shortest Path",
@@ -198,10 +215,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "dist[s] ← 0, dist[v] ← infinite for v not equal to s",
         "DFS over reachable vertices for topological order",
-        "relax edges in that order to propagate improvements",
-        "repeat rounds until one round changes nothing",
-        "no-change round certifies all distances optimal",
-        "one more check: improvement means negative cycle",
+        "relax edges in that order, repeating rounds until one changes nothing",
+        "one more check: an improvement now means a negative cycle",
         "done: report final distances from source s",
     ],
 };

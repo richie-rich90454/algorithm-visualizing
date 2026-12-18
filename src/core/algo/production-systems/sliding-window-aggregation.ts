@@ -55,10 +55,14 @@ function buildEntities(values: number[], start: number, end: number): VisualEnti
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { values?: number[]; window?: number; aggregate?: Aggregate } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) ? task.values : [1, 3, 2, 5, 4, 6, 1, 2, 7, 3];
+    const task =
+        (input as { values?: number[]; window?: number; aggregate?: Aggregate } | null) ?? {};
+    const values: number[] = Array.isArray(task.values)
+        ? task.values
+        : [1, 3, 2, 5, 4, 6, 1, 2, 7, 3];
     const width = Math.max(1, Math.min(values.length || 1, Math.floor(task.window ?? 3)));
-    const kind: Aggregate = task.aggregate === "min" || task.aggregate === "max" ? task.aggregate : "sum";
+    const kind: Aggregate =
+        task.aggregate === "min" || task.aggregate === "max" ? task.aggregate : "sum";
     const results: Array<{ end: number; value: number }> = [];
     let step = 0;
 
@@ -69,7 +73,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Sliding ${kind} over ${values.length} value(s) with window size ${width}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: values.length, window: width, aggregate: kind, results: [], phase: "start" },
+        meta: {
+            rows: 1,
+            cols: values.length,
+            window: width,
+            aggregate: kind,
+            results: [],
+            phase: "start",
+        },
     };
 
     for (let end = width - 1; end < values.length; end += 1) {
@@ -82,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: buildEntities(values, start, end),
             edges: [],
             description: `Window [${start}, ${end}] holds ${slice.join(", ")}; ${kind} = ${value}.`,
-            codeLineNumber: 2,
+            codeLineNumber: end === width - 1 ? 1 : 2,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -102,10 +113,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: buildEntities(values, -1, -1),
         edges: [],
-        description: `Computed ${results.length} sliding-window ${kind} value(s).`,
-        codeLineNumber: 5,
+        description: `Recorded ${results.length} window aggregate(s).`,
+        codeLineNumber: 3,
         layout: "grid",
-        meta: { rows: 1, cols: values.length, window: width, aggregate: kind, results, values: results.map((r) => r.value), phase: "done" },
+        meta: {
+            rows: 1,
+            cols: values.length,
+            window: width,
+            aggregate: kind,
+            results: results.slice(),
+            phase: "record",
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(values, -1, -1),
+        edges: [],
+        description: `Computed ${results.length} sliding-window ${kind} value(s).`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: values.length,
+            window: width,
+            aggregate: kind,
+            results,
+            values: results.map((r) => r.value),
+            phase: "done",
+        },
     };
 }
 
@@ -144,9 +180,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the stream values, the window size and the aggregate kind",
         "for each ending index from window minus one to the last value",
-        "let the window start at the ending index minus window plus one",
-        "collect the values between the window start and end",
-        "compute the requested aggregate over those values",
+        "collect the values between the window start and end and compute the aggregate",
         "record the aggregate for this window position",
         "done: return the full list of window aggregates",
     ],

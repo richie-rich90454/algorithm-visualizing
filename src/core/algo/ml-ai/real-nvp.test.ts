@@ -50,9 +50,22 @@ function checkFrames(frames: VisualFrame[], dim: number): void {
 
 describe("RealNVP affine coupling", () => {
     const cases: Input[] = [
-        { x: [1, 2], layers: [{ scale: 0.4, shift: 0.2, flip: false }, { scale: -0.3, shift: 0.5, flip: true }] },
+        {
+            x: [1, 2],
+            layers: [
+                { scale: 0.4, shift: 0.2, flip: false },
+                { scale: -0.3, shift: 0.5, flip: true },
+            ],
+        },
         { x: [-2, 0.5], layers: [{ scale: 0, shift: 0, flip: false }] },
-        { x: [3, -1], layers: [{ scale: 0.7, shift: -0.4, flip: true }, { scale: 0.2, shift: 0.9, flip: false }, { scale: -0.5, shift: 0.1, flip: true }] },
+        {
+            x: [3, -1],
+            layers: [
+                { scale: 0.7, shift: -0.4, flip: true },
+                { scale: 0.2, shift: 0.9, flip: false },
+                { scale: -0.5, shift: 0.1, flip: true },
+            ],
+        },
         mod.defaultInput as Input,
     ];
 

@@ -87,16 +87,15 @@ function makeBars(values: number[], binary: number[], highlight: boolean): Visua
 
 /** The BinaryConnect training generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             w0?: number[];
             x?: number[][];
             y?: number[];
             lr?: number;
             epochs?: number;
             clip?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const w = (task.w0 ?? [0.2, -0.3]).slice();
     const x = task.x ?? [
         [1, 0],
@@ -108,7 +107,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const y = task.y ?? [2, 1, 2, 4, 3, 4];
     const lr = typeof task.lr === "number" ? task.lr : 0.5;
-    const epochs = Math.max(1, Math.floor(typeof task.epochs === "number" ? task.epochs : 6));
+    const rawEpochs = Math.floor(typeof task.epochs === "number" ? task.epochs : 6);
+    const epochs = Math.min(1000, Math.max(1, Number.isFinite(rawEpochs) ? rawEpochs : 6));
     const clip = typeof task.clip === "number" ? Math.abs(task.clip) : 1;
     const dim = w.length;
 
@@ -148,7 +148,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Forward pass with the binary weights gives loss ${loss.toFixed(6)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { epoch: epoch + 1, weights: [...w], binary: [...wb], loss, predictions: [...pred] },
+            meta: {
+                epoch: epoch + 1,
+                weights: [...w],
+                binary: [...wb],
+                loss,
+                predictions: [...pred],
+            },
         };
         step += 1;
 

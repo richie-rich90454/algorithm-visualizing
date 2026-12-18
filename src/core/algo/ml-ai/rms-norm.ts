@@ -62,9 +62,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RmsNormInput | null) ?? {};
     const x: number[] = Array.isArray(task.x) && task.x.length > 0 ? task.x.slice() : [1, 2, -2, 4];
     const d = x.length;
-    const gamma: number[] = Array.isArray(task.gamma) && task.gamma.length === d
-        ? task.gamma.slice()
-        : new Array<number>(d).fill(1);
+    const gamma: number[] =
+        Array.isArray(task.gamma) && task.gamma.length === d
+            ? task.gamma.slice()
+            : new Array<number>(d).fill(1);
     const eps = typeof task.eps === "number" && task.eps >= 0 ? task.eps : 1e-6;
     const { meanSquare, rms, normalized, output } = rmsNorm(x, gamma, eps);
 
@@ -84,8 +85,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(x, "active"),
         edges: [],
-        description: `Mean square ${meanSquare.toFixed(4)} gives RMS ${rms.toFixed(4)} with epsilon ${eps}.`,
+        description: `Mean of the squared components is ${meanSquare.toFixed(4)}.`,
         codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            x: x.map((v) => Number(v.toFixed(8))),
+            meanSquare: Number(meanSquare.toFixed(8)),
+            rms: Number(rms.toFixed(8)),
+            gamma,
+            output: [],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(x, "active"),
+        edges: [],
+        description: `Add epsilon ${eps} and take the square root: RMS ${rms.toFixed(4)}.`,
+        codeLineNumber: 2,
         layout: "array",
         meta: {
             x: x.map((v) => Number(v.toFixed(8))),
@@ -102,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(normalized, "comparing"),
         edges: [],
         description: "Divide each component by the RMS to obtain a rescaled vector.",
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "array",
         meta: {
             x: x.map((v) => Number(v.toFixed(8))),
@@ -120,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(output, "sorted"),
         edges: [],
         description: "Apply the learned gain to each component for the final RMSNorm output.",
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             x: x.map((v) => Number(v.toFixed(8))),
@@ -130,6 +148,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             gamma,
             output: output.map((v) => Number(v.toFixed(8))),
             converged: true,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(output, "sorted"),
+        edges: [],
+        description: `Done: RMSNorm output [${output.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            meanSquare: Number(meanSquare.toFixed(8)),
+            rms: Number(rms.toFixed(8)),
+            gamma,
+            output: output.map((v) => Number(v.toFixed(8))),
+            done: true,
         },
     };
 }

@@ -109,11 +109,14 @@ function lowerBound(days: number[], target: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { days?: number[]; costs?: number[] } | null) ?? {};
     const rawDays = Array.isArray(task.days) ? task.days : [1, 4, 6, 7, 8, 20];
-    const days = [...new Set(rawDays.map((d) => Math.floor(Number(d))).filter((d) => d >= 1))].sort(
-        (a, b) => a - b,
-    );
+    const days = [...new Set(rawDays.map((d) => Math.floor(Number(d))).filter((d) => d >= 1))]
+        .sort((a, b) => a - b)
+        .slice(0, 100);
     const rawCosts = Array.isArray(task.costs) && task.costs.length >= 3 ? task.costs : [2, 7, 15];
-    const costs = rawCosts.slice(0, 3).map((c) => Math.max(0, Number(c)));
+    const costs = rawCosts.slice(0, 3).map((c, index) => {
+        const value = Number(c);
+        return Number.isFinite(value) ? Math.max(0, value) : ([2, 7, 15][index] as number);
+    });
 
     const n = days.length;
     const dp = new Array<number>(n + 1).fill(0);
@@ -156,22 +159,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const j7 = lowerBound(days, day + 7);
         const seven = (costs[1] as number) + (dp[j7] ?? 0);
-        yield emit(3, `7-day pass covers through day ${day + 6}: ${costs[1]} + dp[${j7}] = ${seven}.`, i, new Set([j7]), {
-            seven,
-        });
+        yield emit(
+            3,
+            `7-day pass covers through day ${day + 6}: ${costs[1]} + dp[${j7}] = ${seven}.`,
+            i,
+            new Set([j7]),
+            {
+                seven,
+            },
+        );
 
         const j30 = lowerBound(days, day + 30);
         const thirty = (costs[2] as number) + (dp[j30] ?? 0);
-        yield emit(4, `30-day pass covers through day ${day + 29}: ${costs[2]} + dp[${j30}] = ${thirty}.`, i, new Set([j30]), {
-            thirty,
-        });
+        yield emit(
+            4,
+            `30-day pass covers through day ${day + 29}: ${costs[2]} + dp[${j30}] = ${thirty}.`,
+            i,
+            new Set([j30]),
+            {
+                thirty,
+            },
+        );
 
         dp[i] = Math.min(one, seven, thirty);
-        yield emit(5, `dp[${i}] = min(${one}, ${seven}, ${thirty}) = ${dp[i]}.`, i, new Set([i + 1, j7, j30]), {
-            one,
-            seven,
-            thirty,
-        });
+        yield emit(
+            5,
+            `dp[${i}] = min(${one}, ${seven}, ${thirty}) = ${dp[i]}.`,
+            i,
+            new Set([i + 1, j7, j30]),
+            {
+                one,
+                seven,
+                thirty,
+            },
+        );
 
         const chosen = dp[i] === one ? "1-day" : dp[i] === seven ? "7-day" : "30-day";
         yield emit(6, `Keep the ${chosen} pass for day ${day}.`, i, new Set([i + 1, j7, j30]), {

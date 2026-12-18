@@ -80,6 +80,8 @@ describe("Coordinate Compression", () => {
         const first = collect(mod.defaultInput);
         const second = collect(mod.defaultInput);
         expect(first.length).toBe(second.length);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
     });
 });

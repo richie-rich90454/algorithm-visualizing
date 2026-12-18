@@ -94,7 +94,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting undo logging with ${pageKeys.length} page(s) and ${updates.length} update(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 2, cols: Math.max(pageKeys.length, 1), db: { ...db }, logSize: 0, phase: "start" },
+        meta: {
+            rows: 2,
+            cols: Math.max(pageKeys.length, 1),
+            db: { ...db },
+            logSize: 0,
+            phase: "start",
+        },
     };
 
     for (let i = 0; i < updates.length; i += 1) {
@@ -135,7 +141,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Transaction aborts. Replaying ${log.length} undo record(s) in reverse order.`,
         codeLineNumber: 2,
         layout: "grid",
-        meta: { rows: 2, cols: Math.max(pageKeys.length, log.length, 1), db: { ...db }, logSize: log.length, phase: "abort" },
+        meta: {
+            rows: 2,
+            cols: Math.max(pageKeys.length, log.length, 1),
+            db: { ...db },
+            logSize: log.length,
+            phase: "abort",
+        },
     };
 
     for (let i = log.length - 1; i >= 0; i -= 1) {
@@ -171,7 +183,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Undo complete: database ${restored ? "matches" : "does not match"} its original state.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: 2, cols: Math.max(pageKeys.length, log.length, 1), db: { ...db }, original: { ...original }, logSize: log.length, phase: "done", restored },
+        meta: {
+            rows: 2,
+            cols: Math.max(pageKeys.length, log.length, 1),
+            db: { ...db },
+            original: { ...original },
+            logSize: log.length,
+            phase: "done",
+            restored,
+        },
     };
 }
 

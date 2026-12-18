@@ -30,8 +30,14 @@ function reference(
     const vertices = [...new Set(edges.flatMap(([a, b]) => [a, b]))].sort();
     const out: Record<string, string[]> = {};
     const inc: Record<string, string[]> = {};
-    for (const v of vertices) { out[v] = []; inc[v] = []; }
-    for (const [a, b] of edges) { out[a]?.push(b); inc[b]?.push(a); }
+    for (const v of vertices) {
+        out[v] = [];
+        inc[v] = [];
+    }
+    for (const [a, b] of edges) {
+        out[a]?.push(b);
+        inc[b]?.push(a);
+    }
     let score: Record<string, number> = {};
     for (const v of vertices) score[v] = seeds.includes(v) ? 1 / Math.max(1, seeds.length) : 0;
     for (let it = 0; it < 500; it += 1) {
@@ -42,7 +48,9 @@ function reference(
                 const deg = (out[u] ?? []).length;
                 if (deg > 0) incoming += (score[u] ?? 0) / deg;
             }
-            next[v] = (1 - beta) * (seeds.includes(v) ? 1 / Math.max(1, seeds.length) : 0) + beta * incoming;
+            next[v] =
+                (1 - beta) * (seeds.includes(v) ? 1 / Math.max(1, seeds.length) : 0) +
+                beta * incoming;
         }
         score = next;
     }
@@ -51,10 +59,47 @@ function reference(
 
 describe("TrustRank", () => {
     const cases: Array<{ edges: Array<[string, string]>; goodSeeds: string[]; beta: number }> = [
-        { edges: [["A", "B"], ["B", "C"], ["C", "A"]], goodSeeds: ["A"], beta: 0.85 },
-        { edges: [["A", "B"], ["A", "C"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "A"], ["F", "A"], ["G", "F"]], goodSeeds: ["A"], beta: 0.85 },
-        { edges: [["X", "Y"], ["X", "Z"], ["Y", "Z"], ["Z", "X"]], goodSeeds: ["X", "Z"], beta: 0.6 },
-        { edges: [["A", "B"], ["B", "A"]], goodSeeds: ["B"], beta: 0.9 },
+        {
+            edges: [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "A"],
+            ],
+            goodSeeds: ["A"],
+            beta: 0.85,
+        },
+        {
+            edges: [
+                ["A", "B"],
+                ["A", "C"],
+                ["B", "C"],
+                ["C", "D"],
+                ["D", "E"],
+                ["E", "A"],
+                ["F", "A"],
+                ["G", "F"],
+            ],
+            goodSeeds: ["A"],
+            beta: 0.85,
+        },
+        {
+            edges: [
+                ["X", "Y"],
+                ["X", "Z"],
+                ["Y", "Z"],
+                ["Z", "X"],
+            ],
+            goodSeeds: ["X", "Z"],
+            beta: 0.6,
+        },
+        {
+            edges: [
+                ["A", "B"],
+                ["B", "A"],
+            ],
+            goodSeeds: ["B"],
+            beta: 0.9,
+        },
     ];
 
     for (const input of cases) {

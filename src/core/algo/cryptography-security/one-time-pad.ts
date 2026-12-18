@@ -62,12 +62,15 @@ function makeCells(
 ): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < plain.length; i += 1) {
-        const state: EntityState = done || i < current ? "sorted" : i === current ? "comparing" : "idle";
+        const state: EntityState =
+            done || i < current ? "sorted" : i === current ? "comparing" : "idle";
         const shift = key.charCodeAt(i % key.length) - 65;
-        const cipherLabel = done || i < current ? cipher[i] ?? "?" : "?";
+        const cipherLabel = done || i < current ? (cipher[i] ?? "?") : "?";
         entities.push(cell(0, i, plain[i] ?? "?", plain.charCodeAt(i) - 65, state));
         entities.push(cell(1, i, key[i % key.length] ?? "A", shift, state));
-        entities.push(cell(2, i, cipherLabel, cipherLabel === "?" ? -1 : cipher.charCodeAt(i) - 65, state));
+        entities.push(
+            cell(2, i, cipherLabel, cipherLabel === "?" ? -1 : cipher.charCodeAt(i) - 65, state),
+        );
     }
     return entities;
 }
@@ -82,8 +85,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         .split("")
         .map((char, index) =>
             String.fromCharCode(
-                65 +
-                    ((char.charCodeAt(0) - 65 + (key.charCodeAt(index % key.length) - 65)) % 26),
+                65 + ((char.charCodeAt(0) - 65 + (key.charCodeAt(index % key.length) - 65)) % 26),
             ),
         )
         .join("");
@@ -100,7 +102,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(plain, key, cipher, -1, false),
+        edges: [],
+        description: `Scanning ${plain.length} column(s); the ${key.length}-letter key repeats.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 3, cols: plain.length, processed: 0, ciphertext: "" },
+    };
+    step += 1;
+
     for (let i = 0; i < plain.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(plain, key, cipher, i, false),
+            edges: [],
+            description: `Column ${i}: ${plain[i]} is ${plain.charCodeAt(i) - 65}, key ${key[i % key.length]} is ${key.charCodeAt(i % key.length) - 65}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: 3,
+                cols: plain.length,
+                processed: i,
+                ciphertext: cipher.slice(0, i),
+            },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: makeCells(plain, key, cipher, i, false),
@@ -123,7 +151,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         .map((char, index) =>
             String.fromCharCode(
                 65 +
-                    ((char.charCodeAt(0) - 65 - (key.charCodeAt(index % key.length) - 65) + 26) % 26),
+                    ((char.charCodeAt(0) - 65 - (key.charCodeAt(index % key.length) - 65) + 26) %
+                        26),
             ),
         )
         .join("");
@@ -132,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(plain, key, cipher, plain.length - 1, true),
         edges: [],
         description: `Ciphertext ${cipher} decrypts back to ${decrypted}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 3,
@@ -182,8 +211,7 @@ const module: AlgorithmModule = {
         "for each plaintext letter at index i",
         "convert plaintext and key letters to numbers zero through twenty-five",
         "add them modulo twenty-six to get the cipher letter",
-        "subtract the key letter modulo twenty-six to decrypt",
-        "done: report the ciphertext and the recovered plaintext",
+        "done: subtract the key to recover and report both",
     ],
 };
 

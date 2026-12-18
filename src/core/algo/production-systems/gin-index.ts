@@ -13,7 +13,10 @@
 
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
-interface Document { id: string; tokens: string[] }
+interface Document {
+    id: string;
+    tokens: string[];
+}
 
 function tokenBit(token: string): number {
     let hash = 0;
@@ -25,11 +28,17 @@ function tokenBit(token: string): number {
 
 function signature(tokens: string[]): number {
     let sig = 0;
-    for (const token of tokens) { sig |= tokenBit(token); }
+    for (const token of tokens) {
+        sig |= tokenBit(token);
+    }
     return sig >>> 0;
 }
 
-function makeEntities(documents: Document[], sigs: number[], candidates: Set<number>): VisualEntity[] {
+function makeEntities(
+    documents: Document[],
+    sigs: number[],
+    candidates: Set<number>,
+): VisualEntity[] {
     return documents.map((doc, index) => ({
         id: `doc-${index}`,
         type: "bar" as const,
@@ -46,12 +55,14 @@ function makeEntities(documents: Document[], sigs: number[], candidates: Set<num
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { documents?: Document[]; query?: string } | null) ?? {};
-    const documents: Document[] = (task.documents ?? [
-        { id: "d1", tokens: ["cat", "dog"] },
-        { id: "d2", tokens: ["dog", "bird"] },
-        { id: "d3", tokens: ["cat", "fish"] },
-        { id: "d4", tokens: ["bird", "fish"] },
-    ]).map((doc) => ({ id: doc.id, tokens: [...doc.tokens] }));
+    const documents: Document[] = (
+        task.documents ?? [
+            { id: "d1", tokens: ["cat", "dog"] },
+            { id: "d2", tokens: ["dog", "bird"] },
+            { id: "d3", tokens: ["cat", "fish"] },
+            { id: "d4", tokens: ["bird", "fish"] },
+        ]
+    ).map((doc) => ({ id: doc.id, tokens: [...doc.tokens] }));
     const query = task.query ?? "cat";
 
     const sigs = documents.map((doc) => signature(doc.tokens));
@@ -60,14 +71,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(documents, sigs, new Set()),
         edges: [],
+        description: `Read ${documents.length} document(s) and the query token ${query}.`,
+        codeLineNumber: 0,
+        layout: "array",
+        meta: {
+            phase: "read",
+            query,
+            candidates: [] as string[],
+            results: [] as string[],
+            signatures: [...sigs],
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(documents, sigs, new Set()),
+        edges: [],
         description: `Built a ${documents.length}-document GIN index by OR-ing token bits into signatures.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { phase: "build", query, candidates: [] as string[], results: [] as string[], signatures: [...sigs] },
+        meta: {
+            phase: "build",
+            query,
+            candidates: [] as string[],
+            results: [] as string[],
+            signatures: [...sigs],
+        },
     };
     step += 1;
 
     const queryBit = tokenBit(query);
+    yield {
+        stepNumber: step,
+        entities: makeEntities(documents, sigs, new Set()),
+        edges: [],
+        description: `Query bit for ${query} is ${queryBit}; scanning signatures for it.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            phase: "query-bit",
+            query,
+            candidates: [] as string[],
+            results: [] as string[],
+            signatures: [...sigs],
+        },
+    };
+    step += 1;
     const candidateIndices: number[] = [];
     for (let i = 0; i < documents.length; i += 1) {
         if (((sigs[i] ?? 0) & queryBit) !== 0) {
@@ -81,10 +130,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Signature filter kept ${candidateIndices.length} candidate document(s) for token ${query}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { phase: "filter", query, candidates: candidateIndices.map((i) => documents[i]?.id ?? ""), results: [] as string[], signatures: [...sigs] },
+        meta: {
+            phase: "filter",
+            query,
+            candidates: candidateIndices.map((i) => documents[i]?.id ?? ""),
+            results: [] as string[],
+            signatures: [...sigs],
+        },
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(documents, sigs, new Set(candidateIndices)),
+        edges: [],
+        description: `Verifying each of the ${candidateIndices.length} candidate(s) against the exact token list.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            phase: "verify-start",
+            query,
+            candidates: candidateIndices.map((i) => documents[i]?.id ?? ""),
+            results: [] as string[],
+            signatures: [...sigs],
+        },
+    };
+    step += 1;
     const results: string[] = [];
     for (const index of candidateIndices) {
         const doc = documents[index];
@@ -99,7 +170,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Exact verification kept ${results.length} match(es) for token ${query}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { phase: "verify", query, candidates: candidateIndices.map((i) => documents[i]?.id ?? ""), results, signatures: [...sigs] },
+        meta: {
+            phase: "verify",
+            query,
+            candidates: candidateIndices.map((i) => documents[i]?.id ?? ""),
+            results,
+            signatures: [...sigs],
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(documents, sigs, new Set(candidateIndices)),
+        edges: [],
+        description: `Report: ${candidateIndices.length} candidate(s) and ${results.length} exact match(es) for ${query}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            phase: "report",
+            query,
+            candidates: candidateIndices.map((i) => documents[i]?.id ?? ""),
+            results,
+            signatures: [...sigs],
+        },
     };
 }
 

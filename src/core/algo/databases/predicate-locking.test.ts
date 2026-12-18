@@ -30,7 +30,9 @@ describe("Predicate locking", () => {
         const applied = input.inserts.filter((key) => key < lo || key > hi);
         const frames = collect();
         expect(finalMeta(frames, "blocked")).toEqual(blocked);
-        expect(finalMeta(frames, "applied")).toEqual(applied.filter((key) => !input.keys.includes(key)));
+        expect(finalMeta(frames, "applied")).toEqual(
+            applied.filter((key) => !input.keys.includes(key)),
+        );
     });
 
     it("never lets a blocked insert appear in the index", () => {
@@ -38,13 +40,16 @@ describe("Predicate locking", () => {
         const frames = collect();
         const index = finalMeta(frames, "index") as number[];
         for (const key of input.inserts) {
-            if (key >= lo && key <= hi && !input.keys.includes(key)) expect(index).not.toContain(key);
+            if (key >= lo && key <= hi && !input.keys.includes(key))
+                expect(index).not.toContain(key);
         }
     });
 
     it("keeps the index equal to the initial keys plus the applied inserts", () => {
         const [lo, hi] = input.range;
-        const expected = [...new Set([...input.keys, ...input.inserts.filter((key) => key < lo || key > hi)])].sort((a, b) => a - b);
+        const expected = [
+            ...new Set([...input.keys, ...input.inserts.filter((key) => key < lo || key > hi)]),
+        ].sort((a, b) => a - b);
         expect(finalMeta(collect(), "index")).toEqual(expected);
     });
 

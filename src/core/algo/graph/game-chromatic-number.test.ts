@@ -38,7 +38,12 @@ function oracleGameChromaticNumber(edges: Array<[string, string]>): number {
         adj[i]!.add(j);
         adj[j]!.add(i);
     }
-    const win = (colors: number[], turn: number, k: number, memo: Map<string, boolean>): boolean => {
+    const win = (
+        colors: number[],
+        turn: number,
+        k: number,
+        memo: Map<string, boolean>,
+    ): boolean => {
         if (colors.every((color) => color > 0)) return true;
         const key = `${colors.join(",")}|${turn}|${k}`;
         const cached = memo.get(key);
@@ -54,16 +59,18 @@ function oracleGameChromaticNumber(edges: Array<[string, string]>): number {
         }
         let result: boolean;
         if (moves.length === 0) result = false;
-        else if (turn === 0) result = moves.some(([v, c]) => {
-            const next = [...colors];
-            next[v] = c;
-            return win(next, 1, k, memo);
-        });
-        else result = moves.every(([v, c]) => {
-            const next = [...colors];
-            next[v] = c;
-            return win(next, 0, k, memo);
-        });
+        else if (turn === 0)
+            result = moves.some(([v, c]) => {
+                const next = [...colors];
+                next[v] = c;
+                return win(next, 1, k, memo);
+            });
+        else
+            result = moves.every(([v, c]) => {
+                const next = [...colors];
+                next[v] = c;
+                return win(next, 0, k, memo);
+            });
         memo.set(key, result);
         return result;
     };
@@ -76,10 +83,31 @@ function oracleGameChromaticNumber(edges: Array<[string, string]>): number {
 describe("Game Chromatic Number", () => {
     it("matches an independent minimax on several small graphs", () => {
         const cases: Array<Array<[string, string]>> = [
-            [["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "A"]],
-            [["A", "B"], ["B", "C"], ["C", "D"]],
-            [["A", "B"], ["A", "C"], ["A", "D"], ["B", "C"], ["B", "D"], ["C", "D"]],
-            [["A", "B"], ["A", "C"], ["A", "D"]],
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+                ["D", "E"],
+                ["E", "A"],
+            ],
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+            ],
+            [
+                ["A", "B"],
+                ["A", "C"],
+                ["A", "D"],
+                ["B", "C"],
+                ["B", "D"],
+                ["C", "D"],
+            ],
+            [
+                ["A", "B"],
+                ["A", "C"],
+                ["A", "D"],
+            ],
         ];
         for (const edges of cases) {
             const frames = [...mod.run({ edges })];

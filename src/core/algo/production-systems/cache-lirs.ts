@@ -76,7 +76,8 @@ export function simulateLirs(input: LirsInput): LirsResult {
         } else if (hir.includes(block)) {
             hits.push(true);
             const bottom = lir[0];
-            const bottomRecency = bottom === undefined ? Infinity : time - (last.get(bottom) ?? time);
+            const bottomRecency =
+                bottom === undefined ? Infinity : time - (last.get(bottom) ?? time);
             hir = hir.filter((b) => b !== block);
             if (irr < bottomRecency) {
                 lir.push(block);
@@ -104,7 +105,12 @@ export function simulateLirs(input: LirsInput): LirsResult {
     return { hits, evicted, cache, hitCount: hits.filter(Boolean).length };
 }
 
-function makeEntities(blocks: number[], cache: number[], active: number, wasHit: boolean): VisualEntity[] {
+function makeEntities(
+    blocks: number[],
+    cache: number[],
+    active: number,
+    wasHit: boolean,
+): VisualEntity[] {
     return blocks.map((block) => {
         const resident = cache.includes(block);
         return {
@@ -112,7 +118,13 @@ function makeEntities(blocks: number[], cache: number[], active: number, wasHit:
             type: "bar" as const,
             label: String(block),
             value: resident ? 1 : 0,
-            state: (block === active ? (wasHit ? "comparing" : "error") : resident ? "sorted" : "idle") as EntityState,
+            state: (block === active
+                ? wasHit
+                    ? "comparing"
+                    : "error"
+                : resident
+                  ? "sorted"
+                  : "idle") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -151,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(blocks, prefix.cache, block, wasHit),
             edges: [],
             description: `Request ${index + 1}: block ${block} is a cache ${wasHit ? "hit" : "miss"}.`,
-            codeLineNumber: wasHit ? 2 : 4,
+            codeLineNumber: index === 0 ? 1 : wasHit ? 2 : 3,
             layout: "array",
             meta: {
                 capacity,
@@ -171,9 +183,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(blocks, result.cache, -1, false),
         edges: [],
         description: `Cache simulation complete: ${result.hitCount} hit(s) and ${result.evicted.length} eviction(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { capacity, lirSize, requests: requests.length, hits: result.hitCount, misses: requests.length - result.hitCount, resident: result.cache.length },
+        meta: {
+            capacity,
+            lirSize,
+            requests: requests.length,
+            hits: result.hitCount,
+            misses: requests.length - result.hitCount,
+            resident: result.cache.length,
+        },
     };
 }
 
@@ -212,11 +231,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with empty LIR and HIR stacks and an empty cache",
         "for each requested block, update its last and previous reference times",
-        "on an LIR hit, move the block to the top of the LIR stack",
-        "on an HIR hit, promote it only if its reuse distance beats the coldest LIR block",
+        "on a hit, move the block up in LIR (promoting from HIR when its reuse distance beats the coldest LIR block)",
         "on a miss, evict from the HIR stack and admit the block as HIR",
-        "demote any LIR block beyond the hot-slot limit into the HIR stack",
-        "done: report hit count and evicted blocks",
+        "demote any LIR block beyond the hot-slot limit into HIR; done: report hit count and evicted blocks",
     ],
 };
 

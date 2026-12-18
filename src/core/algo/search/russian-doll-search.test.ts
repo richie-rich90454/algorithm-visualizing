@@ -25,7 +25,11 @@ function normalize(input: Partial<Instance> | null | undefined): Instance {
         [0, 4, 1],
         [1, 4, 6],
     ];
-    const unary = input?.unary ?? Array.from({ length: n }, (_, i) => Array.from({ length: colors }, (_, c) => (i * 7 + c * 3) % 5));
+    const unary =
+        input?.unary ??
+        Array.from({ length: n }, (_, i) =>
+            Array.from({ length: colors }, (_, c) => (i * 7 + c * 3) % 5),
+        );
     return { n, colors, edges, unary };
 }
 
@@ -57,7 +61,8 @@ function bruteForce(instance: Instance): { cost: number; assignment: number[] } 
 
 function costOf(instance: Instance, assignment: number[]): number {
     let cost = 0;
-    for (let i = 0; i < instance.n; i += 1) cost += instance.unary[i]?.[assignment[i] as number] ?? 0;
+    for (let i = 0; i < instance.n; i += 1)
+        cost += instance.unary[i]?.[assignment[i] as number] ?? 0;
     for (const [u, v, w] of instance.edges) {
         if (assignment[u] === assignment[v]) cost += w;
     }
@@ -130,6 +135,8 @@ describe("Russian Doll Search", () => {
 
     it("is deterministic for the same input", () => {
         expect(JSON.stringify(collect())).toBe(JSON.stringify(collect()));
-        expect(JSON.stringify(collect({ n: 4, colors: 2 }))).toBe(JSON.stringify(collect({ n: 4, colors: 2 })));
+        expect(JSON.stringify(collect({ n: 4, colors: 2 }))).toBe(
+            JSON.stringify(collect({ n: 4, colors: 2 })),
+        );
     });
 });

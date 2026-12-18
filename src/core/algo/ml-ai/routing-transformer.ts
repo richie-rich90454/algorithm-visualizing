@@ -103,7 +103,12 @@ export function kmeans1d(
         const updated = centroids.map((centroid, ci) =>
             (counts[ci] ?? 0) > 0 ? (sums[ci] ?? 0) / (counts[ci] ?? 1) : centroid,
         );
-        history.push({ centroids: [...centroids], assignments: [...assignments], updated, changed });
+        history.push({
+            centroids: [...centroids],
+            assignments: [...assignments],
+            updated,
+            changed,
+        });
         centroids = updated;
         if (!changed) {
             break;
@@ -223,7 +228,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : [0.2, 0.9, 0.35, 1.2, 0.5, 1.5];
     const clusters = Math.max(1, Math.floor(Number(task.clusters ?? 2)) || 2);
     const seed = typeof task.seed === "number" ? task.seed : 5;
-    const maxIterations = Math.max(1, Math.floor(Number(task.maxIterations ?? 8)) || 8);
+    const maxIterations = Math.min(
+        100,
+        Math.max(1, Math.floor(Number(task.maxIterations ?? 8)) || 8),
+    );
 
     const kmeans = kmeans1d(values, clusters, seed, maxIterations);
     const { weights, outputs } = routingAttention(values, kmeans.assignments);
@@ -241,7 +249,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeNodes(values, new Array(values.length).fill(0), kmeans.centroids, outputs, -1, -1, false),
+        entities: makeNodes(
+            values,
+            new Array(values.length).fill(0),
+            kmeans.centroids,
+            outputs,
+            -1,
+            -1,
+            false,
+        ),
         edges: [],
         description: `Routing transformer on ${values.length} tokens with ${Math.min(clusters, values.length)} clusters and seed ${seed}.`,
         codeLineNumber: 0,
@@ -252,7 +268,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeNodes(values, new Array(values.length).fill(0), kmeans.centroids, outputs, -1, -1, true),
+        entities: makeNodes(
+            values,
+            new Array(values.length).fill(0),
+            kmeans.centroids,
+            outputs,
+            -1,
+            -1,
+            true,
+        ),
         edges: [],
         description: `Initial centroids from seeded token choices: ${kmeans.centroids.map((c) => c.toFixed(3)).join(", ")}.`,
         codeLineNumber: 1,
@@ -269,14 +293,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `k-means iteration ${iter + 1}: reassign tokens to their nearest centroid.`,
             codeLineNumber: 2,
             layout: "point",
-            meta: meta({ iteration: iter, assignments: [...entry.assignments], centroids: [...entry.centroids] }),
+            meta: meta({
+                iteration: iter,
+                assignments: [...entry.assignments],
+                centroids: [...entry.centroids],
+            }),
         };
         step += 1;
 
         for (let i = 0; i < values.length; i += 1) {
             yield {
                 stepNumber: step,
-                entities: makeNodes(values, entry.assignments, entry.centroids, outputs, i, entry.assignments[i] ?? 0, false),
+                entities: makeNodes(
+                    values,
+                    entry.assignments,
+                    entry.centroids,
+                    outputs,
+                    i,
+                    entry.assignments[i] ?? 0,
+                    false,
+                ),
                 edges: [],
                 description: `Token ${i} (${(values[i] ?? 0).toFixed(2)}) joins cluster ${entry.assignments[i]}.`,
                 codeLineNumber: 3,
@@ -305,7 +341,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             .map((pair) => pair.index);
         yield {
             stepNumber: step,
-            entities: makeNodes(values, kmeans.assignments, kmeans.centroids, outputs, i, kmeans.assignments[i] ?? 0, false),
+            entities: makeNodes(
+                values,
+                kmeans.assignments,
+                kmeans.centroids,
+                outputs,
+                i,
+                kmeans.assignments[i] ?? 0,
+                false,
+            ),
             edges: [],
             description: `Token ${i} gathers its ${members.length} cluster member(s): {${members.join(", ")}}.`,
             codeLineNumber: 5,
@@ -317,7 +361,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const row = weights[i] ?? [];
         yield {
             stepNumber: step,
-            entities: makeNodes(values, kmeans.assignments, kmeans.centroids, outputs, i, kmeans.assignments[i] ?? 0, false),
+            entities: makeNodes(
+                values,
+                kmeans.assignments,
+                kmeans.centroids,
+                outputs,
+                i,
+                kmeans.assignments[i] ?? 0,
+                false,
+            ),
             edges: attentionEdges(weights, i),
             description: `Softmax over negative distances within the cluster: ${members.map((j) => `${j}:${(row[j] ?? 0).toFixed(3)}`).join(", ")}.`,
             codeLineNumber: 6,
@@ -328,7 +380,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
-            entities: makeNodes(values, kmeans.assignments, kmeans.centroids, outputs, i, kmeans.assignments[i] ?? 0, false),
+            entities: makeNodes(
+                values,
+                kmeans.assignments,
+                kmeans.centroids,
+                outputs,
+                i,
+                kmeans.assignments[i] ?? 0,
+                false,
+            ),
             edges: attentionEdges(weights, i),
             description: `Weighted output for token ${i} is ${(outputs[i] ?? 0).toFixed(4)}.`,
             codeLineNumber: 7,
@@ -381,7 +441,12 @@ const module: AlgorithmModule = {
     name: "Routing Transformer Attention",
     category: "ml-ai",
     complexity: { time: "O(k n I + n^2)", space: "O(n^2)" },
-    defaultInput: { values: [0.2, 0.9, 0.35, 1.2, 0.5, 1.5], clusters: 2, seed: 5, maxIterations: 8 },
+    defaultInput: {
+        values: [0.2, 0.9, 0.35, 1.2, 0.5, 1.5],
+        clusters: 2,
+        seed: 5,
+        maxIterations: 8,
+    },
     visualType: "point",
     run,
     pseudocode: [

@@ -44,7 +44,9 @@ describe("B92 protocol (toy)", () => {
     });
 
     it("about a quarter of rounds are conclusive in the ideal case", () => {
-        const bits: Array<0 | 1> = Array.from({ length: 2000 }, (_, index) => (index % 2 === 0 ? 0 : 1));
+        const bits: Array<0 | 1> = Array.from({ length: 2000 }, (_, index) =>
+            index % 2 === 0 ? 0 : 1,
+        );
         let total = 0;
         for (const seed of [1, 2, 3, 4, 5]) {
             total += simulateB92(bits, seed, false).filter((round) => round.conclusive).length;
@@ -55,7 +57,9 @@ describe("B92 protocol (toy)", () => {
     });
 
     it("an intercept-and-resend attacker introduces errors in conclusive rounds", () => {
-        const bits: Array<0 | 1> = Array.from({ length: 400 }, (_, index) => (index * 7 % 5 < 2 ? 0 : 1));
+        const bits: Array<0 | 1> = Array.from({ length: 400 }, (_, index) =>
+            (index * 7) % 5 < 2 ? 0 : 1,
+        );
         let totalErrors = 0;
         let totalConclusive = 0;
         for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
@@ -75,7 +79,11 @@ describe("B92 protocol (toy)", () => {
     });
 
     it("final key is built only from conclusive bits", () => {
-        const input = mod.defaultInput as { bits: Array<0 | 1>; seed: number; eavesdropper: boolean };
+        const input = mod.defaultInput as {
+            bits: Array<0 | 1>;
+            seed: number;
+            eavesdropper: boolean;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.bits.length);
         const final = frames[frames.length - 1]?.meta;
@@ -83,6 +91,13 @@ describe("B92 protocol (toy)", () => {
         expect(final?.["key"]).toBe(indices.map((index) => input.bits[index]).join(""));
         expect(final?.["keyLength"]).toBe(indices.length);
         expect(final?.["errorCount"]).toBe(0);
+    });
+
+    it("references every pseudocode line", () => {
+        const referenced = new Set(
+            [...mod.run(mod.defaultInput)].map((frame) => frame.codeLineNumber),
+        );
+        (mod.pseudocode ?? []).forEach((_line, index) => expect(referenced.has(index)).toBe(true));
     });
 
     it("terminates cleanly", () => {

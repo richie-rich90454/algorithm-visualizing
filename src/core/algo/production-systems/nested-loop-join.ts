@@ -73,17 +73,21 @@ function makeCells(
 /** Nested loop join generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { outer?: Row[]; inner?: Row[] } | null) ?? {};
-    const outer: Row[] = (task.outer ?? [
-        { key: 1, value: 10 },
-        { key: 3, value: 30 },
-        { key: 2, value: 20 },
-    ]).map((r) => ({ key: Math.floor(Number(r.key)), value: Math.floor(Number(r.value)) }));
-    const inner: Row[] = (task.inner ?? [
-        { key: 2, value: 200 },
-        { key: 3, value: 300 },
-        { key: 3, value: 301 },
-        { key: 4, value: 400 },
-    ]).map((r) => ({ key: Math.floor(Number(r.key)), value: Math.floor(Number(r.value)) }));
+    const outer: Row[] = (
+        task.outer ?? [
+            { key: 1, value: 10 },
+            { key: 3, value: 30 },
+            { key: 2, value: 20 },
+        ]
+    ).map((r) => ({ key: Math.floor(Number(r.key)), value: Math.floor(Number(r.value)) }));
+    const inner: Row[] = (
+        task.inner ?? [
+            { key: 2, value: 200 },
+            { key: 3, value: 300 },
+            { key: 3, value: 301 },
+            { key: 4, value: 400 },
+        ]
+    ).map((r) => ({ key: Math.floor(Number(r.key)), value: Math.floor(Number(r.value)) }));
 
     const flatMatches: number[] = [];
     const matchCells = new Set<string>();
@@ -106,6 +110,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!o) {
             continue;
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(outer, inner, i, -1, matchCells),
+            edges: [],
+            description: `Outer row ${i} (key ${o.key}) becomes the current row.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: outer.length,
+                cols: inner.length,
+                matches: [...flatMatches],
+                comparisons,
+                currentOuter: i,
+                currentInner: -1,
+            },
+        };
+        step += 1;
         for (let j = 0; j < inner.length; j += 1) {
             const p = inner[j];
             if (!p) {
@@ -113,6 +134,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             comparisons += 1;
             const isMatch = o.key === p.key;
+            yield {
+                stepNumber: step,
+                entities: makeCells(outer, inner, i, j, matchCells),
+                edges: [],
+                description: `Compare outer[${i}] key ${o.key} with inner[${j}] key ${p.key}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: outer.length,
+                    cols: inner.length,
+                    matches: [...flatMatches],
+                    comparisons,
+                    currentOuter: i,
+                    currentInner: j,
+                },
+            };
+            step += 1;
             if (isMatch) {
                 flatMatches.push(o.key, o.value, p.key, p.value);
                 matchCells.add(`${i},${j}`);
@@ -121,8 +159,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeCells(outer, inner, i, j, matchCells),
                 edges: [],
-                description: `Compare outer[${i}] key ${o.key} with inner[${j}] key ${p.key}: ${isMatch ? "match emitted" : "no match"}.`,
-                codeLineNumber: isMatch ? 5 : 4,
+                description: isMatch
+                    ? `Keys ${o.key} and ${p.key} are equal; emit the combined row.`
+                    : `Keys ${o.key} and ${p.key} differ; continue to the next pair.`,
+                codeLineNumber: isMatch ? 4 : 3,
                 layout: "grid",
                 meta: {
                     rows: outer.length,
@@ -142,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(outer, inner, -1, -1, matchCells),
         edges: [],
         description: `Join complete: ${flatMatches.length / 4} matching pair(s) from ${comparisons} comparison(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { rows: outer.length, cols: inner.length, matches: [...flatMatches], comparisons },
     };
@@ -195,8 +235,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize empty match list",
         "for each outer row o in the outer relation",
-        "for each inner row p in the inner relation",
-        "compare the join key of o with the key of p",
+        "for each inner row p: compare the join key of o with the key of p",
         "if the keys are not equal, continue to the next pair",
         "if equal, emit the combined row into the match list",
         "after all pairs, report the match list and comparison count",

@@ -70,7 +70,13 @@ function copyDomains(domains: Domains): Domains {
     return out;
 }
 
-function pairAllowed(constraints: BinaryConstraint[], xi: string, xj: string, x: number, y: number): boolean {
+function pairAllowed(
+    constraints: BinaryConstraint[],
+    xi: string,
+    xj: string,
+    x: number,
+    y: number,
+): boolean {
     for (const c of constraints) {
         if (c.a === xi && c.b === xj) return c.allowed.some(([p, q]) => p === x && q === y);
         if (c.a === xj && c.b === xi) return c.allowed.some(([p, q]) => q === x && p === y);
@@ -107,8 +113,15 @@ export function enforceArcConsistency(domains: Domains, constraints: BinaryConst
     return true;
 }
 
-function normalize(input: SacInput): { variables: string[]; domains: Domains; constraints: BinaryConstraint[] } {
-    const variables = Array.isArray(input.variables) && input.variables.length > 0 ? [...input.variables] : ["A", "B", "C"];
+function normalize(input: SacInput): {
+    variables: string[];
+    domains: Domains;
+    constraints: BinaryConstraint[];
+} {
+    const variables =
+        Array.isArray(input.variables) && input.variables.length > 0
+            ? [...input.variables]
+            : ["A", "B", "C"];
     const domains: Domains = {};
     for (const v of variables) {
         const d = input.domains?.[v];
@@ -125,7 +138,11 @@ function normalize(input: SacInput): { variables: string[]; domains: Domains; co
     };
     const constraints =
         Array.isArray(input.constraints) && input.constraints.length > 0
-            ? input.constraints.map((c) => ({ a: c.a, b: c.b, allowed: c.allowed.map(([x, y]) => [x, y] as [number, number]) }))
+            ? input.constraints.map((c) => ({
+                  a: c.a,
+                  b: c.b,
+                  allowed: c.allowed.map(([x, y]) => [x, y] as [number, number]),
+              }))
             : [unequal("A", "B"), unequal("B", "C"), unequal("C", "A")];
     return { variables, domains, constraints };
 }
@@ -280,7 +297,8 @@ function makeEntities(variables: string[], event: SacEvent): VisualEntity[] {
         const domain = event.domains[v] ?? [];
         let state: EntityState = "idle";
         if (event.kind === "remove" && event.focus === v) state = "error";
-        else if (event.kind === "ac" && event.focus === v) state = event.domains[v]?.length === 0 ? "error" : "comparing";
+        else if (event.kind === "ac" && event.focus === v)
+            state = event.domains[v]?.length === 0 ? "error" : "comparing";
         else if (event.focus === v) state = "comparing";
         else if (event.kind === "round-end" && event.changed) state = "highlight";
         else if (event.kind === "done") state = domain.length === 0 ? "visited" : "sorted";
@@ -333,9 +351,30 @@ const module: AlgorithmModule = {
         variables: ["A", "B", "C"],
         domains: { A: [1, 2], B: [1, 2], C: [1, 2] },
         constraints: [
-            { a: "A", b: "B", allowed: [[1, 2], [2, 1]] },
-            { a: "B", b: "C", allowed: [[1, 2], [2, 1]] },
-            { a: "C", b: "A", allowed: [[1, 2], [2, 1]] },
+            {
+                a: "A",
+                b: "B",
+                allowed: [
+                    [1, 2],
+                    [2, 1],
+                ],
+            },
+            {
+                a: "B",
+                b: "C",
+                allowed: [
+                    [1, 2],
+                    [2, 1],
+                ],
+            },
+            {
+                a: "C",
+                b: "A",
+                allowed: [
+                    [1, 2],
+                    [2, 1],
+                ],
+            },
         ],
     },
     visualType: "grid",

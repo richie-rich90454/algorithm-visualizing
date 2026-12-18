@@ -47,14 +47,23 @@ const DEFAULT_DISTANCES: number[][] = [
 
 function readInput(input: unknown): { cities: string[]; distances: number[][] } {
     const task = (input as { cities?: unknown; distances?: unknown } | null) ?? {};
-    const cities = Array.isArray(task.cities) && task.cities.length >= 2 ? task.cities.map(String) : DEFAULT_CITIES;
+    const cities =
+        Array.isArray(task.cities) && task.cities.length >= 2
+            ? task.cities.map(String)
+            : DEFAULT_CITIES;
     const n = cities.length;
     const raw = task.distances;
     const valid =
         Array.isArray(raw) &&
         raw.length === n &&
-        raw.every((row) => Array.isArray(row) && row.length === n && row.every((x) => Number.isFinite(Number(x))));
-    if (!valid) return { cities: [...DEFAULT_CITIES], distances: DEFAULT_DISTANCES.map((row) => [...row]) };
+        raw.every(
+            (row) =>
+                Array.isArray(row) &&
+                row.length === n &&
+                row.every((x) => Number.isFinite(Number(x))),
+        );
+    if (!valid)
+        return { cities: [...DEFAULT_CITIES], distances: DEFAULT_DISTANCES.map((row) => [...row]) };
     const distances = (raw as unknown[][]).map((row) => row.map((x) => Math.max(0, Number(x))));
     for (let i = 0; i < n; i++) {
         distances[i][i] = 0;
@@ -169,7 +178,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     tour = nearestNeighborTour(distances);
     paint(null);
-    yield snap(`Nearest-neighbor tour ${tour.map((i) => cities[i]).join("→")} has length ${tourLength(tour, distances)}.`, 1);
+    yield snap(
+        `Nearest-neighbor tour ${tour.map((i) => cities[i]).join("→")} has length ${tourLength(tour, distances)}.`,
+        1,
+    );
 
     for (;;) {
         iteration += 1;
@@ -199,7 +211,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ? `Best reversal cuts ${cities[tour[bestPair[0]]]}–${cities[tour[(bestPair[0] + 1) % n]]} and ${cities[tour[bestPair[1]]]}–${cities[tour[(bestPair[1] + 1) % n]]} for delta ${bestDelta.toFixed(3)}.`
                 : `No pair lowers the length; the best delta is ${bestDelta.toFixed(3)}.`,
             3,
-            { bestDelta: Math.round(bestDelta * 1000) / 1000, candidate: bestPair ? bestPair.join(",") : "" },
+            {
+                bestDelta: Math.round(bestDelta * 1000) / 1000,
+                candidate: bestPair ? bestPair.join(",") : "",
+            },
         );
 
         if (bestPair && bestDelta < -1e-9) {
@@ -213,7 +228,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 { applied: true },
             );
         } else {
-            yield snap("No improving 2-opt move remains, so this tour is 2-opt optimal.", 4, { localOptimum: true });
+            yield snap("No improving 2-opt move remains, so this tour is 2-opt optimal.", 4, {
+                localOptimum: true,
+            });
             break;
         }
     }

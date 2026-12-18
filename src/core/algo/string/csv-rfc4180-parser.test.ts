@@ -28,9 +28,7 @@ function toCsv(rows: string[][]): string {
     return rows
         .map((row) =>
             row
-                .map((field) =>
-                    /[",\r\n]/.test(field) ? `"${field.replace(/"/g, '""')}"` : field,
-                )
+                .map((field) => (/[",\r\n]/.test(field) ? `"${field.replace(/"/g, '""')}"` : field))
                 .join(","),
         )
         .join("\r\n");
@@ -43,16 +41,25 @@ describe("CSV Parser (RFC 4180)", () => {
         expect(frames[frames.length - 1]?.meta["rows"]).toEqual([
             ["name", "age"],
             ["Doe, John", "42"],
-            ["Say \"hi\"", "7"],
+            ['Say "hi"', "7"],
         ]);
     });
 
     const tables: string[][][] = [
         [["a", "b", "c"]],
         [["single"]],
-        [["x,y", "z"], ["1", "2"]],
-        [['he said "no"', "ok"], ["line\nbreak", ""]],
-        [["a", ""], ["", "b"]],
+        [
+            ["x,y", "z"],
+            ["1", "2"],
+        ],
+        [
+            ['he said "no"', "ok"],
+            ["line\nbreak", ""],
+        ],
+        [
+            ["a", ""],
+            ["", "b"],
+        ],
     ];
     for (const rows of tables) {
         it(`round-trips ${JSON.stringify(rows)}`, () => {
@@ -74,6 +81,11 @@ describe("CSV Parser (RFC 4180)", () => {
     it("handles an empty input", () => {
         const frames = [...mod.run({ text: "" })];
         expect(frames[frames.length - 1]?.meta["rows"]).toEqual([]);
+    });
+
+    it("keeps a record that consists of one empty quoted field", () => {
+        const frames = [...mod.run({ text: '""' })];
+        expect(frames[frames.length - 1]?.meta["rows"]).toEqual([[""]]);
     });
 
     it("is deterministic", () => {

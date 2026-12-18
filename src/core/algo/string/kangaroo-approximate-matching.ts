@@ -36,9 +36,10 @@ function makeText(text: string, states: Map<number, EntityState> = new Map()): V
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; pattern?: string; k?: number } | null) ?? {};
-    const text = task.text ?? "GATTACAGATTACA";
-    const pattern = task.pattern ?? "GATACA";
-    const k = typeof task.k === "number" ? Math.max(0, Math.floor(task.k)) : 1;
+    const text = (typeof task.text === "string" ? task.text : "GATTACAGATTACA").slice(0, 200);
+    const pattern = (typeof task.pattern === "string" ? task.pattern : "GATACA").slice(0, 100);
+    const k =
+        typeof task.k === "number" && !Number.isNaN(task.k) ? Math.max(0, Math.floor(task.k)) : 1;
 
     const n = text.length;
     const m = pattern.length;

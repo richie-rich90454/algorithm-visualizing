@@ -30,7 +30,10 @@ function makeCells(sorted: number[], cdf: number[], revealed: number): VisualEnt
     const rows: Array<(i: number) => { label: string; value: number }> = [
         (i) => ({ label: sorted[i]!.toFixed(3), value: sorted[i]! }),
         (i) => ({ label: cdf[i]!.toFixed(3), value: cdf[i]! }),
-        (i) => ({ label: ((2 * (i + 1) - 1) / (2 * n)).toFixed(3), value: (2 * (i + 1) - 1) / (2 * n) }),
+        (i) => ({
+            label: ((2 * (i + 1) - 1) / (2 * n)).toFixed(3),
+            value: (2 * (i + 1) - 1) / (2 * n),
+        }),
         (i) => {
             const gap = cdf[i]! - (2 * (i + 1) - 1) / (2 * n);
             return { label: (gap * gap).toFixed(4), value: gap * gap };
@@ -43,7 +46,7 @@ function makeCells(sorted: number[], cdf: number[], revealed: number): VisualEnt
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
-                label: shown ? (row === 3 ? (cell.value).toFixed(4) : cell.label) : "-",
+                label: shown ? (row === 3 ? cell.value.toFixed(4) : cell.label) : "-",
                 value: cell.value,
                 state: shown ? (row === 3 ? "highlight" : "comparing") : "idle",
                 x: 0,
@@ -59,12 +62,18 @@ function makeCells(sorted: number[], cdf: number[], revealed: number): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { data?: number[]; a?: number; b?: number } | null) ?? {};
-    const raw = Array.isArray(task.data) && task.data.length > 0 ? task.data.map(Number) : [0.12, 0.45, 0.30, 0.78, 0.56, 0.91, 0.23, 0.67];
+    const raw =
+        Array.isArray(task.data) && task.data.length > 0
+            ? task.data.map(Number)
+            : [0.12, 0.45, 0.3, 0.78, 0.56, 0.91, 0.23, 0.67];
     const a = typeof task.a === "number" ? task.a : Math.min(...raw);
     const b = typeof task.b === "number" && task.b > a ? task.b : Math.max(...raw);
     const sorted = [...raw].sort((x, y) => x - y);
     const n = sorted.length;
-    const cdf = sorted.map((x) => Math.min(1, Math.max(0, (x - a) / (b - a))));
+    const span = b - a;
+    const cdf = sorted.map((x) =>
+        span > 0 ? Math.min(1, Math.max(0, (x - a) / span)) : x >= a ? 1 : 0,
+    );
     let w2 = 1 / (12 * n);
     for (let i = 0; i < n; i += 1) {
         const target = (2 * (i + 1) - 1) / (2 * n);
@@ -73,7 +82,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeCells(sorted, cdf,0),
+        entities: makeCells(sorted, cdf, 0),
         edges: [],
         description: `Test ${n} observations against a uniform distribution on [${a.toFixed(3)}, ${b.toFixed(3)}].`,
         codeLineNumber: 0,
@@ -84,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < n; i += 1) {
         yield {
             stepNumber: step,
-            entities: makeCells(sorted, cdf,i + 1),
+            entities: makeCells(sorted, cdf, i + 1),
             edges: [],
             description: `Observation ${i + 1}: x = ${sorted[i]!.toFixed(3)}, model CDF ${cdf[i]!.toFixed(3)}, empirical target ${((2 * (i + 1) - 1) / (2 * n)).toFixed(3)}.`,
             codeLineNumber: 1,
@@ -94,8 +103,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     yield {
+        stepNumber: step++,
+        entities: makeCells(sorted, cdf, n),
+        edges: [],
+        description: `Each squared gap (model CDF minus target)^2 is in the last row; together they contribute ${(w2 - 1 / (12 * n)).toFixed(5)}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: 4, cols: n, n, a, b, w2: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(sorted, cdf, n),
+        edges: [],
+        description: `Sum of squared gaps plus the constant 1/(12n) = ${(1 / (12 * n)).toFixed(5)} gives W squared = ${w2.toFixed(5)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: 4, cols: n, n, a, b, w2 },
+    };
+    yield {
         stepNumber: step,
-        entities: makeCells(sorted, cdf,n),
+        entities: makeCells(sorted, cdf, n),
         edges: [],
         description: `Cramer-von Mises W-squared = ${w2.toFixed(5)}; smaller values mean a closer fit.`,
         codeLineNumber: 4,
@@ -133,17 +160,15 @@ const module: AlgorithmModule = {
     name: "Cramer-von Mises Test",
     category: "statistics-probability",
     complexity: { time: "O(n log n)", space: "O(n)" },
-    defaultInput: { data: [0.12, 0.45, 0.30, 0.78, 0.56, 0.91, 0.23, 0.67], a: 0, b: 1 },
+    defaultInput: { data: [0.12, 0.45, 0.3, 0.78, 0.56, 0.91, 0.23, 0.67], a: 0, b: 1 },
     visualType: "grid",
     run,
     pseudocode: [
-        "sort the observations from smallest to largest",
-        "compute the model CDF at each sorted value",
-        "compute the empirical target (2i-1)/(2n) for each rank",
+        "sort the observations and compute the model CDF at each value",
+        "for each rank compute the empirical target (2i-1)/(2n)",
         "square the gap between model CDF and target",
-        "sum the squared gaps over all observations",
-        "add the constant 1/(12n) to obtain W squared",
-        "report W squared as the goodness-of-fit statistic",
+        "sum the squared gaps and add the constant 1/(12n) to obtain W squared",
+        "done: report W squared",
     ],
 };
 

@@ -38,10 +38,14 @@ function makeBars(x: number[], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const target = Array.isArray(task.target) && task.target.length > 0
-        ? task.target.map((v) => Number(v) || 0)
-        : [1.3, -0.2, 0.5];
-    const iterations = Math.min(500, Math.max(1, Math.floor(Number(task.iterations ?? 120)) || 120));
+    const target =
+        Array.isArray(task.target) && task.target.length > 0
+            ? task.target.map((v) => Number(v) || 0)
+            : [1.3, -0.2, 0.5];
+    const iterations = Math.min(
+        500,
+        Math.max(1, Math.floor(Number(task.iterations ?? 120)) || 120),
+    );
     const d = target.length;
 
     let x = new Array<number>(d).fill(0.5);
@@ -68,6 +72,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: metaFor(0, 0, objective(x)),
     };
 
+    yield {
+        stepNumber: 1,
+        entities: makeBars(x, -1),
+        edges: [],
+        description: `Start point x = (${x.map((v) => v.toFixed(2)).join(", ")}) is interior to the unit box.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: metaFor(0, 0, objective(x)),
+    };
+
     for (let iter = 0; iter < iterations; iter += 1) {
         const gradient = x.map((value, i) => value - (target[i] ?? 0));
         const s = gradient.map((g) => (g < 0 ? 1 : 0));
@@ -80,22 +94,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         yield {
-            stepNumber: iter + 1,
-            entities: makeBars(x, gradient.findIndex((g) => g < 0)),
+            stepNumber: iter + 2,
+            entities: makeBars(
+                x,
+                gradient.findIndex((g) => g < 0),
+            ),
             edges: [],
             description: `Iteration ${iter + 1}: LMO picked the box corner, step ${step.toFixed(4)}, objective ${objective(x).toFixed(6)}, duality gap ${gap.toExponential(2)}.`,
-            codeLineNumber: iter === 0 ? 2 : 5,
+            codeLineNumber: iter === 0 ? 2 : iter === 1 ? 3 : iter === 2 ? 4 : iter === 3 ? 6 : 5,
             layout: "array",
             meta: metaFor(iter + 1, step, gap),
         };
     }
 
     yield {
-        stepNumber: iterations + 1,
+        stepNumber: iterations + 2,
+        entities: makeBars(x, -1),
+        edges: [],
+        description: `Iteration budget of ${iterations} steps reached; stopping.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: metaFor(iterations, 0, 0),
+    };
+    yield {
+        stepNumber: iterations + 3,
         entities: makeBars(x, -1),
         edges: [],
         description: `Final point ${x.map((v) => v.toFixed(5)).join(", ")} with objective ${objective(x).toFixed(8)} after ${iterations} steps.`,
-        codeLineNumber: 7,
+        codeLineNumber: 8,
         layout: "array",
         meta: metaFor(iterations, 0, 0),
     };

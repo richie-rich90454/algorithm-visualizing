@@ -117,28 +117,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sender: 0,
             receiver: (0 + 1) % p,
         };
+        const roundMeta = {
+            workers: p,
+            chunks: c,
+            phase: "reduce-scatter",
+            round: k + 1,
+            rows: p,
+            cols: c,
+            buffers: buffers.flat(),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeEntities(buffers, displayPhase),
+            edges: [],
+            description: `Reduce-scatter round ${k + 1} of ${p - 1}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: roundMeta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeEntities(buffers, displayPhase),
+            edges: [],
+            description: `Worker w sends chunk (w - ${k}) mod ${p} to worker w+1.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: roundMeta,
+        };
         for (const send of sends) {
             const targetChunk = receiveChunkOf(send.to);
             buffers[send.to]![targetChunk] = buffers[send.to]![targetChunk]! + send.value;
         }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeEntities(buffers, displayPhase),
             edges: [],
-            description: `Reduce-scatter round ${k + 1}: every worker sends one chunk clockwise and adds the chunk received from its neighbor.`,
-            codeLineNumber: 1,
+            description:
+                "Every worker adds the chunk received from its neighbor into the local copy.",
+            codeLineNumber: 3,
             layout: "grid",
-            meta: {
-                workers: p,
-                chunks: c,
-                phase: "reduce-scatter",
-                round: k + 1,
-                rows: p,
-                cols: c,
-                buffers: buffers.flat(),
-            },
+            meta: { ...roundMeta, buffers: buffers.flat() },
         };
-        step += 1;
     }
 
     // All-gather: redistribute the summed chunks so every worker has all of them.
@@ -156,35 +175,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sender: 0,
             receiver: (0 + 1) % p,
         };
+        const roundMeta = {
+            workers: p,
+            chunks: c,
+            phase: "all-gather",
+            round: k + 1,
+            rows: p,
+            cols: c,
+            buffers: buffers.flat(),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeEntities(buffers, displayPhase),
+            edges: [],
+            description: `All-gather round ${k + 1} of ${p - 1}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: roundMeta,
+        };
         for (const send of sends) {
             buffers[send.to]![receiveChunkOf(send.to)] = send.value;
         }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeEntities(buffers, displayPhase),
             edges: [],
-            description: `All-gather round ${k + 1}: workers forward a fully summed chunk so every worker learns it.`,
-            codeLineNumber: 3,
+            description: "Workers forward a fully summed chunk so every worker learns it.",
+            codeLineNumber: 5,
             layout: "grid",
-            meta: {
-                workers: p,
-                chunks: c,
-                phase: "all-gather",
-                round: k + 1,
-                rows: p,
-                cols: c,
-                buffers: buffers.flat(),
-            },
+            meta: roundMeta,
         };
-        step += 1;
     }
 
     yield {
         stepNumber: step,
         entities: makeEntities(buffers, null),
         edges: [],
-        description: `All-reduce complete: every worker holds the same ${c}-element sum.`,
-        codeLineNumber: 5,
+        description: `Done: all-reduce complete, every worker holds the same ${c}-element sum.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: {
             workers: p,

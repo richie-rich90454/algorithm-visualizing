@@ -81,23 +81,43 @@ function makeCells(
 function normalize(input: unknown): Required<Input> {
     const task = (input as Input | null) ?? {};
     const horizon = Math.max(1, Math.min(5, Math.floor(task.horizon ?? DEFAULTS.horizon)));
-    const maxInventory = Math.max(1, Math.min(8, Math.floor(task.maxInventory ?? DEFAULTS.maxInventory)));
-    const maxWorkforce = Math.max(1, Math.min(4, Math.floor(task.maxWorkforce ?? DEFAULTS.maxWorkforce)));
-    const rawDemand = Array.isArray(task.demand) && task.demand.length > 0 ? task.demand : DEFAULTS.demand;
+    const maxInventory = Math.max(
+        1,
+        Math.min(8, Math.floor(task.maxInventory ?? DEFAULTS.maxInventory)),
+    );
+    const maxWorkforce = Math.max(
+        1,
+        Math.min(4, Math.floor(task.maxWorkforce ?? DEFAULTS.maxWorkforce)),
+    );
+    const rawDemand =
+        Array.isArray(task.demand) && task.demand.length > 0 ? task.demand : DEFAULTS.demand;
     return {
         horizon,
         maxInventory,
         maxWorkforce,
         productivity: Math.max(1, Math.floor(task.productivity ?? DEFAULTS.productivity)),
         demand: Array.from({ length: horizon }, (_v, t) =>
-            Math.max(0, Math.min(maxInventory, Math.floor(Number(rawDemand[t] ?? rawDemand[rawDemand.length - 1] ?? 0))))),
+            Math.max(
+                0,
+                Math.min(
+                    maxInventory,
+                    Math.floor(Number(rawDemand[t] ?? rawDemand[rawDemand.length - 1] ?? 0)),
+                ),
+            ),
+        ),
         productionCost: Math.max(0, task.productionCost ?? DEFAULTS.productionCost),
         holdingCost: Math.max(0, task.holdingCost ?? DEFAULTS.holdingCost),
         hiringCost: Math.max(0, task.hiringCost ?? DEFAULTS.hiringCost),
         firingCost: Math.max(0, task.firingCost ?? DEFAULTS.firingCost),
         shortagePenalty: Math.max(0, task.shortagePenalty ?? DEFAULTS.shortagePenalty),
-        initialInventory: Math.max(0, Math.min(maxInventory, Math.floor(task.initialInventory ?? DEFAULTS.initialInventory))),
-        initialWorkforce: Math.max(0, Math.min(maxWorkforce, Math.floor(task.initialWorkforce ?? DEFAULTS.initialWorkforce))),
+        initialInventory: Math.max(
+            0,
+            Math.min(maxInventory, Math.floor(task.initialInventory ?? DEFAULTS.initialInventory)),
+        ),
+        initialWorkforce: Math.max(
+            0,
+            Math.min(maxWorkforce, Math.floor(task.initialWorkforce ?? DEFAULTS.initialWorkforce)),
+        ),
     };
 }
 
@@ -108,21 +128,27 @@ function workersFor(production: number, productivity: number, maxWorkforce: numb
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const config = normalize(input);
     const {
-        horizon, maxInventory, maxWorkforce, productivity, demand,
-        productionCost, holdingCost, hiringCost, firingCost, shortagePenalty,
-        initialInventory, initialWorkforce,
+        horizon,
+        maxInventory,
+        maxWorkforce,
+        productivity,
+        demand,
+        productionCost,
+        holdingCost,
+        hiringCost,
+        firingCost,
+        shortagePenalty,
+        initialInventory,
+        initialWorkforce,
     } = config;
     const maxProduction = maxWorkforce * productivity;
-    const values: number[][][] = Array.from(
-        { length: horizon + 1 },
-        () => Array.from(
-            { length: maxWorkforce + 1 },
-            () => new Array<number>(maxInventory + 1).fill(Number.POSITIVE_INFINITY),
+    const values: number[][][] = Array.from({ length: horizon + 1 }, () =>
+        Array.from({ length: maxWorkforce + 1 }, () =>
+            new Array<number>(maxInventory + 1).fill(Number.POSITIVE_INFINITY),
         ),
     );
-    const plan: number[][][] = Array.from(
-        { length: horizon },
-        () => Array.from({ length: maxWorkforce + 1 }, () => new Array<number>(maxInventory + 1).fill(0)),
+    const plan: number[][][] = Array.from({ length: horizon }, () =>
+        Array.from({ length: maxWorkforce + 1 }, () => new Array<number>(maxInventory + 1).fill(0)),
     );
     for (let w = 0; w <= maxWorkforce; w += 1) {
         for (let i = 0; i <= maxInventory; i += 1) values[horizon]![w]![i] = 0;
@@ -167,7 +193,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let i = 0; i <= maxInventory; i += 1) {
                 yield {
                     stepNumber: step,
-                    entities: makeCells(values, maxWorkforce, maxInventory, new Map<string, EntityState>([[`${t},${w},${i}`, "comparing"]])),
+                    entities: makeCells(
+                        values,
+                        maxWorkforce,
+                        maxInventory,
+                        new Map<string, EntityState>([[`${t},${w},${i}`, "comparing"]]),
+                    ),
                     edges: [],
                     description: `State period ${t}, workforce ${w}, inventory ${i}.`,
                     codeLineNumber: 3,
@@ -184,13 +215,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
                 for (let p = 0; p <= maxProduction; p += 1) {
                     const nextWorkforce = workersFor(p, productivity, maxWorkforce);
-                    const nextInventory = Math.max(0, Math.min(maxInventory, i + p - (demand[t] ?? 0)));
+                    const nextInventory = Math.max(
+                        0,
+                        Math.min(maxInventory, i + p - (demand[t] ?? 0)),
+                    );
                     const shortage = Math.max(0, (demand[t] ?? 0) - i - p);
-                    const cost = productionCost * p
-                        + holdingCost * nextInventory
-                        + hiringCost * Math.max(0, nextWorkforce - w)
-                        + firingCost * Math.max(0, w - nextWorkforce)
-                        + shortagePenalty * shortage;
+                    const cost =
+                        productionCost * p +
+                        holdingCost * nextInventory +
+                        hiringCost * Math.max(0, nextWorkforce - w) +
+                        firingCost * Math.max(0, w - nextWorkforce) +
+                        shortagePenalty * shortage;
                     const total = cost + (values[t + 1]?.[nextWorkforce]?.[nextInventory] ?? 0);
                     if (total < bestValue) {
                         bestValue = total;
@@ -203,10 +238,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
                 yield {
                     stepNumber: step,
-                    entities: makeCells(values, maxWorkforce, maxInventory, new Map<string, EntityState>([
-                        [`${t},${w},${i}`, "active"],
-                        [`${t + 1},${bestNextWorkforce},${bestNextInventory}`, "active"],
-                    ])),
+                    entities: makeCells(
+                        values,
+                        maxWorkforce,
+                        maxInventory,
+                        new Map<string, EntityState>([
+                            [`${t},${w},${i}`, "active"],
+                            [`${t + 1},${bestNextWorkforce},${bestNextInventory}`, "active"],
+                        ]),
+                    ),
                     edges: [],
                     description: `Best production ${bestProduction} moves to inventory ${bestNextInventory} and workforce ${bestNextWorkforce}.`,
                     codeLineNumber: 4,
@@ -217,10 +257,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
                 yield {
                     stepNumber: step,
-                    entities: makeCells(values, maxWorkforce, maxInventory, new Map<string, EntityState>([
-                        [`${t},${w},${i}`, "active"],
-                        [`${t + 1},${bestNextWorkforce},${bestNextInventory}`, "active"],
-                    ])),
+                    entities: makeCells(
+                        values,
+                        maxWorkforce,
+                        maxInventory,
+                        new Map<string, EntityState>([
+                            [`${t},${w},${i}`, "active"],
+                            [`${t + 1},${bestNextWorkforce},${bestNextInventory}`, "active"],
+                        ]),
+                    ),
                     edges: [],
                     description: `Workforce ${bestNextWorkforce} is needed and inventory becomes ${bestNextInventory}.`,
                     codeLineNumber: 5,
@@ -231,13 +276,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
                 yield {
                     stepNumber: step,
-                    entities: makeCells(values, maxWorkforce, maxInventory, new Map<string, EntityState>([
-                        [`${t},${w},${i}`, "active"],
-                        [`${t + 1},${bestNextWorkforce},${bestNextInventory}`, "active"],
-                    ])),
+                    entities: makeCells(
+                        values,
+                        maxWorkforce,
+                        maxInventory,
+                        new Map<string, EntityState>([
+                            [`${t},${w},${i}`, "active"],
+                            [`${t + 1},${bestNextWorkforce},${bestNextInventory}`, "active"],
+                        ]),
+                    ),
                     edges: [],
                     description: `Immediate cost ${Math.round(bestCost * 100) / 100}: production, holding, crew change, and shortage.`,
-                    codeLineNumber: 6,
+                    codeLineNumber: 5,
                     layout: "grid",
                     meta: { period: t, cost: bestCost, production: bestProduction },
                 };
@@ -247,10 +297,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 plan[t]![w]![i] = bestProduction;
                 yield {
                     stepNumber: step,
-                    entities: makeCells(values, maxWorkforce, maxInventory, new Map<string, EntityState>([[`${t},${w},${i}`, "sorted"]])),
+                    entities: makeCells(
+                        values,
+                        maxWorkforce,
+                        maxInventory,
+                        new Map<string, EntityState>([[`${t},${w},${i}`, "sorted"]]),
+                    ),
                     edges: [],
                     description: `V[${t}][${i}][${w}] = ${Math.round(bestValue * 100) / 100}.`,
-                    codeLineNumber: 7,
+                    codeLineNumber: 5,
                     layout: "grid",
                     meta: { period: t, workforce: w, inventory: i, value: bestValue },
                 };
@@ -271,10 +326,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = values[0]?.[initialWorkforce]?.[initialInventory] ?? 0;
     yield {
         stepNumber: step,
-        entities: makeCells(values, maxWorkforce, maxInventory, new Map<string, EntityState>([[`0,${initialWorkforce},${initialInventory}`, "sorted"]])),
+        entities: makeCells(
+            values,
+            maxWorkforce,
+            maxInventory,
+            new Map<string, EntityState>([[`0,${initialWorkforce},${initialInventory}`, "sorted"]]),
+        ),
         edges: [],
         description: `Minimum total cost ${Math.round(answer * 100) / 100} with production plan ${schedule.join(", ")}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { answer, schedule, initialInventory, initialWorkforce },
     };
@@ -307,9 +367,7 @@ const module: AlgorithmModule = {
         "for period t from last to first",
         "for workforce w and inventory i",
         "for production p from 0 to maxWorkforce*productivity, keeping the cheapest",
-        "workforce <- ceil(p / productivity); next inventory <- clamp(i + p - demand[t], 0, maxInventory)",
-        "cost <- production*p + holding*next inventory + hiring or firing + shortage penalty",
-        "V[t][w][i] <- min over p of cost + V[t+1][workforce][next inventory]",
+        "workforce <- ceil(p / productivity); next inventory <- clamp(i + p - demand[t], 0, maxInventory); cost <- production*p + holding*next inventory + hiring or firing + shortage penalty; V[t][w][i] <- min over p of cost + V[t+1][workforce][next inventory]",
         "report V[0][initial workforce][initial inventory] and backtrack the production plan",
     ],
     education: {

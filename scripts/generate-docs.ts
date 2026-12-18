@@ -79,7 +79,7 @@ const FONTS_CSS = `@font-face {
     font-style: normal;
     font-weight: 500;
     font-display: swap;
-    src: url("/fonts/notosans-500.woff2") format("woff2");
+    src: url("/fonts/notosans-regular.woff2") format("woff2");
 }
 
 @font-face {
@@ -87,7 +87,7 @@ const FONTS_CSS = `@font-face {
     font-style: normal;
     font-weight: 600;
     font-display: swap;
-    src: url("/fonts/notosans-600.woff2") format("woff2");
+    src: url("/fonts/notosans-regular.woff2") format("woff2");
 }
 `;
 
@@ -339,7 +339,9 @@ function normalizeEducation(value: unknown): AlgorithmEducation | null {
     const list = (key: string): string[] => {
         const candidate = raw[key];
         return Array.isArray(candidate)
-            ? candidate.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+            ? candidate.filter(
+                  (item): item is string => typeof item === "string" && item.trim().length > 0,
+              )
             : [];
     };
     const education: AlgorithmEducation = {
@@ -351,7 +353,9 @@ function normalizeEducation(value: unknown): AlgorithmEducation | null {
         references: list("references"),
         workedExample: text("workedExample"),
     };
-    return EDUCATION_SECTIONS.some((section) => sectionHasContent(education, section)) ? education : null;
+    return EDUCATION_SECTIONS.some((section) => sectionHasContent(education, section))
+        ? education
+        : null;
 }
 
 function fence(lang: string, lines: string[]): string {
@@ -426,7 +430,10 @@ function renderLanding(categories: [string, AlgorithmMeta[]][], total: number): 
         inLanguage: "en-US",
     };
     const categoryLinks = categories
-        .map(([id, items]) => `- [${mdText(categoryLabel(id))}](/categories/${id}/) - ${items.length} ${items.length === 1 ? "algorithm" : "algorithms"}`)
+        .map(
+            ([id, items]) =>
+                `- [${mdText(categoryLabel(id))}](/categories/${id}/) - ${items.length} ${items.length === 1 ? "algorithm" : "algorithms"}`,
+        )
         .join("\n");
     const index = categories
         .map(([id, items]) => {
@@ -443,7 +450,10 @@ function renderLanding(categories: [string, AlgorithmMeta[]][], total: number): 
         `<a class="cta" href="${VISUALIZER_URL}">Open the interactive visualizer</a>\n\n` +
         `## Categories\n\n${categoryLinks}\n\n` +
         `## Algorithm index\n\n${index}\n`;
-    return frontmatter(title, description, pageHead(title, description, "website", structuredData)) + body;
+    return (
+        frontmatter(title, description, pageHead(title, description, "website", structuredData)) +
+        body
+    );
 }
 
 function renderCategoryPage(id: string, items: AlgorithmMeta[]): string {
@@ -474,7 +484,19 @@ function renderCategoryPage(id: string, items: AlgorithmMeta[]): string {
         `${items.length} ${items.length === 1 ? "algorithm" : "algorithms"} in this category, each with pseudocode, ` +
         `complexity, and a replayable visualization. See [all categories](/).\n\n` +
         `## Algorithms\n\n${list}\n`;
-    return frontmatter(title, description, pageHead(title, description, "website", structuredData, `${DOCS_BASE_URL}media/og-categories/${id}.png`)) + body;
+    return (
+        frontmatter(
+            title,
+            description,
+            pageHead(
+                title,
+                description,
+                "website",
+                structuredData,
+                `${DOCS_BASE_URL}media/og-categories/${id}.png`,
+            ),
+        ) + body
+    );
 }
 
 function renderPseudocode(lines: string[] | undefined): string {
@@ -573,7 +595,10 @@ function renderAlgorithmPage(
         `## Pseudocode\n\n${renderPseudocode(pseudocode)}\n` +
         `## Default input\n\n${renderDefaultInput(defaultInput)}\n` +
         renderEducation(education);
-    return frontmatter(title, description, pageHead(title, description, "article", structuredData)) + body;
+    return (
+        frontmatter(title, description, pageHead(title, description, "article", structuredData)) +
+        body
+    );
 }
 
 /* ------------------------------------------------------------------ */
@@ -596,9 +621,9 @@ const LEARNING_PATHS: LearningPath[] = [
     {
         slug: "sorting",
         title: "Sorting in 10 minutes",
-        summary: "From bubble sort to radix sort: what each one does differently and when it matters.",
-        intro:
-            "Sorting is the best first stop in this catalog: every algorithm solves the same problem, so the differences you see on screen are purely about strategy. Open each one, step through it, and watch where the work goes.",
+        summary:
+            "From bubble sort to radix sort: what each one does differently and when it matters.",
+        intro: "Sorting is the best first stop in this catalog: every algorithm solves the same problem, so the differences you see on screen are purely about strategy. Open each one, step through it, and watch where the work goes.",
         steps: [
             {
                 heading: "Start with the simple comparisons",
@@ -626,8 +651,7 @@ const LEARNING_PATHS: LearningPath[] = [
         slug: "graphs",
         title: "Graph algorithms from zero",
         summary: "Traversal, shortest paths, minimum spanning trees, and topological order.",
-        intro:
-            "Graphs show up everywhere: maps, dependencies, networks, and state spaces. These algorithms build on each other, so follow the order and keep a graph on screen while you read.",
+        intro: "Graphs show up everywhere: maps, dependencies, networks, and state spaces. These algorithms build on each other, so follow the order and keep a graph on screen while you read.",
         steps: [
             {
                 heading: "Traverse first",
@@ -655,8 +679,7 @@ const LEARNING_PATHS: LearningPath[] = [
         slug: "dynamic-programming",
         title: "Dynamic programming intuition",
         summary: "Memoization, tabulation, and the classic problems that teach both.",
-        intro:
-            "Dynamic programming is recursion plus memory. The catalog has hundreds of DP modules; these six teach the pattern that the rest reuse.",
+        intro: "Dynamic programming is recursion plus memory. The catalog has hundreds of DP modules; these six teach the pattern that the rest reuse.",
         steps: [
             {
                 heading: "Overlapping subproblems",
@@ -714,7 +737,8 @@ const BLOG_POSTS: { slug: string; title: string; date: string; summary: string; 
         slug: "seven-renderers-one-canvas",
         title: "Designing seven renderers for one canvas",
         date: "2026-12-08",
-        summary: "Arrays, grids, trees, graphs, text, matrices, and point clouds share one frame contract.",
+        summary:
+            "Arrays, grids, trees, graphs, text, matrices, and point clouds share one frame contract.",
         body: [
             "A single canvas has to draw a bubble sort, a quadtree, a finite automaton, and a point cloud. The frame contract is what makes that tractable: each frame declares a layout, entities, edges, labels, and overlays in plain data.",
             "Layout engines are the first half. They turn a logical structure into positions: an array into a row, a tree into levels, a graph into a force-directed or layered arrangement. Renderers are the second half, and they only know how to paint primitives.",
@@ -730,14 +754,14 @@ const BLOG_POSTS: { slug: string; title: string; date: string; summary: string; 
 
 /** Source lines for the minimal hand-written frame shown in the guide. */
 const VISUAL_FRAME_EXAMPLE = [
-    "import type { VisualEntity, VisualFrame } from \"./types/visual\";",
+    'import type { VisualEntity, VisualFrame } from "./types/visual";',
     "",
     "const entities: VisualEntity[] = [5, 2, 8].map((value, index) => ({",
     "    id: `bar-${index}`,   // stable id: never changes between frames",
-    "    type: \"bar\",          // one of node | edge | cell | bar | character",
+    '    type: "bar",          // one of node | edge | cell | bar | character',
     "    label: String(value), // text drawn on the shape",
     "    value,                // kept for tooltips and hit-testing",
-    "    state: \"idle\",        // resolves to a color in the palette",
+    '    state: "idle",        // resolves to a color in the palette',
     "    x: 24 + index * 64,   // logical CSS pixels; top-left for bars",
     "    y: 40,",
     "    width: 48,",
@@ -749,9 +773,9 @@ const VISUAL_FRAME_EXAMPLE = [
     "    stepNumber: 0,",
     "    entities,",
     "    edges: [], // array layouts draw no edges",
-    "    description: \"Initial array; nothing has been compared yet.\",",
+    '    description: "Initial array; nothing has been compared yet.",',
     "    codeLineNumber: 0, // optional: pseudocode line to highlight",
-    "    layout: \"array\",",
+    '    layout: "array",',
     "    meta: { comparisons: 0, swaps: 0 }, // MetaValues: scalars, arrays, or objects",
     "};",
 ];
@@ -783,7 +807,9 @@ function algorithmList(ids: string[]): string {
     return ids
         .map((id) => {
             const meta = byId.get(id);
-            return meta ? `- [${meta.name}](/algorithms/${id}/) - ${meta.complexity.time} time` : "";
+            return meta
+                ? `- [${mdText(meta.name)}](/algorithms/${id}/) - ${meta.complexity.time} time`
+                : "";
         })
         .filter(Boolean)
         .join("\n");
@@ -791,9 +817,7 @@ function algorithmList(ids: string[]): string {
 
 /** @returns Every algorithm id referenced by the curated content. */
 function curatedAlgorithmIds(): string[] {
-    return [
-        ...LEARNING_PATHS.flatMap((path) => path.steps.flatMap((step) => step.algorithms)),
-    ];
+    return [...LEARNING_PATHS.flatMap((path) => path.steps.flatMap((step) => step.algorithms))];
 }
 
 function renderLearningIndex(): string {
@@ -808,10 +832,7 @@ function renderLearningIndex(): string {
 
 function renderLearningPath(path: LearningPath): string {
     const steps = path.steps
-        .map(
-            (step) =>
-                `## ${step.heading}\n\n${step.text}\n\n${algorithmList(step.algorithms)}\n`,
-        )
+        .map((step) => `## ${step.heading}\n\n${step.text}\n\n${algorithmList(step.algorithms)}\n`)
         .join("\n");
     return (
         frontmatter(path.title, path.summary, []) +
@@ -822,8 +843,7 @@ function renderLearningPath(path: LearningPath): string {
 
 function renderBlogIndex(): string {
     const posts = BLOG_POSTS.map(
-        (post) =>
-            `## [${post.title}](/blog/${post.slug}/)\n\n${post.date} - ${post.summary}\n`,
+        (post) => `## [${post.title}](/blog/${post.slug}/)\n\n${post.date} - ${post.summary}\n`,
     ).join("\n");
     return (
         frontmatter("Articles", "Design and engineering notes from the project.", []) +
@@ -987,7 +1007,11 @@ function renderFeed(): string {
     return renderRssFeed(SITE_NAME, DOCS_BASE_URL, items);
 }
 
-function generateConfig(categories: [string, AlgorithmMeta[]][], nav: unknown[], sidebar: unknown[]): string {
+function generateConfig(
+    categories: [string, AlgorithmMeta[]][],
+    nav: unknown[],
+    sidebar: unknown[],
+): string {
     const siteDescription = truncate(
         `A free reference of ${MANIFEST.length} algorithms across ${categories.length} categories, with pseudocode, complexity analysis, and interactive visualizations.`,
         160,
@@ -1110,7 +1134,10 @@ async function loadModuleContent(): Promise<{
                     }
                     const module = (await loader()).default;
                     if (module && "defaultInput" in module) {
-                        defaultInputs.set(meta.id, (module as { defaultInput: unknown }).defaultInput);
+                        defaultInputs.set(
+                            meta.id,
+                            (module as { defaultInput: unknown }).defaultInput,
+                        );
                     }
                     if (Array.isArray(module?.pseudocode)) {
                         pseudocode.set(meta.id, module.pseudocode.map(String));
@@ -1140,7 +1167,8 @@ function verify(
     const problems: string[] = [];
     const manifestIds = new Set(MANIFEST.map((meta) => meta.id));
     for (const id of curatedAlgorithmIds()) {
-        if (!manifestIds.has(id)) problems.push(`curated content references unknown algorithm: ${id}`);
+        if (!manifestIds.has(id))
+            problems.push(`curated content references unknown algorithm: ${id}`);
     }
 
     const algorithmIds = new Set(
@@ -1215,7 +1243,12 @@ async function main(): Promise<void> {
     for (const meta of MANIFEST) {
         files.set(
             `algorithms/${meta.id}/index.md`,
-            renderAlgorithmPage(meta, pseudocode.get(meta.id), education.get(meta.id), defaultInputs.get(meta.id)),
+            renderAlgorithmPage(
+                meta,
+                pseudocode.get(meta.id),
+                education.get(meta.id),
+                defaultInputs.get(meta.id),
+            ),
         );
         routes.add(`/algorithms/${meta.id}/`);
     }
@@ -1312,10 +1345,7 @@ async function main(): Promise<void> {
         return [group.link ?? "", ...(group.items ?? []).map((item) => item.link)];
     });
 
-    files.set(
-        ".vitepress/config.ts",
-        generateConfig(categories, nav, sidebar),
-    );
+    files.set(".vitepress/config.ts", generateConfig(categories, nav, sidebar));
     files.set(".vitepress/theme/index.ts", THEME_INDEX);
     files.set(".vitepress/theme/fonts.css", FONTS_CSS);
     files.set(".vitepress/theme/style.css", STYLE_CSS);
@@ -1328,7 +1358,7 @@ async function main(): Promise<void> {
 
     const fontDir = path.join(DOCS_DIR, "public/fonts");
     await mkdir(fontDir, { recursive: true });
-    for (const font of ["notosans-regular.woff2", "notosans-500.woff2", "notosans-600.woff2"]) {
+    for (const font of ["notosans-regular.woff2"]) {
         await copyFile(path.join(ROOT, "public/fonts", font), path.join(fontDir, font));
     }
     try {
@@ -1344,7 +1374,11 @@ async function main(): Promise<void> {
     const publicDir = path.join(DOCS_DIR, "public");
     await mkdir(publicDir, { recursive: true });
     await writeFile(path.join(publicDir, "llms.txt"), renderLlmsTxt(categories), "utf8");
-    await writeFile(path.join(DOCS_DIR, ".vitepress", "sitemap.xml"), renderSitemap(routes, files), "utf8");
+    await writeFile(
+        path.join(DOCS_DIR, ".vitepress", "sitemap.xml"),
+        renderSitemap(routes, files),
+        "utf8",
+    );
     const feed = renderFeed();
     const feedProblems = validateFeed(feed);
     if (feedProblems.length > 0) {
@@ -1399,6 +1433,7 @@ async function main(): Promise<void> {
         }`,
     );
     if (failures.length > 0) {
+        process.exitCode = 1;
         for (const failure of failures.slice(0, 20)) {
             console.error(`    - ${failure.id}: ${failure.message}`);
         }

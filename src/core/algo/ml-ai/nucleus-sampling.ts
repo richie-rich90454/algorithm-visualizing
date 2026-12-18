@@ -103,10 +103,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(base, base.map(() => "idle")),
+        entities: bars(
+            base,
+            base.map(() => "idle"),
+        ),
         edges: [],
-        description: `Sort ${logits.length} softmax probabilities and keep the smallest nucleus reaching mass ${p}.`,
+        description: `Read ${logits.length} logits with nucleus mass ${p} and seed ${seed}.`,
         codeLineNumber: 0,
+        layout: "array",
+        meta: { phase: "read", p, seed, base, kept: [...kept], probability: [] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            base,
+            base.map(() => "idle"),
+        ),
+        edges: [],
+        description: "Convert the logits into a stable softmax by subtracting the maximum logit.",
+        codeLineNumber: 1,
         layout: "array",
         meta: { phase: "softmax", p, seed, base, kept: [...kept], probability: [] },
     };
@@ -114,21 +131,73 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(base, base.map((_, i) => (kept.has(i) ? "comparing" : "error"))),
+        entities: bars(
+            base,
+            base.map(() => "comparing"),
+        ),
         edges: [],
-        description: `The smallest ${size} tokens reach cumulative mass ${cumulative.toFixed(3)}; the rest are discarded.`,
-        codeLineNumber: 1,
+        description: `Rank the ${logits.length} tokens from largest to smallest probability.`,
+        codeLineNumber: 2,
         layout: "array",
-        meta: { phase: "nucleus", p, seed, base, kept: [...kept], size, cumulative, probability: [] },
+        meta: { phase: "rank", p, seed, base, kept: [...kept], probability: [] },
     };
     step += 1;
 
     yield {
         stepNumber: step,
-        entities: bars(probability, probability.map((_, i) => (kept.has(i) ? "sorted" : "error"))),
+        entities: bars(
+            base,
+            base.map((_, i) => (kept.has(i) ? "comparing" : "error")),
+        ),
         edges: [],
-        description: "Renormalize the surviving probabilities so they form a distribution again.",
-        codeLineNumber: 2,
+        description: `The smallest ${size} tokens reach cumulative mass ${cumulative.toFixed(3)} of the target ${p}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            phase: "nucleus",
+            p,
+            seed,
+            base,
+            kept: [...kept],
+            size,
+            cumulative,
+            probability: [],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            base,
+            base.map((_, i) => (kept.has(i) ? "sorted" : "error")),
+        ),
+        edges: [],
+        description: `Mark the ${size}-token prefix as the nucleus; the other tokens are discarded.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            phase: "discard",
+            p,
+            seed,
+            base,
+            kept: [...kept],
+            size,
+            cumulative,
+            probability: [],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            probability,
+            probability.map((_, i) => (kept.has(i) ? "sorted" : "error")),
+        ),
+        edges: [],
+        description: "Divide the retained probabilities by their total so they sum to one again.",
+        codeLineNumber: 5,
         layout: "array",
         meta: { phase: "renormalize", p, seed, base, kept: [...kept], probability },
     };
@@ -136,12 +205,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(probability, probability.map((_, i) => (i === drawn ? "active" : kept.has(i) ? "sorted" : "error"))),
+        entities: bars(
+            probability,
+            probability.map((_, i) => (i === drawn ? "active" : kept.has(i) ? "sorted" : "error")),
+        ),
         edges: [],
         description: `Done: the seeded draw selected token ${drawn} from the ${size}-token nucleus.`,
-        codeLineNumber: 4,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { phase: "done", p, seed, base, kept: [...kept], probability, drawn, converged: true },
+        meta: {
+            phase: "done",
+            p,
+            seed,
+            base,
+            kept: [...kept],
+            probability,
+            drawn,
+            converged: true,
+        },
     };
 }
 

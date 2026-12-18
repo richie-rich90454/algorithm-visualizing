@@ -130,6 +130,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const activeCount = (): number => active.filter(Boolean).length;
 
+    const MAX_VERTICES = 11;
+
     const snapshot = (
         description: string,
         codeLineNumber: number,
@@ -244,6 +246,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: edges.length,
     });
 
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${n} vertices; the exact Hamiltonian search is capped at ${MAX_VERTICES}, so hypohamiltonicity is undecided.`,
+            0,
+            { hypohamiltonian: "undecided", capped: true },
+        );
+        return;
+    }
+
     const whole = yield* testCurrent();
     if (whole) {
         reason = "G itself has a Hamiltonian cycle";
@@ -253,6 +264,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let v = 0; v < n; v += 1) {
             deleted = v;
             active[v] = false;
+            path.length = 0;
+            onPath.clear();
+            cycle.clear();
+            cycleVertices.clear();
+            cursor = -1;
             yield snapshot(`Delete ${vertices[v]} and test G - ${vertices[v]}.`, 2);
             yield snapshot(`Start the search on the ${n - 1} remaining vertices.`, 3);
             const ok = yield* testCurrent();
@@ -273,6 +289,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     path.length = 0;
     onPath.clear();
     cursor = -1;
+    hamiltonian = false;
     if (reason === "") {
         verdict = "hypohamiltonian";
         yield snapshot("Done: G is hypohamiltonian; every vertex deletion is Hamiltonian.", 6, {

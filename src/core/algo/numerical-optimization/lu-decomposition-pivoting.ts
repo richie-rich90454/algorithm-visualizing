@@ -38,7 +38,13 @@ function makeCells(matrix: Matrix, n: number, pivotRow: number, pivotCol: number
             const isPivot = i === pivotRow && j === pivotCol;
             const inPivotRow = i === pivotRow;
             const inCol = j === pivotCol && i > pivotRow;
-            const state: EntityState = isPivot ? "pivot" : inPivotRow || inCol ? "comparing" : i < j ? "idle" : "sorted";
+            const state: EntityState = isPivot
+                ? "pivot"
+                : inPivotRow || inCol
+                  ? "comparing"
+                  : i < j
+                    ? "idle"
+                    : "sorted";
             entities.push({
                 id: `cell-${i}-${j}`,
                 type: "cell" as const,
@@ -69,13 +75,14 @@ function splitFactors(a: Matrix, n: number) {
 /** The LU-with-pivoting generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { matrix?: Matrix } | null) ?? {};
-    const source: Matrix = Array.isArray(task.matrix) && task.matrix.length > 0
-        ? task.matrix
-        : [
-              [0, 2, 1],
-              [1, -2, -3],
-              [3, -1, 2],
-          ];
+    const source: Matrix =
+        Array.isArray(task.matrix) && task.matrix.length > 0
+            ? task.matrix
+            : [
+                  [0, 2, 1],
+                  [1, -2, -3],
+                  [3, -1, 2],
+              ];
     const n = Math.min(source.length, 6);
     const a: Matrix = Array.from({ length: n }, (_, i) =>
         Array.from({ length: n }, (_, j) => Number(source[i]?.[j] ?? 0)),
@@ -84,7 +91,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let singular = false;
     let step = 0;
 
-    const emit = (description: string, codeLine: number, pivotRow: number, pivotCol: number, extra: object = {}) => {
+    const emit = (
+        description: string,
+        codeLine: number,
+        pivotRow: number,
+        pivotCol: number,
+        extra: object = {},
+    ) => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeCells(a, n, pivotRow, pivotCol),
@@ -105,18 +118,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit("Starting LU decomposition; the working matrix will hold L below and U above the diagonal.", 0, -1, -1);
+    yield emit(
+        "Starting LU decomposition; the working matrix will hold L below and U above the diagonal.",
+        0,
+        -1,
+        -1,
+    );
 
     for (let k = 0; k < n; k += 1) {
+        if (k === 0) {
+            yield emit(
+                "Entering the column loop; the permutation starts as the identity.",
+                1,
+                -1,
+                -1,
+            );
+        }
         let pivotRow = k;
         for (let i = k + 1; i < n; i += 1) {
             if (Math.abs(a[i]?.[k] ?? 0) > Math.abs(a[pivotRow]?.[k] ?? 0)) {
                 pivotRow = i;
             }
         }
+        yield emit(
+            `Largest entry in column ${k} is ${Math.abs(a[pivotRow]?.[k] ?? 0).toFixed(3)} at row ${pivotRow}.`,
+            2,
+            pivotRow,
+            k,
+        );
         if (Math.abs(a[pivotRow]?.[k] ?? 0) < 1e-12) {
             singular = true;
-            yield emit(`Column ${k} has no usable pivot; the matrix is singular.`, 2, pivotRow, k, { singular: true });
+            yield emit(`Column ${k} has no usable pivot; the matrix is singular.`, 2, pivotRow, k, {
+                singular: true,
+            });
             break;
         }
         if (pivotRow !== k) {
@@ -127,28 +161,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             perm[k] = perm[pivotRow]!;
             perm[pivotRow] = p;
         }
-        yield emit(`Chose pivot ${a[k]?.[k]?.toFixed(3)} in row ${pivotRow}; swapped it into row ${k}.`, 3, k, k);
+        yield emit(
+            `Chose pivot ${a[k]?.[k]?.toFixed(3)} in row ${pivotRow}; swapped it into row ${k}.`,
+            3,
+            k,
+            k,
+        );
 
         for (let i = k + 1; i < n; i += 1) {
             a[i]![k] = (a[i]![k] ?? 0) / (a[k]![k] ?? 1);
             const factor = a[i]![k] ?? 0;
+            if (k === 0 && i === 1) {
+                yield emit(
+                    `Multiplier for row ${i} is ${factor.toFixed(3)}: row ${i} minus ${factor.toFixed(3)} times row ${k}.`,
+                    4,
+                    k,
+                    k,
+                );
+            }
             for (let j = k + 1; j < n; j += 1) {
                 a[i]![j] = (a[i]![j] ?? 0) - factor * (a[k]![j] ?? 0);
             }
         }
-        yield emit(`Eliminated below the diagonal in column ${k}; multipliers now occupy L.`, 5, k, k);
+        yield emit(
+            `Eliminated below the diagonal in column ${k}; multipliers now occupy L.`,
+            5,
+            k,
+            k,
+        );
     }
 
     if (!singular) {
         const { l, u } = splitFactors(a, n);
-        yield emit("Factored A into a unit lower-triangular L and an upper-triangular U with permutation P.", 7, -1, -1, {
+        yield emit("Extracting unit lower L and upper U from the working array.", 6, -1, -1, {
             l: l.flat(),
             u: u.flat(),
-            singular: false,
-            done: true,
         });
+        yield emit(
+            "Factored A into a unit lower-triangular L and an upper-triangular U with permutation P.",
+            7,
+            -1,
+            -1,
+            {
+                l: l.flat(),
+                u: u.flat(),
+                singular: false,
+                done: true,
+            },
+        );
     } else {
-        yield emit("Decomposition stopped: no full factorization exists for a singular matrix.", 7, -1, -1, { singular: true, done: true });
+        yield emit(
+            "Decomposition stopped: no full factorization exists for a singular matrix.",
+            7,
+            -1,
+            -1,
+            { singular: true, done: true },
+        );
     }
 }
 

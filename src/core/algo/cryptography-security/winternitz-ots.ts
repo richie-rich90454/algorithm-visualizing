@@ -27,7 +27,11 @@
 
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
-interface WinternitzInput { digits?: number[]; chainLength?: number; seed?: number }
+interface WinternitzInput {
+    digits?: number[];
+    chainLength?: number;
+    seed?: number;
+}
 
 function hash(value: number): number {
     return (Math.imul(value, 1664525) + 12345) >>> 0;
@@ -57,7 +61,8 @@ function bars(values: number[], labels: string[]): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as WinternitzInput | null) ?? {};
     const w = Math.max(2, typeof task.chainLength === "number" ? Math.trunc(task.chainLength) : 8);
-    const digitsIn = Array.isArray(task.digits) && task.digits.length > 0 ? [...task.digits] : [3, 5, 2];
+    const digitsIn =
+        Array.isArray(task.digits) && task.digits.length > 0 ? [...task.digits] : [3, 5, 2];
     const digits = digitsIn.map((d) => Math.min(w - 1, Math.max(0, Math.trunc(d))));
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 7;
     const salts = digits.map((_d, i) => hash(seed + i + 1));
@@ -69,30 +74,99 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const base = { n: digits.length, w, digits, seed, salts, publicKeys, signatures };
     yield {
         stepNumber: 0,
-        entities: bars(Array(digits.length).fill(w), salts.map((s) => String(s))),
+        entities: bars(
+            Array(digits.length).fill(w),
+            salts.map((s) => String(s)),
+        ),
         edges: [],
-        description: `For ${digits.length} digits with chain length ${w}, hash each secret salt ${w} times to form the public key.`,
+        description: `Choose chain length w = ${w} and one secret salt per digit: [${salts.join(", ")}].`,
         codeLineNumber: 0,
+        layout: "array",
+        meta: { ...base, phase: "setup", verified: false, finished: [] },
+    };
+    yield {
+        stepNumber: 1,
+        entities: bars(
+            Array(digits.length).fill(w),
+            salts.map((s) => String(s)),
+        ),
+        edges: [],
+        description: `Hash each salt ${w} times to get the public key: [${publicKeys.join(", ")}].`,
+        codeLineNumber: 1,
         layout: "array",
         meta: { ...base, phase: "keygen", verified: false, finished: [] },
     };
     yield {
-        stepNumber: 1,
-        entities: bars(digits.map((d) => w - d), signatures.map((s) => String(s))),
+        stepNumber: 2,
+        entities: bars(
+            digits.map((d) => w - d),
+            signatures.map((s) => String(s)),
+        ),
         edges: [],
         description: `Sign digit d by hashing its salt w minus d times: chain lengths ${digits.map((d) => w - d).join(", ")}.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "array",
         meta: { ...base, phase: "sign", verified: false, finished: [] },
     };
     yield {
-        stepNumber: 2,
-        entities: bars(digits, finished.map((f) => String(f))),
+        stepNumber: 3,
+        entities: bars(
+            digits.map((d) => w - d),
+            signatures.map((s) => String(s)),
+        ),
         edges: [],
-        description: `Verify by hashing each signature d more times and comparing with the public key: ${verified ? "all match" : "mismatch"}.`,
+        description: `Publish those values as the signature.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { ...base, phase: "verify", verified, finished },
+        meta: { ...base, phase: "publish", verified: false, finished: [] },
+    };
+    yield {
+        stepNumber: 4,
+        entities: bars(
+            digits,
+            finished.map((f) => String(f)),
+        ),
+        edges: [],
+        description: `For verification hash each signature element d times: [${finished.join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { ...base, phase: "verify", verified: false, finished },
+    };
+    yield {
+        stepNumber: 5,
+        entities: bars(
+            digits,
+            finished.map((f) => String(f)),
+        ),
+        edges: [],
+        description: `Compare each result with the public key element: ${verified ? "all match" : "mismatch"}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { ...base, phase: "compare", verified, finished },
+    };
+    yield {
+        stepNumber: 6,
+        entities: bars(
+            digits,
+            finished.map((f) => String(f)),
+        ),
+        edges: [],
+        description: `Accept only if every digit matches: ${verified}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { ...base, phase: "accept", verified, finished },
+    };
+    yield {
+        stepNumber: 7,
+        entities: bars(
+            digits,
+            finished.map((f) => String(f)),
+        ),
+        edges: [],
+        description: `Done: verification verdict ${verified}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: { ...base, phase: "done", verified, finished },
     };
 }
 

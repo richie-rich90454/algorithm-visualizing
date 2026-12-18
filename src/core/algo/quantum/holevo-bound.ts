@@ -153,7 +153,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = amplitudes.length;
     const rawProbabilities =
         Array.isArray(task.probabilities) && task.probabilities.length === n
-            ? task.probabilities.map((probability) => Math.max(0, Number(probability) || 0))
+            ? task.probabilities.map((probability) =>
+                  Math.max(0, Number.isFinite(Number(probability)) ? Number(probability) : 0),
+              )
             : Array.from({ length: n }, () => 1 / n);
     const probabilitySum = rawProbabilities.reduce((sum, probability) => sum + probability, 0);
     const probabilities =

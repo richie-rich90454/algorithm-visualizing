@@ -62,31 +62,42 @@ function makeBars(probs: number[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DinoInput | null) ?? {};
-    const teacherLogits = Array.isArray(task.teacherLogits) && task.teacherLogits.length >= 2
-        ? [...task.teacherLogits]
-        : [2.0, 0.5, -1.0, 0.2];
-    let studentLogits = Array.isArray(task.studentLogits) && task.studentLogits.length === teacherLogits.length
-        ? [...task.studentLogits]
-        : [0.1, -0.2, 0.3, 0.0];
-    const tauT = typeof task.temperatureTeacher === "number" && task.temperatureTeacher > 0 ? task.temperatureTeacher : 0.05;
-    const tauS = typeof task.temperatureStudent === "number" && task.temperatureStudent > 0 ? task.temperatureStudent : 0.1;
-    const lr = typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.05;
+    const teacherLogits =
+        Array.isArray(task.teacherLogits) && task.teacherLogits.length >= 2
+            ? [...task.teacherLogits]
+            : [2.0, 0.5, -1.0, 0.2];
+    let studentLogits =
+        Array.isArray(task.studentLogits) && task.studentLogits.length === teacherLogits.length
+            ? [...task.studentLogits]
+            : [0.1, -0.2, 0.3, 0.0];
+    const tauT =
+        typeof task.temperatureTeacher === "number" && task.temperatureTeacher > 0
+            ? task.temperatureTeacher
+            : 0.05;
+    const tauS =
+        typeof task.temperatureStudent === "number" && task.temperatureStudent > 0
+            ? task.temperatureStudent
+            : 0.1;
+    const lr =
+        typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.05;
 
     // Centering subtracts a running mean of teacher logits from each prototype.
     const centerValue = teacherLogits.reduce((a, b) => a + b, 0) / teacherLogits.length;
     const center = teacherLogits.map(() => centerValue);
     const target = teacherProbs(teacherLogits, center, tauT);
 
-    const studentBefore = softmax(studentLogits);
+    const studentProbs = (logits: number[]): number[] =>
+        softmax(logits.map((value) => value / tauS));
+    const studentBefore = studentProbs(studentLogits);
     const lossBefore = dinoLoss(target, studentBefore);
     const studentLogitsBefore = [...studentLogits];
 
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeBars(studentBefore),
+        entities: makeBars(center),
         edges: [],
-        description: `Teacher sharpened to a near one-hot target over ${target.length} prototypes; student cross-entropy = ${lossBefore.toFixed(5)}.`,
+        description: `Center the teacher logits by their mean ${centerValue.toFixed(4)} over ${center.length} prototypes.`,
         codeLineNumber: 0,
         layout: "array",
         meta: {
@@ -95,14 +106,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             tauS,
             center,
             teacherLogits,
-            target,
-            studentProbsBefore: studentBefore,
-            studentProbsAfter: [],
-            lossBefore,
-            lossAfter: lossBefore,
-            studentLogitsBefore,
-            studentLogitsAfter: [...studentLogits],
         },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(target),
+        edges: [],
+        description: `Sharpen the centered teacher logits with temperature ${tauT} and softmax: [${target.map((p) => p.toFixed(4)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { prototypes: target.length, tauT, center, teacherLogits, target },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(studentBefore),
+        edges: [],
+        description: `Softmax the student logits with temperature ${tauS}: [${studentBefore.map((p) => p.toFixed(4)).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            prototypes: target.length,
+            tauS,
+            studentLogitsBefore,
+            studentProbsBefore: studentBefore,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(studentBefore),
+        edges: [],
+        description: `Cross-entropy of the student against the fixed teacher target: ${lossBefore.toFixed(5)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { prototypes: target.length, target, studentProbsBefore: studentBefore, lossBefore },
     };
     step += 1;
 
@@ -110,18 +152,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const grad = studentBefore.map((value, i) => (value - (target[i] ?? 0)) / tauS);
     let rate = lr;
     let candidate = studentLogits.map((value, i) => value - rate * (grad[i] ?? 0));
-    let candidateLoss = dinoLoss(target, softmax(candidate));
+    let candidateLoss = dinoLoss(target, studentProbs(candidate));
     let halvings = 0;
     while (candidateLoss >= lossBefore && rate > 1e-12 && halvings < 60) {
         rate /= 2;
         halvings += 1;
         candidate = studentLogits.map((value, i) => value - rate * (grad[i] ?? 0));
-        candidateLoss = dinoLoss(target, softmax(candidate));
+        candidateLoss = dinoLoss(target, studentProbs(candidate));
     }
     if (candidateLoss < lossBefore) {
         studentLogits = candidate;
     }
-    const studentAfter = softmax(studentLogits);
+    const studentAfter = studentProbs(studentLogits);
     const lossAfter = dinoLoss(target, studentAfter);
 
     yield {

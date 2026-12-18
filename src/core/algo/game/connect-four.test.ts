@@ -116,7 +116,12 @@ describe("connect-four", () => {
             const frames = [...mod.run(testCase)];
             checkFrames(frames, testCase.rows, testCase.cols);
             const final = frames[frames.length - 1]!;
-            const expected = referenceScores(testCase.rows, testCase.cols, testCase.moves, testCase.depth);
+            const expected = referenceScores(
+                testCase.rows,
+                testCase.cols,
+                testCase.moves,
+                testCase.depth,
+            );
             expect(final.meta["scores"]).toEqual(expected.scores);
             expect(final.meta["bestColumn"]).toBe(expected.bestColumn);
             expect(final.meta["bestScore"]).toBe(expected.bestScore);

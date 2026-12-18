@@ -81,18 +81,38 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const defaultPotentials: Potentials = {
-        unary: [[0.6, 0.4], [0.3, 0.7], [0.5, 0.5], [0.8, 0.2], [0.2, 0.8]],
+        unary: [
+            [0.6, 0.4],
+            [0.3, 0.7],
+            [0.5, 0.5],
+            [0.8, 0.2],
+            [0.2, 0.8],
+        ],
         pairwise: [
-            [[0.7, 0.3], [0.3, 0.7]],
-            [[0.8, 0.2], [0.2, 0.8]],
-            [[0.6, 0.4], [0.4, 0.6]],
-            [[0.9, 0.1], [0.1, 0.9]],
+            [
+                [0.7, 0.3],
+                [0.3, 0.7],
+            ],
+            [
+                [0.8, 0.2],
+                [0.2, 0.8],
+            ],
+            [
+                [0.6, 0.4],
+                [0.4, 0.6],
+            ],
+            [
+                [0.9, 0.1],
+                [0.1, 0.9],
+            ],
         ],
     };
-    const unary = Array.isArray(task.unary) && task.unary.length > 1 ? task.unary : defaultPotentials.unary;
-    const pairwise = Array.isArray(task.pairwise) && task.pairwise.length === unary.length - 1
-        ? task.pairwise
-        : defaultPotentials.pairwise;
+    const unary =
+        Array.isArray(task.unary) && task.unary.length > 1 ? task.unary : defaultPotentials.unary;
+    const pairwise =
+        Array.isArray(task.pairwise) && task.pairwise.length === unary.length - 1
+            ? task.pairwise
+            : defaultPotentials.pairwise;
     const n = unary.length;
 
     const forward: number[][] = Array.from({ length: n }, () => [0, 0]);
@@ -118,9 +138,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeCells(n, forward, backward, [], [], -1, "forward"),
+        edges: [],
+        description: `Outermost messages start at all ones: forward at 0 and backward at ${n - 1}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: metaBase,
+    };
     for (let i = 1; i < n; i += 1) {
         const previous = forward[i - 1] ?? [1, 1];
-        const edge = pairwise[i - 1] ?? [[1, 1], [1, 1]];
+        const edge = pairwise[i - 1] ?? [
+            [1, 1],
+            [1, 1],
+        ];
+        yield {
+            stepNumber: step++,
+            entities: makeCells(n, forward, backward, [], [], i, "forward"),
+            edges: [],
+            description: `Forward pass edge ${i - 1} to ${i}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...metaBase, phase: "forward", current: i, forward: forward.flat() },
+        };
         const message = [0, 1].map((x) => {
             let total = 0;
             for (let xp = 0; xp < 2; xp += 1) {
@@ -130,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         forward[i] = message;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(n, forward, backward, [], [], i, "forward"),
             edges: [],
             description: `Forward message from variable ${i - 1} to ${i}: [${message.map((v) => v.toFixed(3)).join(", ")}].`,
@@ -138,12 +179,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "grid",
             meta: { ...metaBase, phase: "forward", current: i, forward: forward.flat() },
         };
-        step += 1;
     }
 
     for (let i = n - 2; i >= 0; i -= 1) {
         const next = backward[i + 1] ?? [1, 1];
-        const edge = pairwise[i] ?? [[1, 1], [1, 1]];
+        const edge = pairwise[i] ?? [
+            [1, 1],
+            [1, 1],
+        ];
+        yield {
+            stepNumber: step++,
+            entities: makeCells(n, forward, backward, [], [], i, "backward"),
+            edges: [],
+            description: `Backward pass edge ${i + 1} to ${i}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { ...metaBase, phase: "backward", current: i, backward: backward.flat() },
+        };
         const message = [0, 1].map((x) => {
             let total = 0;
             for (let xn = 0; xn < 2; xn += 1) {
@@ -153,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         backward[i] = message;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(n, forward, backward, [], [], i, "backward"),
             edges: [],
             description: `Backward message from variable ${i + 1} to ${i}: [${message.map((v) => v.toFixed(3)).join(", ")}].`,
@@ -161,7 +213,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "grid",
             meta: { ...metaBase, phase: "backward", current: i, backward: backward.flat() },
         };
-        step += 1;
     }
 
     const beliefs = unary.map((potentials, i) => {
@@ -177,20 +228,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const bits = Array.from({ length: n }, (_, i) => (mask >> i) & 1);
         let weight = 1;
         for (let i = 0; i < n; i += 1) weight *= unary[i]?.[bits[i] ?? 0] ?? 0;
-        for (let i = 0; i < n - 1; i += 1) weight *= pairwise[i]?.[bits[i] ?? 0]?.[bits[i + 1] ?? 0] ?? 0;
+        for (let i = 0; i < n - 1; i += 1)
+            weight *= pairwise[i]?.[bits[i] ?? 0]?.[bits[i + 1] ?? 0] ?? 0;
         partition += weight;
         for (let i = 0; i < n; i += 1) {
             if (bits[i] === 1) brute[i] = (brute[i] ?? 0) + weight;
         }
     }
     for (let i = 0; i < n; i += 1) brute[i] = partition > 0 ? (brute[i] ?? 0) / partition : 0;
-    const maxError = marginals.reduce((worst, value, i) => Math.max(worst, Math.abs(value - (brute[i] ?? 0))), 0);
+    const maxError = marginals.reduce(
+        (worst, value, i) => Math.max(worst, Math.abs(value - (brute[i] ?? 0))),
+        0,
+    );
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(n, forward, backward, marginals, brute, -1, "forward"),
+        edges: [],
+        description:
+            "Normalize each belief by its two-state total to obtain the marginal probability.",
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { ...metaBase, marginals: marginals.map((v) => Number(v.toFixed(6))) },
+    };
     yield {
         stepNumber: step,
         entities: makeCells(n, forward, backward, marginals, brute, -1, "done"),
         edges: [],
-        description: `Exact marginals recovered; largest gap against full enumeration is ${maxError.toExponential(2)}.`,
+        description: `Done: exact marginals recovered; largest gap against full enumeration is ${maxError.toExponential(2)}.`,
         codeLineNumber: 7,
         layout: "grid",
         meta: {

@@ -101,7 +101,7 @@ function textEntities(isbn: string, cursor: number, done: boolean): VisualEntity
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { isbn?: string } | null) ?? {};
     const raw = typeof task.isbn === "string" ? task.isbn : "978-0-306-40615-7";
-    const isbn = normalizeIsbn(raw).slice(0, 13);
+    const isbn = normalizeIsbn(raw);
     const kind = isbn.length === 10 ? "ISBN-10" : isbn.length === 13 ? "ISBN-13" : "unknown";
     const modulus = kind === "ISBN-10" ? 11 : 10;
     const valid = isValidIsbn(isbn);
@@ -109,8 +109,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const actual = isbn.length > 0 ? isbn.charAt(isbn.length - 1) : "?";
     let step = 0;
     let total = 0;
+    let malformed = false;
 
-    const frame = (description: string, line: number, cursor: number, done = false): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        cursor: number,
+        done = false,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: textEntities(isbn, cursor, done),
         edges: [],
@@ -128,10 +134,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     for (let i = 0; i < isbn.length; i += 1) {
         const ch = isbn.charAt(i);
-        const value = isbnCharValue(ch);
+        const value = ch === "X" && kind !== "ISBN-10" ? -1 : isbnCharValue(ch);
         const weight = kind === "ISBN-10" ? 10 - i : i % 2 === 0 ? 1 : 3;
-        yield frame(`Character ${i} is ${ch}, worth ${value < 0 ? "an invalid value" : value}.`, 2, i);
+        yield frame(
+            `Character ${i} is ${ch}, worth ${value < 0 ? "an invalid value" : value}.`,
+            2,
+            i,
+        );
         if (value < 0) {
+            malformed = true;
             yield frame(`"${ch}" is not a digit or X, so the ISBN cannot be valid.`, 3, i);
             break;
         }
@@ -140,7 +151,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(`Running weighted total after ${i + 1} character(s): ${total}.`, 4, i);
     }
     yield frame(
-        `The total ${total} is ${total % modulus === 0 ? "" : "not "}divisible by ${modulus}.`,
+        malformed
+            ? `The scan stopped at an invalid character, so the code is invalid (partial total ${total}).`
+            : `The total ${total} is ${total % modulus === 0 ? "" : "not "}divisible by ${modulus}.`,
         5,
         isbn.length - 1,
     );

@@ -104,7 +104,12 @@ export function residualNorm(matrix: number[][], b: number[], x: number[]): numb
 }
 
 /** Objective value ||Ax-b||^2 + lambda ||x||^2. */
-export function objectiveValue(matrix: number[][], b: number[], x: number[], lambda: number): number {
+export function objectiveValue(
+    matrix: number[][],
+    b: number[],
+    x: number[],
+    lambda: number,
+): number {
     const residual = residualNorm(matrix, b, x);
     const normSquared = x.reduce((sum, value) => sum + value * value, 0);
     return residual * residual + lambda * normSquared;
@@ -129,43 +134,139 @@ function makeBars(x: number[], active: boolean): VisualEntity[] {
 /** The Tikhonov regularization generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { matrix?: number[][]; b?: number[]; lambdas?: number[] } | null) ?? {};
-    const matrix: number[][] = Array.isArray(task.matrix) && task.matrix.length > 0
-        ? task.matrix.map((row) => [...row])
-        : [[1, 1], [1, 1.0001], [1, 0.9999]];
-    const b: number[] = Array.isArray(task.b) && task.b.length > 0 ? [...task.b] : [2, 2.0001, 1.9999];
-    const lambdas: number[] = Array.isArray(task.lambdas) && task.lambdas.length > 0
-        ? [...task.lambdas]
-        : [0, 0.001, 0.01, 0.1, 1];
+    const matrix: number[][] =
+        Array.isArray(task.matrix) && task.matrix.length > 0
+            ? task.matrix.map((row) => [...row])
+            : [
+                  [1, 1],
+                  [1, 1.0001],
+                  [1, 0.9999],
+              ];
+    const b: number[] =
+        Array.isArray(task.b) && task.b.length > 0 ? [...task.b] : [2, 2.0001, 1.9999];
+    const lambdas: number[] =
+        Array.isArray(task.lambdas) && task.lambdas.length > 0
+            ? [...task.lambdas]
+            : [0, 0.001, 0.01, 0.1, 1];
     const n = matrix[0]?.length ?? 0;
 
     let step = 0;
     yield {
         stepNumber: step++,
-        entities: makeBars(Array.from({ length: n }, () => 0), false),
+        entities: makeBars(
+            Array.from({ length: n }, () => 0),
+            false,
+        ),
         edges: [],
         description: `Ridge regularization on a ${matrix.length} by ${n} system; sweeping ${lambdas.length} lambda value(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { rows: matrix.length, cols: n, lambda: lambdas[0] ?? 0, norm: 0, residual: residualNorm(matrix, b, Array(n).fill(0)), x: Array(n).fill(0) },
+        meta: {
+            rows: matrix.length,
+            cols: n,
+            lambda: lambdas[0] ?? 0,
+            norm: 0,
+            residual: residualNorm(matrix, b, Array(n).fill(0)),
+            x: Array(n).fill(0),
+        },
     };
 
     let previousNorm = Infinity;
+    let first = true;
+    let second = false;
     for (const lambda of lambdas) {
         const x = tikhonov(matrix, b, lambda);
         const norm = Math.sqrt(x.reduce((sum, value) => sum + value * value, 0));
         const residual = residualNorm(matrix, b, x);
         const objective = objectiveValue(matrix, b, x, lambda);
+        if (first) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, true),
+                edges: [],
+                description: `Formed the normal matrix A^T A and its right-hand side A^T b for lambda ${lambda}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { rows: matrix.length, cols: n, lambda, x },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, true),
+                edges: [],
+                description: `Added lambda ${lambda} to each diagonal entry of A^T A.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { rows: matrix.length, cols: n, lambda, x },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, true),
+                edges: [],
+                description: `Right-hand side A^T b = [${Array.from({ length: n }, (_, i) =>
+                    matrix.reduce(
+                        (sum, row) => sum + (row[i] ?? 0) * (b[matrix.indexOf(row)] ?? 0),
+                        0,
+                    ),
+                )
+                    .map((v) => v.toFixed(4))
+                    .join(", ")}].`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { rows: matrix.length, cols: n, lambda, x },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, true),
+                edges: [],
+                description: `Solved (A^T A + lambda I) x = A^T b to get x = (${x.map((value) => value.toFixed(4)).join(", ")}).`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { rows: matrix.length, cols: n, lambda, norm, residual, x },
+            };
+            first = false;
+            second = true;
+        } else if (second) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, true),
+                edges: [],
+                description: `Increasing lambda to ${lambda} to shrink the coefficient norm toward zero.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: { rows: matrix.length, cols: n, lambda, norm, previousNorm, x },
+            };
+            second = false;
+        }
         yield {
             stepNumber: step++,
             entities: makeBars(x, true),
             edges: [],
             description: `lambda ${lambda}: solution (${x.map((value) => value.toFixed(4)).join(", ")}), norm ${norm.toFixed(4)}, residual ${residual.toExponential(2)}${norm < previousNorm ? "; coefficients shrank" : ""}.`,
-            codeLineNumber: lambda === 0 ? 2 : 4,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { rows: matrix.length, cols: n, lambda, norm, residual, objective, x, shrank: norm < previousNorm },
+            meta: {
+                rows: matrix.length,
+                cols: n,
+                lambda,
+                norm,
+                residual,
+                objective,
+                x,
+                shrank: norm < previousNorm,
+            },
         };
         previousNorm = norm;
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(tikhonov(matrix, b, lambdas[lambdas.length - 1] as number), false),
+        edges: [],
+        description: `Sweep of ${lambdas.length} lambda value(s) complete; repeating would only extend the path.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: { rows: matrix.length, cols: n, lambda: lambdas[lambdas.length - 1] ?? 0, lambdas },
+    };
 
     const finalLambda = lambdas[lambdas.length - 1] as number;
     const finalX = tikhonov(matrix, b, finalLambda);
@@ -174,7 +275,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(finalX, false),
         edges: [],
         description: `At lambda ${finalLambda}, the penalty trades a ${residualNorm(matrix, b, finalX).toExponential(2)} residual for a coefficient norm of ${Math.sqrt(finalX.reduce((sum, value) => sum + value * value, 0)).toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 8,
         layout: "array",
         meta: {
             rows: matrix.length,
@@ -219,7 +320,15 @@ const module: AlgorithmModule = {
     name: "Tikhonov Regularization",
     category: "numerical-optimization",
     complexity: { time: "O(m*n^2 + n^3)", space: "O(n^2)" },
-    defaultInput: { matrix: [[1, 1], [1, 1.0001], [1, 0.9999]], b: [2, 2.0001, 1.9999], lambdas: [0, 0.001, 0.01, 0.1, 1] },
+    defaultInput: {
+        matrix: [
+            [1, 1],
+            [1, 1.0001],
+            [1, 0.9999],
+        ],
+        b: [2, 2.0001, 1.9999],
+        lambdas: [0, 0.001, 0.01, 0.1, 1],
+    },
     visualType: "array",
     run,
     pseudocode: [

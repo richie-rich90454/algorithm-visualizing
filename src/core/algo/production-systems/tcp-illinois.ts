@@ -30,7 +30,13 @@ function clamp(value: number, low: number, high: number): number {
     return Math.max(low, Math.min(high, value));
 }
 
-function updateRates(state: IllinoisState, alphaMax: number, alphaMin: number, betaMin: number, betaMax: number): void {
+function updateRates(
+    state: IllinoisState,
+    alphaMax: number,
+    alphaMin: number,
+    betaMin: number,
+    betaMax: number,
+): void {
     const queuingDelay = state.avgRtt - state.minRtt;
     const threshold = state.minRtt / 4;
     if (queuingDelay < threshold) {
@@ -60,13 +66,27 @@ function makeBars(windows: number[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { events?: Event[]; initialCwnd?: number; alphaMax?: number; alphaMin?: number; betaMin?: number; betaMax?: number } | null) ?? {};
+    const task =
+        (input as {
+            events?: Event[];
+            initialCwnd?: number;
+            alphaMax?: number;
+            alphaMin?: number;
+            betaMin?: number;
+            betaMax?: number;
+        } | null) ?? {};
     const events: Event[] = Array.isArray(task.events)
         ? task.events
         : [
-            { type: "ack", rtt: 20 }, { type: "ack", rtt: 21 }, { type: "ack", rtt: 23 },
-            { type: "ack", rtt: 28 }, { type: "ack", rtt: 35 }, { type: "loss" },
-            { type: "ack", rtt: 30 }, { type: "ack", rtt: 24 }, { type: "ack", rtt: 21 },
+              { type: "ack", rtt: 20 },
+              { type: "ack", rtt: 21 },
+              { type: "ack", rtt: 23 },
+              { type: "ack", rtt: 28 },
+              { type: "ack", rtt: 35 },
+              { type: "loss" },
+              { type: "ack", rtt: 30 },
+              { type: "ack", rtt: 24 },
+              { type: "ack", rtt: 21 },
           ];
     const alphaMax = typeof task.alphaMax === "number" ? task.alphaMax : 10;
     const alphaMin = typeof task.alphaMin === "number" ? task.alphaMin : 0.1;
@@ -87,11 +107,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
         entities: makeBars(windows),
         edges: [],
-        description: "Illinois tracks baseline and average RTT to set additive and multiplicative rates.",
+        description:
+            "Illinois tracks baseline and average RTT to set additive and multiplicative rates.",
         codeLineNumber: 0,
         layout: "array",
-        meta: { ...base, phase: "init", cwnd: state.cwnd, alpha: state.alpha, beta: state.beta, minRtt: null },
+        meta: {
+            ...base,
+            phase: "init",
+            cwnd: state.cwnd,
+            alpha: state.alpha,
+            beta: state.beta,
+            minRtt: null,
+        },
     };
+    let frameNumber = 1;
+    let firstAck = true;
+    let sawSmall = false;
+    let sawLarge = false;
     for (let i = 0; i < events.length; i += 1) {
         const event = events[i];
         if (!event) {
@@ -105,7 +137,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 state.minRtt = Math.min(state.minRtt, event.rtt);
                 state.avgRtt += (event.rtt - state.avgRtt) / 16;
             }
+            if (firstAck) {
+                yield {
+                    stepNumber: frameNumber++,
+                    entities: makeBars(windows),
+                    edges: [],
+                    description: `First ACK: baseline RTT ${state.minRtt.toFixed(2)}, smoothed RTT ${state.avgRtt.toFixed(2)}.`,
+                    codeLineNumber: 1,
+                    layout: "array",
+                    meta: {
+                        ...base,
+                        phase: "ack",
+                        cwnd: state.cwnd,
+                        minRtt: state.minRtt,
+                        avgRtt: state.avgRtt,
+                    },
+                };
+            }
             updateRates(state, alphaMax, alphaMin, betaMin, betaMax);
+            const queuingDelay = state.avgRtt - state.minRtt;
+            if (firstAck) {
+                yield {
+                    stepNumber: frameNumber++,
+                    entities: makeBars(windows),
+                    edges: [],
+                    description: `Queuing delay is ${queuingDelay.toFixed(3)}; threshold is minRtt/4 = ${(state.minRtt / 4).toFixed(3)}.`,
+                    codeLineNumber: 2,
+                    layout: "array",
+                    meta: {
+                        ...base,
+                        phase: "ack",
+                        cwnd: state.cwnd,
+                        queuingDelay,
+                        alpha: state.alpha,
+                        beta: state.beta,
+                    },
+                };
+                firstAck = false;
+            }
+            if (queuingDelay < state.minRtt / 4 && !sawSmall) {
+                yield {
+                    stepNumber: frameNumber++,
+                    entities: makeBars(windows),
+                    edges: [],
+                    description: `Shallow queue: alpha stays at max ${state.alpha.toFixed(2)} and beta at min ${state.beta.toFixed(2)}.`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: {
+                        ...base,
+                        phase: "ack",
+                        cwnd: state.cwnd,
+                        queuingDelay,
+                        alpha: state.alpha,
+                        beta: state.beta,
+                    },
+                };
+                sawSmall = true;
+            } else if (queuingDelay >= state.minRtt / 4 && !sawLarge) {
+                yield {
+                    stepNumber: frameNumber++,
+                    entities: makeBars(windows),
+                    edges: [],
+                    description: `Queue above threshold: alpha scaled inversely to delay to ${state.alpha.toFixed(2)} and beta raised to ${state.beta.toFixed(2)}.`,
+                    codeLineNumber: 3,
+                    layout: "array",
+                    meta: {
+                        ...base,
+                        phase: "ack",
+                        cwnd: state.cwnd,
+                        queuingDelay,
+                        alpha: state.alpha,
+                        beta: state.beta,
+                    },
+                };
+                sawLarge = true;
+            }
             state.cwnd += state.alpha / state.cwnd;
         } else {
             updateRates(state, alphaMax, alphaMin, betaMin, betaMax);
@@ -115,13 +221,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         windows.push(state.cwnd);
         const queuingDelay = state.avgRtt - state.minRtt;
         yield {
-            stepNumber: i + 1,
+            stepNumber: frameNumber++,
             entities: makeBars(windows),
             edges: [],
-            description: event.type === "ack"
-                ? `ACK ${i}: queue delay ${queuingDelay.toFixed(2)}, alpha ${state.alpha.toFixed(2)}, cwnd ${state.cwnd.toFixed(2)}.`
-                : `Loss ${i}: beta ${state.beta.toFixed(2)}, window cut to ${state.cwnd.toFixed(2)}.`,
-            codeLineNumber: event.type === "ack" ? 4 : 6,
+            description:
+                event.type === "ack"
+                    ? `ACK ${i}: queue delay ${queuingDelay.toFixed(2)}, alpha ${state.alpha.toFixed(2)}, cwnd ${state.cwnd.toFixed(2)}.`
+                    : `Loss ${i}: beta ${state.beta.toFixed(2)}, window cut to ${state.cwnd.toFixed(2)}.`,
+            codeLineNumber: event.type === "ack" ? 4 : 5,
             layout: "array",
             meta: {
                 ...base,
@@ -136,13 +243,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     }
     yield {
-        stepNumber: events.length + 1,
+        stepNumber: frameNumber,
         entities: makeBars(windows),
         edges: [],
         description: `Final congestion window ${state.cwnd.toFixed(2)} after ${events.length} event(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { ...base, phase: "done", cwnd: Number(state.cwnd.toFixed(6)), alpha: Number(state.alpha.toFixed(6)), beta: Number(state.beta.toFixed(6)) },
+        meta: {
+            ...base,
+            phase: "done",
+            cwnd: Number(state.cwnd.toFixed(6)),
+            alpha: Number(state.alpha.toFixed(6)),
+            beta: Number(state.beta.toFixed(6)),
+        },
     };
 }
 
@@ -177,9 +290,15 @@ const module: AlgorithmModule = {
     complexity: { time: "O(events)", space: "O(events)" },
     defaultInput: {
         events: [
-            { type: "ack", rtt: 20 }, { type: "ack", rtt: 21 }, { type: "ack", rtt: 23 },
-            { type: "ack", rtt: 28 }, { type: "ack", rtt: 35 }, { type: "loss" },
-            { type: "ack", rtt: 30 }, { type: "ack", rtt: 24 }, { type: "ack", rtt: 21 },
+            { type: "ack", rtt: 20 },
+            { type: "ack", rtt: 21 },
+            { type: "ack", rtt: 23 },
+            { type: "ack", rtt: 28 },
+            { type: "ack", rtt: 35 },
+            { type: "loss" },
+            { type: "ack", rtt: 30 },
+            { type: "ack", rtt: 24 },
+            { type: "ack", rtt: 21 },
         ],
         initialCwnd: 1,
     },
@@ -189,8 +308,7 @@ const module: AlgorithmModule = {
         "initialize the window and mark baseline RTT unknown",
         "on an acknowledgment update baseline and smoothed RTT",
         "compute queuing delay as smoothed minus baseline RTT",
-        "if delay is small use maximum increase and minimum decrease",
-        "otherwise scale increase inversely with delay and raise decrease",
+        "if delay is small use maximum increase and minimum decrease, otherwise scale increase inversely with delay and raise decrease",
         "on an acknowledgment add alpha divided by the window",
         "on a loss multiply the window by one minus beta",
         "done: report the final congestion window",

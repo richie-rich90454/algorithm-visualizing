@@ -243,9 +243,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     open.splice(open.indexOf(candidate), 1);
                     pruned += 1;
                     const rival =
-                        rivals
-                            .slice()
-                            .sort((a, b) => (ub.get(a) ?? 0) - (ub.get(b) ?? 0))[0] ?? null;
+                        rivals.slice().sort((a, b) => (ub.get(a) ?? 0) - (ub.get(b) ?? 0))[0] ??
+                        null;
                     const states = new Map<string, EntityState>([[candidate, "error"]]);
                     if (rival) states.set(rival, "highlight");
                     yield frame(

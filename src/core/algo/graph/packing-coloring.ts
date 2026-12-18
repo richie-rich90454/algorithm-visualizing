@@ -54,8 +54,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["D", "F"],
         F: ["E", "A"],
     };
-    const ids = Object.keys(graph).sort();
-    const maxColor = task.maxColor ?? Math.max(1, ids.length);
+    const ids = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
+    const maxColor = Math.min(
+        20,
+        Math.max(1, Math.floor(typeof task.maxColor === "number" ? task.maxColor : ids.length)),
+    );
 
     const neighbors = new Map<string, string[]>();
     for (const id of ids) neighbors.set(id, []);
@@ -106,6 +109,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let solution: Record<string, number> | null = null;
     const frames: VisualFrame[] = [];
     let step = 0;
+    // shortcut: backtracking is exponential, so cap the work; the default input
+    // finishes far below the limit.
+    const MAX_WORK = 20000;
+    let work = 0;
+    let exhausted = false;
 
     const emit = (
         message: string,
@@ -168,6 +176,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const backtrack = (index: number, k: number): boolean => {
+        if (work >= MAX_WORK) {
+            exhausted = true;
+            return false;
+        }
+        work += 1;
         if (index === ids.length) return true;
         const vertex = ids[index] as string;
         for (let color = 1; color <= k; color += 1) {
@@ -222,12 +235,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         emit(`No packing coloring uses only ${k} color(s); raise k.`, 4, { k, failed: true });
+        if (exhausted) break;
     }
 
     if (!solution) {
-        emit(`No packing coloring was found within ${maxColor} colors.`, 5, {
-            found: false,
-        });
+        emit(
+            exhausted
+                ? `Search budget exhausted after ${MAX_WORK} steps; no packing coloring found so far.`
+                : `No packing coloring was found within ${maxColor} colors.`,
+            5,
+            { found: false, exhausted },
+        );
     }
 
     for (const frame of frames) yield frame;

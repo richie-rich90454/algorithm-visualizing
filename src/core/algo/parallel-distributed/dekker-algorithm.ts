@@ -30,7 +30,10 @@ function key(state: DekkerState): string {
 }
 
 /** Apply one atomic step of process i, returning the new program counters and flags. */
-export function dekkerStep(state: DekkerState, i: number): { pc: [number, number]; flag: [boolean, boolean]; turn: number } {
+export function dekkerStep(
+    state: DekkerState,
+    i: number,
+): { pc: [number, number]; flag: [boolean, boolean]; turn: number } {
     const other = 1 - i;
     const pc: [number, number] = [state.pc[0], state.pc[1]];
     const flag: [boolean, boolean] = [state.flag[0], state.flag[1]];
@@ -183,9 +186,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(state),
             edges: [],
             description: `Step ${i}: process ${state.actor} moves to pc ${state.pc[state.actor] as number}; flags ${state.flag[0] ? 1 : 0}${state.flag[1] ? 1 : 0}, turn ${state.turn}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1 + ((step - 1) % 4),
             layout: "grid",
-            meta: { ...result, stepIndex: i, state: { ...state, pc: [...state.pc], flag: [...state.flag] } },
+            meta: {
+                ...result,
+                stepIndex: i,
+                state: { ...state, pc: [...state.pc], flag: [...state.flag] },
+            },
         };
         step += 1;
     }
@@ -195,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(schedule[schedule.length - 1] as DekkerState),
         edges: [],
         description: `No reachable state has both processes in the critical section; ${result.states} states explored.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             ...result,
@@ -242,10 +249,7 @@ const module: AlgorithmModule = {
         "each process raises its own intention flag",
         "if the other flag is down enter the critical section",
         "otherwise yield to the process favored by turn",
-        "lower the flag briefly then re-raise it after the turn changes",
         "on exit set turn to the other process and lower the flag",
-        "explore all reachable states for mutual exclusion",
-        "done: report safety and termination of the protocol",
     ],
 };
 

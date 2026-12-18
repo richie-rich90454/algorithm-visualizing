@@ -75,16 +75,42 @@ describe("DulmageMendelsohnDecomposition", () => {
                 left: ["A", "B", "C", "D"],
                 right: ["1", "2", "3", "4"],
                 edges: [
-                    ["A", "1"], ["A", "2"], ["B", "1"], ["B", "3"],
-                    ["C", "2"], ["C", "4"], ["D", "3"], ["D", "4"],
+                    ["A", "1"],
+                    ["A", "2"],
+                    ["B", "1"],
+                    ["B", "3"],
+                    ["C", "2"],
+                    ["C", "4"],
+                    ["D", "3"],
+                    ["D", "4"],
                 ],
             },
-            { left: ["A", "B"], right: ["1"], edges: [["A", "1"], ["B", "1"]] },
-            { left: ["A", "B"], right: ["1", "2"], edges: [["A", "1"], ["B", "1"], ["B", "2"]] },
+            {
+                left: ["A", "B"],
+                right: ["1"],
+                edges: [
+                    ["A", "1"],
+                    ["B", "1"],
+                ],
+            },
             {
                 left: ["A", "B"],
                 right: ["1", "2"],
-                edges: [["A", "1"], ["A", "2"], ["B", "1"], ["B", "2"]],
+                edges: [
+                    ["A", "1"],
+                    ["B", "1"],
+                    ["B", "2"],
+                ],
+            },
+            {
+                left: ["A", "B"],
+                right: ["1", "2"],
+                edges: [
+                    ["A", "1"],
+                    ["A", "2"],
+                    ["B", "1"],
+                    ["B", "2"],
+                ],
             },
             { left: ["A"], right: ["1"], edges: [["A", "1"]] },
         ];
@@ -96,7 +122,9 @@ describe("DulmageMendelsohnDecomposition", () => {
             expect(Number(last.meta["matchingSize"])).toBe(expected.size);
             const classes = last.meta["classes"] as string[];
             const forced = new Set(
-                classes.filter((c) => c.endsWith(":forced")).map((c) => c.slice(0, -":forced".length).replace("-", "|")),
+                classes
+                    .filter((c) => c.endsWith(":forced"))
+                    .map((c) => c.slice(0, -":forced".length).replace("-", "|")),
             );
             expect([...forced].sort()).toEqual([...expected.forced].sort());
             const counts = ["forced", "underdetermined", "overdetermined", "cyclic"].reduce(
@@ -113,6 +141,8 @@ describe("DulmageMendelsohnDecomposition", () => {
         expect(generator.next().done).toBe(true);
         expect(frames.length).toBeGreaterThan(0);
         const again = [...mod.run(mod.defaultInput)];
-        expect(frames[frames.length - 1]?.meta["classes"]).toEqual(again[again.length - 1]?.meta["classes"]);
+        expect(frames[frames.length - 1]?.meta["classes"]).toEqual(
+            again[again.length - 1]?.meta["classes"],
+        );
     });
 });

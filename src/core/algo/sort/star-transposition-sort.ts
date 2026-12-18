@@ -100,7 +100,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let moves = 0;
 
-    const emit = (states: Map<number, EntityState>, description: string, line: number, extra: Record<string, number> = {}): VisualFrame => {
+    const emit = (
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        extra: Record<string, number> = {},
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeBars(arr, states),
@@ -119,7 +124,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let pos = arr.length - 1; pos >= 1; pos -= 1) {
         const fixed = new Map<number, EntityState>();
         for (let i = pos + 1; i < arr.length; i += 1) fixed.set(i, "sorted");
-        yield emit(fixed, `Round for position ${pos}: the suffix after it is already fixed.`, 1, { pos });
+        yield emit(fixed, `Round for position ${pos}: the suffix after it is already fixed.`, 1, {
+            pos,
+        });
 
         let p = pos;
         for (let i = 0; i <= pos; i += 1) {
@@ -128,24 +135,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
         }
-        yield emit(new Map([[p, "comparing"]]), `${target[pos]} belongs at ${pos} and currently sits at ${p}.`, 2, { pos, p });
+        yield emit(
+            new Map([[p, "comparing"]]),
+            `${target[pos]} belongs at ${pos} and currently sits at ${p}.`,
+            2,
+            { pos, p },
+        );
 
         if (p === pos) {
-            yield emit(new Map([[pos, "sorted"]]), `${target[pos]} is already in place.`, 3, { pos, p });
+            yield emit(new Map([[pos, "sorted"]]), `${target[pos]} is already in place.`, 3, {
+                pos,
+                p,
+            });
             continue;
         }
 
         if (p === 0) {
             swap(arr, 0, pos);
             moves += 1;
-            yield emit(new Map([[0, "swapped"], [pos, "swapped"]]), `Hub swap: A[0] and A[${pos}] exchange.`, 4, { pos, p });
+            yield emit(
+                new Map([
+                    [0, "swapped"],
+                    [pos, "swapped"],
+                ]),
+                `Hub swap: A[0] and A[${pos}] exchange.`,
+                4,
+                { pos, p },
+            );
         } else {
             swap(arr, 0, p);
             moves += 1;
-            yield emit(new Map([[0, "swapped"], [p, "swapped"]]), `Hub swap: lift A[${p}] to position 0.`, 5, { pos, p });
+            yield emit(
+                new Map([
+                    [0, "swapped"],
+                    [p, "swapped"],
+                ]),
+                `Hub swap: lift A[${p}] to position 0.`,
+                5,
+                { pos, p },
+            );
             swap(arr, 0, pos);
             moves += 1;
-            yield emit(new Map([[0, "swapped"], [pos, "swapped"]]), `Hub swap: place the value at ${pos}.`, 6, { pos, p });
+            yield emit(
+                new Map([
+                    [0, "swapped"],
+                    [pos, "swapped"],
+                ]),
+                `Hub swap: place the value at ${pos}.`,
+                6,
+                { pos, p },
+            );
         }
     }
 

@@ -75,7 +75,7 @@ describe("Samba hybrid model", () => {
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);
         const input = mod.defaultInput as { layers: number };
-        expect(frames.length).toBe(2 + input.layers);
+        expect(frames.length).toBe(3 + input.layers);
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;

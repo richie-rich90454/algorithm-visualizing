@@ -55,9 +55,29 @@ function gaussianSolve(matrix: number[][], b: number[]): number[] {
 describe("Kaczmarz method", () => {
     it("matches Gaussian elimination on well-conditioned systems", () => {
         const systems = [
-            { A: [[2, 1], [1, 3]], b: [5, 10] },
-            { A: [[4, 1, 1], [1, 5, 1], [1, 1, 6]], b: [9, 11, 14] },
-            { A: [[3, -1, 2], [1, 4, -1], [2, 1, 5]], b: [7, 4, 12] },
+            {
+                A: [
+                    [2, 1],
+                    [1, 3],
+                ],
+                b: [5, 10],
+            },
+            {
+                A: [
+                    [4, 1, 1],
+                    [1, 5, 1],
+                    [1, 1, 6],
+                ],
+                b: [9, 11, 14],
+            },
+            {
+                A: [
+                    [3, -1, 2],
+                    [1, 4, -1],
+                    [2, 1, 5],
+                ],
+                b: [7, 4, 12],
+            },
         ];
         for (const system of systems) {
             const reference = gaussianSolve(system.A, system.b);
@@ -70,30 +90,73 @@ describe("Kaczmarz method", () => {
     });
 
     it("each row projection satisfies that row exactly", () => {
-        const matrix = [[2, 1], [1, 3]];
+        const matrix = [
+            [2, 1],
+            [1, 3],
+        ];
         const b = [5, 10];
         const result = kaczmarz(matrix, b, 10);
         for (const step of result.history) {
             const row = matrix[step.row] as number[];
-            const dot = row.reduce((sum, coefficient, j) => sum + coefficient * (step.x[j] as number), 0);
+            const dot = row.reduce(
+                (sum, coefficient, j) => sum + coefficient * (step.x[j] as number),
+                0,
+            );
             expect(dot).toBeCloseTo(b[step.row] as number, 10);
         }
     });
 
     it("residual decreases over the run", () => {
-        const result = kaczmarz([[4, 1, 1], [1, 5, 1], [1, 1, 6]], [9, 11, 14], 60);
-        expect(result.history[result.history.length - 1]?.residual as number).toBeLessThan(result.history[0]?.residual as number);
-        expect(result.residual).toBeCloseTo(residualNorm([[4, 1, 1], [1, 5, 1], [1, 1, 6]], [9, 11, 14], result.x), 10);
+        const result = kaczmarz(
+            [
+                [4, 1, 1],
+                [1, 5, 1],
+                [1, 1, 6],
+            ],
+            [9, 11, 14],
+            60,
+        );
+        expect(result.history[result.history.length - 1]?.residual as number).toBeLessThan(
+            result.history[0]?.residual as number,
+        );
+        expect(result.residual).toBeCloseTo(
+            residualNorm(
+                [
+                    [4, 1, 1],
+                    [1, 5, 1],
+                    [1, 1, 6],
+                ],
+                [9, 11, 14],
+                result.x,
+            ),
+            10,
+        );
     });
 
     it("skips zero-norm rows without dividing by zero", () => {
-        const result = kaczmarz([[0, 0], [1, 1]], [0, 4], 5);
+        const result = kaczmarz(
+            [
+                [0, 0],
+                [1, 1],
+            ],
+            [0, 4],
+            5,
+        );
         expect(Number.isFinite(result.x[0] as number)).toBe(true);
         expect(Number.isFinite(result.x[1] as number)).toBe(true);
     });
 
     it("emits a converged final frame", () => {
-        const frames = [...mod.run({ matrix: [[2, 1], [1, 3]], b: [5, 10], iterations: 60 })];
+        const frames = [
+            ...mod.run({
+                matrix: [
+                    [2, 1],
+                    [1, 3],
+                ],
+                b: [5, 10],
+                iterations: 60,
+            }),
+        ];
         checkFrames(frames, 2);
         const final = frames[frames.length - 1]?.meta;
         expect(Number(final?.["residual"])).toBeLessThan(1e-4);

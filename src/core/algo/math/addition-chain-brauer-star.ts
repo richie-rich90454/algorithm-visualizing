@@ -22,7 +22,8 @@ function C(
 /**
  * addition-chain-brauer-star – Star Addition Chain.
  * Each term uses the previous one: a_k = a_{k-1} + a_j.
- * Default 15 via [1,2,3,6,12,15], length 5. Time O(e).
+ * Binary method: double the latest value, add 1 for each set bit.
+ * Default 15 via [1,2,3,6,7,14,15], length 6. Time O(log e).
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { e?: number } | null) ?? {};
@@ -40,14 +41,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
-    // ponytail: fixed star doubling spine 1,2,3,6,12,15; general search only if length matters
-    const steps: Array<[number, number, number]> = [
-        [1, 1, 2],
-        [2, 1, 3],
-        [3, 3, 6],
-        [6, 6, 12],
-        [12, 3, 15],
-    ];
+    // Binary method: every step is last + (last or 1), so the chain is always a star chain.
+    const steps: Array<[number, number, number]> = [];
+    const bits = e.toString(2);
+    let cur = 1;
+    for (let i = 1; i < bits.length; i += 1) {
+        steps.push([cur, cur, cur * 2]);
+        cur *= 2;
+        if (bits[i] === "1") {
+            steps.push([cur, 1, cur + 1]);
+            cur += 1;
+        }
+    }
     const have = [1];
     yield {
         stepNumber: step,
@@ -60,11 +65,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     for (const [u, w, s] of steps) {
-        if (s > e) break;
         if (!have.includes(u) || !have.includes(w)) break;
         yield {
             stepNumber: step,
-            entities: have.map((x, i) => C(0, i, `${x}`, x, i === have.length - 1 ? "comparing" : "sorted")),
+            entities: have.map((x, i) =>
+                C(0, i, `${x}`, x, i === have.length - 1 ? "comparing" : "sorted"),
+            ),
             edges: [],
             description: `Pick u = ${u} and w = ${w} from the chain.`,
             codeLineNumber: 1,
@@ -86,7 +92,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
         if (s === e) break;
-        if (step > 10) break;
     }
     const last = have[have.length - 1] as number;
     const valid =
@@ -123,31 +128,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An addition chain builds a target exponent e starting from 1, where every new value is the sum of two earlier values. The Brauer star variant restricts each step to reuse the most recently added element, giving a star-shaped dependency. Each link corresponds to one multiplication when computing a power a^e.",
-        "invariants": [
+        intuition:
+            "An addition chain builds a target exponent e starting from 1, where every new value is the sum of two earlier values. The Brauer star variant restricts each step to reuse the most recently added element, giving a star-shaped dependency. Each link corresponds to one multiplication when computing a power a^e.",
+        invariants: [
             "The chain starts at 1 and every later entry is the sum of two earlier entries.",
             "In a star chain the largest element takes part in every subsequent sum.",
-            "The number of links equals the multiplications needed to reach a^e."
+            "The number of links equals the multiplications needed to reach a^e.",
         ],
-        "correctness": "Each chain entry is a sum of earlier exponents, so by induction it is reachable with that many additions. Since a^u times a^w equals a^(u+w), walking the chain computes a^e with one multiplication per link. Reaching e therefore yields a valid exponentiation sequence, and the search finds a shortest chain within the star family.",
-        "complexityRationale": "For the bounded e used here the search enumerates star chains of length O(log e) in the optimum case, so time and space are both O(e) over the visualization domain. Each candidate step appends one value and records it as a cell.",
-        "uses": [
+        correctness:
+            "Each chain entry is a sum of earlier exponents, so by induction it is reachable with that many additions. Since a^u times a^w equals a^(u+w), walking the chain computes a^e with one multiplication per link. The binary method doubles the latest value and adds 1 for every set bit, so it always reaches e and every step reuses the previous element, making it a valid star chain.",
+        complexityRationale:
+            "The binary method walks the O(log e) bits of e, appending at most two values per bit, so time and space are both O(log e) over the visualization domain. Each candidate step appends one value and records it as a cell.",
+        uses: [
             "Minimizing multiplications in modular exponentiation",
             "Designing low-cost arithmetic circuits for fixed exponents",
-            "Teaching the link between addition chains and powers"
+            "Teaching the link between addition chains and powers",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 2, Section 4.6.3",
-            "Scholz, Uber die Erzeugung einiger Potenzreste (1937)"
+            "Scholz, Uber die Erzeugung einiger Potenzreste (1937)",
         ],
-        "workedExample": "For e = 15 a Brauer star chain is 1, 2, 3, 6, 12, 15: each new value adds the previous largest to an earlier one (1+1, 2+1, 3+3, 6+6, 12+3). It reaches 15 in five additions, so a^15 needs five multiplications."
+        workedExample:
+            "For e = 15 (binary 1111) the chain is 1, 2, 3, 6, 7, 14, 15: each bit doubles the latest value and each 1-bit adds 1. Every new value adds the previous element to an earlier one, so a^15 needs six multiplications.",
     },
     id: "addition-chain-brauer-star",
     name: "Addition Chain (Brauer Star)",
     category: "math",
-    complexity: { time: "O(e)", space: "O(e)" },
+    complexity: { time: "O(log e)", space: "O(log e)" },
     defaultInput: { e: 15 },
     visualType: "grid",
     run,

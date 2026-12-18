@@ -73,6 +73,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, mean, m2: 0, m3: 0, g1: 0, g1Adjusted: 0 },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values),
+        edges: [],
+        description: `Arithmetic mean is ${mean.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, mean, m2: 0, m3: 0, g1: 0, g1Adjusted: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values),
+        edges: [],
+        description: "Second and third central-moment sums start at zero.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, mean, m2: 0, m3: 0, g1: 0, g1Adjusted: 0 },
+    };
 
     for (let i = 0; i < n; i += 1) {
         const deviation = values[i] - mean;
@@ -93,13 +111,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const m2 = sum2 / n;
     const m3 = sum3 / n;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values),
+        edges: [],
+        description: `Divide the sums by n: m2 = ${m2.toFixed(4)}, m3 = ${m3.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { n, mean, m2, m3, g1: 0, g1Adjusted: 0 },
+    };
     const g1 = m2 === 0 ? 0 : m3 / Math.pow(m2, 1.5);
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values),
+        edges: [],
+        description: `g1 = m3 / m2^(3/2) = ${g1.toFixed(6)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { n, mean, m2, m3, g1, g1Adjusted: 0 },
+    };
     const g1Adjusted = n > 2 && m2 !== 0 ? (g1 * Math.sqrt(n * (n - 1))) / (n - 2) : 0;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values),
+        edges: [],
+        description: `Fisher-Pearson correction with n = ${n} gives G1 = ${g1Adjusted.toFixed(6)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { n, mean, m2, m3, g1, g1Adjusted },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(values, -1, true),
         edges: [],
-        description: `Skewness g1 = ${g1.toFixed(6)}, sample-adjusted G1 = ${g1Adjusted.toFixed(6)}.`,
+        description: `Done: skewness g1 = ${g1.toFixed(6)}, sample-adjusted G1 = ${g1Adjusted.toFixed(6)}.`,
         codeLineNumber: 7,
         layout: "array",
         meta: { n, mean, m2, m3, g1, g1Adjusted },

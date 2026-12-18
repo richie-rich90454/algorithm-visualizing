@@ -55,7 +55,9 @@ const DEFAULT_TOLERANCE = 1e-3;
 const DEFAULT_MAX_ITERATIONS = 12;
 
 function clamp(value: unknown, fallback: number, min: number, max: number): number {
-    return typeof value === "number" && Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
+    return typeof value === "number" && Number.isFinite(value)
+        ? Math.max(min, Math.min(max, value))
+        : fallback;
 }
 
 function normalize(input: unknown): {
@@ -66,7 +68,10 @@ function normalize(input: unknown): {
     maxIterations: number;
 } {
     const task = (input as Task | null) ?? {};
-    const size = Array.isArray(task.formFactors) && task.formFactors.length > 0 ? task.formFactors.length : DEFAULT_FORM_FACTORS.length;
+    const size =
+        Array.isArray(task.formFactors) && task.formFactors.length > 0
+            ? task.formFactors.length
+            : DEFAULT_FORM_FACTORS.length;
     const formFactors: number[][] = Array.from({ length: size }, (_unused, i) =>
         Array.from({ length: size }, (_unused2, j) =>
             clamp(task.formFactors?.[i]?.[j], DEFAULT_FORM_FACTORS[i]?.[j] ?? 0, 0, 1),
@@ -83,7 +88,10 @@ function normalize(input: unknown): {
         emittance,
         reflectance,
         tolerance: clamp(task.tolerance, DEFAULT_TOLERANCE, 1e-12, 1),
-        maxIterations: Math.max(1, Math.min(200, Math.round(clamp(task.maxIterations, DEFAULT_MAX_ITERATIONS, 1, 200)))),
+        maxIterations: Math.max(
+            1,
+            Math.min(200, Math.round(clamp(task.maxIterations, DEFAULT_MAX_ITERATIONS, 1, 200))),
+        ),
     };
 }
 
@@ -100,7 +108,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let receiving = -1;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const maxUnshot = Math.max(...unshot, 0);
         const entities: VisualEntity[] = radiosity.map((value, index) => {
             let state: EntityState = value > 0 ? "visited" : "idle";
@@ -143,7 +155,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         reflectance: [...reflectance],
     });
 
-    yield frame(`Initialize radiosity B = E and unshot energy U = E: [${emittance.join(", ")}].`, 1);
+    yield frame(
+        `Initialize radiosity B = E and unshot energy U = E: [${emittance.join(", ")}].`,
+        1,
+    );
 
     while (iteration < maxIterations) {
         iteration += 1;
@@ -154,48 +169,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if ((unshot[k] ?? 0) > (unshot[index] ?? 0)) index = k;
         }
         shooting = index;
-        yield frame(`Patch ${index} has the largest unshot energy.`, 3, { patch: index });
+        yield frame(`Patch ${index} has the largest unshot energy.`, 2, { patch: index });
 
         const delta = unshot[index] ?? 0;
         unshot[index] = 0;
-        yield frame(`Delta = ${delta.toFixed(4)}; patch ${index} has now shot all its energy.`, 4, {
+        yield frame(`Delta = ${delta.toFixed(4)}; patch ${index} has now shot all its energy.`, 2, {
             patch: index,
             delta: round6(delta),
         });
 
-        yield frame(`Distribute the shot energy to every patch j.`, 5);
+        yield frame(`Distribute the shot energy to every patch j.`, 2);
         for (let j = 0; j < n; j += 1) {
             receiving = j;
             const transfer = delta * (formFactors[index]?.[j] ?? 0) * (reflectance[j] ?? 0);
             yield frame(
                 `Transfer to ${j}: ${delta.toFixed(4)} · F[${index}][${j}] · ${reflectance[j]} = ${transfer.toFixed(4)}.`,
-                6,
+                3,
                 { from: index, to: j, transfer: round6(transfer) },
             );
             radiosity[j] = (radiosity[j] ?? 0) + transfer;
             unshot[j] = (unshot[j] ?? 0) + transfer;
-            yield frame(`Patch ${j} now has B = ${(radiosity[j] ?? 0).toFixed(4)} and U = ${(unshot[j] ?? 0).toFixed(4)}.`, 7, {
-                to: j,
-            });
+            yield frame(
+                `Patch ${j} now has B = ${(radiosity[j] ?? 0).toFixed(4)} and U = ${(unshot[j] ?? 0).toFixed(4)}.`,
+                4,
+                {
+                    to: j,
+                },
+            );
         }
         receiving = -1;
         shooting = -1;
 
         const maxUnshot = Math.max(...unshot, 0);
         if (maxUnshot < tolerance) {
-            yield frame(`Largest unshot ${maxUnshot.toFixed(6)} is below the tolerance ${tolerance}; stop.`, 8, {
-                converged: true,
-            });
+            yield frame(
+                `Largest unshot ${maxUnshot.toFixed(6)} is below the tolerance ${tolerance}; stop.`,
+                5,
+                {
+                    converged: true,
+                },
+            );
             break;
         }
-        yield frame(`Largest unshot ${maxUnshot.toFixed(6)} is still above ${tolerance}; shoot again.`, 8, {
-            converged: false,
-        });
+        yield frame(
+            `Largest unshot ${maxUnshot.toFixed(6)} is still above ${tolerance}; shoot again.`,
+            5,
+            {
+                converged: false,
+            },
+        );
     }
 
     yield frame(
         `Done: equilibrium radiosity [${radiosity.map((v) => v.toFixed(4)).join(", ")}] after ${iteration} iteration(s).`,
-        9,
+        6,
         { converged: Math.max(...unshot, 0) < tolerance },
     );
 }
@@ -217,10 +244,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the form factors F, emittance E, and reflectance rho",
         "initialize radiosity B <- E and unshot energy U <- E",
-        "repeat until the radiosity converges",
-        "choose the patch i with the largest unshot energy",
-        "delta <- U[i]; U[i] <- 0",
-        "for every patch j",
+        "repeat until the radiosity converges; choose the patch i with the largest unshot energy; delta <- U[i]; U[i] <- 0; for every patch j",
         "transfer <- delta · F[i][j] · rho[j]",
         "B[j] <- B[j] + transfer; U[j] <- U[j] + transfer",
         "until the largest unshot energy is below the tolerance",

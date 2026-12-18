@@ -53,9 +53,13 @@ function gelu(v: number): number {
 }
 
 function mlp(vector: number[], net: MLP): number[] {
-    const hidden = net.w1.map((row, i) => row.reduce((s, v, j) => s + v * (vector[j] ?? 0), net.b1[i] ?? 0));
+    const hidden = net.w1.map((row, i) =>
+        row.reduce((s, v, j) => s + v * (vector[j] ?? 0), net.b1[i] ?? 0),
+    );
     const activated = hidden.map(gelu);
-    return net.w2.map((row, i) => row.reduce((s, v, j) => s + v * (activated[j] ?? 0), net.b2[i] ?? 0));
+    return net.w2.map((row, i) =>
+        row.reduce((s, v, j) => s + v * (activated[j] ?? 0), net.b2[i] ?? 0),
+    );
 }
 
 /** Independent reference for the whole mixer block written out with explicit loops. */
@@ -94,18 +98,30 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("MLP-Mixer", () => {
     it("matches an independent reference for both stages", () => {
-        const input: Input = { ...(mod.defaultInput as { x: Matrix }), token: TOKEN, channel: CHANNEL };
+        const input: Input = {
+            ...(mod.defaultInput as { x: Matrix }),
+            token: TOKEN,
+            channel: CHANNEL,
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const expected = reference(input);
         const actualTokens = frames[1]?.meta["tokenMixed"] as Matrix;
         const actualOutput = frames[frames.length - 1]?.meta["output"] as Matrix;
-        actualTokens.forEach((row, i) => row.forEach((v, j) => expect(close(v, expected.tokenMixed[i]![j]!)).toBe(true)));
-        actualOutput.forEach((row, i) => row.forEach((v, j) => expect(close(v, expected.output[i]![j]!)).toBe(true)));
+        actualTokens.forEach((row, i) =>
+            row.forEach((v, j) => expect(close(v, expected.tokenMixed[i]![j]!)).toBe(true)),
+        );
+        actualOutput.forEach((row, i) =>
+            row.forEach((v, j) => expect(close(v, expected.output[i]![j]!)).toBe(true)),
+        );
     });
 
     it("keeps token mixing independent across channels", () => {
-        const input: Input = { ...(mod.defaultInput as { x: Matrix }), token: TOKEN, channel: CHANNEL };
+        const input: Input = {
+            ...(mod.defaultInput as { x: Matrix }),
+            token: TOKEN,
+            channel: CHANNEL,
+        };
         const changed: Input = {
             ...input,
             x: [
@@ -158,14 +174,16 @@ describe("MLP-Mixer", () => {
         const expected = reference(input);
         const frames = [...mod.run(input)];
         const actual = frames[frames.length - 1]?.meta["output"] as Matrix;
-        actual.forEach((row, i) => row.forEach((v, j) => expect(close(v, expected.output[i]![j]!)).toBe(true)));
+        actual.forEach((row, i) =>
+            row.forEach((v, j) => expect(close(v, expected.output[i]![j]!)).toBe(true)),
+        );
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(3);
+        expect(count).toBe(6);
         expect(generator.next().done).toBe(true);
     });
 });

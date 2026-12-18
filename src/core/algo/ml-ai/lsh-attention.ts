@@ -13,7 +13,11 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-interface Vector { q: number[]; k: number[]; v: number[] }
+interface Vector {
+    q: number[];
+    k: number[];
+    v: number[];
+}
 
 export interface LshResult {
     buckets: number[];
@@ -33,7 +37,10 @@ function softmax(scores: number[]): number[] {
 
 /** Deterministic pseudo-random projection direction for a seed and dimension. */
 function direction(dim: number, seed: number): number[] {
-    return Array.from({ length: dim }, (_, k) => Math.sin((k + 1) * 12.9898 + seed * 78.233) * 43758.5453 % 1);
+    return Array.from(
+        { length: dim },
+        (_, k) => (Math.sin((k + 1) * 12.9898 + seed * 78.233) * 43758.5453) % 1,
+    );
 }
 
 /** Hash each token vector into one of `buckets` buckets. */
@@ -62,9 +69,15 @@ export function lshAttention(tokens: Vector[], buckets: number, seed: number): L
         for (let j = 0; j < n; j += 1) {
             if (keyBuckets[j] === queryBuckets[i]) allowed.push(j);
         }
-        const scores = allowed.map((j) => dot(queryVectors[i], keyVectors[j]) / Math.sqrt(dim || 1));
+        // A query bucket can contain no keys; fall back to self so the softmax is defined.
+        if (allowed.length === 0) allowed.push(i);
+        const scores = allowed.map(
+            (j) => dot(queryVectors[i], keyVectors[j]) / Math.sqrt(dim || 1),
+        );
         const probs = softmax(scores);
-        allowed.forEach((j, idx) => { weights[i][j] = probs[idx] ?? 0; });
+        allowed.forEach((j, idx) => {
+            weights[i][j] = probs[idx] ?? 0;
+        });
         const out = new Array(dim).fill(0);
         allowed.forEach((j, idx) => {
             const v = tokens[j]?.v ?? [];
@@ -82,7 +95,13 @@ function makeCells(weights: number[][], buckets: number[], revealed: number): Vi
         row.forEach((weight, c) => {
             const shown = r <= revealed;
             const sameBucket = buckets[c] === buckets[r];
-            const state: EntityState = !shown ? "idle" : !sameBucket ? "unvisited" : weight > 0 ? "sorted" : "idle";
+            const state: EntityState = !shown
+                ? "idle"
+                : !sameBucket
+                  ? "unvisited"
+                  : weight > 0
+                    ? "sorted"
+                    : "idle";
             entities.push({
                 id: `cell-${r}-${c}`,
                 type: "cell",
@@ -101,16 +120,18 @@ function makeCells(weights: number[][], buckets: number[], revealed: number): Vi
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as Partial<{ tokens: Vector[]; buckets: number; seed: number }> | null) ?? {};
-    const tokens: Vector[] = Array.isArray(task.tokens) && task.tokens.length > 0
-        ? task.tokens
-        : [
-            { q: [1, 0], k: [1, 0.1], v: [1, 0] },
-            { q: [0.9, 0.1], k: [1, 0], v: [0, 1] },
-            { q: [-1, 0], k: [-1, 0.2], v: [0, 0] },
-            { q: [-0.9, 0.2], k: [-1, 0], v: [1, 1] },
-        ];
-    const buckets = typeof task.buckets === "number" ? Math.max(1, task.buckets) : 2;
+    const task =
+        (input as Partial<{ tokens: Vector[]; buckets: number; seed: number }> | null) ?? {};
+    const tokens: Vector[] =
+        Array.isArray(task.tokens) && task.tokens.length > 0
+            ? task.tokens
+            : [
+                  { q: [1, 0], k: [1, 0.1], v: [1, 0] },
+                  { q: [0.9, 0.1], k: [1, 0], v: [0, 1] },
+                  { q: [-1, 0], k: [-1, 0.2], v: [0, 0] },
+                  { q: [-0.9, 0.2], k: [-1, 0], v: [1, 1] },
+              ];
+    const buckets = typeof task.buckets === "number" ? Math.max(1, Math.floor(task.buckets)) : 2;
     const seed = typeof task.seed === "number" ? task.seed : 1;
     const result = lshAttention(tokens, buckets, seed);
     const n = tokens.length;
@@ -133,10 +154,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(result.weights, result.buckets, i),
             edges: [],
-            description: `Query ${i} is in bucket ${result.buckets[i]}; it attends only to keys in that bucket.`,
-            codeLineNumber: 2,
+            description: `Query ${i} gathers the keys hashed into bucket ${result.buckets[i]}.`,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { ...baseMeta, current: i, outputs: result.outputs.flat() },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(result.weights, result.buckets, i),
+            edges: [],
+            description: `Query ${i}: scaled dot-product scores over its bucket, softmaxed into weights.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                ...baseMeta,
+                current: i,
+                weights: result.weights[i],
+                outputs: result.outputs.flat(),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(result.weights, result.buckets, i),
+            edges: [],
+            description: `Query ${i}: averaged bucket values into output [${(result.outputs[i] ?? []).map((v) => v.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                ...baseMeta,
+                current: i,
+                output: result.outputs[i],
+                outputs: result.outputs.flat(),
+            },
         };
         step += 1;
     }
@@ -146,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(result.weights, result.buckets, n - 1),
         edges: [],
         description: "Done: each output is a weighted average of values from the same hash bucket.",
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...baseMeta, outputs: result.outputs.flat(), done: true },
     };
@@ -196,8 +247,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "hash every query and key into one of the buckets",
         "for each query gather keys in the same bucket",
-        "compute scaled dot-product scores over those keys",
-        "apply softmax to obtain attention weights",
+        "compute scaled dot-product scores and apply softmax to obtain weights",
         "average the corresponding values into the output",
         "done: report weights and outputs",
     ],

@@ -13,7 +13,10 @@ interface Input {
 function reference(rows: number, cols: number) {
     const q: number[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
     for (let j = 0; j < cols; j += 1) {
-        const col = Array.from({ length: rows }, (_u, i) => Math.cos((i + 1) * 0.7 + (j + 1) * 1.3) + (i === j ? 3 : 0));
+        const col = Array.from(
+            { length: rows },
+            (_u, i) => Math.cos((i + 1) * 0.7 + (j + 1) * 1.3) + (i === j ? 3 : 0),
+        );
         for (let k = 0; k < j; k += 1) {
             let coef = 0;
             for (let i = 0; i < rows; i += 1) coef += (q[i]?.[k] ?? 0) * (col[i] ?? 0);
@@ -39,12 +42,14 @@ function gramError(q: number[][], gain: number): number {
 }
 
 function checkFrames(frames: VisualFrame[], input: Input): void {
-    expect(frames.length).toBe(input.cols + 2);
+    expect(frames.length).toBe(input.cols * 3 + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
         expect(frame.entities.length).toBe(input.rows * input.cols);
-        expect(frame.entities.every((e) => e.id.length > 0 && Number.isFinite(e.value as number))).toBe(true);
+        expect(
+            frame.entities.every((e) => e.id.length > 0 && Number.isFinite(e.value as number)),
+        ).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
@@ -80,6 +85,7 @@ describe("Orthogonal initialization", () => {
             Array.from({ length: 2 }, (_v, j) => flat[i * 2 + j] ?? 0),
         );
         expect(gramError(grid, 1.5)).toBeLessThan(1e-9);
+        expect(Number(final?.["error"])).toBeLessThan(1e-9);
         expect(final?.["cols"]).toBe(2);
     });
 

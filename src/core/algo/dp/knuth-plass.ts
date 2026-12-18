@@ -19,9 +19,13 @@ interface TypesetInput {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<TypesetInput> | null) ?? {};
-    const words = Array.isArray(task.words)
-        ? [...task.words]
-        : ["the", "quick", "brown", "fox", "jumps", "over", "lazy", "dog"];
+    const words = (
+        Array.isArray(task.words)
+            ? [...task.words]
+            : ["the", "quick", "brown", "fox", "jumps", "over", "lazy", "dog"]
+    )
+        .slice(0, 40)
+        .map((word) => String(word));
     const lineWidth = typeof task.lineWidth === "number" ? task.lineWidth : 12;
     const n = words.length;
     const lengths = words.map((word) => word.length);
@@ -62,7 +66,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return entities;
     };
 
-    const frame = (known: Set<number>, description: string, line: number, lines: string[]): VisualFrame => {
+    const frame = (
+        known: Set<number>,
+        description: string,
+        line: number,
+        lines: string[],
+    ): VisualFrame => {
         const result: VisualFrame = {
             stepNumber: step,
             entities: makeGrid(known),
@@ -98,7 +107,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const ragged = j === n - 1 ? 0 : (lineWidth - lineLength) ** 2;
             yield frame(known, `Line ${i}..${j}: squared badness ${ragged}.`, 2, []);
             const candidate = ragged + (cost[j + 1] as number);
-            yield frame(known, `Candidate cost ${candidate} = badness ${ragged} + suffix ${cost[j + 1]}.`, 3, []);
+            yield frame(
+                known,
+                `Candidate cost ${candidate} = badness ${ragged} + suffix ${cost[j + 1]}.`,
+                3,
+                [],
+            );
             if (candidate < best) {
                 best = candidate;
                 bestBreak = j + 1;

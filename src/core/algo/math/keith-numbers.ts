@@ -15,6 +15,17 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 const DISPLAY = 20;
+const FRAME_LIMIT = 4990;
+
+function* capFrames<T>(gen: Generator<T, void, unknown>): Generator<T, void, unknown> {
+    let emitted = 0;
+    for (const frame of gen) {
+        if (emitted < FRAME_LIMIT) {
+            emitted += 1;
+            yield frame;
+        }
+    }
+}
 
 /**
  * Bars for the tail of the current sequence.
@@ -23,7 +34,10 @@ const DISPLAY = 20;
  * @param states Optional absolute index to state overrides.
  * @returns Bar entities.
  */
-function makeBars(sequence: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    sequence: number[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     const offset = Math.max(0, sequence.length - DISPLAY);
     const shown = sequence.slice(offset);
     return shown.map((value, index) => {
@@ -50,7 +64,10 @@ function makeBars(sequence: number[], states: Map<number, EntityState> = new Map
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { limit?: number } | null) ?? {};
-    const limit = Math.max(10, Math.min(5000, typeof task.limit === "number" ? Math.trunc(task.limit) : 300));
+    const limit = Math.max(
+        10,
+        Math.min(5000, typeof task.limit === "number" ? Math.trunc(task.limit) : 300),
+    );
     const found: number[] = [];
     let step = 0;
 
@@ -67,12 +84,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber,
         layout: "array",
-        meta: { limit, found: found.slice(), terms: sequence.slice(-DISPLAY), last: sequence[sequence.length - 1] ?? 0, ...meta },
+        meta: {
+            limit,
+            found: found.slice(),
+            terms: sequence.slice(-DISPLAY),
+            last: sequence[sequence.length - 1] ?? 0,
+            ...meta,
+        },
     });
 
     yield {
         stepNumber: step++,
-        entities: [],
+        entities: makeBars([limit]),
         edges: [],
         description: `Search for Keith numbers between 10 and ${limit}.`,
         codeLineNumber: 0,
@@ -80,58 +103,84 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { limit, found: [] },
     };
 
-    for (let n = 10; n <= limit; n += 1) {
-        const digits = String(n).split("").map(Number);
-        const sequence = digits.slice();
-        yield frame(1, `Candidate ${n}: seed the sequence with its digits.`, sequence, new Map(), {
-            candidate: n,
-            digitCount: digits.length,
-        });
+    function* explore(): Generator<VisualFrame, void, unknown> {
+        for (let n = 10; n <= limit; n += 1) {
+            const digits = String(n).split("").map(Number);
+            const sequence = digits.slice();
+            yield frame(
+                1,
+                `Candidate ${n}: seed the sequence with its digits.`,
+                sequence,
+                new Map(),
+                {
+                    candidate: n,
+                    digitCount: digits.length,
+                },
+            );
 
-        let guard = 0;
-        while ((sequence[sequence.length - 1] ?? 0) < n && guard < 200) {
-            const windowStates = new Map<number, EntityState>();
-            for (let i = Math.max(0, sequence.length - digits.length); i < sequence.length; i += 1) {
-                windowStates.set(i, "comparing");
+            let guard = 0;
+            while ((sequence[sequence.length - 1] ?? 0) < n && guard < 200) {
+                const windowStates = new Map<number, EntityState>();
+                for (
+                    let i = Math.max(0, sequence.length - digits.length);
+                    i < sequence.length;
+                    i += 1
+                ) {
+                    windowStates.set(i, "comparing");
+                }
+                const lastWindow = sequence.slice(-digits.length);
+                yield frame(
+                    2,
+                    `Sum the last ${digits.length} terms ${lastWindow.join(" + ")}.`,
+                    sequence,
+                    windowStates,
+                    { candidate: n, window: lastWindow },
+                );
+
+                const next = lastWindow.reduce((total, value) => total + value, 0);
+                sequence.push(next);
+                yield frame(
+                    3,
+                    `Append ${next}; the sequence now has ${sequence.length} terms.`,
+                    sequence,
+                    new Map([[sequence.length - 1, "sorted"]]),
+                    { candidate: n, next },
+                );
+                guard += 1;
             }
-            const lastWindow = sequence.slice(-digits.length);
+
+            const last = sequence[sequence.length - 1] ?? 0;
             yield frame(
-                2,
-                `Sum the last ${digits.length} terms ${lastWindow.join(" + ")}.`,
+                4,
+                `The last term ${last} has reached or passed ${n}; stop extending.`,
                 sequence,
-                windowStates,
-                { candidate: n, window: lastWindow },
+                new Map([[sequence.length - 1, "highlight"]]),
+                {
+                    candidate: n,
+                    reached: last >= n,
+                },
             );
 
-            const next = lastWindow.reduce((total, value) => total + value, 0);
-            sequence.push(next);
-            yield frame(
-                3,
-                `Append ${next}; the sequence now has ${sequence.length} terms.`,
-                sequence,
-                new Map([[sequence.length - 1, "sorted"]]),
-                { candidate: n, next },
-            );
-            guard += 1;
-        }
-
-        const last = sequence[sequence.length - 1] ?? 0;
-        yield frame(4, `The last term ${last} has reached or passed ${n}; stop extending.`, sequence, new Map([[sequence.length - 1, "highlight"]]), {
-            candidate: n,
-            reached: last >= n,
-        });
-
-        if (last === n) {
-            found.push(n);
-            yield frame(5, `${n} regenerates itself: it is a Keith number.`, sequence, new Map([[sequence.length - 1, "sorted"]]), {
-                candidate: n,
-                keith: true,
-            });
+            if (last === n) {
+                found.push(n);
+                yield frame(
+                    4,
+                    `${n} regenerates itself: it is a Keith number.`,
+                    sequence,
+                    new Map([[sequence.length - 1, "sorted"]]),
+                    {
+                        candidate: n,
+                        keith: true,
+                    },
+                );
+            }
         }
     }
 
+    yield* capFrames(explore());
+
     yield {
-        stepNumber: step++,
+        stepNumber: Math.min(step, FRAME_LIMIT + 1),
         entities: found.map((value, index) => ({
             id: `bar-${index}`,
             type: "bar" as const,
@@ -146,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: [],
         description: `Done: Keith numbers up to ${limit} are ${found.join(", ") || "none"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { limit, found: found.slice(), count: found.length },
     };
@@ -166,8 +215,7 @@ const module: AlgorithmModule = {
         "split the candidate n into its digits as the first terms",
         "repeat: sum the last d terms",
         "append the sum to the sequence",
-        "stop when the last term reaches or passes n",
-        "if the last term equals n, record n as a Keith number",
+        "stop when the last term reaches or passes n; if it equals n, record n as a Keith number",
         "done: report every Keith number found",
     ],
     education: {

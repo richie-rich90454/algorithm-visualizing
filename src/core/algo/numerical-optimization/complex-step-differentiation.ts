@@ -142,14 +142,19 @@ function makeCells(rows: Row[], upto: number, finalState: boolean): VisualEntity
             cells.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
-                label: shown ? labels[col] ?? "" : "-",
+                label: shown ? (labels[col] ?? "") : "-",
                 value: values[col] ?? 0,
                 state,
                 x: 0,
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row, col, role: ["h", "forward", "complex", "forwardError", "complexError"][col] ?? "value" },
+                metadata: {
+                    row,
+                    col,
+                    role:
+                        ["h", "forward", "complex", "forwardError", "complexError"][col] ?? "value",
+                },
             });
         }
     }
@@ -159,7 +164,9 @@ function makeCells(rows: Row[], upto: number, finalState: boolean): VisualEntity
 /** The complex-step differentiation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { fn?: string; x?: number } | null) ?? {};
-    const fn: FunctionName = FUNCTIONS.includes(task.fn as FunctionName) ? (task.fn as FunctionName) : "sin";
+    const fn: FunctionName = FUNCTIONS.includes(task.fn as FunctionName)
+        ? (task.fn as FunctionName)
+        : "sin";
     const x = Number.isFinite(Number(task.x)) ? Number(task.x) : 1;
     const rows = STEPS.map((h) => makeRow(fn, x, h));
     const exact = exactDerivative(fn, x);

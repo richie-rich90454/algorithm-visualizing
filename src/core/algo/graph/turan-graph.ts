@@ -42,7 +42,15 @@
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
-const PART_STATES: EntityState[] = ["sorted", "active", "pivot", "visited", "highlight", "comparing", "path"];
+const PART_STATES: EntityState[] = [
+    "sorted",
+    "active",
+    "pivot",
+    "visited",
+    "highlight",
+    "comparing",
+    "path",
+];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; r?: number } | null) ?? {};
@@ -67,7 +75,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const states: EntityState[] = labels.map((_, v) => PART_STATES[partOf[v]! % PART_STATES.length] ?? "idle");
+    const states: EntityState[] = labels.map(
+        (_, v) => PART_STATES[partOf[v]! % PART_STATES.length] ?? "idle",
+    );
     const edges: VisualEdge[] = [];
     let step = 0;
 
@@ -103,11 +113,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (partOf[u] === partOf[v]) continue;
             states[u] = "comparing";
             states[v] = "comparing";
-            yield snap(`Consider ${labels[u]} in part ${partOf[u]} and ${labels[v]} in part ${partOf[v]}.`, 2, {
-                phase: "pair",
-                u,
-                v,
-            });
+            yield snap(
+                `Consider ${labels[u]} in part ${partOf[u]} and ${labels[v]} in part ${partOf[v]}.`,
+                2,
+                {
+                    phase: "pair",
+                    u,
+                    v,
+                },
+            );
             edges.push({
                 id: `edge-${labels[u]}-${labels[v]}`,
                 sourceId: `node-${labels[u]}`,
@@ -118,11 +132,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
             states[u] = PART_STATES[partOf[u]! % PART_STATES.length] ?? "idle";
             states[v] = PART_STATES[partOf[v]! % PART_STATES.length] ?? "idle";
-            yield snap(`Add ${labels[u]}-${labels[v]}; the graph now has ${edges.length} edge(s).`, 3, {
-                phase: "add",
-                u,
-                v,
-            });
+            yield snap(
+                `Add ${labels[u]}-${labels[v]}; the graph now has ${edges.length} edge(s).`,
+                3,
+                {
+                    phase: "add",
+                    u,
+                    v,
+                },
+            );
         }
     }
 
@@ -142,13 +160,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let bits = 0;
             for (let v = 0; v < n; v += 1) if ((mask >> v) & 1) bits += 1;
             if (bits !== r + 1) continue;
-            for (let u = 0; u < n && cliqueFree; u += 1) {
+            let isClique = true;
+            for (let u = 0; u < n && isClique; u += 1) {
                 if (!((mask >> u) & 1)) continue;
                 for (let v = u + 1; v < n; v += 1) {
                     if (!((mask >> v) & 1)) continue;
-                    if (partOf[u] === partOf[v]) cliqueFree = false;
+                    if (partOf[u] === partOf[v]) isClique = false;
                 }
             }
+            if (isClique) cliqueFree = false;
         }
     }
     yield snap(

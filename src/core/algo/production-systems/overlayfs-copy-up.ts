@@ -362,7 +362,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 event: event.kind,
                 copyUps,
                 whiteouts,
-                ...(event.kind === "done" ? { done: true } : {}),
+                ...(event.kind === "done"
+                    ? { done: true, copyUps: result.copyUps, whiteouts: result.whiteouts }
+                    : {}),
             },
         };
         step += 1;

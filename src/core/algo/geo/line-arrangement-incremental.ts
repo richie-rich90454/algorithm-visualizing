@@ -59,6 +59,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         directed: boolean;
     }[] = [];
     const vertices: Array<[number, number]> = [];
+    const seenVertices = new Set<string>();
     const emit = (desc: string, code: number, meta: VisualFrame["meta"]) => ({
         stepNumber: step,
         entities: ents.map((e) => ({ ...e })),
@@ -78,6 +79,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { vertices: [] },
     };
     step += 1;
+    let inserted = 0;
     for (let i = 0; i < lines.length; i += 1) {
         const L = lines[i]!;
         ents.push(node(`l-${i}-0`, X0, L.m * X0 + L.b, "", "idle"));
@@ -91,15 +93,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             directed: false,
         });
         for (let j = 0; j < i; j += 1) {
-            yield emit(`Intersect newcomer line ${i + 1} with older line ${j + 1}.`, 2, { line: i + 1, older: j + 1 });
+            yield emit(`Intersect newcomer line ${i + 1} with older line ${j + 1}.`, 2, {
+                line: i + 1,
+                older: j + 1,
+            });
             step += 1;
             const p = inter(lines[j]!, L);
             if (p) {
-                vertices.push([Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100]);
-                ents.push(node(`v-${vertices.length - 1}`, p[0], p[1], "×", "comparing"));
+                const key = `${p[0].toFixed(4)},${p[1].toFixed(4)}`;
+                if (!seenVertices.has(key)) {
+                    seenVertices.add(key);
+                    vertices.push([Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100]);
+                    ents.push(node(`v-${vertices.length - 1}`, p[0], p[1], "×", "comparing"));
+                }
             }
         }
-        yield emit(`Recorded ${vertices.length} arrangement vertex(es).`, 3, { line: i + 1, vertices: vertices.length });
+        yield emit(`Recorded ${vertices.length} arrangement vertex(es).`, 3, {
+            line: i + 1,
+            vertices: vertices.length,
+        });
         step += 1;
         yield emit(
             `Inserted line ${i + 1}/${lines.length}; ${vertices.length} vertices so far.`,
@@ -107,6 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { line: i + 1, vertices: vertices.length },
         );
         step += 1;
+        inserted = i + 1;
         if (step > 10) break;
     }
     const done = ents.map((e) => ({
@@ -117,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: done,
         edges: edges.map((e) => ({ ...e })),
-        description: `Arrangement of ${lines.length} lines with ${vertices.length} vertices.`,
+        description: `Arrangement of ${inserted} of ${lines.length} lines with ${vertices.length} vertices.`,
         codeLineNumber: 4,
         layout: "point",
         meta: { vertices: vertices.map(([x, y]) => `${x},${y}`) },
@@ -126,24 +139,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 const module: AlgorithmModule = {
     education: {
-        "intuition": "An arrangement of lines partitions the plane into cells, and adding a line creates new vertices wherever it crosses existing lines. The incremental construction inserts lines one at a time and records each new pairwise intersection as it appears.",
-        "invariants": [
+        intuition:
+            "An arrangement of lines partitions the plane into cells, and adding a line creates new vertices wherever it crosses existing lines. The incremental construction inserts lines one at a time and records each new pairwise intersection as it appears.",
+        invariants: [
             "After k insertions, the known vertices are all pairwise intersections among the first k lines.",
             "Parallel lines never contribute an intersection vertex.",
-            "Concurrent intersections at the same coordinates are counted once."
+            "Concurrent intersections at the same coordinates are counted once.",
         ],
-        "correctness": "Two nonparallel lines intersect in exactly one point, so checking each new line against every earlier line discovers all new vertices. Lines already processed had all their intersections recorded by induction, so the union after insertion is the complete vertex set of the arrangement. Deduplicating coordinates handles concurrency correctly.",
-        "complexityRationale": "The i-th line is checked against i-1 earlier lines, giving O(n^2) pairwise tests and time. Only the intersection list is retained, which holds up to O(n^2) vertices in general.",
-        "uses": [
+        correctness:
+            "Two nonparallel lines intersect in exactly one point, so checking each new line against every earlier line discovers all new vertices. Lines already processed had all their intersections recorded by induction, so the union after insertion is the complete vertex set of the arrangement. Deduplicating coordinates handles concurrency correctly.",
+        complexityRationale:
+            "The i-th line is checked against i-1 earlier lines, giving O(n^2) pairwise tests and time. Only the intersection list is retained, which holds up to O(n^2) vertices in general.",
+        uses: [
             "Computing cell decompositions in computational geometry",
             "Point location preprocessing for planar subdivisions",
-            "Analyzing intersections of road or utility lines"
+            "Analyzing intersections of road or utility lines",
         ],
-        "references": [
+        references: [
             "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 2",
-            "Goodman and Pollack, Handbook of Discrete and Computational Geometry, Chapter 24"
+            "Goodman and Pollack, Handbook of Discrete and Computational Geometry, Chapter 24",
         ],
-        "workedExample": "Insert y = 0 and y = 1 first; they are parallel so no vertex appears. Inserting x = 0 crosses them at (0,0) and (0,1), giving two arrangement vertices."
+        workedExample:
+            "Insert y = 0 and y = 1 first; they are parallel so no vertex appears. Inserting x = 0 crosses them at (0,0) and (0,1), giving two arrangement vertices.",
     },
 
     id: "line-arrangement-incremental",

@@ -29,15 +29,13 @@ export function quantileLevels(n: number): number[] {
 /** Asymmetric Huber loss at quantile level tau. */
 export function quantileHuber(tau: number, residual: number, kappa: number): number {
     const magnitude = Math.abs(residual);
-    const huber = magnitude < kappa
-        ? (0.5 * residual * residual) / kappa
-        : magnitude - 0.5 * kappa;
+    const huber = magnitude < kappa ? (0.5 * residual * residual) / kappa : magnitude - 0.5 * kappa;
     return Math.abs(tau - (residual < 0 ? 1 : 0)) * huber;
 }
 
 function makeBars(values: number[], active: number, labelPrefix: string): VisualEntity[] {
     return values.map((value, i) => {
-        const state: EntityState = i === active ? "comparing" : (value < 0 ? "active" : "sorted");
+        const state: EntityState = i === active ? "comparing" : value < 0 ? "active" : "sorted";
         return {
             id: `bar-${i}`,
             type: "bar" as const,
@@ -55,21 +53,25 @@ function makeBars(values: number[], active: number, labelPrefix: string): Visual
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<QrInput> | null) ?? {};
-    const current: number[] = Array.isArray(task.currentQuantiles) && task.currentQuantiles.length > 0
-        ? task.currentQuantiles
-        : [0.4, 0.9, 1.5, 2.2, 3.1, 4.5, 6.0, 8.0];
+    const current: number[] =
+        Array.isArray(task.currentQuantiles) && task.currentQuantiles.length > 0
+            ? task.currentQuantiles
+            : [0.4, 0.9, 1.5, 2.2, 3.1, 4.5, 6.0, 8.0];
     const N = current.length;
-    const next: number[] = Array.isArray(task.nextQuantiles) && task.nextQuantiles.length === N
-        ? task.nextQuantiles
-        : [0.5, 1.0, 1.6, 2.4, 3.3, 4.7, 6.2, 8.2];
+    const next: number[] =
+        Array.isArray(task.nextQuantiles) && task.nextQuantiles.length === N
+            ? task.nextQuantiles
+            : [0.5, 1.0, 1.6, 2.4, 3.3, 4.7, 6.2, 8.2];
     const reward = typeof task.reward === "number" ? task.reward : 2;
     const gamma = typeof task.gamma === "number" ? task.gamma : 0.9;
     const done = Boolean(task.done);
     const kappa = Math.max(1e-6, task.kappa ?? 1);
     const tau = quantileLevels(N);
     const targets = next.map((q) => reward + (done ? 0 : gamma * q));
-    const perQuantile = current.map((pred, i) =>
-        targets.reduce((sum, target) => sum + quantileHuber(tau[i]!, target - pred, kappa), 0) / N,
+    const perQuantile = current.map(
+        (pred, i) =>
+            targets.reduce((sum, target) => sum + quantileHuber(tau[i]!, target - pred, kappa), 0) /
+            N,
     );
     const totalLoss = perQuantile.reduce((a, b) => a + b, 0) / N;
 
@@ -85,7 +87,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(tau, -1, "tau"),
+        edges: [],
+        description: `Quantile levels are the bin midpoints (2i+1)/(2N): ${tau.map((t) => t.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { N, rows: 1, cols: N, tau, targets, loss: totalLoss, kappa, perQuantile },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(targets, -1, "target"),
+        edges: [],
+        description: `Bellman targets = reward ${reward} plus ${done ? "0 at the terminal state" : `${gamma} times each next quantile`}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { N, rows: 1, cols: N, tau, targets, loss: totalLoss, kappa, perQuantile },
+    };
+    step += 1;
+
     for (let i = 0; i < N; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(current, i, "q"),
+            edges: [],
+            description: `Quantile ${i} prediction ${current[i]!.toFixed(3)} is compared with all ${N} target atoms.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                N,
+                rows: 1,
+                cols: N,
+                tau,
+                targets,
+                loss: totalLoss,
+                kappa,
+                perQuantile,
+                active: i,
+            },
+        };
+        step += 1;
+
         yield {
             stepNumber: step,
             entities: makeBars(perQuantile, i, "loss"),
@@ -93,7 +138,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Quantile ${i} at level ${tau[i]!.toFixed(3)} contributes ${perQuantile[i]!.toFixed(4)} to the loss.`,
             codeLineNumber: i === N - 1 ? 5 : 4,
             layout: "array",
-            meta: { N, rows: 1, cols: N, tau, targets, loss: totalLoss, kappa, perQuantile, active: i },
+            meta: {
+                N,
+                rows: 1,
+                cols: N,
+                tau,
+                targets,
+                loss: totalLoss,
+                kappa,
+                perQuantile,
+                active: i,
+            },
         };
         step += 1;
     }
@@ -105,7 +160,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: mean quantile Huber loss across all atom pairs is ${totalLoss.toFixed(4)}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { N, rows: 1, cols: N, tau, targets, loss: totalLoss, kappa, perQuantile, done: true },
+        meta: {
+            N,
+            rows: 1,
+            cols: N,
+            tau,
+            targets,
+            loss: totalLoss,
+            kappa,
+            perQuantile,
+            done: true,
+        },
     };
 }
 

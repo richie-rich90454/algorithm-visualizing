@@ -29,11 +29,23 @@ function nextOccupied(slots: number[], from: number): number | null {
     return slots[0] ?? null;
 }
 
-function makeCells(entries: Entry[], maxSlot: number, cursor: number, examined: Set<number>): VisualEntity[] {
+function makeCells(
+    entries: Entry[],
+    maxSlot: number,
+    cursor: number,
+    examined: Set<number>,
+): VisualEntity[] {
     const bySlot = new Map(entries.map((entry) => [entry.slot, entry.value]));
     return Array.from({ length: maxSlot + 1 }, (_, slot) => {
         const value = bySlot.get(slot);
-        const state: EntityState = slot === cursor ? "active" : examined.has(slot) ? "visited" : value === undefined ? "idle" : "sorted";
+        const state: EntityState =
+            slot === cursor
+                ? "active"
+                : examined.has(slot)
+                  ? "visited"
+                  : value === undefined
+                    ? "idle"
+                    : "sorted";
         return {
             id: `cell-0-${slot}`,
             type: "cell" as const,
@@ -50,18 +62,30 @@ function makeCells(entries: Entry[], maxSlot: number, cursor: number, examined: 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { entries?: Entry[]; cursor?: number; count?: number; prefix?: string; maxSlot?: number } | null) ?? {};
-    const entries = (Array.isArray(task.entries) ? task.entries : [
-        { slot: 1, value: "apple" }, { slot: 4, value: "apricot" }, { slot: 7, value: "banana" },
-        { slot: 9, value: "avocado" }, { slot: 12, value: "cherry" },
-    ]).map((entry) => ({ slot: Number(entry.slot), value: String(entry.value) }));
+    const task =
+        (input as {
+            entries?: Entry[];
+            cursor?: number;
+            count?: number;
+            prefix?: string;
+            maxSlot?: number;
+        } | null) ?? {};
+    const entries = (
+        Array.isArray(task.entries)
+            ? task.entries
+            : [
+                  { slot: 1, value: "apple" },
+                  { slot: 4, value: "apricot" },
+                  { slot: 7, value: "banana" },
+                  { slot: 9, value: "avocado" },
+                  { slot: 12, value: "cherry" },
+              ]
+    ).map((entry) => ({ slot: Number(entry.slot), value: String(entry.value) }));
     const count = Math.max(1, typeof task.count === "number" ? task.count : 3);
     const prefix = typeof task.prefix === "string" ? task.prefix : "";
     const sorted = [...entries].sort((a, b) => a.slot - b.slot);
     const slots = sorted.map((entry) => entry.slot);
-    const maxSlot = typeof task.maxSlot === "number"
-        ? task.maxSlot
-        : Math.max(1, ...slots);
+    const maxSlot = typeof task.maxSlot === "number" ? task.maxSlot : Math.max(1, ...slots);
     let cursor = typeof task.cursor === "number" ? Math.max(0, Math.min(maxSlot, task.cursor)) : 0;
     const bySlot = new Map(sorted.map((entry) => [entry.slot, entry.value]));
     const base = { occupied: sorted.length, count, prefix, maxSlot };
@@ -78,10 +102,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const examined: number[] = [];
     const results: Entry[] = [];
+    let frameNumber = 1;
     for (let step = 0; step < count; step += 1) {
         const slot = nextOccupied(slots, cursor);
         if (slot === null) {
             break;
+        }
+        if (step === 0) {
+            const wrapped = slot < cursor;
+            yield {
+                stepNumber: frameNumber++,
+                entities: makeCells(sorted, maxSlot, cursor, new Set(examined)),
+                edges: [],
+                description: `Successor query from cursor ${cursor} returned slot ${slot}${wrapped ? " (wrapped to the first occupied slot)" : ""}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { ...base, phase: "examine", cursor, slot },
+            };
         }
         const value = bySlot.get(slot) ?? "";
         examined.push(slot);
@@ -91,11 +128,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const wrapped = slot >= maxSlot;
         cursor = wrapped ? 0 : slot + 1;
         yield {
-            stepNumber: step + 1,
+            stepNumber: frameNumber++,
             entities: makeCells(sorted, maxSlot, cursor, new Set(examined)),
             edges: [],
             description: `Step ${step}: jumped to slot ${slot} with ${value}; next cursor ${cursor}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 ...base,
@@ -107,18 +144,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 results: results.map((entry) => `${entry.slot}:${entry.value}`),
             },
         };
+        if (step === 0) {
+            const advanceFrame: VisualFrame = {
+                stepNumber: frameNumber++,
+                entities: makeCells(sorted, maxSlot, cursor, new Set(examined)),
+                edges: [],
+                description: `Cursor advanced to ${cursor}, just past the examined slot ${slot}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { ...base, phase: "examine", cursor, examined: [...examined] },
+            };
+            yield advanceFrame;
+            yield {
+                stepNumber: frameNumber++,
+                entities: makeCells(sorted, maxSlot, cursor, new Set(examined)),
+                edges: [],
+                description: `Repeating for up to ${count} occupied entries; ${examined.length} done.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    ...base,
+                    phase: "examine",
+                    cursor,
+                    examined: [...examined],
+                    results: results.map((entry) => `${entry.slot}:${entry.value}`),
+                },
+            };
+        }
         if (wrapped && examined.length >= count) {
             break;
         }
     }
     yield {
-        stepNumber: count + 1,
+        stepNumber: frameNumber,
         entities: makeCells(sorted, maxSlot, cursor, new Set(examined)),
         edges: [],
         description: `Examined ${examined.length} occupied slot(s), matched ${results.length}, next cursor ${cursor}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
-        meta: { ...base, phase: "done", cursor, examined, results: results.map((entry) => `${entry.slot}:${entry.value}`) },
+        meta: {
+            ...base,
+            phase: "done",
+            cursor,
+            examined,
+            results: results.map((entry) => `${entry.slot}:${entry.value}`),
+        },
     };
 }
 
@@ -153,8 +223,11 @@ const module: AlgorithmModule = {
     complexity: { time: "O(count log m)", space: "O(m)" },
     defaultInput: {
         entries: [
-            { slot: 1, value: "apple" }, { slot: 4, value: "apricot" }, { slot: 7, value: "banana" },
-            { slot: 9, value: "avocado" }, { slot: 12, value: "cherry" },
+            { slot: 1, value: "apple" },
+            { slot: 4, value: "apricot" },
+            { slot: 7, value: "banana" },
+            { slot: 9, value: "avocado" },
+            { slot: 12, value: "cherry" },
         ],
         cursor: 0,
         count: 3,
@@ -164,8 +237,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "sort the occupied slots and start at the given cursor",
-        "find the smallest occupied slot at or after the cursor",
-        "if none exists wrap to the first occupied slot",
+        "find the smallest occupied slot at or after the cursor, wrapping if none exists",
         "examine that entry and test its prefix",
         "advance the cursor just past the examined slot",
         "repeat for the requested number of entries",

@@ -50,7 +50,10 @@ const DEFAULT_INPUT: { boxTypes: Array<[number, number]>; truckSize: number } = 
     truckSize: 4,
 };
 
-function makeBars(boxTypes: BoxType[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    boxTypes: BoxType[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return boxTypes.map((box, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -170,7 +173,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(
             boxTypes,
             new Map<number, EntityState>(
-                boxTypes.map((_, index) => [index, settled.has(index) ? "sorted" : "idle"] as [number, EntityState]),
+                boxTypes.map(
+                    (_, index) =>
+                        [index, settled.has(index) ? "sorted" : "idle"] as [number, EntityState],
+                ),
             ),
         ),
         edges: [],

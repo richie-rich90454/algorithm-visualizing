@@ -23,7 +23,7 @@ function bruteForce(cnf: CNF): boolean {
             let satisfied = false;
             for (const lit of clause) {
                 const value = (mask >> (Math.abs(lit) - 1)) & 1 ? true : false;
-                if (value === (lit > 0)) {
+                if (value === lit > 0) {
                     satisfied = true;
                     break;
                 }
@@ -40,7 +40,9 @@ function bruteForce(cnf: CNF): boolean {
 
 function modelSatisfies(cnf: CNF, model: number[]): boolean {
     const trueVars = new Set(model.filter((l) => l > 0));
-    return cnf.clauses.every((clause) => clause.some((lit) => (lit > 0 ? trueVars.has(lit) : !trueVars.has(-lit))));
+    return cnf.clauses.every((clause) =>
+        clause.some((lit) => (lit > 0 ? trueVars.has(lit) : !trueVars.has(-lit))),
+    );
 }
 
 describe("cdcl-sat-solver", () => {
@@ -59,7 +61,7 @@ describe("cdcl-sat-solver", () => {
                 const clause: number[] = [];
                 for (let k = 0; k < len; k += 1) {
                     const v = 1 + (rand() % n);
-                    clause.push((rand() & 1) ? v : -v);
+                    clause.push(rand() & 1 ? v : -v);
                 }
                 clauses.push(clause);
             }
@@ -76,9 +78,23 @@ describe("cdcl-sat-solver", () => {
     });
 
     it("handles a known unsatisfiable and a known satisfiable formula", () => {
-        const unsat = { clauses: [[1, 2], [-1, 2], [1, -2], [-1, -2]], variables: 2 };
+        const unsat = {
+            clauses: [
+                [1, 2],
+                [-1, 2],
+                [1, -2],
+                [-1, -2],
+            ],
+            variables: 2,
+        };
         expect(solve(unsat)).toBe("UNSAT");
-        const sat = { clauses: [[1, 2], [-1, 3]], variables: 3 };
+        const sat = {
+            clauses: [
+                [1, 2],
+                [-1, 3],
+            ],
+            variables: 3,
+        };
         expect(solve(sat)).toBe("SAT");
     });
 

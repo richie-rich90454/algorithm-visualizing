@@ -106,12 +106,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(taus, phiNorms, predictions, targets, losses, -1, -1),
+        edges: [],
+        description: `Expand each tau into a ${weights.length}-term cosine basis with norms [${phiNorms.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...base, phiNorms },
+    };
+    step += 1;
+
     for (let j = 0; j < taus.length; j += 1) {
         yield {
             stepNumber: step,
             entities: makeCells(taus, phiNorms, predictions, targets, losses, j, j),
             edges: [],
-            description: `tau=${(taus[j] ?? 0).toFixed(2)}: quantile ${(predictions[j] ?? 0).toFixed(3)} vs target ${(targets[j] ?? 0).toFixed(3)}, loss ${(losses[j] ?? 0).toFixed(4)}.`,
+            description: `tau=${(taus[j] ?? 0).toFixed(2)}: quantile ${(predictions[j] ?? 0).toFixed(3)} = bias plus weighted basis sum.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...base, losses, active: j },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(taus, phiNorms, predictions, targets, losses, j, j),
+            edges: [],
+            description: `tau=${(taus[j] ?? 0).toFixed(2)}: Bellman target ${(targets[j] ?? 0).toFixed(3)} from reward and discounted next value.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...base, losses, active: j },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(taus, phiNorms, predictions, targets, losses, j, j),
+            edges: [],
+            description: `tau=${(taus[j] ?? 0).toFixed(2)}: residual ${((targets[j] ?? 0) - (predictions[j] ?? 0)).toFixed(3)}; ${(targets[j] ?? 0) >= (predictions[j] ?? 0) ? "underprediction weighted by tau" : "overprediction weighted by one minus tau"}, loss ${(losses[j] ?? 0).toFixed(4)}.`,
             codeLineNumber: (targets[j] ?? 0) >= (predictions[j] ?? 0) ? 4 : 5,
             layout: "grid",
             meta: { ...base, losses, active: j },

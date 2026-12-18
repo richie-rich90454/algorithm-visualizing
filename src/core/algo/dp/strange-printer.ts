@@ -84,7 +84,7 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = task.text ?? "abcba";
+    const text = typeof task.text === "string" ? task.text.slice(0, 25) : "abcba";
     const n = text.length;
     let step = 0;
 

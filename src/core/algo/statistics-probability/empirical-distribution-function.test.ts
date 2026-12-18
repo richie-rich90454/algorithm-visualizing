@@ -39,14 +39,19 @@ describe("EmpiricalDistributionFunction", () => {
         const values = [1, 3, 5, 7];
         const queries = [0, 1, 3, 5, 7, 8];
         const actual = [...mod.run({ values, queries })].at(-1)?.meta["results"] as number[];
-        for (let i = 1; i < actual.length; i += 1) expect(actual[i] ?? 0).toBeGreaterThanOrEqual(actual[i - 1] ?? 0);
+        for (let i = 1; i < actual.length; i += 1)
+            expect(actual[i] ?? 0).toBeGreaterThanOrEqual(actual[i - 1] ?? 0);
         expect(actual[0]).toBe(0);
         expect(actual[actual.length - 1]).toBe(1);
     });
 
     it("handles empty samples and a known textbook value", () => {
-        expect(([...mod.run({ values: [], queries: [3] })].at(-1)?.meta["results"] as number[])[0]).toBe(0);
-        const known = [...mod.run({ values: [1, 2, 2, 4, 7, 9], queries: [2, 5, 9] })].at(-1)?.meta["results"] as number[];
+        expect(
+            ([...mod.run({ values: [], queries: [3] })].at(-1)?.meta["results"] as number[])[0],
+        ).toBe(0);
+        const known = [...mod.run({ values: [1, 2, 2, 4, 7, 9], queries: [2, 5, 9] })].at(-1)?.meta[
+            "results"
+        ] as number[];
         expect(known[0]).toBeCloseTo(0.5, 10);
         expect(known[1]).toBeCloseTo(2 / 3, 10);
         expect(known[2]).toBe(1);
@@ -55,7 +60,7 @@ describe("EmpiricalDistributionFunction", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         const frames = [...generator];
-        expect(frames.length).toBe(1 + 4 * (6 + 1) + 1);
+        expect(frames.length).toBe(1 + 1 + 4 * (1 + 6 + 1) + 1);
         expect(generator.next().done).toBe(true);
     });
 });

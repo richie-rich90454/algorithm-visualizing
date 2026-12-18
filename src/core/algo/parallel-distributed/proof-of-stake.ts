@@ -52,11 +52,13 @@ function makeBars(stakes: number[], selected: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { stakes?: number[]; seed?: number; rounds?: number } | null) ?? {};
-    const stakes: number[] = Array.isArray(task.stakes) && task.stakes.length > 0
-        ? task.stakes.map((value) => Math.max(0, value))
-        : [5, 3, 2, 1];
+    const stakes: number[] =
+        Array.isArray(task.stakes) && task.stakes.length > 0
+            ? task.stakes.map((value) => Math.max(0, value))
+            : [5, 3, 2, 1];
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 20261118;
-    const rounds = typeof task.rounds === "number" ? Math.max(1, Math.min(40, Math.floor(task.rounds))) : 8;
+    const rounds =
+        typeof task.rounds === "number" ? Math.max(1, Math.min(40, Math.floor(task.rounds))) : 8;
     const total = stakes.reduce((sum, value) => sum + value, 0);
     const metaBase = { n: stakes.length, stakes, seed, rounds, total };
 
@@ -76,15 +78,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let round = 0; round < rounds; round += 1) {
         const u = hashToUnit(seed, round);
         const selected = selectByStake(stakes, u);
+        const cumulative = stakes.slice(0, selected + 1).reduce((a, b) => a + b, 0);
+        yield {
+            stepNumber: step,
+            entities: makeBars(stakes, selected),
+            edges: [],
+            description: `Round ${round}: hash gives u=${u.toFixed(4)}; walking the cumulative stake intervals.`,
+            codeLineNumber: round === 0 ? 1 : 2,
+            layout: "array",
+            meta: { ...metaBase, round, u, selected, cumulative },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(stakes, selected),
+            edges: [],
+            description: `u=${u.toFixed(4)} first falls in validator ${selected}'s interval, which ends at cumulative stake ${cumulative} (stake ${stakes[selected] ?? 0}).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { ...metaBase, round, u, selected, cumulative },
+        };
+        step += 1;
         results.push(selected);
         yield {
             stepNumber: step,
             entities: makeBars(stakes, selected),
             edges: [],
-            description: `Round ${round}: hash gives u=${u.toFixed(4)}; cumulative stake interval selects validator ${selected} with stake ${stakes[selected] ?? 0}.`,
-            codeLineNumber: round === 0 ? 1 : 2,
+            description: `Recorded proposer ${selected} for round ${round}; sequence so far [${results.join(", ")}].`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { ...metaBase, round, u, selected, cumulative: stakes.slice(0, selected + 1).reduce((a, b) => a + b, 0) },
+            meta: { ...metaBase, round, selected, results: [...results] },
         };
         step += 1;
     }
@@ -94,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(stakes, results[results.length - 1] ?? -1),
         edges: [],
         description: `Done: ${rounds} stake-weighted draws produced proposer sequence [${results.join(", ")}].`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...metaBase, results, done: true },
     };

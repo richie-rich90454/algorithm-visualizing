@@ -18,4 +18,9 @@ describe("StockWithCooldown", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("makes three with a cooldown day", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(3);
+    });
 });

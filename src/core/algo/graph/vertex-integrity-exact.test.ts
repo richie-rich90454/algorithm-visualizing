@@ -25,7 +25,11 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-function oracleIntegrity(edges: Array<[string, string]>): { best: number; mask: number; labels: string[] } {
+function oracleIntegrity(edges: Array<[string, string]>): {
+    best: number;
+    mask: number;
+    labels: string[];
+} {
     const labels = [...new Set(edges.flatMap(([a, b]) => [a, b]))].sort();
     const index = new Map(labels.map((label, i) => [label, i]));
     const n = labels.length;

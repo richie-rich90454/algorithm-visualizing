@@ -48,7 +48,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         G: ["F", "H"],
         H: ["G"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const indexOf = new Map(labels.map((label, i) => [label, i]));
     const neighbors = new Map<string, number[]>();
     for (const label of labels) {
@@ -66,10 +68,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges = makeGraphEdges(edgeAdjacency);
     const byId = new Map(nodes.map((node) => [node.id, node]));
 
-    const order = [...labels].sort((a, b) => (neighbors.get(b)?.length ?? 0) - (neighbors.get(a)?.length ?? 0) || (a < b ? -1 : 1));
+    const order = [...labels].sort(
+        (a, b) =>
+            (neighbors.get(b)?.length ?? 0) - (neighbors.get(a)?.length ?? 0) || (a < b ? -1 : 1),
+    );
     const references: Array<string | null> = [];
     const tokens: string[] = [];
-    const originalSize = labels.reduce((sum, label) => sum + (neighbors.get(label)?.length ?? 0), 0);
+    const originalSize = labels.reduce(
+        (sum, label) => sum + (neighbors.get(label)?.length ?? 0),
+        0,
+    );
     let step = 0;
 
     const snap = (
@@ -198,9 +206,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             5,
         );
         step += 1;
-        yield snap(`Running total: ${tokens.length} tokens for ${originalSize} neighbor entries.`, 6, {
-            vertexTokens: local,
-        });
+        yield snap(
+            `Running total: ${tokens.length} tokens for ${originalSize} neighbor entries.`,
+            4,
+            {
+                vertexTokens: local,
+            },
+        );
         step += 1;
     }
 
@@ -208,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const ratio = originalSize === 0 ? 0 : tokens.length / originalSize;
     yield snap(
         `Compression complete: ${tokens.length} tokens for ${originalSize} entries (ratio ${ratio.toFixed(2)}).`,
-        7,
+        5,
     );
 }
 
@@ -236,9 +248,7 @@ const module: AlgorithmModule = {
         "for each vertex v in that order:",
         "  sort v's neighbors by vertex id",
         "  pick an earlier reference u with the largest overlap",
-        "  copy maximal runs shared with u as intervals",
-        "  encode the remaining neighbors as gaps",
-        "  add v's token count to the compressed size",
+        "  copy maximal runs shared with u as intervals, encode the remaining neighbors as gaps, and add v's token count to the compressed size",
         "done: a compressed adjacency encoding",
     ],
     education: {

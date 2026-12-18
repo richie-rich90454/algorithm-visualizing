@@ -35,9 +35,9 @@ function makeBars(x: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { loss?: number[]; eta?: number; steps?: number; initial?: number[] } | null
-    ) ?? {};
+    const task =
+        (input as { loss?: number[]; eta?: number; steps?: number; initial?: number[] } | null) ??
+        {};
     const loss: number[] = task.loss ?? [1, 2, 0.5, 3];
     const eta = Math.max(0, Number(task.eta ?? 0.2));
     const steps = Math.max(0, Math.floor(Number(task.steps ?? 25)));
@@ -55,9 +55,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    let x: number[] = task.initial && task.initial.length === d
-        ? task.initial.slice()
-        : new Array<number>(d).fill(1 / d);
+    let x: number[] =
+        task.initial && task.initial.length === d
+            ? task.initial.slice()
+            : new Array<number>(d).fill(1 / d);
     const total = x.reduce((sum, v) => sum + v, 0);
     x = total > 0 ? x.map((v) => v / total) : new Array<number>(d).fill(1 / d);
     let step = 0;
@@ -69,7 +70,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialize a uniform distribution over ${d} coordinates with loss [${loss.join(", ")}].`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { x, loss, eta, iteration: 0, objective: loss.reduce((s, c, i) => s + c * (x[i] as number), 0) },
+        meta: {
+            x,
+            loss,
+            eta,
+            iteration: 0,
+            objective: loss.reduce((s, c, i) => s + c * (x[i] as number), 0),
+        },
     };
     step += 1;
 
@@ -90,7 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, largest),
             edges: [],
             description: `Step ${k + 1}: objective ${objective.toFixed(6)}; largest mass on coordinate ${largest}.`,
-            codeLineNumber: 4,
+            codeLineNumber: k === 0 ? 1 : k === 1 ? 2 : k === 2 ? 3 : k === 3 ? 5 : 4,
             layout: "array",
             meta: {
                 x: x.slice(),

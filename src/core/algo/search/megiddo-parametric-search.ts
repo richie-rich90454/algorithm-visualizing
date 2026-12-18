@@ -54,7 +54,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         : Array.isArray(task.values)
           ? [...(task.values as number[])]
           : [9, 2, 7, 4, 1, 8, 3, 6, 5];
-    const k = Math.max(1, Math.min(typeof task.k === "number" ? Math.floor(task.k) : 5, values.length));
+    const k = Math.max(
+        1,
+        Math.min(typeof task.k === "number" ? Math.floor(task.k) : 5, values.length),
+    );
     const sorted = [...values].sort((a, b) => a - b);
 
     let step = 0;
@@ -75,7 +78,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sorted, new Map()),
             edges: [],
             description: "Empty input has no k-th smallest key.",
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "array",
             meta: { n: 0, k, calls: 0, answer: "none" },
         };
@@ -87,6 +90,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lo = 0;
     let hi = candidates.length - 1;
     let calls = 0;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(sorted, new Map()),
+        edges: [],
+        description: `Candidate window starts at all ${candidates.length} distinct critical key(s).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n: sorted.length, k, calls, lo, hi },
+    };
+    step += 1;
 
     while (lo < hi) {
         const mid = Math.floor((lo + hi) / 2);
@@ -115,9 +129,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sorted, states),
             edges: [],
             description: `Test threshold ${threshold}: ${count} value(s) are at most it, ${feasible ? "enough" : "too few"} for k=${k}.`,
-            codeLineNumber: feasible ? 3 : 4,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { n: sorted.length, k, calls, candidates: hi - lo + 1, threshold, feasible, lo, hi },
+            meta: {
+                n: sorted.length,
+                k,
+                calls,
+                candidates: hi - lo + 1,
+                threshold,
+                feasible,
+                lo,
+                hi,
+            },
         };
         step += 1;
 
@@ -127,6 +150,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             lo = mid + 1;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(sorted, states),
+            edges: [],
+            description: feasible
+                ? `At least ${k} values are at most ${threshold}: keeping the lower half [${lo}..${hi}].`
+                : `Fewer than ${k} values are at most ${threshold}: keeping the upper half [${lo}..${hi}].`,
+            codeLineNumber: feasible ? 3 : 4,
+            layout: "array",
+            meta: {
+                n: sorted.length,
+                k,
+                calls,
+                candidates: hi - lo + 1,
+                threshold,
+                feasible,
+                lo,
+                hi,
+            },
+        };
+        step += 1;
     }
 
     const answer = candidates[lo] as number;
@@ -141,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(sorted, finalStates),
         edges: [],
         description: `The ${k}-th smallest key is ${answer}, found with ${calls} oracle call(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { n: sorted.length, k, calls, candidates: 1, answer },
     };
@@ -182,9 +226,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "sort the values and list the distinct critical keys",
         "set the candidate window to the whole critical list",
-        "let mid be the median candidate and lambda its key",
-        "ask the oracle how many values are at most lambda",
-        "if at least k, keep the lower half including lambda",
+        "let mid be the median candidate and count values at most its key",
+        "if at least k, keep the lower half including the key",
         "otherwise keep the strictly upper half",
         "done: report the single remaining critical key",
     ],

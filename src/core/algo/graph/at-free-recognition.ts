@@ -38,7 +38,7 @@ function undirectedEdges(adjacency: Adj): Array<[string, string]> {
     const out: Array<[string, string]> = [];
     for (const a of Object.keys(adjacency).sort()) {
         for (const b of [...(adjacency[a] ?? [])].sort()) {
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             const key = a < b ? `${a}|${b}` : `${b}|${a}`;
             if (seen.has(key)) continue;
             seen.add(key);
@@ -71,7 +71,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         state: "idle",
         directed: false,
     }));
-    const neighbor = new Map(vertices.map((v) => [v, new Set(adjacency[v] ?? [])]));
+    const neighbor = new Map(vertices.map((v) => [v, new Set<string>()]));
+    for (const [a, b] of pairs) {
+        neighbor.get(a)?.add(b);
+        neighbor.get(b)?.add(a);
+    }
 
     let step = 0;
     let triplesChecked = 0;
@@ -80,7 +84,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let atTriple = "";
     let highlight = new Map<string, EntityState>();
 
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         for (const node of nodes) {
             node.state = highlight.get(String(node.value)) ?? "idle";
         }
@@ -109,7 +117,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snap(`Enumerate triples of pairwise non-adjacent vertices in a graph with ${vertices.length} vertices.`, 0);
+    yield snap(
+        `Enumerate triples of pairwise non-adjacent vertices in a graph with ${vertices.length} vertices.`,
+        0,
+    );
 
     const bfsPath = (source: string, target: string, blocked: Set<string>): string[] | null => {
         if (blocked.has(source) || blocked.has(target)) return null;
@@ -141,9 +152,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const x = vertices[i] as string;
                 const y = vertices[j] as string;
                 const z = vertices[k] as string;
-                if (neighbor.get(x)?.has(y) || neighbor.get(y)?.has(z) || neighbor.get(x)?.has(z)) continue;
+                if (neighbor.get(x)?.has(y) || neighbor.get(y)?.has(z) || neighbor.get(x)?.has(z))
+                    continue;
                 triplesChecked += 1;
-                highlight = new Map([[x, "pivot"], [y, "pivot"], [z, "pivot"]]);
+                highlight = new Map([
+                    [x, "pivot"],
+                    [y, "pivot"],
+                    [z, "pivot"],
+                ]);
                 yield snap(`Consider the pairwise non-adjacent triple {${x}, ${y}, ${z}}.`, 0);
 
                 let allConnected = true;
@@ -156,7 +172,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     pairsTested += 1;
                     const blocked = new Set([test.c, ...(neighbor.get(test.c) ?? [])]);
                     const path = bfsPath(test.a, test.b, blocked);
-                    highlight = new Map([[test.a, "active"], [test.b, "active"]]);
+                    highlight = new Map([
+                        [test.a, "active"],
+                        [test.b, "active"],
+                    ]);
                     for (const v of blocked) highlight.set(v, "visited");
                     for (const v of path ?? []) highlight.set(v, "path");
                     if (!path) {
@@ -176,11 +195,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (allConnected) {
                     found = true;
                     atTriple = `${x},${y},${z}`;
-                    yield snap(`All three pairs stay connected: {${x}, ${y}, ${z}} is asteroidal.`, 4);
+                    yield snap(
+                        `All three pairs stay connected: {${x}, ${y}, ${z}} is asteroidal.`,
+                        4,
+                    );
                     yield snap(`Stop at the first asteroidal triple.`, 5);
                     break outer;
                 }
-                yield snap(`The triple {${x}, ${y}, ${z}} is not asteroidal because one pair was cut off.`, 4);
+                yield snap(
+                    `The triple {${x}, ${y}, ${z}} is not asteroidal because one pair was cut off.`,
+                    4,
+                );
             }
         }
     }

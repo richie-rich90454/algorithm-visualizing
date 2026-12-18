@@ -23,7 +23,7 @@ function reference(input: Input): number[] {
 }
 
 function checkFrames(frames: VisualFrame[], input: Input): void {
-    expect(frames.length).toBe(input.ops.length + 3);
+    expect(frames.length).toBe(input.ops.length + 6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -43,9 +43,28 @@ function checkFrames(frames: VisualFrame[], input: Input): void {
 describe("SparkRdd", () => {
     it("recovers each lost partition exactly", () => {
         const cases: Input[] = [
-            { partitions: [[1, 2, 3], [4, 5, 6], [7, 8, 9]], ops: ["double", "filterEven"], lostPartition: 1 },
-            { partitions: [[1, 2], [3, 4]], ops: ["plusOne", "square"], lostPartition: 0 },
-            { partitions: [[1, 2, 3, 4]], ops: ["filterEven", "double", "plusOne"], lostPartition: 0 },
+            {
+                partitions: [
+                    [1, 2, 3],
+                    [4, 5, 6],
+                    [7, 8, 9],
+                ],
+                ops: ["double", "filterEven"],
+                lostPartition: 1,
+            },
+            {
+                partitions: [
+                    [1, 2],
+                    [3, 4],
+                ],
+                ops: ["plusOne", "square"],
+                lostPartition: 0,
+            },
+            {
+                partitions: [[1, 2, 3, 4]],
+                ops: ["filterEven", "double", "plusOne"],
+                lostPartition: 0,
+            },
         ];
         for (const input of cases) {
             const frames = [...mod.run(input)];
@@ -59,16 +78,29 @@ describe("SparkRdd", () => {
     });
 
     it("reports a mismatch only when lineage changes between stages", () => {
-        const input: Input = { partitions: [[1, 2, 3]], ops: ["double", "filterEven"], lostPartition: 0 };
+        const input: Input = {
+            partitions: [[1, 2, 3]],
+            ops: ["double", "filterEven"],
+            lostPartition: 0,
+        };
         const frames = [...mod.run(input)];
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["ok"]).toBe(true);
         expect(final?.["phase"]).toBe("recovered");
-        expect(frames[1]?.meta["phase"]).toBe("lost");
+        expect(frames.some((f) => f.meta["phase"] === "lost")).toBe(true);
     });
 
     it("clamps an invalid lost partition index", () => {
-        const frames = [...mod.run({ partitions: [[1, 2], [3, 4]], ops: ["square"], lostPartition: 99 })];
+        const frames = [
+            ...mod.run({
+                partitions: [
+                    [1, 2],
+                    [3, 4],
+                ],
+                ops: ["square"],
+                lostPartition: 99,
+            }),
+        ];
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["lostPartition"]).toBe(1);
         expect(final?.["ok"]).toBe(true);
@@ -76,9 +108,9 @@ describe("SparkRdd", () => {
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
-        let count = 0;
-        for (const _frame of generator) count += 1;
-        expect(count).toBe(5);
+        const frames: VisualFrame[] = [];
+        for (const frame of generator) frames.push(frame);
+        expect(new Set(frames.map((f) => f.codeLineNumber)).size).toBe(mod.pseudocode?.length);
         expect(generator.next().done).toBe(true);
     });
 });

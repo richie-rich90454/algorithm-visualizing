@@ -46,14 +46,20 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (Array.isArray(input) ? { values: input as number[] } : (input as FlagTask | null)) ?? {};
+    const task =
+        (Array.isArray(input) ? { values: input as number[] } : (input as FlagTask | null)) ?? {};
     const src = Array.isArray(task.values) ? (task.values as number[]) : [2, 0, 2, 1, 0, 1, 2, 0];
     const arr: number[] = src.map((value) => (value === 1 ? 1 : value === 2 ? 2 : 0));
 
     let step = 0;
     let swaps = 0;
 
-    const regions = (low: number, mid: number, high: number, scan: number): Map<number, EntityState> => {
+    const regions = (
+        low: number,
+        mid: number,
+        high: number,
+        scan: number,
+    ): Map<number, EntityState> => {
         const states = new Map<number, EntityState>();
         for (let k = 0; k < low; k += 1) states.set(k, "sorted");
         for (let k = low; k < mid; k += 1) states.set(k, "highlight");
@@ -62,7 +68,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return states;
     };
 
-    const frame = (states: Map<number, EntityState>, description: string, codeLineNumber: number): VisualFrame => ({
+    const frame = (
+        states: Map<number, EntityState>,
+        description: string,
+        codeLineNumber: number,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(arr, states),
         edges: [],

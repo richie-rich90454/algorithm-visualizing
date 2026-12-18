@@ -46,7 +46,15 @@ describe("VQ-GAN", () => {
     });
 
     it("chooses the exact-match code when the latent equals a code", () => {
-        const input = { codebook: [[0, 0], [5, 5], [2, 2]], latent: [5, 5], beta: 0.25 };
+        const input = {
+            codebook: [
+                [0, 0],
+                [5, 5],
+                [2, 2],
+            ],
+            latent: [5, 5],
+            beta: 0.25,
+        };
         const frames = [...mod.run(input)];
         expect(frames[frames.length - 1]?.meta["winner"]).toBe(1);
         expect(Number(frames[frames.length - 1]?.meta["loss"])).toBeCloseTo(0, 6);

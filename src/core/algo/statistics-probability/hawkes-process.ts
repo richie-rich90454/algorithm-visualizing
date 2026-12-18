@@ -58,14 +58,22 @@ function makeBars(events: number[], highlight: number): VisualEntity[] {
 
 /** The Hawkes process generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { mu?: number; alpha?: number; beta?: number; horizon?: number; seed?: number } | null) ?? {};
+    const task =
+        (input as {
+            mu?: number;
+            alpha?: number;
+            beta?: number;
+            horizon?: number;
+            seed?: number;
+        } | null) ?? {};
     const mu = Number.isFinite(Number(task.mu)) ? Math.max(1e-6, Number(task.mu)) : 0.4;
     const alpha = Number.isFinite(Number(task.alpha)) ? Math.max(1e-6, Number(task.alpha)) : 0.8;
     const beta = Number.isFinite(Number(task.beta)) ? Math.max(1e-6, Number(task.beta)) : 1.5;
     const horizon = Number.isFinite(Number(task.horizon)) ? Math.max(1, Number(task.horizon)) : 10;
     const seed = Math.floor(Number(task.seed ?? 11)) || 11;
     const rng = makeRng(seed);
-    const maxDraws = 5000;
+    // shortcut: cap thinning draws so a huge intensity cannot blow the frame budget
+    const maxDraws = 400;
 
     const events: number[] = [];
     let t = 0;
@@ -188,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(events, events.length - 1),
                 edges: [],
                 description: `Excitation raises the bound to ${bound.toFixed(4)}; it decays with rate ${beta}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 5,
                 layout: "array",
                 meta: baseMeta(),
             };
@@ -205,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(events, -1),
         edges: [],
         description: `The next candidate would pass the horizon ${horizon}, so stop simulating.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "array",
         meta: baseMeta(),
     };
@@ -216,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(events, -1),
         edges: [],
         description: `Finished with ${accepted} accepted and ${rejected} rejected candidates.`,
-        codeLineNumber: 8,
+        codeLineNumber: 7,
         layout: "array",
         meta: { ...baseMeta(), done: true },
     };
@@ -261,7 +269,6 @@ const module: AlgorithmModule = {
         "draw a waiting time from an exponential with the current bound",
         "evaluate the true intensity at the candidate time",
         "accept the candidate with probability true intensity over the bound",
-        "if accepted, record the event and set t to the candidate time",
         "raise the bound by alpha, then let it decay with rate beta",
         "stop when the candidate time exceeds the horizon",
         "done: report the accepted event times",

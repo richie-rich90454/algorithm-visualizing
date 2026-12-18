@@ -36,12 +36,7 @@
  *   - h(G) never exceeds the number of vertices.
  */
 
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEdge,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface HadwigerInput {
@@ -58,6 +53,8 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
 };
 
 const BLOCK_STATES = ["visited", "active", "comparing", "pivot", "highlight", "sorted"] as const;
+
+const MAX_VERTICES = 10;
 
 /** All restricted growth strings of length n, one per set partition. */
 function allPartitions(n: number): number[][] {
@@ -106,7 +103,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             adj[j] = (adj[j] ?? 0) | (1 << i);
             const key = i < j ? `${i}|${j}` : `${j}|${i}`;
             if (!pairs.has(key)) {
-                pairs.set(key, i < j ? [labels[i] ?? "", labels[j] ?? ""] : [labels[j] ?? "", labels[i] ?? ""]);
+                pairs.set(
+                    key,
+                    i < j ? [labels[i] ?? "", labels[j] ?? ""] : [labels[j] ?? "", labels[i] ?? ""],
+                );
             }
         }
     }
@@ -136,15 +136,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: nodes.map((node, i) => ({
                 ...node,
-                state: final ? "sorted" : BLOCK_STATES[(blockOf[i] ?? 0) % BLOCK_STATES.length] ?? "idle",
+                state: final
+                    ? "sorted"
+                    : (BLOCK_STATES[(blockOf[i] ?? 0) % BLOCK_STATES.length] ?? "idle"),
             })),
             edges: edges.map((edge) => {
                 const i = index.get(edge.sourceId.replace(/^node-/, "")) ?? -1;
                 const j = index.get(edge.targetId.replace(/^node-/, "")) ?? -1;
                 return {
                     ...edge,
-                    state:
-                        blockOf[i] === blockOf[j] ? ("path" as const) : ("active" as const),
+                    state: blockOf[i] === blockOf[j] ? ("path" as const) : ("active" as const),
                 };
             }),
             description,
@@ -154,8 +155,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
+    if (n === 0) {
+        yield snap(
+            "The graph has no vertices, so the Hadwiger number is 0.",
+            5,
+            [],
+            { hadwiger: 0 },
+            true,
+        );
+        return;
+    }
+
     yield snap("Start with best = 1, since one vertex is always a K_1 minor.", 0, []);
 
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact partition search is capped at ${MAX_VERTICES}, so the Hadwiger number is undecided.`,
+            1,
+            [],
+            { best: "undecided", capped: true },
+        );
+        return;
+    }
     for (const partition of allPartitions(n)) {
         const blockOf = partition;
         const blockCount = Math.max(...blockOf) + 1;
@@ -177,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 seen.add(v);
                 for (let w = 0; w < n; w += 1) {
-                    if (blockOf[w] === b && (((adj[v] ?? 0) >> w) & 1) && !seen.has(w)) {
+                    if (blockOf[w] === b && ((adj[v] ?? 0) >> w) & 1 && !seen.has(w)) {
                         stack.push(w);
                     }
                 }
@@ -223,9 +244,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             row.every((value, b) => a === b || value === 1),
         );
         yield snap(
-            complete
-                ? "The quotient is a complete graph."
-                : "The quotient is missing an edge.",
+            complete ? "The quotient is a complete graph." : "The quotient is missing an edge.",
             3,
             blockOf,
             { quotientComplete: complete, quotient: quotient.map((row) => row.join("")) },

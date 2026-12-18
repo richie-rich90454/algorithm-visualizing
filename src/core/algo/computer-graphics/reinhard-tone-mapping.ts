@@ -85,9 +85,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(`Take ${radiance.length} HDR radiance samples with exposure ${exposure}.`, 0, new Map(), {
-        count: radiance.length,
-    });
+    yield emit(
+        `Take ${radiance.length} HDR radiance samples with exposure ${exposure}.`,
+        0,
+        new Map(),
+        {
+            count: radiance.length,
+        },
+    );
 
     for (let index = 0; index < radiance.length; index += 1) {
         const raw = radiance[index] ?? 0;
@@ -95,25 +100,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(`Map radiance L = ${raw}.`, 1, current, { index, radiance: raw });
 
         const scaled = raw * exposure;
-        yield emit(`Scale by exposure: ${raw} · ${exposure} = ${scaled}.`, 2, current, { index, scaled });
+        yield emit(`Scale by exposure: ${raw} · ${exposure} = ${scaled}.`, 2, current, {
+            index,
+            scaled,
+        });
 
         const compressed = scaled / (1 + scaled);
-        yield emit(`Compress: ${scaled} / (1 + ${scaled}) = ${compressed.toFixed(6)}.`, 3, current, {
-            index,
-            compressed: Number(compressed.toFixed(6)),
-        });
+        yield emit(
+            `Compress: ${scaled} / (1 + ${scaled}) = ${compressed.toFixed(6)}.`,
+            3,
+            current,
+            {
+                index,
+                compressed: Number(compressed.toFixed(6)),
+            },
+        );
 
         const clamped = Math.min(1, Math.max(0, compressed));
         yield emit(`Clamp into [0, 1] → ${clamped.toFixed(6)}.`, 4, current, { index, clamped });
 
         mapped[index] = clamped;
-        yield emit(`Store ${clamped.toFixed(6)} as the display value of ${index}.`, 5, new Map([[index, "sorted"]]), {
-            index,
-            mapped: Number(clamped.toFixed(6)),
-        });
+        yield emit(
+            `Store ${clamped.toFixed(6)} as the display value of ${index}.`,
+            4,
+            new Map([[index, "sorted"]]),
+            {
+                index,
+                mapped: Number(clamped.toFixed(6)),
+            },
+        );
     }
 
-    yield emit("Return the LDR image.", 6, new Map(), {
+    yield emit("Return the LDR image.", 5, new Map(), {
         values: mapped.map((value) => Number(value.toFixed(6))),
     });
 }
@@ -131,8 +149,7 @@ const module: AlgorithmModule = {
         "for each radiance L",
         "scale it by the exposure",
         "compute L' = L / (1 + L)",
-        "clamp L' into [0, 1]",
-        "store the mapped value",
+        "clamp L' into [0, 1] and store the mapped value",
         "return the LDR image",
     ],
     education: {

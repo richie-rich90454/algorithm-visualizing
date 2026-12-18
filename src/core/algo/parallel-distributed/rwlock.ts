@@ -29,16 +29,35 @@ interface Task {
     events?: Event[];
 }
 
-function makeBars(threads: number, readers: Set<number>, writer: number | null, waiting: Set<number>): VisualEntity[] {
+function makeBars(
+    threads: number,
+    readers: Set<number>,
+    writer: number | null,
+    waiting: Set<number>,
+): VisualEntity[] {
     return Array.from({ length: threads }, (_, i) => {
-        const state = writer === i ? "holding-write" : readers.has(i) ? "holding-read" : waiting.has(i) ? "waiting" : "idle";
+        const state =
+            writer === i
+                ? "holding-write"
+                : readers.has(i)
+                  ? "holding-read"
+                  : waiting.has(i)
+                    ? "waiting"
+                    : "idle";
         const value = writer === i ? 2 : readers.has(i) ? 1 : waiting.has(i) ? -1 : 0;
         return {
             id: `proc-${i}`,
             type: "bar" as const,
             label: `T${i}: ${state}`,
             value,
-            state: writer === i ? "error" : readers.has(i) ? "sorted" : waiting.has(i) ? "comparing" : "idle",
+            state:
+                writer === i
+                    ? "error"
+                    : readers.has(i)
+                      ? "sorted"
+                      : waiting.has(i)
+                        ? "comparing"
+                        : "idle",
             x: 0,
             y: 0,
             width: 0,
@@ -50,14 +69,16 @@ function makeBars(threads: number, readers: Set<number>, writer: number | null, 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const events: Event[] = Array.isArray(task.events) ? task.events.slice() : [
-        { thread: 0, action: "acquire", type: "read" },
-        { thread: 1, action: "acquire", type: "read" },
-        { thread: 2, action: "acquire", type: "write" },
-        { thread: 0, action: "release" },
-        { thread: 1, action: "release" },
-        { thread: 2, action: "acquire", type: "write" },
-    ];
+    const events: Event[] = Array.isArray(task.events)
+        ? task.events.slice()
+        : [
+              { thread: 0, action: "acquire", type: "read" },
+              { thread: 1, action: "acquire", type: "read" },
+              { thread: 2, action: "acquire", type: "write" },
+              { thread: 0, action: "release" },
+              { thread: 1, action: "release" },
+              { thread: 2, action: "acquire", type: "write" },
+          ];
     const threads = Math.min(16, Math.max(1, Math.floor(Number(task.threads ?? 3)) || 3));
     const readers = new Set<number>();
     const pending: Event[] = [];
@@ -71,7 +92,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Readers-writer lock with ${threads} threads processing ${events.length} events.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { threads, grants, writer, readers: [], waiting: [], invariantHolds: true, event: null },
+        meta: {
+            threads,
+            grants,
+            writer,
+            readers: [],
+            waiting: [],
+            invariantHolds: true,
+            event: null,
+        },
     };
 
     const tryGrant = (): string[] => {
@@ -100,51 +129,121 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 1;
     let invariantHolds = true;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(threads, readers, writer, new Set()),
+        edges: [],
+        description: "Reader set and writer slot are empty and the queue starts empty.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            threads,
+            grants,
+            writer,
+            readers: [],
+            waiting: [],
+            invariantHolds: true,
+            event: null,
+        },
+    };
     for (const event of events) {
         const t = Math.max(0, Math.min(threads - 1, Math.floor(Number(event.thread)) || 0));
         const type: LockType = event.type === "write" ? "write" : "read";
         let result = "";
+        const frameMeta = (granted: string[]) => ({
+            threads,
+            grants,
+            writer,
+            readers: [...readers].sort((a, b) => a - b),
+            waiting: pending.map((e) => e.thread),
+            invariantHolds,
+            event: { thread: t, action: event.action, type },
+            granted,
+        });
         if (event.action === "acquire") {
             pending.push({ thread: t, action: "acquire", type });
             result = `thread ${t} requests ${type}`;
+            yield {
+                stepNumber: step++,
+                entities: makeBars(threads, readers, writer, new Set(pending.map((e) => e.thread))),
+                edges: [],
+                description: `${result}; appended to the queue.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: frameMeta([]),
+            };
         } else {
             if (writer === t) writer = null;
             if (readers.has(t)) readers.delete(t);
             result = `thread ${t} releases`;
+            yield {
+                stepNumber: step++,
+                entities: makeBars(threads, readers, writer, new Set(pending.map((e) => e.thread))),
+                edges: [],
+                description: `${result}; its read or write hold is cleared.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: frameMeta([]),
+            };
         }
         const granted = tryGrant();
-        const valid = writer === null || readers.size === 0;
-        invariantHolds = invariantHolds && valid;
-
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(threads, readers, writer, new Set(pending.map((e) => e.thread))),
             edges: [],
-            description: `${result}; granted ${granted.length > 0 ? granted.join(" and ") : "nothing"}; writer ${writer === null ? "none" : writer}, readers ${readers.size}.`,
-            codeLineNumber: event.action === "acquire" ? 2 : 4,
+            description: `Scan the queue: granted ${granted.length > 0 ? granted.join(" and ") : "nothing"}; writer ${writer === null ? "none" : writer}, readers ${readers.size}.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: {
-                threads,
-                grants,
-                writer,
-                readers: [...readers].sort((a, b) => a - b),
-                waiting: pending.map((e) => e.thread),
-                invariantHolds: valid,
-                event: { thread: t, action: event.action, type },
-                granted,
-            },
+            meta: frameMeta(granted),
         };
-        step += 1;
+        if (granted.some((g) => g.startsWith("writer"))) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(threads, readers, writer, new Set(pending.map((e) => e.thread))),
+                edges: [],
+                description: `Writer ${writer} granted because the reader set and writer slot are empty.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: frameMeta(granted),
+            };
+        }
+        const valid = writer === null || readers.size === 0;
+        invariantHolds = invariantHolds && valid;
     }
+    yield {
+        stepNumber: step++,
+        entities: makeBars(threads, readers, writer, new Set(pending.map((e) => e.thread))),
+        edges: [],
+        description: `Mutual exclusion ${invariantHolds ? "held" : "was violated"} after every event.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            threads,
+            events: events.length,
+            grants,
+            writer,
+            readers: [...readers],
+            waiting: pending.map((e) => e.thread),
+            invariantHolds,
+        },
+    };
 
     yield {
         stepNumber: step,
         entities: makeBars(threads, readers, writer, new Set(pending.map((e) => e.thread))),
         edges: [],
-        description: `Processed ${events.length} events with ${grants} grant(s); mutual exclusion ${invariantHolds ? "held" : "was violated"}.`,
-        codeLineNumber: 6,
+        description: `Done: processed ${events.length} events with ${grants} grant(s); mutual exclusion ${invariantHolds ? "held" : "was violated"}.`,
+        codeLineNumber: 7,
         layout: "array",
-        meta: { threads, events: events.length, grants, writer, readers: [...readers], waiting: pending.map((e) => e.thread), invariantHolds },
+        meta: {
+            threads,
+            events: events.length,
+            grants,
+            writer,
+            readers: [...readers],
+            waiting: pending.map((e) => e.thread),
+            invariantHolds,
+        },
     };
 }
 

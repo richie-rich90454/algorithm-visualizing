@@ -8,7 +8,7 @@ import mod from "./bootstrap-resampling";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], b: number): void {
-    expect(frames.length).toBe(b + 2);
+    expect(frames.length).toBe(b + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -26,7 +26,9 @@ function checkFrames(frames: VisualFrame[], b: number): void {
 
 describe("bootstrap resampling", () => {
     it("recomputes every resample mean from the recorded indices", () => {
-        const frames = [...mod.run({ data: [2, 4, 4, 4, 5, 5, 7, 9], resamples: 50, seed: 3, alpha: 0.05 })];
+        const frames = [
+            ...mod.run({ data: [2, 4, 4, 4, 5, 5, 7, 9], resamples: 50, seed: 3, alpha: 0.05 }),
+        ];
         checkFrames(frames, 50);
         const meta = frames[frames.length - 1]?.meta;
         const data = meta?.["data"] as number[];
@@ -67,7 +69,9 @@ describe("bootstrap resampling", () => {
     it("is reproducible for a fixed seed", () => {
         const a = [...mod.run({ resamples: 20, seed: 8 })];
         const b = [...mod.run({ resamples: 20, seed: 8 })];
-        expect(a[a.length - 1]?.meta["resampleIndicesFlat"]).toEqual(b[b.length - 1]?.meta["resampleIndicesFlat"]);
+        expect(a[a.length - 1]?.meta["resampleIndicesFlat"]).toEqual(
+            b[b.length - 1]?.meta["resampleIndicesFlat"],
+        );
     });
 
     it("terminates cleanly", () => {
@@ -76,7 +80,7 @@ describe("bootstrap resampling", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(202);
+        expect(count).toBe(203);
         expect(generator.next().done).toBe(true);
     });
 });

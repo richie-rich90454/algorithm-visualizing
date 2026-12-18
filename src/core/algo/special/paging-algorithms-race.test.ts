@@ -18,4 +18,15 @@ describe("PagingAlgorithmsRace", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: OPT is never worse than FIFO or LRU", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const { fifo, lru, opt } = frames[frames.length - 1]!.meta as {
+            fifo: number;
+            lru: number;
+            opt: number;
+        };
+        expect(opt).toBeLessThanOrEqual(fifo);
+        expect(opt).toBeLessThanOrEqual(lru);
+    });
 });

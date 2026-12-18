@@ -54,11 +54,7 @@ function rosenbrockGradient(point: Point): Point {
 }
 
 /** Approximate the Hessian-vector product by central differences of the gradient. */
-function hessianVector(
-    point: Point,
-    vector: Point,
-    gradient: (p: Point) => Point,
-): Point {
+function hessianVector(point: Point, vector: Point, gradient: (p: Point) => Point): Point {
     const epsilon = 1e-5 / Math.max(1, Math.hypot(vector[0], vector[1]));
     const plus = gradient([point[0] + epsilon * vector[0], point[1] + epsilon * vector[1]]);
     const minus = gradient([point[0] - epsilon * vector[0], point[1] - epsilon * vector[1]]);
@@ -82,15 +78,15 @@ function conjugateGradient(
     let steps = 0;
     for (; steps < maxIterations && residualNorm > threshold; steps += 1) {
         const product = hessianVector(point, direction, gradient);
-        const curved: Point = [product[0] + damping * direction[0], product[1] + damping * direction[1]];
+        const curved: Point = [
+            product[0] + damping * direction[0],
+            product[1] + damping * direction[1],
+        ];
         const denominator = direction[0] * curved[0] + direction[1] * curved[1];
         if (Math.abs(denominator) < 1e-14) break;
         const alpha = residualNorm / denominator;
         solution = [solution[0] + alpha * direction[0], solution[1] + alpha * direction[1]];
-        const updated: Point = [
-            residual[0] - alpha * curved[0],
-            residual[1] - alpha * curved[1],
-        ];
+        const updated: Point = [residual[0] - alpha * curved[0], residual[1] - alpha * curved[1]];
         const nextNorm = updated[0] * updated[0] + updated[1] * updated[1];
         const beta = nextNorm / residualNorm;
         direction = [updated[0] + beta * direction[0], updated[1] + beta * direction[1]];
@@ -135,7 +131,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const gradient = useRosenbrock ? rosenbrockGradient : quadraticGradient;
     let point: Point = [Number(task.x0 ?? -2), Number(task.y0 ?? 2)];
     const damping = Math.max(0, Number(task.damping ?? (useRosenbrock ? 1 : 0)) || 0);
-    const outer = Math.max(1, Math.min(100, Math.floor(Number(task.outer ?? (useRosenbrock ? 60 : 8))) || 8));
+    const outer = Math.max(
+        1,
+        Math.min(100, Math.floor(Number(task.outer ?? (useRosenbrock ? 60 : 8))) || 8),
+    );
     const cgLimit = Math.max(1, Math.min(200, Math.floor(Number(task.cg ?? 24)) || 24));
     const path: Point[] = [[...point]];
     let step = 0;
@@ -147,16 +146,127 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Hessian-free optimization starts at (${point[0].toFixed(2)}, ${point[1].toFixed(2)}) using Hessian-vector products.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { iteration: 0, x: [...point], objective: value(point), gradientNorm: Math.hypot(...gradient(point)), cgSteps: 0, damping },
+        meta: {
+            iteration: 0,
+            x: [...point],
+            objective: value(point),
+            gradientNorm: Math.hypot(...gradient(point)),
+            cgSteps: 0,
+            damping,
+        },
     };
     step += 1;
 
     for (let iteration = 1; iteration <= outer; iteration += 1) {
         const gradientAtPoint = gradient(point);
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(path, point, false),
+                edges: [],
+                description: `Evaluated the gradient (${gradientAtPoint[0].toFixed(3)}, ${gradientAtPoint[1].toFixed(3)}) at the current point.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: {
+                    iteration: 0,
+                    x: [...point],
+                    objective: value(point),
+                    gradientNorm: Math.hypot(...gradientAtPoint),
+                    cgSteps: 0,
+                    damping,
+                },
+            };
+        }
         const solve = conjugateGradient(point, gradientAtPoint, gradient, damping, cgLimit);
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(path, point, false),
+                edges: [],
+                description: `Approximated Hessian-vector products by differencing gradients inside conjugate gradient.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: {
+                    iteration: 0,
+                    x: [...point],
+                    objective: value(point),
+                    gradientNorm: Math.hypot(...gradientAtPoint),
+                    cgSteps: solve.steps,
+                    damping,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(path, point, false),
+                edges: [],
+                description: `Ran ${solve.steps} conjugate-gradient step(s) on the damped Hessian system.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    iteration: 0,
+                    x: [...point],
+                    objective: value(point),
+                    gradientNorm: Math.hypot(...gradientAtPoint),
+                    cgSteps: solve.steps,
+                    damping,
+                },
+            };
+        }
         point = [point[0] + solve.direction[0], point[1] + solve.direction[1]];
         path.push([...point]);
         const currentGradient = gradient(point);
+        if (iteration === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(path, point, false),
+                edges: [],
+                description: `Stepped the parameters by the Newton direction to (${point[0].toFixed(4)}, ${point[1].toFixed(4)}).`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: {
+                    iteration,
+                    x: [...point],
+                    objective: value(point),
+                    gradientNorm: Math.hypot(...currentGradient),
+                    cgSteps: solve.steps,
+                    damping,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(path, point, false),
+                edges: [],
+                description: `Recorded objective ${value(point).toFixed(6)} and gradient norm ${Math.hypot(...currentGradient).toFixed(5)}.`,
+                codeLineNumber: 6,
+                layout: "point",
+                meta: {
+                    iteration,
+                    x: [...point],
+                    objective: value(point),
+                    gradientNorm: Math.hypot(...currentGradient),
+                    cgSteps: solve.steps,
+                    damping,
+                },
+            };
+        }
+        if (iteration === outer) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(path, point, true),
+                edges: [],
+                description: `Outer iteration budget of ${outer} used; stopping.`,
+                codeLineNumber: 7,
+                layout: "point",
+                meta: {
+                    iteration,
+                    x: [...point],
+                    objective: value(point),
+                    gradientNorm: Math.hypot(...currentGradient),
+                    cgSteps: solve.steps,
+                    damping,
+                },
+            };
+        }
         yield {
             stepNumber: step,
             entities: makeEntities(path, point, iteration === outer),

@@ -33,7 +33,9 @@ function bitLength(value: number): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const arr = Array.isArray(input) ? [...(input as number[])] : [170, 45, 75, 90, 0, 24, 2, 66, 12, 30, 100, 5];
+    const arr = Array.isArray(input)
+        ? [...(input as number[])]
+        : [170, 45, 75, 90, 0, 24, 2, 66, 12, 30, 100, 5, 48, 77, 13, 55, 9, 88, 21, 63];
     let step = 0;
     let comparisons = 0;
     let moves = 0;
@@ -55,7 +57,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, moves, ...extra },
     });
     const pending: VisualFrame[] = [];
-    const emit = (states: Map<number, EntityState>, d: string, line: number, extra: Record<string, number | string | boolean>): void => {
+    const emit = (
+        states: Map<number, EntityState>,
+        d: string,
+        line: number,
+        extra: Record<string, number | string | boolean>,
+    ): void => {
         if (budget > 0) {
             budget -= 1;
             const f = frame(states, d, line, extra);
@@ -64,7 +71,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
 
-    yield frame(new Map(), "Spreadsort: repeatedly split ranges by the keys' leading bits.", 0, { n });
+    yield frame(new Map(), "Spreadsort: repeatedly split ranges by the keys' leading bits.", 0, {
+        n,
+    });
     step += 1;
     if (n < 2) {
         yield frame(new Map(), "Fewer than two elements: already sorted.", 5, { n });
@@ -93,7 +102,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             insertionSort(lo, hi);
             const done = new Map<number, EntityState>();
             for (let k = lo; k < hi; k += 1) done.set(k, "sorted");
-            emit(done, `Range [${lo}, ${hi}) fits in one leaf: finish with insertion sort.`, 1, { rangeLo: lo, rangeHi: hi });
+            emit(done, `Range [${lo}, ${hi}) fits in one leaf: finish with insertion sort.`, 1, {
+                rangeLo: lo,
+                rangeHi: hi,
+            });
             return;
         }
 
@@ -179,11 +191,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield f;
     }
 
-    const final = new Map<number, EntityState>(arr.map((_, i) => [i, "sorted"] as [number, EntityState]));
-    yield frame(final, `Spreadsort finished ${n} keys in ${comparisons} comparisons and ${moves} moves.`, 5, {
-        comparisons,
-        moves,
-    });
+    const final = new Map<number, EntityState>(
+        arr.map((_, i) => [i, "sorted"] as [number, EntityState]),
+    );
+    yield frame(
+        final,
+        `Spreadsort finished ${n} keys in ${comparisons} comparisons and ${moves} moves.`,
+        5,
+        {
+            comparisons,
+            moves,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -215,7 +234,7 @@ const module: AlgorithmModule = {
     name: "Spreadsort",
     category: "sorting",
     complexity: { time: "O(n log n) typical", space: "O(n)" },
-    defaultInput: [170, 45, 75, 90, 0, 24, 2, 66, 12, 30, 100, 5],
+    defaultInput: [170, 45, 75, 90, 0, 24, 2, 66, 12, 30, 100, 5, 48, 77, 13, 55, 9, 88, 21, 63],
     visualType: "array",
     run,
     pseudocode: [

@@ -47,16 +47,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["C", "E"],
         E: ["D", "A"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const vertices = labels.length > 0 ? labels : ["A"];
     const n = vertices.length;
     const nodes = makeGraphNodes(vertices);
-    const edges = makeGraphEdges(adjacency);
+    const undirected: Record<string, string[]> = {};
+    for (const [u, neighborsOfU] of Object.entries(adjacency)) {
+        for (const w of neighborsOfU) {
+            (undirected[u] ??= []).push(w);
+            (undirected[w] ??= []).push(u);
+        }
+    }
+    const edges = makeGraphEdges(undirected);
     const byId = new Map(nodes.map((v) => [v.id, v]));
 
     const indexOf = new Map<string, number>(vertices.map((v, i) => [v, i]));
     const neighbors: number[][] = vertices.map((v) =>
-        [...new Set(adjacency[v] ?? [])]
+        [...new Set(undirected[v] ?? [])]
             .map((w) => indexOf.get(w))
             .filter((x): x is number => x !== undefined)
             .sort((a, b) => a - b),
@@ -88,6 +97,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     reset();
     let answer = 0;
     let witness: number[] = [];
+
+    if (n > 10) {
+        yield snap(
+            `Input has ${n} vertices; the exact eternal-domination fixpoint is capped at 10, so the number is undecided.`,
+            0,
+            { guards: "undecided", capped: true },
+        );
+        return;
+    }
 
     for (let k = 1; k <= n && answer === 0; k += 1) {
         reset();
@@ -121,7 +139,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         step += 1;
 
-        const moves: number[][] = vertices.map((_, v) => [v, ...neighbors[v]].sort((a, b) => a - b));
+        const moves: number[][] = vertices.map((_, v) =>
+            [v, ...neighbors[v]].sort((a, b) => a - b),
+        );
         const transitions = new Map<string, number[][]>();
         for (const c of configs) {
             const results: number[][] = [];
@@ -184,7 +204,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap(
                 `k = ${k} guards win forever; witness placement ${witness.map((v) => vertices[v]).join(",")}.`,
                 6,
-                { guards: k, winning: winning.size, witness: witness.map((v) => vertices[v]).join(",") },
+                {
+                    guards: k,
+                    winning: winning.size,
+                    witness: witness.map((v) => vertices[v]).join(","),
+                },
             );
             step += 1;
         }

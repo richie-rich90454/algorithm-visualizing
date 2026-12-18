@@ -219,10 +219,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         }
 
-        const totalCost = flow.reduce((sum, value, index) => sum + value * (cost[index] ?? 0), 0);
-        const gap = totalCost > 1e-12 ? (totalCost - demand * shortestCost) / totalCost : 1;
-        lastGap = gap;
-
         // Exact line search on the Beckmann objective along x + lambda (y - x).
         const evaluate = (lambda: number): number => {
             const values = flow.map((value, index) => value + lambda * ((assignment[index] ?? 0) - value));
@@ -253,6 +249,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             flow[index] = (flow[index] ?? 0) + lambda * ((assignment[index] ?? 0) - (flow[index] ?? 0));
         }
 
+        // Relative gap of the *updated* flow, measured against its own shortest route.
+        const updatedCosts = costs();
+        const updatedShortest = shortestAssignment(updatedCosts).shortestCost;
+        const updatedTotal = flow.reduce(
+            (sum, value, index) => sum + value * (updatedCosts[index] ?? 0),
+            0,
+        );
+        const gap =
+            updatedTotal > 1e-12 && updatedShortest !== Infinity
+                ? (updatedTotal - demand * updatedShortest) / updatedTotal
+                : 1;
+        lastGap = gap;
         yield frame(
             4,
             `Updated flows; relative gap is now ${gap.toFixed(4)}.`,

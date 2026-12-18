@@ -97,12 +97,26 @@ describe("Harmonic Centrality", () => {
     });
 
     it("is deterministic", () => {
-        expect(finalMeta(mod.defaultInput, "scores")).toEqual(finalMeta(mod.defaultInput, "scores"));
+        expect(finalMeta(mod.defaultInput, "scores")).toEqual(
+            finalMeta(mod.defaultInput, "scores"),
+        );
         expect(finalMeta(mod.defaultInput, "ranking")).toBe(finalMeta(mod.defaultInput, "ranking"));
     });
 
     it("only uses known node states", () => {
-        const states = new Set(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]);
+        const states = new Set([
+            "idle",
+            "active",
+            "comparing",
+            "swapped",
+            "sorted",
+            "pivot",
+            "visited",
+            "path",
+            "highlight",
+            "error",
+            "unvisited",
+        ]);
         for (const frame of frames(mod.defaultInput)) {
             for (const entity of frame.entities) expect(states.has(entity.state)).toBe(true);
         }

@@ -137,7 +137,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         if (new Set(scope).size !== scope.length) continue;
         if (raw.table.length !== 1 << scope.length) continue;
-        if (!raw.table.every((value) => typeof value === "number" && Number.isFinite(value))) continue;
+        if (!raw.table.every((value) => typeof value === "number" && Number.isFinite(value)))
+            continue;
         factors.push({ scope: [...scope], table: [...raw.table] });
     }
 
@@ -277,7 +278,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         entities: variableBars(
-            new Map<number, EntityState>(Array.from({ length: variables }, (_, index) => [index, "sorted"])),
+            new Map<number, EntityState>(
+                Array.from({ length: variables }, (_, index) => [index, "sorted"]),
+            ),
             variables,
         ),
         edges: [],

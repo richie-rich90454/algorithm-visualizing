@@ -77,12 +77,14 @@ describe("CondorcetMethod", () => {
             const expected = brutePairwise(ballots, m);
             const last = fs[fs.length - 1];
             const got = last?.meta.pairwise as number[];
-            for (let i = 0; i < m; i += 1) for (let j = 0; j < m; j += 1) expect(got[i * m + j]).toBe(expected[i][j]);
+            for (let i = 0; i < m; i += 1)
+                for (let j = 0; j < m; j += 1) expect(got[i * m + j]).toBe(expected[i][j]);
 
             let winner = -1;
             for (let i = 0; i < m && winner < 0; i += 1) {
                 let all = true;
-                for (let j = 0; j < m; j += 1) if (i !== j && expected[i][j] <= voters / 2) all = false;
+                for (let j = 0; j < m; j += 1)
+                    if (i !== j && expected[i][j] <= voters / 2) all = false;
                 if (all) winner = i;
             }
             expect(last?.meta.winner).toBe(winner);
@@ -90,7 +92,8 @@ describe("CondorcetMethod", () => {
             else {
                 const cycle = last?.meta.cycle as number[];
                 if (cycle.length === 3) {
-                    const beats = (x: number, y: number): boolean => expected[x][y] > expected[y][x];
+                    const beats = (x: number, y: number): boolean =>
+                        expected[x][y] > expected[y][x];
                     expect(beats(cycle[0], cycle[1])).toBe(true);
                     expect(beats(cycle[1], cycle[2])).toBe(true);
                     expect(beats(cycle[2], cycle[0])).toBe(true);
@@ -100,7 +103,14 @@ describe("CondorcetMethod", () => {
     });
 
     it("detects the textbook cycle and the clear winner, and terminates", () => {
-        const cyc = frames({ ballots: [[0, 1, 2], [1, 2, 0], [2, 0, 1]], candidates: 3 });
+        const cyc = frames({
+            ballots: [
+                [0, 1, 2],
+                [1, 2, 0],
+                [2, 0, 1],
+            ],
+            candidates: 3,
+        });
         shapes(cyc);
         expect(cyc[cyc.length - 1]?.meta.winner).toBe(-1);
         expect((cyc[cyc.length - 1]?.meta.cycle as number[]).length).toBe(3);

@@ -73,7 +73,9 @@ describe("QUIC Handshake", () => {
     });
 
     it("derives identical secrets on both sides when the handshake completes", () => {
-        const final = [...mod.run({ clientNonce: "alpha", serverNonce: "beta", lossPattern: [true, false] })].at(-1)?.meta;
+        const final = [
+            ...mod.run({ clientNonce: "alpha", serverNonce: "beta", lossPattern: [true, false] }),
+        ].at(-1)?.meta;
         expect(final?.["complete"]).toBe(true);
         expect(final?.["clientSecret"]).toBe(final?.["serverSecret"]);
         expect(final?.["clientSecret"]).toBe(referenceSecret("alpha", "beta"));
@@ -88,8 +90,8 @@ describe("QUIC Handshake", () => {
 
     it("emits one frame per packet attempt", () => {
         const frames = [...mod.run({ lossPattern: [false] })];
-        // setup + 6 delivered packets + final
-        expect(frames.length).toBe(8);
+        // setup + 3 flight headers + 3 flight advances + 2 frames per delivered packet + final
+        expect(frames.length).toBe(20);
     });
 
     it("terminates cleanly", () => {

@@ -33,12 +33,15 @@ function sigmoid(x: number): number {
 }
 function reference(input: Input) {
     const d = input.generatorWeights.length;
-    const gen = input.generatorWeights.map((row, j) =>
-        (input.generatorBias[j] ?? 0) + row.reduce((s, w, i) => s + w * input.inputA[i]!, 0),
+    const gen = input.generatorWeights.map(
+        (row, j) =>
+            (input.generatorBias[j] ?? 0) + row.reduce((s, w, i) => s + w * input.inputA[i]!, 0),
     );
     const err = gen.map((g, j) => Math.abs(g - input.targetB[j]!));
     const l1 = err.reduce((a, b) => a + b, 0) / d;
-    const scores = gen.map((g) => sigmoid((input.discriminatorWeights[0] ?? 0) * g + input.discriminatorBias));
+    const scores = gen.map((g, j) =>
+        sigmoid((input.discriminatorWeights[j] ?? 0) * g + input.discriminatorBias),
+    );
     const adv = -scores.reduce((s, v) => s + Math.log(v + 1e-12), 0) / d;
     return { gen, err, scores, l1, adv, total: adv + input.lambdaL1 * l1 };
 }
@@ -63,7 +66,9 @@ describe("Pix2Pix conditional GAN", () => {
         const exact: Input = {
             ...input,
             generatorWeights: input.targetB.map((target, j) =>
-                Array.from({ length: input.inputA.length }, (_, i) => (i === 0 ? target / input.inputA[0]! : 0)),
+                Array.from({ length: input.inputA.length }, (_, i) =>
+                    i === 0 ? target / input.inputA[0]! : 0,
+                ),
             ),
             generatorBias: input.targetB.map(() => 0),
         };
@@ -76,7 +81,7 @@ describe("Pix2Pix conditional GAN", () => {
         const low = [...mod.run({ ...input, discriminatorBias: -5 })].at(-1)!.meta;
         const high = [...mod.run({ ...input, discriminatorBias: 5 })].at(-1)!.meta;
         expect(high["advLoss"] as number).toBeLessThan(low["advLoss"] as number);
-        expect((high["l1Loss"] as number)).toBeCloseTo(low["l1Loss"] as number, 10);
+        expect(high["l1Loss"] as number).toBeCloseTo(low["l1Loss"] as number, 10);
     });
 
     it("scales only the reconstruction term with lambda", () => {

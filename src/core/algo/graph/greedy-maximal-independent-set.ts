@@ -35,14 +35,26 @@ import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]>; order?: string[] } | null) ?? {};
-    const adjacency: Record<string, string[]> = task.graph ?? {
+    const raw: Record<string, string[]> = task.graph ?? {
         A: ["B", "C"],
         B: ["A", "C"],
         C: ["A", "B", "D"],
         D: ["C"],
     };
 
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
+    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])];
+    const adjacency: Record<string, string[]> = {};
+    for (const label of labels) adjacency[label] = [];
+    for (const [u, targets] of Object.entries(raw)) {
+        const list = adjacency[u];
+        if (!list) continue;
+        for (const v of targets) {
+            const other = adjacency[v];
+            if (u === v || !other) continue;
+            if (!list.includes(v)) list.push(v);
+            if (!other.includes(u)) other.push(u);
+        }
+    }
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -76,12 +88,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Empty graph – nothing to explore.", 0);
         return;
     }
-    const order = task.order ?? [...labels].sort();
+    const order = [...(task.order ?? [...labels].sort())];
+    for (const v of labels) if (!order.includes(v)) order.push(v);
     const taken = new Set<string>();
     const blocked = new Set<string>();
     yield snap(`Greedy MIS in order ${order.join(", ")}: take a vertex only if free.`, 0, {});
     step += 1;
     for (const v of order) {
+        if (!labels.includes(v)) continue;
         setN(v, "comparing");
         if (!blocked.has(v)) {
             taken.add(v);
@@ -109,30 +123,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         3,
         { size: taken.size },
     );
+    step += 1;
     yield snap(`Done: maximal independent set of size ${taken.size}.`, 4, { size: taken.size });
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An independent set contains no adjacent vertices, and it is maximal when every outside vertex touches the set. The greedy scan walks vertices in order, taking a vertex when none of its neighbors has been taken and blocking its neighbors as it goes.",
-        "invariants": [
+        intuition:
+            "An independent set contains no adjacent vertices, and it is maximal when every outside vertex touches the set. The greedy scan walks vertices in order, taking a vertex when none of its neighbors has been taken and blocking its neighbors as it goes.",
+        invariants: [
             "No two taken vertices are adjacent.",
             "Every vertex skipped because of a neighbor is dominated by the set.",
-            "At the end every vertex is either taken or adjacent to a taken vertex."
+            "At the end every vertex is either taken or adjacent to a taken vertex.",
         ],
-        "correctness": "Taking a vertex only when none of its neighbors is already taken preserves independence. At termination any vertex not taken was blocked at the time by a neighbor that was taken, so every outsider touches the set and it is maximal. Note that maximal does not mean maximum.",
-        "complexityRationale": "One pass with neighbor marking examines each edge once, O(V + E) time, and the taken and blocked sets use O(V) space.",
-        "uses": [
+        correctness:
+            "Taking a vertex only when none of its neighbors is already taken preserves independence. At termination any vertex not taken was blocked at the time by a neighbor that was taken, so every outsider touches the set and it is maximal. Note that maximal does not mean maximum.",
+        complexityRationale:
+            "One pass with neighbor marking examines each edge once, O(V + E) time, and the taken and blocked sets use O(V) space.",
+        uses: [
             "Selecting non-conflicting tasks or frequencies",
             "A greedy starting point for maximum independent set heuristics",
-            "Computing a maximal set quickly on large graphs"
+            "Computing a maximal set quickly on large graphs",
         ],
-        "references": [
+        references: [
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, greedy algorithms",
-            "Garey and Johnson, Computers and Intractability, independent set"
+            "Garey and Johnson, Computers and Intractability, independent set",
         ],
-        "workedExample": "On the triangle-plus-tail graph the scan takes A, blocking B and C, then takes D. The set {A,D} is independent and every other vertex touches it, so it is maximal, even though a single triangle vertex plus D would also be maximal."
+        workedExample:
+            "On the triangle-plus-tail graph the scan takes A, blocking B and C, then takes D. The set {A,D} is independent and every other vertex touches it, so it is maximal, even though a single triangle vertex plus D would also be maximal.",
     },
     id: "greedy-maximal-independent-set",
     name: "Maximal Independent Set (Greedy)",

@@ -70,7 +70,11 @@ export function simulate(
     accesses: number[],
     cacheSize: number,
     maxWindow: number,
-): { records: Array<{ page: number; hit: boolean; window: number; prefetched: number[] }>; hits: number; misses: number } {
+): {
+    records: Array<{ page: number; hit: boolean; window: number; prefetched: number[] }>;
+    hits: number;
+    misses: number;
+} {
     const cache = new PageCache(Math.max(1, cacheSize));
     const minWindow = 2;
     const ceiling = Math.max(minWindow, maxWindow);
@@ -140,11 +144,14 @@ function makeCells(
 /** The adaptive readahead generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AccessInput | null) ?? {};
-    const accesses = Array.isArray(task.accesses) && task.accesses.length > 0
-        ? task.accesses.map((page) => Math.max(0, Math.floor(Number(page)) || 0))
-        : [1, 2, 3, 4, 5, 6, 30, 31, 32, 33, 34, 50, 51];
-    const cacheSize = typeof task.cacheSize === "number" ? Math.max(1, Math.floor(task.cacheSize)) : 8;
-    const maxWindow = typeof task.maxWindow === "number" ? Math.max(2, Math.floor(task.maxWindow)) : 8;
+    const accesses =
+        Array.isArray(task.accesses) && task.accesses.length > 0
+            ? task.accesses.map((page) => Math.max(0, Math.floor(Number(page)) || 0))
+            : [1, 2, 3, 4, 5, 6, 30, 31, 32, 33, 34, 50, 51];
+    const cacheSize =
+        typeof task.cacheSize === "number" ? Math.max(1, Math.floor(task.cacheSize)) : 8;
+    const maxWindow =
+        typeof task.maxWindow === "number" ? Math.max(2, Math.floor(task.maxWindow)) : 8;
     const { records } = simulate(accesses, cacheSize, maxWindow);
     const seen: Array<{ hit: boolean }> = [];
     const cache = new PageCache(cacheSize);
@@ -164,7 +171,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Page cache with ${cacheSize} slots starts empty; the readahead window starts at 2 pages.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: accesses.length, window, cache: [] as number[], hits, misses, prefetched: 0, useful: 0 },
+        meta: {
+            rows: 1,
+            cols: accesses.length,
+            window,
+            cache: [] as number[],
+            hits,
+            misses,
+            prefetched: 0,
+            useful: 0,
+        },
     };
     step += 1;
 
@@ -178,7 +194,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Request ${i}: page ${page} from the application.`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: 1, cols: accesses.length, window, cache: cache.contents(), hits, misses, prefetched: prefetchedTotal, useful },
+            meta: {
+                rows: 1,
+                cols: accesses.length,
+                window,
+                cache: cache.contents(),
+                hits,
+                misses,
+                prefetched: prefetchedTotal,
+                useful,
+            },
         };
         step += 1;
 
@@ -197,7 +222,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Page ${page} is already resident: cache hit.`,
                 codeLineNumber: 2,
                 layout: "grid",
-                meta: { rows: 1, cols: accesses.length, window, cache: cache.contents(), hits, misses, prefetched: prefetchedTotal, useful },
+                meta: {
+                    rows: 1,
+                    cols: accesses.length,
+                    window,
+                    cache: cache.contents(),
+                    hits,
+                    misses,
+                    prefetched: prefetchedTotal,
+                    useful,
+                },
             };
             step += 1;
         } else {
@@ -211,7 +245,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Page ${page} is absent: cache miss, read it from disk.`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: { rows: 1, cols: accesses.length, window, cache: cache.contents(), hits, misses, prefetched: prefetchedTotal, useful },
+                meta: {
+                    rows: 1,
+                    cols: accesses.length,
+                    window,
+                    cache: cache.contents(),
+                    hits,
+                    misses,
+                    prefetched: prefetchedTotal,
+                    useful,
+                },
             };
             step += 1;
         }
@@ -231,7 +274,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     : `Random jump detected: shrink the window to ${window} pages.`,
                 codeLineNumber: sequential ? 4 : 5,
                 layout: "grid",
-                meta: { rows: 1, cols: accesses.length, window, cache: cache.contents(), hits, misses, prefetched: prefetchedTotal, useful },
+                meta: {
+                    rows: 1,
+                    cols: accesses.length,
+                    window,
+                    cache: cache.contents(),
+                    hits,
+                    misses,
+                    prefetched: prefetchedTotal,
+                    useful,
+                },
             };
             step += 1;
         }
@@ -253,7 +305,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Prefetch pages ${prefetched.join(", ") || "(none new)"} into the cache for the next window.`,
                 codeLineNumber: 6,
                 layout: "grid",
-                meta: { rows: 1, cols: accesses.length, window, cache: cache.contents(), hits, misses, prefetched: prefetchedTotal, useful },
+                meta: {
+                    rows: 1,
+                    cols: accesses.length,
+                    window,
+                    cache: cache.contents(),
+                    hits,
+                    misses,
+                    prefetched: prefetchedTotal,
+                    useful,
+                },
             };
             step += 1;
         }
@@ -266,7 +327,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: ${hits} hit(s), ${misses} miss(es), ${prefetchedTotal} prefetched page(s), ${useful} useful prefetch(es).`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { rows: 1, cols: accesses.length, window, cache: cache.contents(), hits, misses, prefetched: prefetchedTotal, useful },
+        meta: {
+            rows: 1,
+            cols: accesses.length,
+            window,
+            cache: cache.contents(),
+            hits,
+            misses,
+            prefetched: prefetchedTotal,
+            useful,
+        },
     };
 }
 
@@ -300,7 +370,11 @@ const module: AlgorithmModule = {
     name: "Adaptive Page Cache Readahead",
     category: "production-systems",
     complexity: { time: "O(n * window)", space: "O(cache size)" },
-    defaultInput: { accesses: [1, 2, 3, 4, 5, 6, 30, 31, 32, 33, 34, 50, 51], cacheSize: 8, maxWindow: 8 },
+    defaultInput: {
+        accesses: [1, 2, 3, 4, 5, 6, 30, 31, 32, 33, 34, 50, 51],
+        cacheSize: 8,
+        maxWindow: 8,
+    },
     visualType: "grid",
     run,
     pseudocode: [

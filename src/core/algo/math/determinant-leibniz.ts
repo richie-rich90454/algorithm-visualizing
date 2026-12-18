@@ -83,16 +83,24 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DeterminantInput | null) ?? {};
-    const raw = Array.isArray(task.matrix) ? task.matrix : null;
-    const matrix = raw && raw.length > 0 && raw.every((row) => Array.isArray(row) && row.length === raw.length)
-        ? raw.map((row) => row.slice())
-        : [
-              [1, 2, 3],
-              [4, 5, 6],
-              [7, 8, 10],
-          ];
+    // Cap at 8x8: the Leibniz walk enumerates n! permutations.
+    const capped = Array.isArray(task.matrix)
+        ? task.matrix.slice(0, 8).map((row) => (Array.isArray(row) ? row.slice(0, 8) : row))
+        : null;
+    const raw = capped;
+    const matrix =
+        raw && raw.length > 0 && raw.every((row) => Array.isArray(row) && row.length === raw.length)
+            ? raw.map((row) => row.slice())
+            : [
+                  [1, 2, 3],
+                  [4, 5, 6],
+                  [7, 8, 10],
+              ];
     const size = matrix.length;
-    const frameLimit = typeof task.frameLimit === "number" && task.frameLimit > 0 ? Math.trunc(task.frameLimit) : 40;
+    const frameLimit =
+        typeof task.frameLimit === "number" && task.frameLimit > 0
+            ? Math.trunc(task.frameLimit)
+            : 40;
     const permutation = Array.from({ length: size }, (_, i) => i);
     const used = new Array<boolean>(size).fill(false);
     let running = 0;
@@ -110,7 +118,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const walk = function* (position: number): Generator<{ permutation: number[]; sign: number; term: number }> {
+    const walk = function* (
+        position: number,
+    ): Generator<{ permutation: number[]; sign: number; term: number }> {
         if (position === size) {
             let inversions = 0;
             for (let i = 0; i < size; i += 1) {
@@ -145,16 +155,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (count <= frameLimit) {
             yield {
                 stepNumber: step,
-                entities: makeEntities(matrix, entry.permutation, entry.term, running, count, false),
+                entities: makeEntities(
+                    matrix,
+                    entry.permutation,
+                    entry.term,
+                    running,
+                    count,
+                    false,
+                ),
                 edges: [],
                 description: `Permutation [${entry.permutation.join(",")}] has sign ${entry.sign > 0 ? "+" : "-"} and term ${entry.term}; partial sum ${running}.`,
-                codeLineNumber: entry.term > 0 ? 2 : 3,
+                codeLineNumber: count === 1 ? 1 : entry.sign > 0 ? 2 : 3,
                 layout: "grid",
-                meta: { rows: size + 1, cols: Math.max(size, 4), size, permutation: entry.permutation, sign: entry.sign, term: entry.term, running, count },
+                meta: {
+                    rows: size + 1,
+                    cols: Math.max(size, 4),
+                    size,
+                    permutation: entry.permutation,
+                    sign: entry.sign,
+                    term: entry.term,
+                    running,
+                    count,
+                },
             };
             step += 1;
         }
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(matrix, [], 0, running, count, true),
+        edges: [],
+        description: `All ${count} permutations accumulated; the running sum is ${running}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: size + 1, cols: Math.max(size, 4), size, determinant: running, terms: count },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -188,7 +225,7 @@ const module: AlgorithmModule = {
         "compute the sign from the parity of inversions of p",
         "add sign times the product over rows of matrix[row][p[row]]",
         "continue until all n factorial permutations are used; return the accumulated sum as the determinant",
-        ],
+    ],
     education: {
         intuition:
             "The determinant can be read straight from its definition. Pick one entry from each row and column according to a permutation, multiply those entries, and attach a plus or minus sign depending on whether the permutation is even or odd. Adding all such signed products gives the determinant.",

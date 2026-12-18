@@ -13,7 +13,12 @@ function referenceChain(seed: number, n: number): number[] {
     return chain;
 }
 
-function verifyCheckpoint(value: number, fromIndex: number, chainLength: number, root: number): boolean {
+function verifyCheckpoint(
+    value: number,
+    fromIndex: number,
+    chainLength: number,
+    root: number,
+): boolean {
     let cursor = value;
     for (let i = fromIndex + 1; i <= chainLength; i += 1) cursor = hash32(cursor);
     return cursor === root;
@@ -48,7 +53,14 @@ describe("Sequential proof of space", () => {
         const values = final["checkpointValues"] as number[];
         for (let m = 0; m < settings.checks; m += 1) {
             expect(values[m]).toBe(chain[indices[m]!]!);
-            expect(verifyCheckpoint(values[m]!, indices[m]!, settings.chainLength, chain[settings.chainLength]!)).toBe(true);
+            expect(
+                verifyCheckpoint(
+                    values[m]!,
+                    indices[m]!,
+                    settings.chainLength,
+                    chain[settings.chainLength]!,
+                ),
+            ).toBe(true);
         }
     });
 

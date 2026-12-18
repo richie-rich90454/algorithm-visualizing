@@ -31,20 +31,16 @@
  *   - The lower bound is the number of edges cut so far.
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    VisualEdge,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 type Adj = Record<string, string[]>;
 type Pair = [string, string];
 
+const MAX_EDGES = 20;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { adjacency?: Adj; terminals?: Pair[] } | null) ?? {};
+    const task = (input as { adjacency?: Adj; terminals?: Pair[] } | null) ?? {};
     const adjacency: Adj = task.adjacency ?? {
         A: ["B", "D"],
         B: ["A", "C", "E"],
@@ -157,6 +153,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap("Start with an empty cut; the best cut is still unknown.", 0, initial);
     step += 1;
 
+    if (edges.length > MAX_EDGES) {
+        yield snap(
+            `Input has ${edges.length} edge(s); the exact branching is capped at ${MAX_EDGES}, so the minimum multicut is undecided.`,
+            5,
+            initial,
+            { minCut: "undecided", capped: true },
+        );
+        return;
+    }
+
     function* search(cut: Set<string>): Generator<VisualFrame, void, unknown> {
         let open: { s: string; t: string; path: string[] } | null = null;
         for (const [s, t] of terminals) {
@@ -171,7 +177,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (cut.size < best) {
                 best = cut.size;
                 bestEdges = [...cut].sort();
-                yield snap(`All terminal pairs are separated by ${cut.size} edge(s); new best.`, 2, cut);
+                yield snap(
+                    `All terminal pairs are separated by ${cut.size} edge(s); new best.`,
+                    2,
+                    cut,
+                );
                 step += 1;
             }
             return;
@@ -186,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (cut.size >= best) {
             yield snap(
                 `Prune: ${cut.size} edge(s) already cannot beat the best of ${best}.`,
-                7,
+                4,
                 cut,
             );
             step += 1;
@@ -198,21 +208,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         yield snap(
             `A path avoiding the cut is ${open.s} -> ... -> ${open.t} using ${open.path.join(", ")}.`,
-            4,
+            3,
             cut,
             { openPair: `${open.s}-${open.t}`, pathLength: open.path.length },
         );
         step += 1;
-        yield snap(
-            "Any valid multicut must contain at least one edge of this path.",
-            5,
-            cut,
-        );
+        yield snap("Any valid multicut must contain at least one edge of this path.", 4, cut);
         step += 1;
         for (const edge of open.path) {
             if (cut.has(edge)) continue;
             cut.add(edge);
-            yield snap(`Branch: add ${edge} to the cut.`, 6, cut, { branchEdge: edge });
+            yield snap(`Branch: add ${edge} to the cut.`, 4, cut, { branchEdge: edge });
             step += 1;
             yield* search(cut);
             cut.delete(edge);
@@ -236,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: finalEdges,
         description: `Optimal multicut uses ${bestEdges.length} edge(s): ${bestEdges.join(", ")}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 5,
         layout: "graph",
         meta: {
             minCut: bestEdges.length,
@@ -295,11 +301,8 @@ const module: AlgorithmModule = {
         "start with an empty cut and infinite best",
         "check whether every terminal pair is already disconnected",
         "if so, record the cut size as a new best and stop this branch",
-        "otherwise pick the first pair still connected",
-        "find a path between the pair avoiding the current cut",
-        "any valid solution must cut at least one edge of that path",
-        "branch by adding each path edge to the cut in turn",
-        "prune a branch when its cut is already no better than the best",
+        "otherwise pick the first pair still connected and find a path avoiding the current cut",
+        "any valid solution must cut at least one edge of that path: branch by adding each path edge, pruning a branch when its cut is already no better than the best",
         "report the smallest cut separating all pairs",
     ],
 };

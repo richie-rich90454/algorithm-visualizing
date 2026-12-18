@@ -18,4 +18,11 @@ describe("Girvan–Newman (Edge Betweenness)", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("cuts the barbell bridge C-D and leaves two communities", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const cuts = frames.flatMap((f) => (f.meta?.cut ? [String(f.meta.cut)] : []));
+        expect(new Set(cuts)).toEqual(new Set(["C-D"]));
+        expect(frames[frames.length - 1]?.meta?.communities).toBe(2);
+    });
 });

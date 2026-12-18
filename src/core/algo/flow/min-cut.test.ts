@@ -22,4 +22,11 @@ describe("MinCut", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds the hand-checked min cut 5 (S→{A,B} crosses 3+2)", () => {
+        const frames = [...minCut.run(minCut.defaultInput)];
+        const last = frames.at(-1)!;
+        expect(last.meta?.cutCapacity).toBe(5);
+        expect(last.meta?.flow).toBe(5);
+    });
 });

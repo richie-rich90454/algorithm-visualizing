@@ -53,9 +53,7 @@ describe("BinaryFuseFilter", () => {
                 match: frame.meta.match as boolean,
             }));
 
-        const nonKeyMatches = answers.filter(
-            (answer) => !keys.has(answer.query) && answer.match,
-        );
+        const nonKeyMatches = answers.filter((answer) => !keys.has(answer.query) && answer.match);
         expect(nonKeyMatches.length).toBeLessThanOrEqual(1);
     });
 

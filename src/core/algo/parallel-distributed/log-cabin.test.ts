@@ -13,7 +13,12 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.layout).toBe("grid");
         expect(frame.entities.length).toBe(Number(frame.meta["rows"]) * Number(frame.meta["cols"]));
         expect(frame.entities.every((e) => e.type === "cell")).toBe(true);
-        expect(frame.entities.every((e) => typeof e.metadata["row"] === "number" && typeof e.metadata["col"] === "number")).toBe(true);
+        expect(
+            frame.entities.every(
+                (e) =>
+                    typeof e.metadata["row"] === "number" && typeof e.metadata["col"] === "number",
+            ),
+        ).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
@@ -23,7 +28,9 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 function logsOf(frame: VisualFrame): number[][] {
-    return (frame.meta["logs"] as string[]).map((entry) => (entry === "" ? [] : entry.split(",").map(Number)));
+    return (frame.meta["logs"] as string[]).map((entry) =>
+        entry === "" ? [] : entry.split(",").map(Number),
+    );
 }
 
 describe("LogCabin Replication", () => {

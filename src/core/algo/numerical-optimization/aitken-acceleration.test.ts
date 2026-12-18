@@ -45,7 +45,9 @@ describe("Aitken Acceleration", () => {
         for (let i = 0; i + 2 < sequence.length; i += 1) {
             estimates.push(reference(sequence[i]!, sequence[i + 1]!, sequence[i + 2]!));
         }
-        const emitted = frames.slice(1, -1).map((frame) => Number(frame.meta["estimate"]));
+        const emitted = frames
+            .filter((frame) => frame.meta["stage"] === "estimate")
+            .map((frame) => Number(frame.meta["estimate"]));
         expect(emitted).toHaveLength(estimates.length);
         emitted.forEach((value, i) => expect(value).toBeCloseTo(estimates[i]!, 10));
     });

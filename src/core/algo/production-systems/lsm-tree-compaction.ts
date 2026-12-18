@@ -90,30 +90,54 @@ function makeCells(level0: Table[], level1: Table | null, highlight: boolean): V
 /** The LSM compaction generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { runs?: Pair[][]; threshold?: number } | null) ?? {};
-    const runs: Pair[][] = Array.isArray(task.runs) && task.runs.length > 0
-        ? task.runs
-        : [
-            [[1, "a"], [3, "c"], [5, "e"]],
-            [[2, "b"], [4, "d"], [6, "f"]],
-            [[3, "C"], [5, "E"], [7, "g"]],
-            [[1, "A"], [8, "h"], [9, "i"]],
-            [[2, "B"], [4, "D"], [10, "j"]],
-        ];
-    const threshold = typeof task.threshold === "number" ? Math.max(2, Math.floor(task.threshold)) : 2;
+    const runs: Pair[][] =
+        Array.isArray(task.runs) && task.runs.length > 0
+            ? task.runs
+            : [
+                  [
+                      [1, "a"],
+                      [3, "c"],
+                      [5, "e"],
+                  ],
+                  [
+                      [2, "b"],
+                      [4, "d"],
+                      [6, "f"],
+                  ],
+                  [
+                      [3, "C"],
+                      [5, "E"],
+                      [7, "g"],
+                  ],
+                  [
+                      [1, "A"],
+                      [8, "h"],
+                      [9, "i"],
+                  ],
+                  [
+                      [2, "B"],
+                      [4, "D"],
+                      [10, "j"],
+                  ],
+              ];
+    const threshold =
+        typeof task.threshold === "number" ? Math.max(2, Math.floor(task.threshold)) : 2;
 
     let level0: Table[] = [];
     let level1: Table | null = null;
     let compactions = 0;
-    const metaBase = (
-        highlight: boolean,
-    ): VisualFrame["meta"] => ({
+    const metaBase = (highlight: boolean): VisualFrame["meta"] => ({
         rows: 2,
         cols: Math.max(1, level0.length + (level1 ? 1 : 0)),
         l0Count: level0.length,
         l1Count: level1 ? 1 : 0,
         compactions,
-        visibleKeys: mergeTables([...(level1 ? [level1] : []), ...level0]).entries.map(([key]) => key),
-        visibleValues: mergeTables([...(level1 ? [level1] : []), ...level0]).entries.map(([, value]) => value),
+        visibleKeys: mergeTables([...(level1 ? [level1] : []), ...level0]).entries.map(
+            ([key]) => key,
+        ),
+        visibleValues: mergeTables([...(level1 ? [level1] : []), ...level0]).entries.map(
+            ([, value]) => value,
+        ),
         highlight,
     });
 
@@ -144,13 +168,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (level0.length >= threshold) {
             const sources = [...(level1 ? [level1] : []), ...level0];
             level1 = mergeTables(sources);
-            level0 = [];
             compactions += 1;
             yield {
                 stepNumber: step,
                 entities: makeCells(level0, level1, true),
                 edges: [],
                 description: `Compaction ${compactions}: merged ${sources.length} run(s) into one sorted run of ${level1.entries.length} live key(s) in level one.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: metaBase(true),
+            };
+            step += 1;
+            level0 = [];
+            yield {
+                stepNumber: step,
+                entities: makeCells(level0, level1, true),
+                edges: [],
+                description: `Cleared level zero after compaction ${compactions}.`,
                 codeLineNumber: 3,
                 layout: "grid",
                 meta: metaBase(true),
@@ -164,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(level0, level1, false),
         edges: [],
         description: `Write stream complete: ${level0.length} level-zero file(s), ${compactions} compaction(s), ${(level1?.entries.length ?? 0) + level0.reduce((a, t) => a + t.entries.length, 0)} stored entries.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: metaBase(false),
     };
@@ -202,11 +236,31 @@ const module: AlgorithmModule = {
     complexity: { time: "O(total entries * log runs)", space: "O(total entries)" },
     defaultInput: {
         runs: [
-            [[1, "a"], [3, "c"], [5, "e"]],
-            [[2, "b"], [4, "d"], [6, "f"]],
-            [[3, "C"], [5, "E"], [7, "g"]],
-            [[1, "A"], [8, "h"], [9, "i"]],
-            [[2, "B"], [4, "D"], [10, "j"]],
+            [
+                [1, "a"],
+                [3, "c"],
+                [5, "e"],
+            ],
+            [
+                [2, "b"],
+                [4, "d"],
+                [6, "f"],
+            ],
+            [
+                [3, "C"],
+                [5, "E"],
+                [7, "g"],
+            ],
+            [
+                [1, "A"],
+                [8, "h"],
+                [9, "i"],
+            ],
+            [
+                [2, "B"],
+                [4, "D"],
+                [10, "j"],
+            ],
         ],
         threshold: 2,
     },
@@ -214,10 +268,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with empty level zero and level one",
-        "for each incoming sorted write batch",
-        "flush it as a new level-zero SSTable",
-        "if level zero reaches the file threshold",
-        "merge all level-zero files into level one, keeping newest values",
+        "for each incoming sorted write batch, flush it as a new level-zero SSTable",
+        "if level zero reaches the file threshold, merge all files into level one keeping newest values",
         "clear level zero after the merge",
         "done: report the live keys and compaction count",
     ],

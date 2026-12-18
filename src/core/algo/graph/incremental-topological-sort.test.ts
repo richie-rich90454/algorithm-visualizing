@@ -19,7 +19,11 @@ function parseEdge(text: string): Pair {
 }
 
 /** Independent oracle: accept an edge exactly when it creates no cycle. */
-function oracle(vertices: string[], initial: Pair[], insertions: Pair[]): {
+function oracle(
+    vertices: string[],
+    initial: Pair[],
+    insertions: Pair[],
+): {
     accepted: string[];
     rejected: string[];
 } {

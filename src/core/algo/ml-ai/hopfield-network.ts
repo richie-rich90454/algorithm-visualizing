@@ -25,7 +25,7 @@ export function hebbianWeights(patterns: number[][]): number[][] {
         for (let i = 0; i < n; i += 1) {
             for (let j = 0; j < n; j += 1) {
                 if (i !== j) {
-                    weights[i]![j]! += (pattern[i] ?? 0) * (pattern[j] ?? 0) / n;
+                    weights[i]![j]! += ((pattern[i] ?? 0) * (pattern[j] ?? 0)) / n;
                 }
             }
         }
@@ -38,7 +38,7 @@ export function energyOf(weights: number[][], state: number[]): number {
     let sum = 0;
     for (let i = 0; i < state.length; i += 1) {
         for (let j = 0; j < state.length; j += 1) {
-            sum += weights[i]![j]! * state[i]! * state[j]!;
+            sum += (weights[i]?.[j] ?? 0) * state[i]! * state[j]!;
         }
     }
     return -0.5 * sum;
@@ -46,7 +46,7 @@ export function energyOf(weights: number[][], state: number[]): number {
 
 function makeBars(state: number[], active: number, energy: number): VisualEntity[] {
     return state.map((value, i) => {
-        const stateName: EntityState = i === active ? "comparing" : (value > 0 ? "sorted" : "active");
+        const stateName: EntityState = i === active ? "comparing" : value > 0 ? "sorted" : "active";
         return {
             id: `unit-${i}`,
             type: "bar" as const,
@@ -64,14 +64,19 @@ function makeBars(state: number[], active: number, energy: number): VisualEntity
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<HopfieldInput> | null) ?? {};
-    const patterns: number[][] = Array.isArray(task.patterns) && task.patterns.length > 0
-        ? task.patterns
-        : [[1, 1, -1, -1], [1, -1, 1, -1]];
+    const patterns: number[][] =
+        Array.isArray(task.patterns) && task.patterns.length > 0
+            ? task.patterns
+            : [
+                  [1, 1, -1, -1],
+                  [1, -1, 1, -1],
+              ];
     const n = patterns[0]?.length ?? 4;
-    const probe: number[] = Array.isArray(task.probe) && task.probe.length === n
-        ? task.probe
-        : [1, 1, 1, -1];
-    const steps = Math.max(1, Math.floor(task.steps ?? 8));
+    const probe: number[] =
+        Array.isArray(task.probe) && task.probe.length === n
+            ? task.probe
+            : Array.from({ length: n }, (_v, i) => (i === n - 1 ? -1 : 1));
+    const steps = Math.min(500, Math.max(1, Math.floor(task.steps ?? 8)));
     const weights = hebbianWeights(patterns);
     const state = probe.slice();
 
@@ -84,17 +89,85 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Hopfield network with ${patterns.length} stored patterns over ${n} units; probe energy ${energy.toFixed(4)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, patterns: patterns.length, rows: 1, cols: n, step: 0, energy, state: state.slice(), converged: false },
+        meta: {
+            n,
+            patterns: patterns.length,
+            rows: 1,
+            cols: n,
+            step: 0,
+            energy,
+            state: state.slice(),
+            converged: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(state, -1, energy),
+        edges: [],
+        description: "Copy the noisy probe into the current state.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            patterns: patterns.length,
+            rows: 1,
+            cols: n,
+            step: 0,
+            energy,
+            state: state.slice(),
+            converged: false,
+        },
     };
     step += 1;
 
     let stableStreak = 0;
     for (let s = 0; s < steps; s += 1) {
         const unit = s % n;
+        yield {
+            stepNumber: step,
+            entities: makeBars(state, unit, energy),
+            edges: [],
+            description: `Step ${s + 1}: choose unit ${unit} in round-robin order.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                n,
+                patterns: patterns.length,
+                rows: 1,
+                cols: n,
+                step: s + 1,
+                energy,
+                state: state.slice(),
+                unit,
+            },
+        };
+        step += 1;
         let activation = 0;
         for (let j = 0; j < n; j += 1) {
             activation += weights[unit]![j]! * state[j]!;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(state, unit, energy),
+            edges: [],
+            description: `Step ${s + 1}: unit ${unit} weighted input ${activation.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                n,
+                patterns: patterns.length,
+                rows: 1,
+                cols: n,
+                step: s + 1,
+                energy,
+                state: state.slice(),
+                unit,
+                activation,
+            },
+        };
+        step += 1;
         const before = state[unit]!;
         if (activation !== 0) {
             state[unit] = activation > 0 ? 1 : -1;
@@ -104,18 +177,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             stableStreak = 0;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(state, unit, energy),
+            edges: [],
+            description: `Step ${s + 1}: set unit ${unit} from ${before} to ${state[unit]} by the sign of its input.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                n,
+                patterns: patterns.length,
+                rows: 1,
+                cols: n,
+                step: s + 1,
+                energy,
+                state: state.slice(),
+                unit,
+                stableStreak,
+            },
+        };
+        step += 1;
         energy = energyOf(weights, state);
         const converged = stableStreak >= n;
         yield {
             stepNumber: step,
             entities: makeBars(state, unit, energy),
             edges: [],
-            description: `Step ${s + 1}: update unit ${unit}, activation ${activation.toFixed(3)}; energy now ${energy.toFixed(4)}.`,
-            codeLineNumber: converged ? 6 : (s === steps - 1 ? 6 : 4),
+            description: `Step ${s + 1}: recomputed energy ${energy.toFixed(4)}.`,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { n, patterns: patterns.length, rows: 1, cols: n, step: s + 1, energy, state: state.slice(), converged },
+            meta: {
+                n,
+                patterns: patterns.length,
+                rows: 1,
+                cols: n,
+                step: s + 1,
+                energy,
+                state: state.slice(),
+                unit,
+                converged,
+            },
         };
         step += 1;
+        if (converged || s === steps - 1) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(state, -1, energy),
+                edges: [],
+                description: converged
+                    ? "Stop early: a full sweep changed no unit."
+                    : "Stop: the step budget is exhausted.",
+                codeLineNumber: 6,
+                layout: "array",
+                meta: {
+                    n,
+                    patterns: patterns.length,
+                    rows: 1,
+                    cols: n,
+                    step: s + 1,
+                    energy,
+                    state: state.slice(),
+                    converged,
+                },
+            };
+            step += 1;
+            break;
+        }
     }
 
     yield {
@@ -125,7 +252,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: network settled at energy ${energy.toFixed(4)} on the recalled pattern.`,
         codeLineNumber: 7,
         layout: "array",
-        meta: { n, patterns: patterns.length, rows: 1, cols: n, step: steps, energy, state: state.slice(), converged: true },
+        meta: {
+            n,
+            patterns: patterns.length,
+            rows: 1,
+            cols: n,
+            step: steps,
+            energy,
+            state: state.slice(),
+            converged: true,
+        },
     };
 }
 
@@ -159,7 +295,10 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(steps * n^2)", space: "O(n^2)" },
     defaultInput: {
-        patterns: [[1, 1, -1, -1], [1, -1, 1, -1]],
+        patterns: [
+            [1, 1, -1, -1],
+            [1, -1, 1, -1],
+        ],
         probe: [1, 1, 1, -1],
         steps: 8,
     },

@@ -149,9 +149,16 @@ function makeCells(result: CircuitBreakerResult, active: number, phase: string):
                 }
             }
             const value = row === 0 ? (call?.outcome ?? "success") : (call?.state ?? "closed");
-            const label = row === 0
-                ? call?.outcome === "failure" ? "F" : "S"
-                : call?.state === "half-open" ? "HALF" : call?.state === "open" ? "OPEN" : "CLOSED";
+            const label =
+                row === 0
+                    ? call?.outcome === "failure"
+                        ? "F"
+                        : "S"
+                    : call?.state === "half-open"
+                      ? "HALF"
+                      : call?.state === "open"
+                        ? "OPEN"
+                        : "CLOSED";
             cells.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -180,11 +187,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } | null) ?? {};
     const outcomes: unknown[] = Array.isArray(task.outcomes)
         ? task.outcomes
-        : ["S", "S", "F", "F", "F", "F", "F", "S", "S", "S", "S", "F", "F", "F", "F", "F", "S", "S", "S"];
+        : [
+              "S",
+              "S",
+              "F",
+              "F",
+              "F",
+              "F",
+              "F",
+              "S",
+              "S",
+              "S",
+              "S",
+              "F",
+              "F",
+              "F",
+              "F",
+              "F",
+              "S",
+              "S",
+              "S",
+          ];
     const failureThreshold = Math.max(1, Math.floor(Number(task.failureThreshold ?? 3)) || 3);
     const resetTimeout = Math.max(1, Math.floor(Number(task.resetTimeout ?? 3)) || 3);
     const successThreshold = Math.max(1, Math.floor(Number(task.successThreshold ?? 2)) || 2);
-    const result = simulateCircuitBreaker(outcomes, failureThreshold, resetTimeout, successThreshold);
+    const result = simulateCircuitBreaker(
+        outcomes,
+        failureThreshold,
+        resetTimeout,
+        successThreshold,
+    );
     const n = outcomes.length;
     const base = {
         calls: n,
@@ -228,7 +260,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(result, i, "call"),
             edges: [],
             description: `Call ${i}: ${call.outcome}, state ${call.state}, request ${call.allowed ? "passed through" : "rejected without a downstream call"}.`,
-            codeLineNumber: call.state === "closed" ? 1 : call.state === "open" ? 3 : 5,
+            codeLineNumber: call.state === "closed" ? 1 : call.state === "open" ? 2 : 3,
             layout: "grid",
             meta: {
                 ...base,
@@ -249,7 +281,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(result, -1, "done"),
         edges: [],
         description: `Breaker ended ${result.finalState}: ${result.allowed} call(s) allowed, ${result.rejected} rejected, ${result.trips} trip(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             ...base,
@@ -295,7 +327,27 @@ const module: AlgorithmModule = {
     category: "production-systems",
     complexity: { time: "O(n)", space: "O(n)" },
     defaultInput: {
-        outcomes: ["S", "S", "F", "F", "F", "F", "F", "S", "S", "S", "S", "F", "F", "F", "F", "F", "S", "S", "S"],
+        outcomes: [
+            "S",
+            "S",
+            "F",
+            "F",
+            "F",
+            "F",
+            "F",
+            "S",
+            "S",
+            "S",
+            "S",
+            "F",
+            "F",
+            "F",
+            "F",
+            "F",
+            "S",
+            "S",
+            "S",
+        ],
         failureThreshold: 3,
         resetTimeout: 3,
         successThreshold: 2,
@@ -304,10 +356,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start closed with zero consecutive failures",
-        "on a closed success reset the failure count, on a closed failure increment it",
-        "trip to open when consecutive failures reach the threshold",
-        "reject open calls until the reset timeout has elapsed",
-        "admit one trial call and enter the half-open state after the timeout",
+        "on a closed success reset the failure count, on a closed failure increment it; trip to open when consecutive failures reach the threshold",
+        "reject open calls until the reset timeout has elapsed; admit one trial call and enter the half-open state after the timeout",
         "close after the required consecutive successes, reopen on any failure",
         "done: report allowed, rejected, and trip counts",
     ],

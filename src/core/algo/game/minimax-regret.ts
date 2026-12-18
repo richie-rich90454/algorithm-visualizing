@@ -62,7 +62,14 @@ function makeCells(result: RegretResult, upTo: number, final: boolean): VisualEn
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row: a, col: s, action: a, state: s, regret: value, worst: result.worst[a] ?? 0 },
+                metadata: {
+                    row: a,
+                    col: s,
+                    action: a,
+                    state: s,
+                    regret: value,
+                    worst: result.worst[a] ?? 0,
+                },
             });
         }
     }
@@ -71,9 +78,14 @@ function makeCells(result: RegretResult, upTo: number, final: boolean): VisualEn
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { payoffs?: number[][] } | null) ?? {};
-    const payoffs: number[][] = Array.isArray(task.payoffs) && task.payoffs.length > 0
-        ? task.payoffs.map((row) => (Array.isArray(row) ? row.map(Number) : []))
-        : [[10, 2, -2], [6, 4, 0], [1, 5, 12]];
+    const payoffs: number[][] =
+        Array.isArray(task.payoffs) && task.payoffs.length > 0
+            ? task.payoffs.map((row) => (Array.isArray(row) ? row.map(Number) : []))
+            : [
+                  [10, 2, -2],
+                  [6, 4, 0],
+                  [1, 5, 12],
+              ];
     const result = solve(payoffs);
     const actions = payoffs.length;
     const states = actions > 0 ? (payoffs[0]?.length ?? 0) : 0;
@@ -86,7 +98,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Building the regret table for ${actions} action(s) across ${states} possible state(s) of nature.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: actions, cols: states, best: [...result.best], worst: [], chosen: [], answer: 0 },
+        meta: {
+            rows: actions,
+            cols: states,
+            best: [...result.best],
+            worst: [],
+            chosen: [],
+            answer: 0,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(result, -1, false),
+        edges: [],
+        description: `The best payoff in each state column is [${result.best.join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: actions,
+            cols: states,
+            best: [...result.best],
+            worst: [],
+            chosen: [],
+            answer: 0,
+        },
     };
     step += 1;
 
@@ -95,22 +132,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(result, a, false),
             edges: [],
-            description: `Action ${a}: regrets [${(result.regret[a] ?? []).join(", ")}] with worst-case regret ${result.worst[a]}.`,
-            codeLineNumber: 4,
+            description: `Action ${a}: regrets [${(result.regret[a] ?? []).join(", ")}] against the column maxima.`,
+            codeLineNumber: 2,
             layout: "grid",
-            meta: { rows: actions, cols: states, best: [...result.best], worst: [...result.worst], chosen: [], answer: 0 },
+            meta: {
+                rows: actions,
+                cols: states,
+                best: [...result.best],
+                worst: [...result.worst],
+                chosen: [],
+                answer: 0,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(result, a, false),
+            edges: [],
+            description: `Action ${a}: the largest regret it could suffer is ${result.worst[a]}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: actions,
+                cols: states,
+                best: [...result.best],
+                worst: [...result.worst],
+                chosen: [],
+                answer: 0,
+            },
         };
         step += 1;
     }
 
     yield {
         stepNumber: step,
+        entities: makeCells(result, actions - 1, false),
+        edges: [],
+        description: `The smallest worst-case regret is ${result.answer}, so actions ${result.chosen.join(", ")} are chosen.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: actions,
+            cols: states,
+            best: [...result.best],
+            worst: [...result.worst],
+            chosen: [...result.chosen],
+            answer: result.answer,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeCells(result, actions - 1, true),
         edges: [],
         description: `Minimax regret is ${result.answer}, attained by action${result.chosen.length === 1 ? "" : "s"} ${result.chosen.join(", ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: actions, cols: states, best: [...result.best], worst: [...result.worst], chosen: [...result.chosen], answer: result.answer },
+        meta: {
+            rows: actions,
+            cols: states,
+            best: [...result.best],
+            worst: [...result.worst],
+            chosen: [...result.chosen],
+            answer: result.answer,
+        },
     };
 }
 
@@ -143,14 +229,19 @@ const module: AlgorithmModule = {
     name: "Minimax Regret Criterion",
     category: "game",
     complexity: { time: "O(a * s)", space: "O(a * s)" },
-    defaultInput: { payoffs: [[10, 2, -2], [6, 4, 0], [1, 5, 12]] },
+    defaultInput: {
+        payoffs: [
+            [10, 2, -2],
+            [6, 4, 0],
+            [1, 5, 12],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "read the payoff table with one row per action and column per state",
         "find the maximum payoff in each state column",
-        "for every action and state subtract the payoff from that column maximum",
-        "the difference is the regret of not choosing the best action there",
+        "for every action and state subtract the payoff from that column maximum: that difference is the regret",
         "record the largest regret each action could suffer",
         "choose every action whose largest regret is the smallest",
         "report the minimax regret value and the chosen actions",

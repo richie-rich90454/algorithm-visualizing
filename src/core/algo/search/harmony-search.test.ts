@@ -55,10 +55,14 @@ describe("HarmonySearch", () => {
     it("is deterministic for the same seed and differs across seeds", () => {
         const first = collect(mod.defaultInput);
         const second = collect(mod.defaultInput);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
 
         const other = collect({ iterations: 25, memory: 5, seed: 987654 });
-        expect(other.map((frame) => frame.meta.best)).not.toEqual(first.map((frame) => frame.meta.best));
+        expect(other.map((frame) => frame.meta.best)).not.toEqual(
+            first.map((frame) => frame.meta.best),
+        );
     });
 
     it("references every pseudocode line on the default input", () => {

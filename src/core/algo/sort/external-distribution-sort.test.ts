@@ -22,14 +22,18 @@ describe("External Distribution Sort", () => {
             expect(frame.edges).toHaveLength(0);
             expect(typeof frame.description).toBe("string");
             expect(frame.entities.length).toBeGreaterThan(0);
-            expect(new Set(frame.entities.map((entity) => entity.id)).size).toBe(frame.entities.length);
+            expect(new Set(frame.entities.map((entity) => entity.id)).size).toBe(
+                frame.entities.length,
+            );
             frame.entities.forEach((entity) => {
                 expect(entity.type).toBe("bar");
                 expect(typeof entity.label).toBe("string");
             });
             if (frame.codeLineNumber !== undefined) {
                 expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
-                expect(frame.codeLineNumber).toBeLessThan(externalDistributionSort.pseudocode!.length);
+                expect(frame.codeLineNumber).toBeLessThan(
+                    externalDistributionSort.pseudocode!.length,
+                );
             }
         });
     });
@@ -54,7 +58,9 @@ describe("External Distribution Sort", () => {
         const first = collect(externalDistributionSort.defaultInput);
         const second = collect(externalDistributionSort.defaultInput);
         expect(first.length).toBe(second.length);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
         expect(finalValues(first)).toEqual(finalValues(second));
     });
 });

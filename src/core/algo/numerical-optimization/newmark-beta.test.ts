@@ -23,7 +23,13 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("Newmark-Beta Integration", () => {
     it("tracks the exact undamped oscillator solution", () => {
-        const input = mod.defaultInput as { mass: number; stiffness: number; steps: number; dt: number; displacement: number };
+        const input = mod.defaultInput as {
+            mass: number;
+            stiffness: number;
+            steps: number;
+            dt: number;
+            displacement: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const last = frames[frames.length - 1]?.meta;

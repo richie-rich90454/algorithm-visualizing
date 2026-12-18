@@ -88,7 +88,7 @@ describe("StyleGAN3 alias-free upsampling", () => {
 
     it("keeps exactly the bandlimited frequencies inside the cutoff disk", () => {
         const frames = [...mod.run({ signal: makeSignal(8), cutoff: 0.5 })];
-        const maskFrame = frames[1];
+        const maskFrame = frames.find((frame) => frame.meta["kept"] !== undefined);
         expect(maskFrame?.meta["kept"]).toBe(13);
         const keptCells = maskFrame?.entities.filter(
             (entity) => entity.metadata["value"] === 1,

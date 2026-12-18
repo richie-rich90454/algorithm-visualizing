@@ -50,7 +50,8 @@ function determinant(matrix: Matrix): number {
         det *= diag;
         for (let r = col + 1; r < n; r += 1) {
             const factor = (a[r]?.[col] as number) / diag;
-            for (let c = col; c < n; c += 1) a[r]![c] = (a[r]![c] as number) - factor * (a[col]![c] as number);
+            for (let c = col; c < n; c += 1)
+                a[r]![c] = (a[r]![c] as number) - factor * (a[col]![c] as number);
         }
     }
     return det;
@@ -62,14 +63,19 @@ function subsetStats(points: number[][], indices: number[]): { mean: number[]; c
     const mean = new Array<number>(p).fill(0);
     for (const i of indices) {
         const point = points[i] as number[];
-        for (let j = 0; j < p; j += 1) mean[j] = mean[j] as number + (point[j] as number) / indices.length;
+        for (let j = 0; j < p; j += 1)
+            mean[j] = (mean[j] as number) + (point[j] as number) / indices.length;
     }
     const cov: Matrix = Array.from({ length: p }, () => new Array<number>(p).fill(0));
     for (const i of indices) {
         const point = points[i] as number[];
         for (let a = 0; a < p; a += 1) {
             for (let b = 0; b < p; b += 1) {
-                cov[a]![b] = cov[a]![b] as number + ((point[a] as number) - (mean[a] as number)) * ((point[b] as number) - (mean[b] as number)) / indices.length;
+                cov[a]![b] =
+                    (cov[a]![b] as number) +
+                    (((point[a] as number) - (mean[a] as number)) *
+                        ((point[b] as number) - (mean[b] as number))) /
+                        indices.length;
             }
         }
     }
@@ -97,7 +103,8 @@ function combinations(n: number, h: number): number[][] {
 
 function makeBars(values: number[], current: number, best: number): VisualEntity[] {
     return values.map((value, index) => {
-        const state: EntityState = index === best ? "sorted" : index === current ? "comparing" : "idle";
+        const state: EntityState =
+            index === best ? "sorted" : index === current ? "comparing" : "idle";
         return {
             id: `bar-${index}`,
             type: "bar" as const,
@@ -116,10 +123,18 @@ function makeBars(values: number[], current: number, best: number): VisualEntity
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: number[][]; h?: number } | null) ?? {};
     const points = task.points ?? [
-        [0, 0], [0.2, 0.1], [0.1, 0.2], [0.3, 0.1], [0.2, 0.3], [10, 10],
+        [0, 0],
+        [0.2, 0.1],
+        [0.1, 0.2],
+        [0.3, 0.1],
+        [0.2, 0.3],
+        [10, 10],
     ];
     const n = Math.min(14, points.length);
-    const h = typeof task.h === "number" ? Math.max(2, Math.min(n, Math.floor(task.h))) : Math.max(2, n - 1);
+    const h =
+        typeof task.h === "number"
+            ? Math.max(2, Math.min(n, Math.floor(task.h)))
+            : Math.max(2, n - 1);
     const subsetList = combinations(n, h);
     const determinants: number[] = [];
     let bestDet = Infinity;
@@ -135,14 +150,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Searching ${subsetList.length} subsets of size ${h} for the smallest covariance determinant.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, h, subsetCount: subsetList.length, determinants: [], bestSubset: [], bestDet: null, bestMean: [], bestCov: [], complete: false },
+        meta: {
+            n,
+            h,
+            subsetCount: subsetList.length,
+            determinants: [],
+            bestSubset: [],
+            bestDet: null,
+            bestMean: [],
+            bestCov: [],
+            complete: false,
+        },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: [],
+        edges: [],
+        description: `Enumerated ${subsetList.length} subsets of ${h} points out of ${n}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            h,
+            subsetCount: subsetList.length,
+            determinants: [],
+            bestSubset: [],
+            bestDet: null,
+            bestMean: [],
+            bestCov: [],
+            complete: false,
+        },
+    };
     for (let index = 0; index < subsetList.length; index += 1) {
         const subset = subsetList[index] as number[];
         const stats = subsetStats(points, subset);
         const det = determinant(stats.cov);
         determinants.push(det);
+        const frameMeta = {
+            n,
+            h,
+            subsetCount: subsetList.length,
+            determinants: [...determinants],
+            bestSubset: [...bestSubset],
+            bestDet,
+            bestMean: [...bestMean],
+            bestCov: bestCov.map((row) => [...row]),
+            complete: false,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(determinants, index, bestIndex),
+            edges: [],
+            description: `Subset [${subset.join(", ")}]: sample mean [${stats.mean.map((v) => v.toFixed(3)).join(", ")}] and covariance computed.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: frameMeta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(determinants, index, bestIndex),
+            edges: [],
+            description: `Covariance determinant by Gaussian elimination is ${det.toExponential(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: frameMeta,
+        };
         if (det < bestDet) {
             bestDet = det;
             bestIndex = index;
@@ -151,25 +224,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bestCov = stats.cov;
         }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(determinants, index, bestIndex),
             edges: [],
-            description: `Subset ${index + 1}: determinant ${det.toExponential(3)}, best ${bestDet.toExponential(3)}.`,
-            codeLineNumber: 2,
+            description: `Record determinant ${det.toExponential(3)}; best so far ${bestDet.toExponential(3)}.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { n, h, subsetCount: subsetList.length, determinants: [...determinants], bestSubset: [...bestSubset], bestDet, bestMean: [...bestMean], bestCov: bestCov.map((row) => [...row]), complete: false },
+            meta: {
+                n,
+                h,
+                subsetCount: subsetList.length,
+                determinants: [...determinants],
+                bestSubset: [...bestSubset],
+                bestDet,
+                bestMean: [...bestMean],
+                bestCov: bestCov.map((row) => [...row]),
+                complete: false,
+            },
         };
-        step += 1;
     }
 
+    const finalDet = Number.isFinite(bestDet) ? bestDet : 0;
     yield {
         stepNumber: step,
         entities: makeBars(determinants, subsetList.length, bestIndex),
         edges: [],
-        description: `Search complete: subset [${bestSubset.join(", ")}] has determinant ${bestDet.toExponential(3)}.`,
+        description: `Search complete: subset [${bestSubset.join(", ")}] has determinant ${finalDet.toExponential(3)}; return its center and scatter as the robust estimate.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { n, h, subsetCount: subsetList.length, determinants, bestSubset, bestDet, bestMean, bestCov, complete: true },
+        meta: {
+            n,
+            h,
+            subsetCount: subsetList.length,
+            determinants,
+            bestSubset,
+            bestDet: finalDet,
+            bestMean,
+            bestCov,
+            complete: true,
+        },
     };
 }
 
@@ -204,7 +297,12 @@ const module: AlgorithmModule = {
     complexity: { time: "O(C(n,h) * (h * p^2 + p^3))", space: "O(p^2 + C(n,h))" },
     defaultInput: {
         points: [
-            [0, 0], [0.2, 0.1], [0.1, 0.2], [0.3, 0.1], [0.2, 0.3], [10, 10],
+            [0, 0],
+            [0.2, 0.1],
+            [0.1, 0.2],
+            [0.3, 0.1],
+            [0.2, 0.3],
+            [10, 10],
         ],
         h: 5,
     },

@@ -69,14 +69,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Empty graph – nothing to explore.", 0);
         return;
     }
+    const active = new Map<string, Set<string>>(
+        labels.map((v) => [v, new Set<string>(adjacency[v] ?? [])]),
+    );
     const reach = (skip: [string, string] | null): Map<string, Set<string>> => {
-        const r = new Map(labels.map((v) => [v, new Set<string>()]));
-        for (const [u, vs] of Object.entries(adjacency)) {
-            for (const v of vs) {
-                if (skip && skip[0] === u && skip[1] === v) continue;
-                (r.get(u) as Set<string>).add(v);
-            }
-        }
+        const r = new Map(labels.map((v) => [v, new Set<string>(active.get(v) ?? [])]));
+        if (skip) r.get(skip[0])?.delete(skip[1]);
         for (const k of labels)
             for (const i of labels) {
                 if (!(r.get(i) as Set<string>).has(k)) continue;
@@ -94,6 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             clr();
             setE(u, v, "comparing");
             if ((without.get(u) as Set<string>).has(v)) {
+                active.get(u)?.delete(v);
                 dropped.push([u, v]);
                 setE(u, v, "swapped");
                 yield snap(
@@ -124,30 +123,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         3,
         { kept: kept.length },
     );
+    step += 1;
     yield snap("Done: transitive reduction is the kept skeleton.", 4, { kept: kept.length });
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The transitive reduction of a DAG is the smallest graph with the same reachability relation. It keeps only edges that are not implied by a longer path. Each edge u to v is redundant when v remains reachable from u after removing that edge.",
-        "invariants": [
+        intuition:
+            "The transitive reduction of a DAG is the smallest graph with the same reachability relation. It keeps only edges that are not implied by a longer path. Each edge u to v is redundant when v remains reachable from u after removing that edge.",
+        invariants: [
             "Kept edges preserve all original reachability pairs.",
             "An edge is dropped only when an alternate path connects its endpoints.",
-            "The result is the unique minimal DAG with the same reachability."
+            "The result is the unique minimal DAG with the same reachability.",
         ],
-        "correctness": "Removing an edge whose endpoints stay connected leaves reachability unchanged, so repeating the test preserves the relation. When no removable edge remains, every kept edge is essential, so no smaller graph can have the same reachability, making the result the transitive reduction.",
-        "complexityRationale": "One reachability check per edge costs O(V + E), giving O(V(V + E)) time and O(V + E) space for the working graph.",
-        "uses": [
+        correctness:
+            "Removing an edge whose endpoints stay connected leaves reachability unchanged, so repeating the test preserves the relation. When no removable edge remains, every kept edge is essential, so no smaller graph can have the same reachability, making the result the transitive reduction.",
+        complexityRationale:
+            "One reachability check per edge costs O(V + E), giving O(V(V + E)) time and O(V + E) space for the working graph.",
+        uses: [
             "Simplifying dependency and class-inheritance graphs",
             "Drawing compact Hasse diagrams of partial orders",
-            "Minimizing reachability representations in databases"
+            "Minimizing reachability representations in databases",
         ],
-        "references": [
+        references: [
             "Aho, Sagiv, Szymanski, and Ullman, Inferring a Graph from Path Frequencies (research literature)",
-            "Harary, Graph Theory"
+            "Harary, Graph Theory",
         ],
-        "workedExample": "For edges A-B, B-C, and A-C, testing A-C finds the alternate path A-B-C, so A-C is dropped. Edges A-B and B-C have no alternate route and remain, giving the skeleton of the chain."
+        workedExample:
+            "For edges A-B, B-C, and A-C, testing A-C finds the alternate path A-B-C, so A-C is dropped. Edges A-B and B-C have no alternate route and remain, giving the skeleton of the chain.",
     },
     id: "transitive-reduction",
     name: "Transitive Reduction (DAG)",

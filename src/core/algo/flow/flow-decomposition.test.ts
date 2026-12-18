@@ -43,7 +43,10 @@ describe("Flow Decomposition", () => {
         const frames = sumAll(flowDecomposition.run(input));
         const final = frames[frames.length - 1];
         const reconstructed = new Map<string, number>();
-        const pieces = [...(final?.meta["paths"] as string[]), ...(final?.meta["cycles"] as string[])];
+        const pieces = [
+            ...(final?.meta["paths"] as string[]),
+            ...(final?.meta["cycles"] as string[]),
+        ];
         for (const piece of pieces) {
             const separator = piece.indexOf(":");
             const amount = Number(piece.slice(0, separator));
@@ -55,12 +58,44 @@ describe("Flow Decomposition", () => {
         for (const arc of input.edges) {
             expect(reconstructed.get(`${arc.u}->${arc.v}`) ?? 0).toBe(arc.flow);
         }
-        const pathAmounts = (final?.meta["paths"] as string[]).map((piece) => Number(piece.split(":")[0]));
+        const pathAmounts = (final?.meta["paths"] as string[]).map((piece) =>
+            Number(piece.split(":")[0]),
+        );
         const total = pathAmounts.reduce((sum, amount) => sum + amount, 0);
         const sourceOut = input.edges
             .filter((arc) => arc.u === input.source)
             .reduce((sum, arc) => sum + arc.flow, 0);
         expect(total).toBe(sourceOut);
+    });
+
+    it("peels cycles that do not pass through the start vertex", () => {
+        const input = {
+            source: "S",
+            sink: "T",
+            edges: [
+                { u: "A", v: "B", capacity: 1, flow: 1 },
+                { u: "B", v: "C", capacity: 1, flow: 1 },
+                { u: "C", v: "B", capacity: 1, flow: 1 },
+                { u: "B", v: "A", capacity: 1, flow: 1 },
+            ],
+        };
+        const frames = sumAll(flowDecomposition.run(input));
+        const final = frames[frames.length - 1];
+        const pieces = [
+            ...(final?.meta["paths"] as string[]),
+            ...(final?.meta["cycles"] as string[]),
+        ];
+        const reconstructed = new Map<string, number>();
+        for (const piece of pieces) {
+            const separator = piece.indexOf(":");
+            const amount = Number(piece.slice(0, separator));
+            for (const key of piece.slice(separator + 1).split(" ")) {
+                reconstructed.set(key, (reconstructed.get(key) ?? 0) + amount);
+            }
+        }
+        for (const arc of input.edges) {
+            expect(reconstructed.get(`${arc.u}->${arc.v}`) ?? 0).toBe(arc.flow);
+        }
     });
 
     it("emits well-formed frames and terminates on the default input", () => {

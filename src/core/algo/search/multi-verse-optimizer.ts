@@ -155,14 +155,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     target: universes[i],
                 });
             }
-            yield emit(`Universe ${i} lands at ${universes[i]} and is evaluated.`, 5, {
+            yield emit(`Universe ${i} lands at ${universes[i]} and is evaluated.`, 4, {
                 iteration: iteration + 1,
                 target: universes[i],
                 fitness: objective(universes[i]!),
             });
             if (objective(universes[i]!) < objective(best)) {
                 best = universes[i]!;
-                yield emit(`New best universe at ${best}.`, 6, {
+                yield emit(`New best universe at ${best}.`, 5, {
                     iteration: iteration + 1,
                     target: best,
                 });
@@ -170,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield emit(`Done: best universe ${best} with objective ${objective(best).toFixed(6)}.`, 7, {
+    yield emit(`Done: best universe ${best} with objective ${objective(best).toFixed(6)}.`, 6, {
         iteration: iterations,
     });
 }
@@ -188,8 +188,7 @@ const module: AlgorithmModule = {
         "evaluate and sort the universes by inflation rate",
         "update the wormhole probability and travel distance rate",
         "with some probability move a coordinate toward the best universe",
-        "otherwise teleport it near a random universe",
-        "clamp the coordinate and evaluate the universe",
+        "otherwise teleport it near a random universe, clamp and evaluate",
         "update the best universe when a better one appears",
         "done: report the best universe",
     ],

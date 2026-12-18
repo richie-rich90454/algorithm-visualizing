@@ -192,7 +192,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         [dominated, ready ? "swapped" : "active"],
                     ]),
                     `${label(points[index] as Point)} releases ${label(points[dominated] as Point)}; ${
-                        ready ? "it joins the next front." : `${dominatedCount[dominated]} dominator(s) left.`
+                        ready
+                            ? "it joins the next front."
+                            : `${dominatedCount[dominated]} dominator(s) left.`
                     }`,
                     5,
                 );

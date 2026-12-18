@@ -51,12 +51,21 @@ function makeBars(values: number[], bound: number, revealed: number): VisualEnti
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<HeInput> | null) ?? {};
     const fanIn = Math.max(1, Math.floor(task.fanIn ?? 4));
-    const count = Math.max(2, Math.floor(task.samples ?? 12));
+    const count = Math.min(500, Math.max(2, Math.floor(task.samples ?? 12)));
     const bound = heUniformBound(fanIn);
     const values = heSamples(fanIn, count);
     const theoreticalVariance = 2 / fanIn;
     const empiricalVariance = values.reduce((sum, v) => sum + v * v, 0) / values.length;
-    const base = { fanIn, count, bound, rows: 1, cols: count, theoreticalVariance, empiricalVariance, std: Math.sqrt(theoreticalVariance) };
+    const base = {
+        fanIn,
+        count,
+        bound,
+        rows: 1,
+        cols: count,
+        theoreticalVariance,
+        empiricalVariance,
+        std: Math.sqrt(theoreticalVariance),
+    };
 
     let step = 0;
     yield {
@@ -70,18 +79,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, bound, -1),
+        edges: [],
+        description: `Uniform bound set to sqrt(6 / ${fanIn}) = ${bound.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ...base, weights: values.slice() },
+    };
+    step += 1;
+
     for (let i = 0; i < count; i += 1) {
+        const u = (2 * (i + 0.5)) / count - 1;
         yield {
             stepNumber: step,
             entities: makeBars(values, bound, i),
             edges: [],
-            description: `Sample ${i + 1}: draw ${values[i]!.toFixed(4)} inside the symmetric He interval.`,
-            codeLineNumber: i === count - 1 ? 4 : 3,
+            description: `Sample ${i + 1}: evenly spaced point ${u.toFixed(4)} between minus one and one.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { ...base, weights: values.slice(), revealed: i },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(values, bound, i),
+            edges: [],
+            description: `Sample ${i + 1}: scaled by the bound to ${values[i]!.toFixed(4)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { ...base, weights: values.slice(), revealed: i },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(values, bound, count - 1),
+        edges: [],
+        description: `Accumulated squared draws give empirical variance ${empiricalVariance.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { ...base, weights: values.slice() },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

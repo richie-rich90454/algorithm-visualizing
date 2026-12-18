@@ -61,7 +61,10 @@ function inverseMod(a: bigint, m: bigint): bigint {
 export const INVERSE_EXPONENT = inverseMod(5n, FIELD - 1n);
 
 const ROUNDS = 4;
-const MDS: Array<[bigint, bigint]> = [[2n, 1n], [1n, 3n]];
+const MDS: Array<[bigint, bigint]> = [
+    [2n, 1n],
+    [1n, 3n],
+];
 const CONSTANTS: Array<[bigint, bigint]> = [
     [3n, 5n],
     [7n, 11n],
@@ -90,7 +93,7 @@ export function permute(state: [bigint, bigint]): [bigint, bigint] {
 export function rescueHash(inputs: number[]): [bigint, bigint] {
     let state: [bigint, bigint] = [0n, 0n];
     for (const input of inputs) {
-        state = [((state[0] + BigInt(input)) % FIELD + FIELD) % FIELD, state[1]];
+        state = [(((state[0] + BigInt(input)) % FIELD) + FIELD) % FIELD, state[1]];
         state = permute(state);
     }
     return state;
@@ -133,8 +136,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let state: [bigint, bigint] = [0n, 0n];
+    let round = 0;
     for (const input of inputs) {
-        state = [((state[0] + BigInt(input)) % FIELD + FIELD) % FIELD, state[1]];
+        state = [(((state[0] + BigInt(input)) % FIELD) + FIELD) % FIELD, state[1]];
         yield {
             stepNumber: step,
             entities: makeBars(state, 0),
@@ -151,11 +155,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(state, 1),
             edges: [],
             description: "Applied the Rescue round: power S-box, MDS mix, and constants.",
-            codeLineNumber: 2,
+            codeLineNumber: round % 2 === 0 ? 2 : 3,
             layout: "array",
             meta: { state: state.map(String) },
         };
         step += 1;
+        round += 1;
     }
 
     yield {
@@ -163,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(state, -1),
         edges: [],
         description: `Done: the final state is the digest. Toy field, not secure.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { digest: state.map(String) },
     };
@@ -205,9 +210,7 @@ const module: AlgorithmModule = {
         "initialize the two-register state to zero",
         "for each input element add it to the first register",
         "raise each register to the forward or inverse power",
-        "mix the registers with the MDS matrix",
-        "add round constants and reduce modulo the field",
-        "repeat for the fixed number of rounds",
+        "mix the registers with the MDS matrix and add round constants",
         "done: report the final state as the digest",
     ],
 };

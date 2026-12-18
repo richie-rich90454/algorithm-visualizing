@@ -7,7 +7,7 @@ import mod from "./quantum-born-machine";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], count: number): void {
-    expect(frames.length).toBe(6);
+    expect(frames.length).toBe(15);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -42,12 +42,19 @@ function totalVariation(a: number[], b: number[]): number {
 
 describe("QuantumBornMachine", () => {
     it("finds the global grid optimum and a normalized output distribution", () => {
-        for (const target of [[0.1, 0.2, 0.3, 0.4], [0.25, 0.25, 0.25, 0.25], [0.7, 0.1, 0.1, 0.1]]) {
+        for (const target of [
+            [0.1, 0.2, 0.3, 0.4],
+            [0.25, 0.25, 0.25, 0.25],
+            [0.7, 0.1, 0.1, 0.1],
+        ]) {
             const gridPoints = 9;
             const frames = [...mod.run({ target, gridPoints })];
             checkFrames(frames, target.length);
             const meta = frames[frames.length - 1]?.meta;
-            const grid = Array.from({ length: gridPoints }, (_, i) => (Math.PI * i) / (gridPoints - 1));
+            const grid = Array.from(
+                { length: gridPoints },
+                (_, i) => (Math.PI * i) / (gridPoints - 1),
+            );
             let bestLoss = Number.POSITIVE_INFINITY;
             let best0 = 0;
             let best1 = 0;
@@ -82,7 +89,7 @@ describe("QuantumBornMachine", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(6);
+        expect(count).toBe(15);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -99,7 +99,9 @@ describe("Conflict serializability", () => {
             expect(Boolean(final?.["cycle"])).toBe(!expected.serializable);
             if (expected.serializable) {
                 const order = final?.["order"] as number[];
-                expect(expected.orders.some((candidate) => candidate.join(",") === order.join(","))).toBe(true);
+                expect(
+                    expected.orders.some((candidate) => candidate.join(",") === order.join(",")),
+                ).toBe(true);
             } else {
                 expect(final?.["order"]).toEqual([]);
             }

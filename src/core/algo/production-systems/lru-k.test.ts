@@ -26,7 +26,8 @@ function reference(capacity: number, k: number, accesses: number[]) {
             let worstRecent = Number.POSITIVE_INFINITY;
             for (const candidate of resident) {
                 const times = history.get(candidate) ?? [];
-                const kt = times.length < k ? Number.NEGATIVE_INFINITY : (times[times.length - k] ?? 0);
+                const kt =
+                    times.length < k ? Number.NEGATIVE_INFINITY : (times[times.length - k] ?? 0);
                 const recent = times.length > 0 ? (times[times.length - 1] ?? 0) : -1;
                 if (kt < worst || (kt === worst && recent < worstRecent)) {
                     worst = kt;

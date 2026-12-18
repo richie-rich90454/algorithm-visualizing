@@ -52,9 +52,18 @@ describe("SmoothMarginSVM", () => {
             const g0 = Number(frame.meta["g0"]);
             const g1 = Number(frame.meta["g1"]);
             const gb = Number(frame.meta["gb"]);
-            const num0 = (lossAt(input.points, input.labels, [w0 + eps, w1], b, input.C) - lossAt(input.points, input.labels, [w0 - eps, w1], b, input.C)) / (2 * eps);
-            const num1 = (lossAt(input.points, input.labels, [w0, w1 + eps], b, input.C) - lossAt(input.points, input.labels, [w0, w1 - eps], b, input.C)) / (2 * eps);
-            const numb = (lossAt(input.points, input.labels, [w0, w1], b + eps, input.C) - lossAt(input.points, input.labels, [w0, w1], b - eps, input.C)) / (2 * eps);
+            const num0 =
+                (lossAt(input.points, input.labels, [w0 + eps, w1], b, input.C) -
+                    lossAt(input.points, input.labels, [w0 - eps, w1], b, input.C)) /
+                (2 * eps);
+            const num1 =
+                (lossAt(input.points, input.labels, [w0, w1 + eps], b, input.C) -
+                    lossAt(input.points, input.labels, [w0, w1 - eps], b, input.C)) /
+                (2 * eps);
+            const numb =
+                (lossAt(input.points, input.labels, [w0, w1], b + eps, input.C) -
+                    lossAt(input.points, input.labels, [w0, w1], b - eps, input.C)) /
+                (2 * eps);
             expect(g0).toBeCloseTo(num0, 4);
             expect(g1).toBeCloseTo(num1, 4);
             expect(gb).toBeCloseTo(numb, 4);

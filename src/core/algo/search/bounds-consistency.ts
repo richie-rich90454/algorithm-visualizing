@@ -53,13 +53,21 @@ type Interval = [number, number];
 type BoundsEvent =
     | { kind: "start"; domains: Interval[] }
     | { kind: "check"; constraint: number; lhs: Interval; bound: number; domains: Interval[] }
-    | { kind: "tighten"; constraint: number; variable: number; from: Interval; to: Interval; domains: Interval[] }
+    | {
+          kind: "tighten";
+          constraint: number;
+          variable: number;
+          from: Interval;
+          to: Interval;
+          domains: Interval[];
+      }
     | { kind: "requeue"; variable: number; count: number; domains: Interval[] }
     | { kind: "inconsistent"; constraint: number; variable: number; domains: Interval[] }
-    | { kind: "done"; domains: Interval[] };
+    | { kind: "done"; domains: Interval[]; undecided: boolean };
 
 export interface BoundsSolution {
     consistent: boolean;
+    undecided: boolean;
     domains: Interval[];
     events: BoundsEvent[];
 }
@@ -92,14 +100,17 @@ const addInterval = ([a, b]: Interval, [c, d]: Interval): Interval => [a + c, b 
 export function propagateBounds(problem: BoundsProblem): BoundsSolution {
     const n = problem.variables.length;
     const domains: Interval[] = problem.domains.map(([lo, hi]) => [lo, hi] as Interval);
-    const events: BoundsEvent[] = [{ kind: "start", domains: domains.map((d) => [...d] as Interval) }];
+    const events: BoundsEvent[] = [
+        { kind: "start", domains: domains.map((d) => [...d] as Interval) },
+    ];
 
     const queue = problem.constraints.map((_, index) => index);
     const inQueue = new Set<number>(queue);
     const constraintsOf: number[][] = Array.from({ length: n }, () => []);
     problem.constraints.forEach((constraint, constraintIndex) => {
         constraint.coefficients.forEach((value, variableIndex) => {
-            if (value !== 0 && variableIndex < n) (constraintsOf[variableIndex] as number[]).push(constraintIndex);
+            if (value !== 0 && variableIndex < n)
+                (constraintsOf[variableIndex] as number[]).push(constraintIndex);
         });
     });
 
@@ -119,11 +130,22 @@ export function propagateBounds(problem: BoundsProblem): BoundsSolution {
             const domain = domains[index] as Interval;
             lhs = addInterval(lhs, scale(domain, coefficient));
         }
-        events.push({ kind: "check", constraint: ci, lhs, bound: constraint.bound, domains: snapshot() });
+        events.push({
+            kind: "check",
+            constraint: ci,
+            lhs,
+            bound: constraint.bound,
+            domains: snapshot(),
+        });
 
         if (constraint.bound < lhs[0] || constraint.bound > lhs[1]) {
-            events.push({ kind: "inconsistent", constraint: ci, variable: -1, domains: snapshot() });
-            return { consistent: false, domains, events };
+            events.push({
+                kind: "inconsistent",
+                constraint: ci,
+                variable: -1,
+                domains: snapshot(),
+            });
+            return { consistent: false, undecided: false, domains, events };
         }
 
         let changed = false;
@@ -134,15 +156,26 @@ export function propagateBounds(problem: BoundsProblem): BoundsSolution {
             let others: Interval = [0, 0];
             for (let other = 0; other < n; other += 1) {
                 if (other === index) continue;
-                others = addInterval(others, scale(domains[other] as Interval, constraint.coefficients[other] ?? 0));
+                others = addInterval(
+                    others,
+                    scale(domains[other] as Interval, constraint.coefficients[other] ?? 0),
+                );
             }
-            const required = scale([constraint.bound - others[1], constraint.bound - others[0]], 1 / coefficient);
+            const required = scale(
+                [constraint.bound - others[1], constraint.bound - others[0]],
+                1 / coefficient,
+            );
             const newLo = Math.max(lo, Math.ceil(required[0] - 1e-9));
             const newHi = Math.min(hi, Math.floor(required[1] + 1e-9));
             if (newLo > newHi) {
                 domains[index] = [newLo, newHi];
-                events.push({ kind: "inconsistent", constraint: ci, variable: index, domains: snapshot() });
-                return { consistent: false, domains, events };
+                events.push({
+                    kind: "inconsistent",
+                    constraint: ci,
+                    variable: index,
+                    domains: snapshot(),
+                });
+                return { consistent: false, undecided: false, domains, events };
             }
             if (newLo !== lo || newHi !== hi) {
                 domains[index] = [newLo, newHi];
@@ -175,11 +208,18 @@ export function propagateBounds(problem: BoundsProblem): BoundsSolution {
         }
     }
 
-    events.push({ kind: "done", domains: snapshot() });
-    return { consistent: true, domains, events };
+    // The revision cap can stop propagation before a fixpoint; say so instead
+    // of presenting the partial intervals as final.
+    const undecided = queue.length > 0;
+    events.push({ kind: "done", domains: snapshot(), undecided });
+    return { consistent: true, undecided, domains, events };
 }
 
-function makeCells(domains: Interval[], names: string[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    domains: Interval[],
+    names: string[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return domains.map(([lo, hi], index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -224,9 +264,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const event of solution.events) {
         if (event.kind === "start") {
-            yield emit(event.domains, new Map(), "Start with integer intervals for every variable.", 0, {
-                constraints: problem.constraints.length,
-            });
+            yield emit(
+                event.domains,
+                new Map(),
+                "Start with integer intervals for every variable.",
+                0,
+                {
+                    constraints: problem.constraints.length,
+                },
+            );
         } else if (event.kind === "check") {
             yield emit(
                 event.domains,
@@ -242,7 +288,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     ? `Target ${event.bound} lies inside the range, so the constraint is still possible.`
                     : `Target ${event.bound} lies outside the range: the system is inconsistent.`,
                 2,
-                { constraint: event.constraint, possible: event.bound >= event.lhs[0] && event.bound <= event.lhs[1] },
+                {
+                    constraint: event.constraint,
+                    possible: event.bound >= event.lhs[0] && event.bound <= event.lhs[1],
+                },
             );
         } else if (event.kind === "tighten") {
             yield emit(
@@ -273,13 +322,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 { consistent: false, constraint: event.constraint },
             );
         } else {
-            const states = new Map<number, EntityState>(event.domains.map((_, index) => [index, "sorted"]));
+            const states = new Map<number, EntityState>(
+                event.domains.map((_, index) => [index, "sorted"]),
+            );
+            const intervals = event.domains
+                .map(([lo, hi], index) => `${problem.variables[index]}∈[${lo},${hi}]`)
+                .join(", ");
             yield emit(
                 event.domains,
                 states,
-                `Fixpoint reached: ${event.domains.map(([lo, hi], index) => `${problem.variables[index]}∈[${lo},${hi}]`).join(", ")}.`,
+                event.undecided
+                    ? `Revision cap reached before a fixpoint – undecided: ${intervals}.`
+                    : `Fixpoint reached: ${intervals}.`,
                 5,
-                { consistent: true },
+                { consistent: true, undecided: event.undecided },
             );
         }
     }

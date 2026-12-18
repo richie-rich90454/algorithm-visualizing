@@ -19,7 +19,10 @@ export function erf(x: number): number {
         return 0;
     }
     const t = 1 / (1 + 0.3275911 * ax);
-    const poly = (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t);
+    const poly =
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+            0.254829592) *
+        t;
     return sign * (1 - poly * Math.exp(-ax * ax));
 }
 
@@ -78,9 +81,10 @@ function makeCells(results: GeluResult[], revealed: number, current: number): Vi
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0
-        ? task.values
-        : [-3, -2, -1, -0.5, 0, 0.5, 1, 2, 3];
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values
+            : [-3, -2, -1, -0.5, 0, 0.5, 1, 2, 3];
     const results = values.map((x) => geluFor(x));
     const metaBase = { rows: results.length, cols: 4 };
 
@@ -102,20 +106,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(results, i, i),
             edges: [],
-            description: `x=${(r?.x ?? 0).toFixed(2)}: Phi(x)=${(r?.probability ?? 0).toFixed(4)}, GELU=${(r?.value ?? 0).toFixed(4)}, slope ${(r?.derivative ?? 0).toFixed(4)}.`,
-            codeLineNumber: r && r.x < 0 ? 2 : 3,
+            description: `x=${(r?.x ?? 0).toFixed(2)}: Phi(x) = half of one plus erf(x / sqrt 2) = ${(r?.probability ?? 0).toFixed(4)}.`,
+            codeLineNumber: 0,
             layout: "grid",
-            meta: { ...metaBase, current: i, values: results.map((v) => v.value) },
+            meta: {
+                ...metaBase,
+                current: i,
+                phi: r?.probability,
+                values: results.map((v) => v.value),
+            },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
+            description: `x=${(r?.x ?? 0).toFixed(2)}: GELU = x times Phi(x) = ${(r?.value ?? 0).toFixed(4)}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...metaBase, current: i, gelu: r?.value, values: results.map((v) => v.value) },
+        };
+        step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(results, i, i),
+                edges: [],
+                description: `Slope = Phi(x) plus x times the normal density = ${(r?.derivative ?? 0).toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    ...metaBase,
+                    current: i,
+                    slope: r?.derivative,
+                    values: results.map((v) => v.value),
+                },
+            };
+            step += 1;
+        }
     }
 
     yield {
         stepNumber: step,
         entities: makeCells(results, results.length - 1, -1),
         edges: [],
-        description: "Done: GELU behaves like x for large positive inputs and near zero for large negative inputs.",
-        codeLineNumber: 5,
+        description: "Stored the value and slope of every input for the visualization.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...metaBase, values: results.map((r) => r.value) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(results, results.length - 1, -1),
+        edges: [],
+        description:
+            "Done: GELU behaves like x for large positive inputs and near zero for large negative inputs.",
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...metaBase, values: results.map((r) => r.value), done: true },
     };
@@ -154,8 +202,7 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "for each input value x",
-        "compute Phi(x) from the error function as half of one plus erf of x over square root two",
+        "for each input value x compute Phi(x) from the error function",
         "multiply x by Phi(x) to obtain the GELU value",
         "compute the slope as Phi(x) plus x times the normal density",
         "store the value and slope for the visualization",

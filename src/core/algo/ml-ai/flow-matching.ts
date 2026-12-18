@@ -31,10 +31,7 @@ export function buildPaths(sources: Point[], targets: Point[]): FlowPath[] {
 
 /** Position of a path at time t on its straight line. */
 export function positionAt(path: FlowPath, t: number): Point {
-    return [
-        path.source[0] + t * path.velocity[0],
-        path.source[1] + t * path.velocity[1],
-    ];
+    return [path.source[0] + t * path.velocity[0], path.source[1] + t * path.velocity[1]];
 }
 
 function makeParticles(paths: FlowPath[], t: number): VisualEntity[] {
@@ -57,13 +54,26 @@ function makeParticles(paths: FlowPath[], t: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { sources?: Point[]; targets?: Point[]; steps?: number } | null) ?? {};
-    const sources: Point[] = Array.isArray(task.sources) && task.sources.length > 0
-        ? task.sources
-        : [[0, 0], [1, 0], [0, 1], [1, 1]];
-    const targets: Point[] = Array.isArray(task.targets) && task.targets.length > 0
-        ? task.targets
-        : [[1, 1], [2, 0.5], [0.5, 2], [2, 2]];
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 4;
+    const sources: Point[] =
+        Array.isArray(task.sources) && task.sources.length > 0
+            ? task.sources
+            : [
+                  [0, 0],
+                  [1, 0],
+                  [0, 1],
+                  [1, 1],
+              ];
+    const targets: Point[] =
+        Array.isArray(task.targets) && task.targets.length > 0
+            ? task.targets
+            : [
+                  [1, 1],
+                  [2, 0.5],
+                  [0.5, 2],
+                  [2, 2],
+              ];
+    const steps =
+        typeof task.steps === "number" ? Math.min(200, Math.max(1, Math.floor(task.steps))) : 4;
     const paths = buildPaths(sources, targets);
     const positionsAt = (t: number): number[] =>
         paths.reduce<number[]>((acc, path) => acc.concat(positionAt(path, t)), []);
@@ -135,8 +145,18 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n*steps)", space: "O(n)" },
     defaultInput: {
-        sources: [[0, 0], [1, 0], [0, 1], [1, 1]],
-        targets: [[1, 1], [2, 0.5], [0.5, 2], [2, 2]],
+        sources: [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [1, 1],
+        ],
+        targets: [
+            [1, 1],
+            [2, 0.5],
+            [0.5, 2],
+            [2, 2],
+        ],
         steps: 4,
     },
     visualType: "point",

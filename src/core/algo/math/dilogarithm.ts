@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ["x", x],
                 ["k", display.k],
                 ["term", display.term],
-                ["sum", display.sum],
+                ["sum", li2],
             ],
             "sum",
         ),
@@ -167,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: Li2(${format(x)}) = ${format(li2)} after ${display.k} series terms.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { x, k: display.k, sum: display.sum, li2 },
+        meta: { x, k: display.k, sum: li2, li2 },
     };
 }
 

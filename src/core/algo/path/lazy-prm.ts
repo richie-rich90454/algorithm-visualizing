@@ -108,7 +108,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             seed?: number;
             maxRounds?: number;
         } | null) ?? {};
-    const [width, height] = task.bounds ?? [100, 100];
+    const bounds = task.bounds ?? [100, 100];
+    const width = Number.isFinite(bounds[0]) ? (bounds[0] as number) : 100;
+    const height = Number.isFinite(bounds[1]) ? (bounds[1] as number) : 100;
     const start = task.start ?? [5, 5];
     const goal = task.goal ?? [95, 95];
     const obstacles = task.obstacles ?? DEFAULT_OBSTACLES;

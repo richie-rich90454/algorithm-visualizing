@@ -70,7 +70,10 @@ function pointNodes(
 /** The accelerated failure time generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AftInput | null) ?? {};
-    const n = Math.max(10, Math.min(200, typeof task.n === "number" ? Math.floor(task.n) : 40));
+    const n = Math.max(
+        10,
+        Math.min(200, Number.isFinite(Number(task.n)) ? Math.floor(Number(task.n)) : 40),
+    );
     const beta0 = typeof task.beta0 === "number" ? task.beta0 : 0.5;
     const beta1 = typeof task.beta1 === "number" ? task.beta1 : 0.8;
     const sigma = typeof task.sigma === "number" && task.sigma > 0 ? task.sigma : 0.4;
@@ -103,7 +106,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sse = Math.max(0, syy - slope * sxy);
     const sigmaHat = n > 2 ? Math.sqrt(sse / (n - 2)) : 0;
     const timeRatio = Math.exp(slope);
-    const residuals = logTimes.map((value, index) => value - (intercept + slope * (xs[index] ?? 0)));
+    const residuals = logTimes.map(
+        (value, index) => value - (intercept + slope * (xs[index] ?? 0)),
+    );
 
     const baseMeta = { n, beta0, beta1, sigma, seed, slope, intercept, sigmaHat, timeRatio };
     let step = 0;

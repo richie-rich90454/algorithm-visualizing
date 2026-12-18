@@ -94,12 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edges: edges.map((edge, e) => ({
                     ...edge,
                     label: color[e] === 1 ? "R" : color[e] === 2 ? "B" : "",
-                    state:
-                        color[e] === 0
-                            ? "idle"
-                            : options.edge === e
-                              ? "comparing"
-                              : "active",
+                    state: color[e] === 0 ? "idle" : options.edge === e ? "comparing" : "active",
                 })),
                 description,
                 codeLineNumber: line,
@@ -115,7 +110,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
         };
 
-        yield snap(`Build the complete graph K_${n} with ${m} edges and look for a triangle-free 2-coloring.`, 0);
+        yield snap(
+            `Build the complete graph K_${n} with ${m} edges and look for a triangle-free 2-coloring.`,
+            0,
+        );
 
         const triangleWitness = (u: number, v: number, c: number): number => {
             const masks = c === 1 ? redMask : blueMask;
@@ -127,12 +125,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         function* search(edge: number): Generator<VisualFrame, boolean, unknown> {
             if (edge === m) {
-                yield snap(`All ${m} edges are colored with no monochromatic triangle: K_${n} survives.`, 5);
+                yield snap(
+                    `All ${m} edges are colored with no monochromatic triangle: K_${n} survives.`,
+                    5,
+                );
                 return true;
             }
             const [u, v] = pairs[edge] as [number, number];
             yield snap(`Take edge ${labels[u]}-${labels[v]}.`, 1, { edge });
-            for (const c of [1, 2]) {
+            // Red/blue are symmetric, so the first edge only needs one color.
+            for (const c of edge === 0 ? [1] : [1, 2]) {
                 attempts += 1;
                 color[edge] = c;
                 if (c === 1) {
@@ -142,10 +144,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     blueMask[u] = (blueMask[u] as number) | (1 << v);
                     blueMask[v] = (blueMask[v] as number) | (1 << u);
                 }
-                yield snap(`Try ${c === 1 ? "red" : "blue"} on ${labels[u]}-${labels[v]}.`, 2, { edge });
+                yield snap(`Try ${c === 1 ? "red" : "blue"} on ${labels[u]}-${labels[v]}.`, 2, {
+                    edge,
+                });
                 const witness = triangleWitness(u, v, c);
                 if (witness === -1) {
-                    yield snap(`No monochromatic triangle through ${labels[u]}-${labels[v]}.`, 4, { edge });
+                    yield snap(`No monochromatic triangle through ${labels[u]}-${labels[v]}.`, 4, {
+                        edge,
+                    });
                     if (yield* search(edge + 1)) return true;
                 } else {
                     yield snap(
@@ -175,7 +181,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield snap(`K_${n} survives, so R(3,3) is larger than ${n}.`, 5);
         if (n === maxN) {
-            yield snap(`No uncolorable complete graph was found up to K_${maxN}; R(3,3) is larger.`, 6);
+            yield snap(
+                `No uncolorable complete graph was found up to K_${maxN}; R(3,3) is larger.`,
+                6,
+            );
         }
     }
 }

@@ -71,7 +71,9 @@ describe("BiogeographyBasedOptimization", () => {
         expect(JSON.stringify(second)).toBe(JSON.stringify(first));
 
         const other = collect({ generations: 12, population: 6, seed: 987654 });
-        expect(other.map((frame) => frame.meta.best)).not.toEqual(first.map((frame) => frame.meta.best));
+        expect(other.map((frame) => frame.meta.best)).not.toEqual(
+            first.map((frame) => frame.meta.best),
+        );
     });
 
     it("terminates cleanly", () => {

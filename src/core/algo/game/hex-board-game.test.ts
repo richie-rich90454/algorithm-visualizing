@@ -8,7 +8,12 @@ import mod from "./hex-board-game";
 import type { VisualFrame } from "@/types";
 
 const NEIGHBORS = [
-    [-1, 0], [1, 0], [0, -1], [0, 1], [-1, 1], [1, -1],
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+    [-1, 1],
+    [1, -1],
 ];
 
 function boardOf(frame: VisualFrame, size: number): number[][] {
@@ -73,8 +78,26 @@ describe("Hex", () => {
     it("matches an independent flood fill on the final board", () => {
         const cases: Array<{ size: number; moves: number[][] }> = [
             mod.defaultInput as { size: number; moves: number[][] },
-            { size: 3, moves: [[0, 0], [1, 0], [0, 2], [1, 1], [2, 2], [1, 2]] },
-            { size: 2, moves: [[0, 0], [0, 1], [1, 1], [1, 0]] },
+            {
+                size: 3,
+                moves: [
+                    [0, 0],
+                    [1, 0],
+                    [0, 2],
+                    [1, 1],
+                    [2, 2],
+                    [1, 2],
+                ],
+            },
+            {
+                size: 2,
+                moves: [
+                    [0, 0],
+                    [0, 1],
+                    [1, 1],
+                    [1, 0],
+                ],
+            },
         ];
         for (const testCase of cases) {
             const frames = [...mod.run(testCase)];
@@ -94,7 +117,17 @@ describe("Hex", () => {
     });
 
     it("has exactly one winner on a completely filled 2 by 2 board", () => {
-        const frames = [...mod.run({ size: 2, moves: [[0, 0], [0, 1], [1, 1], [1, 0]] })];
+        const frames = [
+            ...mod.run({
+                size: 2,
+                moves: [
+                    [0, 0],
+                    [0, 1],
+                    [1, 1],
+                    [1, 0],
+                ],
+            }),
+        ];
         const final = frames[frames.length - 1]!;
         const board = boardOf(final, 2);
         expect(board.flat().every((owner) => owner !== 0)).toBe(true);
@@ -119,7 +152,9 @@ describe("Hex", () => {
             expect(board[row!]?.[col!]).toBe(winner);
         }
         const touchesStart = path.some(([row, col]) => (winner === 1 ? row === 0 : col === 0));
-        const touchesEnd = path.some(([row, col]) => (winner === 1 ? row === size - 1 : col === size - 1));
+        const touchesEnd = path.some(([row, col]) =>
+            winner === 1 ? row === size - 1 : col === size - 1,
+        );
         expect(touchesStart).toBe(true);
         expect(touchesEnd).toBe(true);
     });

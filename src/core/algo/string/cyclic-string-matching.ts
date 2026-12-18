@@ -110,6 +110,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let wrapped = 0;
     for (let start = 0; start < n; start += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeText(text, start, m, false, []),
+            edges: [],
+            description: `Test start ${start}: compare the pattern around the circle.`,
+            codeLineNumber: 1,
+            layout: "text",
+            meta: { matches: [...matches], comparisons, start, pattern, wrapped },
+        };
+        step += 1;
+
         let matched = true;
         for (let k = 0; k < m; k += 1) {
             comparisons += 1;
@@ -131,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description:
                 `Start ${start}: pattern characters land on ${m} circular positions` +
                 `${matched ? " - complete match" : " - mismatch"}.`,
-            codeLineNumber: matched ? 4 : 2,
+            codeLineNumber: matched ? 3 : 2,
             layout: "text",
             meta: { matches: [...matches], comparisons, start, pattern, wrapped },
         };
@@ -146,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             matches.length === 0
                 ? `No circular occurrence of "${pattern}" in "${text}".`
                 : `"${pattern}" occurs at starts ${matches.join(", ")} (${wrapped} wrapping).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "text",
         meta: { matches, comparisons, start: -1, pattern, wrapped, done: true },
     };
@@ -187,12 +198,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "let n be the text length and m the pattern length",
-        "for each start position s from zero to n minus one",
-        "for each pattern offset k from zero to m minus one",
-        "compare pattern k with text at index s plus k modulo n",
+        "for each start position s from zero to n minus one, compare pattern k with text at index s plus k modulo n",
         "if a character differs, reject this start",
-        "if all characters agree, record s as a match; done: report every matching start and how many wrap",
-        ],
+        "if all characters agree, record s as a match and count wrapping matches",
+        "done: report every matching start and how many wrap",
+    ],
 };
 
 export default module;

@@ -29,7 +29,14 @@
  *   - Both indices are non-negative and integer-valued.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     vertices?: Array<string | number>;
@@ -38,12 +45,19 @@ interface Task {
 
 const DEFAULT_VERTICES = [0, 1, 2, 3, 4];
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [3, 4],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 0],
+    [0, 2],
+    [3, 4],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+    ];
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -67,7 +81,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const nodeState = new Map<string, EntityState>(vertices.map((vertex) => [vertex, "unvisited"]));
-    const edgeState = new Map<string, EntityState>(edges.map(([u, v]) => [`edge-${u}-${v}`, "idle"]));
+    const edgeState = new Map<string, EntityState>(
+        edges.map(([u, v]) => [`edge-${u}-${v}`, "idle"]),
+    );
     let step = 0;
     const snapshot = (
         description: string,
@@ -121,7 +137,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const d = degree.get(vertex) ?? 0;
         m1 += d * d;
         nodeState.set(vertex, "sorted");
-        yield snapshot(`${vertex} has degree ${d}; M1 becomes ${m1}.`, 2, { vertex, degree: d, m1 });
+        yield snapshot(`${vertex} has degree ${d}; M1 becomes ${m1}.`, 2, {
+            vertex,
+            degree: d,
+            m1,
+        });
     }
 
     let m2 = 0;

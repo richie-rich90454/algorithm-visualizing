@@ -62,12 +62,19 @@ describe("fsck-checking", () => {
         expect(final?.["doubleFree"]).toEqual(expected.doubleFree);
         expect(final?.["freeAfterRepair"]).toEqual(expected.freeAfterRepair);
         expect(final?.["problemCount"]).toBe(
-            expected.multiply.length + expected.orphan.length + expected.missing.length + expected.doubleFree.length,
+            expected.multiply.length +
+                expected.orphan.length +
+                expected.missing.length +
+                expected.doubleFree.length,
         );
     });
 
     it("reports a clean filesystem when every block is claimed or free", () => {
-        const input = { totalBlocks: 5, inodes: [{ id: 1, blocks: [0, 1, 2], links: 1 }], free: [3, 4] };
+        const input = {
+            totalBlocks: 5,
+            inodes: [{ id: 1, blocks: [0, 1, 2], links: 1 }],
+            free: [3, 4],
+        };
         const frames = [...mod.run(input)];
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["problemCount"]).toBe(0);

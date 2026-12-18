@@ -185,12 +185,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let idx = l; idx <= r; idx += 1) {
         truth = Math.min(truth, array[idx] ?? 0);
     }
-    emit(`Tour range ${i}..${j} has minimum depth at node ${answerNode}, value ${answerValue}.`, 5, Array.from({ length: r - l + 1 }, (_, idx) => l + idx), answerNode, {
+    emit(`Tour range ${i}..${j} has minimum depth at node ${answerNode}, value ${answerValue}.`, 4, Array.from({ length: r - l + 1 }, (_, idx) => l + idx), answerNode, {
         query: [l, r],
         bruteForce: truth,
         tourIndex: k,
     });
-    emit(`RMQ answer for ${l}..${r} is ${answerValue}.`, 6, Array.from({ length: r - l + 1 }, (_, idx) => l + idx), answerNode, {
+    emit(`RMQ answer for ${l}..${r} is ${answerValue}.`, 5, Array.from({ length: r - l + 1 }, (_, idx) => l + idx), answerNode, {
         query: [l, r],
         answer: answerValue,
     });
@@ -209,11 +209,9 @@ const module: AlgorithmModule = {
         "build a min Cartesian tree of the array",
         "record its Euler tour and the depth at every visit",
         "store the first tour position of each array index",
-        "split the depth sequence into small blocks",
-        "precompute prefix and suffix minima inside each block",
+        "split the depth sequence into small blocks and precompute prefix and suffix minima",
         "build a sparse table over the minima of whole blocks",
-        "combine boundary and whole-block minima for a query",
-        "read the array value at the shallowest tour visit",
+        "combine boundary and whole-block minima and read the shallowest visit",
     ],
     education: {
         intuition:

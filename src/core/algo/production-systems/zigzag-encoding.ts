@@ -79,9 +79,10 @@ function makeCells(values: number[], mapped: number[], activeRow: number): Visua
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((v) => Math.trunc(v))
-        : [0, -1, 1, -2, 2, -64, 64, -1000];
+    const values =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((v) => Math.trunc(v))
+            : [0, -1, 1, -2, 2, -64, 64, -1000];
     const mapped = values.map(zigzagEncode);
 
     let step = 0;
@@ -102,7 +103,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(values, mapped.slice(0, row + 1), row),
             edges: [],
             description: `Value ${values[row]} maps to zigzag ${mapped[row]}, which needs ${varintLength(mapped[row]!)} varint byte(s).`,
-            codeLineNumber: values[row]! < 0 ? 2 : 1,
+            codeLineNumber: row === 0 ? 1 : values[row]! < 0 ? 3 : 2,
             layout: "grid",
             meta: {
                 rows: values.length,
@@ -167,9 +168,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty mapped output",
         "for each signed integer value",
-        "if the value is nonnegative, map it to twice the value",
-        "otherwise map it to negative twice the value minus one",
-        "append the mapped nonnegative value",
+        "if the value is nonnegative, map it to twice the value and append it",
+        "otherwise map it to negative twice the value minus one and append it",
         "done: report the mapping and verify each value round-trips",
     ],
 };

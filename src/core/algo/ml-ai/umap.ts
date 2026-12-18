@@ -27,11 +27,7 @@ function makeCells(matrix: Cell[][], revealedRows: number, current: number): Vis
         for (let col = 0; col < cells.length; col += 1) {
             const value = cells[col] ?? null;
             const hidden = row >= revealedRows || value === null;
-            const state: EntityState = hidden
-                ? "unvisited"
-                : row === current
-                  ? "active"
-                  : "sorted";
+            const state: EntityState = hidden ? "unvisited" : row === current ? "active" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -91,9 +87,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { ...base, phase: "directed" },
     };
+    let stepNo = 1;
     for (let i = 0; i < k; i += 1) {
         yield {
-            stepNumber: i + 1,
+            stepNumber: stepNo++,
+            entities: makeCells(merged, i, i),
+            edges: [],
+            description: `Row ${i}: visit each unordered pair with another point.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...base, phase: "pairs", current: i, graph: merged.flat().map(fmt) },
+        };
+
+        yield {
+            stepNumber: stepNo++,
             entities: makeCells(merged, i + 1, i),
             edges: [],
             description: `Row ${i}: merge incoming and outgoing strengths with w = a + b - a*b.`,
@@ -106,12 +113,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 graph: merged.flat().map(fmt),
             },
         };
+
+        yield {
+            stepNumber: stepNo++,
+            entities: makeCells(merged, i + 1, i),
+            edges: [],
+            description: `Row ${i}: write the same value into both symmetric positions.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...base, phase: "symmetric", current: i, graph: merged.flat().map(fmt) },
+        };
     }
     yield {
-        stepNumber: k + 1,
+        stepNumber: stepNo,
         entities: makeCells(merged, k, -1),
         edges: [],
-        description: "The undirected fuzzy graph is symmetric and every edge weight lies between zero and one.",
+        description:
+            "The undirected fuzzy graph is symmetric and every edge weight lies between zero and one.",
         codeLineNumber: 4,
         layout: "grid",
         meta: { ...base, phase: "done", graph: merged.flat().map(fmt) },

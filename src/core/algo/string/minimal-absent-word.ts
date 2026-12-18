@@ -24,13 +24,17 @@ function substringSet(text: string): Set<string> {
     return set;
 }
 
+/** Cap so a large alphabet cannot materialize an unbounded word list. */
+const MAX_WORDS = 20000;
+
 /** Enumerate all words of a fixed length over an alphabet in lexicographic order. */
 function wordsOfLength(alphabet: string[], length: number): string[] {
     let words: string[] = [""];
     for (let k = 0; k < length; k += 1) {
         const next: string[] = [];
-        for (const word of words) {
+        outer: for (const word of words) {
             for (const ch of alphabet) {
+                if (next.length >= MAX_WORDS) break outer;
                 next.push(word + ch);
             }
         }
@@ -71,10 +75,12 @@ function textEntities(text: string, focus: string): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cfg = (input as { text?: string; alphabet?: string } | null) ?? {};
-    const text = typeof cfg.text === "string" && cfg.text.length > 0 ? cfg.text.slice(0, 40) : "abab";
-    const alphabet = typeof cfg.alphabet === "string" && cfg.alphabet.length > 0
-        ? [...new Set(cfg.alphabet.split(""))].sort()
-        : [...new Set(text.split(""))].sort();
+    const text =
+        typeof cfg.text === "string" && cfg.text.length > 0 ? cfg.text.slice(0, 40) : "abab";
+    const alphabet =
+        typeof cfg.alphabet === "string" && cfg.alphabet.length > 0
+            ? [...new Set(cfg.alphabet.split(""))].sort()
+            : [...new Set(text.split(""))].sort();
     const present = substringSet(text);
 
     let answer = "";
@@ -105,9 +111,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: textEntities(text, word),
                 edges: [],
                 description: `Length ${length}, testing "${word}": ${absent ? "absent from the text, so this is the answer" : "already a substring, keep searching"}.`,
-                codeLineNumber: absent ? 3 : 2,
+                codeLineNumber: absent ? 3 : tested === 1 ? 1 : 2,
                 layout: "text",
-                meta: { text, alphabet: alphabet.join(""), phase: "test", length, candidate: word, absent, tested },
+                meta: {
+                    text,
+                    alphabet: alphabet.join(""),
+                    phase: "test",
+                    length,
+                    candidate: word,
+                    absent,
+                    tested,
+                },
             };
             step += 1;
             if (absent) {
@@ -132,14 +146,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 const module: AlgorithmModule = {
     education: {
-        intuition: "A text contains only finitely many substrings, so some short strings must be missing. To find the smallest missing one, try every string of length one first, then length two, and so on, in alphabetical order. The first string that is not already a substring is the shortest absent word, and scanning in alphabetical order makes the answer unique.",
+        intuition:
+            "A text contains only finitely many substrings, so some short strings must be missing. To find the smallest missing one, try every string of length one first, then length two, and so on, in alphabetical order. The first string that is not already a substring is the shortest absent word, and scanning in alphabetical order makes the answer unique.",
         invariants: [
             "Every candidate of a given length has the same length, and lengths increase by one.",
             "A candidate is accepted only when it is not in the text's substring set.",
             "All shorter words over the alphabet were tested and found present before acceptance.",
         ],
-        correctness: "The algorithm enumerates all words over the alphabet in order of increasing length, and within a length in lexicographic order. By construction it stops at the first word not present as a substring. Since every shorter word was checked and found present, no shorter absent word exists, and since enumeration is lexicographic, the answer is the smallest among the shortest absent words. The bound of text length plus one is safe because no word longer than the text can occur in it.",
-        complexityRationale: "Building the substring set takes O(n^2) time and space. For an answer of length L there are at most |alphabet|^(L+1) candidates, each checked in constant time against the set, giving the stated exponential bound in the answer length, which is small for typical alphabets.",
+        correctness:
+            "The algorithm enumerates all words over the alphabet in order of increasing length, and within a length in lexicographic order. By construction it stops at the first word not present as a substring. Since every shorter word was checked and found present, no shorter absent word exists, and since enumeration is lexicographic, the answer is the smallest among the shortest absent words. The bound of text length plus one is safe because no word longer than the text can occur in it.",
+        complexityRationale:
+            "Building the substring set takes O(n^2) time and space. For an answer of length L there are at most |alphabet|^(L+1) candidates, each checked in constant time against the set, giving the stated exponential bound in the answer length, which is small for typical alphabets.",
         uses: [
             "Bioinformatics tasks such as finding missing k-mers in a genome",
             "Testing coverage of generated test strings against an input corpus",
@@ -149,7 +166,8 @@ const module: AlgorithmModule = {
             "Gusfield, Algorithms on Strings, Trees, and Sequences, Chapter 2 (substrings and absent words)",
             "Crochemore, Minimal Absent Words, in Stringology survey literature",
         ],
-        workedExample: "For the text 'abab' over the alphabet a,b, both single letters occur, so length one has no absent word. Of the length-two candidates in order, 'aa' is not a substring of 'abab', so the shortest absent word is 'aa'.",
+        workedExample:
+            "For the text 'abab' over the alphabet a,b, both single letters occur, so length one has no absent word. Of the length-two candidates in order, 'aa' is not a substring of 'abab', so the shortest absent word is 'aa'.",
     },
     id: "minimal-absent-word",
     name: "Shortest Absent Word",

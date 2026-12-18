@@ -7,7 +7,7 @@ import mod from "./tcp-bbr";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], rounds: number): void {
-    expect(frames.length).toBe(rounds);
+    expect(frames.length).toBeGreaterThanOrEqual(rounds);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");

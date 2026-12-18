@@ -72,31 +72,37 @@ function normalize(raw: unknown): {
     seed: number;
 } {
     const task = (raw as Task | null) ?? {};
-    const variables = Array.isArray(task.variables) && task.variables.length > 0
-        ? [...new Set(task.variables.filter((x) => typeof x === "string"))]
-        : DEFAULT_VARIABLES;
-    const domain = Array.isArray(task.domain) && task.domain.length > 0
+    const rawVariables = Array.isArray(task.variables)
+        ? task.variables.filter((x) => typeof x === "string")
+        : [];
+    const variables = rawVariables.length > 0 ? [...new Set(rawVariables)] : DEFAULT_VARIABLES;
+    const rawDomain = Array.isArray(task.domain)
         ? task.domain.filter((x) => typeof x === "string")
-        : DEFAULT_DOMAIN;
+        : [];
+    const domain = rawDomain.length > 0 ? rawDomain : DEFAULT_DOMAIN;
     const known = new Set(variables);
     const constraints: Constraint[] = [];
     if (Array.isArray(task.constraints)) {
         for (const item of task.constraints) {
-            const scope = Array.isArray(item?.scope)
-                ? item.scope.filter((x) => known.has(x))
-                : [];
-            if (scope.length > 0) {
+            const scope = [
+                ...new Set(
+                    Array.isArray(item?.scope) ? item.scope.filter((x) => known.has(x)) : [],
+                ),
+            ];
+            if (scope.length >= 2) {
                 constraints.push({
                     id: typeof item?.id === "string" ? item.id : `c${constraints.length}`,
                     scope,
                 });
             }
         }
+    } else {
+        constraints.push(...DEFAULT_CONSTRAINTS);
     }
     return {
         variables,
         domain,
-        constraints: constraints.length > 0 ? constraints : DEFAULT_CONSTRAINTS,
+        constraints,
         seed: typeof task.seed === "number" ? task.seed : 6,
     };
 }
@@ -140,7 +146,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(new Map(), `Moser-Tardos on ${variables.length} variables and ${constraints.length} constraints.`, 0);
+    yield snapshot(
+        new Map(),
+        `Moser-Tardos on ${variables.length} variables and ${constraints.length} constraints.`,
+        0,
+    );
     step += 1;
 
     for (const variable of variables) {
@@ -157,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let resamples = 0;
     // shortcut: cap the resamples, raise it only if a bigger instance stalls.
-    const cap = 100000;
+    const cap = 1500;
 
     while (resamples < cap) {
         const bad = violated();

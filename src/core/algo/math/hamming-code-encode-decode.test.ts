@@ -16,4 +16,15 @@ describe("HammingCodeEncodeDecode", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("locates and fixes a single-bit error for every data word and position", () => {
+        for (let word = 0; word < 16; word += 1) {
+            const data = [(word >> 3) & 1, (word >> 2) & 1, (word >> 1) & 1, word & 1];
+            for (let error = 1; error <= 7; error += 1) {
+                const frames = [...mod.run({ data, error })];
+                const meta = frames.at(-1)?.meta as Record<string, unknown>;
+                expect(meta["syn"]).toBe(error);
+                expect(meta["fixed"]).toBe(true);
+            }
+        }
+    });
 });

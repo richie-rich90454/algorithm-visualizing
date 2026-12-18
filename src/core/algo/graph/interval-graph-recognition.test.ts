@@ -18,7 +18,8 @@ function referenceIsInterval(labels: string[], edges: Array<[string, string]>): 
         if (arr.length <= 1) return [arr];
         const out: string[][] = [];
         for (let i = 0; i < arr.length; i += 1) {
-            for (const rest of permutations(arr.filter((_, j) => j !== i))) out.push([arr[i] as string, ...rest]);
+            for (const rest of permutations(arr.filter((_, j) => j !== i)))
+                out.push([arr[i] as string, ...rest]);
         }
         return out;
     };
@@ -85,7 +86,10 @@ describe("interval-graph-recognition", () => {
         for (let mask = 0; mask < 1 << pairs.length; mask += 1) {
             const present = new Set(pairs.filter((_, i) => (mask >> i) & 1));
             const graph = graphFrom(labels, present);
-            const expected = referenceIsInterval(labels, [...present].map((k) => k.split("|") as [string, string]));
+            const expected = referenceIsInterval(
+                labels,
+                [...present].map((k) => k.split("|") as [string, string]),
+            );
             expect(verdict(graph), JSON.stringify(graph)).toBe(expected);
         }
     });
@@ -101,6 +105,35 @@ describe("interval-graph-recognition", () => {
             b3: ["a3"],
         };
         expect(verdict(graph)).toBe(false);
+    });
+
+    it("lays out intervals that overlap exactly on the edges", () => {
+        const graphs: Array<Record<string, string[]>> = [
+            { A: ["B"], B: ["A", "C"], C: ["B"] },
+            { A: ["B"], B: ["A", "C", "D"], C: ["B", "D"], D: ["B", "C"] },
+        ];
+        for (const graph of graphs) {
+            const last = [...module.run({ graph })].at(-1)!;
+            expect(last.meta.interval).toBe(true);
+            const spans = new Map<string, [number, number]>();
+            for (const raw of last.meta.intervals as string[]) {
+                const [v, range] = raw.split(":") as [string, string];
+                const [lo, hi] = range.slice(1, -1).split(",").map(Number) as [number, number];
+                spans.set(v, [lo, hi]);
+            }
+            const labels = Object.keys(graph);
+            expect(spans.size).toBe(labels.length);
+            for (let i = 0; i < labels.length; i += 1) {
+                for (let j = i + 1; j < labels.length; j += 1) {
+                    const a = labels[i] as string;
+                    const b = labels[j] as string;
+                    const [la, ha] = spans.get(a) as [number, number];
+                    const [lb, hb] = spans.get(b) as [number, number];
+                    const overlap = la <= hb && lb <= ha;
+                    expect(overlap).toBe(graph[a]!.includes(b));
+                }
+            }
+        }
     });
 
     it("every frame is well formed and the generator terminates", () => {

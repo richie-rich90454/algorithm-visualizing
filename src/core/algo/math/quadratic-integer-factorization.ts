@@ -98,8 +98,11 @@ function factorize(d: number, p: number): Factorization {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { d?: number; primes?: number[] } | null) ?? {};
-    const d = typeof task.d === "number" ? task.d : 2;
-    const primes = task.primes ?? [3, 5, 7, 11, 17, 23, 2];
+    const d = Math.min(1e6, Math.max(-1e6, typeof task.d === "number" ? Math.trunc(task.d) : 2));
+    // shortcut: the brute-force square-root search is O(p), so primes above 10000 are dropped
+    const primes = (task.primes ?? [3, 5, 7, 11, 17, 23, 2]).filter(
+        (p) => Number.isInteger(p) && p >= 2 && p <= 10000,
+    );
     const factors = primes.map((p) => factorize(d, p));
 
     const makeEntities = (focus: number): VisualEntity[] => {
@@ -151,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     : f.type === "inert"
                       ? `p=${f.p}: (D/p)=-1, so p is inert and (p) stays prime with norm ${f.p * f.p}.`
                       : `p=${f.p}: (D/p)=0, so p ramifies as ${f.ideals.join(" ")}.`,
-            codeLineNumber: f.type === "split" ? 5 : f.type === "inert" ? 3 : 2,
+            codeLineNumber: i === 0 ? 1 : f.type === "split" ? 4 : f.type === "inert" ? 3 : 2,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -172,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [],
         edges: [],
         description: `Classified ${factors.length} prime(s): ${factors.filter((f) => f.type === "split").length} split, ${factors.filter((f) => f.type === "inert").length} inert, ${factors.filter((f) => f.type === "ramified").length} ramified.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: 0,
@@ -195,11 +198,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "compute the field discriminant D from the squarefree d",
         "for each rational prime p evaluate the Kronecker symbol (D/p)",
-        "if the symbol is zero declare p ramified and stop for this p",
+        "if the symbol is zero declare p ramified",
         "if the symbol is minus one declare p inert with ideal (p) of norm p squared",
-        "if the symbol is plus one search for x with x squared congruent to d mod p",
-        "form the prime ideals (p, sqrt(d)-x) and (p, sqrt(d)+x) of norm p",
-        "record the factorization type and continue with the next prime",
+        "if the symbol is plus one search x with x squared congruent to d mod p and form the ideals (p, sqrt(d)-x) and (p, sqrt(d)+x)",
         "done: report split, inert, and ramified counts",
     ],
     education: {

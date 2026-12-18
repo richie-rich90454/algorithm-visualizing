@@ -45,14 +45,22 @@ describe("Degree Centrality", () => {
         const expected = bruteDegrees(input.edges);
         labels.forEach((label, index) => {
             expect(degree[index]).toBe(expected.get(label));
-            expect(centrality[index]).toBeCloseTo((expected.get(label) ?? 0) / (labels.length - 1), 10);
+            expect(centrality[index]).toBeCloseTo(
+                (expected.get(label) ?? 0) / (labels.length - 1),
+                10,
+            );
             expect(centrality[index]!).toBeGreaterThanOrEqual(0);
             expect(centrality[index]!).toBeLessThanOrEqual(1);
         });
     });
 
     it("ranks the center of a star at one and leaves at 1/(n-1)", () => {
-        const edges: Array<[string, string]> = [["A", "C"], ["B", "C"], ["D", "C"], ["E", "C"]];
+        const edges: Array<[string, string]> = [
+            ["A", "C"],
+            ["B", "C"],
+            ["D", "C"],
+            ["E", "C"],
+        ];
         const frames = [...mod.run({ edges })];
         const meta = frames[frames.length - 1]!.meta;
         const labels = meta["labels"] as string[];

@@ -36,13 +36,7 @@
  *   - Respects the motion model, unlike a purely geometric RRT.
  */
 
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEdge,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
 interface Vec {
     x: number;
@@ -88,7 +82,14 @@ function mulberry32(seed: number): () => number {
     };
 }
 
-function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+function segmentDistance(
+    px: number,
+    py: number,
+    ax: number,
+    ay: number,
+    bx: number,
+    by: number,
+): number {
     const dx = bx - ax;
     const dy = by - ay;
     const lengthSq = dx * dx + dy * dy;
@@ -129,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const dt = Math.max(1e-3, task.dt ?? 0.4);
     const maxSpeed = Math.max(1e-3, task.maxSpeed ?? 2);
-    const maxIterations = Math.max(1, Math.floor(task.maxIterations ?? 400));
+    const maxIterations = Math.max(1, Math.min(5000, Math.floor(task.maxIterations ?? 400)));
     const rng = mulberry32(task.seed ?? 11);
 
     const clamp = (value: number, low: number, high: number): number =>
@@ -168,12 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "node" as const,
             label: index === 0 ? "start" : "",
             value: index,
-            state:
-                index === reached
-                    ? "path"
-                    : index === nodes.length - 1
-                      ? "active"
-                      : "visited",
+            state: index === reached ? "path" : index === nodes.length - 1 ? "active" : "visited",
             x: node.state.x,
             y: node.state.y,
             width: 0,

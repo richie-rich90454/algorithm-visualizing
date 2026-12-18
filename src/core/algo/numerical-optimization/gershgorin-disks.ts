@@ -38,7 +38,9 @@ const DEFAULT_MATRIX = [
 
 function normalizeMatrix(raw: unknown): number[][] {
     if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_MATRIX.map((row) => [...row]);
-    const rows = raw.map((row) => (Array.isArray(row) ? row.map((v) => (Number.isFinite(v) ? Number(v) : 0)) : []));
+    const rows = raw.map((row) =>
+        Array.isArray(row) ? row.map((v) => (Number.isFinite(v) ? Number(v) : 0)) : [],
+    );
     const n = Math.max(1, Math.min(8, rows.length));
     return Array.from({ length: n }, (_, i) =>
         Array.from({ length: n }, (_, j) => rows[i]?.[j] ?? 0),
@@ -92,7 +94,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const radii: number[] = new Array(n).fill(0);
     let step = 0;
 
-    const frame = (activeRow: number, activeCol: number, description: string, codeLineNumber: number, extra: Record<string, number | string | boolean | number[]> = {}): VisualFrame => ({
+    const frame = (
+        activeRow: number,
+        activeCol: number,
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | string | boolean | number[]> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(matrix, radii, activeRow, activeCol),
         edges: [],
@@ -120,17 +128,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let j = 0; j < n; j += 1) {
             if (j === i) continue;
             radii[i] = (radii[i] ?? 0) + Math.abs(matrix[i]?.[j] ?? 0);
-            yield frame(i, j, `Add |A[${i}][${j}]| = ${Math.abs(matrix[i]?.[j] ?? 0)}; radius is now ${radii[i]}.`, 3);
+            yield frame(
+                i,
+                j,
+                `Add |A[${i}][${j}]| = ${Math.abs(matrix[i]?.[j] ?? 0)}; radius is now ${radii[i]}.`,
+                3,
+            );
         }
         yield frame(i, n + 1, `Disk ${i}: center ${matrix[i]?.[i] ?? 0}, radius ${radii[i]}.`, 4);
     }
 
     const excludesZero = matrix.every((row, i) => Math.abs(row[i] ?? 0) > (radii[i] ?? 0));
-    yield frame(-1, -1, excludesZero
-        ? "No disk contains zero, so the matrix is guaranteed non-singular."
-        : "Some disk may contain zero, so invertibility is not decided by this test.", 5);
+    yield frame(
+        -1,
+        -1,
+        excludesZero
+            ? "No disk contains zero, so the matrix is guaranteed non-singular."
+            : "Some disk may contain zero, so invertibility is not decided by this test.",
+        5,
+    );
 
-    yield frame(-1, -1, `Done: disks [${matrix.map((row, i) => `${row[i] ?? 0}±${radii[i] ?? 0}`).join(", ")}] contain every eigenvalue.`, 6);
+    yield frame(
+        -1,
+        -1,
+        `Done: disks [${matrix.map((row, i) => `${row[i] ?? 0}±${radii[i] ?? 0}`).join(", ")}] contain every eigenvalue.`,
+        6,
+    );
 }
 
 const module: AlgorithmModule = {

@@ -16,7 +16,12 @@ function reference(segments: Segment[], k: number) {
             const total = Math.max(0, Math.floor(s.total));
             const live = Math.max(0, Math.min(total, Math.floor(s.live)));
             const free = total - live;
-            return { id: s.id, live, free, score: live === 0 ? Number.POSITIVE_INFINITY : free / live };
+            return {
+                id: s.id,
+                live,
+                free,
+                score: live === 0 ? Number.POSITIVE_INFINITY : free / live,
+            };
         })
         .sort((a, b) => b.score - a.score || a.id - b.id);
     const chosen = ranked.slice(0, k);

@@ -36,6 +36,14 @@ describe("yEnc encoding", () => {
         }
     });
 
+    it("treats text input as UTF-8 bytes", () => {
+        const text = "héllo ☃";
+        const last = collect({ text }).at(-1)!;
+        const bytes = [...new TextEncoder().encode(text)];
+        expect(oracleDecode(last.meta["encoded"] as number[])).toEqual(bytes);
+        expect(last.meta["roundTrip"]).toBe(true);
+    });
+
     it("escapes the shifted escape byte, NUL, carriage return, and line feed", () => {
         const last = collect({ bytes: [19, 214, 224, 227] }).at(-1)!;
         expect(last.meta["encodedBytes"]).toBe(8);

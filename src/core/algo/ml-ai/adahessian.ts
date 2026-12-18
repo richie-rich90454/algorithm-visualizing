@@ -62,8 +62,8 @@ function rademacher(iteration: number): number {
 
 /** The AdaHessian generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             target?: number;
             start?: number;
             iterations?: number;
@@ -71,11 +71,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             beta1?: number;
             beta2?: number;
             epsilon?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const target = typeof task.target === "number" ? task.target : 3;
     const start = typeof task.start === "number" ? task.start : 0;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 30;
+    const iterations = Number.isFinite(task.iterations)
+        ? Math.min(1000, Math.max(1, Math.floor(task.iterations as number)))
+        : 30;
     const rate = typeof task.learningRate === "number" ? task.learningRate : 0.15;
     const beta1 = typeof task.beta1 === "number" ? task.beta1 : 0.9;
     const beta2 = typeof task.beta2 === "number" ? task.beta2 : 0.999;
@@ -115,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(history, history.length - 1),
             edges: [],
             description: `Iteration ${iteration}: gradient ${gradient.toFixed(3)}, curvature ${curvature.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: iteration < iterations ? 6 : 7,
+            codeLineNumber: 1 + ((iteration - 1) % 4),
             layout: "point",
             meta: { iteration, weight: w, loss, gradient, curvature, m, v },
         };
@@ -127,9 +128,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(history, -1),
         edges: [],
         description: `Finished after ${iterations} iteration(s); weight ${w.toFixed(4)}, loss ${lossAt(w, target).toFixed(6)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
-        meta: { iteration: iterations, weight: w, loss: lossAt(w, target), converged: lossAt(w, target) < 0.01, curvature: 2 },
+        meta: {
+            iteration: iterations,
+            weight: w,
+            loss: lossAt(w, target),
+            converged: lossAt(w, target) < 0.01,
+            curvature: 2,
+        },
     };
 }
 
@@ -168,11 +175,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize weight, first moment m = 0, second moment v = 0",
-        "for each iteration compute the gradient of the loss",
-        "draw a random sign and estimate the diagonal Hessian with a probe",
+        "for each iteration compute the gradient and estimate the diagonal Hessian with a sign probe",
         "update m from the gradient and v from the squared curvature",
-        "bias-correct m and v by their decay powers",
-        "subtract the learning rate times corrected m over corrected square root of v",
+        "bias-correct m and v by their decay powers and subtract the learning rate times corrected m over corrected square root of v",
         "record the new loss on the curve",
         "done: report the final weight and loss",
     ],

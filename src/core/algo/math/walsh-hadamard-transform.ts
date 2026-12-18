@@ -77,8 +77,14 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; valuesB?: number[] } | null) ?? {};
-    const values = task.values ?? [1, 2, 3, 4];
-    const second = task.valuesB ?? [5, 6, 7, 8];
+    const values = (Array.isArray(task.values) ? task.values : [1, 2, 3, 4])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 128);
+    const second = (Array.isArray(task.valuesB) ? task.valuesB : [5, 6, 7, 8])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 128);
+    if (values.length === 0) values.push(0);
+    if (second.length === 0) second.push(0);
     const n = nextPowerOfTwo(Math.max(values.length, second.length));
     const a = new Array<number>(n).fill(0);
     const b = new Array<number>(n).fill(0);
@@ -203,7 +209,7 @@ const module: AlgorithmModule = {
         "replace each pair (u, v) with (u+v, u-v)",
         "multiply the two transformed vectors pointwise",
         "apply the same butterfly stages to the product; divide by n and report the XOR convolution",
-        ],
+    ],
 };
 
 export default module;

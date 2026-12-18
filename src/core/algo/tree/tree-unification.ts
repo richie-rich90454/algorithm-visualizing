@@ -120,20 +120,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return current;
     };
 
-    const occurs = (name: string, node: string): boolean => {
+    const occurs = (name: string, node: string, seen = new Set<string>()): boolean => {
         const current = deref(node);
+        if (seen.has(current)) return false;
+        seen.add(current);
         if ((registry.get(current)?.label ?? "") === name) return true;
-        return (registry.get(current)?.children ?? []).some((child) => occurs(name, child));
+        return (registry.get(current)?.children ?? []).some((child) => occurs(name, child, seen));
     };
 
-    const resolveTerm = (node: string): string => {
+    const resolveTerm = (node: string, seen = new Set<string>()): string => {
         const current = deref(node);
         const entry = registry.get(current);
         const label = entry?.label ?? "?";
         if (isVariable(label)) return label;
+        if (seen.has(current)) return label;
+        seen.add(current);
         const kids = entry?.children ?? [];
         if (kids.length === 0) return label;
-        return `${label}(${kids.map((child) => resolveTerm(child)).join(",")})`;
+        return `${label}(${kids.map((child) => resolveTerm(child, seen)).join(",")})`;
     };
 
     const substitutionText = (): string =>
@@ -210,11 +214,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const labelV = registry.get(v)?.label ?? "?";
 
         markPair(u, v, "comparing");
-        yield snap(
-            `Pair ${resolveTerm(u)} with ${resolveTerm(v)} after dereferencing.`,
-            1,
-            { pair: `${resolveTerm(u)} = ${resolveTerm(v)}`, remaining: stack.length },
-        );
+        yield snap(`Pair ${resolveTerm(u)} with ${resolveTerm(v)} after dereferencing.`, 1, {
+            pair: `${resolveTerm(u)} = ${resolveTerm(v)}`,
+            remaining: stack.length,
+        });
 
         if (u === v) continue;
 
@@ -264,11 +267,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let index = childrenU.length - 1; index >= 0; index -= 1) {
                 stack.push([childrenU[index] as string, childrenV[index] as string]);
             }
-            yield snap(
-                `${labelU} matches ${labelV}; push ${childrenU.length} child pair(s).`,
-                5,
-                { symbol: labelU, children: childrenU.length },
-            );
+            yield snap(`${labelU} matches ${labelV}; push ${childrenU.length} child pair(s).`, 5, {
+                symbol: labelU,
+                children: childrenU.length,
+            });
             continue;
         }
 

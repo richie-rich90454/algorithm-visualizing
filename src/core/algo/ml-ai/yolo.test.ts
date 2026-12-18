@@ -26,7 +26,10 @@ describe("YOLO matching and NMS", () => {
     });
 
     it("matches anchors to the best target above threshold", () => {
-        const anchors: Array<[number, number, number, number]> = [[0, 0, 2, 2], [10, 10, 11, 11]];
+        const anchors: Array<[number, number, number, number]> = [
+            [0, 0, 2, 2],
+            [10, 10, 11, 11],
+        ];
         expect(matchAnchors(anchors, [[0, 0, 2, 2]], 0.5)).toEqual([0, -1]);
     });
 
@@ -35,7 +38,7 @@ describe("YOLO matching and NMS", () => {
             { box: [0, 0, 4, 4], score: 0.95, classId: 0 },
             { box: [0.2, 0.2, 4.1, 4.2], score: 0.88, classId: 0 },
             { box: [6, 6, 9, 9], score: 0.72, classId: 0 },
-            { box: [0, 0, 4, 4], score: 0.80, classId: 1 },
+            { box: [0, 0, 4, 4], score: 0.8, classId: 1 },
         ];
         const result = nms(detections, 0.4);
         expect(result.kept).toEqual([0, 3, 2]);

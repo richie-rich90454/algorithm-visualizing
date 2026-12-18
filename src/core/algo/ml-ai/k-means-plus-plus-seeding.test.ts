@@ -54,7 +54,12 @@ describe("KMeansPlusPlusSeeding", () => {
         );
         expect(weightedFrames.length).toBeGreaterThan(0);
         for (const frame of weightedFrames) {
-            const priorCenters = (frame.meta["centers"] as number[]).slice(0, -1);
+            const allCenters = frame.meta["centers"] as number[];
+            const sampled = frame.meta["sampled"] as number | undefined;
+            const priorCenters =
+                sampled !== undefined && allCenters[allCenters.length - 1] === sampled
+                    ? allCenters.slice(0, -1)
+                    : allCenters;
             const expected = bruteDistances(input.points, priorCenters);
             const emitted = frame.meta["squaredDistances"] as number[];
             for (let i = 0; i < expected.length; i += 1) {

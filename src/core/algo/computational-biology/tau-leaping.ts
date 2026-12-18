@@ -162,14 +162,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     yield frame(`t = 0 and x = ${population}; the history starts with one entry.`, 1);
 
+    let narrated = false;
     while (time < horizon && history.length <= maxSteps) {
-        yield frame(`t = ${time.toFixed(4)} < ${horizon}: take another leap.`, 2);
-
         const birth = birthRate * population;
         const death = deathRate * population;
         const rates = [birth, death];
         propensities.push(rates);
-        yield frame(`Propensities: birth a1 = ${birth.toFixed(4)}, death a2 = ${death.toFixed(4)}.`, 3);
+        yield frame(
+            `Propensities: birth a1 = ${birth.toFixed(4)}, death a2 = ${death.toFixed(4)}.`,
+            3,
+        );
 
         if (birth + death <= 0) {
             yield frame("No reaction can fire from this state, so the process has stopped.", 2);
@@ -186,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         taus.push(tau);
-        yield frame(`Leap condition bounds tau to ${tau.toFixed(4)}.`, 4);
+        if (!narrated) yield frame(`Leap condition bounds tau to ${tau.toFixed(4)}.`, 4);
 
         const draws: number[] = [];
         const means: number[] = [];
@@ -202,23 +204,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         uniforms.push(draws);
         lambdas.push(means);
         firings.push(counts);
-        yield frame(
-            `Draw k1 = ${counts[0]} birth(s) and k2 = ${counts[1]} death(s) from Poisson means ${means.map((m) => m.toFixed(3)).join(" and ")}.`,
-            5,
-            { k1: counts[0] ?? 0, k2: counts[1] ?? 0 },
-        );
 
         const next = population + (counts[0] ?? 0) - (counts[1] ?? 0);
         if (next < 0) clamped += 1;
         population = Math.max(0, next);
         time = Math.min(horizon, time + tau);
-        yield frame(`Update x = ${history[history.length - 1]} + ${counts[0]} - ${counts[1]} = ${population}.`, 6, {
-            clamped,
-        });
-
         history.push(population);
         times.push(time);
-        yield frame(`Record (t = ${time.toFixed(4)}, x = ${population}) as leap ${history.length - 1}.`, 7);
+        if (!narrated) {
+            yield frame(
+                `Draw k1 = ${counts[0]} birth(s) and k2 = ${counts[1]} death(s) from Poisson means ${means.map((m) => m.toFixed(3)).join(" and ")}.`,
+                5,
+                { k1: counts[0] ?? 0, k2: counts[1] ?? 0 },
+            );
+            yield frame(
+                `Update x = ${history[history.length - 2]} + ${counts[0]} - ${counts[1]} = ${population}.`,
+                6,
+                {
+                    clamped,
+                },
+            );
+            yield frame(
+                `Record (t = ${time.toFixed(4)}, x = ${population}) as leap ${history.length - 1}.`,
+                7,
+            );
+            narrated = true;
+        }
+        yield frame(
+            `Leap done; t = ${time.toFixed(4)} < ${horizon} while the history stays under ${maxSteps}.`,
+            2,
+        );
     }
 
     yield frame(

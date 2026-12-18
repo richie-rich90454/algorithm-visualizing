@@ -73,7 +73,9 @@ describe("Quantum Lanczos", () => {
         ];
         for (const testCase of cases) {
             const n = testCase.energies.length;
-            const frames = [...mod.run({ ...testCase, initial: new Array<number>(n).fill(1), krylov: n })];
+            const frames = [
+                ...mod.run({ ...testCase, initial: new Array<number>(n).fill(1), krylov: n }),
+            ];
             checkFrames(frames, n);
             const final = frames[frames.length - 1]?.meta;
             const ritz = (final?.["ritzValues"] as number[]) ?? [];

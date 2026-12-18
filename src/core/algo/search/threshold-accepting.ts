@@ -150,7 +150,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (objective(xAt(current)) < objective(xAt(best))) {
             best = current;
-            yield frame(new Map([[best, "sorted"]]), `New best: x = ${xAt(best)}.`, 4, { iteration });
+            yield frame(new Map([[best, "sorted"]]), `New best: x = ${xAt(best)}.`, 4, {
+                iteration,
+            });
             step += 1;
         }
 
@@ -190,7 +192,7 @@ const module: AlgorithmModule = {
             "Kirkpatrick, Gelatt, and Vecchi, Optimization by Simulated Annealing, Science, 1983",
         ],
         workedExample:
-            "Start at x = 7.5 with T = 1.5. Proposing x = 6.5 raises f from 21.75 to 13.25, a change of −8.5, so the move is accepted. Later, with T = 0.1, proposing x = 5.0 from x = 3.5 raises f by 2.25, which exceeds T, so the move is rejected and the walk stays near the minimum.",
+            "Start at x = 7.5 with T = 1.5. Proposing x = 6.5 lowers f from 21.75 to 12.75, a change of −9.0, so the move is accepted. Later, with T = 0.1, proposing x = 5.0 from x = 3.5 raises f from 0.75 to 4.5, a change of +3.75 that exceeds T, so the move is rejected and the walk stays near the minimum.",
     },
     id: "threshold-accepting",
     name: "Threshold Accepting",

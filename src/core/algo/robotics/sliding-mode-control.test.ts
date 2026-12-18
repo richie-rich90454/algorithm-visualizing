@@ -84,7 +84,9 @@ describe("Sliding mode control", () => {
         const controls = last.meta["controls"] as number[];
         for (let t = 0; t < errors.length; t += 1) {
             const edot = surfaces[t]! - input.lambda * errors[t]!;
-            expect(Math.abs(controls[t]!)).toBeLessThanOrEqual(input.lambda * Math.abs(edot) + input.gain + 1e-6);
+            expect(Math.abs(controls[t]!)).toBeLessThanOrEqual(
+                input.lambda * Math.abs(edot) + input.gain + 1e-6,
+            );
         }
     });
 

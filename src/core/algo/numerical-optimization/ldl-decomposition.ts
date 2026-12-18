@@ -51,7 +51,8 @@ function makeCells(
             } else if (isComputed) {
                 state = "sorted";
             }
-            const value = col < row ? (lower[row]?.[col] ?? 0) : col === row ? (diagonal[row] ?? 0) : 0;
+            const value =
+                col < row ? (lower[row]?.[col] ?? 0) : col === row ? (diagonal[row] ?? 0) : 0;
             cells.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -109,11 +110,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let failed = false;
+    let shownResidual = false;
     for (let col = 0; col < n && !failed; col += 1) {
+        if (col === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(lower, diagonal, computed, null),
+                edges: [],
+                description: `Column loop: compute D[j] then the entries below it for j = 0 .. ${n - 1}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    rows: n,
+                    cols: n,
+                    n,
+                    matrix: flatten(matrix),
+                    lower: flatten(lower),
+                    diagonal: diagonal.slice(),
+                    maxError: 0,
+                    failed: false,
+                },
+            };
+        }
         let pivot = matrix[col]?.[col] ?? 0;
         for (let k = 0; k < col; k += 1) {
             const lck = lower[col]?.[k] ?? 0;
             pivot -= lck * lck * (diagonal[k] ?? 0);
+        }
+        if (col === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(lower, diagonal, computed, [col, col]),
+                edges: [],
+                description: `Pivot check: D[${col}] = ${pivot.toFixed(4)} is ${Math.abs(pivot) < 1e-12 ? "nearly zero" : "nonzero"}, so the column continues.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: n,
+                    cols: n,
+                    n,
+                    matrix: flatten(matrix),
+                    lower: flatten(lower),
+                    diagonal: diagonal.slice(),
+                    maxError: 0,
+                    failed: false,
+                },
+            };
         }
         if (Math.abs(pivot) < 1e-12) {
             failed = true;
@@ -165,6 +207,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let k = 0; k < col; k += 1) {
                 sum -= (lower[row]?.[k] ?? 0) * (diagonal[k] ?? 0) * (lower[col]?.[k] ?? 0);
             }
+            if (!shownResidual && col === 0) {
+                shownResidual = true;
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(lower, diagonal, computed, [row, col]),
+                    edges: [],
+                    description: `Residual A[${row}][${col}] minus earlier L D L products = ${sum.toFixed(4)}.`,
+                    codeLineNumber: 5,
+                    layout: "grid",
+                    meta: {
+                        rows: n,
+                        cols: n,
+                        n,
+                        matrix: flatten(matrix),
+                        lower: flatten(lower),
+                        diagonal: diagonal.slice(),
+                        maxError: 0,
+                        failed: false,
+                    },
+                };
+            }
             lower[row]![col] = sum / pivot;
             computed[row]![col] = true;
             yield {
@@ -206,13 +269,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeCells(lower, diagonal, computed, null),
+        edges: [],
+        description: `All ${n} column(s) processed; the factorization is ${failed ? "incomplete" : "complete"}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols: n,
+            n,
+            matrix: flatten(matrix),
+            lower: flatten(lower),
+            diagonal: diagonal.slice(),
+            maxError,
+            failed,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeCells(lower, diagonal, computed, null),
         edges: [],
         description: failed
             ? `Factorization failed at a zero pivot.`
             : `Factorization complete: A = L D L^T with maximum entry error ${maxError.toExponential(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: n,

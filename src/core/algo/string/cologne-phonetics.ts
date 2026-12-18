@@ -56,8 +56,8 @@ function normalize(text: string): string {
  */
 function letterCode(word: string, i: number): string {
     const ch = word[i] ?? "";
-    const prev = i > 0 ? word[i - 1] ?? "" : "";
-    const next = i + 1 < word.length ? word[i + 1] ?? "" : "";
+    const prev = i > 0 ? (word[i - 1] ?? "") : "";
+    const next = i + 1 < word.length ? (word[i + 1] ?? "") : "";
 
     if ("AEIJOUY".includes(ch)) return "0";
     switch (ch) {
@@ -79,10 +79,13 @@ function letterCode(word: string, i: number): string {
         case "Q":
             return "4";
         case "C":
-            // C before S or Z sounds like a hiss; otherwise it is a hard 4.
-            return next.length > 0 && "SZ".includes(next) ? "8" : "4";
+            // C sounds like a hiss after S/Z or before S/Z; otherwise it is a hard 4.
+            return (prev.length > 0 && "SZ".includes(prev)) ||
+                (next.length > 0 && "SZ".includes(next))
+                ? "8"
+                : "4";
         case "X":
-            return prev === "C" ? "8" : "48";
+            return prev === "C" || prev === "K" ? "8" : "48";
         case "L":
             return "5";
         case "M":

@@ -80,10 +80,7 @@ function makeNodes(
 }
 
 /** Build undirected edge entities with state overrides. */
-function makeEdges(
-    edges: Edge[],
-    states: Map<number, EntityState> = new Map(),
-): VisualEdge[] {
+function makeEdges(edges: Edge[], states: Map<number, EntityState> = new Map()): VisualEdge[] {
     return edges.map(([a, b, weight], index) => ({
         id: `edge-${index}`,
         sourceId: `node-${a}`,
@@ -110,6 +107,7 @@ function maxFlow(
         flows.set(index, 0);
     }
     let value = 0;
+    if (source === sink) return { value, flows };
 
     const residualCap = (index: number, from: string): number => {
         const [a, b] = edges[index] ?? ["", ""];
@@ -296,7 +294,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
 
-            if (dist.get(sink) === Infinity) {
+            if (!Number.isFinite(dist.get(sink) ?? Infinity)) {
                 yield snap(
                     `${sink} is unreachable from ${source}; the requirements cannot be met.`,
                     5,
@@ -353,16 +351,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const total = [...chosen].reduce((sum, index) => sum + (edges[index]?.[2] ?? 0), 0);
-    yield snap(
-        `Feasible survivable network: ${chosen.size} edge(s), total cost ${total}.`,
-        6,
-        {
-            feasible: true,
-            cost: total,
-            chosenEdges: [...chosen].map((index) => `${edges[index]?.[0]}-${edges[index]?.[1]}`),
-            done: true,
-        },
-    );
+    yield snap(`Feasible survivable network: ${chosen.size} edge(s), total cost ${total}.`, 6, {
+        feasible: true,
+        cost: total,
+        chosenEdges: [...chosen].map((index) => `${edges[index]?.[0]}-${edges[index]?.[1]}`),
+        done: true,
+    });
 }
 
 const module: AlgorithmModule = {

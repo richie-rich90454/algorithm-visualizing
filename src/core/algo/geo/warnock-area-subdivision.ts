@@ -75,7 +75,14 @@ function pointInPolygon(p: Pt, poly: Poly): boolean {
 }
 
 /** Liang-Barsky clip: does segment a-b touch the closed rectangle? */
-function segmentIntersectsRect(a: Pt, b: Pt, x0: number, y0: number, x1: number, y1: number): boolean {
+function segmentIntersectsRect(
+    a: Pt,
+    b: Pt,
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+): boolean {
     let t0 = 0;
     let t1 = 1;
     const dx = b[0] - a[0];
@@ -155,13 +162,18 @@ function classify(r: Region, polys: Poly[]): { status: Region["status"]; owner: 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as
-            | { viewport?: [number, number, number, number]; polygons?: Poly[]; maxDepth?: number }
-            | null) ?? {};
-    const viewport = task.viewport ?? DEFAULT_VIEWPORT;
-    const polys = Array.isArray(task.polygons) && task.polygons.length > 0 ? task.polygons : DEFAULT_POLYGONS;
+        (input as {
+            viewport?: [number, number, number, number];
+            polygons?: Poly[];
+            maxDepth?: number;
+        } | null) ?? {};
+    const polys =
+        Array.isArray(task.polygons) && task.polygons.length > 0 ? task.polygons : DEFAULT_POLYGONS;
     const maxDepth = Math.max(1, Math.min(3, Math.floor(task.maxDepth ?? 2)));
-    const [vx0, vy0, vx1, vy1] = viewport;
+    const vx0 = task.viewport?.[0] ?? DEFAULT_VIEWPORT[0];
+    const vy0 = task.viewport?.[1] ?? DEFAULT_VIEWPORT[1];
+    const vx1 = task.viewport?.[2] ?? DEFAULT_VIEWPORT[2];
+    const vy1 = task.viewport?.[3] ?? DEFAULT_VIEWPORT[3];
 
     let nextId = 1;
     const regions: Region[] = [
@@ -241,11 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return { regions: regions.length, inside, outside, partial, open, maxDepth };
     };
 
-    const frame = (
-        line: number,
-        description: string,
-        highlight = -1,
-    ): VisualFrame => ({
+    const frame = (line: number, description: string, highlight = -1): VisualFrame => ({
         stepNumber: step,
         entities: [...polyNodes.map((e) => ({ ...e })), ...regionEntities(highlight)],
         edges: polyEdges.map((e) => ({ ...e })),
@@ -268,10 +276,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const region = regions[index];
         if (!region) break;
 
-        yield frame(2, `Classify window ${region.id} at depth ${region.depth} against every polygon.`, region.id);
+        yield frame(
+            2,
+            `Classify window ${region.id} at depth ${region.depth} against every polygon.`,
+            region.id,
+        );
         step += 1;
 
-        yield frame(3, "The window crosses a boundary, so split it into four quadrants.", region.id);
+        yield frame(
+            3,
+            "The window crosses a boundary, so split it into four quadrants.",
+            region.id,
+        );
         step += 1;
 
         const mx = (region.x0 + region.x1) / 2;
@@ -309,7 +325,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const summary = counts();
-    yield frame(5, `Leaves kept: ${summary.inside} filled, ${summary.partial} unresolved at max depth.`);
+    yield frame(
+        5,
+        `Leaves kept: ${summary.inside} filled, ${summary.partial} unresolved at max depth.`,
+    );
     step += 1;
     yield frame(6, "The work list now holds only leaves.");
     step += 1;

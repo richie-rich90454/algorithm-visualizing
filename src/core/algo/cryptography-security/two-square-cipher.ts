@@ -17,7 +17,10 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 const ALPHABET = "ABCDEFGHIKLMNOPQRSTUVWXYZ";
 
 function clean(text: string): string {
-    return text.toUpperCase().replace(/J/g, "I").replace(/[^A-Z]/g, "");
+    return text
+        .toUpperCase()
+        .replace(/J/g, "I")
+        .replace(/[^A-Z]/g, "");
 }
 
 function square(keyword: string): string[] {
@@ -43,10 +46,24 @@ function encipherPair(a: string[], b: string[], pair: string): Pair {
     const [r1, c1] = locate(a, pair[0] ?? "A");
     const [r2, c2] = locate(b, pair[1] ?? "A");
     if (r1 === r2) {
-        return [a[r1 * 5 + ((c1 + 1) % 5)] ?? "A", b[r2 * 5 + ((c2 + 1) % 5)] ?? "A", r1, c1, r2, c2];
+        return [
+            a[r1 * 5 + ((c1 + 1) % 5)] ?? "A",
+            b[r2 * 5 + ((c2 + 1) % 5)] ?? "A",
+            r1,
+            c1,
+            r2,
+            c2,
+        ];
     }
     if (c1 === c2) {
-        return [a[((r1 + 1) % 5) * 5 + c1] ?? "A", b[((r2 + 1) % 5) * 5 + c2] ?? "A", r1, c1, r2, c2];
+        return [
+            a[((r1 + 1) % 5) * 5 + c1] ?? "A",
+            b[((r2 + 1) % 5) * 5 + c2] ?? "A",
+            r1,
+            c1,
+            r2,
+            c2,
+        ];
     }
     return [a[r1 * 5 + c2] ?? "A", b[r2 * 5 + c1] ?? "A", r1, c1, r2, c2];
 }
@@ -113,13 +130,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const cipherPairs: string[] = [];
+    yield {
+        stepNumber: 1,
+        entities: makeCells(a, b, new Set()),
+        edges: [],
+        description: `Padded plaintext ${padded}; processing ${padded.length / 2} pair(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...base, phase: "pad", ciphertext: "" },
+    };
+    let step = 2;
     for (let i = 0; i < padded.length; i += 2) {
         const pair = (padded[i] ?? "A") + (padded[i + 1] ?? "A");
         const [x, y, r1, c1, r2, c2] = encipherPair(a, b, pair);
         cipherPairs.push(x + y);
+        const located = new Set([`cell-${r1}-${c1}`, `cell-${r2}-${5 + c2}`]);
+        yield {
+            stepNumber: step,
+            entities: makeCells(a, b, located),
+            edges: [],
+            description: `Pair ${i / 2}: ${pair[0]} at (${r1}, ${c1}) and ${pair[1]} at (${r2}, ${c2}).`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                ...base,
+                phase: "locate",
+                digraph: i / 2,
+                ciphertext: cipherPairs.slice(0, -1).join(""),
+            },
+        };
+        step += 1;
         const active = new Set([`cell-${r1}-${c1}`, `cell-${r2}-${5 + c2}`]);
         yield {
-            stepNumber: i / 2 + 1,
+            stepNumber: step,
             entities: makeCells(a, b, active),
             edges: [],
             description: `Pair ${i / 2}: ${pair} becomes ${x}${y} by the row, column, or rectangle rule.`,
@@ -127,16 +170,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "grid",
             meta: { ...base, phase: "encrypt", digraph: i / 2, ciphertext: cipherPairs.join("") },
         };
+        step += 1;
     }
 
     const ciphertext = cipherPairs.join("");
     const recovered = cipherPairs.map((pair) => decipherPair(a, b, pair)).join("");
     yield {
-        stepNumber: padded.length / 2 + 1,
+        stepNumber: step,
         entities: makeCells(a, b, new Set()),
         edges: [],
         description: `Ciphertext ${ciphertext}; reversing every shift restores ${recovered}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...base, phase: "done", ciphertext, plaintext: recovered },
     };
@@ -176,11 +220,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "merge I and J and build two five-by-five key squares",
-        "pad the plaintext to an even length with X",
-        "for each pair locate the letters in the two squares",
-        "shift both letters right when they share a row",
-        "shift both letters down when they share a column",
-        "otherwise swap the two column positions",
+        "pad the plaintext to an even length and take each pair",
+        "locate the letters in the two squares",
+        "shift or swap them by the row, column, or rectangle rule",
         "done: reverse the rule to decrypt",
     ],
 };

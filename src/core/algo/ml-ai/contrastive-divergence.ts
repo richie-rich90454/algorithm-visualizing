@@ -85,12 +85,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (vBias.length < 2) {
         vBias.push(0);
     }
-    const k = typeof task.k === "number" ? Math.max(1, Math.floor(task.k)) : 1;
+    const k = typeof task.k === "number" ? Math.min(1000, Math.max(1, Math.floor(task.k))) : 1;
     const random = mulberry32(typeof task.seed === "number" ? task.seed : 7);
 
     const pHidden = (visible: number[]): number[] =>
         hBias.map((bias, j) =>
-            sigmoid(bias + (W[2 * j] ?? 0) * (visible[0] ?? 0) + (W[2 * j + 1] ?? 0) * (visible[1] ?? 0)),
+            sigmoid(
+                bias +
+                    (W[2 * j] ?? 0) * (visible[0] ?? 0) +
+                    (W[2 * j + 1] ?? 0) * (visible[1] ?? 0),
+            ),
         );
     const pVisible = (hidden: number[]): number[] =>
         vBias.map((bias, i) =>
@@ -149,7 +153,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Reconstructed visible vector (${visiblePrime[0]}, ${visiblePrime[1]}).`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { k, dataProb: dataProb.slice(), dataSample: dataSample.slice(), visiblePrime: visiblePrime.slice() },
+        meta: {
+            k,
+            dataProb: dataProb.slice(),
+            dataSample: dataSample.slice(),
+            visiblePrime: visiblePrime.slice(),
+        },
     };
 
     yield {

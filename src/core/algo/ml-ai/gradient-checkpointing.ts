@@ -38,7 +38,13 @@ interface CheckpointInput {
  */
 export function checkpointPlan(n: number, segment?: number) {
     const layers = Math.max(0, Math.floor(n));
-    if (layers === 0) return { checkpoints: [] as number[], k: 1, recompute: [] as number[], segments: [] as number[][] };
+    if (layers === 0)
+        return {
+            checkpoints: [] as number[],
+            k: 1,
+            recompute: [] as number[],
+            segments: [] as number[][],
+        };
     const k = Math.max(1, Math.floor(segment ?? Math.ceil(Math.sqrt(layers))));
     const checkpoints: number[] = [];
     for (let i = 0; i < layers; i += k) checkpoints.push(i);
@@ -68,7 +74,11 @@ function bars(n: number, checkpoints: number[], active: number[]): VisualEntity[
         type: "bar" as const,
         label: `${i}${stored.has(i) ? "*" : ""}`,
         value: stored.has(i) ? 1 : 0.3,
-        state: (activeSet.has(i) ? "active" : stored.has(i) ? "sorted" : "unvisited") as EntityState,
+        state: (activeSet.has(i)
+            ? "active"
+            : stored.has(i)
+              ? "sorted"
+              : "unvisited") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -79,7 +89,7 @@ function bars(n: number, checkpoints: number[], active: number[]): VisualEntity[
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CheckpointInput | null) ?? {};
-    const layers = task.layers ?? 16;
+    const layers = Math.max(0, Math.floor(task.layers ?? 16));
     const segment = task.segment;
     const { checkpoints, k, recompute, segments } = checkpointPlan(layers, segment);
     const maxRecompute = recompute.length === 0 ? 0 : Math.max(...recompute);
@@ -98,12 +108,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: bars(layers, [], []),
+        edges: [],
+        description:
+            segment === undefined
+                ? `Choose k = ceil(sqrt(${layers})) = ${k}.`
+                : `Choose k = the requested segment length = ${k}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { phase: "choose", layers, k, checkpoints, maxRecompute, recompute: [] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: bars(layers, checkpoints, []),
         edges: [],
         description: `Store every ${k}-th activation: ${checkpoints.length} checkpoints in total.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "array",
         meta: { phase: "store", layers, k, checkpoints, maxRecompute, recompute: [] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(layers, checkpoints, []),
+        edges: [],
+        description: `For each layer, find the nearest stored checkpoint at or before it (${segments.length} segment(s)).`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { phase: "map", layers, k, checkpoints, maxRecompute, segments },
     };
     step += 1;
 
@@ -112,8 +147,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(layers, checkpoints, firstSegment),
         edges: [],
-        description: `During backward, recompute at most ${maxRecompute} activations per segment.`,
-        codeLineNumber: 2,
+        description: `During backward, recompute at most ${maxRecompute} activation(s) per segment.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "recompute", layers, k, checkpoints, maxRecompute, recompute },
     };
@@ -123,8 +158,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(layers, checkpoints, []),
         edges: [],
-        description: `Done: memory drops from ${layers} to ${checkpoints.length} stored activations.`,
-        codeLineNumber: 3,
+        description: `Free each segment after its gradient: memory drops from ${layers} to ${checkpoints.length} stored activation(s).`,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             phase: "done",

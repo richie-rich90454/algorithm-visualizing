@@ -25,13 +25,7 @@
  *   - The final frame shows every edge colored GREEN with its color label.
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    VisualEdge,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface ColoringInput {
@@ -54,7 +48,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
-    const incident = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    const incident = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     const edgeList: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const [u, vs] of Object.entries(graph)) {
@@ -132,7 +128,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 sourceId: `node-${a}`,
                 targetId: `node-${b}`,
                 label: c === 0 ? "" : String(c),
-                state: (done ? "sorted" : id === activeId ? "active" : c === 0 ? "idle" : "visited") as EntityState,
+                state: (done
+                    ? "sorted"
+                    : id === activeId
+                      ? "active"
+                      : c === 0
+                        ? "idle"
+                        : "visited") as EntityState,
                 directed: false,
             };
         });
@@ -140,7 +142,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const emit = (activeId: string | null, done: boolean, description: string, line: number): VisualFrame => {
+    const emit = (
+        activeId: string | null,
+        done: boolean,
+        description: string,
+        line: number,
+    ): VisualFrame => {
         const { nodes, edges } = makeEntities(activeId, done);
         const colorList = edgeList.map(([a, b]) => colorOf(a, b));
         const distinct = new Set(colorList.filter((c) => c > 0));
@@ -168,6 +175,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Edge-coloring a ${labels.length}-vertex graph with at most ${palette} colors.`,
         0,
     );
+
+    yield emit(null, false, `For each uncolored edge, build a maximal fan at one endpoint.`, 1);
 
     for (const [u0, v0] of edgeList) {
         if (colorOf(u0, v0) > 0) {
@@ -212,6 +221,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 colors.set(key(u, fan[i] as string), colorOf(u, fan[i + 1] as string));
             }
             colors.set(key(u, fan[k] as string), shared);
+            yield emit(
+                edgeId(u, v0),
+                false,
+                `u and the last fan vertex share missing color ${shared}; rotate the fan and use it.`,
+                2,
+            );
+            yield emit(edgeId(u, v0), false, `No x-y pair is needed in this case.`, 3);
+            yield emit(edgeId(u, v0), false, `No alternating path flip is needed in this case.`, 4);
         } else {
             let j = -1;
             let y = 0;
@@ -227,9 +244,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 // Defensive fallback: a free color at u always exists; use it directly.
                 const free = missingAt(u)[0] ?? 1;
                 colors.set(key(u, fan[0] as string), free);
+                yield emit(
+                    edgeId(u, v0),
+                    false,
+                    `No fan-edge color is missing at the last vertex; used free color ${free} at u.`,
+                    3,
+                );
+                yield emit(
+                    edgeId(u, v0),
+                    false,
+                    `No x-y alternating path exists in the fallback.`,
+                    4,
+                );
             } else {
                 const x = missingAt(u)[0] ?? 1;
                 const predecessor = fan[j - 1] as string;
+                yield emit(
+                    edgeId(u, v0),
+                    false,
+                    `Picked x=${x} at u and y=${y} missing at the last fan vertex.`,
+                    3,
+                );
 
                 // Walk the {x, y}-alternating path from u before changing any color.
                 const pathEdges: Array<[string, string]> = [];
@@ -263,6 +298,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (const [a, b] of pathEdges) {
                     colors.set(key(a, b), colorOf(a, b) === x ? y : x);
                 }
+                yield emit(
+                    edgeId(u, v0),
+                    false,
+                    `Flipped the x-y alternating path of ${pathEdges.length} edge(s)${reached ? " ending at the predecessor" : ""}.`,
+                    4,
+                );
 
                 if (!reached) {
                     for (let i = 0; i < j; i += 1) {
@@ -278,7 +319,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
-        yield emit(edgeId(u, v0), false, `Colored edge ${u}-${v0}; fan of size ${fan.length + 1} at ${u}.`, 3);
+        yield emit(
+            edgeId(u, v0),
+            false,
+            `Rotated the fan part and colored the freed edge ${u}-${v0}; fan of size ${fan.length + 1} at ${u}.`,
+            5,
+        );
     }
 
     yield emit(null, true, `Finished a proper edge coloring using at most ${palette} colors.`, 6);

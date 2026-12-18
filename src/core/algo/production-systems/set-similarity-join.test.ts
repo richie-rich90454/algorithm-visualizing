@@ -82,11 +82,7 @@ describe("SetSimilarityJoin", () => {
                 threshold: 0.5,
             },
             {
-                records: [
-                    ["solo"],
-                    ["solo"],
-                    ["other"],
-                ],
+                records: [["solo"], ["solo"], ["other"]],
                 threshold: 1,
             },
         ];
@@ -108,7 +104,9 @@ describe("SetSimilarityJoin", () => {
             const similarity = Number(frame.meta["similarity"]);
             const threshold = Number(frame.meta["threshold"]);
             expect(frame.meta["accepted"]).toBe(similarity >= threshold);
-            expect(Number(frame.meta["intersection"])).toBeLessThanOrEqual(Number(frame.meta["union"]));
+            expect(Number(frame.meta["intersection"])).toBeLessThanOrEqual(
+                Number(frame.meta["union"]),
+            );
         }
     });
 

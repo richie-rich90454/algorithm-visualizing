@@ -13,6 +13,20 @@ describe("Manacher", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("finds the longest palindromic substring", () => {
+        const cases: Array<[string, number]> = [
+            ["babadcdabab", 11],
+            ["cbbd", 2],
+            ["forgeeksskeegfor", 10],
+            ["abcde", 1],
+            ["", 0],
+        ];
+        for (const [text, length] of cases) {
+            const frames = [...manacher.run({ text })];
+            expect(frames[frames.length - 1]!.meta["longestLen"], text).toBe(length);
+        }
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = manacher.run(manacher.defaultInput);
         let frames = 0;

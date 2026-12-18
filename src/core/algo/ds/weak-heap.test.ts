@@ -22,4 +22,12 @@ describe("WeakHeap", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("drains every key in sorted order", () => {
+        const keys = (mod.defaultInput as { keys: number[] }).keys;
+        const last = [...mod.run(mod.defaultInput)].at(-1)!;
+        expect(last.entities.map((entity) => entity.value)).toEqual(
+            [...keys].sort((a, b) => a - b),
+        );
+    });
 });

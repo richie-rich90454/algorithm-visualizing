@@ -29,7 +29,11 @@
 
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
-interface EdgeSpec { source: string; target: string; weight: number }
+interface EdgeSpec {
+    source: string;
+    target: string;
+    weight: number;
+}
 interface PregelInput {
     vertices?: string[];
     edges?: EdgeSpec[];
@@ -76,7 +80,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? task.vertices.map(String)
         : ["A", "B", "C", "D", "E"];
     const edges: EdgeSpec[] = Array.isArray(task.edges)
-        ? task.edges.map((e) => ({ source: String(e.source), target: String(e.target), weight: Number(e.weight) }))
+        ? task.edges.map((e) => ({
+              source: String(e.source),
+              target: String(e.target),
+              weight: Number(e.weight),
+          }))
         : [
               { source: "A", target: "B", weight: 4 },
               { source: "A", target: "C", weight: 2 },
@@ -104,13 +112,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Pregel initialized: source ${source} has distance 0; all other ${vertices.length - 1} vertices are at infinity.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { superstep: 0, distances: JSON.stringify(Object.fromEntries(dist)), active: [...active], messageCount: 0 },
+        meta: {
+            superstep: 0,
+            distances: JSON.stringify(Object.fromEntries(dist)),
+            active: [...active],
+            messageCount: 0,
+        },
     };
     step += 1;
 
     let superstep = 0;
+    const distMeta = () =>
+        JSON.stringify(
+            Object.fromEntries([...dist].map(([k, v]) => [k, Number.isFinite(v) ? v : -1])),
+        );
+    yield {
+        stepNumber: step++,
+        entities: makeVertices(vertices, dist, active, "active"),
+        edges: [],
+        description: `Source ${source} is placed in the active set with distance zero.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { superstep: 0, distances: distMeta(), active: [...active], messageCount: 0 },
+    };
     while (superstep < maxSupersteps && (active.size > 0 || messages.size > 0)) {
         superstep += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeVertices(vertices, dist, active, "active"),
+            edges: [],
+            description: `Superstep ${superstep} begins with ${messages.size} message(s) in flight.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: {
+                superstep,
+                distances: distMeta(),
+                active: [...active],
+                messageCount: messages.size,
+            },
+        };
         const running = new Set(active);
         for (const [target, incoming] of messages) {
             if (incoming < (dist.get(target) ?? INF)) {
@@ -118,6 +158,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 running.add(target);
             }
         }
+        yield {
+            stepNumber: step++,
+            entities: makeVertices(vertices, dist, running, "active"),
+            edges: [],
+            description: "Each active vertex relaxes the received messages into its value.",
+            codeLineNumber: 3,
+            layout: "point",
+            meta: {
+                superstep,
+                distances: distMeta(),
+                active: [...running],
+                messageCount: messages.size,
+            },
+        };
 
         const nextMessages = new Map<string, number>();
         const sentEdges: VisualEdge[] = [];
@@ -129,7 +183,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 const candidate = d + edge.weight;
                 if (candidate < (dist.get(edge.target) ?? INF)) {
-                    nextMessages.set(edge.target, Math.min(nextMessages.get(edge.target) ?? INF, candidate));
+                    nextMessages.set(
+                        edge.target,
+                        Math.min(nextMessages.get(edge.target) ?? INF, candidate),
+                    );
                     sentEdges.push({
                         id: `msg-${superstep}-${edge.source}-${edge.target}`,
                         sourceId: `v-${edge.source}`,
@@ -143,36 +200,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeVertices(vertices, dist, running, "active"),
             edges: sentEdges,
-            description: `Superstep ${superstep}: ${running.size} vertex(es) ran the program on ${messages.size} message(s) and sent ${sentEdges.length} relaxation message(s).`,
-            codeLineNumber: 2,
+            description: `Send improved distances along outgoing edges: ${sentEdges.length} relaxation message(s).`,
+            codeLineNumber: 4,
             layout: "point",
             meta: {
                 superstep,
-                distances: JSON.stringify(Object.fromEntries([...dist].map(([k, v]) => [k, Number.isFinite(v) ? v : -1]))),
+                distances: distMeta(),
                 active: [...running],
                 messageCount: messages.size,
                 messagesSent: sentEdges.length,
             },
         };
-        step += 1;
 
+        yield {
+            stepNumber: step++,
+            entities: makeVertices(vertices, dist, running, "active"),
+            edges: [],
+            description: "Vertices without an update vote to halt.",
+            codeLineNumber: 5,
+            layout: "point",
+            meta: {
+                superstep,
+                distances: distMeta(),
+                active: [...running],
+                messageCount: messages.size,
+            },
+        };
         messages = nextMessages;
         active = new Set(nextMessages.keys());
+        yield {
+            stepNumber: step++,
+            entities: makeVertices(vertices, dist, active, "active"),
+            edges: [],
+            description: `Advance to the next superstep with ${messages.size} new message(s); ${active.size} vertex(es) are active.`,
+            codeLineNumber: 6,
+            layout: "point",
+            meta: {
+                superstep,
+                distances: distMeta(),
+                active: [...active],
+                messageCount: messages.size,
+            },
+        };
     }
 
     yield {
         stepNumber: step,
         entities: makeVertices(vertices, dist, new Set(), "done"),
         edges: [],
-        description: `Converged after ${superstep} superstep(s): all vertices voted to halt and no messages remain.`,
-        codeLineNumber: 6,
+        description: `Done: converged after ${superstep} superstep(s); all vertices voted to halt and no messages remain.`,
+        codeLineNumber: 7,
         layout: "point",
         meta: {
             superstep,
-            distances: JSON.stringify(Object.fromEntries([...dist].map(([k, v]) => [k, Number.isFinite(v) ? v : -1]))),
+            distances: JSON.stringify(
+                Object.fromEntries([...dist].map(([k, v]) => [k, Number.isFinite(v) ? v : -1])),
+            ),
             active: [],
             messageCount: 0,
             converged: messages.size === 0,

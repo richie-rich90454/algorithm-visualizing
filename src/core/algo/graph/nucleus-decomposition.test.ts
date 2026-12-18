@@ -60,7 +60,10 @@ function bruteNucleus(k: number, r: number, labels: string[], adj: Adj): string[
         if (subset.size === 0) continue;
         let ok = true;
         for (const v of subset) {
-            if (countCliques(v, subset, adj, r) < k) { ok = false; break; }
+            if (countCliques(v, subset, adj, r) < k) {
+                ok = false;
+                break;
+            }
         }
         if (ok) for (const v of subset) union.add(v);
     }
@@ -116,7 +119,9 @@ describe("Nucleus decomposition", () => {
             const k = 1 + (trial % 3);
             const frames = [...mod.run({ graph, k, r })];
             checkFrames(frames);
-            expect(frames[frames.length - 1]?.meta["nucleus"]).toEqual(bruteNucleus(k, r, sorted, adj));
+            expect(frames[frames.length - 1]?.meta["nucleus"]).toEqual(
+                bruteNucleus(k, r, sorted, adj),
+            );
         }
     });
 
@@ -145,6 +150,11 @@ describe("Nucleus decomposition", () => {
         expect(frames2[frames2.length - 1]?.meta["nucleus"]).toEqual(["A", "B", "C"]);
         const frames3 = [...mod.run({ graph, k: 1, r: 3 })];
         expect(frames3[frames3.length - 1]?.meta["nucleus"]).toEqual(["A", "B", "C"]);
+    });
+
+    it("caps the clique size for large r", () => {
+        const frames = [...mod.run({ ...(mod.defaultInput as object), r: 8 })];
+        expect(frames[frames.length - 1]?.meta["cliqueSize"]).toBe(6);
     });
 
     it("terminates cleanly", () => {

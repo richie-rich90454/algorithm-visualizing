@@ -64,14 +64,23 @@ function makeBars(amps: Complex[], highlight: number, final: boolean): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as WalkInput | null) ?? {};
-    let sites = typeof task.sites === "number" ? Math.round(task.sites) : 7;
+    let sites = Number.isFinite(task.sites) ? Math.round(Number(task.sites)) : 7;
     sites = Math.max(3, Math.min(9, sites));
     if (sites % 2 === 0) sites += 1;
-    const time = typeof task.time === "number" && Number.isFinite(task.time)
-        ? Math.max(0, Math.min(6, task.time))
-        : 0.9;
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.min(8, Math.floor(task.steps))) : 4;
-    const start = Math.max(0, Math.min(sites - 1, typeof task.start === "number" ? Math.floor(task.start) : (sites - 1) / 2 | 0));
+    const time =
+        typeof task.time === "number" && Number.isFinite(task.time)
+            ? Math.max(0, Math.min(6, task.time))
+            : 0.9;
+    const steps = Number.isFinite(task.steps)
+        ? Math.max(1, Math.min(8, Math.floor(Number(task.steps))))
+        : 4;
+    const start = Math.max(
+        0,
+        Math.min(
+            sites - 1,
+            Number.isFinite(task.start) ? Math.floor(Number(task.start)) : ((sites - 1) / 2) | 0,
+        ),
+    );
     const flat = (amps: Complex[]): number[] => amps.flatMap((z) => [z[0], z[1]]);
     const metaFor = (amps: Complex[], t: number, done: boolean) => {
         const probs = probabilities(amps);
@@ -106,27 +115,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 1; i <= steps; i += 1) {
         const t = (time * i) / steps;
         state = evolve(sites, start, t);
+        yield {
+            stepNumber: 2 * i - 1,
+            entities: makeBars(state, start, false),
+            edges: [],
+            description: `Evolved under exp(-iAt) to time ${t.toFixed(3)}; the sine eigenbasis keeps the amplitudes exact.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: metaFor(state, t, false),
+        };
         const probs = probabilities(state);
         const peak = probs.indexOf(Math.max(...probs));
         yield {
-            stepNumber: i,
+            stepNumber: 2 * i,
             entities: makeBars(state, peak, false),
             edges: [],
-            description: `Evolve under exp(-iAt) to time ${t.toFixed(3)}; the sine eigenbasis keeps the amplitudes exact.`,
-            codeLineNumber: i === steps ? 4 : 3,
+            description: `Recorded snapshot ${i} of ${steps}: the probability peaks at site ${peak} with ${probs[peak]!.toFixed(4)}.`,
+            codeLineNumber: 2,
             layout: "array",
             meta: { ...metaFor(state, t, false), peak },
         };
     }
 
+    const final = metaFor(state, time, true);
     yield {
-        stepNumber: steps + 1,
+        stepNumber: 2 * steps + 1,
         entities: makeBars(state, -1, true),
         edges: [],
-        description: `Final time ${time.toFixed(3)}: total probability is ${metaFor(state, time, true).norm.toFixed(10)} with spread ${metaFor(state, time, true).spread.toFixed(4)} sites.`,
-        codeLineNumber: 6,
+        description: `Final time ${time.toFixed(3)}: total probability is ${final.norm.toFixed(10)} with spread ${final.spread.toFixed(4)} sites.`,
+        codeLineNumber: 3,
         layout: "array",
-        meta: metaFor(state, time, true),
+        meta: final,
+    };
+
+    yield {
+        stepNumber: 2 * steps + 2,
+        entities: makeBars(state, -1, true),
+        edges: [],
+        description: "Done: the walk distribution is normalized and spread over the path.",
+        codeLineNumber: 4,
+        layout: "array",
+        meta: final,
     };
 }
 
@@ -164,12 +193,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose the path length N, start site, final time, and snapshot count",
-        "for each mode k compute eigenvalue 2 cos(pi k /(N+1))",
-        "for each site j sum phi_k(j) phi_k(start) exp(-i lambda_k t)",
-        "accumulate the complex amplitude at j over all modes",
-        "advance time by final time divided by the snapshot count",
-        "record the probability distribution at each snapshot",
-        "done: report the final distribution, norm, and spread",
+        "evolve the state in the exact sine eigenbasis to the next snapshot time",
+        "record the probability distribution and its peak at that snapshot",
+        "report the total probability and spread of the final distribution",
+        "done: report the final distribution",
     ],
 };
 

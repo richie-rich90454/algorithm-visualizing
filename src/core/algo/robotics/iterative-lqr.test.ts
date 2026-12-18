@@ -35,7 +35,8 @@ const model: Model = {
 const x0: [number, number] = [0.6, 0];
 
 function next(x: [number, number], u: number): [number, number] {
-    const acceleration = (model.g / model.l) * Math.sin(x[0]) - model.b * x[1] + u / (model.m * model.l * model.l);
+    const acceleration =
+        (model.g / model.l) * Math.sin(x[0]) - model.b * x[1] + u / (model.m * model.l * model.l);
     const omega = x[1] + model.dt * acceleration;
     return [x[0] + model.dt * omega, omega];
 }
@@ -64,7 +65,9 @@ function shapes(frames: VisualFrame[]): Set<number> {
         expect(frame.layout).toBe(mod.visualType);
         expect(frame.description.length).toBeGreaterThan(5);
         expect(frame.entities.length).toBeGreaterThan(0);
-        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(true);
+        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(
+            true,
+        );
         expect(frame.codeLineNumber).toBeTypeOf("number");
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(code.length);
@@ -79,7 +82,9 @@ describe("Iterative LQR", () => {
         const last = frames[frames.length - 1]!;
         const controls = last.meta["finalControls"] as number[];
         expect(last.meta["finalCost"] as number).toBeCloseTo(costOf(controls), 6);
-        expect(last.meta["finalCost"] as number).toBeLessThan(costOf(new Array(controls.length).fill(0)));
+        expect(last.meta["finalCost"] as number).toBeLessThan(
+            costOf(new Array(controls.length).fill(0)),
+        );
     });
 
     it("is stationary: the numerical control gradient is near zero", () => {

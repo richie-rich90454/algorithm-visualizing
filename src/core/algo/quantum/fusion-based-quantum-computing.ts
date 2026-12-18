@@ -70,7 +70,7 @@ function fuseOnPlus(
     for (let index = 0; index < dimension; index += 1) {
         let reducedIndex = 0;
         for (let position = 0; position < remaining.length; position += 1) {
-            reducedIndex |= (((index >> remaining[position]!) & 1) << position);
+            reducedIndex |= ((index >> remaining[position]!) & 1) << position;
         }
         reduced[reducedIndex] = (reduced[reducedIndex] ?? 0) + 0.5 * (amplitudes[index] ?? 0);
     }
@@ -89,14 +89,21 @@ function graphState(qubits: number, edges: number[][]): number[] {
 /** Simulate a type-I fusion of two small graph states. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { qubits?: number; edges?: number[][]; fuse?: number[] } | null) ?? {};
-    const qubits = Math.min(6, Math.max(2, typeof task.qubits === "number" ? Math.floor(task.qubits) : 4));
-    const edges: number[][] = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges.map((edge) => [Number(edge?.[0]) || 0, Number(edge?.[1]) || 0])
-        : [
-              [0, 1],
-              [2, 3],
-          ];
-    const fuse: number[] = Array.isArray(task.fuse) && task.fuse.length === 2 ? task.fuse.map((value) => Number(value) || 0) : [1, 2];
+    const qubits = Math.min(
+        6,
+        Math.max(2, typeof task.qubits === "number" ? Math.floor(task.qubits) : 4),
+    );
+    const edges: number[][] =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges.map((edge) => [Number(edge?.[0]) || 0, Number(edge?.[1]) || 0])
+            : [
+                  [0, 1],
+                  [2, 3],
+              ];
+    const fuse: number[] =
+        Array.isArray(task.fuse) && task.fuse.length === 2
+            ? task.fuse.map((value) => Number(value) || 0)
+            : [1, 2];
     const remaining: number[] = Array.from({ length: qubits }, (_, index) => index).filter(
         (index) => index !== fuse[0] && index !== fuse[1],
     );
@@ -112,7 +119,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting with ${qubits} qubits in the uniform plus state.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { qubits, count: dimension, phase: "init", fused: false, fidelity: 0, edges: edges.flat() },
+        meta: {
+            qubits,
+            count: dimension,
+            phase: "init",
+            fused: false,
+            fidelity: 0,
+            edges: edges.flat(),
+        },
     };
     step += 1;
 
@@ -124,7 +138,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Controlled-Z gates create the two small graph states from ${edges.length} edge(s).`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { qubits, count: dimension, phase: "resources", fused: false, fidelity: 0, edges: edges.flat() },
+        meta: {
+            qubits,
+            count: dimension,
+            phase: "resources",
+            fused: false,
+            fidelity: 0,
+            edges: edges.flat(),
+        },
     };
     step += 1;
 
@@ -136,7 +157,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The fusion controlled-Z links qubits ${fuse[0]} and ${fuse[1]} across the resources.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { qubits, count: dimension, phase: "link", fused: false, fidelity: 0, edges: [...edges.flat(), fuse[0], fuse[1]] },
+        meta: {
+            qubits,
+            count: dimension,
+            phase: "link",
+            fused: false,
+            fidelity: 0,
+            edges: [...edges.flat(), fuse[0], fuse[1]],
+        },
     };
     step += 1;
 
@@ -148,7 +176,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `An X-basis fusion measurement removes qubits ${fuse[0]} and ${fuse[1]}; ${remaining.length} qubits survive.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { qubits, count: 1 << remaining.length, phase: "fused", fused: true, fidelity: 0, edges: remaining.flatMap((node) => remaining.filter((other) => other > node).flatMap((other) => [node, other])) },
+        meta: {
+            qubits,
+            count: 1 << remaining.length,
+            phase: "fused",
+            fused: true,
+            fidelity: 0,
+            edges: remaining.flatMap((node) =>
+                remaining.filter((other) => other > node).flatMap((other) => [node, other]),
+            ),
+        },
     };
     step += 1;
 
@@ -157,7 +194,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let b = a + 1; b < remaining.length; b += 1) expectedEdges.push([a, b]);
     }
     const expected = graphState(remaining.length, expectedEdges);
-    const fidelity = reduced.reduce((sum, value, index) => sum + value * (expected[index] ?? 0), 0) ** 2;
+    const fidelity =
+        reduced.reduce((sum, value, index) => sum + value * (expected[index] ?? 0), 0) ** 2;
     yield {
         stepNumber: step,
         entities: makeBars(probabilities(reduced), "sorted"),
@@ -206,7 +244,14 @@ const module: AlgorithmModule = {
     name: "Fusion-Based Quantum Computing",
     category: "quantum",
     complexity: { time: "O(2^n) simulated", space: "O(2^n) simulated" },
-    defaultInput: { qubits: 4, edges: [[0, 1], [2, 3]], fuse: [1, 2] },
+    defaultInput: {
+        qubits: 4,
+        edges: [
+            [0, 1],
+            [2, 3],
+        ],
+        fuse: [1, 2],
+    },
     visualType: "array",
     run,
     pseudocode: [

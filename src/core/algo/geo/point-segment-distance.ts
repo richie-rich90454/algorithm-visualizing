@@ -24,9 +24,9 @@ function node(id: string, p: Pt, state: EntityState, label: string): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { point?: Pt; a?: Pt; b?: Pt } | null) ?? {};
-    const q: Pt = t.point ?? [1, 1];
-    const a: Pt = t.a ?? [0, 0];
-    const b: Pt = t.b ?? [4, 0];
+    const q: Pt = [t.point?.[0] ?? 1, t.point?.[1] ?? 1];
+    const a: Pt = [t.a?.[0] ?? 0, t.a?.[1] ?? 0];
+    const b: Pt = [t.b?.[0] ?? 4, t.b?.[1] ?? 0];
     let step = 0;
     const abx = b[0] - a[0];
     const aby = b[1] - a[1];
@@ -146,24 +146,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 const module: AlgorithmModule = {
     education: {
-        "intuition": "The closest point on a segment to a query point is found by projecting the point onto the segment's supporting line, then clamping the projection parameter to the segment. If the projection falls inside, the perpendicular foot is closest; otherwise the nearest endpoint wins.",
-        "invariants": [
+        intuition:
+            "The closest point on a segment to a query point is found by projecting the point onto the segment's supporting line, then clamping the projection parameter to the segment. If the projection falls inside, the perpendicular foot is closest; otherwise the nearest endpoint wins.",
+        invariants: [
             "The projection parameter t = dot(AP, AB) / |AB|^2 is clamped to [0,1].",
             "The reported closest point lies on the segment.",
-            "The distance is the Euclidean distance from P to that closest point."
+            "The distance is the Euclidean distance from P to that closest point.",
         ],
-        "correctness": "The perpendicular foot minimizes distance to the infinite line, and its parameter t is derived from the orthogonality condition dot(P - (A + t*AB), AB) = 0. If t is in [0,1] the foot lies on the segment and is the global minimum there. If t is outside, the squared distance is monotonic along the segment, so the nearer endpoint is the minimum. Either case yields the exact closest point and distance.",
-        "complexityRationale": "One dot product, one squared length, and a clamp are constant work, so time and space are O(1).",
-        "uses": [
+        correctness:
+            "The perpendicular foot minimizes distance to the infinite line, and its parameter t is derived from the orthogonality condition dot(P - (A + t*AB), AB) = 0. If t is in [0,1] the foot lies on the segment and is the global minimum there. If t is outside, the squared distance is monotonic along the segment, so the nearer endpoint is the minimum. Either case yields the exact closest point and distance.",
+        complexityRationale:
+            "One dot product, one squared length, and a clamp are constant work, so time and space are O(1).",
+        uses: [
             "Measuring distances in geographic information systems",
             "Collision proximity queries in games",
-            "Snapping a cursor to the nearest line segment"
+            "Snapping a cursor to the nearest line segment",
         ],
-        "references": [
+        references: [
             "O'Rourke, Computational Geometry in C, Section 1.4",
-            "Ericson, Real-Time Collision Detection, Chapter 5"
+            "Ericson, Real-Time Collision Detection, Chapter 5",
         ],
-        "workedExample": "Segment A = (0,0) to B = (4,0) and point P = (2,3): t = dot((2,3),(4,0))/16 = 0.5, so the closest point is (2,0) and the distance is 3. For P = (6,3), t = 1.5 clamps to 1, giving closest point (4,0) and distance sqrt(13)."
+        workedExample:
+            "Segment A = (0,0) to B = (4,0) and point P = (2,3): t = dot((2,3),(4,0))/16 = 0.5, so the closest point is (2,0) and the distance is 3. For P = (6,3), t = 1.5 clamps to 1, giving closest point (4,0) and distance sqrt(13).",
     },
 
     id: "point-segment-distance",

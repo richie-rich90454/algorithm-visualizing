@@ -88,7 +88,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const k = typeof task.curvature === "number" ? task.curvature : 4;
     const lr = typeof task.lr === "number" ? task.lr : 0.5;
     const eps = typeof task.eps === "number" ? task.eps : 1e-8;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 10;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.iterations)))
+            : 10;
 
     const m = w.map(() => 0);
     const v = w.map(() => 0);
@@ -145,35 +148,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
 
         yield emit(1, `Iteration ${t + 1} of ${iterations}.`);
-        yield emit(2, `Gradient at w: (${(g[0] ?? 0).toFixed(4)}, ${(g[1] ?? 0).toFixed(4)}).`);
+        yield emit(1, `Gradient at w: (${(g[0] ?? 0).toFixed(4)}, ${(g[1] ?? 0).toFixed(4)}).`);
 
         for (let d = 0; d < w.length; d += 1) {
             r[d] = 1 / ((s[d] ?? 1) + 1);
         }
-        yield emit(3, `Interpolation factors r = (${r.map((x) => x.toFixed(4)).join(", ")}).`);
+        yield emit(2, `Interpolation factors r = (${r.map((x) => x.toFixed(4)).join(", ")}).`);
 
         for (let d = 0; d < w.length; d += 1) {
             m[d] = (1 - (r[d] ?? 0)) * (m[d] ?? 0) + (r[d] ?? 0) * (g[d] ?? 0);
         }
-        yield emit(4, `Gradient memory m = (${m.map((x) => x.toFixed(4)).join(", ")}).`);
+        yield emit(2, `Gradient memory m = (${m.map((x) => x.toFixed(4)).join(", ")}).`);
 
         for (let d = 0; d < w.length; d += 1) {
             const gd = g[d] ?? 0;
             v[d] = (1 - (r[d] ?? 0)) * (v[d] ?? 0) + (r[d] ?? 0) * gd * gd;
         }
-        yield emit(5, `Second moment v = (${v.map((x) => x.toFixed(4)).join(", ")}).`);
+        yield emit(2, `Second moment v = (${v.map((x) => x.toFixed(4)).join(", ")}).`);
 
         for (let d = 0; d < w.length; d += 1) {
             const md = m[d] ?? 0;
             s[d] = 1 + (s[d] ?? 1) * (1 - (md * md) / ((v[d] ?? 0) + eps));
         }
-        yield emit(6, `Memory factor s = (${s.map((x) => x.toFixed(4)).join(", ")}).`);
+        yield emit(2, `Memory factor s = (${s.map((x) => x.toFixed(4)).join(", ")}).`);
 
         for (let d = 0; d < w.length; d += 1) {
             const md = m[d] ?? 0;
             rate[d] = Math.min(lr, (md * md) / ((v[d] ?? 0) + eps));
         }
-        yield emit(7, `Effective rates = (${rate.map((x) => x.toFixed(4)).join(", ")}).`);
+        yield emit(2, `Effective rates = (${rate.map((x) => x.toFixed(4)).join(", ")}).`);
 
         for (let d = 0; d < w.length; d += 1) {
             const gd = g[d] ?? 0;
@@ -183,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         states.delete(path.length - 2);
         states.set(path.length - 1, "active");
         yield emit(
-            8,
+            3,
             `Update w to (${(w[0] ?? 0).toFixed(4)}, ${(w[1] ?? 0).toFixed(4)}); loss ${loss(w, a, b, k).toFixed(6)}.`,
         );
     }
@@ -194,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: final.entities,
         edges: final.edges,
         description: `Done after ${iterations} iterations: w = (${(w[0] ?? 0).toFixed(4)}, ${(w[1] ?? 0).toFixed(4)}), loss ${loss(w, a, b, k).toFixed(6)}.`,
-        codeLineNumber: 9,
+        codeLineNumber: 4,
         layout: "point",
         meta: {
             w0: w[0] ?? 0,
@@ -235,7 +238,7 @@ const module: AlgorithmModule = {
             "Kingma and Ba, Adam: A Method for Stochastic Optimization, ICLR, 2015",
         ],
         workedExample:
-            "On the quadratic with target (3, -2) and curvature 4, starting at (0, 0), the first gradient is (-3, -8). With s = (1, 1) the factors are r = (0.5, 0.5), so the memory is (-1.5, -4) and the second moment is (4.5, 32). The rate for each coordinate is min(lr, m^2 / v) = min(0.5, 0.5) = 0.5, and w moves to about (1.06, 0.71).",
+            "On the quadratic with target (3, -2) and curvature 4, starting at (0, 0), the first gradient is (-3, 8). With s = (1, 1) the factors are r = (0.5, 0.5), so the memory is (-1.5, 4) and the second moment is (4.5, 32). The rate for each coordinate is min(lr, m^2 / v) = min(0.5, 0.5) = 0.5, and w moves to about (0.71, -0.71).",
     },
     id: "smorms3",
     name: "SMORMS3 Optimizer",
@@ -253,13 +256,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize w, memory m, second moment v, and memory factor s",
-        "for each iteration",
-        "compute the gradient g at w",
-        "set the interpolation factor r = 1 / (s + 1)",
-        "update the memory m = (1 - r) m + r g",
-        "update the second moment v = (1 - r) v + r g squared",
-        "update the memory factor s = 1 + s (1 - m squared / v)",
-        "set the effective rate to min(lr, m squared / v)",
+        "for each iteration compute the gradient g at w",
+        "update the memory, second moment, memory factor, and effective rate",
         "update w = w - rate * g / (sqrt(v) + eps)",
         "done: report the final parameters and loss",
     ],

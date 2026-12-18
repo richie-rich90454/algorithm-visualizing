@@ -72,7 +72,13 @@ function eig2x2(a: number, b: number, c: number): { q: number[][]; values: numbe
     }
     const v2x = -v1y;
     const v2y = v1x;
-    return { q: [[v1x, v2x], [v1y, v2y]], values: [l1, l2] };
+    return {
+        q: [
+            [v1x, v2x],
+            [v1y, v2y],
+        ],
+        values: [l1, l2],
+    };
 }
 
 function makeBars(matrix: number[][], state: EntityState): VisualEntity[] {
@@ -102,10 +108,12 @@ function lossAt(matrix: number[][]): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SoapInput | null) ?? {};
-    const theta = (task.parameters ?? [
-        [1, -0.5],
-        [0.5, -1],
-    ]).map((row) => row.slice());
+    const theta = (
+        task.parameters ?? [
+            [1, -0.5],
+            [0.5, -1],
+        ]
+    ).map((row) => row.slice());
     const gradients = task.gradients ?? [
         [
             [0.8, -0.3],
@@ -161,6 +169,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         const timeStep = t + 1;
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Step ${timeStep}: consume gradient G and refresh the two covariance matrices.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), learningRate: lr },
+            };
+            step += 1;
+        }
         const gt = transpose(g);
         const ggT = mm(g, gt);
         const gTg = mm(gt, g);
@@ -170,8 +190,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         right = right.map((row, i) =>
             row.map((value, j) => decay * value + (1 - decay) * (gTg[i]?.[j] ?? 0)),
         );
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Row covariance L and column covariance R updated as running averages of G G^T and G^T G.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    step: timeStep,
+                    loss: lossAt(theta),
+                    left: left.flat(),
+                    right: right.flat(),
+                },
+            };
+            step += 1;
+        }
         const eigL = eig2x2(left[0]?.[0] ?? 0, left[0]?.[1] ?? 0, left[1]?.[1] ?? 0);
         const eigR = eig2x2(right[0]?.[0] ?? 0, right[0]?.[1] ?? 0, right[1]?.[1] ?? 0);
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Eigen-decomposed L and R; leading eigenvalues ${eigL.values[0].toFixed(4)} and ${eigR.values[0].toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    step: timeStep,
+                    loss: lossAt(theta),
+                    leftEigen: eigL.values.slice(),
+                    rightEigen: eigR.values.slice(),
+                },
+            };
+            step += 1;
+        }
         const qL = eigL.q;
         const qR = eigR.q;
         const projected = mm(transpose(qL), mm(g, qR));
@@ -181,28 +235,77 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         vHatState = vHatState.map((row, i) =>
             row.map(
                 (value, j) =>
-                    beta2 * value + (1 - beta2) * (projected[i]?.[j] ?? 0) * (projected[i]?.[j] ?? 0),
+                    beta2 * value +
+                    (1 - beta2) * (projected[i]?.[j] ?? 0) * (projected[i]?.[j] ?? 0),
             ),
         );
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Projected the gradient into the eigenbasis and updated Adam moments m and v there.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    step: timeStep,
+                    loss: lossAt(theta),
+                    projected: projected.flat(),
+                    m: mHatState.flat(),
+                    v: vHatState.flat(),
+                },
+            };
+            step += 1;
+        }
         const updateProjected = mHatState.map((row, i) =>
             row.map(
                 (value, j) =>
-                    (value / (1 - Math.pow(beta1, timeStep))) /
-                    (Math.sqrt((vHatState[i]?.[j] ?? 0) / (1 - Math.pow(beta2, timeStep))) + epsilon),
+                    value /
+                    (1 - Math.pow(beta1, timeStep)) /
+                    (Math.sqrt((vHatState[i]?.[j] ?? 0) / (1 - Math.pow(beta2, timeStep))) +
+                        epsilon),
             ),
         );
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Bias-corrected step in the projected basis: mHat / (sqrt(vHat) + eps).`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    step: timeStep,
+                    loss: lossAt(theta),
+                    updateProjected: updateProjected.flat(),
+                },
+            };
+            step += 1;
+        }
         const update = mm(qL, mm(updateProjected, transpose(qR)));
-        for (let i = 0; i < 2; i += 1) {
-            for (let j = 0; j < 2; j += 1) {
+        for (let i = 0; i < theta.length; i += 1) {
+            for (let j = 0; j < (theta[i]?.length ?? 0); j += 1) {
                 theta[i]![j] = (theta[i]?.[j] ?? 0) - lr * (update[i]?.[j] ?? 0);
             }
+        }
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "active"),
+                edges: [],
+                description: `Rotated the update back with QL and QR and applied theta = theta - lr * update.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), update: update.flat() },
+            };
+            step += 1;
         }
         yield {
             stepNumber: step,
             entities: makeBars(theta, "active"),
             edges: [],
             description: `Step ${timeStep}: Adam step taken in the covariance eigenbasis; largest eigenvalues ${eigL.values[0].toFixed(4)} and ${eigR.values[0].toFixed(4)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 7,
             layout: "array",
             meta: {
                 step: timeStep,

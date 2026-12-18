@@ -51,9 +51,11 @@ function registerCells(entries: Array<[string, number]>, active: string): Visual
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values = Array.isArray(task.values)
-        ? task.values.filter((value) => typeof value === "number" && Number.isFinite(value))
-        : [1e16, 1, 1, -1e16];
+    const values = (
+        Array.isArray(task.values)
+            ? task.values.filter((value) => typeof value === "number" && Number.isFinite(value))
+            : [1e16, 1, 1, -1e16]
+    ).slice(0, 40);
 
     let sum = 0;
     let compensation = 0;
@@ -98,17 +100,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(-1, "sum", 0, 0, `Summing ${values.length} value(s); naive sum will be shown for comparison.`, 0);
+    yield frame(
+        -1,
+        "sum",
+        0,
+        0,
+        `Summing ${values.length} value(s); naive sum will be shown for comparison.`,
+        0,
+    );
 
     for (let index = 0; index < values.length; index += 1) {
         const x = values[index];
         const y = x - compensation;
-        yield frame(index, "y", y, 0, `Value ${format(x)}: subtract the stored compensation to get y = ${format(y)}.`, 1);
+        yield frame(
+            index,
+            "y",
+            y,
+            0,
+            `Value ${format(x)}: subtract the stored compensation to get y = ${format(y)}.`,
+            1,
+        );
 
         const t = sum + y;
-        yield frame(index, "t", y, t, `Add y to the running sum: t = ${format(sum)} + ${format(y)} = ${format(t)}.`, 2);
+        yield frame(
+            index,
+            "t",
+            y,
+            t,
+            `Add y to the running sum: t = ${format(sum)} + ${format(y)} = ${format(t)}.`,
+            2,
+        );
 
-        compensation = (t - sum) - y;
+        compensation = t - sum - y;
         sum = t;
         naive += x;
         yield frame(

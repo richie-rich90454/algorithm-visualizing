@@ -46,10 +46,7 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-function correlationFor(
-    graph: Record<string, string[]>,
-    core: Set<string>,
-): number {
+function correlationFor(graph: Record<string, string[]>, core: Set<string>): number {
     const vertices = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
     const adjacency = new Map<string, Set<string>>(vertices.map((v) => [v, new Set<string>()]));
     for (const [u, list] of Object.entries(graph)) {

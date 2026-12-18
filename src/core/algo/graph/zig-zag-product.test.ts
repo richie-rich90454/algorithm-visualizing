@@ -37,7 +37,12 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-const G: Record<string, string[]> = { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] };
+const G: Record<string, string[]> = {
+    A: ["B", "C", "D"],
+    B: ["A", "C", "D"],
+    C: ["A", "B", "D"],
+    D: ["A", "B", "C"],
+};
 const H: Record<string, string[]> = { "0": ["1", "2"], "1": ["0", "2"], "2": ["0", "1"] };
 
 interface Rotation {

@@ -56,7 +56,9 @@ function oracle(rows: Row[], deltas: Delta[]) {
         if (delta.sign > 0) {
             live.push({ group: delta.group, value: delta.value });
         } else {
-            const at = live.findIndex((row) => row.group === delta.group && row.value === delta.value);
+            const at = live.findIndex(
+                (row) => row.group === delta.group && row.value === delta.value,
+            );
             if (at >= 0) live.splice(at, 1);
         }
         rebuild();

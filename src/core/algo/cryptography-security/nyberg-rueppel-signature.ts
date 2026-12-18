@@ -55,7 +55,7 @@ export function challenge(seed: number): number {
 /** Sign a message, embedding it in the first signature component. */
 export function sign(message: number, secret: number, nonce: number): NybergRueppelSignature {
     const m = ((message % P) + P) % P;
-    const k = ((nonce % (Q - 1)) + (Q - 1)) % (Q - 1) + 1;
+    const k = (((nonce % (Q - 1)) + (Q - 1)) % (Q - 1)) + 1;
     const r = (m * powMod(G, k, P)) % P;
     const s = (k + secret * challenge(r)) % Q;
     return { r, s };
@@ -64,11 +64,16 @@ export function sign(message: number, secret: number, nonce: number): NybergRuep
 /** Recover the message from a signature and a public key. */
 export function recover(signature: NybergRueppelSignature, publicKey: number): number | null {
     if (signature.r <= 0 || signature.r >= P) return null;
-    const factor = powMod(G, -signature.s, P) * powMod(publicKey, challenge(signature.r), P) % P;
+    const factor = (powMod(G, -signature.s, P) * powMod(publicKey, challenge(signature.r), P)) % P;
     return (signature.r * factor) % P;
 }
 
-function makeBars(values: number[], labels: string[], active: number, state: EntityState): VisualEntity[] {
+function makeBars(
+    values: number[],
+    labels: string[],
+    active: number,
+    state: EntityState,
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -84,10 +89,12 @@ function makeBars(values: number[], labels: string[], active: number, state: Ent
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { message?: number; secret?: number; nonce?: number; tamper?: boolean } | null) ?? {};
-    const secret = ((Math.floor(Number(task.secret ?? 6)) % (Q - 1)) + (Q - 1)) % (Q - 1) + 1;
+    const task =
+        (input as { message?: number; secret?: number; nonce?: number; tamper?: boolean } | null) ??
+        {};
+    const secret = (((Math.floor(Number(task.secret ?? 6)) % (Q - 1)) + (Q - 1)) % (Q - 1)) + 1;
     const publicKey = powMod(G, secret, P);
-    const message = ((Math.floor(Number(task.message ?? 9)) % (P - 1)) + (P - 1)) % (P - 1) + 1;
+    const message = (((Math.floor(Number(task.message ?? 9)) % (P - 1)) + (P - 1)) % (P - 1)) + 1;
     const nonce = Math.floor(Number(task.nonce ?? 3)) || 3;
     const signature = sign(message, secret, nonce);
     const delivered: NybergRueppelSignature = task.tamper
@@ -121,12 +128,102 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: stepNumber,
-        entities: makeBars([signature.r, signature.s], ["r", "s"], 1, "active"),
+        entities: makeBars([signature.r], ["r"], 0, "active"),
         edges: [],
-        description: `Mask the message into r = ${signature.r} and bind it with response s = ${signature.s}.`,
+        description: `Multiply the message by g^k to form r = ${signature.r}.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { toy: true, message, r: signature.r, s: signature.s, recovered: -1, verified: false },
+        meta: { toy: true, message, r: signature.r, s: 0, recovered: -1, verified: false },
+    };
+    stepNumber += 1;
+
+    yield {
+        stepNumber: stepNumber,
+        entities: makeBars([signature.r, signature.s], ["r", "s"], 1, "active"),
+        edges: [],
+        description: `Set the response s = k + secret * hash(r) = ${signature.s}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            toy: true,
+            message,
+            r: signature.r,
+            s: signature.s,
+            recovered: -1,
+            verified: false,
+        },
+    };
+    stepNumber += 1;
+
+    yield {
+        stepNumber: stepNumber,
+        entities: makeBars([delivered.r, delivered.s], ["r", "s"], 1, "visited"),
+        edges: [],
+        description: `Send the pair (r, s) = (${delivered.r}, ${delivered.s}) as the signature.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            toy: true,
+            message,
+            r: delivered.r,
+            s: delivered.s,
+            recovered: -1,
+            verified: false,
+        },
+    };
+    stepNumber += 1;
+
+    yield {
+        stepNumber: stepNumber,
+        entities: makeBars([delivered.r, publicKey], ["r", "public"], 1, "visited"),
+        edges: [],
+        description: `On receipt cancel the signer contribution using the public key ${publicKey}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            toy: true,
+            message,
+            r: delivered.r,
+            s: delivered.s,
+            recovered: -1,
+            verified: false,
+        },
+    };
+    stepNumber += 1;
+
+    yield {
+        stepNumber: stepNumber,
+        entities: makeBars([recovered ?? -1], ["recovered"], 0, "visited"),
+        edges: [],
+        description: `Divide out the nonce factor to recover ${recovered ?? "nothing"}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            toy: true,
+            message,
+            r: delivered.r,
+            s: delivered.s,
+            recovered: recovered ?? -1,
+            verified: false,
+        },
+    };
+    stepNumber += 1;
+
+    yield {
+        stepNumber: stepNumber,
+        entities: makeBars([recovered ?? -1], ["recovered"], 0, verified ? "sorted" : "error"),
+        edges: [],
+        description: `Accept when the recovered message carries valid redundancy: ${verified}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            toy: true,
+            message,
+            r: delivered.r,
+            s: delivered.s,
+            recovered: recovered ?? -1,
+            verified: verified ? 1 : 0,
+        },
     };
     stepNumber += 1;
 
@@ -135,9 +232,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([recovered ?? -1], ["recovered"], 0, verified ? "sorted" : "error"),
         edges: [],
         description: verified
-            ? `The verifier recovers message ${recovered}, which matches the original.`
-            : `The verifier recovers ${recovered ?? "nothing"}, which does not match message ${message}.`,
-        codeLineNumber: 3,
+            ? `Done: the verifier recovers message ${recovered}, which matches the original.`
+            : `Done: the verifier recovers ${recovered ?? "nothing"}, which does not match message ${message}.`,
+        codeLineNumber: 8,
         layout: "array",
         meta: {
             toy: true,

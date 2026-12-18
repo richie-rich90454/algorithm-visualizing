@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const a = rowOrder[i] as string;
             const b = rowOrder[j] as string;
             const sizeB = rowSets.get(b)?.size ?? 0;
-            if ((rowSets.get(a)?.size ?? 0) <= sizeB) continue;
+            if (sizeB === 0 || (rowSets.get(a)?.size ?? 0) <= sizeB) continue;
             const shared = [...(rowSets.get(a) ?? [])].filter((c) => rowSets.get(b)?.has(c));
             const contribution = (shared.length / sizeB) * 100;
             numerator += contribution;
@@ -182,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const a = columnOrder[i] as string;
             const b = columnOrder[j] as string;
             const sizeB = columnSets.get(b)?.size ?? 0;
-            if ((columnSets.get(a)?.size ?? 0) <= sizeB) continue;
+            if (sizeB === 0 || (columnSets.get(a)?.size ?? 0) <= sizeB) continue;
             const shared = [...(columnSets.get(a) ?? [])].filter((r) => columnSets.get(b)?.has(r));
             const contribution = (shared.length / sizeB) * 100;
             numerator += contribution;

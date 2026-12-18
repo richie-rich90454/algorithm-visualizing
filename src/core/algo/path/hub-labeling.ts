@@ -49,12 +49,20 @@ function bfs(start: number, adjacency: number[][]): number[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges
-        : ([
-            ["A", "B"], ["A", "C"], ["B", "D"], ["C", "D"],
-            ["D", "E"], ["E", "F"], ["E", "G"], ["F", "G"], ["G", "H"],
-        ] as Array<[string, string]>);
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges
+            : ([
+                  ["A", "B"],
+                  ["A", "C"],
+                  ["B", "D"],
+                  ["C", "D"],
+                  ["D", "E"],
+                  ["E", "F"],
+                  ["E", "G"],
+                  ["F", "G"],
+                  ["G", "H"],
+              ] as Array<[string, string]>);
     const pairs = rawEdges
         .filter((e) => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string")
         .map(([a, b]) => [a, b] as [string, string]);
@@ -92,7 +100,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const key = (i: number, j: number): string => `${i}-${j}`;
     for (const [i, j] of allPairs) covered.add(key(i, j));
 
-    const maxHubs = Math.max(0, Math.min(n, Math.floor(Number(task.hubCount ?? n)) || n));
+    const requestedHubs = task.hubCount === undefined ? n : Math.floor(Number(task.hubCount));
+    const maxHubs = Number.isFinite(requestedHubs) ? Math.max(0, Math.min(n, requestedHubs)) : n;
     const hubs: number[] = [];
     let step = 0;
 
@@ -117,7 +126,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Computed all-pairs distances for ${n} vertices; ${allPairs.length} pairs need coverage.`,
         codeLineNumber: 0,
         layout: "graph",
-        meta: { phase: "setup", hubs: "", hubCount: 0, pairCount: allPairs.length, uncovered: covered.size },
+        meta: {
+            phase: "setup",
+            hubs: "",
+            hubCount: 0,
+            pairCount: allPairs.length,
+            uncovered: covered.size,
+        },
     };
     step += 1;
 
@@ -129,8 +144,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let gain = 0;
             for (const [i, j] of allPairs) {
                 if (!covered.has(key(i, j))) continue;
-                if ((dist[i]?.[h] ?? -1) >= 0 && (dist[h]?.[j] ?? -1) >= 0
-                    && (dist[i]?.[h] as number) + (dist[h]?.[j] as number) === (dist[i]?.[j] as number)) {
+                if (
+                    (dist[i]?.[h] ?? -1) >= 0 &&
+                    (dist[h]?.[j] ?? -1) >= 0 &&
+                    (dist[i]?.[h] as number) + (dist[h]?.[j] as number) === (dist[i]?.[j] as number)
+                ) {
                     gain += 1;
                 }
             }
@@ -143,8 +161,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         hubs.push(bestHub);
         for (const [i, j] of allPairs) {
             if (!covered.has(key(i, j))) continue;
-            if ((dist[i]?.[bestHub] ?? -1) >= 0 && (dist[bestHub]?.[j] ?? -1) >= 0
-                && (dist[i]?.[bestHub] as number) + (dist[bestHub]?.[j] as number) === (dist[i]?.[j] as number)) {
+            if (
+                (dist[i]?.[bestHub] ?? -1) >= 0 &&
+                (dist[bestHub]?.[j] ?? -1) >= 0 &&
+                (dist[i]?.[bestHub] as number) + (dist[bestHub]?.[j] as number) ===
+                    (dist[i]?.[j] as number)
+            ) {
                 covered.delete(key(i, j));
             }
         }
@@ -153,14 +175,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(),
             edges: edges.map((e) => ({ ...e })),
             description: `Chose hub ${vertices[bestHub]}: covers ${bestGain} new pairs, ${covered.size} remain.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "graph",
-            meta: { phase: "select", hubs: hubs.map((h) => vertices[h]).join(","), hubCount: hubs.length, pairCount: allPairs.length, uncovered: covered.size },
+            meta: {
+                phase: "select",
+                hubs: hubs.map((h) => vertices[h]).join(","),
+                hubCount: hubs.length,
+                pairCount: allPairs.length,
+                uncovered: covered.size,
+            },
         };
         step += 1;
     }
 
-    const labels = vertices.map((_, i) => hubs.map((h) => ({ hub: h, distance: dist[i]?.[h] ?? -1 })));
+    const labels = vertices.map((_, i) =>
+        hubs.map((h) => ({ hub: h, distance: dist[i]?.[h] ?? -1 })),
+    );
+    yield {
+        stepNumber: step,
+        entities: makeNodes(),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Stored the distance from every vertex to each of the ${hubs.length} hub(s).`,
+        codeLineNumber: 2,
+        layout: "graph",
+        meta: {
+            phase: "labels",
+            hubs: hubs.map((h) => vertices[h]).join(","),
+            hubCount: hubs.length,
+            pairCount: allPairs.length,
+            uncovered: covered.size,
+        },
+    };
+    step += 1;
     const query = (s: number, t: number): number => {
         let best = Infinity;
         for (let k = 0; k < hubs.length; k += 1) {
@@ -171,16 +217,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         return best === Infinity ? -1 : best;
     };
-    const sample = allPairs.slice(0, 8).map(([i, j]) => `${vertices[i]}->${vertices[j]}=${query(i, j)}`);
+    const sample = allPairs
+        .slice(0, 8)
+        .map(([i, j]) => `${vertices[i]}->${vertices[j]}=${query(i, j)}`);
 
     yield {
         stepNumber: step,
         entities: makeNodes(),
         edges: edges.map((e) => ({ ...e })),
         description: `Built labels for ${hubs.length} hub(s); sample queries answered from labels.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "graph",
-        meta: { phase: "query", hubs: hubs.map((h) => vertices[h]).join(","), hubCount: hubs.length, pairCount: allPairs.length, uncovered: covered.size, sampleQueries: sample },
+        meta: {
+            phase: "query",
+            hubs: hubs.map((h) => vertices[h]).join(","),
+            hubCount: hubs.length,
+            pairCount: allPairs.length,
+            uncovered: covered.size,
+            sampleQueries: sample,
+        },
     };
     step += 1;
 
@@ -188,10 +243,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeNodes(),
         edges: edges.map((e) => ({ ...e })),
-        description: `Hub labeling complete: ${hubs.length} hub(s) cover all ${allPairs.length} reachable pairs.`,
-        codeLineNumber: 7,
+        description:
+            covered.size === 0
+                ? `Hub labeling complete: ${hubs.length} hub(s) cover all ${allPairs.length} reachable pairs.`
+                : `Hub labeling stopped after ${hubs.length} hub(s); ${covered.size} of ${allPairs.length} pair(s) remain uncovered.`,
+        codeLineNumber: 4,
         layout: "graph",
-        meta: { phase: "done", hubs: hubs.map((h) => vertices[h]).join(","), hubCount: hubs.length, pairCount: allPairs.length, uncovered: covered.size, sampleQueries: sample },
+        meta: {
+            phase: "done",
+            hubs: hubs.map((h) => vertices[h]).join(","),
+            hubCount: hubs.length,
+            pairCount: allPairs.length,
+            uncovered: covered.size,
+            sampleQueries: sample,
+        },
     };
 }
 
@@ -225,17 +290,24 @@ const module: AlgorithmModule = {
     category: "shortest-path",
     complexity: { time: "O(n^4)", space: "O(n^2)" },
     defaultInput: {
-        edges: [["A", "B"], ["A", "C"], ["B", "D"], ["C", "D"], ["D", "E"], ["E", "F"], ["E", "G"], ["F", "G"], ["G", "H"]],
+        edges: [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "D"],
+            ["C", "D"],
+            ["D", "E"],
+            ["E", "F"],
+            ["E", "G"],
+            ["F", "G"],
+            ["G", "H"],
+        ],
         hubCount: 3,
     },
     visualType: "graph",
     run,
     pseudocode: [
-        "compute all-pairs shortest-path distances",
-        "mark every reachable vertex pair as uncovered",
-        "while uncovered pairs remain and hubs are allowed",
-        "pick the vertex covering the most uncovered pairs",
-        "remove the pairs whose shortest path uses that hub",
+        "compute all-pairs distances and mark every reachable pair uncovered",
+        "pick the hub covering the most uncovered pairs and remove them",
         "store the distance from every vertex to every hub",
         "answer a query by the minimum shared-hub sum",
         "done: report the hubs and query results",

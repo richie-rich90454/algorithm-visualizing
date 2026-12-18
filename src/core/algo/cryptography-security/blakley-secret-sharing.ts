@@ -146,6 +146,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, -1),
+        edges: [],
+        description: `Place the secret ${secret} in the first coordinate of the hidden point (${point.join(", ")}).`,
+        codeLineNumber: 1,
+        layout: "matrix",
+        meta: {
+            rows: m,
+            cols: k + 1,
+            prime: p,
+            threshold: k,
+            shares: m,
+            secret,
+            point,
+            recovered: -1,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, -1),
+        edges: [],
+        description: `Build ${m} Vandermonde share rows and their dot products with the hidden point.`,
+        codeLineNumber: 2,
+        layout: "matrix",
+        meta: { rows: m, cols: k + 1, prime: p, threshold: k, shares: m, secret, recovered: -1 },
+    };
+    step += 1;
+
     const chosen = rows.slice(0, k);
     const matrix = chosen.map((row) => row.slice(0, k));
     const b = chosen.map((row) => row[k] ?? 0);
@@ -154,13 +185,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(rows, i),
             edges: [],
-            description: `Selecting share ${i + 1}: coefficients ${matrix[i]?.join(",")}, constant ${b[i]}.`,
-            codeLineNumber: 2,
+            description: `Hand hyperplane ${i + 1} to participant ${i + 1}: coefficients ${matrix[i]?.join(",")}, constant ${b[i]}.`,
+            codeLineNumber: 3,
             layout: "matrix",
-            meta: { rows: m, cols: k + 1, prime: p, threshold: k, shares: m, secret, recovered: -1 },
+            meta: {
+                rows: m,
+                cols: k + 1,
+                prime: p,
+                threshold: k,
+                shares: m,
+                secret,
+                recovered: -1,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, -1),
+        edges: [],
+        description: `Collect ${k} shares and assemble a ${k} by ${k} linear system with constants ${b.join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "matrix",
+        meta: { rows: m, cols: k + 1, prime: p, threshold: k, shares: m, secret, recovered: -1 },
+    };
+    step += 1;
 
     const solution = solveSystem(matrix, b, p, k);
     const recovered = solution[0] ?? -1;
@@ -168,10 +218,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(rows, -1),
         edges: [],
-        description: `The ${k} hyperplanes meet at a point whose first coordinate is ${recovered}.`,
-        codeLineNumber: 4,
+        description: `Solve the system by Gaussian elimination in F_${p}: point (${solution.join(", ")}).`,
+        codeLineNumber: 5,
         layout: "matrix",
-        meta: { rows: m, cols: k + 1, prime: p, threshold: k, shares: m, secret, recovered },
+        meta: {
+            rows: m,
+            cols: k + 1,
+            prime: p,
+            threshold: k,
+            shares: m,
+            secret,
+            solution,
+            recovered: -1,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, -1),
+        edges: [],
+        description: `Read the secret from the first solved coordinate: ${recovered}.`,
+        codeLineNumber: 6,
+        layout: "matrix",
+        meta: {
+            rows: m,
+            cols: k + 1,
+            prime: p,
+            threshold: k,
+            shares: m,
+            secret,
+            solution,
+            recovered,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, -1),
+        edges: [],
+        description: `Done: recovered secret ${recovered}${recovered === secret ? " matches the hidden value." : " differs from the hidden value."}`,
+        codeLineNumber: 7,
+        layout: "matrix",
+        meta: {
+            rows: m,
+            cols: k + 1,
+            prime: p,
+            threshold: k,
+            shares: m,
+            secret,
+            solution,
+            recovered,
+        },
     };
 }
 

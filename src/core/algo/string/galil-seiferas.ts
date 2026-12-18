@@ -145,18 +145,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber,
         layout: "text",
-        meta: { pattern, period: result.period, probeLength: result.probeLength, matches: [], ...meta },
+        meta: {
+            pattern,
+            period: result.period,
+            probeLength: result.probeLength,
+            matches: [],
+            ...meta,
+        },
     });
 
+    yield frame(highlight(text, []), `Galil-Seiferas search for "${pattern}" in "${text}".`, 0, {
+        candidates: result.candidates,
+    });
     yield frame(
         highlight(text, []),
-        `Galil-Seiferas search for "${pattern}" in "${text}".`,
-        0,
+        `Pattern has minimal period ${result.period}; probe length ${result.probeLength}.`,
+        1,
         { candidates: result.candidates },
     );
     yield frame(
         highlight(text, []),
-        `Pattern has minimal period ${result.period}; probe length ${result.probeLength}.`,
+        `The probe "${pattern.slice(0, result.probeLength)}" occurs at ${result.candidates.length} candidate position(s).`,
         2,
         { candidates: result.candidates },
     );
@@ -173,19 +182,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             highlight(text, span),
             `Probe at ${s}: ${verified ? "full pattern matches" : "candidate rejected"}.`,
-            4,
+            3,
             { candidate: s, verified, matchesSoFar: result.matches.filter((v) => v <= s) },
         );
         shown += 1;
     }
 
-    const matchSpans: Array<[number, number, EntityState]> = result.matches.map((s) => [s, s + pattern.length, "sorted"]);
+    const matchSpans: Array<[number, number, EntityState]> = result.matches.map((s) => [
+        s,
+        s + pattern.length,
+        "sorted",
+    ]);
     yield frame(
         highlight(text, matchSpans),
         result.matches.length
             ? `Found "${pattern}" at positions ${result.matches.join(", ")}.`
             : `"${pattern}" does not occur in the text.`,
-        6,
+        4,
         { matches: result.matches, done: true },
     );
 }
@@ -225,10 +238,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "compute the prefix function of the pattern",
         "set the period to the pattern length minus its longest border",
-        "choose the probe as the first two periods of the pattern",
-        "find every probe occurrence in the text with KMP",
-        "for each probe hit verify the whole pattern at that position",
-        "after a verified match skip forward by one period",
+        "choose the probe as the first two periods and find every probe occurrence with KMP",
+        "for each probe hit verify the whole pattern; after a verified match skip one period",
         "report all confirmed match positions",
     ],
 };

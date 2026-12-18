@@ -51,7 +51,9 @@ function makeBars(values: number[], states: Map<number, EntityState> = new Map()
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const values: number[] = Array.isArray(input)
-        ? (input as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+        ? (input as unknown[]).filter(
+              (value): value is number => typeof value === "number" && Number.isFinite(value),
+          )
         : [...DEFAULT_INPUT];
 
     let step = 0;
@@ -82,7 +84,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (right = 0; right < sorted.length; right += 1) {
-        yield frame(`Window right edge at ${sorted[right]}.`, 2, sorted, new Map<number, EntityState>([[right, "comparing"]]));
+        yield frame(
+            `Window right edge at ${sorted[right]}.`,
+            2,
+            sorted,
+            new Map<number, EntityState>([[right, "comparing"]]),
+        );
         step += 1;
 
         while ((sorted[right] as number) - (sorted[left] as number) > 1) {
@@ -90,7 +97,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Spread ${(sorted[right] as number) - (sorted[left] as number)} is too wide, dropping ${sorted[left]}.`,
                 3,
                 sorted,
-                new Map<number, EntityState>([[left, "swapped"], [right, "comparing"]]),
+                new Map<number, EntityState>([
+                    [left, "swapped"],
+                    [right, "comparing"],
+                ]),
             );
             step += 1;
             left += 1;
@@ -101,17 +111,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             best = length;
             const states = new Map<number, EntityState>();
             for (let i = left; i <= right; i += 1) states.set(i, "highlight");
-            yield frame(`Spread is exactly 1 over ${length} elements – new best.`, 4, sorted, states);
+            yield frame(
+                `Spread is exactly 1 over ${length} elements – new best.`,
+                4,
+                sorted,
+                states,
+            );
             step += 1;
         }
 
-        yield frame("Advance the right edge.", 5, sorted, new Map<number, EntityState>([[right, "highlight"]]));
+        yield frame(
+            "Advance the right edge.",
+            5,
+            sorted,
+            new Map<number, EntityState>([[right, "highlight"]]),
+        );
         step += 1;
     }
 
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < sorted.length; i += 1) finalStates.set(i, "sorted");
-    yield frame(`Done: the longest harmonious subsequence has length ${best}.`, 6, sorted, finalStates);
+    yield frame(
+        `Done: the longest harmonious subsequence has length ${best}.`,
+        6,
+        sorted,
+        finalStates,
+    );
 }
 
 const module: AlgorithmModule = {

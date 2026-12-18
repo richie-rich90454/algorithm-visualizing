@@ -18,14 +18,18 @@ function fnv(text: string): string {
 }
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(8);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("tree");
         expect(frame.entities.length).toBe(7);
         expect(frame.edges.length).toBe(6);
         expect(frame.entities.every((e) => e.type === "node")).toBe(true);
-        expect(frame.edges.every((e) => e.sourceId.startsWith("node-") && e.targetId.startsWith("node-"))).toBe(true);
+        expect(
+            frame.edges.every(
+                (e) => e.sourceId.startsWith("node-") && e.targetId.startsWith("node-"),
+            ),
+        ).toBe(true);
         expect(frame.description.length).toBeGreaterThan(0);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
@@ -54,7 +58,9 @@ describe("Merkle Signature Scheme", () => {
         for (let leaf = 0; leaf < 4; leaf += 1) {
             const message = `message for leaf ${leaf}`;
             const scheme = buildScheme(message, 42, leaf);
-            expect(verifyScheme(message, scheme.root, scheme.sigDigits, scheme.authPath, leaf)).toBe(true);
+            expect(
+                verifyScheme(message, scheme.root, scheme.sigDigits, scheme.authPath, leaf),
+            ).toBe(true);
 
             const frames = [...mod.run({ message, seed: 42, leafIndex: leaf })];
             checkFrames(frames);
@@ -64,11 +70,15 @@ describe("Merkle Signature Scheme", () => {
 
             const badDigits = [...scheme.sigDigits];
             badDigits[0] = (badDigits[0] ?? 0) ^ 1;
-            expect(verifyScheme(message, scheme.root, badDigits, scheme.authPath, leaf)).toBe(false);
+            expect(verifyScheme(message, scheme.root, badDigits, scheme.authPath, leaf)).toBe(
+                false,
+            );
             const badPath = [...scheme.authPath];
             badPath[0] = fnv("wrong sibling");
             expect(verifyScheme(message, scheme.root, scheme.sigDigits, badPath, leaf)).toBe(false);
-            const tamperedFrames = [...mod.run({ message, seed: 42, leafIndex: leaf, authPath: badPath })];
+            const tamperedFrames = [
+                ...mod.run({ message, seed: 42, leafIndex: leaf, authPath: badPath }),
+            ];
             expect(tamperedFrames[tamperedFrames.length - 1]?.meta["verified"]).toBe(false);
         }
     });

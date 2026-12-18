@@ -88,9 +88,9 @@ export function reconstruct(points: Array<{ x: number; y: number }>): number {
             if (!other) {
                 continue;
             }
-            const numerator = ((-other.x) % Q + Q) % Q;
-            const denominator = ((point.x - other.x) % Q + Q) % Q;
-            basis = (basis * numerator % Q) * inverse(denominator) % Q;
+            const numerator = ((-other.x % Q) + Q) % Q;
+            const denominator = (((point.x - other.x) % Q) + Q) % Q;
+            basis = (((basis * numerator) % Q) * inverse(denominator)) % Q;
         }
         secret = (secret + point.y * basis) % Q;
     }
@@ -107,11 +107,7 @@ function makeCells(
 ): VisualEntity[] {
     const cells: VisualEntity[] = shares.map((share, index) => {
         const valid = verdicts[index] !== false;
-        const state: EntityState = index === active
-            ? "comparing"
-            : valid
-                ? "sorted"
-                : "error";
+        const state: EntityState = index === active ? "comparing" : valid ? "sorted" : "error";
         return {
             id: `share-${index}`,
             type: "cell" as const,
@@ -144,23 +140,38 @@ function makeCells(
 
 /** The Feldman verifiable secret sharing generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { secret?: number; threshold?: number; shares?: number; coefficients?: number[] } | null) ?? {};
+    const task =
+        (input as {
+            secret?: number;
+            threshold?: number;
+            shares?: number;
+            coefficients?: number[];
+        } | null) ?? {};
     const secret = ((Math.floor(task.secret ?? 7) % Q) + Q) % Q;
     const threshold = Math.max(2, Math.min(4, Math.floor(task.threshold ?? 3)));
     const shareCount = Math.max(threshold, Math.min(8, Math.floor(task.shares ?? 5)));
-    const coefficients = Array.isArray(task.coefficients) && task.coefficients.length === threshold - 1
-        ? task.coefficients.map((value) => ((Math.floor(value) % Q) + Q) % Q)
-        : Array.from({ length: threshold - 1 }, (_, index) => [3, 5, 2][index] ?? 1);
+    const coefficients =
+        Array.isArray(task.coefficients) && task.coefficients.length === threshold - 1
+            ? task.coefficients.map((value) => ((Math.floor(value) % Q) + Q) % Q)
+            : Array.from({ length: threshold - 1 }, (_, index) => [3, 5, 2][index] ?? 1);
     const allCoefficients = [secret, ...coefficients];
     const commitments = allCoefficients.map((coefficient) => powMod(G, coefficient, P));
-    const shares = Array.from({ length: shareCount }, (_, index) => evaluate(allCoefficients, index + 1));
+    const shares = Array.from({ length: shareCount }, (_, index) =>
+        evaluate(allCoefficients, index + 1),
+    );
     const verdicts = shares.map((share, index) => verify(commitments, index + 1, share));
     const points = shares.slice(0, threshold).map((share, index) => ({ x: index + 1, y: share }));
     const reconstructed = reconstruct(points);
 
     yield {
         stepNumber: 0,
-        entities: makeCells(shares, shares.map(() => true), -1, false, 0),
+        entities: makeCells(
+            shares,
+            shares.map(() => true),
+            -1,
+            false,
+            0,
+        ),
         edges: [],
         description: `Feldman sharing of a secret with threshold ${threshold} across ${shareCount} participant(s).`,
         codeLineNumber: 0,
@@ -179,22 +190,87 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 1,
-        entities: makeCells(shares, shares.map(() => true), -1, false, 0),
+        entities: makeCells(
+            shares,
+            shares.map(() => true),
+            -1,
+            false,
+            0,
+        ),
         edges: [],
-        description: `Publish commitments ${commitments.join(", ")} to the polynomial coefficients.`,
+        description: `Build the polynomial [${allCoefficients.join(", ")}] whose constant term is ${secret}.`,
         codeLineNumber: 1,
         layout: "grid",
-        meta: { rows: 1, cols: shareCount, secret, threshold, commitments, shares, verdicts: [] as number[], reconstructed: 0 },
+        meta: {
+            rows: 1,
+            cols: shareCount,
+            secret,
+            threshold,
+            commitments: [] as number[],
+            shares,
+            verdicts: [] as number[],
+            reconstructed: 0,
+        },
     };
 
-    let step = 2;
+    yield {
+        stepNumber: 2,
+        entities: makeCells(
+            shares,
+            shares.map(() => true),
+            -1,
+            false,
+            0,
+        ),
+        edges: [],
+        description: `Publish commitments ${commitments.join(", ")} to the polynomial coefficients.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: shareCount,
+            secret,
+            threshold,
+            commitments,
+            shares,
+            verdicts: [] as number[],
+            reconstructed: 0,
+        },
+    };
+
+    yield {
+        stepNumber: 3,
+        entities: makeCells(
+            shares,
+            shares.map(() => true),
+            -1,
+            false,
+            0,
+        ),
+        edges: [],
+        description: `Give each participant its share ${shares.join(", ")}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: shareCount,
+            secret,
+            threshold,
+            commitments,
+            shares,
+            verdicts: [] as number[],
+            reconstructed: 0,
+        },
+    };
+
+    let step = 4;
     for (let index = 0; index < shares.length; index += 1) {
         yield {
             stepNumber: step,
             entities: makeCells(shares, verdicts, index, false, 0),
             edges: [],
             description: `Participant ${index + 1} verifies share ${shares[index]} ${verdicts[index] ? "successfully" : "and finds it invalid"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -212,10 +288,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeCells(shares, verdicts, -1, false, 0),
+        edges: [],
+        description: `Collect any threshold of verified shares: ${threshold} of ${shareCount}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: shareCount,
+            secret,
+            threshold,
+            commitments,
+            shares,
+            verdicts: verdicts.map((value) => (value ? 1 : 0)),
+            reconstructed: 0,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeCells(shares, verdicts, -1, true, reconstructed),
         edges: [],
         description: `Lagrange interpolation of ${threshold} shares recovers the secret ${reconstructed}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols: shareCount,
+            secret,
+            threshold,
+            commitments,
+            shares,
+            verdicts: verdicts.map((value) => (value ? 1 : 0)),
+            reconstructed,
+            done: true,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(shares, verdicts, -1, true, reconstructed),
+        edges: [],
+        description: `Done: ${verdicts.filter(Boolean).length} valid share(s); reconstructed secret ${reconstructed}.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: 2,

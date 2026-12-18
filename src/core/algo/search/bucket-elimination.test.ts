@@ -45,7 +45,9 @@ describe("Bucket Elimination", () => {
     });
 
     it("references every pseudocode line on the default input", () => {
-        const lines = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number));
+        const lines = new Set(
+            collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(lines.has(line)).toBe(true);
         }
@@ -101,7 +103,9 @@ describe("Bucket Elimination", () => {
 
     it("detects a self-loop and a two-color triangle", () => {
         expect(
-            Boolean(collect({ numVariables: 2, colors: 3, edges: [[0, 0]] }).pop()?.meta.satisfiable),
+            Boolean(
+                collect({ numVariables: 2, colors: 3, edges: [[0, 0]] }).pop()?.meta.satisfiable,
+            ),
         ).toBe(false);
         expect(
             Boolean(

@@ -5,7 +5,7 @@ import mod, { simulateMinorityGame } from "./minority-game";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], rounds: number, pseudocodeLength: number): void {
-    expect(frames.length).toBe(rounds * 5 + 3);
+    expect(frames.length).toBe(rounds * 4 + 4);
     const used = new Set<number>();
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);

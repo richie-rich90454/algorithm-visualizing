@@ -48,7 +48,12 @@ function mulberry32(seed: number): () => number {
 }
 
 /** Random two-layer tanh network with scaled uniform weights. */
-function initNetwork(rng: () => number, inputDim: number, hidden: number, outputDim: number): Network {
+function initNetwork(
+    rng: () => number,
+    inputDim: number,
+    hidden: number,
+    outputDim: number,
+): Network {
     const weight = () => (rng() * 2 - 1) * 0.8;
     return {
         w1: Array.from({ length: hidden }, () => Array.from({ length: inputDim }, weight)),
@@ -79,16 +84,16 @@ function forward(net: Network, x: Vector): { hidden: Vector; output: Vector } {
 
 /** Flatten a network into a stable numeric vector for the frame metadata. */
 function flatten(net: Network): number[] {
-    return [
-        ...net.w1.flat(),
-        ...net.b1,
-        ...net.w2.flat(),
-        ...net.b2,
-    ];
+    return [...net.w1.flat(), ...net.b1, ...net.w2.flat(), ...net.b2];
 }
 
 /** One gradient-descent epoch of the predictor against the frozen targets. */
-function trainEpoch(predictor: Network, states: Vector[], targets: Vector[], learningRate: number): void {
+function trainEpoch(
+    predictor: Network,
+    states: Vector[],
+    targets: Vector[],
+    learningRate: number,
+): void {
     const n = states.length;
     if (n === 0) {
         return;
@@ -168,7 +173,8 @@ function makeBars(rewards: number[]): VisualEntity[] {
             metadata: { index },
         };
     });
-    const mean = rewards.length > 0 ? rewards.reduce((sum, value) => sum + value, 0) / rewards.length : 0;
+    const mean =
+        rewards.length > 0 ? rewards.reduce((sum, value) => sum + value, 0) / rewards.length : 0;
     bars.push({
         id: "bar-mean",
         type: "bar",
@@ -185,13 +191,33 @@ function makeBars(rewards: number[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { states?: Vector[]; epochs?: number; learningRate?: number; hidden?: number } | null) ?? {};
-    const fallback: Vector[] = [[-1, -0.5], [0.5, 1], [1, -1], [-0.5, 0.5], [0, 0], [1, 1]];
-    const states = Array.isArray(task.states) && task.states.length > 0
-        ? task.states
-            .map((state) => (Array.isArray(state) ? state.map((value) => Number(value)).filter((value) => Number.isFinite(value)) : []))
-            .filter((state) => state.length > 0)
-        : fallback;
+    const task =
+        (input as {
+            states?: Vector[];
+            epochs?: number;
+            learningRate?: number;
+            hidden?: number;
+        } | null) ?? {};
+    const fallback: Vector[] = [
+        [-1, -0.5],
+        [0.5, 1],
+        [1, -1],
+        [-0.5, 0.5],
+        [0, 0],
+        [1, 1],
+    ];
+    const states =
+        Array.isArray(task.states) && task.states.length > 0
+            ? task.states
+                  .map((state) =>
+                      Array.isArray(state)
+                          ? state
+                                .map((value) => Number(value))
+                                .filter((value) => Number.isFinite(value))
+                          : [],
+                  )
+                  .filter((state) => state.length > 0)
+            : fallback;
     const dim = states[0]?.length ?? 2;
     const normalizedStates = states.map((state) =>
         Array.from({ length: dim }, (_unused, index) => Number(state[index] ?? 0)),
@@ -206,7 +232,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const targetWeights = flatten(target);
 
     const initialRewards = rewardsOf(predictor, targets, normalizedStates);
-    const initialMean = initialRewards.reduce((sum, value) => sum + value, 0) / initialRewards.length;
+    const initialMean =
+        initialRewards.length > 0
+            ? initialRewards.reduce((sum, value) => sum + value, 0) / initialRewards.length
+            : 0;
 
     let step = 0;
     yield {
@@ -216,7 +245,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fixed target network ${hidden} hidden units wide; its weights never change.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { epoch: 0, rewards: initialRewards, meanReward: initialMean, targetWeights, predictorWeights: flatten(predictor) },
+        meta: {
+            epoch: 0,
+            rewards: initialRewards,
+            meanReward: initialMean,
+            targetWeights,
+            predictorWeights: flatten(predictor),
+        },
     };
     step += 1;
 
@@ -227,7 +262,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Predictor network initialized from a different random seed.",
         codeLineNumber: 1,
         layout: "array",
-        meta: { epoch: 0, rewards: initialRewards, meanReward: initialMean, targetWeights, predictorWeights: flatten(predictor) },
+        meta: {
+            epoch: 0,
+            rewards: initialRewards,
+            meanReward: initialMean,
+            targetWeights,
+            predictorWeights: flatten(predictor),
+        },
     };
     step += 1;
 
@@ -238,7 +279,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Target outputs computed for ${normalizedStates.length} states: ${targets.map((output) => `[${output.map((value) => value.toFixed(2)).join(", ")}]`).join(" ")}.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { epoch: 0, rewards: initialRewards, meanReward: initialMean, targetWeights, predictorWeights: flatten(predictor) },
+        meta: {
+            epoch: 0,
+            rewards: initialRewards,
+            meanReward: initialMean,
+            targetWeights,
+            predictorWeights: flatten(predictor),
+        },
     };
     step += 1;
 
@@ -249,7 +296,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initial intrinsic rewards from squared prediction error; mean ${initialMean.toFixed(4)}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { epoch: 0, rewards: initialRewards, meanReward: initialMean, targetWeights, predictorWeights: flatten(predictor) },
+        meta: {
+            epoch: 0,
+            rewards: initialRewards,
+            meanReward: initialMean,
+            targetWeights,
+            predictorWeights: flatten(predictor),
+        },
     };
     step += 1;
 
@@ -270,7 +323,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         rewards = rewardsOf(predictor, targets, normalizedStates);
-        meanReward = rewards.reduce((sum, value) => sum + value, 0) / rewards.length;
+        meanReward =
+            rewards.length > 0
+                ? rewards.reduce((sum, value) => sum + value, 0) / rewards.length
+                : 0;
         yield {
             stepNumber: step,
             entities: makeBars(rewards),
@@ -278,7 +334,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Epoch ${epoch}: rewards recomputed; mean drops to ${meanReward.toFixed(4)}.`,
             codeLineNumber: 5,
             layout: "array",
-            meta: { epoch, rewards, meanReward, targetWeights, predictorWeights: flatten(predictor) },
+            meta: {
+                epoch,
+                rewards,
+                meanReward,
+                targetWeights,
+                predictorWeights: flatten(predictor),
+            },
         };
         step += 1;
     }
@@ -290,7 +352,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: mean intrinsic reward fell from ${initialMean.toFixed(4)} to ${meanReward.toFixed(4)} after ${epochs} epoch(s).`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { epoch: epochs, rewards, meanReward, initialMean, targetWeights, predictorWeights: flatten(predictor), done: true },
+        meta: {
+            epoch: epochs,
+            rewards,
+            meanReward,
+            initialMean,
+            targetWeights,
+            predictorWeights: flatten(predictor),
+            done: true,
+        },
     };
 }
 
@@ -324,7 +394,14 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(E n h d)", space: "O(h d + o h)" },
     defaultInput: {
-        states: [[-1, -0.5], [0.5, 1], [1, -1], [-0.5, 0.5], [0, 0], [1, 1]],
+        states: [
+            [-1, -0.5],
+            [0.5, 1],
+            [1, -1],
+            [-0.5, 0.5],
+            [0, 0],
+            [1, 1],
+        ],
         epochs: 4,
         learningRate: 0.3,
         hidden: 4,

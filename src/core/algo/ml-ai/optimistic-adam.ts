@@ -97,16 +97,15 @@ const fitEdge: VisualEdge = {
 
 /** The optimistic-Adam generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             points?: Point[];
             learningRate?: number;
             beta1?: number;
             beta2?: number;
             optimism?: number;
             epochs?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -117,7 +116,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.02;
     const beta1 = typeof task.beta1 === "number" ? Math.min(0.9999, Math.max(0, task.beta1)) : 0.9;
-    const beta2 = typeof task.beta2 === "number" ? Math.min(0.9999, Math.max(0, task.beta2)) : 0.999;
+    const beta2 =
+        typeof task.beta2 === "number" ? Math.min(0.9999, Math.max(0, task.beta2)) : 0.999;
     const optimism =
         typeof task.optimism === "number" ? Math.min(1, Math.max(0, task.optimism)) : 0.5;
     const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 40;
@@ -147,19 +147,136 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
+        const first = epoch === 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Epoch ${epoch}: repeat the optimistic update until the epoch budget is spent.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { epoch, w, b, loss, mW, mB, vW, vB, prevDw, prevDb, initialLoss },
+            };
+            step += 1;
+        }
         const grad = gradient(points, w, b);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Mean gradient over ${points.length} points: dw = ${grad.dw.toFixed(4)}, db = ${grad.db.toFixed(4)}, loss ${grad.loss.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: {
+                    epoch,
+                    w,
+                    b,
+                    loss,
+                    mW,
+                    mB,
+                    vW,
+                    vB,
+                    prevDw,
+                    prevDb,
+                    initialLoss,
+                    dw: grad.dw,
+                    db: grad.db,
+                },
+            };
+            step += 1;
+        }
         const optDw = grad.dw + optimism * (grad.dw - prevDw);
         const optDb = grad.db + optimism * (grad.db - prevDb);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Extrapolated optimistic gradient: dw = ${optDw.toFixed(4)}, db = ${optDb.toFixed(4)} with optimism ${optimism}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    epoch,
+                    w,
+                    b,
+                    loss,
+                    mW,
+                    mB,
+                    vW,
+                    vB,
+                    prevDw,
+                    prevDb,
+                    initialLoss,
+                    optDw,
+                    optDb,
+                },
+            };
+            step += 1;
+        }
         mW = beta1 * mW + (1 - beta1) * optDw;
         mB = beta1 * mB + (1 - beta1) * optDb;
         vW = beta2 * vW + (1 - beta2) * optDw * optDw;
         vB = beta2 * vB + (1 - beta2) * optDb * optDb;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Adam moments from the optimistic gradient: m = (${mW.toFixed(4)}, ${mB.toFixed(4)}), v = (${vW.toFixed(4)}, ${vB.toFixed(4)}).`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { epoch, w, b, loss, mW, mB, vW, vB, prevDw, prevDb, initialLoss },
+            };
+            step += 1;
+        }
         const mHatW = mW / (1 - Math.pow(beta1, epoch));
         const mHatB = mB / (1 - Math.pow(beta1, epoch));
         const vHatW = vW / (1 - Math.pow(beta2, epoch));
         const vHatB = vB / (1 - Math.pow(beta2, epoch));
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Bias-corrected moments: mHat = (${mHatW.toFixed(4)}, ${mHatB.toFixed(4)}), vHat = (${vHatW.toFixed(4)}, ${vHatB.toFixed(4)}).`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: {
+                    epoch,
+                    w,
+                    b,
+                    loss,
+                    mW,
+                    mB,
+                    vW,
+                    vB,
+                    prevDw,
+                    prevDb,
+                    initialLoss,
+                    mHatW,
+                    mHatB,
+                    vHatW,
+                    vHatB,
+                },
+            };
+            step += 1;
+        }
         w -= (learningRate * mHatW) / (Math.sqrt(vHatW) + epsilon);
         b -= (learningRate * mHatB) / (Math.sqrt(vHatB) + epsilon);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Applied the adaptive step: w = ${w.toFixed(4)}, b = ${b.toFixed(4)}.`,
+                codeLineNumber: 6,
+                layout: "point",
+                meta: { epoch, w, b, loss, mW, mB, vW, vB, prevDw, prevDb, initialLoss },
+            };
+            step += 1;
+        }
         prevDw = grad.dw;
         prevDb = grad.db;
         loss = gradient(points, w, b).loss;
@@ -167,8 +284,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(points, w, b),
             edges: [fitEdge],
-            description: `Epoch ${epoch}: optimistic gradient ${optDw.toFixed(3)} feeds Adam, line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: 3,
+            description: `Epoch ${epoch}: stored the raw gradient, line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
+            codeLineNumber: 7,
             layout: "point",
             meta: { epoch, w, b, loss, mW, mB, vW, vB, prevDw, prevDb, initialLoss },
         };
@@ -182,7 +299,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `After ${epochs} optimistic Adam updates the line is y = ${w.toFixed(3)}x + ${b.toFixed(3)} with loss ${loss.toFixed(4)}.`,
         codeLineNumber: 8,
         layout: "point",
-        meta: { converged: loss < initialLoss, w, b, loss, mW, mB, vW, vB, prevDw, prevDb, initialLoss },
+        meta: {
+            converged: loss < initialLoss,
+            w,
+            b,
+            loss,
+            mW,
+            mB,
+            vW,
+            vB,
+            prevDw,
+            prevDb,
+            initialLoss,
+        },
     };
 }
 

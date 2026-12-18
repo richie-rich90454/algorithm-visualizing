@@ -80,8 +80,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { a: x, b: y, winning: euclidWin(x, y) },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: pairCells(x, y, false),
+        edges: [],
+        description:
+            y === 0
+                ? `(${x}, 0) is already terminal; the player to move has no move.`
+                : `Quotient floor(${x}/${y}) = ${Math.floor(x / y)}; when it is at least 2 the player to move controls the game.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { a: x, b: y, winning: euclidWin(x, y) },
+    };
+    step += 1;
     let mover = "First";
-    while (y !== 0 && step < 12) {
+    while (y !== 0 && step < 60) {
         const quo = Math.floor(x / y);
         const rem = x % y;
         // Winning choice: jump (when quo >= 2) or the reply that loses; else forced.
@@ -102,10 +115,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: pairCells(x, y, true),
             edges: [],
-            description: `${mover} plays Euclid (${x}, ${y}) with quotient ${quo} -> subtract ${k}×${y} -> (${y}, ${nx}).${quo >= 2 ? " Quotient ≥ 2 controls the game." : " Forced reply."}`,
-            codeLineNumber: 2,
+            description:
+                quo >= 2
+                    ? `${mover} faces quotient ${quo} >= 2: choosing k among 1..${quo} controls the game, and plays k=${k}.`
+                    : `${mover} faces quotient ${quo} = 1: only the forced reply k=1 is legal.`,
+            codeLineNumber: quo >= 2 ? 2 : 3,
             layout: "grid",
             meta: { a: x, b: y, k, quo, rem, next: [y, nx], mover },
+        };
+        step += 1;
+        const px = Math.max(y, nx);
+        const py = Math.min(y, nx);
+        yield {
+            stepNumber: step,
+            entities: pairCells(px, py, true),
+            edges: [],
+            description: `Move to (${y}, ${nx}) and swap to (${px}, ${py}) so the larger value comes first.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { a: px, b: py, k, quo, rem, next: [y, nx], mover },
         };
         step += 1;
         x = y;
@@ -129,26 +157,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Euclid's Game starts with a pair of positive numbers. A move subtracts a positive multiple of the smaller from the larger, and reaching zero wins. The key observation is that when the quotient is at least two the player to move controls the outcome, because they can choose how many multiples to subtract.",
-        "invariants": [
+        intuition:
+            "Euclid's Game starts with a pair of positive numbers. A move subtracts a positive multiple of the smaller from the larger, and reaching zero wins. The key observation is that when the quotient is at least two the player to move controls the outcome, because they can choose how many multiples to subtract.",
+        invariants: [
             "The larger number is always kept first after each move.",
             "A position with quotient at least two is winning for the player to move.",
-            "When the quotient is one the move is forced and control passes deterministically."
+            "When the quotient is one the move is forced and control passes deterministically.",
         ],
-        "correctness": "Let the position be (a,b) with a at least b. If the quotient is at least two, the player can subtract enough to leave a position whose forced reply hands back a winning position, so the move wins. If the quotient is one, only one subtraction is legal and the outcome is exactly the outcome of the resulting position, giving a recursive classification that terminates because the numbers shrink as in Euclid's gcd algorithm.",
-        "complexityRationale": "Each move reduces the pair exactly as the Euclidean algorithm does, so there are O(log min(a,b)) steps and the recursion uses the same order of stack space.",
-        "uses": [
+        correctness:
+            "Let the position be (a,b) with a at least b. If the quotient is at least two, the player can subtract enough to leave a position whose forced reply hands back a winning position, so the move wins. If the quotient is one, only one subtraction is legal and the outcome is exactly the outcome of the resulting position, giving a recursive classification that terminates because the numbers shrink as in Euclid's gcd algorithm.",
+        complexityRationale:
+            "Each move reduces the pair exactly as the Euclidean algorithm does, so there are O(log min(a,b)) steps and the recursion uses the same order of stack space.",
+        uses: [
             "A bridge between the Euclidean algorithm and game theory",
             "Teaching forced moves and quotient-based winning conditions",
-            "A small perfect-information game for recursion practice"
+            "A small perfect-information game for recursion practice",
         ],
-        "references": [
+        references: [
             "Cole and Davie, A Game Based on the Euclidean Algorithm (1969)",
-            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays"
+            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
         ],
-        "workedExample": "From (12,7) the quotient is 1, so subtract 7 once to reach (7,5). Again the quotient is 1, giving (5,2). Now the quotient is 2, so the player to move can subtract twice to reach (1,0) and wins. The starting position (12,7) is therefore winning."
+        workedExample:
+            "From (12,7) the quotient is 1, so subtract 7 once to reach (7,5). Again the quotient is 1, giving (5,2). Now the quotient is 2, so the player to move can subtract twice to reach (1,0) and wins. The starting position (12,7) is therefore winning.",
     },
     id: "euclids-game",
     name: "Euclid's Game",

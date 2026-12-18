@@ -102,10 +102,16 @@ function makeCells(
 /** The Redis expiration generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ExpireInput | null) ?? {};
-    const specs = Array.isArray(task.keys) && task.keys.length > 0
-        ? task.keys.map((spec) => ({ key: String(spec.key), ttl: Math.max(0, Math.floor(Number(spec.ttl) || 0)) }))
-        : DEFAULT_KEYS;
-    const events = (Array.isArray(task.events) && task.events.length > 0 ? task.events : DEFAULT_EVENTS)
+    const specs =
+        Array.isArray(task.keys) && task.keys.length > 0
+            ? task.keys.map((spec) => ({
+                  key: String(spec.key),
+                  ttl: Math.max(0, Math.floor(Number(spec.ttl) || 0)),
+              }))
+            : DEFAULT_KEYS;
+    const events = (
+        Array.isArray(task.events) && task.events.length > 0 ? task.events : DEFAULT_EVENTS
+    )
         .map((event) => ({ ...event, time: Math.max(0, Math.floor(Number(event.time) || 0)) }))
         .sort((a, b) => a.time - b.time);
     const sampleSize = Math.max(1, Math.floor(Number(task.sampleSize ?? 20)) || 20);

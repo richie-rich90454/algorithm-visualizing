@@ -89,10 +89,13 @@ describe("DistributedDeadlockDetection", () => {
             const edges: Edge[] = [];
             for (let i = 0; i < n; i += 1) {
                 for (let j = 0; j < n; j += 1) {
-                    if (i !== j && rand() < 0.3) edges.push([nodes[i] as string, nodes[j] as string]);
+                    if (i !== j && rand() < 0.3)
+                        edges.push([nodes[i] as string, nodes[j] as string]);
                 }
             }
-            const frames = [...mod.run({ processes: nodes, sites: nodes.map((_, i) => i % 2), waits: edges })];
+            const frames = [
+                ...mod.run({ processes: nodes, sites: nodes.map((_, i) => i % 2), waits: edges }),
+            ];
             checkFrames(frames);
             const final = frames[frames.length - 1]?.meta;
             expect(final?.["deadlockFree"]).toBe(true);
@@ -109,7 +112,15 @@ describe("DistributedDeadlockDetection", () => {
     });
 
     it("reports no victims for an acyclic wait-for graph", () => {
-        const frames = [...mod.run({ processes: ["A", "B", "C"], waits: [["A", "B"], ["B", "C"]] })];
+        const frames = [
+            ...mod.run({
+                processes: ["A", "B", "C"],
+                waits: [
+                    ["A", "B"],
+                    ["B", "C"],
+                ],
+            }),
+        ];
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["victims"]).toEqual([]);

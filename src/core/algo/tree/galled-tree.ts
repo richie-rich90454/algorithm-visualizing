@@ -35,7 +35,7 @@
  */
 
 import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface NetworkNode {
     id: string;
@@ -72,7 +72,8 @@ const DEFAULT_RETICULATIONS: Reticulation[] = [
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NetworkInput | null) ?? {};
-    const rawNodes = Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
+    const rawNodes =
+        Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
     const rawReticulations = Array.isArray(task.reticulations)
         ? task.reticulations
         : DEFAULT_RETICULATIONS;
@@ -83,8 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (typeof raw?.id !== "string" || raw.id.length === 0 || parentMap.has(raw.id)) {
             continue;
         }
-        const parent =
-            typeof raw.parent === "string" && raw.parent.length > 0 ? raw.parent : null;
+        const parent = typeof raw.parent === "string" && raw.parent.length > 0 ? raw.parent : null;
         parentMap.set(raw.id, parent);
         ids.push(raw.id);
     }
@@ -97,6 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             parentMap.set(id, null);
         }
     }
+    breakParentCycles(parentMap);
 
     const children = new Map<string, string[]>();
     for (const id of ids) {
@@ -120,6 +121,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (queue.length > 0) {
         const id = queue.shift() as string;
         for (const child of children.get(id) ?? []) {
+            if (depth.has(child)) {
+                continue;
+            }
             depth.set(child, (depth.get(id) ?? 0) + 1);
             queue.push(child);
         }
@@ -191,7 +195,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 state: stateOf.get(node.label) ?? "unvisited",
                 metadata: { ...node.metadata },
             })),
-            edges: [...baseEdges.map((edge) => ({ ...edge })), ...extraEdges.map((edge) => ({ ...edge }))],
+            edges: [
+                ...baseEdges.map((edge) => ({ ...edge })),
+                ...extraEdges.map((edge) => ({ ...edge })),
+            ],
             description,
             codeLineNumber,
             layout: "tree",
@@ -227,12 +234,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state: "path",
             directed: true,
         });
-        yield emit(`Gall ${index + 1}: reticulation ${from} -> ${to}, tree parent of ${to} is ${target ?? "none"}.`, 2, {
-            gall: index + 1,
-            from,
-            to,
-            target,
-        });
+        yield emit(
+            `Gall ${index + 1}: reticulation ${from} -> ${to}, tree parent of ${to} is ${target ?? "none"}.`,
+            2,
+            {
+                gall: index + 1,
+                from,
+                to,
+                target,
+            },
+        );
 
         if (target === null) {
             galled = false;
@@ -247,10 +258,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const ancestor = lca(from, target);
         if (ancestor === null) {
             galled = false;
-            yield emit(`No common ancestor for ${from} and ${target}; the network is disconnected.`, 5, {
-                gall: index + 1,
-                conflict: true,
-            });
+            yield emit(
+                `No common ancestor for ${from} and ${target}; the network is disconnected.`,
+                5,
+                {
+                    gall: index + 1,
+                    conflict: true,
+                },
+            );
             continue;
         }
         stateOf.set(ancestor, "highlight");
@@ -274,7 +289,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const edge of edges) {
             const [parent, child] = edge.split("->");
             const edgeEntity = baseEdges.find(
-                (candidate) => candidate.sourceId === `node-${parent}` && candidate.targetId === `node-${child}`,
+                (candidate) =>
+                    candidate.sourceId === `node-${parent}` &&
+                    candidate.targetId === `node-${child}`,
             );
             if (edgeEntity !== undefined) {
                 edgeEntity.state = shared.includes(edge) ? "error" : "path";

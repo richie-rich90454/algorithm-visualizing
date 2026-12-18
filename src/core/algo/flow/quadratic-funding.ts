@@ -115,7 +115,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    for (const [contributor, project, amount] of contributions) {
+    for (const [contributor, rawProject, rawAmount] of contributions) {
+        const project = String(rawProject);
+        const amount = Math.max(0, Number(rawAmount) || 0);
         if (!totals.has(project)) {
             continue;
         }
@@ -178,7 +180,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const matchTotal = projects.reduce((sum, p) => sum + Math.max(0, matches.get(p) ?? 0), 0);
     const allocations = new Map<string, number>();
     for (const project of projects) {
-        const share = matchTotal > 0 ? (Math.max(0, matches.get(project) ?? 0) / matchTotal) * pool : 0;
+        const share =
+            matchTotal > 0 ? (Math.max(0, matches.get(project) ?? 0) / matchTotal) * pool : 0;
         allocations.set(project, share);
     }
 
@@ -199,7 +202,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(new Map(projects.map((p) => [p, "sorted" as EntityState])), allocations),
+        entities: makeCells(
+            new Map(projects.map((p) => [p, "sorted" as EntityState])),
+            allocations,
+        ),
         edges: [],
         description: `Distribution complete: ${projects.map((p) => `${p} ${(allocations.get(p) ?? 0).toFixed(2)}`).join(", ")}.`,
         codeLineNumber: 6,
@@ -233,8 +239,8 @@ const module: AlgorithmModule = {
             "Analyzing collusion resistance and sybil resistance in grant design",
         ],
         references: [
-            "Buterin, Hitzig, and Weyl, \"A Flexible Design for Funding Public Goods\", Management Science 2019",
-            "Lalley and Weyl, \"Quadratic Voting: How Mechanism Design Can Radicalize Democracy\", AEA Papers and Proceedings 2018",
+            'Buterin, Hitzig, and Weyl, "A Flexible Design for Funding Public Goods", Management Science 2019',
+            'Lalley and Weyl, "Quadratic Voting: How Mechanism Design Can Radicalize Democracy", AEA Papers and Proceedings 2018',
         ],
         workedExample:
             "A project receives 4 from alice and 9 from bob. The square-root sum is 2 + 3 = 5, so the matching is 25 - 13 = 12. A single gift of 13 gives a square-root sum of sqrt(13), whose square minus 13 is zero. The many-small-contributors case therefore earns all 12 units of matching.",

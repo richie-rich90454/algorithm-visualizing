@@ -114,7 +114,9 @@ describe("Minimum Multicut", () => {
         const frames = [...mod.run({ adjacency, terminals })];
         const meta = frames[frames.length - 1]?.meta;
         const removed = new Set<string>();
-        for (const id of String(meta?.["cutEdges"] ?? "").split(",").filter(Boolean)) {
+        for (const id of String(meta?.["cutEdges"] ?? "")
+            .split(",")
+            .filter(Boolean)) {
             const [a, b] = id.replace(/^edge-/, "").split("-");
             removed.add([a, b].sort().join("|"));
         }

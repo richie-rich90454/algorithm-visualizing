@@ -41,6 +41,18 @@ function makeGrid(
     return entities;
 }
 
+const FRAME_LIMIT = 4990;
+
+function* capFrames<T>(gen: Generator<T, void, unknown>): Generator<T, void, unknown> {
+    let emitted = 0;
+    for (const frame of gen) {
+        if (emitted < FRAME_LIMIT) {
+            emitted += 1;
+            yield frame;
+        }
+    }
+}
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
     const requested = typeof task.n === "number" ? Math.trunc(task.n) : 3;
@@ -51,6 +63,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let solutions = 0;
     let placements = 0;
     let backtracks = 0;
+    let truncated = false;
+    const NODE_LIMIT = 200000;
 
     const frame = (
         current: number,
@@ -65,7 +79,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber,
         layout: "grid",
-        meta: { n, solutions, placements, backtracks, grid: grid.map((row) => row.slice()), ...meta },
+        meta: {
+            n,
+            solutions,
+            placements,
+            backtracks,
+            grid: grid.map((row) => row.slice()),
+            ...meta,
+        },
     });
 
     yield frame(-1, new Map(), `Count every ${n} by ${n} Latin square.`, 0);
@@ -80,13 +101,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     function* solve(cell: number): Generator<VisualFrame, void, unknown> {
+        if (placements > NODE_LIMIT) {
+            truncated = true;
+            return;
+        }
         if (cell === n * n) {
             solutions += 1;
             const states = new Map<string, EntityState>();
             for (let row = 0; row < n; row += 1) {
                 for (let col = 0; col < n; col += 1) states.set(`${row}-${col}`, "highlight");
             }
-            yield frame(-1, states, `Complete square number ${solutions}.`, 4, { solution: solutions });
+            yield frame(-1, states, `Complete square number ${solutions}.`, 4, {
+                solution: solutions,
+            });
             step += 1;
             return;
         }
@@ -125,14 +152,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield* solve(0);
+    yield* capFrames(solve(0));
+    step = Math.min(step, FRAME_LIMIT + 1);
 
     yield frame(
         -1,
         new Map(),
-        `There are ${solutions} Latin square(s) of order ${n}, found with ${placements} placement(s).`,
+        truncated
+            ? `Search stopped after the node limit with at least ${solutions} Latin square(s) of order ${n} (${placements} placements).`
+            : `There are ${solutions} Latin square(s) of order ${n}, found with ${placements} placement(s).`,
         5,
-        { total: solutions },
+        { total: solutions, truncated },
     );
 }
 

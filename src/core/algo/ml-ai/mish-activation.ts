@@ -69,9 +69,10 @@ function makeCells(results: MishResult[], revealed: number, active: number): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0
-        ? task.values
-        : [-4, -2, -1, -0.5, 0, 0.5, 1, 2, 4];
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values
+            : [-4, -2, -1, -0.5, 0, 0.5, 1, 2, 4];
     const results = values.map(mishFor);
     const base = { rows: results.length, cols: COLUMNS.length };
 
@@ -89,14 +90,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < results.length; i += 1) {
         const r = results[i]!;
+        const cellMeta = { ...base, active: i, values: results.map((v) => v.value) };
         yield {
             stepNumber: step,
             entities: makeCells(results, i, i),
             edges: [],
-            description: `x=${r.x.toFixed(2)}: softplus=${r.softplus.toFixed(4)}, tanh=${r.tanh.toFixed(4)}, Mish=${r.value.toFixed(4)}, slope=${r.derivative.toFixed(4)}.`,
-            codeLineNumber: r.x < 0 ? 2 : 3,
+            description: `x=${r.x.toFixed(2)}: softplus = log(1 + exp(x)) = ${r.softplus.toFixed(4)}.`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { ...base, active: i, values: results.map((v) => v.value) },
+            meta: cellMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
+            description: `x=${r.x.toFixed(2)}: gate = tanh(softplus) = ${r.tanh.toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: cellMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
+            description: `x=${r.x.toFixed(2)}: Mish = x * gate = ${r.value.toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: cellMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
+            description: `x=${r.x.toFixed(2)}: slope = ${r.derivative.toFixed(4)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: cellMeta,
         };
         step += 1;
     }
@@ -105,7 +137,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(results, results.length - 1, -1),
         edges: [],
-        description: "Done: Mish stays near zero for large negative inputs and near linear for large positive inputs.",
+        description:
+            "Done: Mish stays near zero for large negative inputs and near linear for large positive inputs.",
         codeLineNumber: 5,
         layout: "grid",
         meta: { ...base, values: results.map((r) => r.value), done: true },

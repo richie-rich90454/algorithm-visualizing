@@ -50,7 +50,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["C"],
     };
 
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = Object.keys(adjacency).sort().slice(0, 15);
     const known = new Set(vertices);
     const nodes = makeGraphNodes(vertices);
     const indexOf = new Map(vertices.map((vertex, index) => [vertex, index] as const));
@@ -161,9 +161,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snapshot(4, `Try ${vertices[v]} as the last vertex of the prefix.`, mask, v);
             const previous = mask ^ (1 << v);
             const candidate = (dp[previous] ?? Number.POSITIVE_INFINITY) + (cut[previous] ?? 0);
-            yield snapshot(5, `Candidate dp[${previous}] + cut[${previous}] = ${candidate}.`, mask, v, {
-                candidate,
-            });
+            yield snapshot(
+                5,
+                `Candidate dp[${previous}] + cut[${previous}] = ${candidate}.`,
+                mask,
+                v,
+                {
+                    candidate,
+                },
+            );
             if (candidate < (dp[mask] ?? Number.POSITIVE_INFINITY)) {
                 dp[mask] = candidate;
                 parent[mask] = v;

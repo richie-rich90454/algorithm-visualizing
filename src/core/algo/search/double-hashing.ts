@@ -51,6 +51,22 @@ function hashStep(key: string, buckets: number): number {
     return 1 + hash;
 }
 
+function gcd(a: number, b: number): number {
+    while (b !== 0) {
+        [a, b] = [b, a % b];
+    }
+    return a;
+}
+
+/** A step coprime with the bucket count, so the probe sequence visits every bucket. */
+function coprimeStep(key: string, buckets: number): number {
+    let step = hashStep(key, buckets);
+    while (gcd(step, buckets) !== 1) {
+        step = (step % (buckets - 1)) + 1;
+    }
+    return step;
+}
+
 /** Build one cell per bucket. */
 function makeCells(table: Array<string | null>, active: number): VisualEntity[] {
     return table.map((key, index) => {
@@ -76,8 +92,12 @@ function makeCells(table: Array<string | null>, active: number): VisualEntity[] 
 /** The double hashing generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DoubleHashInput | null) ?? {};
-    const keys: string[] = Array.isArray(task.keys) ? task.keys.map((key) => String(key)) : ["cat", "car", "dog", "cow", "bat", "rat"];
-    const buckets = Math.max(3, Math.floor(task.buckets ?? 11));
+    const keys: string[] = Array.isArray(task.keys)
+        ? task.keys.map((key) => String(key))
+        : ["cat", "car", "dog", "cow", "bat", "rat"];
+    const rawBuckets =
+        typeof task.buckets === "number" && Number.isFinite(task.buckets) ? task.buckets : 11;
+    const buckets = Math.max(3, Math.floor(rawBuckets));
     const probeKey = typeof task.probe === "string" ? task.probe : "dog";
     const table: Array<string | null> = new Array<string | null>(buckets).fill(null);
     const baseMeta = {
@@ -106,21 +126,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const key of keys) {
         const home = hashHome(key, buckets);
-        const stride = hashStep(key, buckets);
-        let placed = false;
-        for (let i = 0; i < buckets && !placed; i += 1) {
+        const stride = coprimeStep(key, buckets);
+        let placedAt = -1;
+        for (let i = 0; i < buckets && placedAt < 0; i += 1) {
             const slot = (home + i * stride) % buckets;
             if (table[slot] === null) {
                 table[slot] = key;
-                placed = true;
+                placedAt = slot;
             }
         }
         yield {
             stepNumber: step,
             entities: makeCells(table, hashHome(key, buckets)),
             edges: [],
-            description: `Inserted "${key}" at bucket ${table.indexOf(key)} using home ${home} and step ${stride}.`,
-            codeLineNumber: 2,
+            description:
+                placedAt >= 0
+                    ? `Inserted "${key}" at bucket ${placedAt} using home ${home} and step ${stride}.`
+                    : `No free bucket for "${key}" – the table is full.`,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { ...baseMeta, table: snapshot(), rows: 1, cols: buckets, lastKey: key },
         };
@@ -128,13 +151,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const home = hashHome(probeKey, buckets);
-    const stride = hashStep(probeKey, buckets);
+    const stride = coprimeStep(probeKey, buckets);
     const probeSequence: number[] = [];
     let found = false;
     for (let i = 0; i < buckets; i += 1) {
         const slot = (home + i * stride) % buckets;
         const occupant = table[slot];
         probeSequence.push(slot);
+        yield {
+            stepNumber: step,
+            entities: makeCells(table, slot),
+            edges: [],
+            description: `Probe ${i + 1}: bucket ${slot} holds "${occupant ?? "nothing"}".`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                ...baseMeta,
+                table: snapshot(),
+                home,
+                step: stride,
+                probeSequence: [...probeSequence],
+                rows: 1,
+                cols: buckets,
+            },
+        };
+        step += 1;
         if (occupant === probeKey) {
             found = true;
             break;
@@ -142,16 +183,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (occupant === null) {
             break;
         }
-        yield {
-            stepNumber: step,
-            entities: makeCells(table, slot),
-            edges: [],
-            description: `Probe ${i + 1}: bucket ${slot} holds "${occupant}", continue with step ${stride}.`,
-            codeLineNumber: 4,
-            layout: "grid",
-            meta: { ...baseMeta, table: snapshot(), home, step: stride, probeSequence: [...probeSequence], rows: 1, cols: buckets },
-        };
-        step += 1;
     }
     if (found) {
         const slot = probeSequence[probeSequence.length - 1] ?? 0;
@@ -160,9 +191,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(table, slot),
             edges: [],
             description: `Found "${probeKey}" at bucket ${slot} after ${probeSequence.length} probe(s).`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
-            meta: { ...baseMeta, table: snapshot(), home, step: stride, probeSequence, found, probes: probeSequence.length, rows: 1, cols: buckets },
+            meta: {
+                ...baseMeta,
+                table: snapshot(),
+                home,
+                step: stride,
+                probeSequence,
+                found,
+                probes: probeSequence.length,
+                rows: 1,
+                cols: buckets,
+            },
         };
         step += 1;
     }
@@ -174,9 +215,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: found
             ? `Lookup for "${probeKey}" succeeded; the table holds ${keys.length} key(s).`
             : `Lookup for "${probeKey}" failed after ${probeSequence.length} probe(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { ...baseMeta, table: snapshot(), home, step: stride, probeSequence, found, probes: probeSequence.length, rows: 1, cols: buckets },
+        meta: {
+            ...baseMeta,
+            table: snapshot(),
+            home,
+            step: stride,
+            probeSequence,
+            found,
+            probes: probeSequence.length,
+            rows: 1,
+            cols: buckets,
+        },
     };
 }
 
@@ -214,14 +265,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read the keys, a prime bucket count, and the probe key",
-        "start with every bucket empty",
-        "for each key compute a home bucket and a nonzero step from two hashes",
-        "probe home plus i times step modulo the bucket count until a slot is free",
-        "store the key in the first free slot on that sequence",
-        "look up the probe key by walking its own sequence",
-        "stop at the key or at the first empty bucket",
-        "done: report the table and the lookup result",
+        "read the keys, a prime bucket count, and the probe key; start empty",
+        "for each key, compute a home bucket and a nonzero step from two hashes",
+        "probe home plus i times step until a free slot is found, then store the key",
+        "look up the probe key along its own sequence, stopping at the key or an empty bucket",
+        "report the table and the lookup result",
     ],
 };
 

@@ -20,15 +20,18 @@ function checkFrames(frames: VisualFrame[], points: number): void {
 
 describe("Statistical Power Analysis", () => {
     it("gives power equal to alpha at zero effect and a known value at a moderate effect", () => {
-        const twoSided = [...mod.run({ effectSize: 0.5, n: 64, alpha: 0.05, tails: 2, points: 12 })];
+        const twoSided = [
+            ...mod.run({ effectSize: 0.5, n: 64, alpha: 0.05, tails: 2, points: 12 }),
+        ];
         checkFrames(twoSided, 12);
         const meta = twoSided.at(-1)?.meta;
         const powers = meta?.["powers"] as number[];
         expect(powers[0]).toBeCloseTo(0.05, 6);
         expect(Number(meta?.["zCrit"])).toBeCloseTo(1.959964, 5);
         const delta = 0.5 * Math.sqrt(64);
-        const reference = 0.5 * (1 + erfApprox((delta - 1.959964) / Math.SQRT2))
-            + 0.5 * (1 + erfApprox((-delta - 1.959964) / Math.SQRT2));
+        const reference =
+            0.5 * (1 + erfApprox((delta - 1.959964) / Math.SQRT2)) +
+            0.5 * (1 + erfApprox((-delta - 1.959964) / Math.SQRT2));
         expect(Number(meta?.["power"])).toBeCloseTo(reference, 5);
     });
 
@@ -37,7 +40,8 @@ describe("Statistical Power Analysis", () => {
         const large = [...mod.run({ effectSize: 0.5, n: 100, points: 20 })].at(-1)?.meta;
         expect(Number(large?.["power"])).toBeGreaterThan(Number(small?.["power"]));
         const powers = large?.["powers"] as number[];
-        for (let i = 1; i < powers.length; i += 1) expect(powers[i] as number).toBeGreaterThanOrEqual(powers[i - 1] as number);
+        for (let i = 1; i < powers.length; i += 1)
+            expect(powers[i] as number).toBeGreaterThanOrEqual(powers[i - 1] as number);
         const oneSided = [...mod.run({ effectSize: 0.5, n: 64, tails: 1 })].at(-1)?.meta;
         expect(Number(oneSided?.["power"])).toBeGreaterThan(0.5);
     });
@@ -55,6 +59,11 @@ function erfApprox(x: number): number {
     const sign = x < 0 ? -1 : 1;
     const a = Math.abs(x);
     const t = 1 / (1 + 0.3275911 * a);
-    const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a);
+    const y =
+        1 -
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+            0.254829592) *
+            t *
+            Math.exp(-a * a);
     return sign * y;
 }

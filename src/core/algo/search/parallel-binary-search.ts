@@ -85,7 +85,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { round, queries: snapshot(), ...extra },
     });
 
-    yield frame(new Map(), `Parallel binary search over ${n} updates and ${queries.length} queries.`, 0);
+    yield frame(
+        new Map(),
+        `Parallel binary search over ${n} updates and ${queries.length} queries.`,
+        0,
+    );
 
     yield frame(
         new Map(),
@@ -126,12 +130,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const states = new Map<number, EntityState>();
                 for (let p = 0; p < t; p += 1) states.set(p, "highlight");
                 states.set(t, "comparing");
-                yield frame(
-                    states,
-                    `Sweep reaches t = ${t} with prefix sum ${prefix}.`,
-                    4,
-                    { sweep: t, prefix, checking: bucket },
-                );
+                yield frame(states, `Sweep reaches t = ${t} with prefix sum ${prefix}.`, 4, {
+                    sweep: t,
+                    prefix,
+                    checking: bucket,
+                });
 
                 const left = bucket.filter((index) => prefix < (queries[index] as number));
                 const right = bucket.filter((index) => prefix >= (queries[index] as number));

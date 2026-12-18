@@ -46,7 +46,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { series?: number[]; maxLag?: number } | null) ?? {};
     const series: number[] = Array.isArray(task.series)
         ? task.series.filter((value) => Number.isFinite(value))
-        : [2.1, 2.6, 2.2, 1.8, 2.4, 3.1, 2.9, 2.5, 3.3, 3.8, 3.4, 3.0, 3.6, 4.2, 4.0, 3.5, 4.1, 4.7, 4.3, 3.9];
+        : [
+              2.1, 2.6, 2.2, 1.8, 2.4, 3.1, 2.9, 2.5, 3.3, 3.8, 3.4, 3.0, 3.6, 4.2, 4.0, 3.5, 4.1,
+              4.7, 4.3, 3.9,
+          ];
     const requestedLag = typeof task.maxLag === "number" ? Math.floor(task.maxLag) : 5;
     const n = series.length;
     const maxLag = Math.max(1, Math.min(requestedLag, n - 2));
@@ -65,7 +68,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const pacf: number[] = [1, acf[1] as number];
-    const phi: number[][] = Array.from({ length: maxLag + 1 }, () => new Array<number>(maxLag + 1).fill(0));
+    const phi: number[][] = Array.from({ length: maxLag + 1 }, () =>
+        new Array<number>(maxLag + 1).fill(0),
+    );
     if (maxLag >= 1) (phi[1] as number[])[1] = acf[1] as number;
 
     for (let lag = 2; lag <= maxLag; lag += 1) {
@@ -100,10 +105,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let lag = 0; lag <= maxLag; lag += 1) {
         yield {
             stepNumber: step,
-            entities: makeBars([...pacf.slice(0, lag + 1), ...new Array<number>(maxLag - lag).fill(0)], lag, false),
+            entities: makeBars(
+                [...pacf.slice(0, lag + 1), ...new Array<number>(maxLag - lag).fill(0)],
+                lag,
+                false,
+            ),
             edges: [],
             description: `Lag ${lag}: partial autocorrelation ${(pacf[lag] as number).toFixed(4)}.`,
-            codeLineNumber: lag === 0 ? 1 : lag === 1 ? 3 : 5,
+            codeLineNumber: lag === 0 ? 1 : lag === 1 ? 2 : 3,
             layout: "array",
             meta: { n, maxLag, series, acf, pacf: pacf.slice(0, lag + 1), complete: false },
         };
@@ -115,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(pacf, maxLag + 1, true),
         edges: [],
         description: `Partial autocorrelation complete: lag one ${pacf[1]?.toFixed(4)} across ${maxLag + 1} lag(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, maxLag, series, acf, pacf, complete: true },
     };
@@ -151,7 +160,10 @@ const module: AlgorithmModule = {
     category: "statistics-probability",
     complexity: { time: "O(n * maxLag + maxLag^2)", space: "O(maxLag^2)" },
     defaultInput: {
-        series: [2.1, 2.6, 2.2, 1.8, 2.4, 3.1, 2.9, 2.5, 3.3, 3.8, 3.4, 3.0, 3.6, 4.2, 4.0, 3.5, 4.1, 4.7, 4.3, 3.9],
+        series: [
+            2.1, 2.6, 2.2, 1.8, 2.4, 3.1, 2.9, 2.5, 3.3, 3.8, 3.4, 3.0, 3.6, 4.2, 4.0, 3.5, 4.1,
+            4.7, 4.3, 3.9,
+        ],
         maxLag: 5,
     },
     visualType: "array",
@@ -159,9 +171,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the series and the maximum lag",
         "center the series and compute autocorrelations up to the maximum lag",
-        "set lag zero partial autocorrelation to one and lag one to the first autocorrelation",
         "for each later lag compute the recursion numerator and denominator",
-        "set the new coefficient to numerator over denominator",
         "update the earlier coefficients with the new coefficient",
         "done: report the partial autocorrelation at every lag",
     ],

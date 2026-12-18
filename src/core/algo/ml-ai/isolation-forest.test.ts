@@ -41,7 +41,7 @@ describe("Isolation Forest", () => {
 
     it("matches an independent traversal of the seeded trees for every path length", () => {
         const frames = [...mod.run(input)];
-        expect(frames.length).toBe(input.trees + 2);
+        expect(frames.length).toBe(2 * input.trees + 5);
         checkFrames(frames, input.points.length);
         const forest = buildForest(input);
         const reported = [...mod.run(input)].at(-1)!.meta["pathLengths"] as number[];
@@ -81,7 +81,7 @@ describe("Isolation Forest", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(input.trees + 2);
+        expect(count).toBe(2 * input.trees + 5);
         expect(generator.next().done).toBe(true);
     });
 });

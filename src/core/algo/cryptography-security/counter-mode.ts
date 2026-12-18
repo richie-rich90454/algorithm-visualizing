@@ -22,7 +22,7 @@ export interface CtrResult {
 
 /** Toy block cipher used to expand the counter into a keystream byte. */
 export function ctrBlock(counter: number, key: number): number {
-    return (((((counter ^ key) * 7) + 13) % 256) + 256) % 256;
+    return ((((counter ^ key) * 7 + 13) % 256) + 256) % 256;
 }
 
 /** XOR plaintext blocks with the counter-derived keystream. */
@@ -79,14 +79,14 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { plaintext?: number[]; key?: number; counter?: number } | null
-    ) ?? {};
-    const plaintext = Array.isArray(task.plaintext) && task.plaintext.length > 0
-        ? task.plaintext.map((value) => ((Math.trunc(value) % 256) + 256) % 256)
-        : [72, 105, 33, 42];
+    const task = (input as { plaintext?: number[]; key?: number; counter?: number } | null) ?? {};
+    const plaintext =
+        Array.isArray(task.plaintext) && task.plaintext.length > 0
+            ? task.plaintext.map((value) => ((Math.trunc(value) % 256) + 256) % 256)
+            : [72, 105, 33, 42];
     const key = typeof task.key === "number" ? ((Math.trunc(task.key) % 256) + 256) % 256 : 91;
-    const counter = typeof task.counter === "number" ? ((Math.trunc(task.counter) % 256) + 256) % 256 : 5;
+    const counter =
+        typeof task.counter === "number" ? ((Math.trunc(task.counter) % 256) + 256) % 256 : 5;
     const result = ctrTransform(plaintext, key, counter);
     const cols = plaintext.length;
 
@@ -108,19 +108,97 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(
                 plaintext,
+                result.keystream.slice(0, i),
+                result.ciphertext.slice(0, i),
+                i,
+                1,
+            ),
+            edges: [],
+            description: `Block ${i}: counter value ${counter} + ${i} mod 256 = ${value}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: 3,
+                cols,
+                phase: "counter",
+                key,
+                counter,
+                index: i,
+                counterValue: value,
+                plaintext,
+                ciphertext: result.ciphertext.slice(0, i),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(
+                plaintext,
+                result.keystream.slice(0, i + 1),
+                result.ciphertext.slice(0, i),
+                i,
+                1,
+            ),
+            edges: [],
+            description: `Encrypt counter ${value} to keystream byte ${result.keystream[i]}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: 3,
+                cols,
+                phase: "keystream",
+                key,
+                counter,
+                index: i,
+                counterValue: value,
+                plaintext,
+                ciphertext: result.ciphertext.slice(0, i),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(
+                plaintext,
                 result.keystream.slice(0, i + 1),
                 result.ciphertext.slice(0, i + 1),
                 i,
                 1,
             ),
             edges: [],
-            description: `Block ${i}: encrypt counter ${value} to keystream ${result.keystream[i]}; XOR with plaintext ${plaintext[i]} gives ${result.ciphertext[i]}.`,
+            description: `XOR plaintext ${plaintext[i]} with keystream ${result.keystream[i]} gives ciphertext ${result.ciphertext[i]}.`,
             codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: 3,
                 cols,
-                phase: "block",
+                phase: "xor",
+                key,
+                counter,
+                index: i,
+                counterValue: value,
+                plaintext,
+                ciphertext: result.ciphertext.slice(0, i + 1),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(
+                plaintext,
+                result.keystream.slice(0, i + 1),
+                result.ciphertext.slice(0, i + 1),
+                i,
+                1,
+            ),
+            edges: [],
+            description: `Emit ciphertext byte ${result.ciphertext[i]} and move to counter ${value + 1}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows: 3,
+                cols,
+                phase: "emit",
                 key,
                 counter,
                 index: i,
@@ -135,10 +213,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const restored = ctrTransform(result.ciphertext, key, counter).ciphertext;
     yield {
         stepNumber: step,
+        entities: makeCells(plaintext, result.keystream, result.ciphertext, -1, 1),
+        edges: [],
+        description: `For decryption regenerate the same keystream from the counters.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols,
+            phase: "decrypt",
+            key,
+            counter,
+            plaintext,
+            ciphertext: result.ciphertext,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(plaintext, result.keystream, result.ciphertext, -1, 1),
+        edges: [],
+        description: `XOR each ciphertext byte with its keystream byte to recover ${restored.join(", ")}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols,
+            phase: "decrypt",
+            key,
+            counter,
+            plaintext,
+            ciphertext: result.ciphertext,
+            restored,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeCells(plaintext, result.keystream, result.ciphertext, -1, 2),
         edges: [],
-        description: `Keystream ${result.keystream.join(", ")}; applying the same XOR again restores the plaintext.`,
-        codeLineNumber: 5,
+        description: `Report ciphertext ${result.ciphertext.join(", ")}; the round trip restores the plaintext.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: 3,

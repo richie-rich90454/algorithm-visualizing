@@ -52,7 +52,11 @@ function makeCells(
         type: "cell" as const,
         label: `R${index} v${replica.version}=${replica.value}`,
         value: replica.value,
-        state: (index === active ? "comparing" : lagging.has(index) ? "error" : "idle") as EntityState,
+        state: (index === active
+            ? "comparing"
+            : lagging.has(index)
+              ? "error"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -101,22 +105,29 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { replicas?: number; ops?: Operation[] } | null) ?? {};
     const replicaCount = Math.min(5, Math.max(2, Math.floor(task.replicas ?? 3)));
-    const ops: Operation[] = Array.isArray(task.ops) && task.ops.length > 0
-        ? task.ops.slice(0, 20).map((op) => ({
-              type: op.type === "write" ? "write" : "read",
-              value: Math.floor(Number(op.value ?? 0)),
-              replica: Math.max(0, Math.min(replicaCount - 1, Math.floor(Number(op.replica ?? 0)))),
-          }))
-        : [
-              { type: "write", value: 5, replica: 0 },
-              { type: "read", replica: 1 },
-              { type: "read", replica: 2 },
-              { type: "write", value: 9, replica: 2 },
-              { type: "write", value: 12, replica: 1 },
-              { type: "read", replica: 0 },
-          ];
+    const ops: Operation[] =
+        Array.isArray(task.ops) && task.ops.length > 0
+            ? task.ops.slice(0, 20).map((op) => ({
+                  type: op.type === "write" ? "write" : "read",
+                  value: Math.floor(Number(op.value ?? 0)),
+                  replica: Math.max(
+                      0,
+                      Math.min(replicaCount - 1, Math.floor(Number(op.replica ?? 0))),
+                  ),
+              }))
+            : [
+                  { type: "write", value: 5, replica: 0 },
+                  { type: "read", replica: 1 },
+                  { type: "read", replica: 2 },
+                  { type: "write", value: 9, replica: 2 },
+                  { type: "write", value: 12, replica: 1 },
+                  { type: "read", replica: 0 },
+              ];
 
-    const replicas: Replica[] = Array.from({ length: replicaCount }, () => ({ version: 0, value: 0 }));
+    const replicas: Replica[] = Array.from({ length: replicaCount }, () => ({
+        version: 0,
+        value: 0,
+    }));
     let lastWrite = 0;
     let lastRead = 0;
     let globalVersion = 0;
@@ -145,16 +156,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { phase: "init", replicas: replicaCount, lastWrite, lastRead },
     );
 
-    const log: Array<{ index: number; type: string; version: number; value: number; replica: number }> = [];
+    const log: Array<{
+        index: number;
+        type: string;
+        version: number;
+        value: number;
+        replica: number;
+    }> = [];
 
     for (let index = 0; index < ops.length; index += 1) {
         const op = ops[index]!;
-        const opText = op.type === "write" ? `W${index}(${op.value})@R${op.replica}` : `R${index}@R${op.replica}`;
+        const opText =
+            op.type === "write"
+                ? `W${index}(${op.value})@R${op.replica}`
+                : `R${index}@R${op.replica}`;
         const required = Math.max(lastWrite, lastRead);
         yield frame(
             1,
             `Operation ${index + 1}: ${op.type} at replica ${op.replica} carries tokens write ${lastWrite} and read ${lastRead}, so it needs version at least ${required}.`,
-            { phase: "announce", opIndex: index, required, lastWrite, lastRead, target: op.replica },
+            {
+                phase: "announce",
+                opIndex: index,
+                required,
+                lastWrite,
+                lastRead,
+                target: op.replica,
+            },
             op.replica,
             new Set(),
             opText,
@@ -166,7 +193,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Read-your-writes check: the replica must be at least as new as the write token ${lastWrite}.`,
                 { phase: "check-write-token", opIndex: index, required, lastWrite },
                 op.replica,
-                new Set(replicas.map((r, i) => (r.version < lastWrite ? i : -1)).filter((i) => i >= 0)),
+                new Set(
+                    replicas.map((r, i) => (r.version < lastWrite ? i : -1)).filter((i) => i >= 0),
+                ),
                 opText,
             );
             yield frame(
@@ -174,7 +203,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Monotonic reads check: the replica must not go backward past the read token ${lastRead}.`,
                 { phase: "check-read-token", opIndex: index, required, lastRead },
                 op.replica,
-                new Set(replicas.map((r, i) => (r.version < lastRead ? i : -1)).filter((i) => i >= 0)),
+                new Set(
+                    replicas.map((r, i) => (r.version < lastRead ? i : -1)).filter((i) => i >= 0),
+                ),
                 opText,
             );
         } else {
@@ -206,7 +237,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 6,
                 `Replica ${op.replica} was at version ${before}, below ${required}; it waits while replica ${freshest} synchronizes it to version ${replicas[op.replica]!.version}.`,
-                { phase: "sync", opIndex: index, required, from: freshest, to: op.replica, version: replicas[op.replica]!.version },
+                {
+                    phase: "sync",
+                    opIndex: index,
+                    required,
+                    from: freshest,
+                    to: op.replica,
+                    version: replicas[op.replica]!.version,
+                },
                 op.replica,
                 new Set(),
                 opText,
@@ -226,14 +264,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             servedValue = op.value ?? 0;
             lastWrite = globalVersion;
         }
-        log.push({ index, type: op.type, version: servedVersion, value: servedValue, replica: op.replica });
+        log.push({
+            index,
+            type: op.type,
+            version: servedVersion,
+            value: servedValue,
+            replica: op.replica,
+        });
 
         yield frame(
             op.type === "read" ? 2 : 4,
             op.type === "read"
                 ? `Read served by replica ${op.replica} at version ${servedVersion}, returning ${servedValue}; the read token becomes ${lastRead}.`
                 : `Write applied at replica ${op.replica} as version ${servedVersion}; the write token becomes ${lastWrite}.`,
-            { phase: "apply", opIndex: index, type: op.type, version: servedVersion, value: servedValue, lastWrite, lastRead },
+            {
+                phase: "apply",
+                opIndex: index,
+                type: op.type,
+                version: servedVersion,
+                value: servedValue,
+                lastWrite,
+                lastRead,
+            },
             op.replica,
             new Set(),
             opText,

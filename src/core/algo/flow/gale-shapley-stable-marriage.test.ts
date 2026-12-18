@@ -16,4 +16,25 @@ describe("Gale-Shapley Stable Marriage", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("returns the man-optimal matching with no blocking pair", () => {
+        const input = mod.defaultInput as {
+            men: string[];
+            women: string[];
+            menPref: string[][];
+            womenPref: string[][];
+        };
+        const frames = [...mod.run(mod.defaultInput)];
+        const matching = (frames.at(-1)!.meta?.matching as string[]).sort();
+        expect(matching).toEqual(["m0-w0", "m1-w1", "m2-w2"]);
+        const ofMan = new Map(matching.map((pair) => pair.split("-") as [string, string]));
+        const ofWoman = new Map([...ofMan].map(([m, w]) => [w, m]));
+        for (const [mi, m] of input.men.entries()) {
+            for (const w of input.menPref[mi]!) {
+                if (w === ofMan.get(m)) break;
+                const wi = input.women.indexOf(w);
+                const wPref = input.womenPref[wi]!;
+                expect(wPref.indexOf(m) > wPref.indexOf(ofWoman.get(w)!)).toBe(true);
+            }
+        }
+    });
 });

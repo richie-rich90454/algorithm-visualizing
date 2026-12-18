@@ -58,9 +58,14 @@ function makeBars(lnG: number[], hist: number[], current: number): VisualEntity[
 
 /** The Wang-Landau generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { spins?: number; seed?: number; rounds?: number; flatness?: number; stride?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            spins?: number;
+            seed?: number;
+            rounds?: number;
+            flatness?: number;
+            stride?: number;
+        } | null) ?? {};
     const n = Math.max(4, Math.min(16, Math.floor(task.spins ?? 9)));
     const seed = Math.floor(task.seed ?? 5) || 5;
     const maxRounds = Math.max(1, Math.floor(task.rounds ?? 4));
@@ -107,7 +112,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Round ${round} begins with modification factor exp(${lnF.toFixed(4)}).`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { n, bins, round, lnF, sweeps, accepted, current, lnG: [...lnG], hist: [...hist] },
+            meta: {
+                n,
+                bins,
+                round,
+                lnF,
+                sweeps,
+                accepted,
+                current,
+                lnG: [...lnG],
+                hist: [...hist],
+            },
         };
         step += 1;
 
@@ -126,7 +141,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         description: `Proposed flipping spin ${position}, which would change the energy index from ${current} to ${proposed}.`,
                         codeLineNumber: 2,
                         layout: "array",
-                        meta: { n, bins, round, lnF, sweeps, accepted, current, proposed, position, lnG: [...lnG], hist: [...hist] },
+                        meta: {
+                            n,
+                            bins,
+                            round,
+                            lnF,
+                            sweeps,
+                            accepted,
+                            current,
+                            proposed,
+                            position,
+                            lnG: [...lnG],
+                            hist: [...hist],
+                        },
                     };
                     step += 1;
                 }
@@ -137,9 +164,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         entities: makeBars(lnG, hist, current),
                         edges: [],
                         description: `The move to energy index ${proposed} is ${accept ? "accepted" : "rejected"} with probability min(1, g(${current}) / g(${proposed})).`,
-                        codeLineNumber: 3,
+                        codeLineNumber: 2,
                         layout: "array",
-                        meta: { n, bins, round, lnF, sweeps, accepted, current, proposed, position, accept, lnG: [...lnG], hist: [...hist] },
+                        meta: {
+                            n,
+                            bins,
+                            round,
+                            lnF,
+                            sweeps,
+                            accepted,
+                            current,
+                            proposed,
+                            position,
+                            accept,
+                            lnG: [...lnG],
+                            hist: [...hist],
+                        },
                     };
                     step += 1;
                 }
@@ -157,9 +197,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         entities: makeBars(lnG, hist, current),
                         edges: [],
                         description: `Updated bin ${current}: log density ${(lnG[current] ?? 0).toFixed(4)}, visit count ${hist[current]}.`,
-                        codeLineNumber: 4,
+                        codeLineNumber: 3,
                         layout: "array",
-                        meta: { n, bins, round, lnF, sweeps, accepted, current, proposed, position, accept, lnG: [...lnG], hist: [...hist] },
+                        meta: {
+                            n,
+                            bins,
+                            round,
+                            lnF,
+                            sweeps,
+                            accepted,
+                            current,
+                            proposed,
+                            position,
+                            accept,
+                            lnG: [...lnG],
+                            hist: [...hist],
+                        },
                     };
                     step += 1;
                 }
@@ -173,9 +226,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeBars(lnG, hist, current),
                     edges: [],
                     description: `After ${sweeps} sweeps: ${accepted} accepted moves, log factor ${lnF.toFixed(4)}.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: 3,
                     layout: "array",
-                    meta: { n, bins, round, lnF, sweeps, accepted, current, lnG: [...lnG], hist: [...hist] },
+                    meta: {
+                        n,
+                        bins,
+                        round,
+                        lnF,
+                        sweeps,
+                        accepted,
+                        current,
+                        lnG: [...lnG],
+                        hist: [...hist],
+                    },
                 };
                 step += 1;
             }
@@ -185,9 +248,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeBars(lnG, hist, current),
                     edges: [],
                     description: `Histogram is flat after ${roundSweeps} sweeps in round ${round}; resetting it and halving the log factor.`,
-                    codeLineNumber: 5,
+                    codeLineNumber: 4,
                     layout: "array",
-                    meta: { n, bins, round, lnF, sweeps, accepted, current, lnG: [...lnG], hist: [...hist] },
+                    meta: {
+                        n,
+                        bins,
+                        round,
+                        lnF,
+                        sweeps,
+                        accepted,
+                        current,
+                        lnG: [...lnG],
+                        hist: [...hist],
+                    },
                 };
                 step += 1;
                 hist = new Array<number>(bins).fill(0);
@@ -208,9 +281,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(lnG, hist, current),
         edges: [],
         description: `Finished with log factor ${lnF.toFixed(4)}; normalized density of states [${normalized.map((p) => p.toFixed(3)).join(", ")}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { n, bins, round: maxRounds, lnF, sweeps, accepted, current, lnG: [...lnG], hist: [...hist], normalized },
+        meta: {
+            n,
+            bins,
+            round: maxRounds,
+            lnF,
+            sweeps,
+            accepted,
+            current,
+            lnG: [...lnG],
+            hist: [...hist],
+            normalized,
+        },
     };
 }
 
@@ -249,7 +333,6 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize the density of states to one and the histogram to zero",
         "set the modification factor to e and start from a seeded spin configuration",
-        "propose flipping a random spin and compute the new energy index",
         "accept the move with probability min of one and g(old) over g(new)",
         "multiply the density of the visited energy by the factor and count the visit",
         "if the histogram is flat, reset it and take the square root of the factor",

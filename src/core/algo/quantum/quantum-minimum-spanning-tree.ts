@@ -37,7 +37,9 @@ export function kruskalMst(n: number, edges: Edge[]): { weight: number; selected
         }
         return root;
     };
-    const order = edges.map((edge, index) => ({ edge, index })).sort((a, b) => a.edge[2] - b.edge[2]);
+    const order = edges
+        .map((edge, index) => ({ edge, index }))
+        .sort((a, b) => a.edge[2] - b.edge[2]);
     const selected: number[] = [];
     let weight = 0;
     for (const { edge, index } of order) {
@@ -82,7 +84,10 @@ function quantumArgMin(weights: number[]): { index: number; probability: number;
 }
 
 /** Quantum Boruvka construction of a minimum spanning tree. */
-export function quantumMst(n: number, edges: Edge[]): {
+export function quantumMst(
+    n: number,
+    edges: Edge[],
+): {
     selected: number[];
     weight: number;
     rounds: number;
@@ -139,6 +144,9 @@ export function quantumMst(n: number, edges: Edge[]): {
                 }
             }
             const weights = candidates.map((j) => (edges[j] as Edge)[2]);
+            if (candidates.length === 0) {
+                continue;
+            }
             const measured = quantumArgMin(weights);
             queries += measured.queries;
             let chosen = candidates[measured.index] as number;
@@ -165,7 +173,12 @@ export function quantumMst(n: number, edges: Edge[]): {
     return { selected: [...selected].sort((a, b) => a - b), weight, rounds, fallbacks, queries };
 }
 
-function makeCells(n: number, edges: Edge[], selected: Set<number>, active: number): VisualEntity[] {
+function makeCells(
+    n: number,
+    edges: Edge[],
+    selected: Set<number>,
+    active: number,
+): VisualEntity[] {
     return edges.map((edge, index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -176,16 +189,32 @@ function makeCells(n: number, edges: Edge[], selected: Set<number>, active: numb
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, u: edge[0], v: edge[1], weight: edge[2], selected: selected.has(index), vertices: n },
+        metadata: {
+            index,
+            u: edge[0],
+            v: edge[1],
+            weight: edge[2],
+            selected: selected.has(index),
+            vertices: n,
+        },
     }));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { vertices?: number; edges?: Edge[] } | null) ?? {};
     const n = Math.min(8, Math.max(2, Math.floor(Number(task.vertices ?? 5)) || 5));
-    const edges: Edge[] = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges.map((edge) => [Number(edge[0]), Number(edge[1]), Number(edge[2])])
-        : [[0, 1, 2], [0, 2, 4], [1, 2, 1], [1, 3, 7], [2, 3, 3], [2, 4, 5], [3, 4, 2]];
+    const edges: Edge[] =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges.map((edge) => [Number(edge[0]), Number(edge[1]), Number(edge[2])])
+            : [
+                  [0, 1, 2],
+                  [0, 2, 4],
+                  [1, 2, 1],
+                  [1, 3, 7],
+                  [2, 3, 3],
+                  [2, 4, 5],
+                  [3, 4, 2],
+              ];
     const result = quantumMst(n, edges);
     const reference = kruskalMst(n, edges);
     const selected = new Set<number>();
@@ -199,26 +228,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "grid",
         meta: {
-            vertices: n, edgeCount: edges.length,
-            selected: [], weight: 0, rounds: result.rounds,
-            fallbacks: result.fallbacks, queries: result.queries,
+            vertices: n,
+            edgeCount: edges.length,
+            selected: [],
+            weight: 0,
+            rounds: result.rounds,
+            fallbacks: result.fallbacks,
+            queries: result.queries,
             referenceWeight: reference.weight,
         },
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(n, edges, selected, -1),
+        edges: [],
+        description: `Initialized each of the ${n} vertices as its own component.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { vertices: n, edgeCount: edges.length, selected: [], weight: 0, rounds: 0 },
+    };
+    step += 1;
+
     for (let i = 0; i < result.selected.length; i += 1) {
-        selected.add(result.selected[i] as number);
-        const chosen = edges[result.selected[i] as number] as Edge;
+        const chosenIndex = result.selected[i] as number;
+        const chosen = edges[chosenIndex] as Edge;
         yield {
             stepNumber: step,
-            entities: makeCells(n, edges, selected, result.selected[i] as number),
+            entities: makeCells(n, edges, selected, chosenIndex),
             edges: [],
-            description: `Pick edge ${chosen[0]}-${chosen[1]} of weight ${chosen[2]} with a quantum minimum query.`,
+            description: `Quantum minimum query over the outgoing edges of every component picks edge ${chosen[0]}-${chosen[1]} of weight ${chosen[2]}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                vertices: n,
+                edgeCount: edges.length,
+                selected: [...selected].sort((a, b) => a - b),
+                weight: [...selected].reduce((sum, index) => sum + (edges[index] as Edge)[2], 0),
+                rounds: result.rounds,
+                fallbacks: result.fallbacks,
+                queries: result.queries,
+                referenceWeight: reference.weight,
+                chosenEdge: chosen,
+            },
+        };
+        step += 1;
+        selected.add(chosenIndex);
+        yield {
+            stepNumber: step,
+            entities: makeCells(n, edges, selected, chosenIndex),
+            edges: [],
+            description: `Added edge ${chosen[0]}-${chosen[1]}; it joins two distinct components.`,
             codeLineNumber: 3,
             layout: "grid",
             meta: {
-                vertices: n, edgeCount: edges.length,
+                vertices: n,
+                edgeCount: edges.length,
                 selected: [...selected].sort((a, b) => a - b),
                 weight: [...selected].reduce((sum, index) => sum + (edges[index] as Edge)[2], 0),
                 rounds: result.rounds,
@@ -236,11 +302,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(n, edges, selected, -1),
         edges: [],
-        description: `Spanning tree weight ${finalWeight} matches the classical Kruskal weight ${reference.weight}.`,
-        codeLineNumber: 6,
+        description: `One component remains: the tree has ${selected.size} edge(s) and weight ${finalWeight}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
-            vertices: n, edgeCount: edges.length,
+            vertices: n,
+            edgeCount: edges.length,
+            selected: [...selected].sort((a, b) => a - b),
+            weight: finalWeight,
+            referenceWeight: reference.weight,
+            rounds: result.rounds,
+            fallbacks: result.fallbacks,
+            queries: result.queries,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(n, edges, selected, -1),
+        edges: [],
+        description: `Spanning tree weight ${finalWeight} matches the classical Kruskal weight ${reference.weight}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            vertices: n,
+            edgeCount: edges.length,
             selected: [...selected].sort((a, b) => a - b),
             weight: finalWeight,
             referenceWeight: reference.weight,
@@ -283,19 +370,25 @@ const module: AlgorithmModule = {
     complexity: { time: "O(rounds * E) simulator", space: "O(E)" },
     defaultInput: {
         vertices: 5,
-        edges: [[0, 1, 2], [0, 2, 4], [1, 2, 1], [1, 3, 7], [2, 3, 3], [2, 4, 5], [3, 4, 2]],
+        edges: [
+            [0, 1, 2],
+            [0, 2, 4],
+            [1, 2, 1],
+            [1, 3, 7],
+            [2, 3, 3],
+            [2, 4, 5],
+            [3, 4, 2],
+        ],
     },
     visualType: "grid",
     run,
     pseudocode: [
         "read the vertex count and weighted edge list",
         "initialize each vertex as its own component",
-        "for every component collect its outgoing edges",
-        "use quantum minimum finding to choose the cheapest outgoing edge",
+        "for every component use quantum minimum finding on its outgoing edges and choose the cheapest",
         "add chosen edges that join distinct components",
         "repeat until one component remains",
-        "compare the total weight with a classical Kruskal reference",
-        "done: report the tree edges and optimality flag",
+        "done: report the tree edges, total weight, and Kruskal optimality flag",
     ],
 };
 

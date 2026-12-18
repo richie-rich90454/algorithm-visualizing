@@ -40,7 +40,10 @@ function close(set: Set<number>, context: ContextInput): Set<number> {
 }
 
 function keyOf(set: Set<number>, context: ContextInput): string {
-    return [...set].map((a) => context.attributes[a] as string).sort().join(",");
+    return [...set]
+        .map((a) => context.attributes[a] as string)
+        .sort()
+        .join(",");
 }
 
 function bruteConcepts(context: ContextInput): Set<string> {
@@ -49,7 +52,8 @@ function bruteConcepts(context: ContextInput): Set<string> {
     for (let mask = 0; mask < 2 ** m; mask += 1) {
         const set = new Set<number>();
         for (let a = 0; a < m; a += 1) if ((mask >> a) & 1) set.add(a);
-        if (keyOf(close(set, context), context) === keyOf(set, context)) result.add(keyOf(set, context));
+        if (keyOf(close(set, context), context) === keyOf(set, context))
+            result.add(keyOf(set, context));
     }
     return result;
 }
@@ -115,7 +119,9 @@ describe("NextClosure Concept Enumeration", () => {
     });
 
     it("references every pseudocode line on the default input", () => {
-        const lines = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number));
+        const lines = new Set(
+            collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(lines.has(line)).toBe(true);
         }

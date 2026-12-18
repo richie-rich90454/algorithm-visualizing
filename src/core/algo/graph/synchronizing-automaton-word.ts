@@ -117,10 +117,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const start = [...states].sort();
     const startKey = start.join(",");
+    // shortcut: the subset BFS is 2^n, so cap the number of states; the default has 4.
+    const MAX_STATES = 12;
+    if (states.length > MAX_STATES) {
+        yield snap(
+            `Too many states (${states.length}) for the subset BFS; the cap is ${MAX_STATES}.`,
+            0,
+            { capped: true, states: states.length },
+        );
+        return;
+    }
     const depth = new Map<string, number>([[startKey, 0]]);
     const parent = new Map<string, { previous: string; letter: string }>();
     const queue: string[] = [startKey];
-    let goal: string | null = null;
+    let goal: string | null = start.length === 1 ? startKey : null;
 
     const meta = (subset: string[], extra: Meta = {}): Meta => ({
         subset,

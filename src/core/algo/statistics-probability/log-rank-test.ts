@@ -41,9 +41,27 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { group1?: number[][]; group2?: number[][] } | null) ?? {};
-    const g1: number[][] = Array.isArray(task.group1) ? task.group1 : [[1, 1], [2, 1], [3, 0], [4, 1], [5, 1]];
-    const g2: number[][] = Array.isArray(task.group2) ? task.group2 : [[1, 0], [2, 0], [3, 1], [4, 1], [5, 1]];
-    const times = Array.from(new Set([...g1, ...g2].map((p) => Number(p[0]) || 0))).sort((a, b) => a - b);
+    const g1: number[][] = Array.isArray(task.group1)
+        ? task.group1
+        : [
+              [1, 1],
+              [2, 1],
+              [3, 0],
+              [4, 1],
+              [5, 1],
+          ];
+    const g2: number[][] = Array.isArray(task.group2)
+        ? task.group2
+        : [
+              [1, 0],
+              [2, 0],
+              [3, 1],
+              [4, 1],
+              [5, 1],
+          ];
+    const times = Array.from(new Set([...g1, ...g2].map((p) => Number(p[0]) || 0))).sort(
+        (a, b) => a - b,
+    );
     let observed = 0;
     let expected = 0;
     let variance = 0;
@@ -51,13 +69,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeBars(times.map(() => 0), -1, false),
+        entities: makeBars(
+            times.map(() => 0),
+            -1,
+            false,
+        ),
         edges: [],
         description: `Comparing two survival curves over ${times.length} distinct event times.`,
         codeLineNumber: 0,
         layout: "array",
         meta: { times, observed: 0, expected: 0, variance: 0, chiSquare: 0, differences: [] },
     };
+    yield {
+        stepNumber: 1,
+        entities: makeBars(
+            times.map(() => 0),
+            -1,
+            false,
+        ),
+        edges: [],
+        description: `Distinct event times in order: ${times.join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { times, observed: 0, expected: 0, variance: 0, chiSquare: 0, differences: [] },
+    };
+    let step = 2;
     for (let i = 0; i < times.length; i += 1) {
         const t = times[i]!;
         const risk1 = g1.filter((p) => (Number(p[0]) || 0) >= t).length;
@@ -66,8 +102,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const d1 = g1.filter((p) => (Number(p[0]) || 0) === t && (Number(p[1]) || 0) === 1).length;
         const d2 = g2.filter((p) => (Number(p[0]) || 0) === t && (Number(p[1]) || 0) === 1).length;
         const d = d1 + d2;
+        const frameMeta = {
+            times,
+            observed,
+            expected,
+            variance,
+            chiSquare: 0,
+            differences: [...differences],
+            current: i,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(
+                [...differences, ...new Array<number>(times.length - differences.length).fill(0)],
+                i,
+                false,
+            ),
+            edges: [],
+            description: `At time ${t}: ${risk1} at risk in group 1 and ${risk2} in group 2.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: frameMeta,
+        };
+        const e1 = d > 0 && total > 1 ? (d * risk1) / total : 0;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(
+                [...differences, ...new Array<number>(times.length - differences.length).fill(0)],
+                i,
+                false,
+            ),
+            edges: [],
+            description: `At time ${t}: observed ${d1} event(s) in group 1, expected ${e1.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: frameMeta,
+        };
         if (d > 0 && total > 1) {
-            const e1 = (d * risk1) / total;
             const v = (d * risk1 * risk2 * (total - d)) / (total * total * (total - 1));
             observed += d1;
             expected += e1;
@@ -78,21 +149,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const chi = variance > 0 ? (observed - expected) ** 2 / variance : 0;
         yield {
-            stepNumber: i + 1,
-            entities: makeBars([...differences, ...new Array<number>(times.length - differences.length).fill(0)], i, false),
+            stepNumber: step++,
+            entities: makeBars(
+                [...differences, ...new Array<number>(times.length - differences.length).fill(0)],
+                i,
+                false,
+            ),
             edges: [],
-            description: `At time ${t}: risk ${risk1}/${risk2}, observed ${d1}, expected ${((d1 + d2 ? (d1 + d2) * risk1 / (risk1 + risk2) : 0)).toFixed(3)}.`,
-            codeLineNumber: 2,
+            description: `Accumulated observed minus expected ${(observed - expected).toFixed(3)}, variance ${variance.toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { times, observed, expected, variance, chiSquare: chi, differences: [...differences], current: i },
+            meta: {
+                times,
+                observed,
+                expected,
+                variance,
+                chiSquare: chi,
+                differences: [...differences],
+                current: i,
+            },
         };
     }
     const chiSquare = variance > 0 ? (observed - expected) ** 2 / variance : 0;
     yield {
-        stepNumber: times.length + 1,
+        stepNumber: step++,
+        entities: makeBars(differences, -1, false),
+        edges: [],
+        description: `Chi-square = ${(observed - expected).toFixed(3)}^2 / ${variance.toFixed(4)} = ${chiSquare.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { times, observed, expected, variance, chiSquare, differences },
+    };
+    yield {
+        stepNumber: step,
         entities: makeBars(differences, -1, true),
         edges: [],
-        description: `Log-rank chi-square = ${chiSquare.toFixed(4)} from observed ${observed} versus expected ${expected.toFixed(3)}.`,
+        description: `Done: log-rank chi-square = ${chiSquare.toFixed(4)} from observed ${observed} versus expected ${expected.toFixed(3)}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: { times, observed, expected, variance, chiSquare, differences },
@@ -128,7 +220,22 @@ const module: AlgorithmModule = {
     name: "Log-Rank Test",
     category: "statistics-probability",
     complexity: { time: "O(n log n)", space: "O(n)" },
-    defaultInput: { group1: [[1, 1], [2, 1], [3, 0], [4, 1], [5, 1]], group2: [[1, 0], [2, 0], [3, 1], [4, 1], [5, 1]] },
+    defaultInput: {
+        group1: [
+            [1, 1],
+            [2, 1],
+            [3, 0],
+            [4, 1],
+            [5, 1],
+        ],
+        group2: [
+            [1, 0],
+            [2, 0],
+            [3, 1],
+            [4, 1],
+            [5, 1],
+        ],
+    },
     visualType: "array",
     run,
     pseudocode: [

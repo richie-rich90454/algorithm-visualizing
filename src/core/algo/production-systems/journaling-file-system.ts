@@ -11,7 +11,10 @@
 
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
-interface Operation { page: string; value: number }
+interface Operation {
+    page: string;
+    value: number;
+}
 interface Transaction {
     id: string;
     committed: boolean;
@@ -34,15 +37,25 @@ function makeEntities(pages: Record<string, number>, activePage: string | null):
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        pages?: Record<string, number>;
-        transactions?: Transaction[];
-    } | null) ?? {};
+    const task =
+        (input as {
+            pages?: Record<string, number>;
+            transactions?: Transaction[];
+        } | null) ?? {};
     const onDisk: Record<string, number> = { ...(task.pages ?? { A: 1, B: 2, C: 0 }) };
-    const transactions: Transaction[] = (task.transactions ?? [
-        { id: "T1", committed: true, ops: [{ page: "A", value: 5 }, { page: "B", value: 8 }] },
-        { id: "T2", committed: false, ops: [{ page: "C", value: 9 }] },
-    ]).map((tx) => ({ id: tx.id, committed: tx.committed, ops: tx.ops.map((op) => ({ ...op })) }));
+    const transactions: Transaction[] = (
+        task.transactions ?? [
+            {
+                id: "T1",
+                committed: true,
+                ops: [
+                    { page: "A", value: 5 },
+                    { page: "B", value: 8 },
+                ],
+            },
+            { id: "T2", committed: false, ops: [{ page: "C", value: 9 }] },
+        ]
+    ).map((tx) => ({ id: tx.id, committed: tx.committed, ops: tx.ops.map((op) => ({ ...op })) }));
 
     const journal: string[] = [];
     let step = 0;
@@ -66,9 +79,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeEntities(onDisk, op.page),
                 edges: [],
                 description: `Journaled update ${tx.id}: page ${op.page} will become ${op.value}; disk is not yet changed.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "array",
-                meta: { phase: "journal", pages: { ...onDisk }, records: journal.length, committed: 0 },
+                meta: {
+                    phase: "journal",
+                    pages: { ...onDisk },
+                    records: journal.length,
+                    committed: 0,
+                },
             };
             step += 1;
         }
@@ -82,7 +100,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Transaction ${tx.id} recorded as ${tx.committed ? "committed" : "incomplete"} in the journal.`,
             codeLineNumber: tx.committed ? 3 : 2,
             layout: "array",
-            meta: { phase: "journal", pages: { ...onDisk }, records: journal.length, committed: transactions.filter((t) => t.committed).length },
+            meta: {
+                phase: "journal",
+                pages: { ...onDisk },
+                records: journal.length,
+                committed: transactions.filter((t) => t.committed).length,
+            },
         };
         step += 1;
     }
@@ -97,9 +120,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeEntities(inRecovery, op.page),
                 edges: [],
                 description: `Recovery replays committed ${tx.id}: page ${op.page} set to ${op.value}.`,
-                codeLineNumber: 5,
+                codeLineNumber: 4,
                 layout: "array",
-                meta: { phase: "recover", pages: { ...inRecovery }, records: journal.length, committed: committed.length },
+                meta: {
+                    phase: "recover",
+                    pages: { ...inRecovery },
+                    records: journal.length,
+                    committed: committed.length,
+                },
             };
             step += 1;
         }
@@ -110,9 +138,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(inRecovery, null),
         edges: [],
         description: `Recovery complete: ${committed.length} committed transaction(s) replayed, incomplete ones discarded.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { phase: "done", pages: { ...inRecovery }, records: journal.length, committed: committed.length },
+        meta: {
+            phase: "done",
+            pages: { ...inRecovery },
+            records: journal.length,
+            committed: committed.length,
+        },
     };
 }
 
@@ -148,7 +181,14 @@ const module: AlgorithmModule = {
     defaultInput: {
         pages: { A: 1, B: 2, C: 0 },
         transactions: [
-            { id: "T1", committed: true, ops: [{ page: "A", value: 5 }, { page: "B", value: 8 }] },
+            {
+                id: "T1",
+                committed: true,
+                ops: [
+                    { page: "A", value: 5 },
+                    { page: "B", value: 8 },
+                ],
+            },
             { id: "T2", committed: false, ops: [{ page: "C", value: 9 }] },
         ],
     },
@@ -158,8 +198,7 @@ const module: AlgorithmModule = {
         "read initial page images and the transaction list",
         "for each transaction write a begin record to the journal",
         "write each update record before touching the page",
-        "append a commit record only when the transaction finishes",
-        "on recovery scan the journal for committed transactions",
+        "append a commit record only when the transaction finishes; on recovery scan the journal for committed transactions",
         "replay their updates in order onto the page images",
         "report the recovered page state",
     ],

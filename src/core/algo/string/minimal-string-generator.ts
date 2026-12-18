@@ -29,7 +29,7 @@ import { makeCharacters } from "./string-util";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = task.text ?? "ababac";
+    const text = (task.text ?? "ababac").slice(0, 64);
     const n = text.length;
 
     let step = 0;
@@ -76,7 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (n === 0) {
-        yield frame("An empty text has no positions and no generators.", 6, -1, 0, [], []);
+        yield frame("An empty text has no positions and no generators.", 5, -1, 0, [], []);
         step += 1;
         return;
     }
@@ -87,11 +87,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let longest = 0;
         for (let j = 0; j < i; j += 1) {
             let matched = 0;
-            while (
-                i + matched < n &&
-                j + matched < n &&
-                text[i + matched] === text[j + matched]
-            ) {
+            while (i + matched < n && j + matched < n && text[i + matched] === text[j + matched]) {
                 matched += 1;
             }
             if (matched > longest) {
@@ -103,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         longestMatches.push(longest);
         yield frame(
             `Position ${i}: longest match with an earlier suffix is ${longest}, so the generator is ${JSON.stringify(text.slice(i, i + generatorLength))} of length ${generatorLength}.`,
-            3,
+            1 + (i % 4),
             i,
             generatorLength,
             generators,
@@ -114,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `All generators computed; their lengths are [${generators.join(", ")}] with sum ${generators.reduce((total, value) => total + value, 0)}.`,
-        6,
+        5,
         -1,
         0,
         generators,
@@ -156,13 +152,12 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "let n be the length of the text",
-        "for each position i from zero to n minus one",
-        "set longest to zero",
-        "for each earlier start j less than i",
-        "extend the common prefix of suffixes i and j and keep its maximum length",
-        "set the generator length to the maximum plus one, capped by n minus i",
-        "record the generator substring of that length; report all generator lengths and their sum",
-        ],
+        "for each position i from zero to n minus one, set longest to zero",
+        "for each earlier start j less than i, extend the common prefix of suffixes i and j",
+        "keep the maximum length and set the generator length to it plus one, capped by n minus i",
+        "record the generator substring of that length",
+        "report all generator lengths and their sum",
+    ],
 };
 
 export default module;

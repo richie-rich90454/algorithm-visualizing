@@ -47,7 +47,9 @@ function transpose(M: number[][]): number[][] {
 }
 
 function matMul(A: number[][], B: number[][]): number[][] {
-    return A.map((row) => B[0]!.map((_, j) => row.reduce((sum, v, k) => sum + v * (B[k]?.[j] ?? 0), 0)));
+    return A.map((row) =>
+        B[0]!.map((_, j) => row.reduce((sum, v, k) => sum + v * (B[k]?.[j] ?? 0), 0)),
+    );
 }
 
 function soft(z: number, threshold: number): number {
@@ -62,7 +64,11 @@ function makeBars(x: number[], highlight: number, done: boolean): VisualEntity[]
         type: "bar" as const,
         label: `x${i}: ${value.toFixed(4)}`,
         value,
-        state: done ? "sorted" as EntityState : i === highlight ? "comparing" as EntityState : "idle" as EntityState,
+        state: done
+            ? ("sorted" as EntityState)
+            : i === highlight
+              ? ("comparing" as EntityState)
+              : ("idle" as EntityState),
         x: 0,
         y: 0,
         width: 0,
@@ -74,12 +80,13 @@ function makeBars(x: number[], highlight: number, done: boolean): VisualEntity[]
 /** The FISTA generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FistaInput | null) ?? {};
-    const A: number[][] = Array.isArray(task.A) && task.A.length > 0
-        ? task.A
-        : [
-              [1, 0],
-              [0, 1],
-          ];
+    const A: number[][] =
+        Array.isArray(task.A) && task.A.length > 0
+            ? task.A
+            : [
+                  [1, 0],
+                  [0, 1],
+              ];
     const m = A.length;
     const n = A[0]?.length ?? 1;
     const b: number[] = Array.isArray(task.b) && task.b.length === m ? task.b : [2, -3];
@@ -88,9 +95,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const At = transpose(A);
     const ATA = matMul(At, A);
     const ATb = matVec(At, b);
-    const L = typeof task.L === "number" && task.L > 0
-        ? task.L
-        : Math.max(1e-9, ...ATA.map((row) => row.reduce((sum, v) => sum + Math.abs(v), 0)));
+    const L =
+        typeof task.L === "number" && task.L > 0
+            ? task.L
+            : Math.max(1e-9, ...ATA.map((row) => row.reduce((sum, v) => sum + Math.abs(v), 0)));
     const stepSize = 1 / L;
 
     let xPrev = Array.from({ length: n }, () => 0);
@@ -130,10 +138,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, false),
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x, -1, false),
+        edges: [],
+        description: `Initialized x and the previous iterate to zero and the momentum parameter t to one.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: meta(0, false),
+    };
+
     for (let k = 0; k < iterations; k += 1) {
         const beta = (t - 1) / t;
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, -1, false),
+                edges: [],
+                description: `Momentum coefficient beta = (t - 1) / t = ${beta.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: meta(0, false),
+            };
+        }
         const y = x.map((xi, j) => xi + beta * (xi - (xPrev[j] ?? 0)));
-        const grad = ATA.map((row, j) => row.reduce((sum, v, q) => sum + v * (y[q] ?? 0), 0) - (ATb[j] ?? 0));
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(y, -1, false),
+                edges: [],
+                description: `Extrapolated point y = [${y.map((value) => value.toFixed(4)).join(", ")}] from the last two iterates.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: meta(0, false),
+            };
+        }
+        const grad = ATA.map(
+            (row, j) => row.reduce((sum, v, q) => sum + v * (y[q] ?? 0), 0) - (ATb[j] ?? 0),
+        );
         const candidate = y.map((yj, j) => yj - stepSize * (grad[j] ?? 0));
         const xNext = candidate.map((z) => soft(z, lambda / L));
         const tNext = (1 + Math.sqrt(1 + 4 * t * t)) / 2;
@@ -150,6 +192,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "array",
             meta: meta(k + 1, false),
         };
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, changed, false),
+                edges: [],
+                description: `Updated the momentum parameter t to ${t.toFixed(4)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: meta(k + 1, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, changed, false),
+                edges: [],
+                description: `Recorded the objective ${objective(x).toFixed(6)} for the coefficient vector [${x.map((value) => value.toFixed(4)).join(", ")}].`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: meta(k + 1, false),
+            };
+        }
     }
 
     yield {
@@ -157,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(x, -1, true),
         edges: [],
         description: `After ${iterations} iterations the solution is [${x.map((v) => v.toFixed(4)).join(", ")}] with objective ${objective(x).toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "array",
         meta: meta(iterations, true),
     };

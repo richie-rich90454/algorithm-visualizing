@@ -9,7 +9,11 @@ function bisect(f: (x: number) => number, lo: number, hi: number): number {
     let b = hi;
     for (let i = 0; i < 200; i += 1) {
         const mid = (a + b) / 2;
-        if (f(a) * f(mid) <= 0) { b = mid; } else { a = mid; }
+        if (f(a) * f(mid) <= 0) {
+            b = mid;
+        } else {
+            a = mid;
+        }
     }
     return (a + b) / 2;
 }
@@ -31,7 +35,14 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("Halley's method", () => {
     it("converges to the cube root of two quickly", () => {
-        const result = halley((x) => x * x * x - 2, (x) => 3 * x * x, (x) => 6 * x, 1.5, 20, 1e-12);
+        const result = halley(
+            (x) => x * x * x - 2,
+            (x) => 3 * x * x,
+            (x) => 6 * x,
+            1.5,
+            20,
+            1e-12,
+        );
         expect(result.converged).toBe(true);
         expect(result.trace.length).toBeLessThan(10);
         expect(result.root).toBeCloseTo(Math.cbrt(2), 10);
@@ -40,15 +51,39 @@ describe("Halley's method", () => {
 
     it("matches independent bisection and exact roots from several starts", () => {
         for (const start of [0.5, 1, 2, 5]) {
-            const cube = halley((x) => x * x * x - 2, (x) => 3 * x * x, (x) => 6 * x, start, 30, 1e-12);
-            expect(cube.root).toBeCloseTo(bisect((x) => x * x * x - 2, 0, 3), 9);
-            const square = halley((x) => x * x - 2, (x) => 2 * x, () => 2, start, 30, 1e-12);
+            const cube = halley(
+                (x) => x * x * x - 2,
+                (x) => 3 * x * x,
+                (x) => 6 * x,
+                start,
+                30,
+                1e-12,
+            );
+            expect(cube.root).toBeCloseTo(
+                bisect((x) => x * x * x - 2, 0, 3),
+                9,
+            );
+            const square = halley(
+                (x) => x * x - 2,
+                (x) => 2 * x,
+                () => 2,
+                start,
+                30,
+                1e-12,
+            );
             expect(square.root).toBeCloseTo(Math.sqrt(2), 10);
         }
     });
 
     it("stops cleanly when the denominator is zero", () => {
-        const result = halley((x) => x * x * x - 2, (x) => 3 * x * x, (x) => 6 * x, 0, 20, 1e-12);
+        const result = halley(
+            (x) => x * x * x - 2,
+            (x) => 3 * x * x,
+            (x) => 6 * x,
+            0,
+            20,
+            1e-12,
+        );
         expect(result.converged).toBe(false);
         expect(result.trace.length).toBe(1);
         expect(result.root).toBe(0);
@@ -57,7 +92,9 @@ describe("Halley's method", () => {
     it("emits well-formed frames and terminates", () => {
         const generator = mod.run(mod.defaultInput);
         const frames: VisualFrame[] = [];
-        for (const frame of generator) { frames.push(frame); }
+        for (const frame of generator) {
+            frames.push(frame);
+        }
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["converged"]).toBe(true);

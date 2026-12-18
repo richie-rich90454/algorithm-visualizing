@@ -37,13 +37,7 @@
  *   - |OP| * |OP'| = r^2 for every point and its image.
  */
 
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEdge,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
 type Pt = [number, number];
 
@@ -91,9 +85,8 @@ function node(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const center: Pt = task.center ?? [0, 0];
-    const radius =
-        typeof task.radius === "number" && task.radius > 0 ? task.radius : 3;
+    const center: Pt = [task.center?.[0] ?? 0, task.center?.[1] ?? 0];
+    const radius = typeof task.radius === "number" && task.radius > 0 ? task.radius : 3;
     const points: Pt[] = (
         task.points ?? [
             [1, 1],
@@ -123,11 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     `p-${index}`,
                     `P${index}`,
                     point,
-                    active === index
-                        ? "comparing"
-                        : degenerate.has(index)
-                          ? "error"
-                          : "idle",
+                    active === index ? "comparing" : degenerate.has(index) ? "error" : "idle",
                     {
                         kind: "point",
                         index,
@@ -167,10 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                           sourceId: `p-${index}`,
                           targetId: `q-${index}`,
                           label: "",
-                          state:
-                              active === index
-                                  ? ("active" as const)
-                                  : ("path" as const),
+                          state: active === index ? ("active" as const) : ("path" as const),
                           directed: false,
                       },
                   ]
@@ -196,10 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(
-        0,
-        `Invert sample points in the circle centered at O with radius ${radius}.`,
-    );
+    yield frame(0, `Invert sample points in the circle centered at O with radius ${radius}.`);
 
     for (let index = 0; index < points.length; index += 1) {
         active = index;
@@ -231,10 +214,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             scale,
         });
 
-        const image: Pt = [
-            center[0] + scale * dx,
-            center[1] + scale * dy,
-        ];
+        const image: Pt = [center[0] + scale * dx, center[1] + scale * dy];
         images[index] = image;
         yield frame(
             4,
@@ -242,10 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { index, imageX: image[0], imageY: image[1] },
         );
 
-        const imageDistance = Math.hypot(
-            image[0] - center[0],
-            image[1] - center[1],
-        );
+        const imageDistance = Math.hypot(image[0] - center[0], image[1] - center[1]);
         yield frame(
             5,
             `|OP${index}| |OP${index}'| = ${(distance * imageDistance).toFixed(4)} = r^2.`,
@@ -254,15 +231,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     active = -1;
-    yield frame(
-        6,
-        "All images computed. Inverting each image again returns the original point.",
-        {
-            imagesFinal: images.map((image) =>
-                image ? [image[0], image[1]] : null,
-            ),
-        },
-    );
+    yield frame(6, "All images computed. Inverting each image again returns the original point.", {
+        imagesFinal: images.map((image) => (image ? [image[0], image[1]] : null)),
+    });
 }
 
 /** The circle-inversion module, registered with the engine. */

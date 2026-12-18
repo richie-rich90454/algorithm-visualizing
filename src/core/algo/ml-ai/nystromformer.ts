@@ -141,7 +141,7 @@ function makeCells(matrix: number[][], revealed: number, current: number): Visua
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
                 label: shown ? (matrix[row]?.[col] ?? 0).toFixed(2) : "?",
-                value: shown ? matrix[row]?.[col] ?? 0 : 0,
+                value: shown ? (matrix[row]?.[col] ?? 0) : 0,
                 state,
                 x: 0,
                 y: 0,
@@ -167,8 +167,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const numLandmarks = typeof task.numLandmarks === "number" ? task.numLandmarks : 2;
     const ridge = typeof task.ridge === "number" && task.ridge >= 0 ? task.ridge : 1e-9;
     const result = nystromAttention(Q, K, V, numLandmarks, ridge);
-    const { n, m, d, dv, landmarks, approx, output } = result;
-    const flatten = (mat: number[][]): number[] => mat.reduce<number[]>((acc, row) => acc.concat(row), []);
+    const { n, m, d, dv, landmarks, Ahat, Bhat, Chat, Ainv, approx, output } = result;
+    const flatten = (mat: number[][]): number[] =>
+        mat.reduce<number[]>((acc, row) => acc.concat(row), []);
 
     let step = 0;
     yield {
@@ -182,13 +183,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(Ahat, m, -1),
+        edges: [],
+        description: `Landmark-to-landmark softmax attention A has shape ${m} by ${m}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: m, cols: m, n, m, d, dv, landmarks, phase: "A" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(Bhat, n, -1),
+        edges: [],
+        description: `Query-to-landmark softmax attention B has shape ${n} by ${m}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: n, cols: m, n, m, d, dv, landmarks, phase: "B" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(Chat, m, -1),
+        edges: [],
+        description: `Landmark-to-key softmax attention C has shape ${m} by ${n}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: m, cols: n, n, m, d, dv, landmarks, phase: "C" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(Ainv, m, -1),
+        edges: [],
+        description: `Inverted A with ridge ${ridge}: the ${m}-by-${m} interpolation core.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: m, cols: m, n, m, d, dv, landmarks, phase: "A-inverse" },
+    };
+    step += 1;
+
     for (let i = 0; i < n; i += 1) {
         yield {
             stepNumber: step,
             entities: makeCells(approx, i + 1, i),
             edges: [],
             description: `Reconstruct row ${i} of the n-by-n attention as B times inverse(A) times C.`,
-            codeLineNumber: 4,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 rows: n,

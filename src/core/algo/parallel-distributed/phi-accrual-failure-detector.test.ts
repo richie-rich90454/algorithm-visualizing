@@ -72,7 +72,15 @@ describe("Phi-accrual failure detector", () => {
     });
 
     it("reports a real suspicion in its final frame", () => {
-        const input = { ticks: 24, interval: 5, jitter: 1, threshold: 4, windowSize: 10, crashAt: 10, seed: 3 };
+        const input = {
+            ticks: 24,
+            interval: 5,
+            jitter: 1,
+            threshold: 4,
+            windowSize: 10,
+            crashAt: 10,
+            seed: 3,
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.ticks);
         const final = frames[frames.length - 1]?.meta;

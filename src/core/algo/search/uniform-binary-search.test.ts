@@ -13,7 +13,9 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber ?? -1).toBeGreaterThanOrEqual(0);
-        expect(frame.codeLineNumber ?? 999).toBeLessThan(uniformBinarySearch.pseudocode?.length ?? 0);
+        expect(frame.codeLineNumber ?? 999).toBeLessThan(
+            uniformBinarySearch.pseudocode?.length ?? 0,
+        );
         expect(frame.layout).toBe("array");
         expect(frame.meta).toBeTypeOf("object");
     });

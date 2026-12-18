@@ -142,9 +142,10 @@ function makeBars(nodes: number[], weights: number[], active: number): VisualEnt
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { order?: number; coefficients?: number[] } | null) ?? {};
     const order = Math.min(12, Math.max(1, Math.floor(Number(task.order ?? 3)) || 3));
-    const coefficients = Array.isArray(task.coefficients) && task.coefficients.length > 0
-        ? task.coefficients.map(Number)
-        : [1, 1, 1, 1];
+    const coefficients =
+        Array.isArray(task.coefficients) && task.coefficients.length > 0
+            ? task.coefficients.map(Number)
+            : [1, 1, 1, 1];
     const { nodes, weights } = gaussLaguerre(order);
     const exact = exactLaguerreIntegral(coefficients);
     let step = 0;
@@ -156,7 +157,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Build a ${order}-point Gauss-Laguerre rule for exp(-x) times a degree-${coefficients.length - 1} polynomial.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { order, nodes: [...nodes], weights: [...weights], estimate: 0, exact, error: Math.abs(exact) },
+        meta: {
+            order,
+            nodes: [...nodes],
+            weights: [...weights],
+            estimate: 0,
+            exact,
+            error: Math.abs(exact),
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(nodes, weights, -1),
+        edges: [],
+        description: `Eigenvalues of the Jacobi matrix give the nodes [${nodes.map((v) => v.toFixed(4)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            order,
+            nodes: [...nodes],
+            weights: [...weights],
+            estimate: 0,
+            exact,
+            error: Math.abs(exact),
+            phase: "nodes",
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(nodes, weights, -1),
+        edges: [],
+        description: `Normalized eigenvectors give the weights [${weights.map((v) => v.toFixed(4)).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            order,
+            nodes: [...nodes],
+            weights: [...weights],
+            estimate: 0,
+            exact,
+            error: Math.abs(exact),
+            phase: "weights",
+        },
     };
     step += 1;
 
@@ -176,7 +220,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 nodes: [...nodes],
                 weights: [...weights],
                 activeNode: i,
-                terms: nodes.slice(0, i + 1).map((node, k) => (weights[k] as number) * evaluate(coefficients, node)),
+                terms: nodes
+                    .slice(0, i + 1)
+                    .map((node, k) => (weights[k] as number) * evaluate(coefficients, node)),
                 estimate,
                 exact,
                 error: Math.abs(estimate - exact),
@@ -190,7 +236,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(nodes, weights, -1),
         edges: [],
         description: `Rule gives ${estimate.toFixed(10)}; analytic integral is ${exact.toFixed(10)}; absolute error ${Math.abs(estimate - exact).toExponential(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             order,
@@ -240,13 +286,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose the rule order n and polynomial coefficients",
-        "build the Jacobi matrix with diagonal 2k-1 and off-diagonal k",
-        "compute eigenvalues and normalized eigenvectors",
-        "set each node to an eigenvalue",
-        "set each weight to the squared first eigenvector component",
+        "build the Jacobi matrix with diagonal 2k-1 and off-diagonal k and compute its eigenvalues and normalized eigenvectors",
+        "set each node to an eigenvalue and each weight to the squared first eigenvector component",
         "sum weight times polynomial value at each node",
-        "compare the sum with the analytic polynomial integral",
-        "done: report nodes, weights, estimate and error",
+        "compare the sum with the analytic polynomial integral and report the error",
     ],
 };
 

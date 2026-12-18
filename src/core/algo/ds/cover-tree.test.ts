@@ -18,4 +18,17 @@ describe("Cover Tree", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("returns the true nearest neighbor of the default query", () => {
+        const input = mod.defaultInput as { points: number[][]; query: number[] };
+        const frames = [...mod.run(mod.defaultInput)];
+        const nearest = frames[frames.length - 1]?.meta.nearest as number[];
+        const q = input.query;
+        const distance = (p: number[]): number =>
+            Math.hypot((p[0] ?? 0) - (q[0] ?? 0), (p[1] ?? 0) - (q[1] ?? 0));
+        const expected = input.points.reduce((best, p) =>
+            distance(p) < distance(best) ? p : best,
+        );
+        expect(nearest).toEqual(expected);
+    });
 });

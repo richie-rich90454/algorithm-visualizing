@@ -62,8 +62,12 @@ describe("GoertzelAlgorithm", () => {
     it("peaks at the bin matching a pure tone", () => {
         const n = 16;
         const toneBin = 3;
-        const samples = Array.from({ length: n }, (_, index) => Math.cos((2 * Math.PI * toneBin * index) / n));
-        const powers = Array.from({ length: n }, (_, k) => Number(finalMeta([...mod.run({ samples, k })])["power"]));
+        const samples = Array.from({ length: n }, (_, index) =>
+            Math.cos((2 * Math.PI * toneBin * index) / n),
+        );
+        const powers = Array.from({ length: n }, (_, k) =>
+            Number(finalMeta([...mod.run({ samples, k })])["power"]),
+        );
         const best = powers.indexOf(Math.max(...powers));
         expect(best).toBe(toneBin);
         for (let k = 0; k < n; k += 1) {

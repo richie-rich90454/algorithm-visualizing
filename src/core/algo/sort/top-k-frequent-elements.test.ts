@@ -50,11 +50,15 @@ describe("TopKFrequentElements", () => {
     it("returns only values that occur in the input, with the right frequencies", () => {
         const rnd = seeded(99);
         for (let t = 0; t < 40; t += 1) {
-            const nums = Array.from({ length: 1 + Math.floor(rnd() * 10) }, () => Math.floor(rnd() * 5));
+            const nums = Array.from({ length: 1 + Math.floor(rnd() * 10) }, () =>
+                Math.floor(rnd() * 5),
+            );
             const k = 1 + Math.floor(rnd() * 4);
             const frames = collect({ nums, k });
             const last = frames[frames.length - 1]!;
-            const picked = last.entities.filter((e) => e.state === "sorted").map((e) => Number(e.metadata.number));
+            const picked = last.entities
+                .filter((e) => e.state === "sorted")
+                .map((e) => Number(e.metadata.number));
             const expected = oracle(nums, k);
             expect([...picked].sort((a, b) => a - b)).toEqual([...expected].sort((a, b) => a - b));
             for (const value of picked) {

@@ -36,22 +36,14 @@
  *   - Free and allocated bytes always sum to the pool size.
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    MetaValue,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 const SLI = 2;
 const SL_COUNT = 1 << SLI;
 const FL_COUNT = 10;
 const MIN_BLOCK = 1;
 
-type AllocOp =
-    | { op: "alloc"; size: number }
-    | { op: "free"; id: number };
+type AllocOp = { op: "alloc"; size: number } | { op: "free"; id: number };
 
 interface AllocTask {
     poolSize?: number;
@@ -205,7 +197,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "grid",
             meta: {
                 freeBytes: freeBytes(),
-                allocated: [...allocated.entries()].map(([id, block]) => [id, block.size, block.addr]),
+                allocated: [...allocated.entries()].map(([id, block]) => [
+                    id,
+                    block.size,
+                    block.addr,
+                ]),
                 blocks,
                 ...extra,
             },
@@ -269,8 +265,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     flBitmap &= ~(1 << foundFl);
                 }
             }
-            record(`Pop block ${block.id} (${block.size} bytes) from its free list.`, 3,
-                new Map([[key, "sorted"]]), { op: "alloc", size: operation.size, ok: true });
+            record(
+                `Pop block ${block.id} (${block.size} bytes) from its free list.`,
+                2,
+                new Map([[key, "sorted"]]),
+                { op: "alloc", size: operation.size, ok: true },
+            );
 
             if (block.size > need) {
                 const rest: Block = {
@@ -291,7 +291,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const restClass = mapping(rest.size);
                 record(
                     `Split off ${rest.size} bytes at address ${rest.addr} and keep them free.`,
-                    4,
+                    3,
                     new Map([[`${restClass.fl},${restClass.sl}`, "active"]]),
                     { op: "alloc", size: operation.size, ok: true },
                 );
@@ -303,14 +303,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             allocated.set(allocId, block);
             record(
                 `Return allocation ${allocId}: ${block.size} bytes at address ${block.addr}.`,
-                5,
+                3,
                 new Map([[key, "sorted"]]),
                 { op: "alloc", size: operation.size, ok: true, allocId, result: true },
             );
         } else {
             const block = allocated.get(operation.id);
             if (!block) {
-                record(`Free ${operation.id}: unknown allocation.`, 6, new Map(), {
+                record(`Free ${operation.id}: unknown allocation.`, 4, new Map(), {
                     op: "free",
                     id: operation.id,
                     ok: false,
@@ -345,20 +345,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const mergedClass = mapping(merged.size);
             record(
                 `Free ${operation.id}: coalesce to ${merged.size} bytes and reinsert into (FL ${mergedClass.fl}, SL ${mergedClass.sl}).`,
-                6,
+                4,
                 new Map([[`${mergedClass.fl},${mergedClass.sl}`, "active"]]),
                 { op: "free", id: operation.id, ok: true, result: true },
             );
             record(
                 `Set the class bits for the merged block; bitmaps stay exact.`,
-                7,
+                4,
                 new Map([[`${mergedClass.fl},${mergedClass.sl}`, "sorted"]]),
                 { op: "free", id: operation.id, ok: true },
             );
         }
     }
 
-    record("Done – bitmaps describe exactly the non-empty free lists.", 8, new Map(), {
+    record("Done – bitmaps describe exactly the non-empty free lists.", 5, new Map(), {
         op: "done",
         ok: true,
         result: true,
@@ -406,13 +406,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "split the heap into one free block; bitmaps are empty",
-        "alloc(n): round n up to its (FL, SL) size class",
-        "  search slBitmap[FL] then flBitmap for the first non-empty class",
-        "  pop a block from that class and clear empty bits",
-        "  if the block is larger than n, split off the remainder as free",
-        "  return the allocated block",
-        "free(b): mark b free and merge with free neighbors",
-        "  insert the merged block into its class and set its bits",
+        "for each operation: alloc(n) rounds n up to its (FL, SL) size class",
+        "alloc: search the bitmaps for the first class with a free block, pop it",
+        "alloc: split off the remainder if larger and return the block",
+        "free(b): mark b free, merge free neighbors, reinsert and set its bits",
         "done: every block is allocated or on exactly one free list",
     ],
 };

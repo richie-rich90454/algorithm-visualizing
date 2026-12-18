@@ -60,7 +60,11 @@ describe("Chebyshev Acceleration", () => {
     });
 
     it("agrees with an independent dense solve on a three by three system", () => {
-        const matrix = [[5, 1, 0], [1, 4, 1], [0, 1, 3]];
+        const matrix = [
+            [5, 1, 0],
+            [1, 4, 1],
+            [0, 1, 3],
+        ];
         const rhs = [3, 1, 2];
         const frames = [...mod.run({ matrix, rhs, lower: 2, upper: 6, steps: 14 })];
         const final = frames[frames.length - 1]?.meta;

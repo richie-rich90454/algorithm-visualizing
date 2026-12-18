@@ -67,7 +67,8 @@ function maximize(zeros: number, ones: number, factor: number): { a: number; log
     for (let i = 0; i < 80; i += 1) {
         const m1 = lo + (hi - lo) / 3;
         const m2 = hi - (hi - lo) / 3;
-        if (logLikelihood(m1, factor, zeros, ones) < logLikelihood(m2, factor, zeros, ones)) lo = m1;
+        if (logLikelihood(m1, factor, zeros, ones) < logLikelihood(m2, factor, zeros, ones))
+            lo = m1;
         else hi = m2;
     }
     const a = (lo + hi) / 2;
@@ -93,7 +94,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MleInput | null) ?? {};
     const zeros = Math.max(0, Math.floor(typeof task.zeros === "number" ? task.zeros : 90));
     const ones = Math.max(0, Math.floor(typeof task.ones === "number" ? task.ones : 10));
-    const m = Math.max(0, Math.min(10, Math.floor(typeof task.iterations === "number" ? task.iterations : 2)));
+    const m = Math.max(
+        0,
+        Math.min(10, Math.floor(typeof task.iterations === "number" ? task.iterations : 2)),
+    );
     const factor = 2 * m + 1;
     const upper = Math.pow(Math.sin(Math.PI / (2 * factor)), 2);
     const total = zeros + ones;
@@ -101,7 +105,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (total === 0) {
         yield {
             stepNumber: 0,
-            entities: makeBars(Array.from({ length: GRID }, () => 0), 0, true),
+            entities: makeBars(
+                Array.from({ length: GRID }, () => 0),
+                0,
+                true,
+            ),
             edges: [],
             description: "No measurements were supplied, so no amplitude can be estimated.",
             codeLineNumber: 0,
@@ -111,14 +119,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    let step = 0;
     yield {
-        stepNumber: 0,
-        entities: makeBars(Array.from({ length: GRID }, () => 0), 0, false),
+        stepNumber: step++,
+        entities: makeBars(
+            Array.from({ length: GRID }, () => 0),
+            0,
+            false,
+        ),
         edges: [],
         description: `Estimating an amplitude from ${zeros} zero and ${ones} one outcomes at amplification depth ${m}.`,
         codeLineNumber: 0,
         layout: "array",
         meta: { estimate: 0, zeros, ones, iterations: m, converged: false },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(
+            Array.from({ length: GRID }, () => 0),
+            0,
+            false,
+        ),
+        edges: [],
+        description: `Set the amplification factor to 2 * ${m} + 1 = ${factor}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { estimate: 0, zeros, ones, iterations: m, factor, converged: false },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(
+            Array.from({ length: GRID }, () => 0),
+            0,
+            false,
+        ),
+        edges: [],
+        description: `Principal branch bound: the amplified angle stays below pi/2, so a is at most ${upper.toFixed(6)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { estimate: 0, zeros, ones, iterations: m, upper, converged: false },
     };
 
     const optimum = maximize(zeros, ones, factor);
@@ -133,10 +172,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     yield {
-        stepNumber: 1,
+        stepNumber: step++,
         entities: makeBars(normalized, bestIndex, false),
         edges: [],
-        description: `Searched the principal branch up to a = ${upper.toFixed(6)}; the likelihood peaks near a = ${optimum.a.toFixed(6)}.`,
+        description: `Evaluated the binomial log likelihood on a ${GRID}-point grid up to a = ${upper.toFixed(6)}; the likelihood peaks near a = ${optimum.a.toFixed(6)}.`,
         codeLineNumber: 3,
         layout: "array",
         meta: {
@@ -152,11 +191,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield {
-        stepNumber: 2,
+        stepNumber: step++,
+        entities: makeBars(normalized, bestIndex, false),
+        edges: [],
+        description: `Ternary search refined the best grid point to a = ${optimum.a.toFixed(6)} with log likelihood ${optimum.logL.toFixed(6)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            estimate: optimum.a,
+            zeros,
+            ones,
+            iterations: m,
+            logLikelihood: optimum.logL,
+            converged: false,
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(normalized, bestIndex, false),
+        edges: [],
+        description: `Inverting the amplified angle at the maximizing probability gives amplitude ${optimum.a.toFixed(6)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            estimate: optimum.a,
+            zeros,
+            ones,
+            iterations: m,
+            logLikelihood: optimum.logL,
+            predicted: predicted(optimum.a, factor),
+            converged: false,
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(normalized, bestIndex, false),
+        edges: [],
+        description: "Plotted the normalized likelihood curve over the amplitude grid.",
+        codeLineNumber: 6,
+        layout: "array",
+        meta: { estimate: optimum.a, zeros, ones, iterations: m, converged: false },
+    };
+
+    yield {
+        stepNumber: step,
         entities: makeBars(normalized, bestIndex, true),
         edges: [],
         description: `Maximum likelihood amplitude is ${optimum.a.toFixed(6)}, predicting zero probability ${predicted(optimum.a, factor).toFixed(6)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             estimate: optimum.a,

@@ -57,8 +57,10 @@ const DEFAULT_ROOT = "A";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PruneInput | null) ?? {};
-    const rawNodes = Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
-    const nodes: Array<{ id: string; value: number; left: string | null; right: string | null }> = [];
+    const rawNodes =
+        Array.isArray(task.nodes) && task.nodes.length > 0 ? task.nodes : DEFAULT_NODES;
+    const nodes: Array<{ id: string; value: number; left: string | null; right: string | null }> =
+        [];
     const seen = new Set<string>();
     for (const raw of rawNodes) {
         const id = typeof raw?.id === "string" && raw.id.length > 0 ? raw.id : null;
@@ -147,11 +149,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const work: Array<{ id: string; phase: "enter" | "after-left" | "after-right" }> = [
         { id: root, phase: "enter" },
     ];
+    // Guard against cyclic or shared child links so the walk always terminates.
+    const expanded = new Set<string>();
     while (work.length > 0) {
         const item = work.pop();
         if (item === undefined) continue;
         const { id, phase } = item;
         if (phase === "enter") {
+            if (expanded.has(id)) continue;
+            expanded.add(id);
             stateOf.set(id, "comparing");
             const left = leftOf.get(id) ?? null;
             work.push({ id, phase: "after-left" });
@@ -173,7 +179,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const keepRight = right !== null && survivors.has(right);
             if ((valueOf.get(id) ?? 0) === 0 && !keepLeft && !keepRight) {
                 stateOf.set(id, "error");
-                yield emit(`${id} has value 0 and no surviving child, so remove it.`, 3, { node: id });
+                yield emit(`${id} has value 0 and no surviving child, so remove it.`, 3, {
+                    node: id,
+                });
                 removed.add(id);
             } else {
                 survivors.add(id);
@@ -187,7 +195,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const rootKept = survivors.has(root);
     yield emit(
-        rootKept ? `Pruned tree keeps ${[...survivors].join(", ")}.` : "Every node was pruned; the result is empty.",
+        rootKept
+            ? `Pruned tree keeps ${[...survivors].join(", ")}.`
+            : "Every node was pruned; the result is empty.",
         5,
         { root: rootKept ? root : "", kept: [...survivors] },
     );

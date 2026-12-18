@@ -9,7 +9,7 @@ import type { VisualFrame } from "@/types";
 type Input = { message?: string; chunks?: number[] };
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(5);
+    expect(frames.length).toBe(9);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -64,7 +64,7 @@ describe("SLH-DSA teaching core (toy FORS)", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(5);
+        expect(count).toBe(9);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -63,8 +63,26 @@ function makeCells(residues: number[], activeIndex = -1): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number; p?: number } | null) ?? {};
-    const a = typeof task.a === "number" ? task.a : 3;
-    const p = typeof task.p === "number" ? task.p : 7;
+    const p = typeof task.p === "number" && Number.isFinite(task.p) ? Math.trunc(task.p) : 7;
+    const rawA = typeof task.a === "number" && Number.isFinite(task.a) ? Math.trunc(task.a) : 3;
+
+    if (p < 2) {
+        yield {
+            stepNumber: 0,
+            entities: makeCells([p > 0 ? ((rawA % p) + p) % p : rawA]),
+            edges: [],
+            description: `p = ${p} is degenerate for Fermat's little theorem (needs p ≥ 2).`,
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { p, a: rawA },
+        };
+        return;
+    }
+    const a = ((rawA % p) + p) % p;
+    // Cap the O(p) walk so a huge modulus cannot hang the visualization.
+    const walkLimit = 64;
+    const exponents = Math.min(p - 1, walkLimit);
+    const complete = exponents === p - 1;
 
     const residues: number[] = [];
     let step = 0;
@@ -83,7 +101,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Walk the powers a^1 .. a^(p−1) mod p.
     let residue = 1;
-    for (let k = 1; k <= p - 1; k += 1) {
+    for (let k = 1; k <= exponents; k += 1) {
         residue = (residue * a) % p;
         residues.push(residue);
 
@@ -92,15 +110,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(residues, k - 1),
             edges: [],
             description: `${a}^${k} mod ${p} = ${residue}.`,
-            codeLineNumber: 2,
+            codeLineNumber: k === exponents ? 3 : k === 1 ? 1 : 2,
             layout: "grid",
             meta: { step },
         };
         step += 1;
     }
 
-    // The theorem holds if the last residue is 1.
-    const verified = residue === 1;
+    // The theorem holds if the last residue is 1 (and the walk was not capped).
+    const verified = complete && residue === 1;
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < residues.length; i += 1) {
         finalStates.set(i, verified && i === residues.length - 1 ? "sorted" : "unvisited");
@@ -113,37 +131,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state: finalStates.get(Number(cell.metadata["col"])) ?? cell.state,
         })),
         edges: [],
-        description: verified
-            ? `${a}^(${p}−1) mod ${p} = 1 – Fermat's little theorem holds.`
-            : `${a}^(${p}−1) mod ${p} = ${residue} ≠ 1 – the theorem does not apply (${p} may not be prime, or gcd≠1).`,
+        description: !complete
+            ? `Walked ${exponents} of ${p - 1} exponents (capped); current residue is ${residue}.`
+            : verified
+              ? `${a}^(${p}−1) mod ${p} = 1 – Fermat's little theorem holds.`
+              : `${a}^(${p}−1) mod ${p} = ${residue} ≠ 1 – the theorem does not apply (${p} may not be prime, or gcd≠1).`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { verified },
+        meta: { verified, complete },
     };
 }
 
 /** The Fermat Little Theorem module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Fermat's little theorem says that for a prime p and a not divisible by p, raising a to the power p-1 gives 1 modulo p. The visualization walks the residues a^1, a^2, up to a^(p-1) and highlights the final value. Seeing the sequence land on 1 makes the theorem concrete and shows why it underpins primality tests and modular inverses.",
-        "invariants": [
+        intuition:
+            "Fermat's little theorem says that for a prime p and a not divisible by p, raising a to the power p-1 gives 1 modulo p. The visualization walks the residues a^1, a^2, up to a^(p-1) and highlights the final value. Seeing the sequence land on 1 makes the theorem concrete and shows why it underpins primality tests and modular inverses.",
+        invariants: [
             "Each residue is the previous one multiplied by a modulo p.",
             "For prime p none of the residues a^k with 0 < k < p is zero.",
-            "The residue at exponent p-1 equals 1 when p is prime."
+            "The residue at exponent p-1 equals 1 when p is prime.",
         ],
-        "correctness": "The nonzero residues modulo a prime form a multiplicative group of order p-1, so by Lagrange's theorem every element raised to the group order is the identity. Therefore a^(p-1) = 1 mod p. If the final residue is not 1, p cannot be prime, which the visualization uses to report compositeness.",
-        "complexityRationale": "Walking the powers one multiplication at a time takes O(p) steps, while a single direct exponentiation would take O(log p). Only the running residue is stored, so space is O(1).",
-        "uses": [
+        correctness:
+            "The nonzero residues modulo a prime form a multiplicative group of order p-1, so by Lagrange's theorem every element raised to the group order is the identity. Therefore a^(p-1) = 1 mod p. If the final residue is not 1, p cannot be prime, which the visualization uses to report compositeness.",
+        complexityRationale:
+            "Walking the powers one multiplication at a time takes O(p) steps, while a single direct exponentiation would take O(log p). Only the running residue is stored, so space is O(1).",
+        uses: [
             "Founding Fermat primality testing",
             "Computing modular inverses as a^(p-2) mod p",
-            "Basis of the RSA correctness argument"
+            "Basis of the RSA correctness argument",
         ],
-        "references": [
+        references: [
             "Fermat, letter to Frenicle de Bessy (1640)",
-            "Cormen et al., Introduction to Algorithms, Section 31.3"
+            "Cormen et al., Introduction to Algorithms, Section 31.3",
         ],
-        "workedExample": "Take a = 3 and p = 7. The powers mod 7 are 3, 2, 6, 4, 5, 1, so 3^6 = 1 mod 7, confirming the theorem."
+        workedExample:
+            "Take a = 3 and p = 7. The powers mod 7 are 3, 2, 6, 4, 5, 1, so 3^6 = 1 mod 7, confirming the theorem.",
     },
     id: "fermat-little",
     name: "Fermat's Little Theorem",

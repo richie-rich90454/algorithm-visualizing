@@ -34,11 +34,26 @@
 import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { vertices?: Array<string | number>; edges?: Array<[string | number, string | number]> } | null) ?? {};
+    const task =
+        (input as {
+            vertices?: Array<string | number>;
+            edges?: Array<[string | number, string | number]>;
+        } | null) ?? {};
     const vertices = (task.vertices ?? [0, 1, 2, 3, 4, 5]).map((v) => Number(v));
-    const incoming = (task.edges ?? [
-        [0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3],
-    ]).map(([a, b]) => [Number(a), Number(b)] as [number, number]);
+    const declared = new Set(vertices);
+    const incoming = (
+        task.edges ?? [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [5, 3],
+        ]
+    )
+        .map(([a, b]) => [Number(a), Number(b)] as [number, number])
+        .filter(([a, b]) => declared.has(a) && declared.has(b));
 
     const indexOf = new Map<number, number>();
     vertices.forEach((v, i) => indexOf.set(v, i));
@@ -92,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             internal /= 2;
             const fraction = tot / m2;
-            total += internal / m2 - fraction * fraction;
+            total += (2 * internal) / m2 - fraction * fraction;
         }
         return total;
     };
@@ -110,14 +125,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             height: 0,
             metadata: { vertex: v, community: part[i] as number },
         }));
-        const visualEdges: VisualEdge[] = incoming.map(([a, b]) => ({
-            id: `edge-${a}-${b}`,
-            sourceId: `node-${a}`,
-            targetId: `node-${b}`,
-            label: "",
-            state: part[indexOf.get(a) as number] === part[indexOf.get(b) as number] ? ("path" as const) : ("idle" as const),
-            directed: false,
-        }));
+        const visualEdges: VisualEdge[] = [];
+        const shownEdges = new Set<string>();
+        for (const [a, b] of incoming) {
+            const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+            if (shownEdges.has(key)) continue;
+            shownEdges.add(key);
+            visualEdges.push({
+                id: `edge-${key}`,
+                sourceId: `node-${a}`,
+                targetId: `node-${b}`,
+                label: "",
+                state:
+                    part[indexOf.get(a) as number] === part[indexOf.get(b) as number]
+                        ? ("path" as const)
+                        : ("idle" as const),
+                directed: false,
+            });
+        }
         return {
             stepNumber: step++,
             entities,
@@ -137,7 +162,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             changed = false;
             const totalDegree = new Map<number, number>();
             p.forEach((c, i) => {
-                totalDegree.set(c, (totalDegree.get(c) ?? 0) + (degree.get(vertices[i] as number) ?? 0));
+                totalDegree.set(
+                    c,
+                    (totalDegree.get(c) ?? 0) + (degree.get(vertices[i] as number) ?? 0),
+                );
             });
             for (let i = 0; i < vertices.length; i += 1) {
                 const v = vertices[i] as number;
@@ -157,7 +185,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         continue;
                     }
                     const totalCandidate = totalDegree.get(candidate) ?? 0;
-                    const gain = m2 * (weight - weightCurrent) - 2 * dv * (totalCandidate - totalCurrent) - 2 * dv * dv;
+                    const gain =
+                        m2 * (weight - weightCurrent) -
+                        dv * (totalCandidate - totalCurrent) -
+                        dv * dv;
                     if (gain > bestGain) {
                         bestGain = gain;
                         bestCommunity = candidate;
@@ -169,7 +200,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     p[i] = bestCommunity;
                     changed = true;
                     moved = i;
-                    yield frame(`Moved vertex ${v} from community ${current} to ${bestCommunity}.`, 2);
+                    yield frame(
+                        `Moved vertex ${v} from community ${current} to ${bestCommunity}.`,
+                        3,
+                    );
                 }
             }
         }
@@ -227,6 +261,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let pass = 0; pass < 10; pass += 1) {
         iteration = pass;
         yield frame(`Iteration ${pass + 1}: local moving of vertices.`, 1);
+        yield frame(
+            `Sweep: compute the modularity gain of every vertex's neighbor communities.`,
+            2,
+        );
         yield* localMoving(part);
         const refined = refine(part);
         const stable = sameGrouping(part, refined);
@@ -236,13 +274,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             4,
         );
         if (stable) {
+            yield frame(
+                `No split occurred – stopping with ${communityCount(part)} community(ies).`,
+                5,
+            );
             break;
         }
     }
 
     yield frame(
         `Leiden finished with ${communityCount(part)} connected communities and modularity ${modularity(part).toFixed(3)}.`,
-        7,
+        6,
     );
 }
 
@@ -277,7 +319,15 @@ const module: AlgorithmModule = {
     complexity: { time: "O(I (V + E))", space: "O(V + E)" },
     defaultInput: {
         vertices: [0, 1, 2, 3, 4, 5],
-        edges: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3]],
+        edges: [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [5, 3],
+        ],
     },
     visualType: "graph",
     run,
@@ -288,7 +338,6 @@ const module: AlgorithmModule = {
         "move the vertex when some gain is positive",
         "after the sweep, split any disconnected community into connected parts",
         "if no split occurred, stop",
-        "aggregate and repeat on the smaller graph in the full method",
         "done: report connected communities and their modularity",
     ],
 };

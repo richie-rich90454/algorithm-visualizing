@@ -43,7 +43,10 @@ function oracle(ops: HistoryOp[]): { linearizable: boolean; order: number[] | nu
         for (const index of perm) {
             const op = ops[index]!;
             if (op.op === "read") {
-                if (op.value !== register) { valid = false; break; }
+                if (op.value !== register) {
+                    valid = false;
+                    break;
+                }
             } else {
                 register = op.value;
             }

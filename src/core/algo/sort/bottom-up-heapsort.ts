@@ -66,7 +66,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             arr[hole] = arr[child] as number;
             moves += 1;
             yield frame(
-                new Map<number, EntityState>([[hole, "swapped"], [child, "highlight"]]),
+                new Map<number, EntityState>([
+                    [hole, "swapped"],
+                    [child, "highlight"],
+                ]),
                 `Descend from slot ${hole}: the larger child ${child} (${arr[hole]}) moves up.`,
                 4,
                 { root, hole, child },
@@ -80,9 +83,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             comparisons += 1;
             if ((arr[parent] as number) >= value) {
                 yield frame(
-                    new Map<number, EntityState>([[hole, "highlight"], [parent, "comparing"]]),
+                    new Map<number, EntityState>([
+                        [hole, "highlight"],
+                        [parent, "comparing"],
+                    ]),
                     `Climb: parent ${arr[parent]} is not smaller than ${value}; stop at slot ${hole}.`,
-                    5,
+                    4,
                     { root, hole, parent },
                 );
                 step += 1;
@@ -91,9 +97,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             arr[hole] = arr[parent] as number;
             moves += 1;
             yield frame(
-                new Map<number, EntityState>([[hole, "swapped"], [parent, "highlight"]]),
+                new Map<number, EntityState>([
+                    [hole, "swapped"],
+                    [parent, "highlight"],
+                ]),
                 `Climb: shift parent ${arr[hole]} down to slot ${hole}.`,
-                5,
+                4,
                 { root, hole, parent },
             );
             step += 1;
@@ -103,19 +112,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             new Map<number, EntityState>([[hole, "highlight"]]),
             `Write the saved value ${value} into slot ${hole}.`,
-            6,
+            4,
             { root, hole },
         );
         step += 1;
     }
 
-    yield frame(new Map(), "Bottom-up heapsort: no heap property yet; build a max-heap first.", 0, { n });
+    yield frame(new Map(), "Bottom-up heapsort: no heap property yet; build a max-heap first.", 0, {
+        n,
+    });
     step += 1;
 
     for (let root = (n >> 1) - 1; root >= 0; root -= 1) {
-        yield frame(new Map<number, EntityState>([[root, "highlight"]]), `Heapify: sift node ${root} down.`, 1, {
-            root,
-        });
+        yield frame(
+            new Map<number, EntityState>([[root, "highlight"]]),
+            `Heapify: sift node ${root} down.`,
+            1,
+            {
+                root,
+            },
+        );
         step += 1;
         yield* siftDown(root, n);
     }
@@ -148,8 +164,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield* siftDown(0, end);
     }
 
-    const done = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted"] as [number, EntityState]));
-    yield frame(done, `Sorted ${n} values with ${comparisons} comparisons and ${moves} moves.`, 7);
+    const done = new Map<number, EntityState>(
+        arr.map((_, index) => [index, "sorted"] as [number, EntityState]),
+    );
+    yield frame(done, `Sorted ${n} values with ${comparisons} comparisons and ${moves} moves.`, 5);
 }
 
 const module: AlgorithmModule = {
@@ -165,9 +183,7 @@ const module: AlgorithmModule = {
         "for root ← ⌊n/2⌋-1 down to 0: sift root down to build a max-heap",
         "for end ← n-1 down to 1:",
         "  swap A[0] and A[end]; A[end] is final",
-        "  descend to a leaf, moving each larger child into its parent slot",
-        "  climb while the saved value is smaller than the shifted parent",
-        "  write the saved value into the hole",
+        "  descend to a leaf moving larger children up, climb while the saved value is smaller, then write it into the hole",
         "done: A is sorted in ascending order",
     ],
     education: {

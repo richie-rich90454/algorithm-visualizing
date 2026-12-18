@@ -19,10 +19,15 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-function adjacencyMatrix(graph: Record<string, string[]>): { labels: string[]; matrix: number[][] } {
+function adjacencyMatrix(graph: Record<string, string[]>): {
+    labels: string[];
+    matrix: number[][];
+} {
     const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
     const index = new Map(labels.map((label, i) => [label, i]));
-    const matrix = Array.from({ length: labels.length }, () => new Array<number>(labels.length).fill(0));
+    const matrix = Array.from({ length: labels.length }, () =>
+        new Array<number>(labels.length).fill(0),
+    );
     for (const [from, targets] of Object.entries(graph)) {
         for (const to of targets) {
             const i = index.get(from)!;
@@ -69,9 +74,16 @@ describe("Graph Energy", () => {
     it("matches exact energies for graphs with known spectra", () => {
         expect(energyOf({ A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] })).toBeCloseTo(4, 9);
         expect(
-            energyOf({ A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] }),
+            energyOf({
+                A: ["B", "C", "D"],
+                B: ["A", "C", "D"],
+                C: ["A", "B", "D"],
+                D: ["A", "B", "C"],
+            }),
         ).toBeCloseTo(6, 9);
-        expect(energyOf({ A: ["B", "D"], B: ["A", "C"], C: ["B", "D"], D: ["C", "A"] })).toBeCloseTo(4, 9);
+        expect(
+            energyOf({ A: ["B", "D"], B: ["A", "C"], C: ["B", "D"], D: ["C", "A"] }),
+        ).toBeCloseTo(4, 9);
         expect(energyOf({ A: ["B", "C", "D"], B: ["A"], C: ["A"], D: ["A"] })).toBeCloseTo(
             2 * Math.sqrt(3),
             9,

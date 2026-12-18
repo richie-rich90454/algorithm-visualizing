@@ -152,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         right = r;
         mid = m;
 
-        yield frame(4, "Both halves are y-sorted - sweep them in increasing y order.");
+        yield frame(3, "Both halves are y-sorted - sweep them in increasing y order.");
         const before = cross;
         let i = l;
         let j = m + 1;
@@ -164,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 mode = "insert";
                 bitAdd(a.z, 1);
                 touched.add(a.z);
-                yield frame(5, `Left (${a.x},${a.y},${a.z}) enters the Fenwick tree at z=${a.z}.`);
+                yield frame(4, `Left (${a.x},${a.y},${a.z}) enters the Fenwick tree at z=${a.z}.`);
                 i += 1;
             } else {
                 focus = j;
@@ -172,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const counted = bitPrefix(b.z);
                 cross += counted;
                 yield frame(
-                    6,
+                    4,
                     `Right (${b.x},${b.y},${b.z}) counts ${counted} left point(s) with y <= ${b.y} and z <= ${b.z}.`,
                 );
                 j += 1;
@@ -184,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             mode = "insert";
             bitAdd(a.z, 1);
             touched.add(a.z);
-            yield frame(5, `Left (${a.x},${a.y},${a.z}) enters the Fenwick tree at z=${a.z}.`);
+            yield frame(4, `Left (${a.x},${a.y},${a.z}) enters the Fenwick tree at z=${a.z}.`);
             i += 1;
         }
         while (j <= r) {
@@ -194,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const counted = bitPrefix(b.z);
             cross += counted;
             yield frame(
-                6,
+                4,
                 `Right (${b.x},${b.y},${b.z}) counts ${counted} left point(s) with y <= ${b.y} and z <= ${b.z}.`,
             );
             j += 1;
@@ -207,7 +207,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         touched.clear();
         focus = -1;
         mode = "none";
-        yield frame(7, `Roll back the Fenwick tree - this merge contributed ${cross - before} pair(s).`);
+        yield frame(
+            5,
+            `Roll back the Fenwick tree - this merge contributed ${cross - before} pair(s).`,
+        );
 
         const merged: Point[] = [];
         let a = l;
@@ -232,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k < merged.length; k += 1) {
             points[l + k] = merged[k]!;
         }
-        yield frame(3, `Merge [${l}, ${r}] by y so the parent sweep stays linear.`);
+        yield frame(5, `Merge [${l}, ${r}] by y so the parent sweep stays linear.`);
     };
 
     if (n > 0) {
@@ -241,7 +244,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     left = 0;
     right = n - 1;
     mid = -1;
-    yield frame(8, `Done - ${answer} dominated pair(s) counted.`);
+    yield frame(6, `Done - ${answer} dominated pair(s) counted.`);
 }
 
 const module: AlgorithmModule = {
@@ -290,11 +293,9 @@ const module: AlgorithmModule = {
         "sort points by x so every left point precedes every right point",
         "cdq(l, r): if l == r then return",
         "mid ← (l + r) / 2; cdq(l, mid); cdq(mid + 1, r)",
-        "merge the two halves in increasing y order",
-        "for each point in increasing y order",
-        "if the point is from the left half: insert its z into a Fenwick tree",
-        "if the point is from the right half: add the prefix count up to its z to the answer",
-        "roll back every Fenwick insertion made in this merge",
+        "sweep the two y-sorted halves and process points in increasing y order",
+        "left point: insert its z into the Fenwick tree; right point: add the prefix count up to its z",
+        "roll back every Fenwick insertion made in this merge, then merge the halves by y",
         "done: the answer counts all i < j with x_i <= x_j, y_i <= y_j, z_i <= z_j",
     ],
 };

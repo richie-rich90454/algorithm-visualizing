@@ -97,26 +97,95 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         densities.push(d);
         cumulative.push(f);
         const display = [...densities, ...new Array<number>(steps - i).fill(0)];
-        const area = densities.reduce((total, value, k) => total + (k === 0 || k === densities.length - 1 ? value / 2 : value), 0) * (n / steps);
+        const area =
+            densities.reduce(
+                (total, value, k) =>
+                    total + (k === 0 || k === densities.length - 1 ? value / 2 : value),
+                0,
+            ) *
+            (n / steps);
+        const meta = {
+            n,
+            steps,
+            xs,
+            pdf: [...densities],
+            cdf: [...cumulative],
+            mean,
+            variance,
+            area,
+        };
+        const breakpoints = Math.max(0, Math.min(Math.floor(x), n));
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(display, i, false),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${d.toFixed(5)}, cumulative ${f.toFixed(5)} via inclusion-exclusion.`,
+            description: `At x = ${x.toFixed(3)}: breakpoints k = 0..${breakpoints} lie below x.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(display, i, false),
+            edges: [],
+            description: `Alternating signs over those breakpoints give density sum ${d.toFixed(5)} and cumulative sum ${f.toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { n, steps, xs, pdf: [...densities], cdf: [...cumulative], mean, variance, area },
+            meta,
         };
-        step += 1;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(display, i, false),
+                edges: [],
+                description: `Density sum divided by (n-1)! = ${factorial(n - 1)} is ${d.toFixed(5)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(display, i, false),
+                edges: [],
+                description: `Cumulative sum divided by n! = ${factorial(n)} is ${f.toFixed(5)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(display, i, false),
+                edges: [],
+                description: `Trapezoid area under the density so far is ${area.toFixed(5)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta,
+            };
+        }
     }
     yield {
         stepNumber: step,
         entities: makeBars(densities, steps, true),
         edges: [],
         description: `Irwin-Hall distribution complete: mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}, total area ${(densities.reduce((total, value, k) => total + (k === 0 || k === densities.length - 1 ? value / 2 : value), 0) * (n / steps)).toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { n, steps, xs, pdf: densities, cdf: cumulative, mean, variance, area: densities.reduce((total, value, k) => total + (k === 0 || k === densities.length - 1 ? value / 2 : value), 0) * (n / steps) },
+        meta: {
+            n,
+            steps,
+            xs,
+            pdf: densities,
+            cdf: cumulative,
+            mean,
+            variance,
+            area:
+                densities.reduce(
+                    (total, value, k) =>
+                        total + (k === 0 || k === densities.length - 1 ? value / 2 : value),
+                    0,
+                ) *
+                (n / steps),
+        },
     };
 }
 

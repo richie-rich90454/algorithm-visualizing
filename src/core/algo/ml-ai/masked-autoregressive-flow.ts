@@ -42,7 +42,11 @@ export function maskedLinear(weights: number[][], x: number[]): number[] {
 }
 
 /** Forward map to a unit Gaussian latent, plus the inverse scales. */
-export function mafForward(x: number[], meanWeights: number[][], scaleWeights: number[][]): { z: number[]; means: number[]; scales: number[]; logDet: number } {
+export function mafForward(
+    x: number[],
+    meanWeights: number[][],
+    scaleWeights: number[][],
+): { z: number[]; means: number[]; scales: number[]; logDet: number } {
     const means = maskedLinear(meanWeights, x);
     const logScales = maskedLinear(scaleWeights, x);
     const scales = logScales.map((ls) => Math.exp(ls));
@@ -52,7 +56,11 @@ export function mafForward(x: number[], meanWeights: number[][], scaleWeights: n
 }
 
 /** Inverse map: rebuild x coordinate by coordinate from the latent code. */
-export function mafInverse(z: number[], meanWeights: number[][], scaleWeights: number[][]): number[] {
+export function mafInverse(
+    z: number[],
+    meanWeights: number[][],
+    scaleWeights: number[][],
+): number[] {
     const x = new Array<number>(z.length).fill(0);
     for (let i = 0; i < z.length; i += 1) {
         let mean = 0;
@@ -66,7 +74,13 @@ export function mafInverse(z: number[], meanWeights: number[][], scaleWeights: n
     return x;
 }
 
-function makeCells(x: number[], z: number[], scales: number[], d: number, active: number): VisualEntity[] {
+function makeCells(
+    x: number[],
+    z: number[],
+    scales: number[],
+    d: number,
+    active: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const rows = [x, z, scales];
     const names = ["x", "z", "scale"];
@@ -93,16 +107,20 @@ function makeCells(x: number[], z: number[], scales: number[], d: number, active
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MAFInput | null) ?? {};
     const x = (task.x ?? [1, -0.5, 2]).map(Number);
-    const meanWeights = (task.meanWeights ?? [
-        [0, 0, 0],
-        [0.5, 0, 0],
-        [-0.2, 0.3, 0],
-    ]).map((row) => [...row]);
-    const scaleWeights = (task.scaleWeights ?? [
-        [0, 0, 0],
-        [0.1, 0, 0],
-        [0.05, -0.1, 0],
-    ]).map((row) => [...row]);
+    const meanWeights = (
+        task.meanWeights ?? [
+            [0, 0, 0],
+            [0.5, 0, 0],
+            [-0.2, 0.3, 0],
+        ]
+    ).map((row) => [...row]);
+    const scaleWeights = (
+        task.scaleWeights ?? [
+            [0, 0, 0],
+            [0.1, 0, 0],
+            [0.05, -0.1, 0],
+        ]
+    ).map((row) => [...row]);
     const d = x.length;
     const result = mafForward(x, meanWeights, scaleWeights);
     const recovered = mafInverse(result.z, meanWeights, scaleWeights);
@@ -110,34 +128,80 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(x, x.map(() => 0), x.map(() => 1), d, -1),
+        entities: makeCells(
+            x,
+            x.map(() => 0),
+            x.map(() => 1),
+            d,
+            -1,
+        ),
         edges: [],
         description: `MAF over ${d} coordinates with a strictly triangular autoregressive conditioner.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 3, cols: d, d, x, z: result.z, means: result.means, scales: result.scales, logDet: result.logDet },
+        meta: {
+            rows: 3,
+            cols: d,
+            d,
+            x,
+            z: result.z,
+            means: result.means,
+            scales: result.scales,
+            logDet: result.logDet,
+        },
     };
     step += 1;
 
     for (let i = 0; i < d; i += 1) {
+        const coordMeta = {
+            rows: 3,
+            cols: d,
+            d,
+            x,
+            z: result.z,
+            means: result.means,
+            scales: result.scales,
+            logDet: result.logDet,
+            coordinate: i,
+        };
         yield {
             stepNumber: step,
             entities: makeCells(x, result.z, result.scales, d, i),
             edges: [],
-            description: `Coordinate ${i}: mean ${(result.means[i] ?? 0).toFixed(3)}, scale ${(result.scales[i] ?? 0).toFixed(3)}, latent ${(result.z[i] ?? 0).toFixed(3)}.`,
-            codeLineNumber: i === 0 ? 2 : 4,
+            description: `Coordinate ${i}: conditional mean ${(result.means[i] ?? 0).toFixed(3)} from earlier inputs.`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: {
-                rows: 3,
-                cols: d,
-                d,
-                x,
-                z: result.z,
-                means: result.means,
-                scales: result.scales,
-                logDet: result.logDet,
-                coordinate: i,
-            },
+            meta: coordMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(x, result.z, result.scales, d, i),
+            edges: [],
+            description: `Coordinate ${i}: conditional log scale ${Math.log(result.scales[i] ?? 1).toFixed(3)} from earlier inputs.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: coordMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(x, result.z, result.scales, d, i),
+            edges: [],
+            description: `Coordinate ${i}: exponentiated log scale gives positive scale ${(result.scales[i] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: coordMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(x, result.z, result.scales, d, i),
+            edges: [],
+            description: `Coordinate ${i}: latent ${(result.z[i] ?? 0).toFixed(3)} = (x - mean) / scale.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: coordMeta,
         };
         step += 1;
     }
@@ -146,10 +210,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(recovered, result.z, result.scales, d, d - 1),
         edges: [],
+        description: `Log determinant is the negative sum of log scales: ${result.logDet.toFixed(5)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 3,
+            cols: d,
+            d,
+            x,
+            z: result.z,
+            recovered,
+            means: result.means,
+            scales: result.scales,
+            logDet: result.logDet,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(recovered, result.z, result.scales, d, d - 1),
+        edges: [],
         description: `Inverse map recovers the input; log determinant is ${result.logDet.toFixed(5)}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: 3, cols: d, d, x, z: result.z, recovered, means: result.means, scales: result.scales, logDet: result.logDet },
+        meta: {
+            rows: 3,
+            cols: d,
+            d,
+            x,
+            z: result.z,
+            recovered,
+            means: result.means,
+            scales: result.scales,
+            logDet: result.logDet,
+        },
     };
 }
 
@@ -184,8 +279,16 @@ const module: AlgorithmModule = {
     complexity: { time: "O(d^2)", space: "O(d^2)" },
     defaultInput: {
         x: [1, -0.5, 2],
-        meanWeights: [[0, 0, 0], [0.5, 0, 0], [-0.2, 0.3, 0]],
-        scaleWeights: [[0, 0, 0], [0.1, 0, 0], [0.05, -0.1, 0]],
+        meanWeights: [
+            [0, 0, 0],
+            [0.5, 0, 0],
+            [-0.2, 0.3, 0],
+        ],
+        scaleWeights: [
+            [0, 0, 0],
+            [0.1, 0, 0],
+            [0.05, -0.1, 0],
+        ],
     },
     visualType: "grid",
     run,

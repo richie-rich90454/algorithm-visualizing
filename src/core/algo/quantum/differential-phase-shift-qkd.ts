@@ -57,7 +57,11 @@ function makeRows(rows: number[][]): VisualEntity[] {
                 type: "cell",
                 label: String(value),
                 value,
-                state: (j === 3 && value === 1 ? "error" : j === 3 ? "sorted" : "idle") as EntityState,
+                state: (j === 3 && value === 1
+                    ? "error"
+                    : j === 3
+                      ? "sorted"
+                      : "idle") as EntityState,
                 x: j,
                 y: i,
                 width: 0,
@@ -72,9 +76,10 @@ function makeRows(rows: number[][]): VisualEntity[] {
 /** The DPS-QKD generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DpsInput | null) ?? {};
-    const source = Array.isArray(task.bits) && task.bits.length >= 2
-        ? task.bits.slice(0, 16).map((bit) => (bit ? 1 : 0))
-        : [0, 1, 1, 0, 1, 0, 0, 1];
+    const source =
+        Array.isArray(task.bits) && task.bits.length >= 2
+            ? task.bits.slice(0, 16).map((bit) => (bit ? 1 : 0))
+            : [0, 1, 1, 0, 1, 0, 0, 1];
     const seed = Number.isFinite(task.seed) ? Math.floor(task.seed as number) : 7;
     const noise = Math.max(0, Math.min(1, Number.isFinite(task.noise) ? Number(task.noise) : 0));
     const random = makeRandom(seed);
@@ -155,8 +160,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeRows(highlighted),
         edges: [],
-        description: `Raw key ready: ${matches} of ${rounds} bits agree; no sifting is needed in DPS-QKD.`,
+        description: `Comparison with Alice's bits: ${matches} of ${rounds} agree, so the sampled error rate is ${(qber * 100).toFixed(1)} percent.`,
         codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...metaBase, phase: "estimate" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeRows(highlighted),
+        edges: [],
+        description: `Done: raw key of ${rounds} bits is ready with a quantum bit error rate of ${(qber * 100).toFixed(1)} percent.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...metaBase, phase: "done", rawKey: [...bobBits] },
     };
@@ -197,11 +213,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "Alice chooses a phase for every pulse in the train",
-        "for each adjacent pair compute the phase difference",
-        "map the difference to a key bit of zero or one",
-        "Bob interferes the pair in an unbalanced interferometer",
-        "read the bit from the port that detects a photon",
-        "compare a sample to estimate the error rate",
+        "for each adjacent pair compute the phase difference and its port probability",
+        "Bob interferes the pair and reads the detection port as a key bit",
+        "compare the key with Alice's bits to estimate the error rate",
         "done: report the raw key and quantum bit error rate",
     ],
 };

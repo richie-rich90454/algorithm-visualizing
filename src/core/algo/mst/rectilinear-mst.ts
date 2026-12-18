@@ -45,10 +45,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Point[] } | null) ?? {};
     const raw: Point[] = Array.isArray(task.points)
         ? task.points
-        : [[0, 0], [3, 0], [0, 4], [4, 4], [2, 2]];
-    const points = raw
-        .map((p) => [Number(p[0]) || 0, Number(p[1]) || 0] as Point)
-        .slice(0, 20);
+        : [
+              [0, 0],
+              [3, 0],
+              [0, 4],
+              [4, 4],
+              [2, 2],
+          ];
+    const points = raw.map((p) => [Number(p[0]) || 0, Number(p[1]) || 0] as Point).slice(0, 20);
     const n = points.length;
     const parent = Array.from({ length: n }, (_, i) => i);
 
@@ -106,9 +110,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Building a rectilinear MST over ${n} point(s) with ${edges.length} candidate pair(s).`, 0, null);
+    yield frame(
+        `Building a rectilinear MST over ${n} point(s) with ${edges.length} candidate pair(s).`,
+        0,
+        null,
+    );
+    yield frame(
+        `Sorted the ${edges.length} pairs by Manhattan length; union-find starts with ${n} component(s).`,
+        1,
+        null,
+    );
     if (n <= 1) {
-        yield frame("Fewer than two points need no connecting edge.", 1, 0);
+        yield frame("Fewer than two points need no connecting edge.", 4, 0);
         return;
     }
 
@@ -122,18 +135,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             total += edge.w;
             yield frame(
                 `Accepted pair (${edge.u}, ${edge.v}) with rectilinear length ${edge.w}; tree weight is now ${total}.`,
-                3,
+                2,
                 null,
             );
         } else {
             rejected.add(active);
-            yield frame(`Rejected pair (${edge.u}, ${edge.v}); its endpoints are already connected.`, 4, null);
+            yield frame(
+                `Rejected pair (${edge.u}, ${edge.v}); its endpoints are already connected.`,
+                3,
+                null,
+            );
         }
         active = "";
         if (chosen.size === n - 1) break;
     }
 
-    const finalFrame = frame(`Rectilinear MST total length is ${total}.`, 6, total);
+    const finalFrame = frame(`Rectilinear MST total length is ${total}.`, 4, total);
     yield finalFrame;
 }
 
@@ -166,19 +183,23 @@ const module: AlgorithmModule = {
     name: "Rectilinear Minimum Spanning Tree",
     category: "mst",
     complexity: { time: "O(n^2 log n)", space: "O(n^2)" },
-    defaultInput: { points: [[0, 0], [3, 0], [0, 4], [4, 4], [2, 2]] },
+    defaultInput: {
+        points: [
+            [0, 0],
+            [3, 0],
+            [0, 4],
+            [4, 4],
+            [2, 2],
+        ],
+    },
     visualType: "point",
     run,
     pseudocode: [
-        "read the list of points in the plane",
-        "for every pair of points compute the Manhattan distance",
-        "sort all pairs by that distance",
-        "start a union-find structure with one component per point",
-        "scan the sorted pairs from shortest to longest",
-        "if the endpoints lie in different components add the pair to the tree",
-        "merge those two components and add the distance to the total",
-        "stop once the tree has one fewer edge than there are points",
-        "report the total rectilinear length",
+        "read the list of points and compute all pair distances",
+        "sort the pairs and start union-find with one component per point",
+        "scan pairs from shortest: merge different components and add the edge",
+        "reject a pair whose endpoints are already connected",
+        "stop at n-1 edges and report the total rectilinear length",
     ],
 };
 

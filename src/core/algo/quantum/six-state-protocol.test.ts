@@ -7,7 +7,7 @@ import mod from "./six-state-protocol";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], count: number): void {
-    expect(frames.length).toBe(count + 2);
+    expect(frames.length).toBe(2 * count + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -70,7 +70,7 @@ describe("SixStateProtocol", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(14);
+        expect(count).toBe(28);
         expect(generator.next().done).toBe(true);
     });
 });

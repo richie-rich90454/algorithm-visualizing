@@ -41,7 +41,9 @@ describe("Cow-Path Search", () => {
             expect(last.meta.found).toBe(true);
             expect(last.meta.position).toBe(target);
             if (target !== 0) {
-                expect(Number(last.meta.distanceTraveled)).toBeLessThanOrEqual(9 * Math.abs(target));
+                expect(Number(last.meta.distanceTraveled)).toBeLessThanOrEqual(
+                    9 * Math.abs(target),
+                );
             }
         }
     });

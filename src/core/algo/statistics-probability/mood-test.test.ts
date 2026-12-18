@@ -6,10 +6,15 @@ import type { VisualFrame } from "@/types";
 function median(a: number[]): number {
     const s = [...a].sort((x, y) => x - y);
     const m = Math.floor(s.length / 2);
-    return s.length % 2 ? s[m] as number : ((s[m - 1] as number) + (s[m] as number)) / 2;
+    return s.length % 2 ? (s[m] as number) : ((s[m - 1] as number) + (s[m] as number)) / 2;
 }
 
-function referenceMood(groups: number[][]): { med: number; above: number[]; below: number[]; chi2: number } {
+function referenceMood(groups: number[][]): {
+    med: number;
+    above: number[];
+    below: number[];
+    chi2: number;
+} {
     const all = groups.flat();
     const med = median(all);
     const above = groups.map((g) => g.filter((v) => v > med).length);
@@ -20,7 +25,10 @@ function referenceMood(groups: number[][]): { med: number; above: number[]; belo
     let chi2 = 0;
     for (let i = 0; i < groups.length; i += 1) {
         const row = (above[i] as number) + (below[i] as number);
-        for (const [obs, col] of [[above[i] as number, totalAbove], [below[i] as number, totalBelow]]) {
+        for (const [obs, col] of [
+            [above[i] as number, totalAbove],
+            [below[i] as number, totalBelow],
+        ]) {
             const exp = (row * col) / N;
             if (exp > 0) chi2 += (obs - exp) ** 2 / exp;
         }
@@ -45,9 +53,20 @@ function checkFrames(frames: VisualFrame[], k: number): void {
 describe("Mood's Median Test", () => {
     it("matches brute-force counts and chi-square on several group sets", () => {
         const cases: number[][][] = [
-            [[12, 14, 15, 13, 16], [9, 11, 10, 8, 12], [14, 17, 16, 15, 18]],
-            [[1, 2, 3, 4], [2, 4, 6, 8], [3, 6, 9, 12]],
-            [[5, 5, 5, 5], [1, 9, 1, 9]],
+            [
+                [12, 14, 15, 13, 16],
+                [9, 11, 10, 8, 12],
+                [14, 17, 16, 15, 18],
+            ],
+            [
+                [1, 2, 3, 4],
+                [2, 4, 6, 8],
+                [3, 6, 9, 12],
+            ],
+            [
+                [5, 5, 5, 5],
+                [1, 9, 1, 9],
+            ],
         ];
         for (const groups of cases) {
             const frames = [...mod.run({ groups })];
@@ -62,7 +81,15 @@ describe("Mood's Median Test", () => {
     });
 
     it("returns chi-square zero when each group has the same above/below split", () => {
-        const final = [...mod.run({ groups: [[1, 2, 3, 4], [1, 2, 3, 4], [1, 2, 3, 4]] })].at(-1)?.meta;
+        const final = [
+            ...mod.run({
+                groups: [
+                    [1, 2, 3, 4],
+                    [1, 2, 3, 4],
+                    [1, 2, 3, 4],
+                ],
+            }),
+        ].at(-1)?.meta;
         expect(Number(final?.["chi2"])).toBeCloseTo(0, 9);
     });
 

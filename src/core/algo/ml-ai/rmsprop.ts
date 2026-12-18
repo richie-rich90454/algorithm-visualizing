@@ -97,9 +97,13 @@ const fitEdge: VisualEdge = {
 
 /** The RMSProp generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: Point[]; learningRate?: number; decay?: number; epochs?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            points?: Point[];
+            learningRate?: number;
+            decay?: number;
+            epochs?: number;
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -110,7 +114,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.08;
     const decay = typeof task.decay === "number" ? Math.min(0.9999, Math.max(0, task.decay)) : 0.9;
-    const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 40;
+    const epochs =
+        typeof task.epochs === "number" ? Math.min(1000, Math.max(1, Math.floor(task.epochs))) : 40;
     const epsilon = 1e-8;
 
     let w = 0;
@@ -139,16 +144,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         w -= (learningRate * grad.dw) / (Math.sqrt(avgW) + epsilon);
         b -= (learningRate * grad.db) / (Math.sqrt(avgB) + epsilon);
         loss = gradient(points, w, b).loss;
-        yield {
-            stepNumber: step,
-            entities: makeEntities(points, w, b),
-            edges: [fitEdge],
-            description: `Epoch ${epoch}: scaled step for w is ${((learningRate * grad.dw) / (Math.sqrt(avgW) + epsilon)).toFixed(4)}, line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: 3,
-            layout: "point",
-            meta: { epoch, w, b, loss, avgW, avgB, initialLoss: start },
-        };
-        step += 1;
+        const meta = { epoch, w, b, loss, avgW, avgB, initialLoss: start };
+        const lines: Array<[number, string]> = [
+            [
+                1,
+                `Epoch ${epoch}: mean gradient dw=${grad.dw.toFixed(4)}, db=${grad.db.toFixed(4)}.`,
+            ],
+            [
+                2,
+                `Epoch ${epoch}: squared-gradient averages avgW=${avgW.toFixed(4)}, avgB=${avgB.toFixed(4)}.`,
+            ],
+            [
+                3,
+                `Epoch ${epoch}: step w by ${((learningRate * grad.dw) / (Math.sqrt(avgW) + epsilon)).toFixed(4)}, line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description,
+                codeLineNumber: line,
+                layout: "point",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -156,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(points, w, b),
         edges: [fitEdge],
         description: `After ${epochs} RMSProp updates the line is y = ${w.toFixed(3)}x + ${b.toFixed(3)} with loss ${loss.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
         meta: { converged: loss < start, w, b, loss, avgW, avgB, initialLoss: start },
     };
@@ -208,11 +230,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize parameters and squared-gradient averages to zero",
-        "repeat for a fixed number of epochs",
-        "compute the mean gradient over all points",
+        "repeat epochs and compute the mean gradient over all points",
         "update each average with decay times old plus one minus decay times gradient squared",
-        "divide the learning rate by the root of the average plus epsilon",
-        "subtract the scaled gradient from each parameter",
+        "divide the learning rate by the root of the average plus epsilon and subtract from each parameter",
         "done: report the fitted line and final loss",
     ],
 };

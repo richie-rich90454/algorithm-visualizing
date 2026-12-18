@@ -41,6 +41,8 @@ interface GraphTask {
     edges?: Array<[string | number, string | number]>;
 }
 
+const MAX_VERTICES = 16;
+
 const DEFAULT_VERTICES = ["A", "B", "C", "D", "E", "F"];
 const DEFAULT_EDGES: Array<[string, string]> = [
     ["A", "B"],
@@ -198,6 +200,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: edges.length,
     });
     yield snapshot("Pick the smallest unmatched vertex and enumerate its partners.", 1);
+
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${n} vertices; the exact matching enumeration is capped at ${MAX_VERTICES}, so matching-covered is undecided.`,
+            6,
+            { matchingCovered: "undecided", capped: true },
+        );
+        return;
+    }
 
     yield* enumerate();
 

@@ -33,7 +33,11 @@ function midranks(values: number[]): number[] {
     let i = 0;
     while (i < indexed.length) {
         let j = i + 1;
-        while (j < indexed.length && (indexed[j] as { value: number }).value === (indexed[i] as { value: number }).value) j += 1;
+        while (
+            j < indexed.length &&
+            (indexed[j] as { value: number }).value === (indexed[i] as { value: number }).value
+        )
+            j += 1;
         const averageRank = (i + 1 + j) / 2;
         for (let t = i; t < j; t += 1) ranks[(indexed[t] as { index: number }).index] = averageRank;
         i = j;
@@ -47,14 +51,24 @@ function mean(values: number[]): number {
 
 function normalCdf(z: number): number {
     const t = 1 / (1 + 0.2316419 * Math.abs(z));
-    const poly = 0.319381530 * t - 0.356563782 * t ** 2 + 1.781477937 * t ** 3 - 1.821255978 * t ** 4 + 1.330274429 * t ** 5;
-    const upper = Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI) * poly;
+    const poly =
+        0.31938153 * t -
+        0.356563782 * t ** 2 +
+        1.781477937 * t ** 3 -
+        1.821255978 * t ** 4 +
+        1.330274429 * t ** 5;
+    const upper = (Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)) * poly;
     return z >= 0 ? 1 - upper : upper;
 }
 
-function makeCells(ordered: Array<{ value: number; pooledRank: number; innerRank: number; group: string }>, revealed: number): VisualEntity[] {
+function makeCells(
+    ordered: Array<{ value: number; pooledRank: number; innerRank: number; group: string }>,
+    revealed: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
-    const rows: Array<(e: { value: number; pooledRank: number; innerRank: number; group: string }) => string> = [
+    const rows: Array<
+        (e: { value: number; pooledRank: number; innerRank: number; group: string }) => string
+    > = [
         (e) => String(e.value),
         (e) => e.pooledRank.toFixed(1),
         (e) => e.innerRank.toFixed(1),
@@ -62,9 +76,21 @@ function makeCells(ordered: Array<{ value: number; pooledRank: number; innerRank
     ];
     for (let row = 0; row < rows.length; row += 1) {
         for (let col = 0; col < ordered.length; col += 1) {
-            const entry = ordered[col] as { value: number; pooledRank: number; innerRank: number; group: string };
+            const entry = ordered[col] as {
+                value: number;
+                pooledRank: number;
+                innerRank: number;
+                group: string;
+            };
             const shown = col < revealed;
-            const state: EntityState = row === 3 ? (entry.group === "x" ? "active" : "visited") : shown ? "comparing" : "idle";
+            const state: EntityState =
+                row === 3
+                    ? entry.group === "x"
+                        ? "active"
+                        : "visited"
+                    : shown
+                      ? "comparing"
+                      : "idle";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
@@ -84,8 +110,14 @@ function makeCells(ordered: Array<{ value: number; pooledRank: number; innerRank
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { x?: number[]; y?: number[] } | null) ?? {};
-    const x = Array.isArray(task.x) && task.x.length > 1 ? task.x.map(Number) : [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 4, 1, 1];
-    const y = Array.isArray(task.y) && task.y.length > 1 ? task.y.map(Number) : [3, 3, 4, 3, 1, 2, 3, 1, 1, 5, 4];
+    const x =
+        Array.isArray(task.x) && task.x.length > 1
+            ? task.x.slice(0, 500).map(Number)
+            : [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 4, 1, 1];
+    const y =
+        Array.isArray(task.y) && task.y.length > 1
+            ? task.y.slice(0, 500).map(Number)
+            : [3, 3, 4, 3, 1, 2, 3, 1, 1, 5, 4];
     const nx = x.length;
     const ny = y.length;
     const pooledRanks = midranks([...x, ...y]);
@@ -107,14 +139,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const denominator = (nx + ny) * Math.sqrt(nxSx + nySy);
     const w = denominator > 0 ? (nx * ny * (rankCyMean - rankCxMean)) / denominator : 0;
     const dfNumerator = (nxSx + nySy) ** 2;
-    const dfDenominator = (nxSx ** 2) / (nx - 1) + (nySy ** 2) / (ny - 1);
+    const dfDenominator = nxSx ** 2 / (nx - 1) + nySy ** 2 / (ny - 1);
     const df = dfDenominator > 0 ? dfNumerator / dfDenominator : 1;
     const pValue = Math.min(1, 2 * (1 - normalCdf(Math.abs(w))));
     const relativeEffect = (rankCxMean - (nx + 1) / 2) / ny + 0.5;
 
-    const ordered = [...x.map((value, i) => ({ value, pooledRank: rankCx[i] as number, innerRank: innerX[i] as number, group: "x" })),
-        ...y.map((value, i) => ({ value, pooledRank: rankCy[i] as number, innerRank: innerY[i] as number, group: "y" }))]
-        .sort((a, b) => a.value - b.value);
+    const ordered = [
+        ...x.map((value, i) => ({
+            value,
+            pooledRank: rankCx[i] as number,
+            innerRank: innerX[i] as number,
+            group: "x",
+        })),
+        ...y.map((value, i) => ({
+            value,
+            pooledRank: rankCy[i] as number,
+            innerRank: innerY[i] as number,
+            group: "y",
+        })),
+    ].sort((a, b) => a.value - b.value);
 
     yield {
         stepNumber: 0,
@@ -132,18 +175,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(ordered, i + 1),
             edges: [],
             description: `Value ${(ordered[i] as { value: number }).value}: pooled rank ${(ordered[i] as { pooledRank: number }).pooledRank.toFixed(1)} and within-group rank ${(ordered[i] as { innerRank: number }).innerRank.toFixed(1)}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 1 + (i % 2),
             layout: "grid",
             meta: { rows: 4, cols: nx + ny, nx, ny, w: 0, df, pValue: 1, relativeEffect: 0 },
         };
         step += 1;
     }
     yield {
+        stepNumber: step++,
+        entities: makeCells(ordered, nx + ny),
+        edges: [],
+        description: `Rank variances from the pooled-minus-internal deviations; W = ${w.toFixed(4)} with about ${df.toFixed(1)} Welch-Satterthwaite degrees of freedom.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: 4, cols: nx + ny, nx, ny, w, df, pValue: 1, relativeEffect },
+    };
+    yield {
         stepNumber: step,
         entities: makeCells(ordered, nx + ny),
         edges: [],
-        description: `Brunner-Munzel W = ${w.toFixed(4)} with about ${df.toFixed(1)} degrees of freedom; two-sided p-value ${pValue.toFixed(4)}.`,
-        codeLineNumber: 5,
+        description: `Done: two-sided p-value ${pValue.toFixed(4)} for W = ${w.toFixed(4)}; relative effect ${relativeEffect.toFixed(4)}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 4, cols: nx + ny, nx, ny, w, df, pValue, relativeEffect },
     };
@@ -187,11 +239,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "compute midranks of the pooled sample and of each group",
         "find the mean pooled rank in each group",
-        "form deviations of pooled ranks from internal ranks",
-        "estimate a rank variance per group from those deviations",
-        "studentize the mean-rank difference into W",
-        "compute Welch-Satterthwaite degrees of freedom",
-        "report W, its degrees of freedom, and the p-value",
+        "form deviations of pooled ranks from internal ranks and estimate a rank variance per group",
+        "studentize the mean-rank difference into W with Welch-Satterthwaite degrees of freedom",
+        "done: report W, its degrees of freedom, and the p-value",
     ],
 };
 

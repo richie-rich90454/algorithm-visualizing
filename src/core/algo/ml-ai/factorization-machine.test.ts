@@ -22,8 +22,13 @@ function sigmoid(value: number): number {
     return 1 / (1 + Math.exp(-value));
 }
 
-function predict(x: number[], params: Params, factors: number): { linear: number; pairwise: number; probability: number } {
-    const linear = params.w0 + params.w.reduce((total, weight, index) => total + weight * (x[index] ?? 0), 0);
+function predict(
+    x: number[],
+    params: Params,
+    factors: number,
+): { linear: number; pairwise: number; probability: number } {
+    const linear =
+        params.w0 + params.w.reduce((total, weight, index) => total + weight * (x[index] ?? 0), 0);
     let pairwise = 0;
     for (let i = 0; i < x.length; i += 1) {
         for (let j = i + 1; j < x.length; j += 1) {
@@ -125,6 +130,27 @@ describe("Factorization Machine", () => {
         expected.V.flat().forEach((value, index) => expect(finalV[index]).toBeCloseTo(value, 10));
     });
 
+    it("pairwise interaction matches the sum-of-squares identity", () => {
+        const frames = [...mod.run(input)];
+        const frame = frames.find((f) => typeof f.meta["pairwise"] === "number")!;
+        const meta = frame.meta;
+        const V = meta["V"] as number[];
+        const x = input.samples[Number(meta["example"])]!;
+        // Independent O(FK) form: 1/2 sum_f [(sum_i v_if x_i)^2 - sum_i (v_if x_i)^2].
+        let expected = 0;
+        for (let f = 0; f < input.factors; f += 1) {
+            let sum = 0;
+            let squares = 0;
+            for (let i = 0; i < x.length; i += 1) {
+                const term = (V[i * input.factors + f] ?? 0) * (x[i] ?? 0);
+                sum += term;
+                squares += term * term;
+            }
+            expected += 0.5 * (sum * sum - squares);
+        }
+        expect(Number(meta["pairwise"])).toBeCloseTo(expected, 10);
+    });
+
     it("reduces the mean log loss from the untrained model", () => {
         const features = input.samples[0]!.length;
         const initial: Params = {
@@ -136,7 +162,10 @@ describe("Factorization Machine", () => {
         };
         const initialLoss =
             input.samples.reduce((total, x, index) => {
-                const p = Math.min(1 - 1e-12, Math.max(1e-12, predict(x, initial, input.factors).probability));
+                const p = Math.min(
+                    1 - 1e-12,
+                    Math.max(1e-12, predict(x, initial, input.factors).probability),
+                );
                 const label = input.labels[index]!;
                 return total - (label * Math.log(p) + (1 - label) * Math.log(1 - p));
             }, 0) / input.samples.length;

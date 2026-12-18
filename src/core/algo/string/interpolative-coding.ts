@@ -61,7 +61,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw = Array.isArray(task.values)
         ? task.values.filter((value) => Number.isFinite(value)).map((value) => Math.trunc(value))
         : [];
-    const values = raw.slice().sort((a, b) => a - b).slice(0, 32);
+    const values = raw
+        .slice()
+        .sort((a, b) => a - b)
+        .slice(0, 32);
     const min = values.length > 0 ? (values[0] as number) : 0;
     const max = values.length > 0 ? (values[values.length - 1] as number) : 0;
     const lo = Math.min(typeof task.lo === "number" ? Math.trunc(task.lo) : min, min);
@@ -119,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             new Map<number, EntityState>([[mid, "comparing"]]),
             `The range holds ${upper - lower + 1} values, so ${width} bit(s) encode the offset.`,
-            3,
+            2,
         );
 
         const code = value - lower;
@@ -128,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             new Map<number, EntityState>([[mid, "sorted"]]),
             `Append offset ${code} as "${written}" (${width} bit(s)).`,
-            4,
+            3,
             { mid, value, width, code },
         );
 
@@ -136,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 new Map<number, EntityState>([[mid, "sorted"]]),
                 `Recurse on the left slice ${i}..${mid - 1} bounded above by ${value}.`,
-                5,
+                4,
             );
             yield* encode(i, mid - 1, lower, value);
         }
@@ -144,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 new Map<number, EntityState>([[mid, "sorted"]]),
                 `Recurse on the right slice ${mid + 1}..${j} bounded below by ${value}.`,
-                6,
+                4,
             );
             yield* encode(mid + 1, j, value, upper);
         }
@@ -157,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         done,
         `Encoded ${values.length} value(s) into ${bits.length} bit(s): "${bits.join("")}".`,
-        7,
+        5,
         { totalBits: bits.length, values: values.slice() },
     );
 }
@@ -174,11 +177,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with the sorted values and the enclosing range",
         "choose the middle index of the current slice",
-        "read the value m stored at that index",
-        "compute the bit width from the size of the current range",
+        "read the value m and compute the bit width from the range size",
         "append m minus the lower bound using that many bits",
-        "recurse on the left slice with m as the new upper bound",
-        "recurse on the right slice with m as the new lower bound",
+        "recurse on the left and right slices with m as the new bound",
         "done: the concatenated codes form the bitstream",
     ],
     education: {

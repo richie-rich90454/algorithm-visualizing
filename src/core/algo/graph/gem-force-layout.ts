@@ -91,12 +91,13 @@ function makeEntities(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: Record<string, string[]>;
-        iterations?: number;
-        width?: number;
-        height?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: Record<string, string[]>;
+            iterations?: number;
+            width?: number;
+            height?: number;
+        } | null) ?? {};
     const adjacency: Record<string, string[]> = task.graph ?? {
         A: ["B", "D"],
         B: ["A", "C", "E"],
@@ -108,9 +109,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         H: ["E", "G", "I"],
         I: ["F", "H"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const edges = undirectedEdges(adjacency);
-    const iterations = Math.max(1, Math.min(200, typeof task.iterations === "number" ? task.iterations : 40));
+    const iterations = Math.max(
+        1,
+        Math.min(200, typeof task.iterations === "number" ? task.iterations : 40),
+    );
     const width = typeof task.width === "number" ? task.width : 600;
     const height = typeof task.height === "number" ? task.height : 600;
     const k = Math.sqrt((width * height) / Math.max(1, labels.length));

@@ -61,12 +61,14 @@ interface Segment {
 function buildSegments(support: number[]): Segment[] {
     return support.map((point, i) => {
         const lo = i === 0 ? Number.NEGATIVE_INFINITY : (support[i - 1] + point) / 2;
-        const hi = i === support.length - 1 ? Number.POSITIVE_INFINITY : (point + support[i + 1]) / 2;
+        const hi =
+            i === support.length - 1 ? Number.POSITIVE_INFINITY : (point + support[i + 1]) / 2;
         const slope = point;
         const intercept = -(point * point) / 2;
         let integral: number;
         if (Math.abs(slope) < 1e-9) {
-            integral = hi === Number.POSITIVE_INFINITY || lo === Number.NEGATIVE_INFINITY ? 1 : hi - lo;
+            integral =
+                hi === Number.POSITIVE_INFINITY || lo === Number.NEGATIVE_INFINITY ? 1 : hi - lo;
         } else {
             integral = (expAt(slope, lo) - expAt(slope, hi)) / slope;
         }
@@ -151,10 +153,16 @@ function makeNodes(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ArmsInput | null) ?? {};
-    const target = Math.max(1, typeof task.samples === "number" ? Math.floor(task.samples) : 80);
+    const target = Math.min(
+        1000,
+        Math.max(1, typeof task.samples === "number" ? Math.floor(task.samples) : 80),
+    );
     const seed = typeof task.seed === "number" ? task.seed : 21;
     const rng = makeRng(seed);
-    const support = [...(task.initialSupport ?? [-2, 0, 2])].sort((a, b) => a - b);
+    const initialSupport = task.initialSupport ?? [-2, 0, 2];
+    const support = [...(initialSupport.length > 0 ? initialSupport : [-2, 0, 2])].sort(
+        (a, b) => a - b,
+    );
 
     const samples: number[] = [];
     let accepted = 0;
@@ -168,7 +176,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Adaptive rejection Metropolis for a standard normal with ${target} draws and ${support.length} initial support points.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { support: [...support], samples: [], sampleCount: 0, mean: 0, variance: 0, acceptanceRate: 0 },
+        meta: {
+            support: [...support],
+            samples: [],
+            sampleCount: 0,
+            mean: 0,
+            variance: 0,
+            acceptanceRate: 0,
+        },
     };
     step += 1;
 
@@ -214,7 +229,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(samples, support, new Map([[samples.length - 1, "active"]])),
             edges: [],
             description: `Draw ${i + 1}: candidate ${candidate.toFixed(3)}, envelope now has ${support.length} support points, sample mean ${mean.toFixed(3)}.`,
-            codeLineNumber: 1 + (i % 6),
+            codeLineNumber: 1 + (i % 4),
             layout: "point",
             meta: {
                 candidate,
@@ -237,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(samples, support, new Map()),
         edges: [],
         description: `Done: ${samples.length} draws, mean ${mean.toFixed(3)}, variance ${variance.toFixed(3)}, acceptance ${(accepted / samples.length).toFixed(3)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
         meta: {
             sampleCount: samples.length,
@@ -287,10 +302,8 @@ const module: AlgorithmModule = {
         "choose initial support points and sort them",
         "build tangent and chord envelopes from the potential",
         "sample a candidate from the piecewise exponential envelope",
-        "accept by the chord squeeze or a Metropolis ratio",
-        "on rejection add the candidate to the support set",
-        "rebuild the tighter envelope and try again",
-        "record each accepted draw and update the statistics",
+        "accept it by the chord squeeze or a Metropolis ratio, else add it to the support",
+        "record the draw and update the running statistics",
         "done: report the sample mean, variance, and acceptance rate",
     ],
 };

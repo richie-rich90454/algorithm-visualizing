@@ -73,7 +73,12 @@ function makeBars(states: Map<number, EntityState> = new Map()): VisualEntity[] 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { population?: number; generations?: number; localSteps?: number; seed?: number } | null) ?? {};
+        (input as {
+            population?: number;
+            generations?: number;
+            localSteps?: number;
+            seed?: number;
+        } | null) ?? {};
     const populationSize = Math.max(4, Math.min(16, Math.floor(task.population ?? 8)));
     const generations = Math.max(1, Math.min(30, Math.floor(task.generations ?? 12)));
     const localSteps = Math.max(0, Math.min(6, Math.floor(task.localSteps ?? 3)));
@@ -130,14 +135,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const parentA = tournament();
         const parentB = tournament();
-        yield emit(`Tournament picked parents ${parentA} and ${parentB}.`, 2, { generation: generation + 1 });
+        yield emit(`Tournament picked parents ${parentA} and ${parentB}.`, 2, {
+            generation: generation + 1,
+        });
 
         let child = rand() < 0.5 ? parentA : parentB;
-        yield emit(`Recombination produced child ${child}.`, 3, { generation: generation + 1, child });
+        yield emit(`Recombination produced child ${child}.`, 3, {
+            generation: generation + 1,
+            child,
+        });
 
         if (rand() < 0.4) {
             child = clamp(child + (rand() < 0.5 ? -1 : 1));
-            yield emit(`Mutation moved the child to ${child}.`, 4, { generation: generation + 1, child });
+            yield emit(`Mutation moved the child to ${child}.`, 4, {
+                generation: generation + 1,
+                child,
+            });
         }
 
         for (let move = 0; move < localSteps; move += 1) {
@@ -151,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
             child = improved;
-            yield emit(`Local search improved the child to ${child}.`, 5, {
+            yield emit(`Local search improved the child to ${child}.`, 4, {
                 generation: generation + 1,
                 child,
                 move: move + 1,
@@ -165,13 +178,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (objective(child) < objective(best)) {
             best = child;
         }
-        yield emit(`Replacement: child ${child} joins the population; best is ${best}.`, 6, {
+        yield emit(`Replacement: child ${child} joins the population; best is ${best}.`, 4, {
             generation: generation + 1,
             child,
         });
     }
 
-    yield emit(`Done: best point ${best} with objective ${objective(best).toFixed(6)}.`, 7, {
+    yield emit(`Done: best point ${best} with objective ${objective(best).toFixed(6)}.`, 5, {
         generation: generations,
     });
 }
@@ -189,9 +202,7 @@ const module: AlgorithmModule = {
         "evaluate every candidate and sort by objective",
         "select two parents by tournament",
         "recombine the parents into one child",
-        "mutate the child with a small random move",
-        "improve the child by hill climbing",
-        "replace the worst candidate when the child is better",
+        "mutate the child, hill-climb it, and replace the worst candidate when it is better",
         "done: report the best point found",
     ],
     education: {

@@ -61,7 +61,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         right: null,
     }));
 
-    const buildFrame = (message: string): VisualFrame => {
+    const buildFrame = (message: string, line = 2): VisualFrame => {
         // Flatten the tree (once a root exists).
         const nodes: VisualEntity[] = [];
         const edges: VisualEdge[] = [];
@@ -109,15 +109,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes,
             edges,
             description: message,
-            codeLineNumber: 2,
+            codeLineNumber: line,
             layout: "tree",
             meta: { forest: forest.length },
         };
     };
 
-    // Frame 0: the leaf nodes.
     yield buildFrame(
-        `Frequency leaves: ${[...freq.entries()].map(([c, f]) => `${c}:${f}`).join(", ")}.`,
+        `Frequencies: ${[...freq.entries()].map(([c, f]) => `${c}:${f}`).join(", ")}.`,
+        0,
+    );
+    step += 1;
+    yield buildFrame(
+        `Leaf nodes: ${[...freq.entries()].map(([c, f]) => `${c}:${f}`).join(", ")}.`,
+        1,
     );
     step += 1;
 
@@ -141,32 +146,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield buildFrame(`Huffman tree complete – frequent characters now have the shortest codes.`);
+    const codeOf = new Map<string, string>();
+    const walk = (node: HNode, prefix: string): void => {
+        if (node.char !== null) {
+            codeOf.set(node.char, prefix || "0");
+            return;
+        }
+        if (node.left) walk(node.left, `${prefix}0`);
+        if (node.right) walk(node.right, `${prefix}1`);
+    };
+    if (forest[0]) walk(forest[0], "");
+    yield buildFrame("Assigned 0/1 bits along left and right branches.", 3);
+    step += 1;
+    yield buildFrame(
+        `Prefix code: ${[...codeOf.entries()].map(([c, code]) => `${c}:${code}`).join(", ")}.`,
+        4,
+    );
+    step += 1;
+    const encodedBits = [...text].reduce((bits, ch) => bits + (codeOf.get(ch) ?? ""), "");
+    const fixedBits = text.length * Math.ceil(Math.log2(Math.max(2, freq.size)));
+    yield buildFrame(
+        `Encoded ${text.length} characters into ${encodedBits.length} bits vs ${fixedBits} fixed-length.`,
+        5,
+    );
+    step += 1;
+    yield buildFrame("Done: optimal prefix tree with encoded output.", 6);
 }
 
 /** The Huffman Coding module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Huffman coding builds an optimal prefix-free code for lossless compression. It starts with a leaf for each character weighted by frequency, then repeatedly merges the two lightest nodes into a new parent whose weight is their sum. Labeling left edges 0 and right edges 1 gives frequent characters short codes and rare characters long ones.",
-        "invariants": [
+        intuition:
+            "Huffman coding builds an optimal prefix-free code for lossless compression. It starts with a leaf for each character weighted by frequency, then repeatedly merges the two lightest nodes into a new parent whose weight is their sum. Labeling left edges 0 and right edges 1 gives frequent characters short codes and rare characters long ones.",
+        invariants: [
             "The forest always holds disjoint trees whose root weight equals the sum of its leaves' frequencies.",
             "Each merge reduces the number of trees by exactly one.",
-            "The final tree's leaves correspond one-to-one with the input characters."
+            "The final tree's leaves correspond one-to-one with the input characters.",
         ],
-        "correctness": "The two least-frequent characters can be placed as deepest sibling leaves in some optimal tree, so merging them preserves optimality; induction on the number of characters proves the tree minimizes total encoded length, the sum of frequency times code length. Prefix-freeness follows because no leaf is an ancestor of another.",
-        "complexityRationale": "With n distinct characters, each of the n-1 merges removes two minima and inserts one node. A priority queue makes this O(n log n) time. The tree and code table occupy O(n) space.",
-        "uses": [
+        correctness:
+            "The two least-frequent characters can be placed as deepest sibling leaves in some optimal tree, so merging them preserves optimality; induction on the number of characters proves the tree minimizes total encoded length, the sum of frequency times code length. Prefix-freeness follows because no leaf is an ancestor of another.",
+        complexityRationale:
+            "With n distinct characters, each of the n-1 merges removes two minima and inserts one node. A priority queue makes this O(n log n) time. The tree and code table occupy O(n) space.",
+        uses: [
             "The canonical Huffman stage of gzip and DEFLATE",
             "JPEG image coefficient coding",
             "MP3 and other audio compression formats",
-            "PNG, ZIP, fax and PDF stream compression"
+            "PNG, ZIP, fax and PDF stream compression",
         ],
-        "references": [
+        references: [
             "Huffman, A Method for the Construction of Minimum-Redundancy Codes, Proceedings of the IRE, 1952",
-            "Cover and Thomas, Elements of Information Theory, Chapter 5"
+            "Cover and Thomas, Elements of Information Theory, Chapter 5",
         ],
-        "workedExample": "The text \"aabcccdddd\" has frequencies a:2, b:1, c:3, d:4. Merge b(1)+a(2)=3, then c(3)+that(3)=6, then d(4)+6=10. Labeling left edges 0 and right edges 1, the frequent 'd' lands highest and gets the shortest code, while 'b' gets the longest."
+        workedExample:
+            "The text \"aabcccdddd\" has frequencies a:2, b:1, c:3, d:4. Merge b(1)+a(2)=3, then c(3)+that(3)=6, then d(4)+6=10. Labeling left edges 0 and right edges 1, the frequent 'd' lands highest and gets the shortest code, while 'b' gets the longest.",
     },
     id: "huffman-coding",
     name: "Huffman Coding",

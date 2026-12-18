@@ -38,17 +38,38 @@ describe("Kronecker Graph Generator", () => {
     });
 
     it("produces a complete graph when every initiator entry is 1", () => {
-        const input = { initiator: [[1, 1], [1, 1]], iterations: 3, seed: 1 };
+        const input = {
+            initiator: [
+                [1, 1],
+                [1, 1],
+            ],
+            iterations: 3,
+            seed: 1,
+        };
         expect(finalMeta(input, "edgeCount")).toBe(28);
     });
 
     it("produces the empty graph when every initiator entry is 0", () => {
-        const input = { initiator: [[0, 0], [0, 0]], iterations: 3, seed: 1 };
+        const input = {
+            initiator: [
+                [0, 0],
+                [0, 0],
+            ],
+            iterations: 3,
+            seed: 1,
+        };
         expect(finalMeta(input, "edgeCount")).toBe(0);
     });
 
     it("produces no edges for a diagonal initiator with zero off-diagonal", () => {
-        const input = { initiator: [[1, 0], [0, 1]], iterations: 4, seed: 3 };
+        const input = {
+            initiator: [
+                [1, 0],
+                [0, 1],
+            ],
+            iterations: 4,
+            seed: 3,
+        };
         expect(finalMeta(input, "edgeCount")).toBe(0);
     });
 
@@ -78,6 +99,8 @@ describe("Kronecker Graph Generator", () => {
     it("is deterministic for a fixed seed", () => {
         const first = frames(mod.defaultInput);
         const second = frames(mod.defaultInput);
-        expect(first[first.length - 1].edges.map((e) => e.id)).toEqual(second[second.length - 1].edges.map((e) => e.id));
+        expect(first[first.length - 1].edges.map((e) => e.id)).toEqual(
+            second[second.length - 1].edges.map((e) => e.id),
+        );
     });
 });

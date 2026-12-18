@@ -34,7 +34,8 @@ function reference(pairs: Array<[number, number]>): number {
         for (const y of ys) {
             const joint = (counts.get(`${x},${y}`) ?? 0) / pairs.length;
             if (joint > 0) {
-                const product = ((px.get(x) ?? 0) / pairs.length) * ((py.get(y) ?? 0) / pairs.length);
+                const product =
+                    ((px.get(x) ?? 0) / pairs.length) * ((py.get(y) ?? 0) / pairs.length);
                 mi += joint * Math.log2(joint / product);
             }
         }
@@ -50,25 +51,54 @@ describe("Mutual Information", () => {
         const meta = frames[frames.length - 1]?.meta;
         expect(meta?.["mi"] as number).toBeCloseTo(reference(input.pairs), 10);
         expect(meta?.["mi"] as number).toBeCloseTo(
-            (meta?.["entropyX"] as number) + (meta?.["entropyY"] as number) - (meta?.["entropyXY"] as number),
+            (meta?.["entropyX"] as number) +
+                (meta?.["entropyY"] as number) -
+                (meta?.["entropyXY"] as number),
             10,
         );
         expect(meta?.["mi"] as number).toBeGreaterThan(0);
-        expect((meta?.["joint"] as number[]).reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 10);
+        expect((meta?.["joint"] as number[]).reduce((sum, value) => sum + value, 0)).toBeCloseTo(
+            1,
+            10,
+        );
     });
 
     it("is zero for independent pairs and equals the entropy for a deterministic map", () => {
-        const independent = [...mod.run({ pairs: [[0, 0], [0, 1], [1, 0], [1, 1]] })];
+        const independent = [
+            ...mod.run({
+                pairs: [
+                    [0, 0],
+                    [0, 1],
+                    [1, 0],
+                    [1, 1],
+                ],
+            }),
+        ];
         expect(independent[independent.length - 1]?.meta["mi"] as number).toBeCloseTo(0, 10);
 
-        const deterministic = [...mod.run({ pairs: [[0, 0], [1, 1], [2, 2]] })];
+        const deterministic = [
+            ...mod.run({
+                pairs: [
+                    [0, 0],
+                    [1, 1],
+                    [2, 2],
+                ],
+            }),
+        ];
         const dMeta = deterministic[deterministic.length - 1]?.meta;
         expect(dMeta?.["mi"] as number).toBeCloseTo(Math.log2(3), 10);
         expect(dMeta?.["mi"] as number).toBeCloseTo(dMeta?.["entropyX"] as number, 10);
     });
 
     it("is symmetric under swapping the variables and terminates", () => {
-        const pairs: Array<[number, number]> = [[0, 0], [0, 1], [1, 0], [1, 1], [1, 1], [2, 0]];
+        const pairs: Array<[number, number]> = [
+            [0, 0],
+            [0, 1],
+            [1, 0],
+            [1, 1],
+            [1, 1],
+            [2, 0],
+        ];
         const forward = [...mod.run({ pairs })];
         const swapped = [...mod.run({ pairs: pairs.map(([x, y]) => [y, x] as [number, number]) })];
         expect(forward[forward.length - 1]?.meta["mi"] as number).toBeCloseTo(

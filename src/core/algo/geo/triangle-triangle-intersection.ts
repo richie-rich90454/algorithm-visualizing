@@ -34,7 +34,10 @@ function segmentsIntersect(p1: Pt, p2: Pt, q1: Pt, q2: Pt): boolean {
     const d2 = cross(q1, q2, p2);
     const d3 = cross(p1, p2, q1);
     const d4 = cross(p1, p2, q2);
-    if (((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) && ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS))) {
+    if (
+        ((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) &&
+        ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS))
+    ) {
         return true;
     }
     if (Math.abs(d1) <= EPS && onSegment(q1, p1, q2)) return true;
@@ -79,16 +82,21 @@ function node(id: string, p: Pt, state: EntityState, label: string): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: Tri; b?: Tri } | null) ?? {};
-    const a: Tri = task.a ?? [
-        [0, 0],
-        [6, 0],
-        [2, 5],
-    ];
-    const b: Tri = task.b ?? [
-        [3, -1],
-        [8, 3],
-        [4, 6],
-    ];
+    const pt = (p: Pt | undefined): Pt => [p?.[0] ?? 0, p?.[1] ?? 0];
+    const a: Tri = task.a
+        ? [pt(task.a[0]), pt(task.a[1]), pt(task.a[2])]
+        : [
+              [0, 0],
+              [6, 0],
+              [2, 5],
+          ];
+    const b: Tri = task.b
+        ? [pt(task.b[0]), pt(task.b[1]), pt(task.b[2])]
+        : [
+              [3, -1],
+              [8, 3],
+              [4, 6],
+          ];
 
     let step = 0;
     const baseEntities = (activeA: number, activeB: number): VisualEntity[] => [
@@ -160,7 +168,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (hit) intersects = true;
             yield emit(
                 4,
-                hit ? "Segments cross, so record an intersection." : "No crossing, so record nothing for this pair.",
+                hit
+                    ? "Segments cross, so record an intersection."
+                    : "No crossing, so record nothing for this pair.",
                 i,
                 j,
                 { intersects },
@@ -183,7 +193,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     }
 
-    yield emit(6, `Done: the triangles ${intersects ? "intersect" : "are disjoint"}.`, -1, -1, { intersects });
+    yield emit(6, `Done: the triangles ${intersects ? "intersect" : "are disjoint"}.`, -1, -1, {
+        intersects,
+    });
 }
 
 const module: AlgorithmModule = {

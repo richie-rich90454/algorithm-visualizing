@@ -42,7 +42,12 @@ export interface NagleResult {
 }
 
 /** Simulate a sequence of application writes with Nagle on or off. */
-export function simulateNagle(writes: NagleWrite[], mss: number, rtt: number, nagle = true): NagleResult {
+export function simulateNagle(
+    writes: NagleWrite[],
+    mss: number,
+    rtt: number,
+    nagle = true,
+): NagleResult {
     const limit = Math.max(1, Math.trunc(mss));
     const delay = Math.max(0, Math.trunc(rtt));
     let pending = 0;
@@ -91,7 +96,13 @@ export function simulateNagle(writes: NagleWrite[], mss: number, rtt: number, na
         const time = Math.max(0, Math.trunc(write.time));
         drain(time);
         pending += Math.max(0, Math.trunc(write.size));
-        events.push({ kind: "write", time, size: Math.max(0, Math.trunc(write.size)), pending, unacked });
+        events.push({
+            kind: "write",
+            time,
+            size: Math.max(0, Math.trunc(write.size)),
+            pending,
+            unacked,
+        });
         pump(time);
     }
 
@@ -124,7 +135,11 @@ function segmentBars(segments: NagleSegment[], pending: number, phase: string): 
         type: "bar" as const,
         label: `${segment.size}`,
         value: segment.size,
-        state: (index === segments.length - 1 && phase === "send" ? "active" : segment.kind === "full" ? "visited" : "sorted") as EntityState,
+        state: (index === segments.length - 1 && phase === "send"
+            ? "active"
+            : segment.kind === "full"
+              ? "visited"
+              : "sorted") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -150,15 +165,19 @@ function segmentBars(segments: NagleSegment[], pending: number, phase: string): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NagleInput | null) ?? {};
-    const writes: NagleWrite[] = Array.isArray(task.writes) && task.writes.length > 0
-        ? task.writes.map((write) => ({ size: Math.max(0, Math.trunc(write.size)), time: Math.max(0, Math.trunc(write.time)) }))
-        : [
-              { size: 100, time: 0 },
-              { size: 50, time: 1 },
-              { size: 50, time: 2 },
-              { size: 60, time: 3 },
-              { size: 400, time: 4 },
-          ];
+    const writes: NagleWrite[] =
+        Array.isArray(task.writes) && task.writes.length > 0
+            ? task.writes.map((write) => ({
+                  size: Math.max(0, Math.trunc(write.size)),
+                  time: Math.max(0, Math.trunc(write.time)),
+              }))
+            : [
+                  { size: 100, time: 0 },
+                  { size: 50, time: 1 },
+                  { size: 50, time: 2 },
+                  { size: 60, time: 3 },
+                  { size: 400, time: 4 },
+              ];
     const mss = typeof task.mss === "number" ? Math.max(1, Math.trunc(task.mss)) : 200;
     const rtt = typeof task.rtt === "number" ? Math.max(0, Math.trunc(task.rtt)) : 5;
 
@@ -168,7 +187,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let shown: NagleSegment[] = [];
     let pendingShown = 0;
-    const push = (codeLineNumber: number, description: string, meta: Record<string, number | string | boolean | number[]>): VisualFrame => {
+    const push = (
+        codeLineNumber: number,
+        description: string,
+        meta: Record<string, number | string | boolean | number[]>,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: segmentBars(shown, pendingShown, String(meta["phase"] ?? "")),
@@ -183,42 +206,96 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield push(0, `Nagle coalescing over ${writes.length} write(s), MSS ${mss}, RTT ${rtt}.`, {
-        family: "nagle", phase: "init", mss, rtt, pending: 0, unacked: 0, segments: [], writes: writes.map((write) => write.size),
+        family: "nagle",
+        phase: "init",
+        mss,
+        rtt,
+        pending: 0,
+        unacked: 0,
+        segments: [],
+        writes: writes.map((write) => write.size),
     });
 
     for (const event of withNagle.events) {
         pendingShown = event.pending;
         if (event.kind === "write") {
-            yield push(1, `Application wrote ${event.size} byte(s) at time ${event.time}; buffer now holds ${event.pending}.`, {
-                family: "nagle", phase: "write", time: event.time, pending: event.pending, unacked: event.unacked, segments: withNagle.segments.map((segment) => segment.size),
-            });
+            yield push(
+                1,
+                `Application wrote ${event.size} byte(s) at time ${event.time}; buffer now holds ${event.pending}.`,
+                {
+                    family: "nagle",
+                    phase: "write",
+                    time: event.time,
+                    pending: event.pending,
+                    unacked: event.unacked,
+                    segments: withNagle.segments.map((segment) => segment.size),
+                },
+            );
         } else if (event.kind === "send") {
-            shown = withNagle.segments.slice(0, withNagle.segments.findIndex((segment) => segment.size === event.size && segment.time === event.time) + 1);
-            yield push(event.segmentKind === "full" ? 3 : 2, `Sent a ${event.size}-byte ${event.segmentKind} segment at time ${event.time}.`, {
-                family: "nagle", phase: "send", time: event.time, size: event.size ?? 0, segmentKind: event.segmentKind ?? "full", pending: event.pending, unacked: event.unacked, segments: shown.map((segment) => segment.size),
-            });
+            shown = withNagle.segments.slice(
+                0,
+                withNagle.segments.findIndex(
+                    (segment) => segment.size === event.size && segment.time === event.time,
+                ) + 1,
+            );
+            yield push(
+                event.segmentKind === "full" ? 3 : 2,
+                `Sent a ${event.size}-byte ${event.segmentKind} segment at time ${event.time}.`,
+                {
+                    family: "nagle",
+                    phase: "send",
+                    time: event.time,
+                    size: event.size ?? 0,
+                    segmentKind: event.segmentKind ?? "full",
+                    pending: event.pending,
+                    unacked: event.unacked,
+                    segments: shown.map((segment) => segment.size),
+                },
+            );
         } else if (event.kind === "hold") {
-            yield push(4, `Held ${event.pending} byte(s): an ACK is still outstanding and the buffer is below MSS.`, {
-                family: "nagle", phase: "hold", time: event.time, pending: event.pending, unacked: event.unacked, segments: shown.map((segment) => segment.size),
-            });
+            yield push(
+                4,
+                `Held ${event.pending} byte(s): an ACK is still outstanding and the buffer is below MSS.`,
+                {
+                    family: "nagle",
+                    phase: "hold",
+                    time: event.time,
+                    pending: event.pending,
+                    unacked: event.unacked,
+                    segments: shown.map((segment) => segment.size),
+                },
+            );
         } else {
-            yield push(5, `ACK returned at time ${event.time}; outstanding segments now ${event.unacked}.`, {
-                family: "nagle", phase: "ack", time: event.time, pending: event.pending, unacked: event.unacked, segments: shown.map((segment) => segment.size),
-            });
+            yield push(
+                5,
+                `ACK returned at time ${event.time}; outstanding segments now ${event.unacked}.`,
+                {
+                    family: "nagle",
+                    phase: "ack",
+                    time: event.time,
+                    pending: event.pending,
+                    unacked: event.unacked,
+                    segments: shown.map((segment) => segment.size),
+                },
+            );
         }
     }
 
     const bytesSent = withNagle.segments.reduce((sum, segment) => sum + segment.size, 0);
     const bytesWritten = writes.reduce((sum, write) => sum + write.size, 0);
-    yield push(6, `Nagle sent ${withNagle.segments.length} segment(s) versus ${withoutNagle.segments.length} without it; ${bytesSent} of ${bytesWritten} bytes preserved.`, {
-        family: "nagle",
-        phase: "done",
-        segments: withNagle.segments.map((segment) => segment.size),
-        immediateSegments: withoutNagle.segments.map((segment) => segment.size),
-        bytesSent,
-        bytesWritten,
-        preserved: bytesSent === bytesWritten,
-    });
+    yield push(
+        6,
+        `Nagle sent ${withNagle.segments.length} segment(s) versus ${withoutNagle.segments.length} without it; ${bytesSent} of ${bytesWritten} bytes preserved.`,
+        {
+            family: "nagle",
+            phase: "done",
+            segments: withNagle.segments.map((segment) => segment.size),
+            immediateSegments: withoutNagle.segments.map((segment) => segment.size),
+            bytesSent,
+            bytesWritten,
+            preserved: bytesSent === bytesWritten,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

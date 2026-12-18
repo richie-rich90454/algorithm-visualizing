@@ -115,17 +115,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let i = 0;
     while (i < arr.length) {
         if (arr[i] === target[i]) {
-            yield emit(new Map([[i, "sorted"]]), `Gene ${arr[i]} already sits at position ${i}.`, 2, { i });
+            yield emit(
+                new Map([[i, "sorted"]]),
+                `Gene ${arr[i]} already sits at position ${i}.`,
+                2,
+                { i },
+            );
             i += 1;
             continue;
         }
 
         const want = target[i] as number;
         const j = arr.indexOf(want, i);
-        yield emit(new Map([[i, "comparing"], [j, "highlight"]]), `Wanted gene ${want} found at position ${j}.`, 1, {
-            i,
-            j,
-        });
+        yield emit(
+            new Map([
+                [i, "comparing"],
+                [j, "highlight"],
+            ]),
+            `Wanted gene ${want} found at position ${j}.`,
+            1,
+            {
+                i,
+                j,
+            },
+        );
 
         let len = 1;
         while (i + len < arr.length && j + len < arr.length && arr[j + len] === target[i + len]) {
@@ -148,7 +161,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const moved = new Map<number, EntityState>();
         for (let t = i; t < i + len; t += 1) moved.set(t, "swapped");
-        yield emit(moved, `Move the block to position ${i}: ${block.join(", ")}.`, 4, { i, j, blockLength: len });
+        yield emit(moved, `Move the block to position ${i}: ${block.join(", ")}.`, 4, {
+            i,
+            j,
+            blockLength: len,
+        });
 
         const fixed = new Map<number, EntityState>();
         for (let t = 0; t < i + len; t += 1) fixed.set(t, "sorted");

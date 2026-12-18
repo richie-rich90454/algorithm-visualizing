@@ -49,7 +49,7 @@ export function hypergeometricSupport(N: number, K: number, n: number): [number,
 export function hypergeometricPmf(N: number, K: number, n: number, k: number): number {
     const denominator = binomial(N, n);
     if (denominator === 0) return 0;
-    return binomial(K, k) * binomial(N - K, n - k) / denominator;
+    return (binomial(K, k) * binomial(N - K, n - k)) / denominator;
 }
 
 /** Build one bar per success count from zero to n. */
@@ -98,27 +98,90 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    const totalSamples = binomial(N, n);
+    yield {
+        stepNumber: step,
+        entities: makeBars(unknown, -1, false),
+        edges: [],
+        description: `Total number of samples C(${N}, ${n}) = ${totalSamples}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { N, K, n, sum: 0, mean, variance, pmf: [] },
+    };
+    step += 1;
+
     const probabilities: number[] = [];
+    let cumulative = 0;
     for (let k = 0; k <= n; k += 1) {
-        const value = hypergeometricPmf(N, K, n, k);
-        probabilities.push(value);
-        const display = [...probabilities, ...new Array<number | null>(n - k).fill(null)];
         yield {
             stepNumber: step++,
-            entities: makeBars(display, k, false),
+            entities: makeBars(
+                [...probabilities, ...new Array<number | null>(n - k + 1).fill(null)],
+                k,
+                false,
+            ),
             edges: [],
-            description: `P(X = ${k}) = C(${K}, ${k}) * C(${N - K}, ${n - k}) / C(${N}, ${n}) = ${value.toFixed(5)}.`,
+            description: `Success count k = ${k}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: {
-                N,
-                K,
-                n,
-                sum: probabilities.reduce((a, b) => a + b, 0),
-                mean,
-                variance,
-                pmf: [...probabilities],
-            },
+            meta: { N, K, n, sum: cumulative, mean, variance, pmf: [...probabilities] },
+        };
+        const successes = binomial(K, k);
+        yield {
+            stepNumber: step++,
+            entities: makeBars(
+                [...probabilities, ...new Array<number | null>(n - k + 1).fill(null)],
+                k,
+                false,
+            ),
+            edges: [],
+            description: `Choose ${k} successes from ${K}: C(${K}, ${k}) = ${successes}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { N, K, n, sum: cumulative, mean, variance, pmf: [...probabilities] },
+        };
+        const failures = binomial(N - K, n - k);
+        yield {
+            stepNumber: step++,
+            entities: makeBars(
+                [...probabilities, ...new Array<number | null>(n - k + 1).fill(null)],
+                k,
+                false,
+            ),
+            edges: [],
+            description: `Choose ${n - k} failures from ${N - K}: C(${N - K}, ${n - k}) = ${failures}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { N, K, n, sum: cumulative, mean, variance, pmf: [...probabilities] },
+        };
+        const value = totalSamples === 0 ? 0 : (successes * failures) / totalSamples;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(
+                [...probabilities, value, ...new Array<number | null>(n - k).fill(null)],
+                k,
+                false,
+            ),
+            edges: [],
+            description: `P(X = ${k}) = ${successes} * ${failures} / ${totalSamples} = ${value.toFixed(5)}.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: { N, K, n, sum: cumulative, mean, variance, pmf: [...probabilities] },
+        };
+        probabilities.push(value);
+        cumulative += value;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(
+                [...probabilities, ...new Array<number | null>(n - k).fill(null)],
+                k,
+                false,
+            ),
+            edges: [],
+            description: `Store P(X = ${k}) and accumulate the total probability ${cumulative.toFixed(5)}.`,
+            codeLineNumber: 6,
+            layout: "array",
+            meta: { N, K, n, sum: cumulative, mean, variance, pmf: [...probabilities] },
         };
     }
 

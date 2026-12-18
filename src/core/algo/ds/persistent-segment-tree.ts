@@ -125,6 +125,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Apply each update by "cloning" the path (simulated by adding a node).
     for (let v = 0; v < updates.length; v += 1) {
         const [pos, value] = updates[v] ?? [0, 0];
+        yield {
+            stepNumber: step,
+            entities: nodes.map((nd) => ({ ...nd })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Update (${pos}, ${value}): copy only nodes on the root-to-leaf path.`,
+            codeLineNumber: 1,
+            layout: "tree",
+            meta: { versions: versions.length },
+        };
+        step += 1;
         // Nodes cloned = nodes on the update path from the root to the leaf.
         let pathLength = 0;
         let l = 0;
@@ -181,8 +191,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes.map((nd) => ({ ...nd })),
         edges: edges.map((e) => ({ ...e })),
-        description: `Persistent tree complete with ${versions.length} version(s) sharing unchanged subtrees.`,
+        description: `Repeat to create one root per update version: ${versions.length} root(s).`,
         codeLineNumber: 3,
+        layout: "tree",
+        meta: { versions: versions.length },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((nd) => ({ ...nd })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Query version ${versions.length - 1} over range [0, ${n - 1}] using its own root.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { versions: versions.length, queryVersion: versions.length - 1 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((nd) => ({ ...nd })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Unchanged version 0 keeps answering with its original values; its root ${versions[0]} is untouched.`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { versions: versions.length },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((nd) => ({ ...nd })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Done: all ${versions.length} version(s) share structure and query answers are reported.`,
+        codeLineNumber: 6,
         layout: "tree",
         meta: { versions: versions.length },
     };
@@ -190,26 +233,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Persistent Segment Tree module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A persistent segment tree keeps every historical version of an array. An update clones only the O(log n) nodes on its root-to-leaf path and shares all other subtrees, so each version has its own root.",
-        "invariants": [
+        intuition:
+            "A persistent segment tree keeps every historical version of an array. An update clones only the O(log n) nodes on its root-to-leaf path and shares all other subtrees, so each version has its own root.",
+        invariants: [
             "Nodes are immutable once created.",
             "A version root reaches a complete tree over its array.",
-            "Unchanged subtrees are shared between versions."
+            "Unchanged subtrees are shared between versions.",
         ],
-        "correctness": "Cloning the update path and recomputing aggregates on it leaves every other node untouched, so the old root still sees old values and the new root sees the update. Shared subtrees have identical aggregates, so a range query from any root reads exactly that version data.",
-        "complexityRationale": "Each update creates O(log n) new nodes and recomputes sums on the path, O(log n) time; queries are ordinary O(log n) walks. Across U updates the space is O(n log n) because each contributes a logarithmic set of nodes.",
-        "uses": [
+        correctness:
+            "Cloning the update path and recomputing aggregates on it leaves every other node untouched, so the old root still sees old values and the new root sees the update. Shared subtrees have identical aggregates, so a range query from any root reads exactly that version data.",
+        complexityRationale:
+            "Each update creates O(log n) new nodes and recomputes sums on the path, O(log n) time; queries are ordinary O(log n) walks. Across U updates the space is O(n log n) because each contributes a logarithmic set of nodes.",
+        uses: [
             "Querying array state after past point updates",
             "Persistent range-sum structures in competitive programming",
-            "Functional arrays with efficient range queries"
+            "Functional arrays with efficient range queries",
         ],
-        "references": [
+        references: [
             "Driscoll, Sleator, and Tarjan, Making Data Structures Persistent",
-            "cp-algorithms, Persistent Segment Tree"
+            "cp-algorithms, Persistent Segment Tree",
         ],
-        "workedExample": "Start with [1,2,3,4] summing 10 in version 0. Apply update index 1 to value 9 to create version 1 summing 17; range query [0,1] returns 3 on version 0 and 10 on version 1."
+        workedExample:
+            "Start with [1,2,3,4] summing 10 in version 0. Apply update index 1 to value 9 to create version 1 summing 17; range query [0,1] returns 3 on version 0 and 10 on version 1.",
     },
     id: "persistent-segment-tree",
     name: "Persistent Segment Tree",

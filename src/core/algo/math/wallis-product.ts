@@ -32,7 +32,8 @@ function bars(values: number[], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { terms?: number } | null) ?? {};
-    const requested = typeof task.terms === "number" && Number.isFinite(task.terms) ? Math.trunc(task.terms) : 12;
+    const requested =
+        typeof task.terms === "number" && Number.isFinite(task.terms) ? Math.trunc(task.terms) : 12;
     const terms = Math.max(1, Math.min(50, requested));
 
     const estimates: number[] = [2];
@@ -40,7 +41,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let estimate = 2;
     let step = 0;
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: bars(estimates, estimates.length - 1),
         edges: [],
@@ -56,11 +61,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let k = 1; k <= terms; k += 1) {
         yield frame(`Term ${k} of ${terms}.`, 1, { k, product, estimate });
         step += 1;
-        const numerator = (2 * k) * (2 * k);
+        const numerator = 2 * k * (2 * k);
         yield frame(`Numerator (2·${k})² = ${numerator}.`, 2, { k, numerator });
         step += 1;
         const denominator = numerator - 1;
-        yield frame(`Denominator (2·${k})² − 1 = ${denominator}.`, 3, { k, denominator });
+        yield frame(`Denominator (2·${k})² − 1 = ${denominator}.`, 2, { k, denominator });
         step += 1;
         product = (product * numerator) / denominator;
         yield frame(`Multiply the running product by ${numerator}/${denominator}.`, 4, {
@@ -70,7 +75,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         estimate = 2 * product;
         estimates.push(estimate);
-        yield frame(`Double the product to estimate pi as ${estimate.toFixed(8)}.`, 5, {
+        yield frame(`Double the product to estimate pi as ${estimate.toFixed(8)}.`, 3, {
             k,
             product,
             estimate,
@@ -78,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield frame(`Done: ${terms} terms give pi ≈ ${estimate.toFixed(8)}.`, 6, {
+    yield frame(`Done: ${terms} terms give pi ≈ ${estimate.toFixed(8)}.`, 5, {
         terms,
         product,
         estimate,
@@ -97,10 +102,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with product ← 1 and pi estimate ← 2",
         "for k = 1 to the number of terms:",
-        "numerator ← (2k)²",
-        "denominator ← (2k)² − 1",
-        "product ← product · numerator / denominator",
-        "estimate ← 2 · product",
+        "numerator ← (2k)² and denominator ← (2k)² − 1",
+        "estimate ← 2 × product",
+        "product ← product × numerator / denominator",
         "done: report the final estimate of pi",
     ],
     education: {

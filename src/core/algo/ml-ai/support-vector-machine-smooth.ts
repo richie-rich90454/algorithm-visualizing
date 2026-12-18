@@ -113,7 +113,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels: number[] = task.labels ?? DEFAULT_LABELS;
     const lr = typeof task.lr === "number" ? task.lr : 0.01;
     const C = typeof task.C === "number" ? task.C : 1;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 20;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.iterations)))
+            : 20;
 
     const w = [0, 0];
     let b = 0;
@@ -127,13 +130,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Training a smooth-margin linear SVM on ${points.length} points (lr ${lr}, C ${C}).`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { w0: w[0], w1: w[1], b, loss: lossAt(points, labels, w, b, C), g0: grad.g0, g1: grad.g1, gb: grad.gb },
+        meta: {
+            w0: w[0],
+            w1: w[1],
+            b,
+            loss: lossAt(points, labels, w, b, C),
+            g0: grad.g0,
+            g1: grad.g1,
+            gb: grad.gb,
+        },
     };
     step += 1;
 
     for (let t = 0; t < iterations; t += 1) {
         grad = gradientAt(points, labels, w, b, C);
         const before = lossAt(points, labels, w, b, C);
+        const violations = points.filter(
+            (p, i) => (labels[i] ?? 1) * ((w[0] ?? 0) * p[0] + (w[1] ?? 0) * p[1] + b) < 1,
+        ).length;
+        const preMeta = {
+            w0: w[0],
+            w1: w[1],
+            b,
+            loss: before,
+            g0: grad.g0,
+            g1: grad.g1,
+            gb: grad.gb,
+            iteration: t + 1,
+        };
+        const preLines: Array<[number, string]> = [
+            [
+                1,
+                `Iteration ${t + 1}: start the gradient at w = (${(w[0] ?? 0).toFixed(3)}, ${(w[1] ?? 0).toFixed(3)}).`,
+            ],
+            [2, `Iteration ${t + 1}: ${violations} point(s) have margin below one.`],
+            [
+                3,
+                `Iteration ${t + 1}: gradient after margin contributions (${grad.g0.toFixed(4)}, ${grad.g1.toFixed(4)}, ${grad.gb.toFixed(4)}).`,
+            ],
+        ];
+        for (const [line, description] of preLines) {
+            yield {
+                stepNumber: step,
+                entities: makePoints(points, labels, w, b),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "point",
+                meta: preMeta,
+            };
+            step += 1;
+        }
+
         w[0] = (w[0] ?? 0) - lr * grad.g0;
         w[1] = (w[1] ?? 0) - lr * grad.g1;
         b -= lr * grad.gb;
@@ -143,8 +191,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makePoints(points, labels, w, b),
             edges: [],
-            description: `Iteration ${t + 1}: gradient (${grad.g0.toFixed(4)}, ${grad.g1.toFixed(4)}, ${grad.gb.toFixed(4)}), loss ${before.toFixed(4)} to ${after.toFixed(4)}.`,
-            codeLineNumber: 3,
+            description: `Iteration ${t + 1}: subtract lr times the gradient; loss ${before.toFixed(4)} to ${after.toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "point",
             meta: {
                 w0: w[0],
@@ -172,9 +220,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makePoints(points, labels, w, b),
         edges: [],
         description: `Trained separator w = (${w[0]!.toFixed(3)}, ${w[1]!.toFixed(3)}), b = ${b.toFixed(3)}; ${correct}/${points.length} points on the correct side.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
-        meta: { w0: w[0], w1: w[1], b, loss: lossAt(points, labels, w, b, C), correct, total: points.length },
+        meta: {
+            w0: w[0],
+            w1: w[1],
+            b,
+            loss: lossAt(points, labels, w, b, C),
+            correct,
+            total: points.length,
+        },
     };
 }
 
@@ -208,17 +263,21 @@ const module: AlgorithmModule = {
     name: "Smooth-Margin Support Vector Machine",
     category: "ml-ai",
     complexity: { time: "O(iterations * n * d)", space: "O(d)" },
-    defaultInput: { points: DEFAULT_POINTS, labels: DEFAULT_LABELS, lr: 0.01, C: 1, iterations: 20 },
+    defaultInput: {
+        points: DEFAULT_POINTS,
+        labels: DEFAULT_LABELS,
+        lr: 0.01,
+        C: 1,
+        iterations: 20,
+    },
     visualType: "point",
     run,
     pseudocode: [
         "initialize the weight vector and bias to zero",
-        "for each training iteration",
-        "start the gradient with the current weight vector",
-        "for every point whose margin is below one",
-        "add its weighted label and coordinates to the gradient",
+        "for each iteration start the gradient with the current weight vector",
+        "for every point whose margin is below one add its weighted label and coordinates",
         "subtract the learning rate times the gradient from w and b",
-        "record the new objective value and class margins; then report the learned separator and training accuracy",
+        "record the new objective value; report the learned separator and training accuracy",
     ],
 };
 

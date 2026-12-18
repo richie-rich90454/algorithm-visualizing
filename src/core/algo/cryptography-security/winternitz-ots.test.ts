@@ -19,7 +19,7 @@ function chain(start: number, steps: number): number {
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(3);
+    expect(frames.length).toBe(8);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");

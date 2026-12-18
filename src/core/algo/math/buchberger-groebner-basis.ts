@@ -236,6 +236,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: basisEntities(-1),
+        edges: [],
+        description: `Made ${basis.length} generator(s) monic and scheduled ${pairs.length} S-polynomial pair(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { step, modulus: p, basisSize: basis.length, pairs: pairs.length },
+    };
+    step += 1;
+
     let processed = 0;
     while (pairs.length > 0 && processed < 400) {
         const pair = pairs.shift()!;
@@ -243,6 +254,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const s = sPolynomial(basis[i]!, basis[j]!, p);
         const remainder = normalForm(s, basis, p);
         processed += 1;
+        const remainderTerms = toTerms(remainder).length;
+        yield {
+            stepNumber: step,
+            entities: basisEntities(-1),
+            edges: [],
+            description: `Pair (${i}, ${j}): the S-polynomial reduces to a remainder with ${remainderTerms} term(s).`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { step, pair, remainderTerms, basisSize: basis.length },
+        };
+        step += 1;
         if (leading(remainder)) {
             basis.push(makeMonic(remainder, p));
             const next = basis.length - 1;
@@ -251,23 +273,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: basisEntities(next),
                 edges: [],
-                description: `Pair (${i}, ${j}) produced a nonzero remainder; added a new basis polynomial (now ${basis.length} elements).`,
-                codeLineNumber: 2,
+                description: `The remainder is nonzero, so it is added as a new basis polynomial (now ${basis.length} elements) and new pairs are scheduled.`,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { step, pair, added: true, basisSize: basis.length },
             };
-        } else {
-            yield {
-                stepNumber: step,
-                entities: basisEntities(-1),
-                edges: [],
-                description: `Pair (${i}, ${j}) reduced to zero, so Buchberger's criterion already holds for it.`,
-                codeLineNumber: 1,
-                layout: "grid",
-                meta: { step, pair, added: false, basisSize: basis.length },
-            };
+            step += 1;
         }
-        step += 1;
     }
 
     const finalTerms = basis.map(toTerms);
@@ -279,7 +291,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: [],
         description: `Groebner basis complete with ${basis.length} polynomial(s) after ${processed} S-polynomial checks.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             step,
@@ -335,12 +347,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "input generators and fix a monomial order; make each generator monic and collect all pairs; while pairs remain",
-        "form the S-polynomial of the next pair",
-        "reduce it against the current basis; if the remainder is nonzero append it and add new pairs",
-        "otherwise the pair already satisfies the criterion",
+        "input generators and fix a monomial order",
+        "make each generator monic and collect all pairs",
+        "form the S-polynomial of the next pair and reduce it against the basis",
+        "if the remainder is nonzero append it and schedule new pairs",
         "done: the resulting Groebner basis",
-        ],
+    ],
 };
 
 export default module;

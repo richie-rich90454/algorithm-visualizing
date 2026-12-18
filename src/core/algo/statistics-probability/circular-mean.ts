@@ -62,7 +62,7 @@ function wrap(angle: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { angles?: number[] } | null) ?? {};
     const angles: number[] = Array.isArray(task.angles)
-        ? task.angles.slice()
+        ? task.angles.slice(0, 500)
         : [0.1, 0.4, 0.7, 1.0, 0.5, 1.3];
     const n = angles.length;
 
@@ -79,6 +79,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let cosSum = 0;
     let sinSum = 0;
+    yield {
+        stepNumber: step,
+        entities: makePoints(angles, -1, false),
+        edges: [],
+        description: "Initialize the cosine and sine sums to zero.",
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { n, cosMean: 0, sinMean: 0, meanAngle: 0, resultantLength: 0 },
+    };
+    step += 1;
     for (let i = 0; i < n; i += 1) {
         const angle = angles[i] ?? 0;
         cosSum += Math.cos(angle);
@@ -88,7 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makePoints(angles, i, false),
             edges: [],
             description: `Angle ${i + 1} is ${angle.toFixed(3)} radians; component sums are ${cosSum.toFixed(3)} and ${sinSum.toFixed(3)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 2 + (i % 2),
             layout: "point",
             meta: { n, cosMean: 0, sinMean: 0, meanAngle: 0, resultantLength: 0 },
         };
@@ -104,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makePoints(angles, -1, true),
         edges: [],
         description: `Mean direction is ${meanAngle.toFixed(4)} radians with resultant length ${resultantLength.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
         meta: { n, cosMean, sinMean, meanAngle, resultantLength },
     };
@@ -146,11 +156,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the list of angles in radians",
         "initialize the cosine and sine sums to zero",
-        "for each angle add its cosine and sine to the sums",
-        "divide both sums by the number of angles",
-        "take the arctangent of sine over cosine for the mean direction",
-        "compute the resultant length from the two averages",
-        "done: report the circular mean and resultant length",
+        "for each angle add its cosine to the sum",
+        "add its sine to the other sum",
+        "done: average, take the arctangent, compute the resultant length, and report",
     ],
 };
 

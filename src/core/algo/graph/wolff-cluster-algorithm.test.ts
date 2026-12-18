@@ -8,7 +8,12 @@ import module from "./wolff-cluster-algorithm";
 
 interface Frame {
     stepNumber: number;
-    entities: Array<{ id: string; label: string; state: string; metadata: Record<string, unknown> }>;
+    entities: Array<{
+        id: string;
+        label: string;
+        state: string;
+        metadata: Record<string, unknown>;
+    }>;
     edges: Array<{ sourceId: string; targetId: string; state: string }>;
     description: string;
     codeLineNumber?: number;

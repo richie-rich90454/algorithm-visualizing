@@ -58,7 +58,9 @@ describe("ThresholdAccepting", () => {
     });
 
     it("references every pseudocode line at least once", () => {
-        const used = new Set(collect(thresholdAccepting.defaultInput).map((frame) => frame.codeLineNumber));
+        const used = new Set(
+            collect(thresholdAccepting.defaultInput).map((frame) => frame.codeLineNumber),
+        );
         const lineCount = thresholdAccepting.pseudocode?.length ?? 0;
         expect([...used].sort((a, b) => Number(a) - Number(b))).toEqual(
             Array.from({ length: lineCount }, (_, index) => index),
@@ -71,7 +73,9 @@ describe("ThresholdAccepting", () => {
         expect(JSON.stringify(second)).toBe(JSON.stringify(first));
 
         const other = collect({ iterations: 20, seed: 987654 });
-        expect(other.map((frame) => frame.meta.best)).not.toEqual(first.map((frame) => frame.meta.best));
+        expect(other.map((frame) => frame.meta.best)).not.toEqual(
+            first.map((frame) => frame.meta.best),
+        );
     });
 
     it("terminates cleanly", () => {

@@ -47,7 +47,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const labels = [
-        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map((value) => String(value))]),
+        ...new Set([
+            ...Object.keys(raw),
+            ...Object.values(raw)
+                .flat()
+                .map((value) => String(value)),
+        ]),
     ].sort();
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i] as [string, number]));
@@ -123,22 +128,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Decomposing the edges of a ${n}-vertex graph into the fewest cliques.`, 0, new Set(), [], null, 0);
+    yield frame(
+        `Decomposing the edges of a ${n}-vertex graph into the fewest cliques.`,
+        0,
+        new Set(),
+        [],
+        null,
+        0,
+    );
     step += 1;
 
     if (edgeCount === 0) {
-        yield frame("A graph with no edges needs zero cliques.", 7, new Set(), [], 0, 0);
+        yield frame("A graph with no edges needs zero cliques.", 5, new Set(), [], 0, 0);
         step += 1;
         return;
     }
 
     const maximalCliques: Clique[] = [];
-    const bronKerbosch = (current: number[], candidates: Set<number>, excluded: Set<number>): void => {
+    const bronKerbosch = (
+        current: number[],
+        candidates: Set<number>,
+        excluded: Set<number>,
+    ): void => {
         if (candidates.size === 0 && excluded.size === 0) {
             const mask = new Set<number>();
             for (let a = 0; a < current.length; a += 1) {
                 for (let b = a + 1; b < current.length; b += 1) {
-                    const e = edgeIndex.get([current[a], current[b]].sort((x, y) => x - y).join("|"));
+                    const e = edgeIndex.get(
+                        [current[a], current[b]].sort((x, y) => x - y).join("|"),
+                    );
                     if (e !== undefined) {
                         mask.add(e);
                     }
@@ -191,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const clique of maximalCliques) {
         yield frame(
             `Maximal clique {${clique.members.map((i) => labels[i]).join(", ")}} covers ${clique.mask.size} edge(s).`,
-            2,
+            1,
             new Set(clique.members),
             [],
             null,
@@ -199,6 +217,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
     }
+
+    yield frame(
+        `Computed edge masks for ${maximalCliques.length} maximal clique(s) over ${edgeCount} edge(s).`,
+        2,
+        new Set(),
+        [],
+        null,
+        maximalCliques.length,
+    );
+    step += 1;
 
     let bestCount = Infinity;
     let bestCover: Clique[] = [];
@@ -236,7 +264,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < bestCover.length; i += 1) {
         yield frame(
             `Cover step ${i + 1}/${bestCover.length}: add clique {${bestCover[i]!.members.map((member) => labels[member]).join(", ")}}.`,
-            5,
+            3,
             new Set(bestCover[i]!.members),
             bestCover.slice(0, i + 1),
             null,
@@ -246,8 +274,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
+        `Search pruned branches reaching the best cover size of ${bestCount}; no smaller cover exists.`,
+        4,
+        new Set(),
+        bestCover,
+        null,
+        maximalCliques.length,
+    );
+    step += 1;
+
+    yield frame(
         `Minimum edge clique decomposition uses ${bestCount} clique(s): ${bestCover.map((clique) => `{${clique.members.map((i) => labels[i]).join(", ")}}`).join(" ")}.`,
-        7,
+        5,
         new Set(),
         bestCover,
         bestCount,
@@ -299,11 +337,9 @@ const module: AlgorithmModule = {
         "build the undirected edge set from the adjacency",
         "enumerate all maximal cliques with Bron-Kerbosch",
         "compute the set of edges covered by each maximal clique",
-        "start an empty cover and an empty set of covered edges",
         "pick an uncovered edge and branch on cliques containing it",
         "prune branches that already reach the best cover size",
-        "when all edges are covered, record the cover if it is smallest",
-        "report the minimum edge clique decomposition",
+        "record a complete cover if it is smallest, then report it",
     ],
 };
 

@@ -9,7 +9,10 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { capacity?: number; accesses?: string[] } | null) ?? {};
-    const capacity = task.capacity ?? 3;
+    const capacity =
+        typeof task.capacity === "number" && Number.isInteger(task.capacity) && task.capacity > 0
+            ? task.capacity
+            : 3;
     const accesses = task.accesses ?? ["a", "b", "c", "a", "d"];
     let step = 0;
     let hits = 0;
@@ -69,36 +72,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 evicted !== ""
                     ? `Miss on ${k} – hand swept and evicted ${evicted}.`
                     : `Miss on ${k} – took a free slot.`,
-                2,
+                evicted !== "" ? 2 : 3,
             );
         }
         step += 1;
     }
     const keys = slots.filter((s) => s !== null).map((s) => (s as { key: string }).key);
-    yield snap(`${hits} hit(s) – residents [${keys.join(",")}].`, 3);
+    yield snap(`${hits} hit(s) – residents [${keys.join(",")}].`, 4);
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "CLOCK cache approximates LRU with a single rotating hand and one reference bit per frame. A hit sets the bit; when space is needed the hand sweeps, clearing bits it sees and evicting the first frame whose bit is already clear. This gives second-chance behavior without maintaining a full recency list.",
-        "invariants": [
+        intuition:
+            "CLOCK cache approximates LRU with a single rotating hand and one reference bit per frame. A hit sets the bit; when space is needed the hand sweeps, clearing bits it sees and evicting the first frame whose bit is already clear. This gives second-chance behavior without maintaining a full recency list.",
+        invariants: [
             "Each frame holds at most one key and a reference bit.",
             "The hand advances only during a search for a victim.",
-            "A frame with reference bit 1 has been used since the last sweep."
+            "A frame with reference bit 1 has been used since the last sweep.",
         ],
-        "correctness": "Clearing a bit on the first pass and evicting on a later pass guarantees a recently used frame gets a second chance before eviction. Because the hand eventually visits every frame, it always finds a victim when all bits are clear. Hits are found by scanning frames, so lookup correctness is independent of replacement.",
-        "complexityRationale": "A hit is found by a constant-capacity scan, O(capacity), and eviction sweeps at most a full circle before finding a clear bit, amortized O(1) per miss. Space is O(capacity) frames.",
-        "uses": [
+        correctness:
+            "Clearing a bit on the first pass and evicting on a later pass guarantees a recently used frame gets a second chance before eviction. Because the hand eventually visits every frame, it always finds a victim when all bits are clear. Hits are found by scanning frames, so lookup correctness is independent of replacement.",
+        complexityRationale:
+            "A hit is found by a constant-capacity scan, O(capacity), and eviction sweeps at most a full circle before finding a clear bit, amortized O(1) per miss. Space is O(capacity) frames.",
+        uses: [
             "Operating-system page replacement",
             "Database buffer pools",
-            "Lightweight caches where LRU lists are too costly"
+            "Lightweight caches where LRU lists are too costly",
         ],
-        "references": [
-            "F. Corbato, \"A Paging Experiment with the Multics System\", 1969",
-            "Alan Jay Smith, survey of cache memory design and evaluation, 1982"
+        references: [
+            'F. Corbato, "A Paging Experiment with the Multics System", 1969',
+            "Alan Jay Smith, survey of cache memory design and evaluation, 1982",
         ],
-        "workedExample": "With capacity 3 and accesses a, b, c, a, d: frames fill with a, b, c and bits are set after use. Accessing a sets its bit. Inserting d starts the hand, clears bits on first-chance frames, and evicts the first frame whose bit is already 0, typically b, leaving a, c, d."
+        workedExample:
+            "With capacity 3 and accesses a, b, c, a, d: frames fill with a, b, c and bits are set after use. Accessing a sets its bit. Inserting d starts the hand, clears bits on first-chance frames, and evicts the first frame whose bit is already 0, typically b, leaving a, c, d.",
     },
     id: "clock-cache",
     name: "Clock Cache",
@@ -108,12 +114,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize CLOCK cache with reference bits cleared",
-        "request key and check frames for a hit",
-        "on hit set reference bit to 1 and count hit",
-        "sweep hand clearing reference bits on second chance",
-        "evict first frame with reference bit 0",
-        "insert missed key at hand position",
+        "initialize CLOCK cache frames with reference bits cleared",
+        "on a hit set the reference bit and count the hit",
+        "on a miss sweep the hand clearing reference bits and evict the first bit-0 frame",
+        "place the missed key at the hand and advance the hand",
         "done: cache frames hold keys with hit count",
     ],
 };

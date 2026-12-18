@@ -113,10 +113,37 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 describe("QuantumCircuitSimulator", () => {
     it("matches a full-matrix reference for several circuits", () => {
         const circuits: Array<{ n: number; gates: Gate[] }> = [
-            { n: 2, gates: [{ gate: "H", target: 0 }, { gate: "CNOT", target: 1, control: 0 }] },
-            { n: 3, gates: [{ gate: "H", target: 2 }, { gate: "H", target: 0 }, { gate: "CNOT", target: 1, control: 0 }] },
-            { n: 3, gates: [{ gate: "X", target: 1 }, { gate: "Z", target: 0 }, { gate: "S", target: 2 }] },
-            { n: 2, gates: [{ gate: "H", target: 0 }, { gate: "Z", target: 0 }, { gate: "H", target: 0 }] },
+            {
+                n: 2,
+                gates: [
+                    { gate: "H", target: 0 },
+                    { gate: "CNOT", target: 1, control: 0 },
+                ],
+            },
+            {
+                n: 3,
+                gates: [
+                    { gate: "H", target: 2 },
+                    { gate: "H", target: 0 },
+                    { gate: "CNOT", target: 1, control: 0 },
+                ],
+            },
+            {
+                n: 3,
+                gates: [
+                    { gate: "X", target: 1 },
+                    { gate: "Z", target: 0 },
+                    { gate: "S", target: 2 },
+                ],
+            },
+            {
+                n: 2,
+                gates: [
+                    { gate: "H", target: 0 },
+                    { gate: "Z", target: 0 },
+                    { gate: "H", target: 0 },
+                ],
+            },
         ];
         for (const { n, gates } of circuits) {
             const frames = [...mod.run({ qubits: n, gates })];
@@ -145,7 +172,15 @@ describe("QuantumCircuitSimulator", () => {
     });
 
     it("applies H twice to return to the start", () => {
-        const frames = [...mod.run({ qubits: 1, gates: [{ gate: "H", target: 0 }, { gate: "H", target: 0 }] })];
+        const frames = [
+            ...mod.run({
+                qubits: 1,
+                gates: [
+                    { gate: "H", target: 0 },
+                    { gate: "H", target: 0 },
+                ],
+            }),
+        ];
         checkFrames(frames, 1);
         const reals = frames[frames.length - 1]?.meta["reals"] as number[];
         expect(reals[0]).toBeCloseTo(1, 10);
@@ -158,7 +193,7 @@ describe("QuantumCircuitSimulator", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(4);
+        expect(count).toBe(7);
         expect(generator.next().done).toBe(true);
     });
 });

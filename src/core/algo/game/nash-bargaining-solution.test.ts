@@ -27,7 +27,10 @@ function checkFrames(frames: VisualFrame[], feasible: number): void {
 }
 
 /** Independent exhaustive maximizer of the Nash product. */
-function oracle(disagreement: [number, number], feasible: Array<[number, number]>): [number, number] {
+function oracle(
+    disagreement: [number, number],
+    feasible: Array<[number, number]>,
+): [number, number] {
     let best: [number, number] = disagreement;
     let bestProduct = 0;
     for (const point of feasible) {

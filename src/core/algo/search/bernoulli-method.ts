@@ -67,9 +67,12 @@ function makeBars(values: number[], states: Map<number, EntityState> = new Map()
  * @param input `{ coefficients, steps, tolerance }` with ascending coefficients.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { coefficients?: number[]; steps?: number; tolerance?: number } | null) ?? {};
+    const task =
+        (input as { coefficients?: number[]; steps?: number; tolerance?: number } | null) ?? {};
     let coeffs = Array.isArray(task.coefficients)
-        ? task.coefficients.filter((value) => typeof value === "number" && Number.isFinite(value)).slice(0, 8)
+        ? task.coefficients
+              .filter((value) => typeof value === "number" && Number.isFinite(value))
+              .slice(0, 8)
         : [6, -5, 1];
     while (coeffs.length > 1 && Math.abs(coeffs[coeffs.length - 1] ?? 0) < 1e-12) {
         coeffs.pop();
@@ -128,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let converged = false;
     let rescaled = 0;
     let k = degree;
-    for (; k < maxSteps + degree - 1; k += 1) {
+    for (; k < maxSteps + degree; k += 1) {
         yield emit(
             windowOf(k - 1),
             new Map(),

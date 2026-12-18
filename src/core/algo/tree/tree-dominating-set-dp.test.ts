@@ -16,4 +16,14 @@ describe("TreeDominatingSetDp", () => {
         }
         expect(n).toBeGreaterThan(0);
     });
+
+    it("returns the true minimum dominating set, even when the best vertex is late", () => {
+        const input = {
+            parentMap: { A: "E", B: "E", C: "E", D: "E", F: "E" },
+            ids: ["A", "B", "C", "D", "E", "F"],
+        };
+        const last = [...mod.run(input)].at(-1)!;
+        expect(last.meta["size"]).toBe(1);
+        expect(last.meta["set"]).toEqual(["E"]);
+    });
 });

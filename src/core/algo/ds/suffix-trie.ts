@@ -104,6 +104,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Insert every suffix of "${text}" as its own root-to-leaf path.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { ops: step },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Shared prefixes merge so common endings share nodes: ${nodes.length} node(s).`,
+        codeLineNumber: 2,
+        layout: "tree",
+        meta: { ops: step },
+    };
+    step += 1;
+
     // Query walk.
     let node = root;
     let matched = true;
@@ -121,7 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((n) => ({ ...n })),
             edges: edges.map((e) => ({ ...e })),
             description: `Walked "${char}" – matched prefix "${matchedChars}".`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { matched: matchedChars },
         };
@@ -133,9 +154,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: matched
-            ? `"${query}" IS a substring of "${text}".`
-            : `"${query}" is NOT a substring of "${text}".`,
-        codeLineNumber: 3,
+            ? `Consuming all query characters proves "${query}" IS a substring of "${text}".`
+            : `"${query}" is NOT a substring of "${text}" (a missing edge stopped the walk).`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { found: matched },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Done: ${nextId} suffix-trie node(s) index "${text}"; substring verdict ${matched}.`,
+        codeLineNumber: 5,
         layout: "tree",
         meta: { found: matched },
     };
@@ -143,26 +174,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Suffix Trie module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A suffix trie inserts every suffix of a text as a path from the root with a terminal marker. A substring query walks its characters from the root: a complete path proves presence and a missing edge proves absence.",
-        "invariants": [
+        intuition:
+            "A suffix trie inserts every suffix of a text as a path from the root with a terminal marker. A substring query walks its characters from the root: a complete path proves presence and a missing edge proves absence.",
+        invariants: [
             "Each suffix has a root-to-leaf path.",
             "Shared prefixes share nodes.",
-            "All leaves are marked as suffix endings."
+            "All leaves are marked as suffix endings.",
         ],
-        "correctness": "A string s is a substring of the text exactly when s is a prefix of some suffix. Following s in the trie checks that prefix condition, so a complete path proves presence and a missing edge proves absence.",
-        "complexityRationale": "Building inserts n suffixes of average length O(n), giving O(n^2) worst-case nodes and time. A query walks one edge per character, O(|s|), independent of text length.",
-        "uses": [
+        correctness:
+            "A string s is a substring of the text exactly when s is a prefix of some suffix. Following s in the trie checks that prefix condition, so a complete path proves presence and a missing edge proves absence.",
+        complexityRationale:
+            "Building inserts n suffixes of average length O(n), giving O(n^2) worst-case nodes and time. A query walks one edge per character, O(|s|), independent of text length.",
+        uses: [
             "Substring search demonstrations",
             "Conceptual basis of suffix trees and suffix arrays",
-            "Multiple-pattern matching in strings"
+            "Multiple-pattern matching in strings",
         ],
-        "references": [
+        references: [
             "Weiner, Linear Time Algorithm for Finding All Shortest Substrings, 1973",
-            "Gusfield, Algorithms on Strings, Trees, and Sequences, Chapter 3"
+            "Gusfield, Algorithms on Strings, Trees, and Sequences, Chapter 3",
         ],
-        "workedExample": "Text banana yields suffixes banana, anana, nana, ana, na, a; query ana follows a to n to a and finds a path, so ana is a substring while a missing edge would mean absence."
+        workedExample:
+            "Text banana yields suffixes banana, anana, nana, ana, na, a; query ana follows a to n to a and finds a path, so ana is a substring while a missing edge would mean absence.",
     },
     id: "suffix-trie",
     name: "Suffix Trie",
@@ -175,8 +209,7 @@ const module: AlgorithmModule = {
         "start with an empty trie of no suffixes",
         "insert every suffix of the text as its own root-to-leaf path",
         "shared prefixes merge so common endings share nodes",
-        "walk the query characters from the root edge by edge",
-        "a missing edge means the query is not a substring",
+        "walk the query characters from the root edge by edge (a missing edge means not a substring)",
         "consuming all query characters proves substring presence",
         "done: suffixes index the text and the substring verdict is reported",
     ],

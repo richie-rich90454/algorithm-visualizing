@@ -44,7 +44,16 @@ export interface BinaryConstraint {
 }
 
 export interface BackmarkEvent {
-    kind: "start" | "condition" | "check" | "skip" | "conflict" | "assign" | "backtrack" | "solution" | "fail";
+    kind:
+        | "start"
+        | "condition"
+        | "check"
+        | "skip"
+        | "conflict"
+        | "assign"
+        | "backtrack"
+        | "solution"
+        | "fail";
     line: number;
     description: string;
     assignment: Record<string, number>;
@@ -128,7 +137,11 @@ export function backmarkingSolve(
 
     const search = (level: number): boolean => {
         if (level === variables.length) {
-            record("solution", 6, `Solution: ${variables.map((v) => `${v}=${assignment.get(v)}`).join(", ")}.`);
+            record(
+                "solution",
+                6,
+                `Solution: ${variables.map((v) => `${v}=${assignment.get(v)}`).join(", ")}.`,
+            );
             return true;
         }
         const v = variables[level] as string;
@@ -143,34 +156,53 @@ export function backmarkingSolve(
                 { mark: oldMark, backTo: bt, variable: v },
             );
             if (checked.has(key) && oldMark < bt) {
-                record("skip", 1, `Skip ${v}=${value}: Mark ${oldMark} < BackTo ${bt}, so the old conflict persists.`, {
-                    mark: oldMark,
-                    backTo: bt,
-                    variable: v,
-                });
+                record(
+                    "skip",
+                    1,
+                    `Skip ${v}=${value}: Mark ${oldMark} < BackTo ${bt}, so the old conflict persists.`,
+                    {
+                        mark: oldMark,
+                        backTo: bt,
+                        variable: v,
+                    },
+                );
                 continue;
             }
 
-            record("check", 2, `Check ${v}=${value} against levels ${checked.has(key) ? bt : 0}..${level - 1}.`, {
-                mark: oldMark,
-                backTo: bt,
-                variable: v,
-            });
+            record(
+                "check",
+                2,
+                `Check ${v}=${value} against levels ${checked.has(key) ? bt : 0}..${level - 1}.`,
+                {
+                    mark: oldMark,
+                    backTo: bt,
+                    variable: v,
+                },
+            );
             const result = checkValue(v, value, level, checked.has(key) ? bt : 0);
             checked.add(key);
             mark.get(v)?.set(value, result.mark);
 
             if (!result.ok) {
-                record("conflict", 3, `${v}=${value} conflicts at level ${result.mark}; record Mark=${result.mark}.`, {
-                    mark: result.mark,
-                    backTo: bt,
-                    variable: v,
-                });
+                record(
+                    "conflict",
+                    3,
+                    `${v}=${value} conflicts at level ${result.mark}; record Mark=${result.mark}.`,
+                    {
+                        mark: result.mark,
+                        backTo: bt,
+                        variable: v,
+                    },
+                );
                 continue;
             }
 
             assignment.set(v, value);
-            record("assign", 4, `Assign ${v}=${value}; descend.`, { mark: result.mark, backTo: bt, variable: v });
+            record("assign", 4, `Assign ${v}=${value}; descend.`, {
+                mark: result.mark,
+                backTo: bt,
+                variable: v,
+            });
             if (search(level + 1)) return true;
             assignment.delete(v);
         }
@@ -180,10 +212,15 @@ export function backmarkingSolve(
             const name = variables[k] as string;
             backTo.set(name, Math.min(backTo.get(name) ?? 0, changed));
         }
-        record("backtrack", 5, `${v} exhausted its domain; BackTo for this and later variables is now ${changed}.`, {
-            backTo: changed,
-            variable: v,
-        });
+        record(
+            "backtrack",
+            5,
+            `${v} exhausted its domain; BackTo for this and later variables is now ${changed}.`,
+            {
+                backTo: changed,
+                variable: v,
+            },
+        );
         return false;
     };
 
@@ -210,7 +247,11 @@ function queensProblem(size = 4): {
                     if (x !== y && Math.abs(x - y) !== j - i) allowedPairs.push([x, y]);
                 }
             }
-            constraints.push({ a: variables[i] as string, b: variables[j] as string, allowed: allowedPairs });
+            constraints.push({
+                a: variables[i] as string,
+                b: variables[j] as string,
+                allowed: allowedPairs,
+            });
         }
     }
     return { variables, domains, constraints };

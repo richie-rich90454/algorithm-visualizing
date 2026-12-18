@@ -31,7 +31,12 @@ const sigmoid = (z: number): number => 1 / (1 + Math.exp(-z));
 function discriminatorLoss(target: number, p0: number, p1: number, a: number, b: number): number {
     const d0 = sigmoid(b);
     const d1 = sigmoid(a + b);
-    return -(target * Math.log(d0) + (1 - target) * Math.log(d1) + p0 * Math.log(1 - d0) + p1 * Math.log(1 - d1));
+    return -(
+        target * Math.log(d0) +
+        (1 - target) * Math.log(d1) +
+        p0 * Math.log(1 - d0) +
+        p1 * Math.log(1 - d1)
+    );
 }
 
 function generatorLoss(theta: number, a: number, b: number): number {
@@ -47,16 +52,24 @@ describe("QuantumGenerativeAdversarialNetwork", () => {
         checkFrames(frames);
         const epsilon = 1e-6;
         for (let epoch = 1; epoch <= input.epochs; epoch += 1) {
-            const before = frames[epoch - 1]!.meta;
-            const after = frames[epoch]!.meta;
+            const before = frames[2 + 2 * (epoch - 1)]!.meta;
+            const after = frames[3 + 2 * (epoch - 1)]!.meta;
             const theta = before["theta"] as number;
             const a = before["discriminatorWeight"] as number;
             const b = before["discriminatorBias"] as number;
             const p0 = Math.cos(theta / 2) ** 2;
             const p1 = Math.sin(theta / 2) ** 2;
-            const fdA = (discriminatorLoss(0.4, p0, p1, a + epsilon, b) - discriminatorLoss(0.4, p0, p1, a - epsilon, b)) / (2 * epsilon);
-            const fdB = (discriminatorLoss(0.4, p0, p1, a, b + epsilon) - discriminatorLoss(0.4, p0, p1, a, b - epsilon)) / (2 * epsilon);
-            const fdTheta = -(generatorLoss(theta + epsilon, a, b) - generatorLoss(theta - epsilon, a, b)) / (2 * epsilon);
+            const fdA =
+                (discriminatorLoss(0.4, p0, p1, a + epsilon, b) -
+                    discriminatorLoss(0.4, p0, p1, a - epsilon, b)) /
+                (2 * epsilon);
+            const fdB =
+                (discriminatorLoss(0.4, p0, p1, a, b + epsilon) -
+                    discriminatorLoss(0.4, p0, p1, a, b - epsilon)) /
+                (2 * epsilon);
+            const fdTheta =
+                -(generatorLoss(theta + epsilon, a, b) - generatorLoss(theta - epsilon, a, b)) /
+                (2 * epsilon);
             const gradD = after["gradD"] as number[];
             expect(gradD[0]).toBeCloseTo(fdA, 7);
             expect(gradD[1]).toBeCloseTo(fdB, 7);
@@ -83,7 +96,7 @@ describe("QuantumGenerativeAdversarialNetwork", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(8);
+        expect(count).toBe(16);
         expect(generator.next().done).toBe(true);
     });
 });

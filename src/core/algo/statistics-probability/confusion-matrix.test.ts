@@ -8,7 +8,7 @@ import mod from "./confusion-matrix";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(2 * n + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -46,7 +46,12 @@ describe("ConfusionMatrix", () => {
         expect(meta["fp"]).toBe(fp);
         expect(meta["fn"]).toBe(fn);
         expect(meta["tp"]).toBe(tp);
-        expect((meta["tn"] as number) + (meta["fp"] as number) + (meta["fn"] as number) + (meta["tp"] as number)).toBe(input.actual.length);
+        expect(
+            (meta["tn"] as number) +
+                (meta["fp"] as number) +
+                (meta["fn"] as number) +
+                (meta["tp"] as number),
+        ).toBe(input.actual.length);
         expect(Number(meta["precision"])).toBeCloseTo(tp + fp === 0 ? 0 : tp / (tp + fp), 12);
         expect(Number(meta["recall"])).toBeCloseTo(tp + fn === 0 ? 0 : tp / (tp + fn), 12);
         expect(Number(meta["accuracy"])).toBeCloseTo((tp + tn) / input.actual.length, 12);
@@ -73,7 +78,11 @@ describe("ConfusionMatrix", () => {
             const frames = [...mod.run({ actual, predicted })];
             checkFrames(frames, n);
             const meta = frames[frames.length - 1]!.meta;
-            const sum = (meta["tn"] as number) + (meta["fp"] as number) + (meta["fn"] as number) + (meta["tp"] as number);
+            const sum =
+                (meta["tn"] as number) +
+                (meta["fp"] as number) +
+                (meta["fn"] as number) +
+                (meta["tp"] as number);
             expect(sum).toBe(n);
         }
     });
@@ -82,7 +91,7 @@ describe("ConfusionMatrix", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(7);
+        expect(count).toBe(14);
         expect(generator.next().done).toBe(true);
     });
 });

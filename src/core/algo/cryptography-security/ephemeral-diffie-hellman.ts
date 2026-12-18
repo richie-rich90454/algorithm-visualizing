@@ -102,8 +102,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(revealA),
         edges: [],
-        description: `Alice publishes A = ${g}^${a} mod ${p} = ${A}.`,
-        codeLineNumber: 2,
+        description: `Alice picks secret a = ${a} and publishes A = ${g}^${a} mod ${p} = ${A}.`,
+        codeLineNumber: 1,
         layout: "array",
         meta: { p, g, A, B: -1, secretAlice: -1, secretBob: -1, shared: false },
     };
@@ -114,10 +114,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(revealAB),
         edges: [],
-        description: `Bob publishes B = ${g}^${b} mod ${p} = ${B}.`,
-        codeLineNumber: 3,
+        description: `Bob picks secret b = ${b} and publishes B = ${g}^${b} mod ${p} = ${B}.`,
+        codeLineNumber: 2,
         layout: "array",
         meta: { p, g, A, B, secretAlice: -1, secretBob: -1, shared: false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            all.map((item, index) => ({
+                ...item,
+                revealed: index === 0 || index === 1 || index === 2,
+            })),
+        ),
+        edges: [],
+        description: `Alice raises Bob's public value to a: B^${a} mod ${p} = ${secretAlice}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { p, g, A, B, secretAlice, secretBob: -1, shared: false },
     };
     step += 1;
 
@@ -126,10 +142,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(revealAll),
         edges: [],
-        description:
-            `Alice computes B^${a} = ${secretAlice}; Bob computes A^${b} = ${secretBob}. ` +
-            (shared ? "The shared secrets match." : "The secrets differ; check the parameters."),
+        description: `Bob raises Alice's public value to b: A^${b} mod ${p} = ${secretBob}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { p, g, A, B, secretAlice, secretBob, shared: false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(revealAll),
+        edges: [],
+        description: `Compare the two shared secrets ${secretAlice} and ${secretBob}: ${shared ? "they match." : "they differ; check the parameters."}`,
         codeLineNumber: 5,
+        layout: "array",
+        meta: { p, g, A, B, secretAlice, secretBob, shared },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(revealAll),
+        edges: [],
+        description: `Done: shared secret ${shared ? secretAlice : -1}${shared ? "" : " (no match)"}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { p, g, A, B, secretAlice, secretBob, shared },
     };

@@ -46,7 +46,7 @@ export function buildHashChain(seed: number, length: number): number[] {
 
 /** Verify every forward link and that the chain ends at the expected head. */
 export function verifyHashChain(chain: number[], seed: number, head: number): boolean {
-    if (chain.length === 0 || chain[0] !== (seed >>> 0)) {
+    if (chain.length === 0 || chain[0] !== seed >>> 0) {
         return false;
     }
     for (let i = 1; i < chain.length; i += 1) {
@@ -63,7 +63,11 @@ function makeBars(chain: number[], headIndex: number): VisualEntity[] {
         type: "bar" as const,
         label: `${value}`,
         value,
-        state: (index === headIndex ? "sorted" : index <= headIndex ? "visited" : "idle") as EntityState,
+        state: (index === headIndex
+            ? "sorted"
+            : index <= headIndex
+              ? "visited"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -91,29 +95,73 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(chain, 0),
+        edges: [],
+        description: `Set the first link to the seed ${seed}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { seed, length, head, revealed: 1, verified: false },
+    };
+    step += 1;
+
     for (let i = 1; i < chain.length; i += 1) {
         yield {
             stepNumber: step,
             entities: makeBars(chain, i),
             edges: [],
             description: `Link ${i} is the hash of link ${i - 1}: ${chain[i]}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
             layout: "array",
             meta: { seed, length, head, revealed: i, link: chain[i] ?? 0, verified: false },
         };
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(chain, chain.length - 1),
+        edges: [],
+        description: `Publish the final link ${head} as the head.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { seed, length, head, revealed: length, verified: false },
+    };
+    step += 1;
+
     const verified = verifyHashChain(chain, seed, head);
+    yield {
+        stepNumber: step,
+        entities: makeBars(chain, chain.length - 1),
+        edges: [],
+        description: `Verify by hashing each revealed link forward to the head: ${verified}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { seed, length, head, revealed: length, verified },
+    };
+    step += 1;
+
     const tampered = [...chain];
     tampered[1] = (tampered[1] ?? 0) ^ 1;
     const rejected = !verifyHashChain(tampered, seed, head);
     yield {
         stepNumber: step,
+        entities: makeBars(tampered, 1),
+        edges: [],
+        description: `Reject the chain if any link or the head disagrees: tampered chain rejected = ${rejected}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { seed, length, head, revealed: length, verified, tamperRejected: rejected },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(chain, chain.length - 1),
         edges: [],
-        description: `Published head ${head} verifies from the seed; changing an inner link is rejected. Toy hash, not secure.`,
-        codeLineNumber: 3,
+        description: `Done: head ${head}, verification verdict ${verified}. Toy hash, not secure.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { seed, length, head, revealed: length, verified, tamperRejected: rejected },
     };

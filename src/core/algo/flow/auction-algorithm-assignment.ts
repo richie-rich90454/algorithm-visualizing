@@ -41,7 +41,15 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const costs = (Array.isArray(task.costs) ? task.costs : [[4, 1, 3], [2, 0, 5], [3, 2, 2]])
+    const costs = (
+        Array.isArray(task.costs)
+            ? task.costs
+            : [
+                  [4, 1, 3],
+                  [2, 0, 5],
+                  [3, 2, 2],
+              ]
+    )
         .filter((row) => Array.isArray(row))
         .map((row) => [...row]);
     const n = costs.length;
@@ -87,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const assignment = (): Array<[number, number]> => {
         const pairs: Array<[number, number]> = [];
-        for (let col = 0; col < n; col += 1) {
+        for (let col = 0; col < m; col += 1) {
             const row = owner[col] ?? -1;
             if (row >= 0) {
                 pairs.push([row, col]);
@@ -104,6 +112,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Auction assignment on ${n} by ${n} costs; all rows are free and all prices are zero.`,
         codeLineNumber: 0,
+        layout: "matrix",
+        meta: { rows: n, cols: m, bids, assigned: 0, totalCost: totalCost() },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(costs),
+        edges: [],
+        description: `Profits are maxCost minus cost, scaled by ${scale}, so a unit bid stays small enough for optimality.`,
+        codeLineNumber: 1,
         layout: "matrix",
         meta: { rows: n, cols: m, bids, assigned: 0, totalCost: totalCost() },
     };
@@ -131,8 +149,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (bestCol < 0) {
             break;
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(costs),
+            edges: [],
+            description: `Bidder ${bidder} scans columns: best is ${bestCol} at surplus ${bestVal}, second-best surplus is ${secondVal === -Infinity ? "none" : secondVal}.`,
+            codeLineNumber: 2,
+            layout: "matrix",
+            meta: {
+                rows: n,
+                cols: m,
+                bids,
+                assigned: n - free.size,
+                totalCost: totalCost(),
+                prices: [...price],
+            },
+        };
+        step += 1;
         const increment = secondVal === -Infinity ? 1 : Math.max(1, bestVal - secondVal + 1);
         price[bestCol] = (price[bestCol] ?? 0) + increment;
+        yield {
+            stepNumber: step,
+            entities: makeCells(costs),
+            edges: [],
+            description: `Raise column ${bestCol} by the surplus gap plus one (${increment}) to a price of ${price[bestCol]}.`,
+            codeLineNumber: 3,
+            layout: "matrix",
+            meta: {
+                rows: n,
+                cols: m,
+                bids,
+                assigned: n - free.size,
+                totalCost: totalCost(),
+                prices: [...price],
+            },
+        };
+        step += 1;
         const displaced = owner[bestCol] ?? -1;
         owner[bestCol] = bidder;
         free.delete(bidder);
@@ -151,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(costs, states),
             edges: [],
             description: `Bidder ${bidder} raises column ${bestCol} by ${increment} to ${price[bestCol]}, taking ownership from ${displaced < 0 ? "nobody" : displaced}.`,
-            codeLineNumber: displaced < 0 ? 3 : 4,
+            codeLineNumber: 4,
             layout: "matrix",
             meta: {
                 rows: n,
@@ -170,6 +222,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         states.set(`${row},${col}`, "sorted");
     }
     const complete = free.size === 0;
+    yield {
+        stepNumber: step,
+        entities: makeCells(costs, states),
+        edges: [],
+        description: complete
+            ? "Every bidder owns a column, so the auction loop stops."
+            : "The bid guard limit was reached before every bidder owned a column, so the loop stops.",
+        codeLineNumber: 5,
+        layout: "matrix",
+        meta: { rows: n, cols: m, bids, assigned: n - free.size, totalCost: totalCost(), complete },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeCells(costs, states),
@@ -196,7 +260,13 @@ const module: AlgorithmModule = {
     name: "Auction Algorithm for Assignment",
     category: "flow",
     complexity: { time: "O(n³)", space: "O(n²)" },
-    defaultInput: { costs: [[4, 1, 3], [2, 0, 5], [3, 2, 2]] },
+    defaultInput: {
+        costs: [
+            [4, 1, 3],
+            [2, 0, 5],
+            [3, 2, 2],
+        ],
+    },
     visualType: "matrix",
     run,
     pseudocode: [

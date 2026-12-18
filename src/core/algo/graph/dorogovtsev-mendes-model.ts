@@ -48,7 +48,8 @@ const key = (a: number, b: number): string => (a < b ? `${a}-${b}` : `${b}-${a}`
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GrowthInput | null) ?? {};
-    const steps = Math.max(0, Math.min(18, Math.floor(Number(task.steps ?? 8)) || 8));
+    const requestedSteps = Math.floor(Number(task.steps ?? 8));
+    const steps = Math.max(0, Math.min(18, Number.isFinite(requestedSteps) ? requestedSteps : 8));
     const seed = Math.floor(Number(task.seed ?? 2)) || 2;
     const rng = makeRng(seed);
 
@@ -91,9 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 metadata: { ...node.metadata, degree: degree.get(i) ?? 0 },
             };
         });
-        const highlighted = new Set(
-            highlightEdge ? [key(highlightEdge[0], highlightEdge[1])] : [],
-        );
+        const highlighted = new Set(highlightEdge ? [key(highlightEdge[0], highlightEdge[1])] : []);
         const addedKeys = new Set(added.map(([a, b]) => key(a, b)));
         const visualEdges = edges.map(([a, b]) => {
             const kk = key(a, b);
@@ -120,21 +119,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: {
                 vertices: vertices.length,
                 edgeCount: edges.length,
-                averageDegree:
-                    vertices.length === 0 ? 0 : (2 * edges.length) / vertices.length,
+                averageDegree: vertices.length === 0 ? 0 : (2 * edges.length) / vertices.length,
                 newVertex: newVertex === null ? -1 : newVertex,
                 newEdges: added.map(([a, b]) => `${name(a)}-${name(b)}`) as MetaValue[],
             },
         };
     };
 
-    yield frame(
-        "Start from a triangle of three vertices and three edges.",
-        0,
-        null,
-        null,
-        [],
-    );
+    yield frame("Start from a triangle of three vertices and three edges.", 0, null, null, []);
     step += 1;
 
     for (let s = 0; s < steps; s += 1) {

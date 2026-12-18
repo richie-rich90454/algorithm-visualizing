@@ -22,4 +22,10 @@ describe("RbfsSearch", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports the optimal cost on the default graph", () => {
+        const frames = [...rbfsSearch.run(rbfsSearch.defaultInput)];
+        const withCost = frames.filter((frame) => typeof frame.meta.cost === "number");
+        expect(withCost.at(-1)?.meta.cost).toBe(6);
+    });
 });

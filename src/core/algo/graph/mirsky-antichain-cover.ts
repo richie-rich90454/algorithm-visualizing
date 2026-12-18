@@ -53,7 +53,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         "12": [],
     };
 
-    const vertices = Object.keys(adjacency);
+    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const successors = new Map<string, string[]>(
         vertices.map((vertex) => [vertex, [...new Set(adjacency[vertex] ?? [])]]),
     );

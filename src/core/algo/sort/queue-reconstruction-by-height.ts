@@ -57,7 +57,12 @@ function toPerson(entry: unknown): Person | null {
     if (Array.isArray(entry) && entry.length >= 2) {
         const height = entry[0];
         const k = entry[1];
-        if (typeof height === "number" && typeof k === "number" && Number.isFinite(height) && Number.isFinite(k)) {
+        if (
+            typeof height === "number" &&
+            typeof k === "number" &&
+            Number.isFinite(height) &&
+            Number.isFinite(k)
+        ) {
             return { height: Math.trunc(height), k: Math.max(0, Math.trunc(k)) };
         }
         return null;
@@ -66,7 +71,12 @@ function toPerson(entry: unknown): Person | null {
         const record = entry as { height?: unknown; h?: unknown; k?: unknown };
         const height = typeof record.height === "number" ? record.height : record.h;
         const k = record.k;
-        if (typeof height === "number" && typeof k === "number" && Number.isFinite(height) && Number.isFinite(k)) {
+        if (
+            typeof height === "number" &&
+            typeof k === "number" &&
+            Number.isFinite(height) &&
+            Number.isFinite(k)
+        ) {
             return { height: Math.trunc(height), k: Math.max(0, Math.trunc(k)) };
         }
     }
@@ -108,7 +118,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let comparisons = 0;
 
-    const frame = (values: Person[], states: Map<number, EntityState>, description: string, line: number, extra: Record<string, number> = {}): VisualFrame => ({
+    const frame = (
+        values: Person[],
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        extra: Record<string, number> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(values, states),
         edges: [],
@@ -118,7 +134,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, ...extra },
     });
 
-    yield frame(people, new Map(), "Queue reconstruction starts with the people in arbitrary order.", 0);
+    yield frame(
+        people,
+        new Map(),
+        "Queue reconstruction starts with the people in arbitrary order.",
+        0,
+    );
     step += 1;
 
     // ------------------------------------------------------------------
@@ -195,7 +216,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         output,
-        new Map<number, EntityState>(output.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            output.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Done: ${output.length} person(s) reconstructed.`,
         5,
         { placed: output.length, total: people.length },

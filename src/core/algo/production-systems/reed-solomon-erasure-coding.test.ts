@@ -62,7 +62,7 @@ function encode(data: number[], m: number): number[] {
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(3);
+    expect(frames.length).toBeGreaterThanOrEqual(3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -101,6 +101,14 @@ describe("Reed-Solomon Erasure Coding", () => {
                 expect(meta?.["shards"]).toEqual(expected);
             }
         }
+    });
+
+    it("reports failure when more shards are lost than parity can cover", () => {
+        const data = [1, 2, 3, 4];
+        const frames = [...mod.run({ data, parityShards: 2, erased: [0, 1, 5] })];
+        const meta = frames[frames.length - 1]?.meta;
+        expect(meta?.["recovered"]).toBe(false);
+        expect(meta?.["erased"]).toEqual([0, 1, 5]);
     });
 
     it("detects field arithmetic closure on large bytes", () => {

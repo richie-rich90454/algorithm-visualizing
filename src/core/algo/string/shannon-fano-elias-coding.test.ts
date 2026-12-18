@@ -85,8 +85,17 @@ describe("Shannon-Fano-Elias coding", () => {
         }
     });
 
+    it("skips zero-probability symbols without breaking the code", () => {
+        const frames = [...mod.run({ symbols: ["a", "b", "z"], weights: [0.6, 0.4, 0] })];
+        const final = frames[frames.length - 1]!.meta;
+        expect(final["prefixFree"]).toBe(true);
+        expect(final["roundTrip"]).toBe(true);
+    });
+
     it("gives shorter codes to more probable symbols", () => {
-        const frames = [...mod.run({ symbols: ["a", "b", "c", "d"], weights: [0.7, 0.2, 0.07, 0.03] })];
+        const frames = [
+            ...mod.run({ symbols: ["a", "b", "c", "d"], weights: [0.7, 0.2, 0.07, 0.03] }),
+        ];
         const lengths = frames[0]!.entities.map((e) => (e.metadata["code"] as string).length);
         expect(lengths[0]!).toBeLessThanOrEqual(lengths[1] as number);
         expect(lengths[1]!).toBeLessThanOrEqual(lengths[2] as number);

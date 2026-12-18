@@ -96,7 +96,13 @@ function makeEntities(rows: DigitRow[], done: boolean, shown: number): VisualEnt
                 type: "cell" as const,
                 label: `${name}=${value}`,
                 value,
-                state: (done ? "sorted" : row.factor === 0 ? "error" : i === shown - 1 ? "highlight" : "idle") as EntityState,
+                state: (done
+                    ? "sorted"
+                    : row.factor === 0
+                      ? "error"
+                      : i === shown - 1
+                        ? "highlight"
+                        : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -110,7 +116,7 @@ function makeEntities(rows: DigitRow[], done: boolean, shown: number): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ModularBinomialInput | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : 100;
+    const n = typeof task.n === "number" ? Math.min(1000000, Math.max(0, Math.trunc(task.n))) : 100;
     const kInput = typeof task.k === "number" ? Math.trunc(task.k) : 50;
     const k = Math.min(Math.max(kInput, 0), n);
     const p = typeof task.p === "number" && task.p > 1 ? Math.trunc(task.p) : 1000000007;
@@ -131,29 +137,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: length, cols: 4, n, k, p, shown: 0 },
     };
 
+    let step = 1;
+    yield {
+        stepNumber: step,
+        entities: [],
+        edges: [],
+        description: `Start the product at one over ${length} digit position(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: length, cols: 4, n, k, p, shown: 0, product: 1 },
+    };
+    step += 1;
+
     for (let i = 0; i < length; i += 1) {
         const ni = nd[i] ?? 0;
         const ki = kd[i] ?? 0;
-        const factor = smallBinomial(ni, ki, pBig);
-        product = Number((BigInt(product) * BigInt(factor)) % pBig);
-        rows.push({ position: i, ni, ki, factor });
         yield {
-            stepNumber: i + 1,
-            entities: makeEntities(rows, false, rows.length),
+            stepNumber: step,
+            entities: [],
             edges: [],
-            description: `Digit ${i}: n_i=${ni}, k_i=${ki}, C(n_i,k_i) mod p = ${factor}; product ${product}.`,
+            description: `Digit position ${i}: n_i=${ni}, k_i=${ki}.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: { rows: length, cols: 4, n, k, p, shown: rows.length, product },
         };
+        step += 1;
+        const factor = smallBinomial(ni, ki, pBig);
+        product = Number((BigInt(product) * BigInt(factor)) % pBig);
+        rows.push({ position: i, ni, ki, factor });
+        yield {
+            stepNumber: step,
+            entities: makeEntities(rows, false, rows.length),
+            edges: [],
+            description: `Digit ${i}: C(n_i,k_i) mod p = ${factor}; product ${product}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: length, cols: 4, n, k, p, shown: rows.length, product },
+        };
+        step += 1;
     }
 
     yield {
-        stepNumber: length + 1,
+        stepNumber: step,
         entities: makeEntities(rows, true, rows.length),
         edges: [],
         description: `Done: by Lucas' theorem C(${n}, ${k}) mod ${p} = ${product}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: length, cols: 4, n, k, p, shown: rows.length, result: product },
     };
@@ -171,9 +200,9 @@ const module: AlgorithmModule = {
         "write n and k in base p as digit arrays",
         "start the product at one",
         "for each digit position i",
-        "if k_i is greater than n_i set the factor to zero; otherwise set the factor to C(n_i, k_i) modulo p; multiply the factor into the product modulo p",
+        "multiply C(n_i, k_i) modulo p into the product (zero when k_i > n_i)",
         "done: report the product as C(n,k) modulo p",
-        ],
+    ],
     education: {
         intuition:
             "Computing a huge binomial coefficient directly overflows, but only its residue modulo a prime p is often needed. Lucas' theorem says the answer factors digit by digit in base p: reduce n and k to their base-p digits, take the small binomial of each digit pair, and multiply the results modulo p.",

@@ -11,8 +11,13 @@ interface Access {
     value?: number;
 }
 
-function checkFrames(frames: VisualFrame[], accesses: number, procs: number, addresses: number): void {
-    expect(frames.length).toBe(accesses + 2);
+function checkFrames(
+    frames: VisualFrame[],
+    accesses: number,
+    procs: number,
+    addresses: number,
+): void {
+    expect(frames.length).toBe(accesses + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

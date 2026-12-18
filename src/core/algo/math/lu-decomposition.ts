@@ -26,15 +26,21 @@ function C(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { matrix?: number[][] } | null) ?? {};
-    const A = Array.isArray(t.matrix)
-        ? (t.matrix as number[][]).map((r) => [...r])
+    const raw = Array.isArray(t.matrix)
+        ? t.matrix.slice(0, 8)
         : [
               [4, 2],
               [2, 3],
           ];
+    const n = raw.length;
+    const A = raw.map((r) =>
+        Array.from({ length: n }, (_, c) => {
+            const value = Array.isArray(r) ? r[c] : undefined;
+            return typeof value === "number" && Number.isFinite(value) ? value : 0;
+        }),
+    );
     let step = 0;
-    const n = A.length;
-    if (n === 0 || !A.every((r) => Array.isArray(r) && r.length === n)) {
+    if (n === 0) {
         yield {
             stepNumber: 0,
             entities: [C(0, 0, "bad?", 0, "highlight")],
@@ -81,6 +87,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             };
             return;
         }
+        yield show(U, "pivot", `Pivot U[${k}][${k}] = ${piv} is nonzero.`, 1, k);
+        step += 1;
         for (let i = k + 1; i < n; i += 1) {
             const f = (U[i]![k] as number) / piv;
             L[i]![k] = f;
@@ -124,26 +132,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "LU decomposition factors a square matrix A into a unit lower-triangular matrix L and an upper-triangular matrix U. It records the elimination multipliers in L while reducing A to U, so solving a linear system becomes two cheap triangular solves. A zero pivot needs a row swap, which the plain version here reports rather than conceals.",
-        "invariants": [
+        intuition:
+            "LU decomposition factors a square matrix A into a unit lower-triangular matrix L and an upper-triangular matrix U. It records the elimination multipliers in L while reducing A to U, so solving a linear system becomes two cheap triangular solves. A zero pivot needs a row swap, which the plain version here reports rather than conceals.",
+        invariants: [
             "After k columns, the leading k-by-k block of U is upper triangular and L holds the multipliers used.",
             "The relation A = L*U holds for the original matrix throughout the factorization.",
-            "The diagonal of L stays all ones."
+            "The diagonal of L stays all ones.",
         ],
-        "correctness": "Each elimination step subtracts a multiple of the pivot row, and storing that multiplier in L makes the product L*U reconstruct the original rows by reversing the steps. By induction over columns the growing blocks satisfy A = L*U. Once U is fully triangular, the factorization is complete.",
-        "complexityRationale": "Eliminating below the diagonal in each of n columns touches O(n^2) entries in total per column, giving O(n^3) time. The two triangular factors occupy O(n^2) space.",
-        "uses": [
+        correctness:
+            "Each elimination step subtracts a multiple of the pivot row, and storing that multiplier in L makes the product L*U reconstruct the original rows by reversing the steps. By induction over columns the growing blocks satisfy A = L*U. Once U is fully triangular, the factorization is complete.",
+        complexityRationale:
+            "Eliminating below the diagonal in each of n columns touches O(n^2) entries in total per column, giving O(n^3) time. The two triangular factors occupy O(n^2) space.",
+        uses: [
             "Solving many systems with the same coefficient matrix",
             "Computing determinants and matrix inverses",
-            "Underlying numerical linear algebra in scientific computing"
+            "Underlying numerical linear algebra in scientific computing",
         ],
-        "references": [
+        references: [
             "Golub and Van Loan, Matrix Computations, Chapter 3",
-            "Strang, Linear Algebra and Its Applications, Chapter 2"
+            "Strang, Linear Algebra and Its Applications, Chapter 2",
         ],
-        "workedExample": "For A = [[4,2],[2,3]] the multiplier is 2/4 = 0.5, giving L = [[1,0],[0.5,1]] and U = [[4,2],[0,2]]. Multiplying L by U returns [[4,2],[2,3]], the original matrix."
+        workedExample:
+            "For A = [[4,2],[2,3]] the multiplier is 2/4 = 0.5, giving L = [[1,0],[0.5,1]] and U = [[4,2],[0,2]]. Multiplying L by U returns [[4,2],[2,3]], the original matrix.",
     },
     id: "lu-decomposition",
     name: "LU Decomposition",

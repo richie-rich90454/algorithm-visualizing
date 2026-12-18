@@ -111,8 +111,36 @@ function hintFor(kind: FieldKind): string {
         case "stringMatrix":
             return "One row per line; separate values with commas.";
         case "complex":
-            return "Enter JSON, for example {\"from\": [[\"to\", 2]]}.";
+            return 'Enter JSON, for example {"from": [["to", 2]]}.';
     }
+}
+
+/** @returns The usual comma form when it round-trips, else a lossless JSON form. */
+function editableStrings(value: string[]): string {
+    const joined = value.join(", ");
+    const roundTrip = joined
+        .split(",")
+        .map((part) => part.trim())
+        .filter((part) => part !== "");
+    return roundTrip.length === value.length && roundTrip.every((item, i) => item === value[i])
+        ? joined
+        : JSON.stringify(value);
+}
+
+/** @returns The usual row form when it round-trips, else a lossless JSON form. */
+function editableStringMatrix(value: string[][]): string {
+    if (value.length === 0) {
+        return "";
+    }
+    const joined = value.map((row) => row.join(", ")).join("\n");
+    const roundTrip = joined.split("\n").map((row) => row.split(",").map((cell) => cell.trim()));
+    const same =
+        roundTrip.length === value.length &&
+        roundTrip.every(
+            (row, i) =>
+                row.length === value[i]!.length && row.every((cell, j) => cell === value[i]![j]),
+        );
+    return same ? joined : JSON.stringify(value);
 }
 
 /** @returns The text shown in an editor for a value of a given kind. */
@@ -124,13 +152,13 @@ export function toEditable(value: unknown, kind: FieldKind): string {
         case "boolean":
             return value ? "true" : "false";
         case "numberArray":
+            return (value as number[]).join(", ");
         case "stringArray":
-            return (value as Array<number | string>).join(", ");
+            return editableStrings(value as string[]);
         case "numberMatrix":
+            return (value as number[][]).map((row) => row.join(", ")).join("\n");
         case "stringMatrix":
-            return (value as Array<Array<number | string>>)
-                .map((row) => row.join(", "))
-                .join("\n");
+            return editableStringMatrix(value as string[][]);
         case "complex":
             return JSON.stringify(value, null, 2);
     }
@@ -203,6 +231,18 @@ export function parseField(raw: string, kind: FieldKind): ParseResult {
             return { ok: true, value: values };
         }
         case "stringArray": {
+            const text = raw.trim();
+            if (text.startsWith("[")) {
+                try {
+                    const parsed: unknown = JSON.parse(text);
+                    if (Array.isArray(parsed) && parsed.every((item) => typeof item === "string")) {
+                        return { ok: true, value: parsed };
+                    }
+                } catch {
+                    // Reported by the shared error below.
+                }
+                return { ok: false, error: 'Use a JSON array of strings, like ["a", "b"].' };
+            }
             const values = raw
                 .split(",")
                 .map((part) => part.trim())
@@ -211,6 +251,23 @@ export function parseField(raw: string, kind: FieldKind): ParseResult {
         }
         case "numberMatrix":
         case "stringMatrix": {
+            if (kind === "stringMatrix" && raw.trim().startsWith("[")) {
+                try {
+                    const parsed: unknown = JSON.parse(raw.trim());
+                    if (
+                        Array.isArray(parsed) &&
+                        parsed.every(
+                            (row) =>
+                                Array.isArray(row) && row.every((cell) => typeof cell === "string"),
+                        )
+                    ) {
+                        return { ok: true, value: parsed };
+                    }
+                } catch {
+                    // Reported by the shared error below.
+                }
+                return { ok: false, error: 'Use a JSON array of rows, like [["a", "b"]].' };
+            }
             const rows = raw
                 .split("\n")
                 .map((row) => row.trim())

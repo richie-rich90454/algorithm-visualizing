@@ -95,9 +95,13 @@ function makeEntities(samples: Sample[], model: Model): VisualEntity[] {
 
 /** The softmax regression generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { samples?: Sample[]; learningRate?: number; epochs?: number; classCount?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            samples?: Sample[];
+            learningRate?: number;
+            epochs?: number;
+            classCount?: number;
+        } | null) ?? {};
     const samples: Sample[] = task.samples ?? [
         [0, 0, 0],
         [0.5, 0.2, 0],
@@ -116,7 +120,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : maxLabel + 1;
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
-    const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 60;
+    const epochs =
+        typeof task.epochs === "number" ? Math.min(1000, Math.max(1, Math.floor(task.epochs))) : 60;
 
     const model: Model = {
         w: Array.from({ length: classCount }, () => [0, 0]),
@@ -127,7 +132,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const startLoss = loss;
     let step = 0;
 
-    const firstProbs = samples.length > 0 ? predict(model, samples[0]![0], samples[0]![1]).probs : [];
+    const firstProbs =
+        samples.length > 0 ? predict(model, samples[0]![0], samples[0]![1]).probs : [];
     yield {
         stepNumber: step,
         entities: makeEntities(samples, model),
@@ -141,6 +147,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
         const { gw, gb } = lossAndGradient(samples, model, classCount);
+        const p0 = samples[0];
+        const scores0 = p0
+            ? model.w.map((row, k) => row[0]! * p0[0] + row[1]! * p0[1] + model.b[k]!)
+            : [];
+        const epochLines: Array<[number, string]> = [
+            [
+                1,
+                `Epoch ${epoch}: scores of the first point are [${scores0.map((v) => v.toFixed(3)).join(", ")}].`,
+            ],
+            [
+                2,
+                `Epoch ${epoch}: softmax probabilities [${softmax(scores0)
+                    .map((v) => v.toFixed(3))
+                    .join(", ")}].`,
+            ],
+            [
+                3,
+                `Epoch ${epoch}: mean gradient for class 0 is weight [${(gw[0]?.[0] ?? 0).toFixed(3)}, ${(gw[0]?.[1] ?? 0).toFixed(3)}], bias ${(gb[0] ?? 0).toFixed(3)}.`,
+            ],
+        ];
+        for (const [line, description] of epochLines) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(samples, model),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "point",
+                meta: { epoch, loss, accuracy: 0, classCount, probabilities: softmax(scores0) },
+            };
+            step += 1;
+        }
+
         for (let k = 0; k < classCount; k += 1) {
             const row = model.w[k];
             if (row) {
@@ -164,8 +203,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(samples, model),
             edges: [],
-            description: `Epoch ${epoch}: cross-entropy loss ${loss.toFixed(4)}, training accuracy ${(accuracy * 100).toFixed(0)}%.`,
-            codeLineNumber: 3,
+            description: `Epoch ${epoch}: weights moved by -lr times the mean gradient; cross-entropy loss ${loss.toFixed(4)}, training accuracy ${(accuracy * 100).toFixed(0)}%.`,
+            codeLineNumber: 4,
             layout: "point",
             meta: {
                 epoch,
@@ -185,7 +224,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(samples, model),
         edges: [],
         description: `Trained ${classCount}-class softmax regression; final loss ${loss.toFixed(4)} from a start of ${startLoss.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "point",
         meta: {
             converged: loss < startLoss,
@@ -247,8 +286,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize each class weight vector and bias to zero",
-        "repeat for a fixed number of epochs",
-        "compute each class score as the dot product plus bias",
+        "repeat epochs and compute each class score as the dot product plus bias",
         "apply softmax to obtain class probabilities",
         "accumulate probability minus one-hot target times the input",
         "subtract learning rate times the mean gradient from each weight",

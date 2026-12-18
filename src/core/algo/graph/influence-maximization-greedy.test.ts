@@ -7,7 +7,11 @@ import type { VisualFrame } from "@/types";
 type Graph = Record<string, Array<[string, number]>>;
 
 const defaultGraph: Graph = (mod.defaultInput as { graph?: Graph }).graph ?? {
-    A: [["B", 0.6], ["C", 0.6], ["D", 0.6]],
+    A: [
+        ["B", 0.6],
+        ["C", 0.6],
+        ["D", 0.6],
+    ],
     B: [["E", 0.4]],
     C: [["F", 0.4]],
     D: [["G", 0.4]],
@@ -96,7 +100,9 @@ describe("InfluenceMaximizationGreedy", () => {
         const chosen = last.meta["chosen"] as string[];
         expect(chosen).toHaveLength(2);
         expect(chosen[0]).toBe("A");
-        expect(exactSpread(defaultGraph, chosen)).toBeGreaterThanOrEqual(0.6 * bestExact(defaultGraph, 2));
+        expect(exactSpread(defaultGraph, chosen)).toBeGreaterThanOrEqual(
+            0.6 * bestExact(defaultGraph, 2),
+        );
         expect(Number(last.meta["spread"])).toBeGreaterThan(0);
         expect(Number(last.meta["spread"])).toBeLessThanOrEqual(Object.keys(defaultGraph).length);
     });

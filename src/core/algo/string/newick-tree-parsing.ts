@@ -54,11 +54,7 @@ function makeNodes(root: NewickNode, activeDepth: number): VisualEntity[] {
         const id = `node-${counter}`;
         counter += 1;
         const state: EntityState =
-            node.children.length === 0
-                ? "sorted"
-                : depth === activeDepth
-                  ? "comparing"
-                  : "visited";
+            node.children.length === 0 ? "sorted" : depth === activeDepth ? "comparing" : "visited";
         entities.push({
             id,
             type: "node",
@@ -124,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (text[cursor] === "(") {
             cursor += 1;
             yield frame(1, `Open an internal node at depth ${depth}.`, { depth });
-            while (true) {
+            while (cursor < n && text[cursor] !== ")") {
                 const child: NewickNode = { label: "", length: null, children: [] };
                 parent.children.push(child);
                 yield* parseInto(child, depth + 1);

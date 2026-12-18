@@ -64,7 +64,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const [c, p] of pm) if (p && kids.has(p)) kids.get(p)?.push(c);
     const root = ids.find((id) => !pm.get(id)) ?? ids[0]!;
     const post: string[] = [];
+    const seen = new Set<string>();
     const dfs = (u: string): void => {
+        if (seen.has(u)) return;
+        seen.add(u);
         for (const v of kids.get(u) ?? []) dfs(v);
         post.push(u);
     };
@@ -85,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         st.set(u, "comparing");
         yield frame(
             `Node ${u}: out=${out} (children in), in=${inn}. Best=${Math.min(out, inn)}.`,
-            2,
+            1 + (post.indexOf(u) % 3),
             { node: u, out, in: inn },
         );
         step += 1;
@@ -103,24 +106,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 const module: AlgorithmModule = {
     education: {
-        "intuition": "A vertex cover is a set of vertices touching every edge. On a tree a two-state DP decides whether each node is in the cover; if it is not, all its children must be, and if it is, each child may choose the cheaper state.",
-        "invariants": [
+        intuition:
+            "A vertex cover is a set of vertices touching every edge. On a tree a two-state DP decides whether each node is in the cover; if it is not, all its children must be, and if it is, each child may choose the cheaper state.",
+        invariants: [
             "dp[u][0] is the minimum cover size in u's subtree when u is excluded.",
             "dp[u][1] is the minimum size when u is included.",
-            "Every edge between u and a child is covered in both states."
+            "Every edge between u and a child is covered in both states.",
         ],
-        "correctness": "If u is excluded, each edge from u to a child must be covered by that child, forcing all children into the included state. If u is included, those edges are already covered and each child can independently take the cheaper of its two states. Postorder induction gives optimal subtree covers for both states, and taking the minimum at the root yields the minimum vertex cover of the whole tree.",
-        "complexityRationale": "Each edge is processed once with constant work, so time is O(n). Two values per node use O(n) space.",
-        "uses": [
+        correctness:
+            "If u is excluded, each edge from u to a child must be covered by that child, forcing all children into the included state. If u is included, those edges are already covered and each child can independently take the cheaper of its two states. Postorder induction gives optimal subtree covers for both states, and taking the minimum at the root yields the minimum vertex cover of the whole tree.",
+        complexityRationale:
+            "Each edge is processed once with constant work, so time is O(n). Two values per node use O(n) space.",
+        uses: [
             "Selecting minimum monitors to cover all links",
             "Assigning reviewers to cover every dependency",
-            "Teaching tree DP with mutually exclusive states"
+            "Teaching tree DP with mutually exclusive states",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 15 (dynamic programming)",
-            "Garey and Johnson, Computers and Intractability, vertex cover chapter"
+            "Garey and Johnson, Computers and Intractability, vertex cover chapter",
         ],
-        "workedExample": "For the path A-B-C, choosing only B covers both edges AB and BC, giving cover size 1. The DP sets dp[A][0] to include B and confirms that no smaller cover exists."
+        workedExample:
+            "For the path A-B-C, choosing only B covers both edges AB and BC, giving cover size 1. The DP sets dp[A][0] to include B and confirms that no smaller cover exists.",
     },
 
     id: "tree-vertex-cover-dp",

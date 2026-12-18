@@ -99,8 +99,7 @@ function makeFrame(
                   : phase === "copy"
                     ? `Followed a field to object ${activeId} and copied it to address ${forwarding.get(activeId)}.`
                     : `Collection complete: ${copiedIds.length} live object(s) copied; the rest are garbage.`,
-        codeLineNumber:
-            phase === "init" ? 0 : phase === "root" ? 1 : phase === "copy" ? 3 : 5,
+        codeLineNumber: phase === "init" ? 0 : phase === "root" ? 1 : phase === "copy" ? 3 : 5,
         layout: "graph",
         meta: {
             objectCount: objects.length,
@@ -116,16 +115,17 @@ function makeFrame(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { roots?: number[]; objects?: HeapObject[] } | null) ?? {};
-    const objects: HeapObject[] = Array.isArray(task.objects) && task.objects.length > 0
-        ? task.objects.map((obj) => ({ id: obj.id, fields: [...(obj.fields ?? [])] }))
-        : [
-              { id: 0, fields: [1, 2] },
-              { id: 1, fields: [3] },
-              { id: 2, fields: [] },
-              { id: 3, fields: [1] },
-              { id: 4, fields: [5] },
-              { id: 5, fields: [] },
-          ];
+    const objects: HeapObject[] =
+        Array.isArray(task.objects) && task.objects.length > 0
+            ? task.objects.map((obj) => ({ id: obj.id, fields: [...(obj.fields ?? [])] }))
+            : [
+                  { id: 0, fields: [1, 2] },
+                  { id: 1, fields: [3] },
+                  { id: 2, fields: [] },
+                  { id: 3, fields: [1] },
+                  { id: 4, fields: [5] },
+                  { id: 5, fields: [] },
+              ];
     const roots = Array.isArray(task.roots)
         ? task.roots.filter((id) => objects.some((obj) => obj.id === id))
         : [0];
@@ -159,22 +159,88 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        ...makeFrame(objects, byId, forwarding, toObjects, newRoots, step, "copy", -1),
+        codeLineNumber: 2,
+        description: `Set the scan pointer to 0, the start of the ${toObjects.length}-object new semi-space.`,
+    };
+    step += 1;
+
     let scan = 0;
+    let rewrote = false;
     while (scan < toObjects.length) {
         const current = toObjects[scan]!;
+        if (scan === 0) {
+            yield {
+                ...makeFrame(
+                    objects,
+                    byId,
+                    forwarding,
+                    toObjects,
+                    newRoots,
+                    step,
+                    "copy",
+                    current.origId,
+                ),
+                codeLineNumber: 3,
+                description: `Scan pointer at ${scan}, behind the last copied object ${toObjects.length - 1}.`,
+            };
+            step += 1;
+        }
         for (const field of current.fieldOrig) {
             const wasCopied = forwarding.has(field);
             const address = forward(field);
-            current.fieldCopy.push(address);
             if (!wasCopied) {
-                yield makeFrame(objects, byId, forwarding, toObjects, newRoots, step, "copy", field);
+                yield {
+                    ...makeFrame(
+                        objects,
+                        byId,
+                        forwarding,
+                        toObjects,
+                        newRoots,
+                        step,
+                        "copy",
+                        field,
+                    ),
+                    codeLineNumber: 4,
+                };
                 step += 1;
+            }
+            current.fieldCopy.push(address);
+            if (!rewrote) {
+                yield {
+                    ...makeFrame(
+                        objects,
+                        byId,
+                        forwarding,
+                        toObjects,
+                        newRoots,
+                        step,
+                        "copy",
+                        field,
+                    ),
+                    codeLineNumber: 5,
+                    description: `Rewrote a field of object ${current.origId} to forwarding address ${address}.`,
+                };
+                step += 1;
+                rewrote = true;
             }
         }
         scan += 1;
+        if (scan === 1) {
+            yield {
+                ...makeFrame(objects, byId, forwarding, toObjects, newRoots, step, "copy", -1),
+                codeLineNumber: 6,
+                description: `Advanced the scan pointer to ${scan}; ${toObjects.length} object(s) copied so far.`,
+            };
+            step += 1;
+        }
     }
 
-    yield makeFrame(objects, byId, forwarding, toObjects, newRoots, step, "done", -1);
+    yield {
+        ...makeFrame(objects, byId, forwarding, toObjects, newRoots, step, "done", -1),
+        codeLineNumber: 7,
+    };
 }
 
 const module: AlgorithmModule = {

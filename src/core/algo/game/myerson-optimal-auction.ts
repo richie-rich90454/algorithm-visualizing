@@ -36,22 +36,32 @@ interface Bidder {
     phi: number[];
 }
 
-function normalize(raw: Array<{ name?: string; values?: number[]; weights?: number[] }> | undefined): Bidder[] {
-    const source = Array.isArray(raw) && raw.length > 0
-        ? raw.slice(0, 3)
-        : [
-              { name: "A", values: [1, 2, 3], weights: [1, 1, 1] },
-              { name: "B", values: [1, 2, 3, 4, 5], weights: [1, 1, 1, 1, 1] },
-          ];
+function normalize(
+    raw: Array<{ name?: string; values?: number[]; weights?: number[] }> | undefined,
+): Bidder[] {
+    const source =
+        Array.isArray(raw) && raw.length > 0
+            ? raw.slice(0, 3)
+            : [
+                  { name: "A", values: [1, 2, 3], weights: [1, 1, 1] },
+                  { name: "B", values: [1, 2, 3, 4, 5], weights: [1, 1, 1, 1, 1] },
+              ];
     return source.map((item, bidderIndex) => {
         const values: number[] = [];
         const weights: number[] = [];
-        const rawValues = Array.isArray(item?.values) && item.values.length > 0 ? item.values.slice(0, 6) : [1];
+        const rawValues =
+            Array.isArray(item?.values) && item.values.length > 0 ? item.values.slice(0, 6) : [1];
         rawValues.forEach((value, index) => {
-            const v = typeof value === "number" && Number.isFinite(value) && value > 0 ? value : index + 1;
-            const w = Array.isArray(item?.weights) && typeof item.weights[index] === "number" && item.weights[index]! > 0
-                ? item.weights[index]!
-                : 1;
+            const v =
+                typeof value === "number" && Number.isFinite(value) && value > 0
+                    ? value
+                    : index + 1;
+            const w =
+                Array.isArray(item?.weights) &&
+                typeof item.weights[index] === "number" &&
+                item.weights[index]! > 0
+                    ? item.weights[index]!
+                    : 1;
             const existing = values.indexOf(v);
             if (existing >= 0) weights[existing] = weights[existing]! + w;
             else {
@@ -76,7 +86,10 @@ function normalize(raw: Array<{ name?: string; values?: number[]; weights?: numb
             return v - (1 - F) / p;
         });
         return {
-            name: typeof item?.name === "string" && item.name.length > 0 ? item.name : `Bidder ${bidderIndex + 1}`,
+            name:
+                typeof item?.name === "string" && item.name.length > 0
+                    ? item.name
+                    : `Bidder ${bidderIndex + 1}`,
             values: sortedValues,
             probs,
             cdf,
@@ -113,7 +126,14 @@ function makeCells(
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row: b, col: index, role: "virtual", bidder: b, valueIndex: index, value },
+                metadata: {
+                    row: b,
+                    col: index,
+                    role: "virtual",
+                    bidder: b,
+                    valueIndex: index,
+                    value,
+                },
             });
         });
     });
@@ -141,7 +161,10 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { bidders?: Array<{ name?: string; values?: number[]; weights?: number[] }> } | null) ?? {};
+    const task =
+        (input as {
+            bidders?: Array<{ name?: string; values?: number[]; weights?: number[] }>;
+        } | null) ?? {};
     const bidders = normalize(task.bidders);
     const cols = Math.max(4, ...bidders.map((bidder) => bidder.values.length));
     const rows = bidders.length + 1;
@@ -210,21 +233,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let b = 1; b < bidders.length; b += 1) {
             const higherPhi = phiProfile[b]! > phiProfile[best]! + 1e-12;
             const tie = Math.abs(phiProfile[b]! - phiProfile[best]!) <= 1e-12;
-            const higherValue = bidders[b]!.values[profile[b]!]! > bidders[best]!.values[profile[best]!]!;
+            const higherValue =
+                bidders[b]!.values[profile[b]!]! > bidders[best]!.values[profile[best]!]!;
             if (higherPhi || (tie && higherValue)) best = b;
         }
         return phiProfile[best]! < 0 ? -1 : best;
     };
+    yield snap(`Enumerate every profile of values, one per bidder (${profileCount} in total).`, 3);
     for (let profile = 0; profile < profileCount; profile += 1) {
         profileIndex = profile;
         active.splice(0, active.length, ...indices);
         const phiProfile = bidders.map((bidder, b) => bidder.phi[indices[b]!]!);
-        const probability = bidders.reduce((product, bidder, b) => product * bidder.probs[indices[b]!]!, 1);
-        profileProb = probability;
-        yield snap(
-            `Profile ${profile + 1} of ${profileCount}: values [${active.map((index, b) => bidders[b]!.values[index]!).join(", ")}].`,
-            3,
+        const probability = bidders.reduce(
+            (product, bidder, b) => product * bidder.probs[indices[b]!]!,
+            1,
         );
+        profileProb = probability;
 
         winner = winnerOf(indices);
         if (winner < 0) {
@@ -256,7 +280,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `Weight the payment by ${probability.toFixed(4)}; expected revenue is now ${revenue.toFixed(4)}.`,
             7,
         );
-
         let carry = 1;
         for (let b = bidders.length - 1; b >= 0; b -= 1) {
             const size = bidders[b]!.values.length;

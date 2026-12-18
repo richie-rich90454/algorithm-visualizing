@@ -35,7 +35,10 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-function oracleHeft(input: Input): { makespan: number; schedule: Map<string, { processor: number; start: number; finish: number }> } {
+function oracleHeft(input: Input): {
+    makespan: number;
+    schedule: Map<string, { processor: number; start: number; finish: number }>;
+} {
     const ids = input.tasks.map((t) => t.id);
     const cost = new Map(input.tasks.map((t) => [t.id, t.cost]));
     const successors = new Map<string, string[]>(ids.map((id) => [id, []]));
@@ -64,7 +67,8 @@ function oracleHeft(input: Input): { makespan: number; schedule: Map<string, { p
         let chosenFinish = Number.POSITIVE_INFINITY;
         for (let p = 0; p < input.processors; p += 1) {
             let start = availability[p]!;
-            for (const pred of predecessors.get(u)!) start = Math.max(start, schedule.get(pred)!.finish);
+            for (const pred of predecessors.get(u)!)
+                start = Math.max(start, schedule.get(pred)!.finish);
             const finish = start + cost.get(u)!;
             if (finish < chosenFinish) {
                 chosenFinish = finish;
@@ -125,7 +129,9 @@ describe("HEFT List Scheduling", () => {
                 expect(overlap).toBe(false);
             }
         }
-        expect(meta.makespan).toBe(Math.max(...[...schedule.values()].map((entry) => entry.finish)));
+        expect(meta.makespan).toBe(
+            Math.max(...[...schedule.values()].map((entry) => entry.finish)),
+        );
     });
 
     it("is deterministic", () => {

@@ -50,7 +50,9 @@ function normalize(input: unknown): { signal: number[]; step: number } {
               .filter((value) => Number.isFinite(value))
               .slice(0, 64)
         : [];
-    const step = Number.isFinite(task.step) ? Math.max(0.1, Math.min(1000, Number(task.step))) : DEFAULT_STEP;
+    const step = Number.isFinite(task.step)
+        ? Math.max(0.1, Math.min(1000, Number(task.step)))
+        : DEFAULT_STEP;
     return { signal: signal.length > 0 ? signal : [...DEFAULT_SIGNAL], step };
 }
 
@@ -66,7 +68,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let current = -1;
     let stepNumber = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = signal.map((value, index) => {
             let state: EntityState = "idle";
             if (index === current) state = "comparing";
@@ -84,7 +90,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 metadata: { index, reconstructed: reconstructed[index] ?? value },
             };
         });
-        const mse = errors.length > 0 ? errors.reduce((sum, error) => sum + error * error, 0) / errors.length : 0;
+        const mse =
+            errors.length > 0
+                ? errors.reduce((sum, error) => sum + error * error, 0) / errors.length
+                : 0;
         return {
             stepNumber: stepNumber++,
             entities,
@@ -109,9 +118,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const first = signal[0] as number;
     prediction = first;
     reconstructed[0] = first;
-    yield frame(`Initialize the predictor and the reconstruction with the first sample ${first}.`, 1, {
-        prediction: first,
-    });
+    yield frame(
+        `Initialize the predictor and the reconstruction with the first sample ${first}.`,
+        1,
+        {
+            prediction: first,
+        },
+    );
 
     for (let i = 1; i < n; i += 1) {
         current = i;
@@ -119,7 +132,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(`Take sample ${i}: ${value}.`, 2, { index: i });
 
         const residual = value - prediction;
-        yield frame(`Residual e = ${value} - ${prediction} = ${residual}.`, 3, { index: i, residual });
+        yield frame(`Residual e = ${value} - ${prediction} = ${residual}.`, 3, {
+            index: i,
+            residual,
+        });
 
         const code = Math.round(residual / step);
         codes[i - 1] = code;
@@ -127,24 +143,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const recon = prediction + code * step;
         reconstructed[i] = recon;
-        yield frame(`Reconstruct: ${prediction} + ${code} · ${step} = ${recon}.`, 5, { index: i, code, reconstructed: recon });
+        yield frame(`Reconstruct: ${prediction} + ${code} · ${step} = ${recon}.`, 5, {
+            index: i,
+            code,
+            reconstructed: recon,
+        });
 
         prediction = recon;
-        yield frame(`Predictor becomes ${prediction}.`, 6, { index: i, prediction });
+        yield frame(`Predictor becomes ${prediction}.`, 5, { index: i, prediction });
 
         const error = value - recon;
         errors[i] = error;
-        yield frame(`Quantization error = ${value} - ${recon} = ${error}; |error| is at most ${step / 2}.`, 7, {
-            index: i,
-            error,
-        });
+        yield frame(
+            `Quantization error = ${value} - ${recon} = ${error}; |error| is at most ${step / 2}.`,
+            5,
+            {
+                index: i,
+                error,
+            },
+        );
     }
 
     current = -1;
-    const mse = errors.length > 0 ? errors.reduce((sum, error) => sum + error * error, 0) / errors.length : 0;
+    const mse =
+        errors.length > 0
+            ? errors.reduce((sum, error) => sum + error * error, 0) / errors.length
+            : 0;
     yield frame(
         `Done: ${codes.length} code(s) [${codes.join(", ")}] rebuild the signal with mean squared error ${mse.toFixed(4)}.`,
-        8,
+        6,
         { mse: round6(mse) },
     );
 }
@@ -190,9 +217,7 @@ const module: AlgorithmModule = {
         "for i from 1 to n - 1",
         "  residual <- x[i] - prediction",
         "  code <- round(residual / step)",
-        "  reconstruction[i] <- prediction + code · step",
-        "  prediction <- reconstruction[i]",
-        "  error[i] <- x[i] - reconstruction[i]",
+        "  reconstruction[i] <- prediction + code · step;   prediction <- reconstruction[i];   error[i] <- x[i] - reconstruction[i]",
         "done: emit the code stream and the reconstruction error",
     ],
 };

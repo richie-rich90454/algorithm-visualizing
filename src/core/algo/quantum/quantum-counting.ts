@@ -64,7 +64,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const T = 1 << t;
     const DIM = N * T;
     const marked = new Set(
-        (Array.isArray(task.marked) ? task.marked : [N - 2]).map((v) => Math.abs(Math.floor(Number(v) || 0)) % N),
+        (Array.isArray(task.marked) ? task.marked : [N - 2]).map(
+            (v) => Math.abs(Math.floor(Number(v) || 0)) % N,
+        ),
     );
     const M = marked.size;
     const truePhase = Math.asin(Math.sqrt(M / N)) / Math.PI;
@@ -105,7 +107,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(countingProbabilities(), -1, false),
         edges: [],
-        description: "Hadamard gates create a uniform superposition on the counting and search registers.",
+        description:
+            "Hadamard gates create a uniform superposition on the counting and search registers.",
         codeLineNumber: 1,
         layout: "array",
         meta: { n, t, N, T, M, truePhase, estimateM: 0, outcome: -1 },

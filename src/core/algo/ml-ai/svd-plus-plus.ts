@@ -88,12 +88,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const users = Math.max(1, typeof task.users === "number" ? Math.floor(task.users) : 4);
     const items = Math.max(1, typeof task.items === "number" ? Math.floor(task.items) : 4);
     const ratings: Array<[number, number, number]> = task.ratings ?? [
-        [0, 0, 5], [0, 1, 4], [0, 2, 3],
-        [1, 1, 5], [1, 2, 2], [1, 3, 4],
-        [2, 0, 3], [2, 2, 4], [2, 3, 5],
-        [3, 0, 4], [3, 1, 3], [3, 3, 2],
+        [0, 0, 5],
+        [0, 1, 4],
+        [0, 2, 3],
+        [1, 1, 5],
+        [1, 2, 2],
+        [1, 3, 4],
+        [2, 0, 3],
+        [2, 2, 4],
+        [2, 3, 5],
+        [3, 0, 4],
+        [3, 1, 3],
+        [3, 3, 2],
     ];
-    const epochs = Math.max(1, typeof task.epochs === "number" ? Math.floor(task.epochs) : 2);
+    const epochs = Math.min(
+        100,
+        Math.max(1, typeof task.epochs === "number" ? Math.floor(task.epochs) : 2),
+    );
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.02;
     const regularization = typeof task.regularization === "number" ? task.regularization : 0.02;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 13;
@@ -107,18 +118,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             implicit[user]!.push(item);
         }
     }
-    const mu = ratings.length === 0 ? 0 : ratings.reduce((sum, entry) => sum + entry[2], 0) / ratings.length;
+    const mu =
+        ratings.length === 0
+            ? 0
+            : ratings.reduce((sum, entry) => sum + entry[2], 0) / ratings.length;
     const bu = new Array<number>(users).fill(0);
     const bi = new Array<number>(items).fill(0);
-    const p: number[][] = Array.from({ length: users }, () => Array.from({ length: dimension }, () => (random() * 2 - 1) * 0.1));
-    const q: number[][] = Array.from({ length: items }, () => Array.from({ length: dimension }, () => (random() * 2 - 1) * 0.1));
-    const y: number[][] = Array.from({ length: items }, () => Array.from({ length: dimension }, () => (random() * 2 - 1) * 0.1));
+    const p: number[][] = Array.from({ length: users }, () =>
+        Array.from({ length: dimension }, () => (random() * 2 - 1) * 0.1),
+    );
+    const q: number[][] = Array.from({ length: items }, () =>
+        Array.from({ length: dimension }, () => (random() * 2 - 1) * 0.1),
+    );
+    const y: number[][] = Array.from({ length: items }, () =>
+        Array.from({ length: dimension }, () => (random() * 2 - 1) * 0.1),
+    );
 
     const implicitVector = (user: number): number[] => {
         const members = implicit[user] ?? [];
         const norm = members.length === 0 ? 0 : 1 / Math.sqrt(members.length);
-        return Array.from({ length: dimension }, (_unused, d) =>
-            members.reduce((sum, item) => sum + (y[item]?.[d] ?? 0), 0) * norm,
+        return Array.from(
+            { length: dimension },
+            (_unused, d) => members.reduce((sum, item) => sum + (y[item]?.[d] ?? 0), 0) * norm,
         );
     };
     const predict = (user: number, item: number): number => {
@@ -130,7 +151,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (ratings.length === 0) {
             return 0;
         }
-        const total = ratings.reduce((sum, [user, item, value]) => sum + (value - predict(user, item)) ** 2, 0);
+        const total = ratings.reduce(
+            (sum, [user, item, value]) => sum + (value - predict(user, item)) ** 2,
+            0,
+        );
         return Math.sqrt(total / ratings.length);
     };
 
@@ -181,7 +205,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Implicit term from ${implicit[user]!.length} item(s): [${extra.map((entry) => entry.toFixed(3)).join(", ")}].`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: { epoch, user, item, implicitPart: extra, implicitCount: implicit[user]!.length },
+                meta: {
+                    epoch,
+                    user,
+                    item,
+                    implicitPart: extra,
+                    implicitCount: implicit[user]!.length,
+                },
             };
             step += 1;
 
@@ -194,10 +224,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 codeLineNumber: 4,
                 layout: "grid",
                 meta: {
-                    epoch, user, item, value, mu,
-                    bu: bu[user], bi: bi[item],
-                    p: [...(p[user] ?? [])], q: [...(q[item] ?? [])],
-                    implicitPart: extra, prediction,
+                    epoch,
+                    user,
+                    item,
+                    value,
+                    mu,
+                    bu: bu[user],
+                    bi: bi[item],
+                    p: [...(p[user] ?? [])],
+                    q: [...(q[item] ?? [])],
+                    implicitPart: extra,
+                    prediction,
                 },
             };
             step += 1;
@@ -208,7 +245,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(users, items, observed, [user, item], predict),
                 edges: [],
                 description: `Error ${error.toFixed(3)} for this rating.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { epoch, user, item, error, prediction, value },
             };
@@ -218,15 +255,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const qOld = [...(q[item] ?? [])];
             bu[user] = bu[user]! + learningRate * (error - regularization * bu[user]!);
             bi[item] = bi[item]! + learningRate * (error - regularization * bi[item]!);
-            p[user] = pOld.map((entry, d) => entry + learningRate * (error * (qOld[d] ?? 0) - regularization * entry));
-            q[item] = qOld.map((entry, d) =>
-                entry + learningRate * (error * (pOld[d]! + (extra[d] ?? 0)) - regularization * entry),
+            p[user] = pOld.map(
+                (entry, d) =>
+                    entry + learningRate * (error * (qOld[d] ?? 0) - regularization * entry),
+            );
+            q[item] = qOld.map(
+                (entry, d) =>
+                    entry +
+                    learningRate * (error * (pOld[d]! + (extra[d] ?? 0)) - regularization * entry),
             );
             const norm = implicit[user]!.length === 0 ? 0 : 1 / Math.sqrt(implicit[user]!.length);
             for (const implicitItem of implicit[user]!) {
                 const row = y[implicitItem]!;
                 for (let d = 0; d < dimension; d += 1) {
-                    row[d] = row[d]! + learningRate * (error * norm * (qOld[d] ?? 0) - regularization * row[d]!);
+                    row[d] =
+                        row[d]! +
+                        learningRate * (error * norm * (qOld[d] ?? 0) - regularization * row[d]!);
                 }
             }
             yield {
@@ -234,7 +278,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(users, items, observed, [user, item], predict),
                 edges: [],
                 description: `Gradient step: user bias ${bu[user]!.toFixed(3)}, item bias ${bi[item]!.toFixed(3)}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { epoch, user, item, bu: bu[user], bi: bi[item], rmse: rmse() },
             };
@@ -246,7 +290,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(users, items, observed, null, predict),
             edges: [],
             description: `End of epoch ${epoch + 1}: training RMSE ${rmse().toFixed(4)}.`,
-            codeLineNumber: 7,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { epoch, rmse: rmse() },
         };
@@ -261,7 +305,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(users, items, observed, null, predict),
         edges: [],
         description: `Done: predicted rating matrix ${predictions.map((row) => `[${row.join(", ")}]`).join(" ")}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { predictions, rmse: Number(rmse().toFixed(6)), mu },
     };
@@ -301,10 +345,18 @@ const module: AlgorithmModule = {
         users: 4,
         items: 4,
         ratings: [
-            [0, 0, 5], [0, 1, 4], [0, 2, 3],
-            [1, 1, 5], [1, 2, 2], [1, 3, 4],
-            [2, 0, 3], [2, 2, 4], [2, 3, 5],
-            [3, 0, 4], [3, 1, 3], [3, 3, 2],
+            [0, 0, 5],
+            [0, 1, 4],
+            [0, 2, 3],
+            [1, 1, 5],
+            [1, 2, 2],
+            [1, 3, 4],
+            [2, 0, 3],
+            [2, 2, 4],
+            [2, 3, 5],
+            [3, 0, 4],
+            [3, 1, 3],
+            [3, 3, 2],
         ],
         epochs: 2,
         learningRate: 0.02,
@@ -315,13 +367,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the global mean, biases, and latent factors",
-        "for each training epoch",
-        "for each observed rating (user, item, value)",
-        "sum the implicit item factors for this user",
-        "predict the rating from biases and factors",
-        "compute the prediction error",
-        "update biases and factors by gradient descent",
-        "track the running training error",
+        "for each training epoch and observed rating (user, item, value)",
+        "sum the implicit item factors and predict the rating",
+        "compute the prediction error and update biases and factors, tracking the running error",
         "done: report the predicted rating matrix",
     ],
 };

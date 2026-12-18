@@ -75,8 +75,14 @@ function extractPatches(image: number[], grid: number, patch: number): number[][
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<VitInput> | null) ?? {};
     const image: number[] = task.image ?? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
-    const gridSize = typeof task.gridSize === "number" ? task.gridSize : 4;
-    const patchSize = typeof task.patchSize === "number" ? task.patchSize : 2;
+    const gridSize = Math.min(
+        64,
+        Math.max(1, typeof task.gridSize === "number" ? Math.floor(task.gridSize) : 4),
+    );
+    const patchSize = Math.min(
+        gridSize,
+        Math.max(1, typeof task.patchSize === "number" ? Math.floor(task.patchSize) : 2),
+    );
     const projection: number[][] = task.projection ?? [
         [0.1, 0.0, 0.2],
         [0.0, 0.3, 0.1],
@@ -86,7 +92,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bias: number[] = task.bias ?? [0, 0, 0];
     const classToken: number[] = task.classToken ?? [1, 0, 0];
     const positions: number[][] = task.positions ?? [
-        [0.01, 0, 0], [0, 0.01, 0], [0, 0, 0.01], [0.01, 0.01, 0], [0, 0.01, 0.01],
+        [0.01, 0, 0],
+        [0, 0.01, 0],
+        [0, 0, 0.01],
+        [0.01, 0.01, 0],
+        [0, 0.01, 0.01],
     ];
 
     const patches = extractPatches(image, gridSize, patchSize);
@@ -97,7 +107,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Input image with ${image.length} pixels in a ${gridSize} by ${gridSize} grid.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { stage: "image", patches: patches.length, values: image.map((v) => Number(v.toFixed(6))) },
+        meta: {
+            stage: "image",
+            patches: patches.length,
+            values: image.map((v) => Number(v.toFixed(6))),
+        },
     };
 
     const patchValues = patches.flat();
@@ -108,40 +122,98 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Split the image into ${patches.length} patches of ${patchSize} by ${patchSize} pixels.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { stage: "patches", patches: patches.length, values: patchValues.map((v) => Number(v.toFixed(6))) },
+        meta: {
+            stage: "patches",
+            patches: patches.length,
+            values: patchValues.map((v) => Number(v.toFixed(6))),
+        },
     };
 
-    const embeddings = patches.map((patch) =>
-        projection[0]?.map((_, d) => {
-            let sum = bias[d] ?? 0;
-            patch.forEach((value, i) => {
-                sum += value * (projection[i]?.[d] ?? 0);
-            });
-            return sum;
-        }) ?? [],
-    );
     yield {
         stepNumber: 2,
+        entities: makeBars(patchValues, "flattened", false),
+        edges: [],
+        description: `Flatten each patch into a vector of ${patchSize * patchSize} values.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            stage: "flattened",
+            patches: patches.length,
+            values: patchValues.map((v) => Number(v.toFixed(6))),
+        },
+    };
+
+    const embeddings = patches.map(
+        (patch) =>
+            projection[0]?.map((_, d) => {
+                let sum = bias[d] ?? 0;
+                patch.forEach((value, i) => {
+                    sum += value * (projection[i]?.[d] ?? 0);
+                });
+                return sum;
+            }) ?? [],
+    );
+    yield {
+        stepNumber: 3,
         entities: makeBars(embeddings.flat(), "embeddings", false),
         edges: [],
         description: `Projected each patch into a ${(embeddings[0] ?? []).length}-dimensional embedding.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { stage: "embeddings", patches: patches.length, values: embeddings.flat().map((v) => Number(v.toFixed(6))) },
+        meta: {
+            stage: "embeddings",
+            patches: patches.length,
+            values: embeddings.flat().map((v) => Number(v.toFixed(6))),
+        },
     };
 
     const tokens = [classToken.slice(), ...embeddings];
+    yield {
+        stepNumber: 4,
+        entities: makeBars(tokens.flat(), "tokens", false),
+        edges: [],
+        description: `Prepend the learnable class token: ${tokens.length} tokens before positions.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            stage: "class-token",
+            patches: patches.length,
+            tokenCount: tokens.length,
+            values: tokens.flat().map((v) => Number(v.toFixed(6))),
+        },
+    };
+
     const positioned = tokens.map((token, index) =>
         token.map((value, d) => value + (positions[index]?.[d] ?? 0)),
     );
     yield {
-        stepNumber: 3,
+        stepNumber: 5,
+        entities: makeBars(positioned.flat(), "positioned", true),
+        edges: [],
+        description: `Add the positional embedding to every token.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            stage: "positioned",
+            patches: patches.length,
+            tokenCount: positioned.length,
+            values: positioned.flat().map((v) => Number(v.toFixed(6))),
+        },
+    };
+
+    yield {
+        stepNumber: 6,
         entities: makeBars(positioned.flat(), "tokens", true),
         edges: [],
-        description: `Class token plus ${embeddings.length} patch tokens with positional embeddings: ${positioned.length} tokens total.`,
+        description: `Emit the final sequence: class token plus ${embeddings.length} patch tokens, ${positioned.length} tokens total.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { stage: "tokens", patches: patches.length, tokenCount: positioned.length, values: positioned.flat().map((v) => Number(v.toFixed(6))) },
+        meta: {
+            stage: "tokens",
+            patches: patches.length,
+            tokenCount: positioned.length,
+            values: positioned.flat().map((v) => Number(v.toFixed(6))),
+        },
     };
 }
 

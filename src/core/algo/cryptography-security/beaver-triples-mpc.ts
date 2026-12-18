@@ -78,7 +78,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { label: "e", value: e, revealed: false },
         { label: "xy", value: product, revealed: false },
     ];
-    const reveal = (count: number) => all.map((item, index) => ({ ...item, revealed: index < count }));
+    const reveal = (count: number) =>
+        all.map((item, index) => ({ ...item, revealed: index < count }));
 
     let step = 0;
     yield {
@@ -105,10 +106,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: bars(reveal(4)),
+        edges: [],
+        description: `Open d as the secret x minus the mask a: ${x} - ${a} = ${d} modulo ${p}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { p, tripleValid: true, d, e: -1, product: -1, correct: false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: bars(reveal(5)),
         edges: [],
-        description: `Reveal masked differences d = x minus a = ${d} and e = y minus b = ${e}.`,
+        description: `Open e as the secret y minus the mask b: ${y} - ${b} = ${e} modulo ${p}.`,
         codeLineNumber: 3,
+        layout: "array",
+        meta: { p, tripleValid: true, d, e, product: -1, correct: false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(reveal(5)),
+        edges: [],
+        description: `Rebuild xy as c + d*b + e*a + d*e = ${c} + ${d * b} + ${e * a} + ${d * e} = ${c + d * b + e * a + d * e}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { p, tripleValid: true, d, e, product: -1, correct: false },
     };
@@ -119,9 +142,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(reveal(6)),
         edges: [],
         description:
-            `Reconstruct xy = c + d*b + e*a + d*e = ${product}; direct multiplication gives ${direct}. ` +
+            `Reduce modulo ${p}: ${c + d * b + e * a + d * e} mod ${p} = ${product}; direct multiplication gives ${direct}. ` +
             (correct ? "They agree." : "They disagree."),
         codeLineNumber: 5,
+        layout: "array",
+        meta: { p, tripleValid: true, d, e, product, direct, correct },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(reveal(6)),
+        edges: [],
+        description: `Done: the reconstructed product is ${product}${correct ? ", matching x*y." : ", which differs from x*y."}`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { p, tripleValid: true, d, e, product, direct, correct },
     };

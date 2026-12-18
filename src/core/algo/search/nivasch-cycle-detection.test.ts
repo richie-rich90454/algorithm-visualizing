@@ -88,12 +88,18 @@ describe("NivaschStackCycleDetection", () => {
     it("is deterministic for the same input", () => {
         const first = collect(mod.defaultInput);
         const second = collect(mod.defaultInput);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
-        expect(first.map((frame) => frame.meta.position)).toEqual(second.map((frame) => frame.meta.position));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
+        expect(first.map((frame) => frame.meta.position)).toEqual(
+            second.map((frame) => frame.meta.position),
+        );
     });
 
     it("references every pseudocode line on the default input", () => {
         const used = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber));
-        expect([...used].sort((a, b) => (a as number) - (b as number))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+        expect([...used].sort((a, b) => (a as number) - (b as number))).toEqual([
+            0, 1, 2, 3, 4, 5, 6, 7, 8,
+        ]);
     });
 });

@@ -69,7 +69,10 @@ function readSchedule(input: unknown): Schedule {
     return { arrivals: [...DEFAULT_INPUT.arrivals], departures: [...DEFAULT_INPUT.departures] };
 }
 
-function makeBars(events: ScheduleEvent[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    events: ScheduleEvent[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return events.map((event, index) => ({
         id: `event-${index}`,
         type: "bar" as const,
@@ -161,7 +164,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done: ${maxRooms} platform(s) are needed.`,
         5,
         events,
-        new Map<number, EntityState>(events.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            events.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
     );
 }
 

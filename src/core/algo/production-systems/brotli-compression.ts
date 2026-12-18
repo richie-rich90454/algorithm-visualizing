@@ -30,9 +30,24 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 /** A small stand-in for Brotli's 13,224-word built-in dictionary. */
 const STATIC_DICTIONARY: string[] = [
-    " the ", " and ", " that ", " of ", " to ", " with ",
-    "quick", "brown", " fox", " over ", " lazy ", " dog",
-    " is ", " for ", "ing", "tion", ".com", "http",
+    " the ",
+    " and ",
+    " that ",
+    " of ",
+    " to ",
+    " with ",
+    "quick",
+    "brown",
+    " fox",
+    " over ",
+    " lazy ",
+    " dog",
+    " is ",
+    " for ",
+    "ing",
+    "tion",
+    ".com",
+    "http",
 ];
 
 type TokenKind = "literal" | "dictionary" | "copy";
@@ -156,7 +171,13 @@ export function brotliCompress(text: string): BrotliResult {
         } else {
             const byte = bytes[at] ?? 0;
             output.push(byte);
-            tokens.push({ kind: "literal", position: at, length: 1, dictionaryIndex: -1, distance: 0 });
+            tokens.push({
+                kind: "literal",
+                position: at,
+                length: 1,
+                dictionaryIndex: -1,
+                distance: 0,
+            });
             at += 1;
         }
     }
@@ -251,7 +272,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(bytes, absorbed, false),
             edges: [],
             description: `Token ${i}: ${token.kind} covering ${token.length} byte(s) at position ${token.position}${token.kind === "copy" ? ` from distance ${token.distance}` : ""}${token.kind === "dictionary" ? ` from phrase ${token.dictionaryIndex}` : ""}.`,
-            codeLineNumber: token.kind === "literal" ? 2 : token.kind === "dictionary" ? 3 : 4,
+            codeLineNumber: token.kind === "literal" ? 1 : token.kind === "dictionary" ? 2 : 3,
             layout: "grid",
             meta: {
                 ...base,
@@ -269,7 +290,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(bytes, absorbed, true),
         edges: [],
         description: `Encoded ${result.originalLength} byte(s) as ${result.compressedLength} token byte(s), ratio ${(result.compressedLength / Math.max(1, result.originalLength)).toFixed(3)}; round trip ${result.roundTrip === text ? "recovered the input" : "failed"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             ...base,
@@ -315,16 +336,16 @@ const module: AlgorithmModule = {
     name: "Brotli-Style Compression",
     category: "production-systems",
     complexity: { time: "O(n * window * matchLength)", space: "O(n)" },
-    defaultInput: { text: "the quick brown fox jumps over the lazy dog and the quick brown fox runs" },
+    defaultInput: {
+        text: "the quick brown fox jumps over the lazy dog and the quick brown fox runs",
+    },
     visualType: "grid",
     run,
     pseudocode: [
-        "load the static dictionary of common phrases",
-        "at the current position find the longest matching dictionary phrase",
+        "load the static dictionary of common phrases; at the current position find the longest matching dictionary phrase",
         "find the longest backward copy within the sliding window",
         "emit the cheapest of a literal, a dictionary reference, and a copy reference",
-        "append the covered bytes to the decoder output and advance",
-        "replay all tokens with a matching decoder to check the round trip",
+        "append the covered bytes to the decoder output and advance; replay all tokens with a matching decoder to check the round trip",
         "done: report token stream size, ratio, and round-trip result",
     ],
 };

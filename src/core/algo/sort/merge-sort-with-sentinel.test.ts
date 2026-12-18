@@ -33,7 +33,9 @@ describe("MergeSortWithSentinel", () => {
             const frames = [...mod.run({ values: arr })];
             checkFrames(frames, arr.length);
             const last = frames[frames.length - 1] as VisualFrame;
-            expect(last.entities.map((e) => Number(e.value))).toEqual([...arr].sort((a, b) => a - b));
+            expect(last.entities.map((e) => Number(e.value))).toEqual(
+                [...arr].sort((a, b) => a - b),
+            );
         }
     });
 
@@ -41,8 +43,12 @@ describe("MergeSortWithSentinel", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const sentinelFrames = frames.filter((f) => f.meta["sentinelUsed"] === true);
         expect(sentinelFrames.length).toBeGreaterThan(0);
-        expect(sentinelFrames.every((f) => f.description.toLowerCase().includes("sentinel"))).toBe(true);
-        expect(Number((frames[frames.length - 1] as VisualFrame).meta["sentinelComparisons"])).toBeGreaterThan(0);
+        expect(sentinelFrames.every((f) => f.description.toLowerCase().includes("sentinel"))).toBe(
+            true,
+        );
+        expect(
+            Number((frames[frames.length - 1] as VisualFrame).meta["sentinelComparisons"]),
+        ).toBeGreaterThan(0);
     });
 
     it("keeps input immutable and terminates", () => {

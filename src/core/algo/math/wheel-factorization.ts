@@ -55,11 +55,19 @@ function bar(index: number, value: number, state: EntityState, tag: string): Vis
 /** The wheel-factorization generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; basePrimes?: number[] } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : 943;
-    const basePrimes: number[] =
+    const n = Math.min(1e6, typeof task.n === "number" ? Math.trunc(task.n) : 943);
+    const rawBasePrimes =
         Array.isArray(task.basePrimes) && task.basePrimes.length > 0
-            ? task.basePrimes.filter((p) => p >= 2)
+            ? task.basePrimes.filter((p) => Number.isInteger(p) && p >= 2)
             : [2, 3, 5];
+    const basePrimes: number[] = [];
+    let wheelSize = 1;
+    for (const prime of rawBasePrimes) {
+        if (wheelSize * prime > 10000) break;
+        wheelSize *= prime;
+        basePrimes.push(prime);
+    }
+    if (basePrimes.length === 0) basePrimes.push(2);
 
     let step = 0;
 
@@ -160,7 +168,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const divides = n % candidate === 0;
             yield {
                 stepNumber: step,
-                entities: [...wheelBars(candidate % circumference), bar(0, candidate, divides ? "sorted" : "comparing", "candidate")],
+                entities: [
+                    ...wheelBars(candidate % circumference),
+                    bar(0, candidate, divides ? "sorted" : "comparing", "candidate"),
+                ],
                 edges: [],
                 description: divides
                     ? `Candidate ${candidate} lies on a spoke and divides ${n}.`
@@ -182,6 +193,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const answer = found > 0 ? found : n;
+    yield {
+        stepNumber: step,
+        entities: wheelBars(found > 0 ? found % circumference : -1),
+        edges: [],
+        description:
+            found > 0
+                ? `Candidate ${found} divides ${n}, so the walk stops.`
+                : `The next candidate would exceed sqrt(${n}), so the walk stops.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { factor: found > 0 ? found : 0, n, revolution },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: wheelBars(found > 0 ? found % circumference : -1),
@@ -235,7 +259,7 @@ const module: AlgorithmModule = {
         "generate candidates as spoke plus k times M, in increasing order",
         "stop when a candidate divides n or its square exceeds n",
         "done: report the smallest factor, or that n is prime",
-        ],
+    ],
 };
 
 export default module;

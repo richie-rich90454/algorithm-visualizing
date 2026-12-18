@@ -62,7 +62,19 @@ describe("SSS* Best-First Search", () => {
             for (const e of f.entities) {
                 expect(e.id).toBeTruthy();
                 expect(typeof e.label).toBe("string");
-                expect(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]).toContain(e.state);
+                expect([
+                    "idle",
+                    "active",
+                    "comparing",
+                    "swapped",
+                    "sorted",
+                    "pivot",
+                    "visited",
+                    "path",
+                    "highlight",
+                    "error",
+                    "unvisited",
+                ]).toContain(e.state);
                 expect(Number.isFinite(e.x)).toBe(true);
                 expect(Number.isFinite(e.y)).toBe(true);
             }

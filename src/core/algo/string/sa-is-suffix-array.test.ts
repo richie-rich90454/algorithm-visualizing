@@ -31,7 +31,19 @@ function bruteSuffixArray(text: string): number[] {
 }
 
 describe("SA-IS Suffix Array", () => {
-    const cases = ["", "a", "aa", "ab", "banana", "mississippi", "aaaaaaaa", "abcabcabc", "ababababab"];
+    const cases = [
+        "",
+        "a",
+        "aa",
+        "ab",
+        "banana",
+        "mississippi",
+        "aaaaaaaa",
+        "abcabcabc",
+        "ababababab",
+        "😀a😀",
+        "éaé",
+    ];
     for (const text of cases) {
         it(`matches the brute-force suffix array for ${JSON.stringify(text)}`, () => {
             const frames = [...mod.run({ text })];
@@ -48,8 +60,9 @@ describe("SA-IS Suffix Array", () => {
             return seed / 0x7fffffff;
         };
         for (let t = 0; t < 30; t += 1) {
-            const text = Array.from({ length: 1 + Math.floor(rnd() * 12) }, () =>
-                "abc"[Math.floor(rnd() * 3)],
+            const text = Array.from(
+                { length: 1 + Math.floor(rnd() * 12) },
+                () => "abc"[Math.floor(rnd() * 3)],
             ).join("");
             const frames = [...mod.run({ text })];
             checkFrames(frames);

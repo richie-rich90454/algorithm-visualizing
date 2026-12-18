@@ -56,8 +56,10 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = Math.max(0, Math.floor(typeof task.n === "number" ? task.n : 30));
+    const n = Math.min(10000, Math.max(0, Math.floor(typeof task.n === "number" ? task.n : 30)));
     const root = isqrt(n);
+    const FRAME_LIMIT = 300;
+    let shown = 0;
     let step = 0;
     yield {
         stepNumber: step,
@@ -70,42 +72,76 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    for (let a = 0; a <= root && step < 200; a += 1) {
+    for (let a = 0; a <= root; a += 1) {
         const a2 = a * a;
-        for (let b = a; b <= root && step < 200; b += 1) {
+        for (let b = a; b <= root; b += 1) {
             const b2 = a2 + b * b;
             if (b2 > n) break;
-            for (let c = b; c <= root && step < 200; c += 1) {
+            for (let c = b; c <= root; c += 1) {
                 const c2 = b2 + c * c;
                 if (c2 > n) break;
                 const residual = n - c2;
                 const d = isqrt(residual);
                 const exact = d * d === residual;
                 const values = [a, b, c, exact ? d : 0];
-                yield {
-                    stepNumber: step,
-                    entities: makeCells(values, new Map(exact ? [[3, "sorted" as EntityState]] : [[2, "comparing" as EntityState]]), exact ? -1 : 2),
-                    edges: [],
-                    description: `Try ${a}^2 + ${b}^2 + ${c}^2; residual ${residual} ${exact ? "is" : "is not"} a perfect square.`,
-                    codeLineNumber: exact ? 4 : 3,
-                    layout: "grid",
-                    meta: {
-                        n,
-                        representation: values,
-                        sum: values.reduce((s, v) => s + v * v, 0),
-                        residual,
-                        found: exact,
-                    },
-                };
-                step += 1;
+                if (shown < FRAME_LIMIT) {
+                    yield {
+                        stepNumber: step,
+                        entities: makeCells(
+                            values,
+                            new Map(
+                                exact
+                                    ? [[3, "sorted" as EntityState]]
+                                    : [[2, "comparing" as EntityState]],
+                            ),
+                            exact ? -1 : 2,
+                        ),
+                        edges: [],
+                        description: `Try ${a}^2 + ${b}^2 + ${c}^2; residual ${residual} ${exact ? "is" : "is not"} a perfect square.`,
+                        codeLineNumber: exact ? 2 : 1,
+                        layout: "grid",
+                        meta: {
+                            n,
+                            representation: values,
+                            sum: values.reduce((s, v) => s + v * v, 0),
+                            residual,
+                            found: exact,
+                        },
+                    };
+                    step += 1;
+                    shown += 1;
+                }
                 if (exact) {
                     const sorted = [...values].sort((x, y) => y - x);
                     yield {
                         stepNumber: step,
-                        entities: makeCells(sorted, new Map(sorted.map((_, i) => [i, "sorted" as EntityState])), -1),
+                        entities: makeCells(
+                            sorted,
+                            new Map(sorted.map((_, i) => [i, "sorted" as EntityState])),
+                            -1,
+                        ),
                         edges: [],
                         description: `Found ${n} = ${sorted[0]}^2 + ${sorted[1]}^2 + ${sorted[2]}^2 + ${sorted[3]}^2.`,
-                        codeLineNumber: 5,
+                        codeLineNumber: 3,
+                        layout: "grid",
+                        meta: {
+                            n,
+                            representation: sorted,
+                            sum: sorted.reduce((s, v) => s + v * v, 0),
+                            found: true,
+                        },
+                    };
+                    step += 1;
+                    yield {
+                        stepNumber: step,
+                        entities: makeCells(
+                            sorted,
+                            new Map(sorted.map((_, i) => [i, "sorted" as EntityState])),
+                            -1,
+                        ),
+                        edges: [],
+                        description: `Done: ${n} is a sum of four squares.`,
+                        codeLineNumber: 4,
                         layout: "grid",
                         meta: {
                             n,
@@ -157,12 +193,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "let root be the integer square root of n",
-        "for a from zero to root",
-        "for b from a to root while the partial sum is at most n",
-        "for c from b to root while the partial sum is at most n",
-        "let d be the integer square root of n minus the three squares",
-        "if d squared equals that residual output a b c d and stop; done: return four squares summing to n",
-        ],
+        "scan a, b, c from the bounds while the partial sum is at most n",
+        "let d be the integer square root of the residual",
+        "if d² equals it output a b c d and stop",
+        "done: return four squares summing to n",
+    ],
 };
 
 export default module;

@@ -64,7 +64,12 @@ describe("SilverDollarGame", () => {
     });
 
     it("makes a legal move that leaves a zero xor", () => {
-        for (const coins of [[0, 2, 5, 8], [0, 1, 4], [1, 3, 6, 9], [0, 3]]) {
+        for (const coins of [
+            [0, 2, 5, 8],
+            [0, 1, 4],
+            [1, 3, 6, 9],
+            [0, 3],
+        ]) {
             const strip = 12;
             const frames = [...mod.run({ coins, strip })];
             const initial = frames[0]!.meta["nim"] as number;

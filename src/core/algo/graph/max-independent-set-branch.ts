@@ -24,13 +24,7 @@
  *   - Edges from that vertex to remaining candidates are BLUE (active).
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    VisualEdge,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface IndependentInput {
@@ -49,8 +43,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         G: [],
     };
 
-    const labels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
-    const neighbors = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    // shortcut: the branch-and-bound is exponential, so only the first 14 vertices are
+    // searched; lift this when the engine can stream unbounded frames.
+    const allLabels = [...new Set([...Object.keys(graph), ...Object.values(graph).flat()])].sort();
+    const labels = allLabels.slice(0, 14);
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const [u, vs] of Object.entries(graph)) {
@@ -146,6 +145,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
         { vertices: labels.length, edges: pairs.length, bestSize: 0, prunes: 0 },
     );
+    if (allLabels.length > labels.length) {
+        yield emit(
+            [],
+            null,
+            new Set(labels),
+            new Set(),
+            `Input has ${allLabels.length} vertices; the exact search is capped at ${labels.length}, so the maximum independent set is undecided.`,
+            0,
+            { bestSize: "undecided", capped: true },
+        );
+        return;
+    }
 
     function pickVertex(remaining: string[]): string {
         let best = remaining[0] as string;

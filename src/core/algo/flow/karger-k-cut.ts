@@ -11,7 +11,13 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-type Task = { vertices?: string[]; edges?: Array<[string, string, number]>; k?: number; seed?: number; trials?: number };
+type Task = {
+    vertices?: string[];
+    edges?: Array<[string, string, number]>;
+    k?: number;
+    seed?: number;
+    trials?: number;
+};
 type Edge = [number, number, number];
 
 function rng(seed: number): () => number {
@@ -30,8 +36,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edgeList: Array<[string, string, number]> = Array.isArray(task.edges)
         ? task.edges.map(([u, v, w]) => [String(u), String(v), Math.max(0, Math.floor(w))])
         : [
-              ["a", "b", 3], ["a", "c", 2], ["b", "c", 4], ["b", "d", 1],
-              ["c", "d", 5], ["c", "e", 3], ["d", "e", 2], ["d", "f", 4], ["e", "f", 6],
+              ["a", "b", 3],
+              ["a", "c", 2],
+              ["b", "c", 4],
+              ["b", "d", 1],
+              ["c", "d", 5],
+              ["c", "e", 3],
+              ["d", "e", 2],
+              ["d", "f", 4],
+              ["e", "f", 6],
           ];
     const n = vertices.length;
     const k = Math.max(1, Math.min(n, Math.floor(task.k ?? 3)));
@@ -56,7 +69,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return value;
     };
 
-    const emit = (groups: number[], message: string, line: number, best: number, extra: Record<string, number | string | boolean> = {}): void => {
+    const emit = (
+        groups: number[],
+        message: string,
+        line: number,
+        best: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): void => {
         const labels = new Map<number, string[]>();
         for (let i = 0; i < n; i += 1) {
             const g = groups[i] ?? 0;
@@ -107,7 +126,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (n < 2 || k === 1) {
         const groups = new Array<number>(n).fill(0);
-        emit(groups, k === 1 ? "One part - there is no k-cut to compute." : "Fewer than two vertices - no cut exists.", 0, 0, { bestCut: 0 });
+        emit(
+            groups,
+            k === 1
+                ? "One part - there is no k-cut to compute."
+                : "Fewer than two vertices - no cut exists.",
+            0,
+            0,
+            { bestCut: 0 },
+        );
         yield* frames;
         return;
     }
@@ -122,9 +149,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return root;
         };
         let count = n;
+        if (showFrames) {
+            emit(
+                Array.from({ length: n }, (_, i) => i),
+                "Initialize every vertex as its own part.",
+                0,
+                Infinity,
+            );
+        }
         let guard = 0;
         while (count > k && guard < n * n + 10) {
             guard += 1;
+            if (showFrames) {
+                const snapshot = Array.from({ length: n }, (_, i) => find(i));
+                emit(
+                    snapshot,
+                    `While ${count} parts remain (more than k = ${k}), keep contracting.`,
+                    1,
+                    Infinity,
+                );
+            }
             const candidates = edges.filter(([a, b]) => find(a) !== find(b));
             if (candidates.length === 0) {
                 break;
@@ -132,12 +176,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const chosen = candidates[Math.floor(random() * candidates.length)] as Edge;
             const rootA = find(chosen[0]);
             const rootB = find(chosen[1]);
+            if (showFrames) {
+                const snapshot = Array.from({ length: n }, (_, i) => find(i));
+                emit(
+                    snapshot,
+                    `Choose the random edge ${chosen[0]}-${chosen[1]} (weight ${chosen[2]}) joining two parts.`,
+                    2,
+                    Infinity,
+                );
+            }
             parent[rootB] = rootA;
             count -= 1;
             contractions += 1;
             if (showFrames) {
                 const snapshot = Array.from({ length: n }, (_, i) => find(i));
-                emit(snapshot, `Trial 1 contracted vertices ${chosen[0]} and ${chosen[1]} (weight ${chosen[2]}); ${count} parts remain.`, 3, Infinity);
+                emit(
+                    snapshot,
+                    `Trial 1 contracted vertices ${chosen[0]} and ${chosen[1]} (weight ${chosen[2]}); ${count} parts remain.`,
+                    3,
+                    Infinity,
+                );
             }
         }
         return Array.from({ length: n }, (_, i) => find(i));
@@ -152,8 +210,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bestValue = value;
             bestGroups = groups;
         }
+        if (trial === 0) {
+            emit(
+                groups,
+                `Sum the weights still crossing parts: this trial's k-cut value is ${value}.`,
+                4,
+                bestValue,
+                { trial: trial + 1 },
+            );
+        }
         if (trial === 0 || (trial + 1) % Math.max(1, Math.floor(trials / 5)) === 0) {
-            emit(groups, `Trial ${trial + 1}/${trials}: k-cut value ${value}, best ${bestValue}.`, 4, bestValue, { trial: trial + 1 });
+            emit(
+                groups,
+                `Trial ${trial + 1}/${trials}: k-cut value ${value}, best ${bestValue}.`,
+                5,
+                bestValue,
+                { trial: trial + 1 },
+            );
         }
     }
 
@@ -186,12 +259,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         };
         search(0);
+        emit(
+            bestGroups,
+            "Exhaustive enumeration of k-way partitions finished; the small-instance answer is verified.",
+            6,
+            bestValue,
+            {
+                verified: true,
+            },
+        );
+    } else {
+        emit(
+            bestGroups,
+            `${n} vertices exceed the exhaustive limit of 8; keeping the best sampled cut.`,
+            6,
+            bestValue,
+            { verified: false },
+        );
     }
 
-    emit(bestGroups, `Minimum ${k}-cut has value ${bestValue} across ${vertices.length} vertices.`, 6, bestValue, {
-        bestCut: bestValue,
-        verified: n <= 8,
-    });
+    emit(
+        bestGroups,
+        `Minimum ${k}-cut has value ${bestValue} across ${vertices.length} vertices.`,
+        7,
+        bestValue,
+        {
+            bestCut: bestValue,
+            verified: n <= 8,
+        },
+    );
     yield* frames;
 }
 
@@ -203,8 +299,15 @@ const module: AlgorithmModule = {
     defaultInput: {
         vertices: ["a", "b", "c", "d", "e", "f"],
         edges: [
-            ["a", "b", 3], ["a", "c", 2], ["b", "c", 4], ["b", "d", 1],
-            ["c", "d", 5], ["c", "e", 3], ["d", "e", 2], ["d", "f", 4], ["e", "f", 6],
+            ["a", "b", 3],
+            ["a", "c", 2],
+            ["b", "c", 4],
+            ["b", "d", 1],
+            ["c", "d", 5],
+            ["c", "e", 3],
+            ["d", "e", 2],
+            ["d", "f", 4],
+            ["e", "f", 6],
         ],
         k: 3,
         seed: 23,

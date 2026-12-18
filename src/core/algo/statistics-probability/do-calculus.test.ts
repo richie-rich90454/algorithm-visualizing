@@ -31,7 +31,11 @@ function verdict(input: Record<string, unknown>) {
 
 describe("DoCalculus", () => {
     it("identifies the effect when a confounder is adjusted for", () => {
-        const edges: Edge[] = [["Z", "X"], ["Z", "Y"], ["X", "Y"]];
+        const edges: Edge[] = [
+            ["Z", "X"],
+            ["Z", "Y"],
+            ["X", "Y"],
+        ];
         const final = verdict({
             edges,
             treatment: "X",
@@ -47,7 +51,11 @@ describe("DoCalculus", () => {
     });
 
     it("rejects an empty adjustment set when confounding remains", () => {
-        const edges: Edge[] = [["Z", "X"], ["Z", "Y"], ["X", "Y"]];
+        const edges: Edge[] = [
+            ["Z", "X"],
+            ["Z", "Y"],
+            ["X", "Y"],
+        ];
         const final = verdict({
             edges,
             treatment: "X",
@@ -61,7 +69,11 @@ describe("DoCalculus", () => {
     });
 
     it("rejects adjusting for a descendant and for an opened collider", () => {
-        const mediator: Edge[] = [["X", "Z"], ["Z", "Y"], ["X", "Y"]];
+        const mediator: Edge[] = [
+            ["X", "Z"],
+            ["Z", "Y"],
+            ["X", "Y"],
+        ];
         expect(
             verdict({
                 edges: mediator,
@@ -73,7 +85,12 @@ describe("DoCalculus", () => {
             })?.["satisfied"],
         ).toBe(false);
 
-        const mbias: Edge[] = [["A", "X"], ["A", "B"], ["Y", "B"], ["X", "Y"]];
+        const mbias: Edge[] = [
+            ["A", "X"],
+            ["A", "B"],
+            ["Y", "B"],
+            ["X", "Y"],
+        ];
         const base = {
             edges: mbias,
             treatment: "X",
@@ -86,7 +103,11 @@ describe("DoCalculus", () => {
     });
 
     it("computes the adjustment as a weighted average over covariate states", () => {
-        const edges: Edge[] = [["Z", "X"], ["Z", "Y"], ["X", "Y"]];
+        const edges: Edge[] = [
+            ["Z", "X"],
+            ["Z", "Y"],
+            ["X", "Y"],
+        ];
         const final = verdict({
             edges,
             treatment: "X",

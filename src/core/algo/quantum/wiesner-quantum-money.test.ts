@@ -63,12 +63,20 @@ describe("Wiesner Quantum Money", () => {
 
     it("references every pseudocode line in the default run", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        expect(new Set(frames.map((frame) => frame.codeLineNumber)).size).toBe(mod.pseudocode?.length ?? 0);
+        expect(new Set(frames.map((frame) => frame.codeLineNumber)).size).toBe(
+            mod.pseudocode?.length ?? 0,
+        );
     });
 
     it("is deterministic across runs", () => {
-        const first = runCase({ bits: 10, seed: 99, counterfeit: true, measureBasis: "random" }, 10);
-        const second = runCase({ bits: 10, seed: 99, counterfeit: true, measureBasis: "random" }, 10);
+        const first = runCase(
+            { bits: 10, seed: 99, counterfeit: true, measureBasis: "random" },
+            10,
+        );
+        const second = runCase(
+            { bits: 10, seed: 99, counterfeit: true, measureBasis: "random" },
+            10,
+        );
         expect(first["outcomes"]).toEqual(second["outcomes"]);
         expect(first["verified"]).toEqual(second["verified"]);
         expect(first["forgedAccepted"]).toBe(second["forgedAccepted"]);

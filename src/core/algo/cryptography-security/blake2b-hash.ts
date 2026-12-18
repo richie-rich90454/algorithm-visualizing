@@ -17,8 +17,7 @@ interface BlakeInput {
 }
 
 const IV = [
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
 ];
 
 function add32(a: number, b: number): number {
@@ -96,7 +95,10 @@ function makeCells(words: number[], highlightRound: boolean): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BlakeInput | null) ?? {};
     const message = typeof task.message === "string" ? task.message : "abc";
-    const rounds = Math.max(1, Math.min(8, typeof task.rounds === "number" ? Math.trunc(task.rounds) : 2));
+    const rounds = Math.max(
+        1,
+        Math.min(8, typeof task.rounds === "number" ? Math.trunc(task.rounds) : 2),
+    );
     const m = messageWords(message);
     const v: number[] = [...IV, ...IV];
     let step = 0;
@@ -112,14 +114,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(v, false),
+        edges: [],
+        description: `Padded the message into sixteen little-endian 32-bit words.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 2, cols: 8, round: 0, rounds, v: [...v], digest: "" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(v, false),
+        edges: [],
+        description: `The working vector copies the eight-word state twice.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: 2, cols: 8, round: 0, rounds, v: [...v], digest: "" },
+    };
+    step += 1;
+
     for (let r = 1; r <= rounds; r += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(v, true),
+            edges: [],
+            description: `Round ${r}: apply G to the four columns.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: 2, cols: 8, round: r, rounds, v: [...v], digest: "" },
+        };
+        step += 1;
         compressRound(v, m);
         yield {
             stepNumber: step,
             entities: makeCells(v, true),
             edges: [],
-            description: `Round ${r}: eight column G mixes followed by eight diagonal G mixes.`,
-            codeLineNumber: 2,
+            description: `Round ${r}: apply G to the four diagonals.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { rows: 2, cols: 8, round: r, rounds, v: [...v], digest: "" },
         };
@@ -127,13 +161,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const state = IV.map((value, i) => (value ^ v[i] ^ v[i + 8]) >>> 0);
+    yield {
+        stepNumber: step,
+        entities: makeCells(v, false),
+        edges: [],
+        description: `Fold the working vector back with the initialization vector.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: 2, cols: 8, round: rounds, rounds, v: [...v], state, digest: "" },
+    };
+    step += 1;
     const digest = state.map(toHex).join("");
     yield {
         stepNumber: step,
         entities: makeCells(v, false),
         edges: [],
-        description: `Final state folded with the initialization vector; toy digest ${digest}.`,
-        codeLineNumber: 5,
+        description: `Done: print the eight state words as the toy digest ${digest}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { rows: 2, cols: 8, round: rounds, rounds, v: [...v], state, digest },
     };
@@ -178,8 +222,7 @@ const module: AlgorithmModule = {
         "for each round apply G to the four columns",
         "then apply G to the four diagonals",
         "fold the working vector back with the initial state",
-        "print the eight state words as the hex digest",
-        "done: report the toy digest",
+        "print the eight state words as the hex digest and report it",
     ],
 };
 

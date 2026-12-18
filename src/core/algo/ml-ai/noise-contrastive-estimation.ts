@@ -103,8 +103,10 @@ function makeCells(rows: number[][], activeRow: number, done: boolean): VisualEn
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NceInput | null) ?? {};
-    const data = Array.isArray(task.data) && task.data.length > 0 ? task.data.map(Number) : DEFAULT_DATA;
-    const noise = Array.isArray(task.noise) && task.noise.length > 0 ? task.noise.map(Number) : DEFAULT_NOISE;
+    const data =
+        Array.isArray(task.data) && task.data.length > 0 ? task.data.map(Number) : DEFAULT_DATA;
+    const noise =
+        Array.isArray(task.noise) && task.noise.length > 0 ? task.noise.map(Number) : DEFAULT_NOISE;
     const iterations = Math.min(40, Math.max(1, Math.floor(task.iterations ?? 8)));
 
     const dataMean = data.reduce((sum, value) => sum + value, 0) / data.length;
@@ -116,7 +118,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lastStats: NceStats = initial;
     const rows: number[][] = [[0, theta, initial.gradient, initial.hessian, initial.loss]];
 
-    const emit = (line: number, description: string, activeRow: number, done: boolean, extra: Record<string, number | boolean> = {}): VisualFrame => {
+    const emit = (
+        line: number,
+        description: string,
+        activeRow: number,
+        done: boolean,
+        extra: Record<string, number | boolean> = {},
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeCells(rows, activeRow, done),
@@ -142,42 +150,82 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(0, `Starting NCE at theta 0 with ${data.length} data and ${noise.length} noise samples.`, 0, false);
+    yield emit(
+        0,
+        `Starting NCE at theta 0 with ${data.length} data and ${noise.length} noise samples.`,
+        0,
+        false,
+    );
 
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         const stats = evaluate(theta, data, noise);
         lastStats = stats;
         yield emit(1, `Newton iteration ${iteration}.`, rows.length - 1, false, { iteration });
 
-        yield emit(2, `Scored data samples: their mean log-odds share is theta times ${dataMean.toFixed(4)}.`, rows.length - 1, false, {
-            gradient: stats.gradient,
-            hessian: stats.hessian,
-            loss: stats.loss,
-        });
-        yield emit(3, `Scored noise samples: their mean log-odds share is theta times ${noiseMean.toFixed(4)}.`, rows.length - 1, false, {
-            gradient: stats.gradient,
-            hessian: stats.hessian,
-            loss: stats.loss,
-        });
-        yield emit(4, `Gradient of the NCE objective is ${stats.gradient.toFixed(6)}.`, rows.length - 1, false, { gradient: stats.gradient, hessian: stats.hessian });
+        yield emit(
+            2,
+            `Scored data samples: their mean log-odds share is theta times ${dataMean.toFixed(4)}.`,
+            rows.length - 1,
+            false,
+            {
+                gradient: stats.gradient,
+                hessian: stats.hessian,
+                loss: stats.loss,
+            },
+        );
+        yield emit(
+            2,
+            `Scored noise samples: their mean log-odds share is theta times ${noiseMean.toFixed(4)}.`,
+            rows.length - 1,
+            false,
+            {
+                gradient: stats.gradient,
+                hessian: stats.hessian,
+                loss: stats.loss,
+            },
+        );
+        yield emit(
+            3,
+            `Gradient of the NCE objective is ${stats.gradient.toFixed(6)}.`,
+            rows.length - 1,
+            false,
+            { gradient: stats.gradient, hessian: stats.hessian },
+        );
 
         const hessian = Math.max(1e-9, stats.hessian);
-        yield emit(5, `Hessian is ${hessian.toFixed(6)}, so the Newton step is ${(stats.gradient / hessian).toFixed(6)}.`, rows.length - 1, false, {
-            hessian,
-        });
+        yield emit(
+            4,
+            `Hessian is ${hessian.toFixed(6)}, so the Newton step is ${(stats.gradient / hessian).toFixed(6)}.`,
+            rows.length - 1,
+            false,
+            {
+                hessian,
+            },
+        );
 
         theta += stats.gradient / hessian;
         const updated = evaluate(theta, data, noise);
         lastStats = updated;
         rows.push([iteration, theta, updated.gradient, updated.hessian, updated.loss]);
-        yield emit(6, `Updated theta to ${theta.toFixed(6)} with mean loss ${updated.loss.toFixed(6)}.`, rows.length - 1, false, {
-            gradient: updated.gradient,
-            hessian: updated.hessian,
-            loss: updated.loss,
-        });
+        yield emit(
+            4,
+            `Updated theta to ${theta.toFixed(6)} with mean loss ${updated.loss.toFixed(6)}.`,
+            rows.length - 1,
+            false,
+            {
+                gradient: updated.gradient,
+                hessian: updated.hessian,
+                loss: updated.loss,
+            },
+        );
     }
 
-    yield emit(7, `Done: theta ${theta.toFixed(6)} estimates the log-density ratio slope.`, -1, true);
+    yield emit(
+        5,
+        `Done: theta ${theta.toFixed(6)} estimates the log-density ratio slope.`,
+        -1,
+        true,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -215,11 +263,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize theta = 0",
         "for each Newton iteration",
-        "compute the data log-odds sigmoid(theta * x)",
-        "compute the noise log-odds sigmoid(theta * x)",
+        "compute the data and noise log-odds sigmoid(theta * x)",
         "gradient = mean data x * (1 - sigmoid) - mean noise x * sigmoid",
-        "hessian = mean x^2 * sigmoid * (1 - sigmoid) over all samples",
-        "theta = theta + gradient / hessian",
+        "hessian = mean x^2 * sigmoid * (1 - sigmoid), then theta = theta + gradient / hessian",
         "done: theta estimates the log-density ratio slope",
     ],
 };

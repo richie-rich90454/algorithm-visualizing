@@ -76,7 +76,9 @@ function makeCells(
             type: "cell" as const,
             label: lambda === 0 ? `${n}:?` : `${n}:${lambda > 0 ? "+1" : "-1"}`,
             value: lambda,
-            state: states.get(n) ?? (n < current ? "sorted" : n === current ? "comparing" : "unvisited"),
+            state:
+                states.get(n) ??
+                (n < current ? "sorted" : n === current ? "comparing" : "unvisited"),
             x: 0,
             y: 0,
             width: 0,
@@ -94,7 +96,8 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const limit = typeof task.n === "number" && task.n >= 1 ? Math.floor(task.n) : DEFAULT_N;
+    const limit =
+        typeof task.n === "number" && task.n >= 1 ? Math.min(300, Math.floor(task.n)) : DEFAULT_N;
     const spf = smallestPrimeFactors(limit);
     const values = new Array<number>(limit + 1).fill(0);
 
@@ -133,7 +136,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const prime = spf[remaining] ?? remaining;
             yield {
                 stepNumber: step,
-                entities: makeCells(limit, values, n, new Map<number, EntityState>([[n, "active"]])),
+                entities: makeCells(
+                    limit,
+                    values,
+                    n,
+                    new Map<number, EntityState>([[n, "active"]]),
+                ),
                 edges: [],
                 description: `${remaining} is divisible by ${prime}.`,
                 codeLineNumber: 2,
@@ -147,7 +155,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             yield {
                 stepNumber: step,
-                entities: makeCells(limit, values, n, new Map<number, EntityState>([[n, "active"]])),
+                entities: makeCells(
+                    limit,
+                    values,
+                    n,
+                    new Map<number, EntityState>([[n, "active"]]),
+                ),
                 edges: [],
                 description: `Ω(${n}) is now ${omega}.`,
                 codeLineNumber: 3,
@@ -159,28 +172,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const lambda = omega % 2 === 0 ? 1 : -1;
         values[n] = lambda;
-
-        yield {
-            stepNumber: step,
-            entities: makeCells(limit, values, n),
-            edges: [],
-            description: `Ω(${n}) = ${omega} is ${omega % 2 === 0 ? "even" : "odd"}, so λ(${n}) = ${lambda > 0 ? "+1" : "-1"}.`,
-            codeLineNumber: 4,
-            layout: "grid",
-            meta: { n, omega, lambda },
-        };
-        step += 1;
-
         sum += lambda;
 
         yield {
             stepNumber: step,
             entities: makeCells(limit, values, n),
             edges: [],
-            description: `Running sum L(${n}) = ${sum}.`,
-            codeLineNumber: 5,
+            description: `Ω(${n}) = ${omega} is ${omega % 2 === 0 ? "even" : "odd"}, so λ(${n}) = ${lambda > 0 ? "+1" : "-1"}; running sum L(${n}) = ${sum}.`,
+            codeLineNumber: 4,
             layout: "grid",
-            meta: { n, sum },
+            meta: { n, omega, lambda, sum },
         };
         step += 1;
     }
@@ -193,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(limit, values, limit, finalStates),
         edges: [],
         description: `Done: λ values up to ${limit} sum to ${sum}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { sum, lambdas: values.slice(1) },
     };
@@ -237,8 +238,7 @@ const module: AlgorithmModule = {
         "for each n from 2 to the limit",
         "divide n by its smallest prime factor",
         "count each prime factor with multiplicity",
-        "λ(n) = +1 when the count is even, else -1",
-        "add λ(n) to the running summatory total",
+        "λ(n) = +1 when the count is even, else -1; add it to the running total",
         "done: report the λ values and their sum",
     ],
 };

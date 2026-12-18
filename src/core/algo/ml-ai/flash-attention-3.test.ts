@@ -14,13 +14,7 @@ function softmax(row: number[]): number[] {
 }
 
 /** Independent full softmax-attention reference from the report matrices. */
-function reference(
-    q: number[],
-    k: number[],
-    v: number[],
-    n: number,
-    dk: number,
-): number[] {
+function reference(q: number[], k: number[], v: number[], n: number, dk: number): number[] {
     const at = (arr: number[], i: number, j: number) => arr[i * dk + j] ?? 0;
     const out: number[] = [];
     for (let i = 0; i < n; i += 1) {
@@ -102,6 +96,38 @@ describe("FlashAttention-3 (Tiled Online Softmax)", () => {
         const referenceOut = final?.["referenceOut"] as number[];
         expect(Array.isArray(referenceOut)).toBe(true);
         expect(referenceOut.length).toBeGreaterThan(0);
+    });
+
+    it("running sums in every frame match an independent recomputation", () => {
+        const input = mod.defaultInput as { tokens: number[][]; tileK: number; seed: number };
+        const frames = [...mod.run(input)];
+        const final = frames[frames.length - 1]!.meta;
+        const q = final["q"] as number[];
+        const k = final["k"] as number[];
+        const n = input.tokens.length;
+        const dk = input.tokens[0]!.length;
+        const at = (arr: number[], i: number, j: number) => arr[i * dk + j] ?? 0;
+        const scores = Array.from({ length: n }, (_v, i) =>
+            Array.from({ length: n }, (_x, j) => {
+                let s = 0;
+                for (let d = 0; d < dk; d += 1) s += at(q, i, d) * at(k, j, d);
+                return s / Math.sqrt(dk);
+            }),
+        );
+        const rowSumFrames = frames.filter(
+            (frame) => Array.isArray(frame.meta["rowSum"]) && frame.meta["rowMax"] !== undefined,
+        );
+        expect(rowSumFrames.length).toBeGreaterThan(0);
+        for (const frame of rowSumFrames) {
+            const revealed = frame.meta["revealed"] as number;
+            const rowSum = frame.meta["rowSum"] as number[];
+            for (let i = 0; i < n; i += 1) {
+                const seen = scores[i]!.slice(0, revealed);
+                const max = Math.max(...seen);
+                const expected = seen.reduce((sum, value) => sum + Math.exp(value - max), 0);
+                expect(rowSum[i]).toBeCloseTo(expected, 9);
+            }
+        }
     });
 
     it("terminates cleanly", () => {

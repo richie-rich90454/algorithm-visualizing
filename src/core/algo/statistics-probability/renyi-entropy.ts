@@ -60,7 +60,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         : [0.4, 0.25, 0.15, 0.1, 0.1];
     const alpha = typeof task.alpha === "number" && Number.isFinite(task.alpha) ? task.alpha : 2;
     const total = raw.reduce((sum, value) => sum + Math.max(0, value), 0);
-    const probabilities = total > 0 ? raw.map((value) => Math.max(0, value) / total) : raw.map(() => 0);
+    const probabilities =
+        total > 0 ? raw.map((value) => Math.max(0, value) / total) : raw.map(() => 0);
     const n = probabilities.length;
 
     yield {
@@ -73,6 +74,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, alpha, powerSum: 0, entropy: 0 },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(probabilities, -1, false),
+        edges: [],
+        description: `Probabilities normalized to sum to one: ${probabilities.map((p) => p.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, alpha, powerSum: 0, entropy: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(probabilities, -1, false),
+        edges: [],
+        description: "Power sum starts at zero.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, alpha, powerSum: 0, entropy: 0 },
+    };
 
     let powerSum = 0;
     for (let i = 0; i < n; i += 1) {
@@ -99,10 +118,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ? Math.log(powerSum) / (1 - alpha)
                 : 0;
     yield {
+        stepNumber: step++,
+        entities: makeBars(probabilities, -1, false),
+        edges: [],
+        description: `Natural logarithm of the power sum: ${Math.log(Math.max(1e-300, powerSum)).toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { n, alpha, powerSum, entropy: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(probabilities, -1, false),
+        edges: [],
+        description:
+            Math.abs(alpha - 1) < 1e-12
+                ? `Order one, so use Shannon entropy: ${entropy.toFixed(4)}.`
+                : `Divide by one minus alpha: ${entropy.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { n, alpha, powerSum, entropy },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(probabilities, -1, true),
         edges: [],
-        description: `Power sum is ${powerSum.toFixed(4)}; Renyi entropy is ${entropy.toFixed(4)}.`,
+        description: `Done: power sum ${powerSum.toFixed(4)}; Renyi entropy ${entropy.toFixed(4)}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: { n, alpha, powerSum, entropy },

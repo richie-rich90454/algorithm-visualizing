@@ -95,6 +95,10 @@ export function categoryUtility(children: Counts[], parent: Counts): number {
 function subsets(values: string[]): string[][][] {
     const result: string[][][] = [];
     const size = values.length;
+    // shortcut: 2^size enumeration, capped at 16 values per node; raise only if real data needs wider alphabets.
+    if (size > 16) {
+        return result;
+    }
     for (let mask = 1; mask < (1 << size) - 1; mask += 1) {
         const left: string[] = [];
         const right: string[] = [];
@@ -125,8 +129,14 @@ function splitCounts(counts: Counts, values: string[]): Counts {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<CobwebInput> | null) ?? {};
-    const instances = Array.isArray(task.instances) && task.instances.length > 0 ? task.instances : ["a", "b", "a", "a", "b", "c", "a", "c", "b", "a"];
-    const depthLimit = typeof task.depthLimit === "number" ? Math.max(1, Math.floor(task.depthLimit)) : 2;
+    const instances =
+        Array.isArray(task.instances) && task.instances.length > 0
+            ? task.instances
+            : ["a", "b", "a", "a", "b", "c", "a", "c", "b", "a"];
+    const depthLimit =
+        typeof task.depthLimit === "number"
+            ? Math.max(1, Math.min(8, Math.floor(task.depthLimit)))
+            : 2;
 
     let nextId = 1;
     const root: CobwebNode = { id: 0, counts: new Map(), total: 0, children: [], depth: 0 };
@@ -143,12 +153,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const chooseOperator = (node: CobwebNode, value: string): Operator => {
         const parent = node.counts;
-        let best: Operator = { score: -Infinity, children: node.children.slice(), host: node, kind: "none", line: 6 };
+        let best: Operator = {
+            score: -Infinity,
+            children: node.children.slice(),
+            host: node,
+            kind: "none",
+            line: 6,
+        };
 
         node.children.forEach((child) => {
             const host = makeNode(addOne(child.counts, value), node.depth + 1, child.children);
-            const children = node.children.map((candidate) => (candidate === child ? host : candidate));
-            const score = categoryUtility(children.map((candidate) => candidate.counts), parent);
+            const children = node.children.map((candidate) =>
+                candidate === child ? host : candidate,
+            );
+            const score = categoryUtility(
+                children.map((candidate) => candidate.counts),
+                parent,
+            );
             if (score > best.score) {
                 best = { score, children, host, kind: "insert", line: 2 };
             }
@@ -156,9 +177,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const created = makeNode(new Map([[value, 1]]), node.depth + 1);
         const createdChildren = [...node.children, created];
-        const createdScore = categoryUtility(createdChildren.map((candidate) => candidate.counts), parent);
+        const createdScore = categoryUtility(
+            createdChildren.map((candidate) => candidate.counts),
+            parent,
+        );
         if (createdScore > best.score) {
-            best = { score: createdScore, children: createdChildren, host: created, kind: "create", line: 3 };
+            best = {
+                score: createdScore,
+                children: createdChildren,
+                host: created,
+                kind: "create",
+                line: 3,
+            };
         }
 
         for (let i = 0; i < node.children.length; i += 1) {
@@ -175,7 +205,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const host = makeNode(addOne(mergedCounts, value), node.depth + 1);
                 const children = node.children.filter((_, index) => index !== i && index !== j);
                 children.push(host);
-                const score = categoryUtility(children.map((candidate) => candidate.counts), parent);
+                const score = categoryUtility(
+                    children.map((candidate) => candidate.counts),
+                    parent,
+                );
                 if (score > best.score) {
                     best = { score, children, host, kind: "merge", line: 4 };
                 }
@@ -185,15 +218,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         node.children.forEach((child) => {
             const values = [...child.counts.keys()];
             for (const [leftValues, rightValues] of subsets(values)) {
-                const leftCounts = splitCounts(child.counts, leftValues);
-                const rightCounts = splitCounts(child.counts, rightValues);
-                const hosts = [makeNode(addOne(leftCounts, value), node.depth + 1), makeNode(addOne(rightCounts, value), node.depth + 1)];
-                for (const host of hosts) {
+                const halves = [
+                    splitCounts(child.counts, leftValues),
+                    splitCounts(child.counts, rightValues),
+                ];
+                for (let pick = 0; pick < halves.length; pick += 1) {
+                    const hosts = halves.map((counts, index) =>
+                        makeNode(index === pick ? addOne(counts, value) : counts, node.depth + 1),
+                    );
                     const children = node.children.filter((candidate) => candidate !== child);
                     children.push(...hosts);
-                    const score = categoryUtility(children.map((candidate) => candidate.counts), parent);
+                    const score = categoryUtility(
+                        children.map((candidate) => candidate.counts),
+                        parent,
+                    );
                     if (score > best.score) {
-                        best = { score, children, host, kind: "split", line: 5 };
+                        best = {
+                            score,
+                            children,
+                            host: hosts[pick] as CobwebNode,
+                            kind: "split",
+                            line: 5,
+                        };
                     }
                 }
             }
@@ -207,8 +253,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const edges: VisualEdge[] = [];
         let order = 0;
         const visit = (node: CobwebNode, parent: number): void => {
-            const label = node.total === 0 ? "empty" : [...node.counts.entries()].map(([key, count]) => `${key}:${count}`).join(" ");
-            const state: EntityState = activePath.has(node.id) ? "comparing" : node.children.length === 0 ? "visited" : "idle";
+            const label =
+                node.total === 0
+                    ? "empty"
+                    : [...node.counts.entries()].map(([key, count]) => `${key}:${count}`).join(" ");
+            const state: EntityState = activePath.has(node.id)
+                ? "comparing"
+                : node.children.length === 0
+                  ? "visited"
+                  : "idle";
             entities.push({
                 id: `node-${node.id}`,
                 type: "node",
@@ -223,7 +276,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
             order += 1;
             if (parent >= 0) {
-                edges.push({ id: `edge-${parent}-${node.id}`, sourceId: `node-${parent}`, targetId: `node-${node.id}`, label: "", state: "idle", directed: true });
+                edges.push({
+                    id: `edge-${parent}-${node.id}`,
+                    sourceId: `node-${parent}`,
+                    targetId: `node-${node.id}`,
+                    label: "",
+                    state: "idle",
+                    directed: true,
+                });
             }
             node.children.forEach((child) => visit(child, node.id));
         };
@@ -231,9 +291,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return { entities, edges };
     };
 
-    const emit = (description: string, codeLineNumber: number, extra: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const countConcepts = (node: CobwebNode): number =>
+        1 + node.children.reduce((sum, child) => sum + countConcepts(child), 0);
+
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         const { entities, edges } = flatten();
-        const rootScore = categoryUtility(root.children.map((child) => child.counts), root.counts);
+        const rootScore = categoryUtility(
+            root.children.map((child) => child.counts),
+            root.counts,
+        );
         return {
             stepNumber: step,
             entities,
@@ -241,7 +311,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "tree",
-            meta: { instances: instances.length, depthLimit, nodes: entities.length, rootCategoryUtility: rootScore, ...extra },
+            meta: {
+                instances: instances.length,
+                depthLimit,
+                nodes: entities.length,
+                rootCategoryUtility: rootScore,
+                ...extra,
+            },
         };
     };
 
@@ -253,7 +329,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         root.counts = addOne(root.counts, value);
         root.total += 1;
         activePath = new Set([root.id]);
-        yield emit(`Instance ${index} (${value}) starts at the root.`, 1, { instance: index, value });
+        yield emit(`Instance ${index} (${value}) starts at the root.`, 1, {
+            instance: index,
+            value,
+        });
         step += 1;
 
         let node = root;
@@ -263,26 +342,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 break;
             }
             if (index === 0) {
-                yield emit(`Existing-child placement scores ${chosen.kind === "insert" ? chosen.score.toFixed(4) : "are dominated"}.`, 2, { operator: "insert" });
+                yield emit(
+                    `Existing-child placement scores ${chosen.kind === "insert" ? chosen.score.toFixed(4) : "are dominated"}.`,
+                    2,
+                    { operator: "insert" },
+                );
                 step += 1;
-                yield emit(`Creating a new child scores ${chosen.kind === "create" ? chosen.score.toFixed(4) : "are dominated"}.`, 3, { operator: "create" });
+                yield emit(
+                    `Creating a new child scores ${chosen.kind === "create" ? chosen.score.toFixed(4) : "are dominated"}.`,
+                    2,
+                    { operator: "create" },
+                );
                 step += 1;
-                yield emit(`Merging two children scores ${chosen.kind === "merge" ? chosen.score.toFixed(4) : "are dominated"}.`, 4, { operator: "merge" });
+                yield emit(
+                    `Merging two children scores ${chosen.kind === "merge" ? chosen.score.toFixed(4) : "are dominated"}.`,
+                    2,
+                    { operator: "merge" },
+                );
                 step += 1;
-                yield emit(`Splitting a child scores ${chosen.kind === "split" ? chosen.score.toFixed(4) : "are dominated"}.`, 5, { operator: "split" });
+                yield emit(
+                    `Splitting a child scores ${chosen.kind === "split" ? chosen.score.toFixed(4) : "are dominated"}.`,
+                    2,
+                    { operator: "split" },
+                );
                 step += 1;
             }
             node.children = chosen.children;
             activePath.add(chosen.host.id);
-            yield emit(`Applied ${chosen.kind} with category utility ${chosen.score.toFixed(4)}.`, 6, { operator: chosen.kind, categoryUtility: chosen.score });
+            yield emit(
+                `Applied ${chosen.kind} with category utility ${chosen.score.toFixed(4)}.`,
+                3,
+                { operator: chosen.kind, categoryUtility: chosen.score },
+            );
             step += 1;
             node = chosen.host;
-            yield emit(`Descended to depth ${node.depth}.`, 7, { depth: node.depth });
+            yield emit(`Descended to depth ${node.depth}.`, 3, { depth: node.depth });
             step += 1;
         }
     }
 
-    yield emit(`Done: ${nextId} concepts with root category utility ${categoryUtility(root.children.map((child) => child.counts), root.counts).toFixed(4)}.`, 8);
+    yield emit(
+        `Done: ${countConcepts(root)} concepts with root category utility ${categoryUtility(
+            root.children.map((child) => child.counts),
+            root.counts,
+        ).toFixed(4)}.`,
+        4,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -296,12 +401,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "given a stream of instances and a depth limit",
         "for each instance, start at the root",
-        "evaluate category utility of adding it to an existing child",
-        "evaluate category utility of creating a new child",
-        "evaluate category utility of merging two children",
-        "evaluate category utility of splitting a child",
-        "apply the operator with the highest category utility",
-        "descend into the child holding the instance and repeat to the depth limit",
+        "evaluate category utility of placing, creating, merging, or splitting",
+        "apply the operator with the highest utility and descend, repeating to the depth limit",
         "report the tree and its root category utility",
     ],
     education: {

@@ -43,10 +43,15 @@ function rng(seed: number): () => number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { adjacency?: Adj; start?: string; target?: string; seed?: number; maxSteps?: number } | null
-    ) ?? {};
-    const adjacency: Adj = task.adjacency ?? {
+    const task =
+        (input as {
+            adjacency?: Adj;
+            start?: string;
+            target?: string;
+            seed?: number;
+            maxSteps?: number;
+        } | null) ?? {};
+    const raw: Adj = task.adjacency ?? {
         A: ["B", "C"],
         B: ["A", "C", "D"],
         C: ["A", "B", "D", "E"],
@@ -56,10 +61,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const labels = [
         ...new Set([
-            ...Object.keys(adjacency),
-            ...Object.values(adjacency).flatMap((ns) => ns.map((n) => String(n))),
+            ...Object.keys(raw),
+            ...Object.values(raw).flatMap((ns) => ns.map((n) => String(n))),
         ]),
     ].sort();
+    const adjacency: Adj = {};
+    for (const label of labels) adjacency[label] = [];
+    for (const [u, targets] of Object.entries(raw)) {
+        for (const rawTarget of targets) {
+            const v = String(rawTarget);
+            if (u === v || !adjacency[u] || !adjacency[v]) continue;
+            if (!adjacency[u].includes(v)) adjacency[u].push(v);
+            if (!adjacency[v].includes(u)) adjacency[v].push(u);
+        }
+    }
     if (labels.length === 0) {
         yield {
             stepNumber: 0,
@@ -73,18 +88,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const start = task.start && labels.includes(task.start) ? task.start : (labels[0] as string);
-    const target = task.target && labels.includes(task.target) ? task.target : labels[labels.length - 1] as string;
+    const target =
+        task.target && labels.includes(task.target)
+            ? task.target
+            : (labels[labels.length - 1] as string);
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
-    const maxSteps = typeof task.maxSteps === "number" ? Math.max(1, Math.floor(task.maxSteps)) : 120;
+    const maxSteps =
+        typeof task.maxSteps === "number"
+            ? Math.max(1, Math.min(1000, Math.floor(task.maxSteps)))
+            : 120;
     const next = rng(seed);
     const allEdges: Array<{ a: string; b: string; id: string }> = [];
-    const seen = new Set<string>();
     for (const a of labels) {
         for (const b of adjacency[a] ?? []) {
-            if (!labels.includes(b) || a === b) continue;
-            const key = `${a}|${b}`;
-            if (seen.has(key)) continue;
-            seen.add(key);
+            if (a >= b) continue;
             allEdges.push({ a, b, id: `edge-${a}-${b}` });
         }
     }
@@ -112,15 +129,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const edges = allEdges.map((e) => {
             const idxA = trace.indexOf(e.a);
             const idxB = trace.indexOf(e.b);
-            const onTrace = idxA >= 0 && idxB === idxA + 1;
-            const erasedEdge = erased.includes(`${e.a}|${e.b}`);
+            const onTrace = idxA >= 0 && idxB >= 0 && Math.abs(idxA - idxB) === 1;
+            const key = `${e.a}|${e.b}`;
+            const erasedEdge = erased.includes(key) || erased.includes(`${e.b}|${e.a}`);
             return {
                 id: e.id,
                 sourceId: `node-${e.a}`,
                 targetId: `node-${e.b}`,
                 label: "",
-                state: erasedEdge ? ("error" as const) : onTrace ? ("path" as const) : ("idle" as const),
-                directed: true,
+                state: erasedEdge
+                    ? ("error" as const)
+                    : onTrace
+                      ? ("path" as const)
+                      : ("idle" as const),
+                directed: false,
             };
         });
         return {
@@ -143,16 +165,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(`Start at ${start}; erase loops until ${target} is reached.`, 0);
     step += 1;
 
+    yield snap(`Entering the loop while ${target} is not reached and steps remain.`, 5);
+    step += 1;
     while (!reached && steps < maxSteps) {
         erased = [];
         const current = trace[trace.length - 1] as string;
         const candidates = (adjacency[current] ?? []).filter((c) => labels.includes(c));
         if (candidates.length === 0) {
-            yield snap(`Dead end at ${current}: the walk cannot continue.`, 4);
+            yield snap(`Dead end at ${current}: the walk cannot continue.`, 6);
             step += 1;
             break;
         }
         const chosen = candidates[Math.floor(next() * candidates.length)] as string;
+        yield snap(`Chose random neighbor ${chosen} of ${current}.`, 1);
+        step += 1;
         steps += 1;
         const index = trace.indexOf(chosen);
         if (index >= 0) {
@@ -160,21 +186,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 erased.push(`${trace[i]}|${trace[i + 1]}`);
             }
             trace.length = index + 1;
-            yield snap(`Step ${steps}: walked to ${chosen}, which is already on the trace - erase the loop.`, 3);
+            yield snap(
+                `Step ${steps}: walked to ${chosen}, which is already on the trace - erase the loop.`,
+                2,
+            );
         } else {
             trace.push(chosen);
-            yield snap(`Step ${steps}: extend the trace to ${chosen}.`, 2);
+            yield snap(`Step ${steps}: append ${chosen} to the trace.`, 3);
         }
         step += 1;
         reached = chosen === target;
+        yield snap(`Advanced the current vertex to ${chosen}.`, 4);
+        step += 1;
     }
 
     yield snap(
         reached
-            ? `Reached ${target} after ${steps} step(s); the loop-free path has ${trace.length} vertices.`
-            : `Stopped after ${steps} step(s) without reaching ${target}.`,
+            ? `Target ${target} reached; stopping after ${steps} step(s).`
+            : `Step budget expired; stopping after ${steps} step(s).`,
         6,
     );
+    step += 1;
+    yield snap(`Reported loop-free path [${trace.join(" -> ")}] with ${trace.length} vertices.`, 7);
 }
 
 const module: AlgorithmModule = {
@@ -224,11 +257,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set the trace to the start vertex",
-        "while the target has not been reached and steps remain",
         "choose a random neighbor of the current vertex",
         "if that neighbor is already on the trace, erase the loop back to it",
         "otherwise append the neighbor to the trace",
         "advance the current vertex to the chosen neighbor",
+        "while the target is not reached and steps remain, repeat",
         "stop when the target is reached or the step budget expires",
         "report the loop-free path and its length",
     ],

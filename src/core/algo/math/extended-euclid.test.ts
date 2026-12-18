@@ -13,6 +13,21 @@ describe("ExtendedEuclid", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("satisfies the Bezout identity with the true gcd", () => {
+        const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+        for (const [a, b] of [
+            [48, 36],
+            [240, 46],
+            [17, 5],
+            [0, 9],
+        ] as const) {
+            const frames = [...extendedEuclid.run({ a, b })];
+            const meta = frames.at(-1)?.meta as { gcd: number; bezoutX: number; bezoutY: number };
+            expect(meta.gcd).toBe(gcd(a, b));
+            expect(a * meta.bezoutX + b * meta.bezoutY).toBe(meta.gcd);
+        }
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = extendedEuclid.run(extendedEuclid.defaultInput);
         let frames = 0;

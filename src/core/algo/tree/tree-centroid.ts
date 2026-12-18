@@ -32,7 +32,11 @@ import { makeTreeEdges, makeTreeNodes } from "./tree-util";
 type Input = { parentMap?: Record<string, string | null>; ids?: string[] };
 
 /** Count vertices reachable from start without passing through banned. */
-function componentSizeAvoiding(adjacency: Map<string, string[]>, start: string, banned: string): number {
+function componentSizeAvoiding(
+    adjacency: Map<string, string[]>,
+    start: string,
+    banned: string,
+): number {
     const seen = new Set<string>([start]);
     const queue = [start];
     while (queue.length > 0) {
@@ -111,6 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const sizes = new Map<string, number>();
+    let candidateIndex = 0;
     for (const v of ids) {
         const worst = largestComponent(adjacency, v);
         sizes.set(v, worst);
@@ -138,19 +143,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
 
         const neighbors = adjacency.get(v) ?? [];
-        const parts = neighbors.length === 0
-            ? "no neighbors, so removing it leaves no component"
-            : neighbors.map((u) => `${u}:${componentSizeAvoiding(adjacency, u, v)}`).join(", ");
+        const parts =
+            neighbors.length === 0
+                ? "no neighbors, so removing it leaves no component"
+                : neighbors.map((u) => `${u}:${componentSizeAvoiding(adjacency, u, v)}`).join(", ");
 
         yield {
             stepNumber: step++,
             entities,
             edges,
             description: `Remove ${v}: component sizes ${parts}; largest ${worst}, limit ${limit}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + (candidateIndex % 3),
             layout: "tree",
             meta: { vertex: v, maxComponent: worst, limit, vertices: ids.length },
         };
+        candidateIndex += 1;
     }
 
     const centroids = ids.filter((v) => (sizes.get(v) ?? 0) <= limit);
@@ -211,10 +218,8 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "build undirected adjacency from the parent pointers",
-        "set the size limit to half the number of vertices",
-        "for each candidate vertex do the following",
-        "measure each component left after removing the candidate",
+        "build undirected adjacency from the parent pointers and set the size limit to half the vertices",
+        "for each candidate vertex measure each component left after removing it",
         "record the largest component and compare it with the limit",
         "collect every vertex whose largest component fits the limit",
         "done: report the one or two centroids",

@@ -146,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(`Step from state ${state} to state ${next}.`, 3, state, { episode, reward });
             step += 1;
 
-            yield frame(`Observe reward ${reward.toFixed(3)} and next state ${next}.`, 4, state, {
+            yield frame(`Observe reward ${reward.toFixed(3)} and next state ${next}.`, 3, state, {
                 episode,
                 reward,
                 nextState: next,
@@ -154,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             const delta = reward + gamma * (values[next] ?? 0) - (values[state] ?? 0);
-            yield frame(`TD error delta = ${delta.toFixed(4)}.`, 5, state, {
+            yield frame(`TD error delta = ${delta.toFixed(4)}.`, 3, state, {
                 episode,
                 reward,
                 nextState: next,
@@ -166,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let index = 0; index < states; index += 1) {
                 values[index] = (values[index] ?? 0) + alpha * delta * (traces[index] ?? 0);
             }
-            yield frame("Raise the current trace and update every value by alpha times delta times its trace.", 6, state, {
+            yield frame("Raise the current trace and update every value by alpha times delta times its trace.", 4, state, {
                 episode,
                 reward,
                 nextState: next,
@@ -177,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let index = 0; index < states; index += 1) {
                 traces[index] = gamma * lambda * (traces[index] ?? 0);
             }
-            yield frame("Decay every trace by gamma times lambda.", 7, state, {
+            yield frame("Decay every trace by gamma times lambda.", 4, state, {
                 episode,
                 reward,
                 nextState: next,
@@ -189,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield frame(`Done: the learned values are ${values.map((value) => value.toFixed(3)).join(", ")}.`, 8, terminal, {
+    yield frame(`Done: the learned values are ${values.map((value) => value.toFixed(3)).join(", ")}.`, 5, terminal, {
         converged: true,
     });
 }
@@ -239,11 +239,8 @@ const module: AlgorithmModule = {
         "initialize every value V(s) and every trace e(s) to zero",
         "for each episode",
         "start at the initial state and clear all traces",
-        "for each step until the terminal state",
-        "observe the reward r and the next state s'",
-        "compute the TD error delta = r + gamma V(s') - V(s)",
-        "raise e(s) by one and update V(u) += alpha delta e(u) for every u",
-        "decay every trace e(u) = gamma lambda e(u)",
+        "for each step, observe the reward r and next state s', then compute the TD error",
+        "raise e(s), update V(u) += alpha delta e(u), and decay every trace",
         "done: report the learned state values",
     ],
 };

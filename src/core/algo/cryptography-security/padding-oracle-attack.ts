@@ -91,19 +91,32 @@ function makeBars(values: number[], focus: number, state: EntityState): VisualEn
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as OracleInput | null) ?? {};
-    const key = Array.isArray(task.key) && task.key.length === 4
-        ? task.key.map((v) => Math.floor(Number(v) || 0) & 0xff)
-        : [0x11, 0x23, 0x47, 0x65];
-    const iv = Array.isArray(task.iv) && task.iv.length === 4
-        ? task.iv.map((v) => Math.floor(Number(v) || 0) & 0xff)
-        : [0x0a, 0x14, 0x1e, 0x28];
-    const text = String(task.plaintext ?? "SECRET!").slice(0, 4).padEnd(4, "A");
+    const key =
+        Array.isArray(task.key) && task.key.length === 4
+            ? task.key.map((v) => Math.floor(Number(v) || 0) & 0xff)
+            : [0x11, 0x23, 0x47, 0x65];
+    const iv =
+        Array.isArray(task.iv) && task.iv.length === 4
+            ? task.iv.map((v) => Math.floor(Number(v) || 0) & 0xff)
+            : [0x0a, 0x14, 0x1e, 0x28];
+    const text = String(task.plaintext ?? "SECRET!")
+        .slice(0, 4)
+        .padEnd(4, "A");
     const plain = [...text].map((ch) => ch.charCodeAt(0) & 0xff);
-    const cipher = encryptBlock(plain.map((value, i) => value ^ (iv[i] ?? 0)), key);
+    const cipher = encryptBlock(
+        plain.map((value, i) => value ^ (iv[i] ?? 0)),
+        key,
+    );
     const intermediate = new Array<number>(4).fill(0);
     const forged = new Array<number>(4).fill(0);
     let step = 0;
-    const emit = (description: string, codeLine: number, focus: number, state: EntityState, extra: Record<string, unknown>) => ({
+    const emit = (
+        description: string,
+        codeLine: number,
+        focus: number,
+        state: EntityState,
+        extra: Record<string, unknown>,
+    ) => ({
         stepNumber: step++,
         entities: makeBars(forged, focus, state),
         edges: [],
@@ -121,11 +134,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(`Padding oracle attack on a four-byte CBC block with key ${key.join(",")}.`, 0, -1, "idle", { phase: "setup" });
+    yield emit(
+        `Padding oracle attack on a four-byte CBC block with key ${key.join(",")}.`,
+        0,
+        -1,
+        "idle",
+        { phase: "setup" },
+    );
+
+    yield emit(
+        `The oracle returns one bit: whether the four-byte PKCS#7 padding is valid.`,
+        1,
+        -1,
+        "idle",
+        { phase: "oracle" },
+    );
 
     for (let position = 3; position >= 0; position -= 1) {
         const padValue = 4 - position;
+        yield emit(
+            `Probe byte position ${position} (pad length ${padValue}).`,
+            2,
+            position,
+            "comparing",
+            { phase: "position", position, padValue },
+        );
         for (let j = position + 1; j < 4; j += 1) forged[j] = (intermediate[j] ?? 0) ^ padValue;
+        yield emit(
+            `Set trailing forged bytes so the padding reads ${padValue}.`,
+            3,
+            position,
+            "comparing",
+            { phase: "pad", position, padValue, forged: [...forged] },
+        );
         let found = -1;
         for (let guess = 0; guess < 256; guess += 1) {
             forged[position] = guess;
@@ -135,21 +176,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         if (found < 0) {
-            yield emit(`No valid guess at byte ${position}; the toy oracle is inconsistent.`, 6, position, "error", { phase: "fail", position });
+            yield emit(
+                `No valid guess at byte ${position}; the toy oracle is inconsistent.`,
+                6,
+                position,
+                "error",
+                { phase: "fail", position },
+            );
             return;
         }
         intermediate[position] = found ^ padValue;
         yield emit(
-            `Byte ${position}: guess ${found} made padding valid, so intermediate byte is ${intermediate[position]}.`,
+            `Byte ${position}: 256-way search accepted guess ${found}.`,
             4,
             position,
             "sorted",
             { phase: "byte", position, guess: found, padValue },
         );
+        yield emit(
+            `Byte ${position}: intermediate = guess XOR pad = ${found} XOR ${padValue} = ${intermediate[position]}.`,
+            5,
+            position,
+            "sorted",
+            {
+                phase: "intermediate",
+                position,
+                guess: found,
+                padValue,
+                intermediate: [...intermediate],
+            },
+        );
     }
 
     const recovered = intermediate.map((value, i) => value ^ (iv[i] ?? 0));
     const match = recovered.every((value, i) => value === plain[i]);
+    yield emit(
+        `XOR the intermediates with the real IV: [${recovered.join(", ")}].`,
+        6,
+        -1,
+        "visited",
+        { phase: "recover", recovered },
+    );
+    yield emit(
+        `Compare with the original plaintext [${plain.join(", ")}]: ${match}.`,
+        7,
+        -1,
+        match ? "sorted" : "error",
+        { phase: "compare", recovered, match: match ? 1 : 0 },
+    );
     yield emit(
         match
             ? `Recovered plaintext [${recovered.join(", ")}] equals the original block without using the key.`

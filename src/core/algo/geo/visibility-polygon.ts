@@ -5,6 +5,25 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
+type Pt = [number, number];
+
+const samePoint = (a: Pt, b: Pt): boolean => a[0] === b[0] && a[1] === b[1];
+
+function cross(o: Pt, a: Pt, b: Pt): number {
+    return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+}
+
+/** True when segments ab and cd cross at interior points of both. */
+function properIntersect(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
+    const c1 = cross(a, b, c);
+    const c2 = cross(a, b, d);
+    const c3 = cross(c, d, a);
+    const c4 = cross(c, d, b);
+    return ((c1 > 0 && c2 < 0) || (c1 < 0 && c2 > 0)) && ((c3 > 0 && c4 < 0) || (c3 < 0 && c4 > 0));
+}
+
+const angleAround = (origin: Pt, p: Pt): number => Math.atan2(p[1] - origin[1], p[0] - origin[0]);
+
 function node(id: string, x: number, y: number, label: string, state: EntityState): VisualEntity {
     return {
         id,
@@ -57,6 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "point",
         meta: { vertices: polygon.length, eye: viewpoint },
     };
+    step += 1;
     yield {
         stepNumber: step,
         entities: base.map((e) => ({ ...e })),
@@ -75,71 +95,95 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         state: EntityState;
         directed: boolean;
     }[] = [];
-    for (let ring = 0; ring < polygon.length; ring += 1) {
-        for (let i = 0; i < polygon.length; i += 1) {
-            const target = `p-${i}`;
-            if (i <= ring && !edges.some((e) => e.targetId === target)) {
-                edges.push({
-                    id: `ray-${i}`,
-                    sourceId: "view",
-                    targetId: target,
-                    label: "",
-                    state: "path",
-                    directed: false,
-                });
+    const visible: number[] = [];
+    for (let i = 0; i < polygon.length; i += 1) {
+        const target = polygon[i] as Pt;
+        const blocked = polygon.some((p, j) => {
+            const q = polygon[(j + 1) % polygon.length] as Pt;
+            if (
+                samePoint(target, p) ||
+                samePoint(target, q) ||
+                samePoint(viewpoint, p) ||
+                samePoint(viewpoint, q)
+            ) {
+                return false;
             }
-        }
+            return properIntersect(viewpoint, target, p, q);
+        });
+        if (!blocked) visible.push(i);
+        edges.push({
+            id: `ray-${i}`,
+            sourceId: "view",
+            targetId: `p-${i}`,
+            label: "",
+            state: blocked ? "idle" : "path",
+            directed: false,
+        });
         const ents = base.map((e) => ({
             ...e,
             state:
                 e.id === "view"
                     ? ("highlight" as EntityState)
-                    : edges.some((x) => x.targetId === e.id)
-                      ? ("comparing" as EntityState)
-                      : e.state,
+                    : e.id === `p-${i}`
+                      ? blocked
+                          ? ("error" as EntityState)
+                          : ("comparing" as EntityState)
+                      : edges.some((x) => x.targetId === e.id)
+                        ? ("comparing" as EntityState)
+                        : e.state,
         }));
         yield {
             stepNumber: step,
             entities: ents,
             edges: edges.map((e) => ({ ...e })),
-            description: `Ray ${ring + 1}/${polygon.length} stops at the first polygon hit.`,
+            description: `Ray ${i + 1}/${polygon.length} from the eye toward vertex ${i}.`,
             codeLineNumber: 2,
             layout: "point",
-            meta: { ray: ring + 1, total: polygon.length },
+            meta: { ray: i + 1, total: polygon.length },
         };
         step += 1;
         yield {
             stepNumber: step,
             entities: ents,
             edges: edges.map((e) => ({ ...e })),
-            description: `Ray ${ring + 1}/${polygon.length} cast – vertex ${ring} ${"visible"}.`,
+            description: `Ray ${i + 1}/${polygon.length} cast – vertex ${i} ${blocked ? "is blocked by an edge" : "is visible"}.`,
             codeLineNumber: 3,
             layout: "point",
-            meta: { ray: ring + 1, total: polygon.length },
+            meta: { ray: i + 1, total: polygon.length, visible: !blocked },
         };
         step += 1;
-        if (step > 6) break;
     }
-    const order = polygon.map((_, i) => i);
+    const order = [...visible].sort(
+        (i, j) =>
+            angleAround(viewpoint, polygon[i] as Pt) - angleAround(viewpoint, polygon[j] as Pt),
+    );
     const loop: typeof edges = [];
-    for (let i = 0; i < order.length; i += 1) {
-        loop.push({
-            id: `vis-${i}`,
-            sourceId: `p-${order[i]}`,
-            targetId: `p-${order[(i + 1) % order.length]}`,
-            label: "",
-            state: "path",
-            directed: false,
-        });
+    if (order.length >= 2) {
+        for (let i = 0; i < order.length; i += 1) {
+            loop.push({
+                id: `vis-${i}`,
+                sourceId: `p-${order[i]}`,
+                targetId: `p-${order[(i + 1) % order.length]}`,
+                label: "",
+                state: "path",
+                directed: false,
+            });
+        }
     }
+    const visibleSet = new Set(order);
     yield {
         stepNumber: step,
         entities: base.map((e) => ({
             ...e,
-            state: e.id === "view" ? ("highlight" as EntityState) : ("sorted" as EntityState),
+            state:
+                e.id === "view"
+                    ? ("highlight" as EntityState)
+                    : visibleSet.has(Number(e.id.slice(2)))
+                      ? ("sorted" as EntityState)
+                      : ("unvisited" as EntityState),
         })),
         edges: [...edges.map((e) => ({ ...e })), ...loop],
-        description: `Visibility polygon: all ${order.length} vertices visible from the eye.`,
+        description: `Visibility polygon: ${order.length} of ${polygon.length} vertices visible from the eye.`,
         codeLineNumber: 4,
         layout: "point",
         meta: { visible: order },
@@ -148,24 +192,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 const module: AlgorithmModule = {
     education: {
-        "intuition": "The visibility polygon of a viewpoint inside a polygon is the set of points it can see without a wall blocking the line of sight. Casting a ray toward each vertex and finding the nearest obstacle hit gives the boundary of the visible region in angular order.",
-        "invariants": [
+        intuition:
+            "The visibility polygon of a viewpoint inside a polygon is the set of points it can see without a wall blocking the line of sight. Casting a ray toward each vertex and finding the nearest obstacle hit gives the boundary of the visible region in angular order.",
+        invariants: [
             "Every visibility boundary vertex is either a polygon vertex or a point where a ray first hits an edge.",
-            "Rays are processed in angular order around the viewpoint.",
-            "The visible region is star-shaped from the viewpoint."
+            "Visible vertices are linked in angular order around the viewpoint.",
+            "The visible region is star-shaped from the viewpoint.",
         ],
-        "correctness": "The visibility polygon's corners can only occur where a ray from the viewpoint passes through a vertex or hits an edge, because between such angles the nearest obstacle varies continuously along a single edge. Casting rays to all vertices and taking the first intersection for each angular sector therefore captures every boundary event, and connecting them in angle order yields exactly the region with unobstructed line of sight.",
-        "complexityRationale": "Casting a ray to each of n vertices and intersecting it with all n edges costs O(n^2) time. The ray list and hit points use O(n) space.",
-        "uses": [
+        correctness:
+            "The visibility polygon's corners can only occur where a ray from the viewpoint passes through a vertex or hits an edge, because between such angles the nearest obstacle varies continuously along a single edge. Casting rays to all vertices and taking the first intersection for each angular sector therefore captures every boundary event, and connecting them in angle order yields exactly the region with unobstructed line of sight.",
+        complexityRationale:
+            "Casting a ray to each of n vertices and intersecting it with all n edges costs O(n^2) time. The ray list and hit points use O(n) space.",
+        uses: [
             "Computing visible regions for guards in a floor plan",
             "Line-of-sight queries in robotics and games",
-            "Rendering visibility in 2D environments"
+            "Rendering visibility in 2D environments",
         ],
-        "references": [
+        references: [
             "O'Rourke, Computational Geometry in C, Chapter 5",
-            "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 15"
+            "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 15",
         ],
-        "workedExample": "From viewpoint (0.5,0.5) inside a convex square, rays to all four vertices hit those vertices first, so the visibility polygon is the entire square. In an L-shaped room, a ray toward the far arm hits the inner corner first and that region is excluded."
+        workedExample:
+            "From viewpoint (0.5,0.5) inside a convex square, rays to all four vertices hit those vertices first, so the visibility polygon is the entire square. In an L-shaped room, a ray toward the far arm hits the inner corner first and that region is excluded.",
     },
 
     id: "visibility-polygon",

@@ -51,9 +51,7 @@ export function volumeRender(samples: NeRFSample[]): {
         if (!sample) continue;
         const next = samples[i + 1];
         const previous = samples[i - 1];
-        const delta = next
-            ? next.t - sample.t
-            : (previous ? sample.t - previous.t : 1);
+        const delta = next ? next.t - sample.t : previous ? sample.t - previous.t : 1;
         const alpha = 1 - Math.exp(-Math.max(0, sample.sigma) * Math.max(0, delta));
         const weight = transmittance * alpha;
         const contribution = [0, 1, 2].map((channel) => weight * (sample.color[channel] ?? 0));
@@ -115,17 +113,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: bars([0, 0, 0, 1], ["unvisited", "unvisited", "unvisited", "comparing"]),
+        edges: [],
+        description: "Set accumulated color to black and transmittance to one.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { phase: "init", color: [0, 0, 0], transmittance: 1 },
+    };
+    step += 1;
+
     for (let i = 0; i < samples.length; i += 1) {
         const accumulated = runningColor(contributions, i);
         const trans = transmittances[i] ?? 1;
+        const sample = samples[i];
+        const next = samples[i + 1];
+        const previous = samples[i - 1];
+        const delta = next
+            ? next.t - (sample?.t ?? 0)
+            : previous
+              ? (sample?.t ?? 0) - previous.t
+              : 1;
+        const opacity = 1 - Math.exp(-Math.max(0, sample?.sigma ?? 0) * Math.max(0, delta));
+        const transAfter = trans * (1 - opacity);
         yield {
             stepNumber: step,
-            entities: bars([...accumulated, trans], ["active", "comparing", "comparing", "comparing"]),
+            entities: bars(
+                [...accumulated, trans],
+                ["active", "comparing", "comparing", "comparing"],
+            ),
             edges: [],
-            description: `Sample ${i}: opacity ${(1 - Math.exp(-(samples[i]?.sigma ?? 0))).toFixed(3)}; transmittance now ${trans.toFixed(3)}.`,
-            codeLineNumber: 1,
+            description: `Sample ${i}: opacity ${opacity.toFixed(3)} from density ${(sample?.sigma ?? 0).toFixed(3)} and step size.`,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { phase: "sample", color: accumulated, transmittance: trans },
+            meta: { phase: "opacity", opacity, color: accumulated, transmittance: trans },
+        };
+        step += 1;
+        const nextColor = runningColor(contributions, i + 1);
+        yield {
+            stepNumber: step,
+            entities: bars([...nextColor, transAfter], ["active", "active", "active", "comparing"]),
+            edges: [],
+            description: `Sample ${i}: added transmittance times opacity times color, giving (${nextColor.map((v) => v.toFixed(2)).join(", ")}).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { phase: "accumulate", color: nextColor, transmittance: transAfter },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: bars([...nextColor, transAfter], ["sorted", "sorted", "sorted", "comparing"]),
+            edges: [],
+            description: `Sample ${i}: transmittance now ${transAfter.toFixed(3)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { phase: "transmittance", color: nextColor, transmittance: transAfter },
         };
         step += 1;
     }
@@ -135,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars([...color, transmittance], ["sorted", "sorted", "sorted", "sorted"]),
         edges: [],
         description: `Done: composited RGB (${color.map((v) => v.toFixed(2)).join(", ")}) with transmittance ${transmittance.toFixed(3)}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", color, transmittance },
     };
@@ -182,9 +225,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the sampled distances, densities and colors along the ray",
         "set accumulated color to black and transmittance to one",
-        "for each sample compute opacity from density and step size; then report the composited color and transmittance",
+        "for each sample compute opacity from density and step size",
         "add transmittance times opacity times sample color to the color",
-        "multiply transmittance by one minus opacity",
+        "multiply transmittance by one minus opacity; then report the composited color and transmittance",
     ],
 };
 

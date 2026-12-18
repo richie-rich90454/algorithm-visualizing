@@ -52,14 +52,22 @@ interface GraphTask {
 
 const DEFAULT_VERTICES = ["A", "B", "C", "D", "E", "F"];
 const DEFAULT_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "A"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "A"],
     ["C", "D"],
-    ["D", "E"], ["E", "F"], ["F", "D"],
+    ["D", "E"],
+    ["E", "F"],
+    ["F", "D"],
 ];
+
+const MAX_VERTICES = 7;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GraphTask | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+    ];
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -123,6 +131,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const permutations: string[][] = [];
+    if (vertices.length > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${vertices.length} vertices; the exact profile search is capped at ${MAX_VERTICES}.`,
+            0,
+            { vertices: vertices.length, bestProfile: "undecided", capped: true },
+        );
+        return;
+    }
     const generate = (prefix: string[], remaining: string[]): void => {
         if (remaining.length === 0) {
             permutations.push(prefix);
@@ -150,11 +166,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
 
-    yield snapshot(
-        `Read the graph: ${vertices.length} vertices and ${edges.length} edges.`,
-        0,
-        { vertices: vertices.length, edges: edges.length },
-    );
+    yield snapshot(`Read the graph: ${vertices.length} vertices and ${edges.length} edges.`, 0, {
+        vertices: vertices.length,
+        edges: edges.length,
+    });
 
     let bestProfile = Number.POSITIVE_INFINITY;
     let bestOrdering: string[] = [];
@@ -176,11 +191,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             offsets.push(farthest - i);
         }
-        yield snapshot(
-            `Farthest right-neighbor offsets: ${offsets.join(", ")}.`,
-            2,
-            { ordering, offsets },
-        );
+        yield snapshot(`Farthest right-neighbor offsets: ${offsets.join(", ")}.`, 2, {
+            ordering,
+            offsets,
+        });
 
         const profile = offsets.reduce((sum, offset) => sum + offset, 0);
         yield snapshot(`The profile of this ordering is ${profile}.`, 3, {
@@ -202,16 +216,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     paint(bestOrdering, bestOrdering);
-    yield snapshot(`All ${permutations.length} orderings scored; the minimum is ${bestProfile}.`, 5, {
-        orderings: permutations.length,
+    yield snapshot(
+        `All ${permutations.length} orderings scored; the minimum is ${bestProfile}.`,
+        5,
+        {
+            orderings: permutations.length,
+            bestProfile,
+            bestOrdering,
+        },
+    );
+    yield snapshot(`Done: minimum profile ${bestProfile} at ${bestOrdering.join(" - ")}.`, 6, {
         bestProfile,
         bestOrdering,
+        orderings: permutations.length,
     });
-    yield snapshot(
-        `Done: minimum profile ${bestProfile} at ${bestOrdering.join(" - ")}.`,
-        6,
-        { bestProfile, bestOrdering, orderings: permutations.length },
-    );
 }
 
 const module: AlgorithmModule = {

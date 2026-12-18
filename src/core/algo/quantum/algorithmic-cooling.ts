@@ -64,7 +64,12 @@ function initialDistribution(computeBias: number, bathBias: number): Distributio
 /** Replace the two bath bits with fresh thermal bits, keeping the compute bit. */
 function resetBath(dist: Distribution, bathBias: number): Distribution {
     const pZero = (1 + bathBias) / 2;
-    const weights = [pZero * pZero, pZero * (1 - pZero), (1 - pZero) * pZero, (1 - pZero) * (1 - pZero)];
+    const weights = [
+        pZero * pZero,
+        pZero * (1 - pZero),
+        (1 - pZero) * pZero,
+        (1 - pZero) * (1 - pZero),
+    ];
     const next: Distribution = new Array(8).fill(0);
     for (let b0 = 0; b0 <= 1; b0 += 1) {
         let mass = 0;
@@ -104,13 +109,17 @@ function computeBiasOf(dist: Distribution): number {
     return bias;
 }
 
-function makeBars(dist: Distribution, states: Map<number, EntityState>, final: boolean): VisualEntity[] {
+function makeBars(
+    dist: Distribution,
+    states: Map<number, EntityState>,
+    final: boolean,
+): VisualEntity[] {
     return dist.map((probability, index) => ({
         id: `state-${index}`,
         type: "bar" as const,
         label: binaryLabel(index),
         value: probability,
-        state: final ? "sorted" : states.get(index) ?? "idle",
+        state: final ? "sorted" : (states.get(index) ?? "idle"),
         x: 0,
         y: 0,
         width: 0,
@@ -121,9 +130,15 @@ function makeBars(dist: Distribution, states: Map<number, EntityState>, final: b
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CoolingInput | null) ?? {};
-    const computeBias = typeof task.computeBias === "number" ? Math.max(-0.99, Math.min(0.99, task.computeBias)) : 0.1;
-    const bathBias = typeof task.bathBias === "number" ? Math.max(0, Math.min(0.99, task.bathBias)) : 0.5;
-    const rounds = typeof task.rounds === "number" ? Math.max(1, Math.min(12, task.rounds)) : 4;
+    const computeBias = Number.isFinite(task.computeBias)
+        ? Math.max(-0.99, Math.min(0.99, Number(task.computeBias)))
+        : 0.1;
+    const bathBias = Number.isFinite(task.bathBias)
+        ? Math.max(0, Math.min(0.99, Number(task.bathBias)))
+        : 0.5;
+    const rounds = Number.isFinite(task.rounds)
+        ? Math.max(1, Math.min(12, Math.floor(Number(task.rounds))))
+        : 4;
 
     let dist = initialDistribution(computeBias, bathBias);
     let step = 0;
@@ -135,7 +150,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Three-qubit cooling model: compute bias ${computeBias}, bath bias ${bathBias}, ${rounds} round(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { round: 0, phase: "initial", computeBias: computeBiasOf(dist), probabilities: [...dist] },
+        meta: {
+            round: 0,
+            phase: "initial",
+            computeBias: computeBiasOf(dist),
+            probabilities: [...dist],
+        },
     };
     step += 1;
 
@@ -150,9 +170,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(dist, resetStates, false),
             edges: [],
             description: `Round ${round}: reset the two bath qubits to bias ${bathBias}, leaving the compute bit unchanged.`,
-            codeLineNumber: 2,
+            codeLineNumber: round === 1 ? 1 : 2,
             layout: "array",
-            meta: { round, phase: "reset", computeBias: computeBiasOf(dist), probabilities: [...dist] },
+            meta: {
+                round,
+                phase: "reset",
+                computeBias: computeBiasOf(dist),
+                probabilities: [...dist],
+            },
         };
         step += 1;
 
@@ -162,9 +187,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(dist, new Map(), false),
             edges: [],
             description: `Round ${round}: reversible compression moves the largest populations into compute-zero states.`,
-            codeLineNumber: 4,
+            codeLineNumber: round === 1 ? 3 : 4,
             layout: "array",
-            meta: { round, phase: "compress", computeBias: computeBiasOf(dist), probabilities: [...dist] },
+            meta: {
+                round,
+                phase: "compress",
+                computeBias: computeBiasOf(dist),
+                probabilities: [...dist],
+            },
         };
         step += 1;
     }
@@ -174,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(dist, new Map(), true),
         edges: [],
         description: `Cooling finished: compute polarization ${computeBiasOf(dist).toFixed(4)} after ${rounds} round(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             round: rounds,
@@ -224,8 +254,7 @@ const module: AlgorithmModule = {
         "reset the two bath qubits to fresh thermal states",
         "sort the eight populations by decreasing probability",
         "map sorted populations onto compute-zero basis states",
-        "record the new compute polarization",
-        "done: report the final compute polarization",
+        "record the new compute polarization and report the final value",
     ],
 };
 

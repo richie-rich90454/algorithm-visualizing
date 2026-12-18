@@ -48,7 +48,8 @@ function makePoints(pairs: NormalPair[], active: number, done: boolean): VisualE
             type: "node" as const,
             label: `u${index}`,
             value: pair.u1,
-            state: index === active ? "active" : done ? "sorted" : index < active ? "visited" : "idle",
+            state:
+                index === active ? "active" : done ? "sorted" : index < active ? "visited" : "idle",
             x: pair.u1,
             y: 0,
             width: 0,
@@ -60,7 +61,14 @@ function makePoints(pairs: NormalPair[], active: number, done: boolean): VisualE
             type: "node" as const,
             label: `z${index}`,
             value: pair.z0,
-            state: index === active ? "highlight" : done ? "sorted" : index < active ? "visited" : "unvisited",
+            state:
+                index === active
+                    ? "highlight"
+                    : done
+                      ? "sorted"
+                      : index < active
+                        ? "visited"
+                        : "unvisited",
             x: pair.u1,
             y: pair.z0,
             width: 0,
@@ -101,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makePoints(values, i, false),
             edges: [],
             description: `u1 = ${pair.u1.toFixed(4)}, u2 = ${pair.u2.toFixed(4)}: radius = sqrt(-2 ln u1), angle = 2 pi u2, giving (${pair.z0.toFixed(4)}, ${pair.z1.toFixed(4)}).`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + ((step - 1) % 3),
             layout: "point",
             meta: {
                 seed,
@@ -120,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makePoints(values, -1, true),
         edges: [],
         description: `Generated ${all.length} normal values: sample mean ${mean.toFixed(4)}, sample variance ${variance.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
         meta: {
             seed,
@@ -168,11 +176,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "seed a uniform random number generator",
         "for each requested pair draw uniforms u1 and u2",
-        "set radius to sqrt(-2 log u1)",
-        "set angle to 2 pi u2",
+        "set radius to sqrt(-2 log u1) and angle to 2 pi u2",
         "output z0 = radius cos angle and z1 = radius sin angle",
-        "accumulate the sample mean and variance",
-        "done: report the generated normal pairs",
+        "done: report the generated normal pairs and their moments",
     ],
 };
 

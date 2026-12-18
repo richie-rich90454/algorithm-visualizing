@@ -43,7 +43,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const wp = typeof task.wp === "number" && task.wp > 0 ? task.wp : 1;
     const ws = typeof task.ws === "number" && task.ws > wp ? task.ws : wp * 2;
     const ap = typeof task.ap === "number" && task.ap > 0 ? Math.min(task.ap, 40) : 1;
-    const as = typeof task.as === "number" && task.as > ap ? task.as : Math.max(20, ap + 1);
+    const as =
+        typeof task.as === "number" && task.as > ap ? Math.min(task.as, 200) : Math.max(20, ap + 1);
 
     let step = 0;
     const frame = (
@@ -99,7 +100,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { epsilon, K: k },
     );
 
-    const order = Math.max(1, Math.ceil(Math.log(k) / Math.log(ws / wp)));
+    const rawOrder = Math.ceil(Math.log(k) / Math.log(ws / wp));
+    const order = Math.max(1, Math.min(40, Number.isFinite(rawOrder) ? rawOrder : 40));
     yield frame(
         "N",
         [
@@ -107,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["K", k],
             ["ws/wp", ws / wp],
         ],
-        `Order N = ceil(ln(K)/ln(ws/wp)) = ceil(${format(Math.log(k) / Math.log(ws / wp))}) = ${order}.`,
+        `Order N = ceil(ln(K)/ln(ws/wp)) = ceil(${format(Math.log(k) / Math.log(ws / wp))}) = ${order}${rawOrder > 40 ? " (capped at 40)" : ""}.`,
         3,
         { epsilon, K: k, N: order },
     );

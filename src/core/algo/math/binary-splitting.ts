@@ -75,7 +75,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { terms, lo, hi, depth: 0, ...meta },
     });
 
-    yield frame(0, `Evaluate the first ${terms} terms of e = sum 1/k! by splitting the range.`, 0, terms, -1);
+    yield frame(
+        0,
+        `Evaluate the first ${terms} terms of e = sum 1/k! by splitting the range.`,
+        0,
+        terms,
+        -1,
+    );
 
     function* solve(
         lo: number,
@@ -97,25 +103,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const mid = Math.floor((lo + hi) / 2);
-        yield frame(2, `Split [${lo}, ${hi}) at ${mid}.`, lo, hi, mid, { depth });
+        yield frame(1, `Split [${lo}, ${hi}) at ${mid}.`, lo, hi, mid, { depth });
 
-        yield frame(3, `Solve the left half [${lo}, ${mid}).`, lo, mid, -1, { depth });
+        yield frame(2, `Solve the left half [${lo}, ${mid}).`, lo, mid, -1, { depth });
         const left = yield* solve(lo, mid, depth + 1);
 
-        yield frame(4, `Solve the right half [${mid}, ${hi}).`, mid, hi, -1, { depth });
+        yield frame(3, `Solve the right half [${mid}, ${hi}).`, mid, hi, -1, { depth });
         const right = yield* solve(mid, hi, depth + 1);
 
         const P = left.P * right.P;
         const Q = left.Q * right.Q;
         const T = left.T * right.Q + left.P * right.T;
         yield frame(
-            5,
+            4,
             `Merge: Q = ${Q.toString()} and T = ${T.toString()}.`,
             lo,
             hi,
             mid,
             { depth, P: P.toString(), Q: Q.toString(), T: T.toString() },
-            new Map([[mid - 1, "sorted" as EntityState], [mid, "sorted" as EntityState]]),
+            new Map([
+                [mid - 1, "sorted" as EntityState],
+                [mid, "sorted" as EntityState],
+            ]),
         );
         return { P, Q, T };
     }
@@ -127,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: termBars(0, terms, -1, new Map<number, EntityState>([[terms - 1, "sorted"]])),
         edges: [],
         description: `Done: e is approximately ${(Number(result.T) / Number(result.Q)).toFixed(10)} as T / Q.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             terms,
@@ -149,8 +158,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the term range [0, n) for the series of e",
-        "if the range holds a single term, return numerator P, denominator Q, and partial numerator T",
-        "split the range at the midpoint",
+        "split the range at the midpoint (a single term returns P, Q and T directly)",
         "compute the left half recursively",
         "compute the right half recursively",
         "merge: Q = QL * QR and T = TL * QR + PL * TR",

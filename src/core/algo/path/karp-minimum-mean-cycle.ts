@@ -95,7 +95,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // dp[v] = best walk cost of the current length ending at v.
     // Use a virtual source so every vertex starts at 0 with length 0.
     const dp: number[] = new Array(n).fill(0);
-    const prev: number[] = new Array(n).fill(Infinity);
     // history[k] records dp after exactly k edges.
     const history: number[][] = [new Array(n).fill(0)];
 
@@ -122,9 +121,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
+        yield buildFrame(
+            `Relaxing every edge for k=${k}: dp${k}[v] = min(dp${k}[v], dp${k - 1}[u] + w).`,
+            1,
+        );
+        step += 1;
+
         // Show the current DP row (clearing last row's highlights first).
         for (const node of nodes) {
             node.state = "unvisited";
+            node.label = node.id.slice("node-".length);
         }
         for (let v = 0; v < n; v += 1) {
             if (next[v] !== Infinity) {
@@ -181,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield buildFrame(
             `Candidate minimum mean cycle value ${bestMean.toFixed(2)}, achieved at vertex ${bestVertex} from walk differences.`,
-            4,
+            3,
         );
         step += 1;
     }
@@ -193,8 +199,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description:
             bestVertex === ""
                 ? "No directed cycle exists among the vertices, so no finite minimum mean weight exists."
-                : `Minimum mean cycle weight about ${bestMean.toFixed(2)} through vertex ${bestVertex} on cycle A to B to C to A.`,
-        codeLineNumber: 6,
+                : `Minimum mean cycle weight about ${bestMean.toFixed(2)}, attained at vertex ${bestVertex}.`,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             minMean: bestMean,
@@ -209,26 +215,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Karp Minimum Mean Cycle module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A directed cycle's mean weight is its total weight divided by its edge count. Karp's algorithm finds the cycle with minimum mean weight using dynamic programming: dp[k][v] is the cheapest walk of exactly k edges ending at v. A formula combining dp values over all walk lengths extracts the minimum mean cycle value.",
-        "invariants": [
+        intuition:
+            "A directed cycle's mean weight is its total weight divided by its edge count. Karp's algorithm finds the cycle with minimum mean weight using dynamic programming: dp[k][v] is the cheapest walk of exactly k edges ending at v. A formula combining dp values over all walk lengths extracts the minimum mean cycle value.",
+        invariants: [
             "dp[k][v] is the minimum total weight of a k-edge walk ending at v from a virtual source.",
             "Cycles of length at most V determine the minimum mean value.",
-            "The computed value is the minimum over vertices of a maximum over walk lengths."
+            "The computed value is the minimum over vertices of a maximum over walk lengths.",
         ],
-        "correctness": "Any long walk repeats vertices and contains a cycle, so considering lengths up to V captures the relevant cycle structure. Karp's theorem shows the expression min over v of max over k of (dp[n][v] - dp[k][v])/(n-k) equals the minimum cycle mean, so evaluating it gives the correct value.",
-        "complexityRationale": "Filling n layers over E edges costs O(V E), and keeping only two layers plus a history table uses O(V) working space with O(V^2) if the full history is retained for display.",
-        "uses": [
+        correctness:
+            "Any long walk repeats vertices and contains a cycle, so considering lengths up to V captures the relevant cycle structure. Karp's theorem shows the expression min over v of max over k of (dp[n][v] - dp[k][v])/(n-k) equals the minimum cycle mean, so evaluating it gives the correct value.",
+        complexityRationale:
+            "Filling n layers over E edges costs O(V E), and keeping only two layers plus a history table uses O(V) working space with O(V^2) if the full history is retained for display.",
+        uses: [
             "Minimum cost-to-time ratio analysis in scheduling",
             "Detecting negative cycles and their mean weight",
-            "A building block in cycle-mean and network calculus problems"
+            "A building block in cycle-mean and network calculus problems",
         ],
-        "references": [
+        references: [
             "Karp, A Characterization of the Minimum Cycle Mean in a Digraph (1978)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, shortest paths"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, shortest paths",
         ],
-        "workedExample": "For the cycle A-B-C-A with weights 4, 1, 1, the total is 6 over 3 edges, so its mean is 2. The DP fills walk costs by length, and the final formula returns 2 as the minimum mean cycle value, with vertex A or B highlighted as attained."
+        workedExample:
+            "For the cycle A-B-C-A with weights 4, 1, 1, the total is 6 over 3 edges, so its mean is 2. The DP fills walk costs by length, and the final formula returns 2 as the minimum mean cycle value, with vertex A or B highlighted as attained.",
     },
     id: "karp-minimum-mean-cycle",
     name: "Karp Minimum Mean Cycle",
@@ -248,12 +257,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "dp0[v] ← 0 for all vertices via virtual source",
-        "for k ← 1 to n: best k-edge walks ending at v",
-        "relax each edge u→v: dpk[v] ← min(dpk[v], dpk-1[u]+w)",
-        "record full history table of walk costs by length",
-        "for each v: worst average over k of (dpn-dpk)/(n-k)",
-        "take minimum over vertices as the mean value",
-        "done: minimal mean cycle weight and its vertex",
+        "for k ← 1 to n: relax each edge u→v: dpk[v] ← min(dpk[v], dpk-1[u]+w)",
+        "record the best k-edge walk cost to every vertex",
+        "for each v: worst average over k of (dpn-dpk)/(n-k), then the minimum over v",
+        "done: report the minimal mean cycle weight and its vertex",
     ],
 };
 

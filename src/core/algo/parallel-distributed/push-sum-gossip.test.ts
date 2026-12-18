@@ -47,6 +47,8 @@ describe("Push-Sum Gossip", () => {
         const rounds = 12;
         const frames = [...mod.run({ values, rounds })];
         checkFrames(frames, values.length);
+        // early frames must snapshot the state at that time, not the final estimates
+        expect(frames[0]?.meta["estimates"]).toEqual(values);
         const expected = reference(values, rounds);
         for (let round = 0; round < rounds; round += 1) {
             const frame = frames[4 * round + 5];
@@ -61,8 +63,14 @@ describe("Push-Sum Gossip", () => {
         checkFrames(frames, values.length);
         const totalSum = values.reduce((a, b) => a + b, 0);
         for (const frame of frames) {
-            expect((frame.meta["weights"] as number[]).reduce((a, b) => a + b, 0)).toBeCloseTo(values.length, 10);
-            expect((frame.meta["sums"] as number[]).reduce((a, b) => a + b, 0)).toBeCloseTo(totalSum, 10);
+            expect((frame.meta["weights"] as number[]).reduce((a, b) => a + b, 0)).toBeCloseTo(
+                values.length,
+                10,
+            );
+            expect((frame.meta["sums"] as number[]).reduce((a, b) => a + b, 0)).toBeCloseTo(
+                totalSum,
+                10,
+            );
         }
     });
 

@@ -87,10 +87,16 @@ class Heap {
                 const left = index * 2 + 1;
                 const right = left + 1;
                 let smallest = index;
-                if (left < this.data.length && this.compare(this.data[left] as Entry, this.data[smallest] as Entry) < 0) {
+                if (
+                    left < this.data.length &&
+                    this.compare(this.data[left] as Entry, this.data[smallest] as Entry) < 0
+                ) {
                     smallest = left;
                 }
-                if (right < this.data.length && this.compare(this.data[right] as Entry, this.data[smallest] as Entry) < 0) {
+                if (
+                    right < this.data.length &&
+                    this.compare(this.data[right] as Entry, this.data[smallest] as Entry) < 0
+                ) {
                     smallest = right;
                 }
                 if (smallest === index) break;
@@ -152,7 +158,8 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { weights?: number[]; target?: number } | null) ?? {};
-    const weights = Array.isArray(task.weights) && task.weights.length > 0 ? task.weights : DEFAULT_WEIGHTS;
+    const weights =
+        Array.isArray(task.weights) && task.weights.length > 0 ? task.weights : DEFAULT_WEIGHTS;
     const target = typeof task.target === "number" ? task.target : DEFAULT_TARGET;
     const n = Math.min(weights.length, 24);
     if (n < 4) {
@@ -227,7 +234,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const cdHeap = new Heap((x, y) => y.sum - x.sum || x.i - y.i || y.j - x.j);
     for (let i = 0; i < C.length; i += 1) {
-        cdHeap.push({ sum: (C[i] as SumEntry).sum + (D[D.length - 1] as SumEntry).sum, i, j: D.length - 1 });
+        cdHeap.push({
+            sum: (C[i] as SumEntry).sum + (D[D.length - 1] as SumEntry).sum,
+            i,
+            j: D.length - 1,
+        });
     }
 
     // Frame 3: heaps initialized.
@@ -292,10 +303,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         comparisons += 1;
         const total = abEntry.sum + cdEntry.sum;
         const current = new Set<number>([
-            ...((A[abEntry.i] as SumEntry).indices),
-            ...((B[abEntry.j] as SumEntry).indices),
-            ...((C[cdEntry.i] as SumEntry).indices),
-            ...((D[cdEntry.j] as SumEntry).indices),
+            ...(A[abEntry.i] as SumEntry).indices,
+            ...(B[abEntry.j] as SumEntry).indices,
+            ...(C[cdEntry.i] as SumEntry).indices,
+            ...(D[cdEntry.j] as SumEntry).indices,
         ]);
 
         yield {
@@ -331,6 +342,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 layout: "array",
                 meta: { n, target, ab: abEntry.sum, cd: cdEntry.sum, comparisons },
             };
+            step += 1;
             break;
         }
 
@@ -352,7 +364,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(weights, groupOf, current, new Set()),
                 edges: [],
                 description: `Sum ${total} > ${target}: push the next D partner and pop C + D.`,
-                codeLineNumber: 7,
+                codeLineNumber: 6,
                 layout: "array",
                 meta: { n, target, total, comparisons },
             };
@@ -368,7 +380,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: solution
             ? `Subset sum ${target} found with items {${solution.join(", ")}} after ${comparisons} comparisons.`
             : `No subset sums to ${target} after ${comparisons} comparisons.`,
-        codeLineNumber: 8,
+        codeLineNumber: 7,
         layout: "array",
         meta: { n, target, found: solution !== null, solution: solution ?? [], comparisons },
     };
@@ -415,8 +427,7 @@ const module: AlgorithmModule = {
         "initialize a min-heap for A + B and a max-heap for C + D",
         "pop the smallest A + B and the largest C + D",
         "compare (A + B) + (C + D) with the target",
-        "if too small, push the next B partner and pop A + B",
-        "if too large, push the next D partner and pop C + D",
+        "if too small push the next B partner; if too large push the next D partner",
         "done: report the matching subset or that none was found",
     ],
 };

@@ -56,7 +56,7 @@ describe("ComplExEmbedding", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
         checkFrames(frames, input.numEntities);
-        const updates = frames.filter((frame) => frame.codeLineNumber === 6);
+        const updates = frames.filter((frame) => frame.codeLineNumber === 4);
         expect(updates.length).toBe(input.epochs * input.triples.length * 2);
         for (const frame of updates) {
             const head = frame.meta["head"] as number;
@@ -93,8 +93,12 @@ describe("ComplExEmbedding", () => {
 
     it("is deterministic and terminates cleanly", () => {
         const input = mod.defaultInput as Input;
-        const first = [...mod.run(input)].map((frame) => frame.meta["after"] ?? frame.meta["params"]);
-        const second = [...mod.run(input)].map((frame) => frame.meta["after"] ?? frame.meta["params"]);
+        const first = [...mod.run(input)].map(
+            (frame) => frame.meta["after"] ?? frame.meta["params"],
+        );
+        const second = [...mod.run(input)].map(
+            (frame) => frame.meta["after"] ?? frame.meta["params"],
+        );
         expect(first).toEqual(second);
         const generator = mod.run(input);
         let count = 0;

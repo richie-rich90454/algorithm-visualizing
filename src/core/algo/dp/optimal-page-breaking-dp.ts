@@ -56,7 +56,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "bar" as const,
             label: String(height),
             value: height,
-            state: states.get(index) ?? (pageOf[index] !== undefined && pageOf[index]! >= 0 ? "visited" : "unvisited"),
+            state:
+                states.get(index) ??
+                (pageOf[index] !== undefined && pageOf[index]! >= 0 ? "visited" : "unvisited"),
             x: 0,
             y: 0,
             width: 0,
@@ -79,10 +81,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { pageHeight, heights: [...heights], ...meta },
     });
 
-    yield frame(0, `Break ${n} lines of heights [${heights.join(", ")}] into pages of height ${pageHeight}.`);
+    yield frame(
+        0,
+        `Break ${n} lines of heights [${heights.join(", ")}] into pages of height ${pageHeight}.`,
+    );
 
     for (let i = 1; i <= n; i += 1) {
-        yield frame(1, `Prefix ${i}: find the cheapest layout of the first ${i} lines.`, new Map(), { i });
+        yield frame(
+            1,
+            `Prefix ${i}: find the cheapest layout of the first ${i} lines.`,
+            new Map(),
+            { i },
+        );
         for (let j = 0; j < i; j += 1) {
             const sum = heights.slice(j, i).reduce((total, height) => total + height, 0);
             const isLast = i === n;
@@ -105,7 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const cost = dp[j]! + (isLast ? 0 : (pageHeight - sum) ** 2);
             yield frame(
-                4,
+                5,
                 `Candidate: dp[${j}] = ${dp[j]} plus raggedness ${isLast ? 0 : (pageHeight - sum) ** 2} = ${cost}.`,
                 pageStates,
                 { i, j, sum, cost },
@@ -113,15 +123,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (cost < dp[i]! || (cost === dp[i] && j > parent[i]!)) {
                 dp[i] = cost;
                 parent[i] = j;
-                yield frame(
-                    5,
-                    `Keep break ${j}: dp[${i}] = ${cost}.`,
-                    pageStates,
-                    { i, j, cost, best: dp[i] },
-                );
+                yield frame(4, `Keep break ${j}: dp[${i}] = ${cost}.`, pageStates, {
+                    i,
+                    j,
+                    cost,
+                    best: dp[i],
+                });
             }
         }
-        yield frame(5, `dp[${i}] is final at ${dp[i]}.`, new Map(), { i, best: dp[i] });
+        yield frame(4, `dp[${i}] is final at ${dp[i]}.`, new Map(), { i, best: dp[i] });
     }
 
     const breaks: number[] = [];
@@ -166,8 +176,8 @@ const module: AlgorithmModule = {
         "for each prefix i from 1 to n, find the cheapest layout of the first i lines",
         "try every previous break j: the last page holds lines j through i-1",
         "skip a page that overflows, unless it holds a single line",
-        "cost <- dp[j] + raggedness of the page, which is zero for the final page",
         "keep the smallest cost and remember j as the parent of i",
+        "cost <- dp[j] + raggedness of the page, which is zero for the final page",
         "backtrack from n through the parents to recover the page breaks",
         "report the cheapest cost and the page layout",
     ],

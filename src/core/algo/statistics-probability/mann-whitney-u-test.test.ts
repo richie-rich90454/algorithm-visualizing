@@ -8,9 +8,10 @@ import type { VisualFrame } from "@/types";
 function referenceRanks(values: number[]): number[] {
     const order = values.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
     const out = new Array<number>(values.length).fill(0);
-    for (let i = 0; i < order.length; ) {
+    for (let i = 0; i < order.length;) {
         let j = i;
-        while (j < order.length && (order[j] as { v: number }).v === (order[i] as { v: number }).v) j += 1;
+        while (j < order.length && (order[j] as { v: number }).v === (order[i] as { v: number }).v)
+            j += 1;
         const avg = (i + 1 + j) / 2;
         for (let k = i; k < j; k += 1) out[(order[k] as { i: number }).i] = avg;
         i = j;
@@ -76,8 +77,14 @@ describe("Mann-Whitney U Test", () => {
             expect(Number(final?.["u1"])).toBeCloseTo(u1, 9);
             expect(Number(final?.["u2"])).toBeCloseTo(u2, 9);
             expect(Number(final?.["u"])).toBeCloseTo(u, 9);
-            expect(Number(final?.["u1"]) + Number(final?.["u2"])).toBeCloseTo(testCase.x.length * testCase.y.length, 9);
-            expect(Number(final?.["pValue"])).toBeCloseTo(referenceExact(ranks, testCase.x.length, u), 9);
+            expect(Number(final?.["u1"]) + Number(final?.["u2"])).toBeCloseTo(
+                testCase.x.length * testCase.y.length,
+                9,
+            );
+            expect(Number(final?.["pValue"])).toBeCloseTo(
+                referenceExact(ranks, testCase.x.length, u),
+                9,
+            );
         }
     });
 
@@ -89,8 +96,12 @@ describe("Mann-Whitney U Test", () => {
     });
 
     it("gives a small p-value for perfect separation and near one for identical samples", () => {
-        const separated = Number([...mod.run({ x: [10, 11, 12, 13], y: [1, 2, 3, 4] })].at(-1)?.meta["pValue"]);
-        const identical = Number([...mod.run({ x: [4, 5, 6], y: [4, 5, 6] })].at(-1)?.meta["pValue"]);
+        const separated = Number(
+            [...mod.run({ x: [10, 11, 12, 13], y: [1, 2, 3, 4] })].at(-1)?.meta["pValue"],
+        );
+        const identical = Number(
+            [...mod.run({ x: [4, 5, 6], y: [4, 5, 6] })].at(-1)?.meta["pValue"],
+        );
         expect(separated).toBeLessThan(0.1);
         expect(identical).toBeGreaterThan(0.8);
     });

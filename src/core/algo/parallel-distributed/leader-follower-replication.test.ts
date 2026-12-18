@@ -39,12 +39,18 @@ describe("Leader/Follower Replication", () => {
         const input = { followers: 3, entries: [1, 2], quorum: 3, ackOrder: [1, 2, 3] };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const commitFrames = frames.filter((f) => f.meta["acks"] !== undefined && Number(f.meta["acks"]) >= 2);
+        const commitFrames = frames.filter(
+            (f) => f.meta["acks"] !== undefined && Number(f.meta["acks"]) >= 2,
+        );
         expect(commitFrames.length).toBeGreaterThan(0);
-        const quorumFrame = frames.find((f) => f.meta["entry"] === 1 && Number(f.meta["acks"]) === 3);
+        const quorumFrame = frames.find(
+            (f) => f.meta["entry"] === 1 && Number(f.meta["acks"]) === 3,
+        );
         expect(quorumFrame).toBeDefined();
         expect(Number(quorumFrame?.meta["commitIndex"])).toBe(1);
-        expect((frames[frames.length - 1]?.meta["logs"] as number[][]).every((l) => l.length === 2)).toBe(true);
+        expect(
+            (frames[frames.length - 1]?.meta["logs"] as number[][]).every((l) => l.length === 2),
+        ).toBe(true);
     });
 
     it("terminates cleanly", () => {

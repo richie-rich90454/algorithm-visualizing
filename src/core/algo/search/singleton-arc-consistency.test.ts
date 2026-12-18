@@ -28,7 +28,13 @@ function copyDomains(domains: Record<string, number[]>): Record<string, number[]
     return out;
 }
 
-function allowed(constraints: BinaryConstraint[], a: string, b: string, x: number, y: number): boolean {
+function allowed(
+    constraints: BinaryConstraint[],
+    a: string,
+    b: string,
+    x: number,
+    y: number,
+): boolean {
     for (const c of constraints) {
         if (c.a === a && c.b === b) return c.allowed.some(([p, q]) => p === x && q === y);
         if (c.a === b && c.b === a) return c.allowed.some(([p, q]) => q === x && p === y);
@@ -89,8 +95,30 @@ const extraProblem: Problem = {
     variables: ["X", "Y", "Z"],
     domains: { X: [1, 2, 3], Y: [1, 2, 3], Z: [1, 2, 3] },
     constraints: [
-        { a: "X", b: "Y", allowed: [[1, 2], [1, 3], [2, 1], [2, 3], [3, 1], [3, 2]] },
-        { a: "Y", b: "Z", allowed: [[1, 2], [1, 3], [2, 1], [2, 3], [3, 1], [3, 2]] },
+        {
+            a: "X",
+            b: "Y",
+            allowed: [
+                [1, 2],
+                [1, 3],
+                [2, 1],
+                [2, 3],
+                [3, 1],
+                [3, 2],
+            ],
+        },
+        {
+            a: "Y",
+            b: "Z",
+            allowed: [
+                [1, 2],
+                [1, 3],
+                [2, 1],
+                [2, 3],
+                [3, 1],
+                [3, 2],
+            ],
+        },
     ],
 };
 

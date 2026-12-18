@@ -17,11 +17,17 @@ function brute(lo: number, hi: number, target: number): number | null {
 describe("BinarySearchOnAnswer", () => {
     it("matches brute force across many targets and ranges", () => {
         for (let target = -5; target <= 400; target += 7) {
-            for (const [lo, hi] of [[0, 20], [3, 15], [0, 30]] as Array<[number, number]>) {
+            for (const [lo, hi] of [
+                [0, 20],
+                [3, 15],
+                [0, 30],
+            ] as Array<[number, number]>) {
                 const frames = [...binaryOnAnswer.run({ lo, hi, target })];
                 const answer = frames.at(-1)?.meta.answer;
                 const expected = brute(lo, hi, target);
-                expect(answer, `target=${target} range=${lo}..${hi}`).toBe(expected === null ? "none" : expected);
+                expect(answer, `target=${target} range=${lo}..${hi}`).toBe(
+                    expected === null ? "none" : expected,
+                );
             }
         }
     });

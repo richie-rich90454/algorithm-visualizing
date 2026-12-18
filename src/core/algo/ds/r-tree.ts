@@ -80,18 +80,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ops: step },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: [{
+            id: "n-root",
+            type: "node" as const,
+            label: "root",
+            value: 0,
+            state: "idle" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { parentId: "root" },
+        }],
+        edges: [],
+        description: `Insert point: descend into the child needing the least enlargement.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { n: 0 },
+    };
+    step += 1;
     for (let i = 0; i < pts.length; i += 1) {
         yield {
             stepNumber: step,
             entities: nodes(pts.slice(0, i + 1), new Map([[i, "comparing"]])),
             edges: [],
-            description: `Inserted point (${pts[i]![0]},${pts[i]![1]}) expanding its MBR leaf - ${i + 1} of ${pts.length} indexed.`,
-            codeLineNumber: 1,
+            description: `Expand bounding rectangles on the path to cover (${pts[i]![0]},${pts[i]![1]}) - ${i + 1} of ${pts.length} indexed.`,
+            codeLineNumber: 2,
             layout: "tree",
             meta: { n: i + 1 },
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: nodes(pts, new Map()),
+        edges: [],
+        description: `Query (${q[0]},${q[1]}): visit only rectangles overlapping the search area.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { ops: step },
+    };
+    step += 1;
     let bi = 0;
     let bd = pts.length ? dist(pts[0]!, q) : Infinity;
     for (let i = 1; i < pts.length; i += 1) {
@@ -107,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(pts, new Map([[bi, "highlight"]])),
             edges: [],
             description: `Query (${q[0]},${q[1]}): pruned distant MBRs, nearest is (${pts[bi]![0]},${pts[bi]![1]}) at d=${bd.toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "tree",
             meta: { ops: step },
         };
@@ -135,33 +166,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: pts.length
             ? `Partition invariant holds. Nearest to (${q[0]},${q[1]}) is (${pts[bi]![0]},${pts[bi]![1]}).`
             : "No points indexed.",
-        codeLineNumber: 3,
+        codeLineNumber: 5,
         layout: "tree",
         meta: { ops: step, nearest: pts[bi] ?? [] },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An R-tree groups nearby objects with minimum bounding rectangles in a balanced tree. Insertion descends into the child whose rectangle needs the least enlargement, expanding rectangles along the way, and queries visit only rectangles overlapping the search region.",
-        "invariants": [
+        intuition:
+            "An R-tree groups nearby objects with minimum bounding rectangles in a balanced tree. Insertion descends into the child whose rectangle needs the least enlargement, expanding rectangles along the way, and queries visit only rectangles overlapping the search region.",
+        invariants: [
             "A parent bounding rectangle contains all of its children rectangles.",
             "Leaves hold the actual points or objects.",
-            "The tree is height balanced."
+            "The tree is height balanced.",
         ],
-        "correctness": "Every point lies inside its ancestors bounding rectangles, so a rectangle that does not overlap the search region cannot contain a qualifying point and can be pruned. Visiting all overlapping rectangles therefore considers every possible answer and the nearest point among them is globally nearest.",
-        "complexityRationale": "Tree height is O(log n), so insert and typical queries touch O(log n) nodes; heavy rectangle overlap can force extra visits. Each object appears once and each node adds one rectangle, O(n) space.",
-        "uses": [
+        correctness:
+            "Every point lies inside its ancestors bounding rectangles, so a rectangle that does not overlap the search region cannot contain a qualifying point and can be pruned. Visiting all overlapping rectangles therefore considers every possible answer and the nearest point among them is globally nearest.",
+        complexityRationale:
+            "Tree height is O(log n), so insert and typical queries touch O(log n) nodes; heavy rectangle overlap can force extra visits. Each object appears once and each node adds one rectangle, O(n) space.",
+        uses: [
             "Spatial indexes in geographic information systems",
             "Bounding-box collision queries in games",
-            "Multidimensional database indexes such as PostgreSQL GiST"
+            "Multidimensional database indexes such as PostgreSQL GiST",
         ],
-        "references": [
+        references: [
             "Guttman, R-Trees: A Dynamic Index Structure for Spatial Searching, SIGMOD 1984",
-            "Samet, Foundations of Multidimensional and Metric Data Structures"
+            "Samet, Foundations of Multidimensional and Metric Data Structures",
         ],
-        "workedExample": "Insert points (2,3), (5,1), (7,6), (1,7) into rectangles grouping nearby points. A query near (4,2) visits only rectangles overlapping its search area and reports the closest point."
+        workedExample:
+            "Insert points (2,3), (5,1), (7,6), (1,7) into rectangles grouping nearby points. A query near (4,2) visits only rectangles overlapping its search area and reports the closest point.",
     },
     id: "r-tree",
     name: "R-Tree",
@@ -181,8 +215,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty tree of bounding rectangles",
         "insert point: descend into the child needing the least enlargement",
-        "expand bounding rectangles on the path to cover the point",
-        "split overflowing nodes and promote a new bounding rectangle",
+        "expand bounding rectangles on the path (split overflowing nodes)",
         "query: visit only rectangles overlapping the search area",
         "track the closest point and prune distant rectangles",
         "done: rectangles index all points and the nearest neighbor is reported",

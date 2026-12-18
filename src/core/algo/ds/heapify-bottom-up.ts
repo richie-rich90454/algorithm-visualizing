@@ -68,7 +68,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values, n > 0 ? new Map([[0, "sorted"]]) : new Map()),
             edges: [],
             description: "An array with fewer than two elements is already a heap.",
-            codeLineNumber: 8,
+            codeLineNumber: 6,
             layout: "array",
             meta: { comparisons: 0, swaps: 0, heap: [...values] },
         };
@@ -77,6 +77,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let start = Math.floor(n / 2) - 1; start >= 0; start -= 1) {
         let root = start;
+        yield {
+            stepNumber: step,
+            entities: makeBars(values, new Map<number, EntityState>([[root, "comparing"]])),
+            edges: [],
+            description: `Sift down from internal node ${start}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { comparisons, swaps, root, heapSize: n },
+        };
+        step += 1;
         while (2 * root + 1 < n) {
             let child = 2 * root + 1;
             const states = new Map<number, EntityState>([[root, "comparing"]]);
@@ -87,8 +97,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeBars(values, states),
                 edges: [],
-                description: `Sifting from index ${root}: comparing children ${child} and ${Math.min(child + 1, n - 1)}.`,
-                codeLineNumber: 3,
+                description: `Index ${root} has a child, so compare children ${child} and ${Math.min(child + 1, n - 1)}.`,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: { comparisons, swaps, root, child, heapSize: n },
             };
@@ -97,8 +107,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (child + 1 < n && (values[child + 1] as number) > (values[child] as number)) {
                 child += 1;
             }
+            yield {
+                stepNumber: step,
+                entities: makeBars(
+                    values,
+                    new Map<number, EntityState>([
+                        [root, "comparing"],
+                        [child, "active"],
+                    ]),
+                ),
+                edges: [],
+                description: `Choose the larger child at index ${child} with value ${values[child]}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { comparisons, swaps, root, child, heapSize: n },
+            };
+            step += 1;
+
             comparisons += 1;
             if ((values[root] as number) >= (values[child] as number)) {
+                yield {
+                    stepNumber: step,
+                    entities: makeBars(values, new Map<number, EntityState>([[root, "sorted"]])),
+                    edges: [],
+                    description: `Root ${values[root]} is at least child ${values[child]} – stop sifting.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: { comparisons, swaps, root, child, heapSize: n },
+                };
+                step += 1;
                 break;
             }
             const temp = values[root] as number;
@@ -113,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeBars(values, swapStates),
                 edges: [],
-                description: `Swapped indices ${root} and ${child}: ${values[root]} moves down, ${values[child]} moves up.`,
+                description: `Swap indices ${root} and ${child}: ${values[child]} moves down, ${values[root]} moves up.`,
                 codeLineNumber: 5,
                 layout: "array",
                 meta: { comparisons, swaps, root, child, heap: [...values] },
@@ -132,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, finalStates),
         edges: [],
         description: `Done: max-heap built with ${comparisons} comparison(s) and ${swaps} swap(s).`,
-        codeLineNumber: 8,
+        codeLineNumber: 6,
         layout: "array",
         meta: { comparisons, swaps, heap: [...values], heapSize: n },
     };
@@ -162,7 +199,7 @@ const module: AlgorithmModule = {
             "Floyd, Algorithm 245: Treesort, 1964",
         ],
         workedExample:
-            'For [4, 10, 3, 5, 1, 8, 7] the last internal node is index 2. Sifting index 2 then index 1 and index 0 yields a max-heap whose root is 10, with each parent at least as large as its children.',
+            "For [4, 10, 3, 5, 1, 8, 7] the last internal node is index 2. Sifting index 2 then index 1 and index 0 yields a max-heap whose root is 10, with each parent at least as large as its children.",
     },
     id: "heapify-bottom-up",
     name: "Bottom-Up Heap Construction",
@@ -173,13 +210,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "let n be the array length",
-        "for each internal node from floor(n/2) minus one down to zero",
-        "set the current node as the sift root",
+        "for each internal node from floor(n/2)-1 down to zero, sift it down",
         "while the root has at least one child",
         "choose the child with the larger value",
         "if the root is at least as large as that child stop",
         "swap the root with the larger child and move down",
-        "continue until all internal nodes are processed",
         "done: the array satisfies the max-heap property",
     ],
 };

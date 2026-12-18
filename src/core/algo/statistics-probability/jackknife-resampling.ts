@@ -43,7 +43,10 @@ function makeCells(
         return {
             id: `cell-${index}`,
             type: "cell" as const,
-            label: replicates[index] === null ? `drop ${value}` : `drop ${value}: ${(replicates[index] ?? 0).toFixed(3)}`,
+            label:
+                replicates[index] === null
+                    ? `drop ${value}`
+                    : `drop ${value}: ${(replicates[index] ?? 0).toFixed(3)}`,
             value: replicates[index] ?? 0,
             state,
             x: 0,
@@ -58,7 +61,10 @@ function makeCells(
 /** The jackknife generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const data = Array.isArray(task.data) && task.data.length > 1 ? task.data.map(Number) : [4, 6, 5, 9, 3, 7, 5, 8];
+    const data =
+        Array.isArray(task.data) && task.data.length > 1
+            ? task.data.map(Number)
+            : [4, 6, 5, 9, 3, 7, 5, 8];
     const n = data.length;
     const total = data.reduce((sum, x) => sum + x, 0);
     const fullMean = total / n;
@@ -66,10 +72,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const summary = () => {
         const present = replicates.filter((r): r is number => r !== null);
-        const jackMean = present.length === 0 ? 0 : present.reduce((s, r) => s + r, 0) / present.length;
-        const jackVar = present.length === 0
-            ? 0
-            : ((n - 1) / n) * present.reduce((s, r) => s + (r - jackMean) ** 2, 0);
+        const jackMean =
+            present.length === 0 ? 0 : present.reduce((s, r) => s + r, 0) / present.length;
+        const jackVar =
+            present.length === 0
+                ? 0
+                : ((n - 1) / n) * present.reduce((s, r) => s + (r - jackMean) ** 2, 0);
         return {
             rows: 1,
             cols: n,
@@ -83,7 +91,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeCells(data.map(() => total), data, replicates, -1, false),
+        entities: makeCells(
+            data.map(() => total),
+            data,
+            replicates,
+            -1,
+            false,
+        ),
         edges: [],
         description: `Jackknife on ${n} observations: recompute the mean after deleting each value in turn.`,
         codeLineNumber: 0,
@@ -93,25 +107,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
 
     for (let i = 0; i < n; i += 1) {
+        yield {
+            stepNumber: step++,
+            entities: makeCells(
+                data.map(() => total),
+                data,
+                replicates,
+                i,
+                false,
+            ),
+            edges: [],
+            description: `Iteration ${i + 1} of ${n}: delete observation ${i} (${(data[i] ?? 0).toFixed(2)}).`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: summary(),
+        };
         const leaveOutSum = total - (data[i] ?? 0);
         replicates[i] = leaveOutSum / (n - 1);
         yield {
-            stepNumber: step,
-            entities: makeCells(data.map(() => total), data, replicates, i, false),
+            stepNumber: step++,
+            entities: makeCells(
+                data.map(() => total),
+                data,
+                replicates,
+                i,
+                false,
+            ),
             edges: [],
-            description: `Delete observation ${i} (${(data[i] ?? 0).toFixed(2)}): leave-one-out mean is ${(replicates[i] ?? 0).toFixed(4)}.`,
+            description: `(${total} - ${(data[i] ?? 0).toFixed(2)}) / ${n - 1} = ${(replicates[i] ?? 0).toFixed(4)}.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: summary(),
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeCells(
+                data.map(() => total),
+                data,
+                replicates,
+                i,
+                false,
+            ),
+            edges: [],
+            description: `Stored replicate ${i}: ${(replicates[i] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: summary(),
+        };
     }
 
     const final = summary();
+    yield {
+        stepNumber: step++,
+        entities: makeCells(
+            data.map(() => total),
+            data,
+            replicates,
+            -1,
+            false,
+        ),
+        edges: [],
+        description: `Average the ${n} stored replicates for the jackknife mean ${final.jackknifeMean.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: final,
+    };
     const sampleVariance = data.reduce((s, x) => s + (x - fullMean) ** 2, 0) / (n - 1);
     yield {
         stepNumber: step,
-        entities: makeCells(data.map(() => total), data, replicates, n - 1, true),
+        entities: makeCells(
+            data.map(() => total),
+            data,
+            replicates,
+            n - 1,
+            true,
+        ),
         edges: [],
         description: `Jackknife mean ${final.jackknifeMean.toFixed(4)}; variance ${final.jackknifeVariance.toFixed(4)} equals sample variance over n, ${(sampleVariance / n).toFixed(4)}.`,
         codeLineNumber: 5,

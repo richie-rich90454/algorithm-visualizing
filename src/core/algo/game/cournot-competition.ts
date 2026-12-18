@@ -50,7 +50,14 @@ function makeBars(values: number[], active: number, done: boolean): VisualEntity
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { a?: number; b?: number; c?: number; q1?: number; q2?: number; iterations?: number } | null) ?? {};
+        (input as {
+            a?: number;
+            b?: number;
+            c?: number;
+            q1?: number;
+            q2?: number;
+            iterations?: number;
+        } | null) ?? {};
     const a = Math.max(1, task.a ?? 100);
     const b = Math.max(0.1, task.b ?? 1);
     const c = Math.max(0, task.c ?? 10);
@@ -153,12 +160,11 @@ const module: AlgorithmModule = {
     education: {
         intuition:
             "Each firm wants to produce more when the other produces little and less when the other floods the market. Repeatedly solving one firm's profit parabola while holding the other fixed walks the pair toward the point where neither wants to change. That intersection of the two best-response lines is the Cournot-Nash equilibrium.",
-        invariants:
-            [
-                "The price is never negative and falls as total quantity rises.",
-                "Each firm's quantity is the best response to the other's latest quantity.",
-                "At the fixed point each quantity equals (a - c) / (3b).",
-            ],
+        invariants: [
+            "The price is never negative and falls as total quantity rises.",
+            "Each firm's quantity is the best response to the other's latest quantity.",
+            "At the fixed point each quantity equals (a - c) / (3b).",
+        ],
         correctness:
             "Profit for firm one is (a - b(q1 + q2) - c)q1, a concave parabola in q1 whose vertex is (a - c - b q2)/(2b). Best response reaches the vertex or the boundary zero. At the symmetric fixed point q1 = q2 = q, each satisfies q = (a - c - b q)/(2b), which solves to q = (a - c)/(3b). The contraction factor of the best-response map is 1/2, so the update converges.",
         complexityRationale:

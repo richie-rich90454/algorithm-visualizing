@@ -52,7 +52,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["A", "B", "C"],
     };
 
-    const vertices = Object.keys(adjacency);
+    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const nodes = makeGraphNodes(vertices);
 
     const edgeList: Array<[string, string]> = [];
@@ -251,7 +251,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pebbles.set(u, (pebbles.get(u) ?? 0) - 1);
         (out.get(u) as string[]).push(v);
         accepted.add(key);
-        yield snap(`Cover ${u}-${v} with a pebble from ${u} and direct ${u} -> ${v}.`, 5, {
+        yield snap(`Cover ${u}-${v} with a pebble from ${u} and direct ${u} -> ${v}.`, 4, {
             edgeKey: key,
             vertices: [u, v],
         });
@@ -266,7 +266,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done: ${accepted.size} independent edge(s); the graph is ${
             rigid ? (minimal ? "minimally rigid (Laman)" : "generically rigid") : "not rigid"
         }.`,
-        6,
+        5,
         {},
         { rigid },
     );
@@ -318,8 +318,7 @@ const module: AlgorithmModule = {
         "for each edge u-v:",
         "  slide a free pebble toward u, avoiding v, reversing the path",
         "  slide a free pebble toward v, avoiding u, reversing the path",
-        "  if u and v hold fewer than four pebbles together, reject the edge",
-        "  otherwise cover u-v with a pebble from u and direct u -> v",
+        "  if u and v hold fewer than four pebbles together reject the edge, otherwise cover u-v with a pebble from u and direct u -> v",
         "return accepted edges: Laman when the count is 2n - 3",
     ],
 };

@@ -88,7 +88,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let comparisons = 0;
     let step = 0;
 
-    const emit = (states: Map<number, EntityState>, description: string, line: number, matches: number[]): VisualFrame => ({
+    const emit = (
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        matches: number[],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeText(text, states),
         edges: [],
@@ -101,14 +106,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(new Map(), `Colussi search for "${pattern}" in "${text}".`, 0, []);
     step += 1;
     if (m === 0 || m > n) {
-        yield emit(new Map(), m === 0 ? "Empty pattern - nothing to search for." : "Pattern longer than text - no matches.", 7, []);
+        yield emit(
+            new Map(),
+            m === 0
+                ? "Empty pattern - nothing to search for."
+                : "Pattern longer than text - no matches.",
+            7,
+            [],
+        );
         return;
     }
 
     const d = previousOccurrenceShift(pattern);
     const gs = goodSuffix(pattern);
     const h = lookahead(pattern);
-    yield emit(new Map(), `Previous-occurrence shifts [${d.join(", ")}]; lookahead [${h.join(", ")}].`, 1, []);
+    yield emit(
+        new Map(),
+        `Previous-occurrence shifts [${d.join(", ")}]; lookahead [${h.join(", ")}].`,
+        1,
+        [],
+    );
+    step += 1;
+    yield emit(new Map(), `Good-suffix shifts [${gs.join(", ")}].`, 2, []);
+    step += 1;
+    yield emit(
+        new Map(),
+        "Align the pattern at the start of the text and compare from the right.",
+        3,
+        [],
+    );
     step += 1;
 
     const matches: number[] = [];
@@ -123,7 +149,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             j -= 1;
         }
         if (step < 70) {
-            yield emit(window, `Alignment ${s}: ${m - 1 - j} matching characters${j < 0 ? " (full match)" : `, lookahead ${h[j]} at index ${j}`}.`, 3, matches);
+            yield emit(
+                window,
+                `Alignment ${s}: ${m - 1 - j} matching characters${j < 0 ? " (full match)" : `, lookahead ${h[j]} at index ${j}`}.`,
+                4,
+                matches,
+            );
             step += 1;
         }
         if (j < 0) {
@@ -138,6 +169,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             // Cap the previous-occurrence shift with the safe good-suffix shift.
             const shift = Math.max(1, Math.min(gs[j] as number, d[j] as number));
+            if (step < 70) {
+                yield emit(
+                    window,
+                    `Mismatch at pattern index ${j}: shift by min(good-suffix ${gs[j]}, previous-occurrence ${d[j]}) = ${shift}.`,
+                    6,
+                    matches,
+                );
+                step += 1;
+            }
             s += shift;
         }
     }
@@ -146,32 +186,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const start of matches) {
         for (let k = start; k < start + m; k += 1) final.set(k, "sorted");
     }
-    yield emit(final, matches.length === 0
-        ? `"${pattern}" does not occur in "${text}".`
-        : `"${pattern}" occurs at ${matches.join(", ")}.`, 7, matches);
+    yield emit(
+        final,
+        matches.length === 0
+            ? `"${pattern}" does not occur in "${text}".`
+            : `"${pattern}" occurs at ${matches.join(", ")}.`,
+        7,
+        matches,
+    );
 }
 
 const module: AlgorithmModule = {
     education: {
-        intuition: "Colussi's algorithm refines Boyer-Moore by deriving the shift from the previous occurrence of each pattern symbol and by computing a lookahead that says how many characters of a partial match can be trusted. The two tables together let the scan choose a safe jump without rescanning the entire pattern.",
+        intuition:
+            "Colussi's algorithm refines Boyer-Moore by deriving the shift from the previous occurrence of each pattern symbol and by computing a lookahead that says how many characters of a partial match can be trusted. The two tables together let the scan choose a safe jump without rescanning the entire pattern.",
         invariants: [
             "The shift table d at index i is the distance back to the previous equal symbol, or i plus one when none exists.",
             "The applied shift never exceeds the good-suffix shift, so it cannot skip a valid alignment.",
-            "Each shift is at least one, so the alignment index strictly increases."
+            "Each shift is at least one, so the alignment index strictly increases.",
         ],
-        correctness: "The good-suffix shift is known to be safe for Boyer-Moore: it moves the pattern only as far as the already matched suffix permits. Capping the previous-occurrence shift with this safe value can only make the jump shorter, which never hides an occurrence. Comparing all offsets right to left at every alignment therefore reports exactly the true occurrences.",
-        complexityRationale: "Building the previous-occurrence table uses O(m sigma) or O(m) with hashing, the lookahead scan is O(m squared), and the good-suffix table is O(m squared) in this teaching version. The search itself advances at least one position per alignment, so it uses O(nm) time in the worst case and O(n + m) on typical text.",
+        correctness:
+            "The good-suffix shift is known to be safe for Boyer-Moore: it moves the pattern only as far as the already matched suffix permits. Capping the previous-occurrence shift with this safe value can only make the jump shorter, which never hides an occurrence. Comparing all offsets right to left at every alignment therefore reports exactly the true occurrences.",
+        complexityRationale:
+            "Building the previous-occurrence table uses O(m sigma) or O(m) with hashing, the lookahead scan is O(m squared), and the good-suffix table is O(m squared) in this teaching version. The search itself advances at least one position per alignment, so it uses O(nm) time in the worst case and O(n + m) on typical text.",
         uses: [
             "Substring search with a small alphabet",
             "Text-scanning routines in editors and tools",
             "A teaching bridge between Boyer-Moore and one-way algorithms",
-            "Pattern detection in log processing"
+            "Pattern detection in log processing",
         ],
         references: [
             "Colussi, Faster Pattern Matching Algorithms, 1988",
-            "Crochemore and Perrin, Text Algorithms, Chapter 2"
+            "Crochemore and Perrin, Text Algorithms, Chapter 2",
         ],
-        workedExample: "For pattern abcabc the previous occurrence of a is at index 3, giving a shift of 3 at position 0, and the lookahead records the border abc of length 3. Searching abcabcabc reports a full match at index 0 and another at index 3; at each mismatch the shift is capped by the good-suffix value so the second match is not skipped."
+        workedExample:
+            "For pattern abcabc the previous occurrence of a is at index 3, giving a shift of 3 at position 0, and the lookahead records the border abc of length 3. Searching abcabcabc reports a full match at index 0 and another at index 3; at each mismatch the shift is capped by the good-suffix value so the second match is not skipped.",
     },
     id: "colussi-search",
     name: "Colussi Search",
@@ -188,8 +237,8 @@ const module: AlgorithmModule = {
         "compare pattern characters from right to left",
         "on a full match record the starting index",
         "on a mismatch shift by the capped safe amount",
-        "report every occurrence found in the text"
-    ]
+        "report every occurrence found in the text",
+    ],
 };
 
 export default module;

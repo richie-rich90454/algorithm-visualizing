@@ -72,8 +72,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [1, 1, 1, 1, 1, 1],
         [1, 1, 1, 1, 1, 1],
     ];
-    const rows = task.rows ?? pixels.length;
-    const cols = task.cols ?? pixels[0]?.length ?? 0;
+    const rows = Math.max(0, Math.min(64, Math.floor(task.rows ?? pixels.length)));
+    const cols = Math.max(0, Math.min(64, Math.floor(task.cols ?? pixels[0]?.length ?? 0)));
     const lambda = Math.max(0, Math.floor(task.lambda ?? 3));
     const maxValue = Math.max(1, Math.floor(task.maxValue ?? 10));
 

@@ -51,7 +51,15 @@ function makeCells(rows: TraceRow[], active: number, done: boolean): VisualEntit
     const entities: VisualEntity[] = [];
     for (let r = 0; r < rows.length; r += 1) {
         const row = rows[r]!;
-        const values = [row.node, row.start, row.earliest, row.latest, row.assigned, row.wait, row.ack];
+        const values = [
+            row.node,
+            row.start,
+            row.earliest,
+            row.latest,
+            row.assigned,
+            row.wait,
+            row.ack,
+        ];
         for (let c = 0; c < values.length; c += 1) {
             entities.push({
                 id: `cell-${r}-${c}`,
@@ -72,14 +80,15 @@ function makeCells(rows: TraceRow[], active: number, done: boolean): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TrueTimeInput | null) ?? {};
-    const specs: TransactionSpec[] = Array.isArray(task.transactions) && task.transactions.length > 0
-        ? task.transactions
-        : [
-            { node: "A", offset: 0, uncertainty: 1 },
-            { node: "B", offset: 0.2, uncertainty: 1 },
-            { node: "C", offset: -0.2, uncertainty: 1 },
-            { node: "A", offset: 0.1, uncertainty: 1 },
-        ];
+    const specs: TransactionSpec[] =
+        Array.isArray(task.transactions) && task.transactions.length > 0
+            ? task.transactions
+            : [
+                  { node: "A", offset: 0, uncertainty: 1 },
+                  { node: "B", offset: 0.2, uncertainty: 1 },
+                  { node: "C", offset: -0.2, uncertainty: 1 },
+                  { node: "A", offset: 0.1, uncertainty: 1 },
+              ];
     const rows: TraceRow[] = [];
     let real = 0;
 
@@ -96,41 +105,97 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
     for (let i = 0; i < specs.length; i += 1) {
         const spec = specs[i]!;
-        const uncertainty = typeof spec.uncertainty === "number" && spec.uncertainty > 0
-            ? spec.uncertainty
-            : 1;
-        const offset = typeof spec.offset === "number" && Number.isFinite(spec.offset)
-            ? Math.max(-uncertainty / 2, Math.min(uncertainty / 2, spec.offset))
-            : 0;
+        const uncertainty =
+            typeof spec.uncertainty === "number" && spec.uncertainty > 0 ? spec.uncertainty : 1;
+        const offset =
+            typeof spec.offset === "number" && Number.isFinite(spec.offset)
+                ? Math.max(-uncertainty / 2, Math.min(uncertainty / 2, spec.offset))
+                : 0;
         const earliest = real + offset - uncertainty;
         const latest = real + offset + uncertainty;
         const assigned = latest;
         const wait = 2 * uncertainty;
         const ack = real + wait;
-        rows.push({ node: spec.node ?? `N${i}`, start: real, earliest, latest, assigned, wait, ack });
+        rows.push({
+            node: spec.node ?? `N${i}`,
+            start: real,
+            earliest,
+            latest,
+            assigned,
+            wait,
+            ack,
+        });
         const previous = rows[i - 1];
         const ordered = previous === undefined || assigned > previous.assigned;
         real = ack;
-        yield {
-            stepNumber: step,
-            entities: makeCells(rows, i, false),
-            edges: [],
-            description: `Transaction ${i + 1} on ${rows[i]!.node}: interval [${earliest.toFixed(2)}, ${latest.toFixed(2)}], assign ${assigned.toFixed(2)}, wait ${wait.toFixed(2)}.`,
-            codeLineNumber: ordered ? 4 : 5,
-            layout: "grid",
-            meta: {
-                rows: rows.length,
-                cols: 7,
-                transactions: specs.length,
-                ordered,
-                maxWait: wait,
-                converged: false,
-            },
+        const meta = {
+            rows: rows.length,
+            cols: 7,
+            transactions: specs.length,
+            ordered,
+            maxWait: wait,
+            converged: false,
         };
-        step += 1;
+        const entities = () => makeCells(rows, i, false);
+        yield {
+            stepNumber: step++,
+            entities: entities(),
+            edges: [],
+            description: `Transaction ${i + 1} on ${rows[i]!.node}: read TrueTime interval [${earliest.toFixed(2)}, ${latest.toFixed(2)}].`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: entities(),
+            edges: [],
+            description: `Assign the commit timestamp from the latest bound: ${assigned.toFixed(2)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: entities(),
+            edges: [],
+            description: `Wait ${wait.toFixed(2)} until the local earliest bound passes ${assigned.toFixed(2)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: entities(),
+            edges: [],
+            description: `Acknowledge the commit at ${ack.toFixed(2)} after waiting twice the uncertainty.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta,
+        };
+        if (i < specs.length - 1) {
+            yield {
+                stepNumber: step++,
+                entities: entities(),
+                edges: [],
+                description: `Begin the next transaction at the acknowledgement time ${ack.toFixed(2)}.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta,
+            };
+        }
     }
 
     const ordered = rows.every((row, i) => i === 0 || row.assigned > rows[i - 1]!.assigned);
+    yield {
+        stepNumber: step++,
+        entities: makeCells(rows, -1, false),
+        edges: [],
+        description: `Assigned timestamps strictly increase: ${ordered}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { rows: rows.length, cols: 7, transactions: specs.length, ordered, converged: false },
+    };
     yield {
         stepNumber: step,
         entities: makeCells(rows, -1, true),

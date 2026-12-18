@@ -122,7 +122,13 @@ function makeCells(
     const active = new Set(activePositions);
     return cells.map((cell, index) => {
         const state: EntityState =
-            cell.count < 0 ? "error" : active.has(index) ? "active" : cell.count > 0 ? "visited" : "idle";
+            cell.count < 0
+                ? "error"
+                : active.has(index)
+                  ? "active"
+                  : cell.count > 0
+                    ? "visited"
+                    : "idle";
         return {
             id: `cell-${index}`,
             type: "cell" as const,
@@ -145,17 +151,18 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             size?: number;
             hashCount?: number;
             keys?: number[];
             deletes?: number[];
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const size = Math.max(4, Math.trunc(task.size ?? 16));
     const hashCount = Math.min(4, Math.max(1, Math.trunc(task.hashCount ?? 3)));
-    const keys = Array.isArray(task.keys) ? [...new Set(task.keys.map((k) => Math.trunc(k)))] : [3, 7, 11, 19];
+    const keys = Array.isArray(task.keys)
+        ? [...new Set(task.keys.map((k) => Math.trunc(k)))]
+        : [3, 7, 11, 19];
     const deletes = Array.isArray(task.deletes) ? task.deletes.map((k) => Math.trunc(k)) : [7];
     const table = createIblt(size, hashCount);
     const cols = Math.min(8, size);
@@ -175,6 +182,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const key of keys) {
         const pos = positions(key, hashCount, size);
+        yield {
+            stepNumber: step,
+            entities: makeCells(table.cells, cols, pos),
+            edges: [],
+            description: `Hash key ${key} into positions ${pos.join(", ")} with independent salts.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows, cols, size, hashCount, phase: "insert", key, positions: pos },
+        };
+        step += 1;
         ibltInsert(table, key);
         yield {
             stepNumber: step,
@@ -211,7 +228,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let picked = -1;
         for (let i = 0; i < scratch.length; i += 1) {
             const cell = scratch[i];
-            if (cell && cell.count === 1 && fingerprint(cell.keySum, 0) === cell.hashSum && cell.keySum !== 0) {
+            if (
+                cell &&
+                cell.count === 1 &&
+                fingerprint(cell.keySum, 0) === cell.hashSum &&
+                cell.keySum !== 0
+            ) {
                 picked = i;
                 break;
             }
@@ -219,7 +241,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (picked < 0) {
             break;
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(scratch, cols, [picked]),
+            edges: [],
+            description: `Scan found singleton cell ${picked} with count one.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { rows, cols, size, hashCount, phase: "peel", cell: picked },
+        };
+        step += 1;
         const key = scratch[picked]?.keySum ?? 0;
+        yield {
+            stepNumber: step,
+            entities: makeCells(scratch, cols, [picked]),
+            edges: [],
+            description: `Key sum ${key} matches the stored fingerprint, so the key is verified.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: { rows, cols, size, hashCount, phase: "peel", key },
+        };
+        step += 1;
         const pos = positions(key, hashCount, size);
         for (const p of pos) {
             const cell = scratch[p];
@@ -229,6 +271,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 cell.hashSum = (cell.hashSum ^ fingerprint(key, 0)) >>> 0;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(scratch, cols, pos),
+            edges: [],
+            description: `Removed ${key} from all ${pos.length} cells it hashes to.`,
+            codeLineNumber: 6,
+            layout: "grid",
+            meta: { rows, cols, size, hashCount, phase: "peel", key, positions: pos },
+        };
+        step += 1;
         peeled += 1;
         yield {
             stepNumber: step,
@@ -237,11 +289,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Peeled key ${key} from singleton cell ${picked} and cleared it from ${pos.join(", ")}.`,
             codeLineNumber: 7,
             layout: "grid",
-            meta: { rows, cols, size, hashCount, phase: "peel", key, peeled, decoded: [] as number[] },
+            meta: {
+                rows,
+                cols,
+                size,
+                hashCount,
+                phase: "peel",
+                key,
+                peeled,
+                decoded: [] as number[],
+            },
         };
         step += 1;
         progress = true;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(scratch, cols),
+        edges: [],
+        description: `No singleton cell remains, so the scan stops after ${peeled} peel(s).`,
+        codeLineNumber: 8,
+        layout: "grid",
+        meta: { rows, cols, size, hashCount, phase: "peel", peeled },
+    };
+    step += 1;
 
     const expected = keys.filter((key) => !deletes.includes(key)).sort((a, b) => a - b);
     const decodedResult = ibltPeel(table);

@@ -31,7 +31,9 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.layout).toBe("point");
         expect(frame.entities.length).toBeGreaterThan(0);
         expect(frame.entities.every((e) => e.type === "node")).toBe(true);
-        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(true);
+        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(
+            true,
+        );
         expect(frame.description.length).toBeGreaterThan(0);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
@@ -48,8 +50,14 @@ describe("RectifiedFlow", () => {
         const final = frames[frames.length - 1]?.meta;
         const flatVelocities = final?.["velocities"] as number[];
         const flatEndpoints = final?.["endpoints"] as number[];
-        const velocities = input.pairs.map((_p, i) => [flatVelocities[2 * i] ?? 0, flatVelocities[2 * i + 1] ?? 0]);
-        const endpoints = input.pairs.map((_p, i) => [flatEndpoints[2 * i] ?? 0, flatEndpoints[2 * i + 1] ?? 0]);
+        const velocities = input.pairs.map((_p, i) => [
+            flatVelocities[2 * i] ?? 0,
+            flatVelocities[2 * i + 1] ?? 0,
+        ]);
+        const endpoints = input.pairs.map((_p, i) => [
+            flatEndpoints[2 * i] ?? 0,
+            flatEndpoints[2 * i + 1] ?? 0,
+        ]);
         expect(final?.["reachedTarget"]).toBe(true);
         input.pairs.forEach((pair, i) => {
             expect(velocities[i]).toEqual([pair.x1[0] - pair.x0[0], pair.x1[1] - pair.x0[1]]);

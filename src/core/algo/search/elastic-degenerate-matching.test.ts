@@ -42,8 +42,12 @@ function sortKeys(keys: Iterable<string>): string[] {
 }
 
 /** Every concrete expansion with a position map back to the ED coordinates. */
-function expand(segments: string[][]): Array<{ text: string; map: Array<[number, number, number]> }> {
-    let acc: Array<{ text: string; map: Array<[number, number, number]> }> = [{ text: "", map: [] }];
+function expand(
+    segments: string[][],
+): Array<{ text: string; map: Array<[number, number, number]> }> {
+    let acc: Array<{ text: string; map: Array<[number, number, number]> }> = [
+        { text: "", map: [] },
+    ];
     segments.forEach((alternatives, segment) => {
         const next: Array<{ text: string; map: Array<[number, number, number]> }> = [];
         for (const prefix of acc) {
@@ -88,7 +92,9 @@ describe("ElasticDegenerateMatching", () => {
     it("emits well-formed frames and references every pseudocode line", () => {
         const frames = drain(module.defaultInput);
         checkFrames(frames);
-        const referenced = [...new Set(frames.map((frame) => frame.codeLineNumber ?? -1))].sort((a, b) => a - b);
+        const referenced = [...new Set(frames.map((frame) => frame.codeLineNumber ?? -1))].sort(
+            (a, b) => a - b,
+        );
         expect(referenced).toEqual((module.pseudocode ?? []).map((_, index) => index));
         expect(frames.length).toBeLessThan(2000);
     });
@@ -99,7 +105,9 @@ describe("ElasticDegenerateMatching", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify(drain(module.defaultInput))).toBe(JSON.stringify(drain(module.defaultInput)));
+        expect(JSON.stringify(drain(module.defaultInput))).toBe(
+            JSON.stringify(drain(module.defaultInput)),
+        );
     });
 
     it("agrees with full expansion on random small ED texts", () => {
@@ -114,14 +122,16 @@ describe("ElasticDegenerateMatching", () => {
                 for (let alternative = 0; alternative < alternativeCount; alternative += 1) {
                     const length = Math.floor(random() * 3);
                     let text = "";
-                    for (let i = 0; i < length; i += 1) text += alphabet[Math.floor(random() * alphabet.length)] ?? "a";
+                    for (let i = 0; i < length; i += 1)
+                        text += alphabet[Math.floor(random() * alphabet.length)] ?? "a";
                     alternatives.push(text);
                 }
                 segments.push(alternatives);
             }
             const patternLength = 1 + Math.floor(random() * 3);
             let pattern = "";
-            for (let i = 0; i < patternLength; i += 1) pattern += alphabet[Math.floor(random() * alphabet.length)] ?? "a";
+            for (let i = 0; i < patternLength; i += 1)
+                pattern += alphabet[Math.floor(random() * alphabet.length)] ?? "a";
 
             const frames = drain({ segments, pattern });
             checkFrames(frames);

@@ -28,7 +28,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const terms: number[] = [1, 2, 2];
     let step = 0;
 
-    const frame = (line: number, description: string, activeFrom: number, done = false): VisualFrame => ({
+    const frame = (
+        line: number,
+        description: string,
+        activeFrom: number,
+        done = false,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: bars(terms, activeFrom, done),
         edges: [],
@@ -43,11 +48,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let i = 2;
     while (terms.length < n) {
-        yield frame(1, `The sequence has ${terms.length} term(s), fewer than ${n}, so continue.`, terms.length);
+        yield frame(
+            1,
+            `The sequence has ${terms.length} term(s), fewer than ${n}, so continue.`,
+            terms.length,
+        );
         step += 1;
 
         const runLength = terms[i] as number;
-        yield frame(2, `Run ${i} has length ${runLength}, read from the sequence itself.`, terms.length);
+        yield frame(
+            2,
+            `Run ${i} has length ${runLength}, read from the sequence itself.`,
+            terms.length,
+        );
         step += 1;
 
         const symbol = i % 2 === 0 ? 1 : 2;
@@ -57,17 +70,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const start = terms.length;
         for (let k = 0; k < runLength && terms.length < n; k += 1) {
             terms.push(symbol);
-            yield frame(4, `Append ${symbol}: run ${i} now has ${k + 1} of ${runLength} term(s).`, start);
+            yield frame(
+                4,
+                `Append ${symbol}: run ${i} now has ${k + 1} of ${runLength} term(s).`,
+                start,
+            );
             step += 1;
         }
 
         i += 1;
-        yield frame(5, `Advance to run ${i}.`, terms.length);
+        yield frame(4, `Advance to run ${i}.`, terms.length);
         step += 1;
     }
 
     const ones = terms.filter((value) => value === 1).length;
-    yield frame(6, `Done: ${n} terms with ${ones} ones and ${n - ones} twos. They encode their own runs.`, terms.length, true);
+    yield frame(
+        5,
+        `Done: ${n} terms with ${ones} ones and ${n - ones} twos. They encode their own runs.`,
+        terms.length,
+        true,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -108,8 +130,7 @@ const module: AlgorithmModule = {
         "while the sequence is shorter than n:",
         "length ← sequence[i], the next run length",
         "symbol ← 1 if i is even, else 2",
-        "append symbol exactly length times",
-        "advance i by one",
+        "append symbol exactly length times, then advance i by one",
         "done: return the first n terms",
     ],
 };

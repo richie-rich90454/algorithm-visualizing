@@ -76,7 +76,7 @@ describe("PegSolitaire", () => {
                 expect((current >> from) & 1).toBe(1);
                 expect((current >> over) & 1).toBe(1);
                 expect((current >> to) & 1).toBe(0);
-                const expected = (((current & ~(1 << from)) & ~(1 << over)) | (1 << to)) >>> 0;
+                const expected = ((current & ~(1 << from) & ~(1 << over)) | (1 << to)) >>> 0;
                 expect(board).toBe(expected);
                 undoStack.push(current);
                 current = board;

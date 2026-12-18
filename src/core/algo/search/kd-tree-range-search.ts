@@ -93,7 +93,11 @@ interface Visit {
     line: number;
 }
 
-function* collectVisits(nodes: KdNode[], root: number, rect: Rect): Generator<Visit, void, unknown> {
+function* collectVisits(
+    nodes: KdNode[],
+    root: number,
+    rect: Rect,
+): Generator<Visit, void, unknown> {
     if (root === -1) return;
     const visited: number[] = [];
     const foundSet = new Set<number>();
@@ -197,9 +201,11 @@ function makeFrameParts(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: Point[]; query?: { x1: number; y1: number; x2: number; y2: number } } | null
-    ) ?? {};
+    const task =
+        (input as {
+            points?: Point[];
+            query?: { x1: number; y1: number; x2: number; y2: number };
+        } | null) ?? {};
     const points: Point[] = Array.isArray(task.points)
         ? task.points.map((p) => [Number(p[0]), Number(p[1])] as Point)
         : [

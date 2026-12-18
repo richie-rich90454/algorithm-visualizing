@@ -25,15 +25,16 @@ function C(
  * Default n=13 passes bases 2 and 5. Time O(k log^3 n).
  */
 function modPow(b: number, e: number, m: number): number {
-    let r = 1;
-    let x = ((b % m) + m) % m;
-    let k = e;
-    while (k > 0) {
-        if (k % 2 === 1) r = (r * x) % m;
-        x = (x * x) % m;
-        k = Math.trunc(k / 2);
+    const mod = BigInt(m);
+    let r = 1n;
+    let x = BigInt(((b % m) + m) % m);
+    let k = BigInt(e);
+    while (k > 0n) {
+        if (k % 2n === 1n) r = (r * x) % mod;
+        x = (x * x) % mod;
+        k /= 2n;
     }
-    return r;
+    return Number(r);
 }
 function jacobi(a: number, n: number): number {
     let x = ((Math.trunc(a) % n) + n) % n;
@@ -56,7 +57,9 @@ function jacobi(a: number, n: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number; bases?: number[] } | null) ?? {};
     const n = typeof t.n === "number" ? Math.trunc(t.n) : 13;
-    const bases = Array.isArray(t.bases) ? (t.bases as number[]).map(Math.trunc) : [2, 5];
+    const bases = Array.isArray(t.bases)
+        ? (t.bases as number[]).map(Math.trunc).slice(0, 16)
+        : [2, 5];
     let step = 0;
     if (!(n >= 3) || n % 2 === 0) {
         yield {
@@ -124,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ],
             edges: [],
             description: `Base ${a}: ${a}^${Math.trunc((n - 1) / 2)} = ${e}, Jacobi = ${jm} – passes.`,
-            codeLineNumber: 2,
+            codeLineNumber: i === 0 ? 2 : 3,
             layout: "grid",
             meta: { a, e },
         };
@@ -138,32 +141,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [],
         description: `All bases pass – ${n} is probably prime.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { probablyPrime: true },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Solovay-Strassen is a probabilistic primality test that compares Euler's criterion with the Jacobi symbol. For a prime n these always agree for any base a; a disagreement proves n composite. Testing several random bases makes the chance of a composite surviving at most one in two to the power of the number of bases.",
-        "invariants": [
+        intuition:
+            "Solovay-Strassen is a probabilistic primality test that compares Euler's criterion with the Jacobi symbol. For a prime n these always agree for any base a; a disagreement proves n composite. Testing several random bases makes the chance of a composite surviving at most one in two to the power of the number of bases.",
+        invariants: [
             "A base where a^((n-1)/2) differs from the Jacobi symbol proves compositeness.",
             "For a prime n the two values agree for every coprime base.",
-            "Surviving all chosen bases makes n a strong probable prime."
+            "Surviving all chosen bases makes n a strong probable prime.",
         ],
-        "correctness": "Euler's criterion for primes states that the Legendre symbol equals a^((n-1)/2) mod n, and the Jacobi symbol generalizes Legendre to composite moduli. A prime therefore always passes, while for any composite at least half of bases expose a mismatch. The randomized test is thus one-sided with bounded error.",
-        "complexityRationale": "Each base needs one modular exponentiation plus a Jacobi computation, O(log^3 n) time; with k bases the total is O(k log^3 n). Only a few residues are stored, so space is O(1).",
-        "uses": [
+        correctness:
+            "Euler's criterion for primes states that the Legendre symbol equals a^((n-1)/2) mod n, and the Jacobi symbol generalizes Legendre to composite moduli. A prime therefore always passes, while for any composite at least half of bases expose a mismatch. The randomized test is thus one-sided with bounded error.",
+        complexityRationale:
+            "Each base needs one modular exponentiation plus a Jacobi computation, O(log^3 n) time; with k bases the total is O(k log^3 n). Only a few residues are stored, so space is O(1).",
+        uses: [
             "Probabilistic primality screening",
             "Historical foundation for Miller-Rabin",
-            "Teaching the link between Euler's criterion and the Jacobi symbol"
+            "Teaching the link between Euler's criterion and the Jacobi symbol",
         ],
-        "references": [
+        references: [
             "Solovay and Strassen, A fast Monte-Carlo test for primality (1977)",
-            "Cormen et al., Introduction to Algorithms, Section 31.4"
+            "Cormen et al., Introduction to Algorithms, Section 31.4",
         ],
-        "workedExample": "For n = 13 and base 2, Euler gives 2^6 = 64 = 12 = -1 mod 13, and the Jacobi symbol (2|13) = -1 since 13 mod 8 = 5. They agree, so base 2 passes and 13 remains probably prime."
+        workedExample:
+            "For n = 13 and base 2, Euler gives 2^6 = 64 = 12 = -1 mod 13, and the Jacobi symbol (2|13) = -1 since 13 mod 8 = 5. They agree, so base 2 passes and 13 remains probably prime.",
     },
     id: "solovay-strassen-test",
     name: "Solovay-Strassen Test",

@@ -36,7 +36,10 @@ interface AdfInput {
 }
 
 const DEFAULT_SERIES = (() => {
-    const noise = [0.4, -0.3, 0.7, 0.1, -0.5, 0.2, 0.6, -0.2, 0.3, -0.6, 0.5, 0.0, -0.4, 0.8, -0.1, 0.2, -0.7, 0.4, 0.1, -0.2, 0.5, -0.3, 0.2, 0.1];
+    const noise = [
+        0.4, -0.3, 0.7, 0.1, -0.5, 0.2, 0.6, -0.2, 0.3, -0.6, 0.5, 0.0, -0.4, 0.8, -0.1, 0.2, -0.7,
+        0.4, 0.1, -0.2, 0.5, -0.3, 0.2, 0.1,
+    ];
     const series = [0];
     for (let i = 1; i < noise.length; i += 1) {
         series.push(0.6 * (series[i - 1] ?? 0) + (noise[i] ?? 0));
@@ -51,7 +54,10 @@ function zeros(rows: number, cols: number): number[][] {
 
 function invert(matrix: number[][]): number[][] {
     const n = matrix.length;
-    const augmented = matrix.map((row, i) => [...row, ...Array.from({ length: n }, (_value, j) => (i === j ? 1 : 0))]);
+    const augmented = matrix.map((row, i) => [
+        ...row,
+        ...Array.from({ length: n }, (_value, j) => (i === j ? 1 : 0)),
+    ]);
     for (let col = 0; col < n; col += 1) {
         let pivot = col;
         for (let row = col + 1; row < n; row += 1) {
@@ -100,15 +106,27 @@ function leastSquares(design: number[][], response: number[]): OlsResult {
         }
     }
     const inverse = invert(xtx);
-    const beta = inverse.map((row) => row.reduce((sum, value, j) => sum + value * (xty[j] ?? 0), 0));
-    const fitted = design.map((row) => row.reduce((sum, value, j) => sum + value * (beta[j] ?? 0), 0));
+    const beta = inverse.map((row) =>
+        row.reduce((sum, value, j) => sum + value * (xty[j] ?? 0), 0),
+    );
+    const fitted = design.map((row) =>
+        row.reduce((sum, value, j) => sum + value * (beta[j] ?? 0), 0),
+    );
     const residuals = response.map((value, i) => value - (fitted[i] ?? 0));
     const rss = residuals.reduce((sum, value) => sum + value * value, 0);
     const dof = Math.max(1, rows - cols);
     return { beta, inverse, rss, sigma2: rss / dof, fitted, residuals };
 }
 
-function cell(id: string, label: string, value: number | string, state: EntityState, x: number, y: number, role: string): VisualEntity {
+function cell(
+    id: string,
+    label: string,
+    value: number | string,
+    state: EntityState,
+    x: number,
+    y: number,
+    role: string,
+): VisualEntity {
     return {
         id,
         type: "cell" as const,
@@ -123,13 +141,27 @@ function cell(id: string, label: string, value: number | string, state: EntitySt
     };
 }
 
-function tableCells(rows: { label: string; values: (number | string)[]; columns: string[] }[], activeRow: number, done: boolean): VisualEntity[] {
+function tableCells(
+    rows: { label: string; values: (number | string)[]; columns: string[] }[],
+    activeRow: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     rows.forEach((row, r) => {
         row.values.forEach((value, c) => {
             const state: EntityState = done ? "sorted" : r === activeRow ? "highlight" : "idle";
             const shown = typeof value === "number" ? value.toFixed(5) : value;
-            entities.push(cell(`cell-${r}-${c}`, `${row.label}:${row.columns[c] ?? "value"}=${shown}`, value, state, c, r, row.columns[c] ?? "value"));
+            entities.push(
+                cell(
+                    `cell-${r}-${c}`,
+                    `${row.label}:${row.columns[c] ?? "value"}=${shown}`,
+                    value,
+                    state,
+                    c,
+                    r,
+                    row.columns[c] ?? "value",
+                ),
+            );
         });
     });
     return entities;
@@ -137,12 +169,18 @@ function tableCells(rows: { label: string; values: (number | string)[]; columns:
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AdfInput | null) ?? {};
-    const series = Array.isArray(task.series) && task.series.length > 4 ? task.series.map(Number) : DEFAULT_SERIES;
+    const series =
+        Array.isArray(task.series) && task.series.length > 4
+            ? task.series.slice(0, 400).map(Number)
+            : DEFAULT_SERIES;
     const n = series.length;
-    const requestedLag = Math.floor(task.lag ?? 2);
-    const lag = Math.min(Math.max(0, requestedLag), Math.max(0, Math.floor((n - 4) / 2)));
+    const requestedLag = Number.isFinite(Number(task.lag)) ? Math.floor(Number(task.lag)) : 2;
+    const lag = Math.min(Math.max(0, requestedLag), 20, Math.max(0, Math.floor((n - 4) / 2)));
 
-    const differences = Array.from({ length: n - 1 }, (_value, index) => (series[index + 1] ?? 0) - (series[index] ?? 0));
+    const differences = Array.from(
+        { length: n - 1 },
+        (_value, index) => (series[index + 1] ?? 0) - (series[index] ?? 0),
+    );
     const design: number[][] = [];
     const response: number[] = [];
     const rowTimes: number[] = [];
@@ -156,15 +194,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         rowTimes.push(t);
     }
 
-    const terms = ["constant", "gamma", ...Array.from({ length: lag }, (_value, index) => `delta${index + 1}`)];
-    const rowColumns = ["dy_t", "y_{t-1}", ...Array.from({ length: lag }, (_value, index) => `dy_{t-${index + 1}}`)];
+    const terms = [
+        "constant",
+        "gamma",
+        ...Array.from({ length: lag }, (_value, index) => `delta${index + 1}`),
+    ];
+    const rowColumns = [
+        "dy_t",
+        "y_{t-1}",
+        ...Array.from({ length: lag }, (_value, index) => `dy_{t-${index + 1}}`),
+    ];
     const fit = leastSquares(design, response);
     const seGamma = Math.sqrt(Math.max(0, (fit.sigma2 ?? 0) * (fit.inverse[1]?.[1] ?? 0)));
     const tStat = (fit.beta[1] ?? 0) / Math.max(1e-12, seGamma);
     const reject = tStat < CRITICAL_VALUE;
 
     let step = 0;
-    const emit = (line: number, description: string, entities: VisualEntity[], extra: Record<string, number | string | boolean | number[]> = {}): VisualFrame => {
+    const emit = (
+        line: number,
+        description: string,
+        entities: VisualEntity[],
+        extra: Record<string, number | string | boolean | number[]> = {},
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities,
@@ -189,40 +240,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(
-        0,
-        `Computed ${differences.length} first differences from ${n} observations.`,
-        [
-            cell("cell-0-0", `observations=${n}`, n, "active", 0, 0, "observations"),
-            cell("cell-0-1", `differences=${differences.length}`, differences.length, "active", 1, 0, "differences"),
-        ],
-    );
+    yield emit(0, `Computed ${differences.length} first differences from ${n} observations.`, [
+        cell("cell-0-0", `observations=${n}`, n, "active", 0, 0, "observations"),
+        cell(
+            "cell-0-1",
+            `differences=${differences.length}`,
+            differences.length,
+            "active",
+            1,
+            0,
+            "differences",
+        ),
+    ]);
 
-    yield emit(
-        1,
-        `Using ${lag} lagged differences, giving ${design.length} regression rows.`,
-        [
-            cell("cell-0-0", `lag=${lag}`, lag, "active", 0, 0, "lag"),
-            cell("cell-0-1", `rows=${design.length}`, design.length, "active", 1, 0, "rows"),
-            cell("cell-0-2", `parameters=${terms.length}`, terms.length, "active", 2, 0, "parameters"),
-        ],
-    );
+    yield emit(1, `Using ${lag} lagged differences, giving ${design.length} regression rows.`, [
+        cell("cell-0-0", `lag=${lag}`, lag, "active", 0, 0, "lag"),
+        cell("cell-0-1", `rows=${design.length}`, design.length, "active", 1, 0, "rows"),
+        cell("cell-0-2", `parameters=${terms.length}`, terms.length, "active", 2, 0, "parameters"),
+    ]);
 
     for (let index = 0; index < design.length; index += 1) {
         const row = design[index]!;
         const values = [response[index] ?? 0, ...row.slice(1)];
         const entities = values.map((value, c) =>
-            cell(`cell-${index}-${c}`, `${rowColumns[c] ?? "value"}=${value.toFixed(5)}`, value, c === 1 ? "comparing" : "idle", c, index, rowColumns[c] ?? "value"),
+            cell(
+                `cell-${index}-${c}`,
+                `${rowColumns[c] ?? "value"}=${value.toFixed(5)}`,
+                value,
+                c === 1 ? "comparing" : "idle",
+                c,
+                index,
+                rowColumns[c] ?? "value",
+            ),
         );
-        entities.push(cell(`cell-${index}-time`, `t=${rowTimes[index]}`, rowTimes[index] ?? 0, "active", values.length, index, "time"));
-        yield emit(2, `Regression row ${index + 1} of ${design.length} at t = ${rowTimes[index]}.`, entities, { row: index });
+        entities.push(
+            cell(
+                `cell-${index}-time`,
+                `t=${rowTimes[index]}`,
+                rowTimes[index] ?? 0,
+                "active",
+                values.length,
+                index,
+                "time",
+            ),
+        );
+        yield emit(
+            2,
+            `Regression row ${index + 1} of ${design.length} at t = ${rowTimes[index]}.`,
+            entities,
+            { row: index },
+        );
     }
 
     yield emit(
         3,
         "Estimated the coefficients by ordinary least squares.",
         tableCells(
-            terms.map((term, index) => ({ label: term, values: [fit.beta[index] ?? 0], columns: ["estimate"] })),
+            terms.map((term, index) => ({
+                label: term,
+                values: [fit.beta[index] ?? 0],
+                columns: ["estimate"],
+            })),
             -1,
             false,
         ),
@@ -233,8 +311,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Residual sum of squares is ${fit.rss.toFixed(6)}, giving variance ${fit.sigma2.toFixed(6)}.`,
         [
             cell("cell-0-0", `rss=${fit.rss.toFixed(6)}`, fit.rss, "active", 0, 0, "rss"),
-            cell("cell-0-1", `sigma2=${fit.sigma2.toFixed(6)}`, fit.sigma2, "active", 1, 0, "sigma2"),
-            cell("cell-0-2", `dof=${Math.max(1, design.length - terms.length)}`, Math.max(1, design.length - terms.length), "active", 2, 0, "dof"),
+            cell(
+                "cell-0-1",
+                `sigma2=${fit.sigma2.toFixed(6)}`,
+                fit.sigma2,
+                "active",
+                1,
+                0,
+                "sigma2",
+            ),
+            cell(
+                "cell-0-2",
+                `dof=${Math.max(1, design.length - terms.length)}`,
+                Math.max(1, design.length - terms.length),
+                "active",
+                2,
+                0,
+                "dof",
+            ),
         ],
         { rss: fit.rss, sigma2: fit.sigma2, dof: Math.max(1, design.length - terms.length) },
     );
@@ -245,7 +339,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tableCells(
             terms.map((term, index) => ({
                 label: term,
-                values: [fit.beta[index] ?? 0, Math.sqrt(Math.max(0, fit.sigma2 * (fit.inverse[index]?.[index] ?? 0))), (fit.beta[index] ?? 0) / Math.max(1e-12, Math.sqrt(Math.max(0, fit.sigma2 * (fit.inverse[index]?.[index] ?? 0))))],
+                values: [
+                    fit.beta[index] ?? 0,
+                    Math.sqrt(Math.max(0, fit.sigma2 * (fit.inverse[index]?.[index] ?? 0))),
+                    (fit.beta[index] ?? 0) /
+                        Math.max(
+                            1e-12,
+                            Math.sqrt(Math.max(0, fit.sigma2 * (fit.inverse[index]?.[index] ?? 0))),
+                        ),
+                ],
                 columns: ["estimate", "stdError", "t"],
             })),
             -1,
@@ -253,15 +355,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
     );
 
-    yield emit(
-        6,
-        `t-statistic for gamma is ${tStat.toFixed(6)}.`,
-        [
-            cell("cell-0-0", `gamma=${(fit.beta[1] ?? 0).toFixed(6)}`, fit.beta[1] ?? 0, "active", 0, 0, "gamma"),
-            cell("cell-0-1", `se=${seGamma.toFixed(6)}`, seGamma, "active", 1, 0, "se"),
-            cell("cell-0-2", `t=${tStat.toFixed(6)}`, tStat, "active", 2, 0, "t"),
-        ],
-    );
+    yield emit(6, `t-statistic for gamma is ${tStat.toFixed(6)}.`, [
+        cell(
+            "cell-0-0",
+            `gamma=${(fit.beta[1] ?? 0).toFixed(6)}`,
+            fit.beta[1] ?? 0,
+            "active",
+            0,
+            0,
+            "gamma",
+        ),
+        cell("cell-0-1", `se=${seGamma.toFixed(6)}`, seGamma, "active", 1, 0, "se"),
+        cell("cell-0-2", `t=${tStat.toFixed(6)}`, tStat, "active", 2, 0, "t"),
+    ]);
 
     yield emit(
         7,
@@ -270,7 +376,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Done: t ${tStat.toFixed(4)} is not below ${CRITICAL_VALUE}, so the unit-root null is not rejected.`,
         [
             cell("cell-0-0", `t=${tStat.toFixed(6)}`, tStat, "sorted", 0, 0, "t"),
-            cell("cell-0-1", `critical=${CRITICAL_VALUE}`, CRITICAL_VALUE, "sorted", 1, 0, "critical"),
+            cell(
+                "cell-0-1",
+                `critical=${CRITICAL_VALUE}`,
+                CRITICAL_VALUE,
+                "sorted",
+                1,
+                0,
+                "critical",
+            ),
             cell("cell-0-2", `reject=${reject}`, reject ? 1 : 0, "sorted", 2, 0, "reject"),
         ],
         { done: true },

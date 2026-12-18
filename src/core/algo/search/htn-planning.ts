@@ -58,16 +58,39 @@ export interface HtnProblem {
 
 type HtnEvent =
     | { kind: "start"; tasks: string[]; state: string[] }
-    | { kind: "focus"; task: string; tasks: string[]; state: string[]; primitive: boolean; depth: number }
+    | {
+          kind: "focus";
+          task: string;
+          tasks: string[];
+          state: string[];
+          primitive: boolean;
+          depth: number;
+      }
     | { kind: "apply"; action: string; tasks: string[]; state: string[]; depth: number }
-    | { kind: "decompose"; task: string; method: string; tasks: string[]; state: string[]; depth: number }
-    | { kind: "backtrack"; task: string; reason: string; tasks: string[]; state: string[]; depth: number }
+    | {
+          kind: "decompose";
+          task: string;
+          method: string;
+          tasks: string[];
+          state: string[];
+          depth: number;
+      }
+    | {
+          kind: "backtrack";
+          task: string;
+          reason: string;
+          tasks: string[];
+          state: string[];
+          depth: number;
+      }
     | { kind: "success"; plan: string[] }
     | { kind: "failure" };
 
 export interface HtnSolution {
     plan: string[] | null;
     events: HtnEvent[];
+    /** True when the depth bound cut the search, so a null plan is not a proof of failure. */
+    capped: boolean;
 }
 
 const defaultProblem: HtnProblem = {
@@ -87,7 +110,9 @@ const defaultProblem: HtnProblem = {
             { name: "deliver-direct", pre: [], subtasks: ["ship"] },
             { name: "deliver-prepare", pre: ["at-home"], subtasks: ["prepare", "ship"] },
         ],
-        prepare: [{ name: "prepare-parcel", pre: [], subtasks: ["get-key", "unlock", "open", "pack"] }],
+        prepare: [
+            { name: "prepare-parcel", pre: [], subtasks: ["get-key", "unlock", "open", "pack"] },
+        ],
         ship: [{ name: "ship-parcel", pre: [], subtasks: ["drive", "drop"] }],
     },
 };
@@ -100,10 +125,13 @@ const defaultProblem: HtnProblem = {
  *          trace of decomposition, application, and backtracking events.
  */
 export function solveHtn(problem: HtnProblem): HtnSolution {
-    const events: HtnEvent[] = [{ kind: "start", tasks: [...problem.tasks], state: [...problem.init].sort() }];
+    const events: HtnEvent[] = [
+        { kind: "start", tasks: [...problem.tasks], state: [...problem.init].sort() },
+    ];
     const goal = new Set(problem.goal);
     const deadEnds = new Set<string>();
     const maxDepth = 40;
+    let capped = false;
 
     const search = (
         state: Set<string>,
@@ -111,7 +139,10 @@ export function solveHtn(problem: HtnProblem): HtnSolution {
         plan: string[],
         depth: number,
     ): string[] | null => {
-        if (depth > maxDepth) return null;
+        if (depth > maxDepth) {
+            capped = true;
+            return null;
+        }
         const sortedState = [...state].sort();
 
         if (tasks.length === 0) {
@@ -215,7 +246,7 @@ export function solveHtn(problem: HtnProblem): HtnSolution {
     const plan = search(new Set(problem.init), [...problem.tasks], [], 0);
     if (plan) events.push({ kind: "success", plan });
     else events.push({ kind: "failure" });
-    return { plan, events };
+    return { plan, events, capped };
 }
 
 function taskEntities(tasks: string[], activeIndex = 0): VisualEntity[] {
@@ -400,9 +431,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield emit(
                 taskEntities(problem.tasks),
                 taskEdges(problem.tasks),
-                "No decomposition reaches the goal; report failure.",
+                solution.capped
+                    ? "Undecided: the depth bound cut the search before a plan or a proof of failure."
+                    : "No decomposition reaches the goal; report failure.",
                 5,
-                { found: false },
+                { found: false, capped: solution.capped },
             );
         }
     }

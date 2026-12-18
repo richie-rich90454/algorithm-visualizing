@@ -53,10 +53,20 @@ function checkFrames(frames: VisualFrame[], expectedCells: number): void {
 
 describe("Uncoordinated Checkpointing", () => {
     it("matches a fixpoint reference and chooses a consistent recovery line", () => {
-        const input = mod.defaultInput as { processes: number; checkpoints: number; messages: Message[]; failed: number };
+        const input = mod.defaultInput as {
+            processes: number;
+            checkpoints: number;
+            messages: Message[];
+            failed: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.processes * input.checkpoints);
-        const expected = reference(input.processes, input.checkpoints, input.messages, input.failed);
+        const expected = reference(
+            input.processes,
+            input.checkpoints,
+            input.messages,
+            input.failed,
+        );
         const final = frames[frames.length - 1]?.meta;
         const recovery = final?.["recoveryLine"] as number[];
         expect(recovery).toEqual(expected.recovery);
@@ -69,7 +79,12 @@ describe("Uncoordinated Checkpointing", () => {
     });
 
     it("handles a domino chain and a single failure", () => {
-        const cases: Array<{ processes: number; checkpoints: number; failed: number; messages: Message[] }> = [
+        const cases: Array<{
+            processes: number;
+            checkpoints: number;
+            failed: number;
+            messages: Message[];
+        }> = [
             {
                 processes: 3,
                 checkpoints: 4,
@@ -80,14 +95,24 @@ describe("Uncoordinated Checkpointing", () => {
                     { from: 2, to: 1, send: 2, recv: 1 },
                 ],
             },
-            { processes: 4, checkpoints: 3, failed: 2, messages: [{ from: 2, to: 3, send: 2, recv: 2 }] },
+            {
+                processes: 4,
+                checkpoints: 3,
+                failed: 2,
+                messages: [{ from: 2, to: 3, send: 2, recv: 2 }],
+            },
         ];
         for (const input of cases) {
             const frames = [...mod.run(input)];
             checkFrames(frames, input.processes * input.checkpoints);
-            const expected = reference(input.processes, input.checkpoints, input.messages, input.failed);
+            const expected = reference(
+                input.processes,
+                input.checkpoints,
+                input.messages,
+                input.failed,
+            );
             const final = frames[frames.length - 1]?.meta;
-            expect((final?.["recoveryLine"] as number[])).toEqual(expected.recovery);
+            expect(final?.["recoveryLine"] as number[]).toEqual(expected.recovery);
             expect(Number(final?.["rollbackCount"])).toBe(expected.lost.size);
         }
     });

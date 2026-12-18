@@ -18,4 +18,15 @@ describe("Center / Periphery (Eccentricity)", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports radius 2, diameter 4, center C, and periphery A,E on the path", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const last = frames[frames.length - 1];
+        expect(last?.meta?.radius).toBe(2);
+        expect(last?.meta?.diameter).toBe(4);
+        const sorted = last?.entities.filter((e) => e.state === "sorted").map((e) => e.label);
+        const periphery = last?.entities.filter((e) => e.state === "highlight").map((e) => e.label);
+        expect(sorted).toEqual(["C"]);
+        expect(periphery).toEqual(["A", "E"]);
+    });
 });

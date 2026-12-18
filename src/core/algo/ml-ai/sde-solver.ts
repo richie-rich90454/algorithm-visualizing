@@ -94,10 +94,13 @@ function bars(values: number[], state: EntityState): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SdeInput | null) ?? {};
     const initial: number[] = (task.initial ?? [2, -1.5, 1]).slice();
-    const theta = task.theta ?? 1;
-    const diffusion = task.diffusion ?? 0.4;
-    const dt = task.dt ?? 0.1;
-    const steps = Math.max(1, Math.floor(task.steps ?? 6));
+    const theta = typeof task.theta === "number" && Number.isFinite(task.theta) ? task.theta : 1;
+    const diffusion =
+        typeof task.diffusion === "number" && Number.isFinite(task.diffusion)
+            ? task.diffusion
+            : 0.4;
+    const dt = typeof task.dt === "number" && task.dt > 0 ? task.dt : 0.1;
+    const steps = Math.min(500, Math.max(1, Math.floor(task.steps ?? 6)));
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
     const trajectory = eulerMaruyama(initial, theta, diffusion, dt, steps, seed);
     let step = 0;
@@ -113,18 +116,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const noise = standardNormals(steps * initial.length, seed);
     for (let k = 0; k < steps; k += 1) {
+        const previous = trajectory[k] ?? [];
         const sample = trajectory[k + 1] ?? [];
-        yield {
-            stepNumber: step,
-            entities: bars(sample, "comparing"),
-            edges: [],
-            description: `Step ${k + 1}: apply drift and a seeded diffusion kick.`,
-            codeLineNumber: 1,
-            layout: "array",
-            meta: { phase: "step", iteration: k + 1, sample, theta, diffusion, dt },
-        };
-        step += 1;
+        const drift = previous.map((value) => -theta * value);
+        const lines: Array<[number, string]> = [
+            [
+                1,
+                `Step ${k + 1}: seeded normals [${noise
+                    .slice(k * initial.length, (k + 1) * initial.length)
+                    .map((z) => z.toFixed(3))
+                    .join(", ")}].`,
+            ],
+            [
+                2,
+                `Step ${k + 1}: drift -theta x = [${drift.map((value) => value.toFixed(3)).join(", ")}].`,
+            ],
+            [
+                3,
+                `Step ${k + 1}: x + drift dt + diffusion sqrt(dt) z = [${sample.map((value) => value.toFixed(3)).join(", ")}].`,
+            ],
+            [4, `Step ${k + 1}: store the updated sample in the trajectory.`],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: bars(sample, "comparing"),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "array",
+                meta: { phase: "step", iteration: k + 1, sample, theta, diffusion, dt },
+            };
+            step += 1;
+        }
     }
 
     const final = trajectory[steps] ?? [];

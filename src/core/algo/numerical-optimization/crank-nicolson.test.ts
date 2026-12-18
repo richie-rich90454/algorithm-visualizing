@@ -55,7 +55,9 @@ describe("Crank-Nicolson", () => {
     it("emits well-formed frames and terminates", () => {
         const generator = mod.run(mod.defaultInput);
         const frames: VisualFrame[] = [];
-        for (const frame of generator) { frames.push(frame); }
+        for (const frame of generator) {
+            frames.push(frame);
+        }
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["y"]).toBeCloseTo(final?.["exact"] as number, 4);

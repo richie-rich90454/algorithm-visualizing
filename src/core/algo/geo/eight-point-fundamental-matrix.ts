@@ -8,7 +8,14 @@
  *
  * Time: O(n) for n correspondences plus a constant 9x9 eigen solve. Space: O(n).
  */
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 type Pt = [number, number];
 type Corr = [Pt, Pt];
@@ -22,7 +29,8 @@ function matMul(A: number[][], B: number[][]): number[][] {
         for (let k = 0; k < inner; k += 1) {
             const aik = (A[i] as number[])[k] as number;
             for (let j = 0; j < cols; j += 1) {
-                (out[i] as number[])[j] = ((out[i] as number[])[j] as number) + aik * ((B[k] as number[])[j] as number);
+                (out[i] as number[])[j] =
+                    ((out[i] as number[])[j] as number) + aik * ((B[k] as number[])[j] as number);
             }
         }
     }
@@ -49,16 +57,21 @@ function cross3(a: number[], b: number[]): number[] {
 function jacobiEigen(input: number[][]): { values: number[]; vectors: number[][] } {
     const n = input.length;
     const a = input.map((row) => row.slice());
-    const v = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+    const v = Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    );
     for (let sweep = 0; sweep < 100; sweep += 1) {
         let off = 0;
-        for (let p = 0; p < n; p += 1) for (let q = p + 1; q < n; q += 1) off += ((a[p] as number[])[q] as number) ** 2;
+        for (let p = 0; p < n; p += 1)
+            for (let q = p + 1; q < n; q += 1) off += ((a[p] as number[])[q] as number) ** 2;
         if (off < 1e-22) break;
         for (let p = 0; p < n; p += 1) {
             for (let q = p + 1; q < n; q += 1) {
                 const apq = (a[p] as number[])[q] as number;
                 if (Math.abs(apq) < 1e-18) continue;
-                const theta = (((a[q] as number[])[q] as number) - ((a[p] as number[])[p] as number)) / (2 * apq);
+                const theta =
+                    (((a[q] as number[])[q] as number) - ((a[p] as number[])[p] as number)) /
+                    (2 * apq);
                 const sign = theta >= 0 ? 1 : -1;
                 const t = sign / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
                 const c = 1 / Math.sqrt(t * t + 1);
@@ -90,7 +103,8 @@ function jacobiEigen(input: number[][]): { values: number[]; vectors: number[][]
 function normalizeView(points: Pt[]): { T: number[][]; out: Pt[] } {
     const cx = points.reduce((sum, p) => sum + p[0], 0) / points.length;
     const cy = points.reduce((sum, p) => sum + p[1], 0) / points.length;
-    const meanDist = points.reduce((sum, p) => sum + Math.hypot(p[0] - cx, p[1] - cy), 0) / points.length;
+    const meanDist =
+        points.reduce((sum, p) => sum + Math.hypot(p[0] - cx, p[1] - cy), 0) / points.length;
     const scale = meanDist > 1e-12 ? Math.SQRT2 / meanDist : 1;
     return {
         T: [
@@ -122,7 +136,8 @@ function enforceRank2(F: number[][]): { F: number[][]; smallest: number } {
         const vk = vecs[k] as number[];
         for (let i = 0; i < 3; i += 1) {
             for (let j = 0; j < 3; j += 1) {
-                (out[i] as number[])[j] = ((out[i] as number[])[j] as number) + s * (uk[i] as number) * (vk[j] as number);
+                (out[i] as number[])[j] =
+                    ((out[i] as number[])[j] as number) + s * (uk[i] as number) * (vk[j] as number);
             }
         }
     }
@@ -147,14 +162,38 @@ function node(id: string, p: Pt, state: EntityState, label: string): VisualEntit
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { correspondences?: Corr[] } | null) ?? {};
     const corr: Corr[] = task.correspondences ?? [
-        [[10, 20], [18, 24]],
-        [[40, 30], [52, 28]],
-        [[70, 15], [78, 8]],
-        [[120, 60], [134, 52]],
-        [[160, 90], [178, 84]],
-        [[90, 110], [96, 122]],
-        [[30, 140], [22, 150]],
-        [[140, 150], [152, 162]],
+        [
+            [10, 20],
+            [18, 24],
+        ],
+        [
+            [40, 30],
+            [52, 28],
+        ],
+        [
+            [70, 15],
+            [78, 8],
+        ],
+        [
+            [120, 60],
+            [134, 52],
+        ],
+        [
+            [160, 90],
+            [178, 84],
+        ],
+        [
+            [90, 110],
+            [96, 122],
+        ],
+        [
+            [30, 140],
+            [22, 150],
+        ],
+        [
+            [140, 150],
+            [152, 162],
+        ],
     ];
     const n = corr.length;
 
@@ -191,21 +230,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(0, `Start with ${n} point correspondences between two views.`);
+    yield emit(
+        0,
+        n === 0
+            ? "No correspondences – nothing to estimate."
+            : `Start with ${n} point correspondences between two views.`,
+    );
+    if (n === 0) return;
 
     const view1 = normalizeView(corr.map(([p]) => p));
     const view2 = normalizeView(corr.map(([, p]) => p));
-    yield emit(1, "Normalize each view: center at the centroid and scale the mean distance to sqrt(2).", {
-        scale1: view1.T[0]?.[0] as number,
-        scale2: view2.T[0]?.[0] as number,
-    });
+    yield emit(
+        1,
+        "Normalize each view: center at the centroid and scale the mean distance to sqrt(2).",
+        {
+            scale1: view1.T[0]?.[0] as number,
+            scale2: view2.T[0]?.[0] as number,
+        },
+    );
 
     const rows: number[][] = [];
     for (let i = 0; i < n; i += 1) {
         const [x, y] = view1.out[i] as Pt;
         const [u, v] = view2.out[i] as Pt;
         rows.push([u * x, u * y, u, v * x, v * y, v, x, y, 1]);
-        yield emit(2, `Row ${i} from correspondence ${i}: [u*x, u*y, u, v*x, v*y, v, x, y, 1].`, { row: i });
+        yield emit(2, `Row ${i} from correspondence ${i}: [u*x, u*y, u, v*x, v*y, v, x, y, 1].`, {
+            row: i,
+        });
     }
 
     const A = rows;
@@ -214,23 +265,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const { values, vectors } = jacobiEigen(ATA);
     let smallest = 0;
-    for (let i = 1; i < values.length; i += 1) if ((values[i] as number) < (values[smallest] as number)) smallest = i;
-    yield emit(4, `Eigen solve: smallest eigenvalue ${(values[smallest] as number).toExponential(3)} at index ${smallest}.`, {
-        eigenvalue: values[smallest] as number,
-    });
+    for (let i = 1; i < values.length; i += 1)
+        if ((values[i] as number) < (values[smallest] as number)) smallest = i;
+    yield emit(
+        4,
+        `Eigen solve: smallest eigenvalue ${(values[smallest] as number).toExponential(3)} at index ${smallest}.`,
+        {
+            eigenvalue: values[smallest] as number,
+        },
+    );
 
     const flat = Array.from({ length: 9 }, (_, r) => vectors[r]?.[smallest] ?? 0);
     const Fraw = [flat.slice(0, 3), flat.slice(3, 6), flat.slice(6, 9)];
     yield emit(5, "Reshape the eigenvector into the 3 by 3 fundamental matrix F.", {
-        determinant: Fraw[0]![0]! * (Fraw[1]![1]! * Fraw[2]![2]! - Fraw[1]![2]! * Fraw[2]![1]!) -
+        determinant:
+            Fraw[0]![0]! * (Fraw[1]![1]! * Fraw[2]![2]! - Fraw[1]![2]! * Fraw[2]![1]!) -
             Fraw[0]![1]! * (Fraw[1]![0]! * Fraw[2]![2]! - Fraw[1]![2]! * Fraw[2]![0]!) +
             Fraw[0]![2]! * (Fraw[1]![0]! * Fraw[2]![1]! - Fraw[1]![1]! * Fraw[2]![0]!),
     });
 
     const { F: F2, smallest: smallestSingular } = enforceRank2(Fraw);
-    yield emit(6, `Enforce rank 2 by deleting the smallest singular value ${smallestSingular.toExponential(3)}.`, {
-        smallestSingular,
-    });
+    yield emit(
+        6,
+        `Enforce rank 2 by deleting the smallest singular value ${smallestSingular.toExponential(3)}.`,
+        {
+            smallestSingular,
+        },
+    );
 
     const F = matMul(matMul(transpose(view2.T), F2), view1.T);
     const norm = Math.max(...F.flat().map((value) => Math.abs(value)));
@@ -238,13 +299,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let residual = 0;
     for (const [p1, p2] of corr) {
         const Fx = matVec(Fn, [p1[0], p1[1], 1]);
-        const value = Math.abs(p2[0] * (Fx[0] as number) + p2[1] * (Fx[1] as number) + (Fx[2] as number));
+        const value = Math.abs(
+            p2[0] * (Fx[0] as number) + p2[1] * (Fx[1] as number) + (Fx[2] as number),
+        );
         residual = Math.max(residual, value);
     }
-    yield emit(7, `Undo normalization. Max epipolar residual on the input: ${residual.toExponential(3)}.`, {
-        F: Fn.flat(),
-        residualMax: residual,
-    });
+    yield emit(
+        7,
+        `Undo normalization. Max epipolar residual on the input: ${residual.toExponential(3)}.`,
+        {
+            F: Fn.flat(),
+            residualMax: residual,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -279,14 +346,38 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n)", space: "O(n)" },
     defaultInput: {
         correspondences: [
-            [[10, 20], [18, 24]],
-            [[40, 30], [52, 28]],
-            [[70, 15], [78, 8]],
-            [[120, 60], [134, 52]],
-            [[160, 90], [178, 84]],
-            [[90, 110], [96, 122]],
-            [[30, 140], [22, 150]],
-            [[140, 150], [152, 162]],
+            [
+                [10, 20],
+                [18, 24],
+            ],
+            [
+                [40, 30],
+                [52, 28],
+            ],
+            [
+                [70, 15],
+                [78, 8],
+            ],
+            [
+                [120, 60],
+                [134, 52],
+            ],
+            [
+                [160, 90],
+                [178, 84],
+            ],
+            [
+                [90, 110],
+                [96, 122],
+            ],
+            [
+                [30, 140],
+                [22, 150],
+            ],
+            [
+                [140, 150],
+                [152, 162],
+            ],
         ],
     },
     visualType: "point",

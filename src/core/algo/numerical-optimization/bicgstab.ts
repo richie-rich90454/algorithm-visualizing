@@ -60,13 +60,31 @@ function matVec(a: number[][], x: number[]): number[] {
 
 /** The BiCGSTAB generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { a?: number[][]; b?: number[]; x0?: number[]; maxIter?: number; tol?: number } | null) ?? {};
-    const a = Array.isArray(task.a) ? task.a.map((row) => [...row]) : [[4, 1], [1, 3]];
+    const task =
+        (input as {
+            a?: number[][];
+            b?: number[];
+            x0?: number[];
+            maxIter?: number;
+            tol?: number;
+        } | null) ?? {};
+    const a = Array.isArray(task.a)
+        ? task.a.map((row) => [...row])
+        : [
+              [4, 1],
+              [1, 3],
+          ];
     const b = Array.isArray(task.b) ? [...task.b] : [1, 2];
     const n = b.length;
-    const maxIter = typeof task.maxIter === "number" ? Math.max(1, Math.floor(task.maxIter)) : 50;
+    const maxIter =
+        typeof task.maxIter === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.maxIter)))
+            : 50;
     const tol = typeof task.tol === "number" && task.tol > 0 ? task.tol : 1e-10;
-    let x = Array.isArray(task.x0) && task.x0.length === n ? [...task.x0] : new Array<number>(n).fill(0);
+    let x =
+        Array.isArray(task.x0) && task.x0.length === n
+            ? [...task.x0]
+            : new Array<number>(n).fill(0);
 
     let r = b.map((value, i) => value - dot(a[i] ?? [], x));
     const rHat = [...r];
@@ -85,12 +103,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Solving an ${n} by ${n} system with BiCGSTAB; the initial residual norm is ${history[0]!.toExponential(2)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { solution: [...x], residual: history[0]!, residualHistory: [...history], iteration: 0, alpha: 0, beta: 0, omega: 0, converged: false },
+        meta: {
+            solution: [...x],
+            residual: history[0]!,
+            residualHistory: [...history],
+            iteration: 0,
+            alpha: 0,
+            beta: 0,
+            omega: 0,
+            converged: false,
+        },
     };
     let step = 1;
     let converged = norm(r) < tol;
     let used = 0;
 
+    let walk = 0;
     for (let iteration = 0; iteration < maxIter && !converged; iteration += 1) {
         const rhoNew = dot(rHat, r);
         if (Math.abs(rhoNew) < 1e-20) {
@@ -119,7 +147,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Iteration ${used}: the intermediate residual is small enough to stop after the alpha step.`,
                 codeLineNumber: 4,
                 layout: "array",
-                meta: { solution: [...x], residual: norm(r), residualHistory: [...history], iteration: used, alpha, beta, omega: 0, converged: true },
+                meta: {
+                    solution: [...x],
+                    residual: norm(r),
+                    residualHistory: [...history],
+                    iteration: used,
+                    alpha,
+                    beta,
+                    omega: 0,
+                    converged: true,
+                },
             };
             step += 1;
             break;
@@ -130,6 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         omega = dot(as, s) / denom;
+        if (Math.abs(omega) < 1e-20) break;
         next = next.map((value, i) => value + omega * (s[i] ?? 0));
         r = s.map((value, i) => value - omega * (as[i] ?? 0));
         x = next;
@@ -141,11 +179,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, converged ? "sorted" : "comparing"),
             edges: [],
             description: `Iteration ${used}: alpha = ${alpha.toFixed(6)}, beta = ${beta.toFixed(6)}, omega = ${omega.toFixed(6)}, residual ${norm(r).toExponential(2)}.`,
-            codeLineNumber: 6,
+            codeLineNumber:
+                walk === 0
+                    ? 1
+                    : walk === 1
+                      ? 2
+                      : walk === 2
+                        ? 3
+                        : walk === 3
+                          ? 5
+                          : walk === 4
+                            ? 7
+                            : 6,
             layout: "array",
-            meta: { solution: [...x], residual: norm(r), residualHistory: [...history], iteration: used, alpha, beta, omega, converged },
+            meta: {
+                solution: [...x],
+                residual: norm(r),
+                residualHistory: [...history],
+                iteration: used,
+                alpha,
+                beta,
+                omega,
+                converged,
+            },
         };
         step += 1;
+        walk += 1;
     }
 
     yield {
@@ -157,7 +216,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Stopped after ${used} iteration(s); residual ${norm(r).toExponential(2)}.`,
         codeLineNumber: 8,
         layout: "array",
-        meta: { solution: [...x], residual: norm(r), residualHistory: [...history], iteration: used, alpha, beta, omega, converged },
+        meta: {
+            solution: [...x],
+            residual: norm(r),
+            residualHistory: [...history],
+            iteration: used,
+            alpha,
+            beta,
+            omega,
+            converged,
+        },
     };
 }
 
@@ -191,7 +259,15 @@ const module: AlgorithmModule = {
     name: "BiCGSTAB",
     category: "numerical-optimization",
     complexity: { time: "O(iterations * n^2)", space: "O(n)" },
-    defaultInput: { a: [[4, 1], [1, 3]], b: [1, 2], maxIter: 50, tol: 1e-10 },
+    defaultInput: {
+        a: [
+            [4, 1],
+            [1, 3],
+        ],
+        b: [1, 2],
+        maxIter: 50,
+        tol: 1e-10,
+    },
     visualType: "array",
     run,
     pseudocode: [

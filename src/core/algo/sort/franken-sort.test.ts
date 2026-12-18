@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import mod from "./franken-sort";
 
-function checkFrame(frame: ReturnType<ReturnType<typeof mod.run>["next"]>["value"], lines: number): void {
+function checkFrame(
+    frame: ReturnType<ReturnType<typeof mod.run>["next"]>["value"],
+    lines: number,
+): void {
     expect(frame).toBeDefined();
     if (!frame) return;
     expect(Number.isInteger(frame.stepNumber)).toBe(true);
@@ -36,7 +39,14 @@ describe("FrankenSort", () => {
     });
 
     it("matches a reference sort across many inputs including duplicates", () => {
-        const cases: number[][] = [[], [1], [2, 1], [5, 5, 5], [3, 2, 1], [9, 1, 8, 2, 7, 3, 6, 4, 5]];
+        const cases: number[][] = [
+            [],
+            [1],
+            [2, 1],
+            [5, 5, 5],
+            [3, 2, 1],
+            [9, 1, 8, 2, 7, 3, 6, 4, 5],
+        ];
         for (let t = 0; t < 60; t += 1) {
             cases.push(Array.from({ length: t % 25 }, () => Math.floor(Math.random() * 30) - 10));
         }

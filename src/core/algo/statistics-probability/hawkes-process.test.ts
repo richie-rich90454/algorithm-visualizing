@@ -23,7 +23,12 @@ function makeRng(seed: number): () => number {
 }
 
 /** Independent Ogata thinning with the same seeded uniform draws. */
-function reference(input: Input): { events: number[]; accepted: number; rejected: number; draws: number } {
+function reference(input: Input): {
+    events: number[];
+    accepted: number;
+    rejected: number;
+    draws: number;
+} {
     const rng = makeRng(input.seed);
     const events: number[] = [];
     let t = 0;

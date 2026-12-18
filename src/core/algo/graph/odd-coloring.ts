@@ -37,6 +37,9 @@ import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
 import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 const COLOR_STATES: EntityState[] = ["sorted", "visited", "comparing", "highlight", "pivot"];
+// shortcut: the backtracking search is exponential in the vertex count, so it stops
+// after this many attempts; the default input finishes far below the limit.
+const MAX_TRIES = 10000;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]>; colors?: number } | null) ?? {};
@@ -50,10 +53,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const k = Math.max(1, Math.min(5, Math.floor(Number(task.colors ?? 3)) || 3));
 
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
-    const neighbors = new Map<string, Set<string>>();
-    for (const label of labels) {
-        neighbors.set(label, new Set((adjacency[label] ?? []).filter((n) => labels.includes(n))));
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
+    for (const [u, targets] of Object.entries(adjacency)) {
+        for (const v of targets) {
+            if (u === v || !neighbors.has(u) || !neighbors.has(v)) continue;
+            neighbors.get(u)?.add(v);
+            neighbors.get(v)?.add(u);
+        }
     }
     const edgeAdjacency: Record<string, string[]> = {};
     for (const label of labels) {
@@ -71,6 +82,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const colorOf = new Map<string, number>();
     let step = 0;
     let tries = 0;
+    let exhausted = false;
 
     const snap = (
         message: string,
@@ -94,13 +106,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const paint = (current: string | null, candidate: number | null): void => {
         for (const node of nodes) {
             const color = colorOf.get(node.label);
-            node.state = color === undefined ? "unvisited" : (COLOR_STATES[color % COLOR_STATES.length] as EntityState);
+            node.state =
+                color === undefined
+                    ? "unvisited"
+                    : (COLOR_STATES[color % COLOR_STATES.length] as EntityState);
         }
         for (const edge of edges) {
             edge.state = "idle";
             const a = edge.sourceId.slice(5);
             const b = edge.targetId.slice(5);
-            if (colorOf.get(a) !== undefined && colorOf.get(a) === colorOf.get(b)) edge.state = "path";
+            if (colorOf.get(a) !== undefined && colorOf.get(a) === colorOf.get(b))
+                edge.state = "path";
         }
         if (current) {
             const node = byId.get(`node-${current}`);
@@ -109,7 +125,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (const edge of edges) {
                     const a = edge.sourceId.slice(5);
                     const b = edge.targetId.slice(5);
-                    if ((a === current && colorOf.get(b) === candidate) || (b === current && colorOf.get(a) === candidate)) {
+                    if (
+                        (a === current && colorOf.get(b) === candidate) ||
+                        (b === current && colorOf.get(a) === candidate)
+                    ) {
                         edge.state = "swapped";
                     }
                 }
@@ -129,17 +148,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [...(neighbors.get(vertex) ?? [])].every((neighbor) => colorOf.has(neighbor));
     const oddOk = (vertex: string): boolean => {
         if ((neighbors.get(vertex)?.size ?? 0) === 0) return true;
-        return !allNeighborsColored(vertex) || [...colorCounts(vertex).values()].some((count) => count % 2 === 1);
+        return (
+            !allNeighborsColored(vertex) ||
+            [...colorCounts(vertex).values()].some((count) => count % 2 === 1)
+        );
     };
 
     paint(null, null);
-    yield snap(`Search for an odd coloring with at most ${k} colors; vertex order ${order.join(", ")}.`, 0);
+    yield snap(
+        `Search for an odd coloring with at most ${k} colors; vertex order ${order.join(", ")}.`,
+        0,
+    );
     step += 1;
 
     function* search(position: number): Generator<VisualFrame, boolean, unknown> {
         if (position === order.length) return true;
+        if (tries >= MAX_TRIES) {
+            exhausted = true;
+            return false;
+        }
         const vertex = order[position] as string;
         for (let color = 0; color < k; color += 1) {
+            if (exhausted) return false;
             tries += 1;
             paint(vertex, color);
             yield snap(`Try color ${color} for ${vertex}.`, 1);
@@ -154,10 +184,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             colorOf.set(vertex, color);
             const bad =
-                !oddOk(vertex) || [...(neighbors.get(vertex) ?? [])].some((neighbor) => !oddOk(neighbor));
+                !oddOk(vertex) ||
+                [...(neighbors.get(vertex) ?? [])].some((neighbor) => !oddOk(neighbor));
             if (bad) {
                 colorOf.delete(vertex);
-                yield snap(`Keeping ${vertex} = ${color} would leave a vertex without an odd color; reject.`, 3);
+                yield snap(
+                    `Keeping ${vertex} = ${color} would leave a vertex without an odd color; reject.`,
+                    3,
+                );
                 step += 1;
                 continue;
             }
@@ -184,9 +218,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         found
             ? `Odd coloring found: ${labels.map((l, i) => `${l}=${coloring[i]}`).join(", ")}.`
-            : `No odd coloring exists with ${k} colors; the search space is exhausted.`,
+            : exhausted
+              ? `Search budget of ${MAX_TRIES} attempts exhausted without finding an odd coloring; existence is undecided.`
+              : `No odd coloring exists with ${k} colors; the search space is exhausted.`,
         7,
-        { found },
+        { found, exhausted },
     );
 }
 

@@ -32,7 +32,10 @@ function reference(tables: number[][], threshold: number) {
             g.push(i);
             groups.set(table.length, g);
         });
-        const ready = [...groups.entries()].filter(([, idx]) => idx.length >= threshold).map(([size]) => size).sort((a, b) => a - b);
+        const ready = [...groups.entries()]
+            .filter(([, idx]) => idx.length >= threshold)
+            .map(([size]) => size)
+            .sort((a, b) => a - b);
         if (!ready.length) break;
         const idx = groups.get(ready[0]!)!.slice(0, threshold);
         const combined = idx.flatMap((i) => live[i]!).sort((a, b) => a - b);
@@ -42,12 +45,29 @@ function reference(tables: number[][], threshold: number) {
         live.push(merged);
         merges += 1;
     }
-    return { sizes: live.map((t) => t.length), keys: [...new Set(live.flat())].sort((a, b) => a - b), merges };
+    return {
+        sizes: live.map((t) => t.length),
+        keys: [...new Set(live.flat())].sort((a, b) => a - b),
+        merges,
+    };
 }
 
 describe("Tiered Compaction", () => {
     it("preserves every key and matches an independent compaction run", () => {
-        const tables: number[][] = [[1], [2], [3], [4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14, 15], [16, 17, 18], [19, 20, 21], [22, 23, 24]];
+        const tables: number[][] = [
+            [1],
+            [2],
+            [3],
+            [4],
+            [5, 6],
+            [7, 8],
+            [9, 10],
+            [11, 12],
+            [13, 14, 15],
+            [16, 17, 18],
+            [19, 20, 21],
+            [22, 23, 24],
+        ];
         const frames = [...mod.run({ tables, threshold: 4 })];
         checkFrames(frames);
         const meta = frames[frames.length - 1]?.meta;
@@ -60,7 +80,11 @@ describe("Tiered Compaction", () => {
     });
 
     it("does nothing when no tier reaches the threshold", () => {
-        const tables = [[1, 2], [3, 4], [5, 6, 7]];
+        const tables = [
+            [1, 2],
+            [3, 4],
+            [5, 6, 7],
+        ];
         const frames = [...mod.run({ tables, threshold: 4 })];
         const meta = frames[frames.length - 1]?.meta;
         expect(meta?.["merges"]).toBe(0);

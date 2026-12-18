@@ -33,8 +33,8 @@ interface AdafactorInput {
 }
 
 function makeBars(matrix: number[][], state: EntityState): VisualEntity[] {
-    const values = matrix.flat();
-    return values.map((value, index) => ({
+    const cols = Math.max(1, ...matrix.map((row) => row.length));
+    return matrix.flat().map((value, index) => ({
         id: `param-${index}`,
         type: "bar" as const,
         label: value.toFixed(4),
@@ -44,7 +44,7 @@ function makeBars(matrix: number[][], state: EntityState): VisualEntity[] {
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, row: Math.floor(index / 2), col: index % 2 },
+        metadata: { index, row: Math.floor(index / cols), col: index % cols },
     }));
 }
 
@@ -60,10 +60,12 @@ function lossAt(matrix: number[][]): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AdafactorInput | null) ?? {};
-    const theta = (task.parameters ?? [
-        [1, -0.5],
-        [0.5, -1],
-    ]).map((row) => row.slice());
+    const theta = (
+        task.parameters ?? [
+            [1, -0.5],
+            [0.5, -1],
+        ]
+    ).map((row) => row.slice());
     const gradients = task.gradients ?? [
         [
             [0.8, -0.4],
@@ -85,6 +87,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const rows = theta.length;
     const cols = theta[0]?.length ?? 0;
+    if (rows === 0 || cols === 0) {
+        yield {
+            stepNumber: 0,
+            entities: makeBars(theta, "idle"),
+            edges: [],
+            description: "Nothing to optimize: the parameter matrix is empty.",
+            codeLineNumber: 0,
+            layout: "array",
+            meta: { step: 0, loss: 0, learningRate: lr },
+        };
+        return;
+    }
     const rowFactor = new Array<number>(rows).fill(0);
     const colFactor = new Array<number>(cols).fill(0);
     let step = 0;
@@ -157,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(theta, "active"),
             edges: [],
             description: `Step ${t + 1}: factored second moment, RMS ${rms.toFixed(4)} clipped by ${scale.toFixed(4)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: t + 1,
             layout: "array",
             meta: { step: t + 1, loss: lossAt(theta), rms, scale, rowFactor: rowFactor.slice() },
         };
@@ -169,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, "sorted"),
         edges: [],
         description: `Finished ${gradients.length} Adafactor steps; final loss ${lossAt(theta).toFixed(6)}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "array",
         meta: { step: gradients.length, loss: lossAt(theta), parameters: theta.flat() },
     };
@@ -229,14 +243,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize row and column second-moment factors to zero",
-        "for each gradient matrix G do",
-        "rowFactor = decay*rowFactor + (1-decay)*mean_j(G_ij^2)",
-        "colFactor = decay*colFactor + (1-decay)*mean_i(G_ij^2)",
+        "for each gradient G: rowFactor = decay*old + (1-decay)*mean_j(G_ij^2), likewise colFactor",
         "V = outer(rowFactor, colFactor) normalized to mean one",
         "U = G / (sqrt(V) + eps); scale = min(1, clip / rms(U))",
-        "theta = theta - lr * scale * U",
-        "record parameters, RMS, and clip factor",
-        "done: report the final parameter matrix",
+        "theta = theta - lr * scale * U; done: report the final parameter matrix",
     ],
 };
 

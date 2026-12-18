@@ -37,7 +37,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 type Parents = Record<string, string | null>;
 
@@ -76,6 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Object.entries(task.parentMap ?? DEFAULT_PARENT_MAP),
     );
     const risk = new Map<string, number>(Object.entries(task.risk ?? DEFAULT_RISK));
+    breakParentCycles(parentMap);
 
     const children = new Map<string, string[]>(ids.map((id) => [id, []]));
     const roots: string[] = [];
@@ -172,7 +173,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     id,
                     kids.reduce((sum, kid) => sum + (subtreeRisk.get(kid) ?? 0), 0),
                 );
-                leafCount.set(id, kids.reduce((sum, kid) => sum + (leafCount.get(kid) ?? 0), 0));
+                leafCount.set(
+                    id,
+                    kids.reduce((sum, kid) => sum + (leafCount.get(kid) ?? 0), 0),
+                );
             }
         }
 
@@ -208,8 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const candidate of candidates) {
             if (
                 candidate.alpha < weakest.alpha - 1e-12 ||
-                (Math.abs(candidate.alpha - weakest.alpha) <= 1e-12 &&
-                    candidate.id < weakest.id)
+                (Math.abs(candidate.alpha - weakest.alpha) <= 1e-12 && candidate.id < weakest.id)
             ) {
                 weakest = candidate;
             }
@@ -218,7 +221,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         marks = new Map(
             candidates.map((candidate) => [
                 `node-${candidate.id}`,
-                candidate.id === weakest.id ? ("pivot" as EntityState) : ("comparing" as EntityState),
+                candidate.id === weakest.id
+                    ? ("pivot" as EntityState)
+                    : ("comparing" as EntityState),
             ]),
         );
         yield snap(

@@ -60,7 +60,9 @@ describe("ShuffleSharding", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames, input.tenants);
         const expected = replay(input.seed, input.workers, input.shardSize, input.tenants);
-        const finalBars = frames[frames.length - 1]?.entities.map((entity) => entity.metadata["shard"]);
+        const finalBars = frames[frames.length - 1]?.entities.map(
+            (entity) => entity.metadata["shard"],
+        );
         expect(finalBars).toEqual(expected.map((shard) => shard.join(",")));
         for (const shard of expected) {
             expect(new Set(shard).size).toBe(input.shardSize);
@@ -69,7 +71,9 @@ describe("ShuffleSharding", () => {
     });
 
     it("marks exactly the tenants that share the failed worker", () => {
-        const frames = [...mod.run({ workers: 8, shardSize: 2, tenants: 4, seed: 12345, failedWorker: 3 })];
+        const frames = [
+            ...mod.run({ workers: 8, shardSize: 2, tenants: 4, seed: 12345, failedWorker: 3 }),
+        ];
         checkFrames(frames, 4);
         const meta = frames[frames.length - 1]?.meta;
         const affected = String(meta?.["affectedCount"]);

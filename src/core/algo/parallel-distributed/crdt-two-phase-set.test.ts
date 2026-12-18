@@ -58,7 +58,8 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
         expect(frame.meta).toBeDefined();
         expect(frame.entities.length).toBe(3 * (frame.meta["rows"] as number));
-        for (const e of frame.entities) expect(Number.isFinite(e.x) && Number.isFinite(e.y)).toBe(true);
+        for (const e of frame.entities)
+            expect(Number.isFinite(e.x) && Number.isFinite(e.y)).toBe(true);
         expect(frame.edges).toEqual([]);
     });
 }
@@ -89,11 +90,15 @@ describe("CrdtTwoPhaseSet", () => {
     });
 
     it("remove wins a concurrent add and a removed element is never re-added", () => {
-        const frames = [...mod.run({ ops: [
-            { replica: 0, op: "add", value: "b" },
-            { replica: 1, op: "remove", value: "b" },
-            { replica: 1, op: "add", value: "b" },
-        ] })];
+        const frames = [
+            ...mod.run({
+                ops: [
+                    { replica: 0, op: "add", value: "b" },
+                    { replica: 1, op: "remove", value: "b" },
+                    { replica: 1, op: "add", value: "b" },
+                ],
+            }),
+        ];
         expect(frames.at(-1)!.meta["elements"]).toEqual([]);
     });
 
@@ -115,7 +120,7 @@ describe("CrdtTwoPhaseSet", () => {
         const gen = mod.run(mod.defaultInput);
         let count = 0;
         for (const _f of gen) count += 1;
-        expect(count).toBe((mod.defaultInput as { ops: Op[] }).ops.length + 2);
+        expect(count).toBe((mod.defaultInput as { ops: Op[] }).ops.length + 4);
         expect(gen.next().done).toBe(true);
     });
 });

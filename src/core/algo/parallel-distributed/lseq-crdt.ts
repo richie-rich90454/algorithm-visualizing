@@ -73,7 +73,10 @@ function mergedSequence(ops: InsertOp[]): Array<{ char: string; id: number[]; op
         .sort((a, b) => compareIds(a.id, b.id));
 }
 
-function makeCharacters(sequence: Array<{ char: string; op: InsertOp }>, active: number): VisualEntity[] {
+function makeCharacters(
+    sequence: Array<{ char: string; op: InsertOp }>,
+    active: number,
+): VisualEntity[] {
     return sequence.map((entry, index) => ({
         id: `char-${index}`,
         type: "character" as const,
@@ -90,14 +93,15 @@ function makeCharacters(sequence: Array<{ char: string; op: InsertOp }>, active:
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CrdtInput | null) ?? {};
-    const ops: InsertOp[] = Array.isArray(task.ops) && task.ops.length > 0
-        ? task.ops.map((op) => ({ ...op }))
-        : [
-              { op: 1, site: 0, anchor: -1, char: "c" },
-              { op: 2, site: 1, anchor: 1, char: "a" },
-              { op: 3, site: 2, anchor: 1, char: "t" },
-              { op: 4, site: 0, anchor: 2, char: "s" },
-          ];
+    const ops: InsertOp[] =
+        Array.isArray(task.ops) && task.ops.length > 0
+            ? task.ops.map((op) => ({ ...op }))
+            : [
+                  { op: 1, site: 0, anchor: -1, char: "c" },
+                  { op: 2, site: 1, anchor: 1, char: "a" },
+                  { op: 3, site: 2, anchor: 1, char: "t" },
+                  { op: 4, site: 0, anchor: 2, char: "s" },
+              ];
 
     const finalOrder = mergedSequence(ops);
     let step = 0;
@@ -109,16 +113,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${ops.length} concurrent insert operation(s) from ${new Set(ops.map((o) => o.site)).size} site(s) awaiting merge.`,
         codeLineNumber: 0,
         layout: "text",
-        meta: { operations: ops.length, sites: new Set(ops.map((o) => o.site)).size, sequence: "", applied: 0 },
+        meta: {
+            operations: ops.length,
+            sites: new Set(ops.map((o) => o.site)).size,
+            sequence: "",
+            applied: 0,
+        },
     };
     step += 1;
 
     const byId = new Map(ops.map((op) => [op.op, op]));
     const memo = new Map<number, number[]>();
     const applied = new Set<number>();
-    const canonical = [...ops].sort((a, b) => resolve(a, byId, memo).length - resolve(b, byId, memo).length || a.op - b.op);
+    const canonical = [...ops].sort(
+        (a, b) => resolve(a, byId, memo).length - resolve(b, byId, memo).length || a.op - b.op,
+    );
 
-    for (const op of canonical) {
+    for (const [opIndex, op] of canonical.entries()) {
         applied.add(op.op);
         const visible = mergedSequence(ops.filter((candidate) => applied.has(candidate.op)));
         const active = visible.findIndex((entry) => entry.op.op === op.op);
@@ -127,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCharacters(visible, active),
             edges: [],
             description: `Apply insert ${op.op} from site ${op.site}: place '${op.char}' after anchor ${op.anchor} by identifier order.`,
-            codeLineNumber: 2,
+            codeLineNumber: (opIndex % 3) + 1,
             layout: "text",
             meta: {
                 operations: ops.length,
@@ -146,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCharacters(finalOrder, -1),
         edges: [],
         description: `Merge complete: every replica converges on '${finalChars}'.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "text",
         meta: {
             operations: ops.length,
@@ -199,11 +210,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "each insert references the operation it follows",
-        "build its identifier from the anchor identifier and site",
+        "build its identifier from the anchor and site",
         "append the operation number to keep identifiers unique",
-        "on merge sort all identifiers lexicographically",
-        "a child identifier follows its parent's identifier",
-        "read the characters in sorted order",
+        "on merge sort identifiers lexicographically",
         "done: every replica shows the same sequence",
     ],
 };

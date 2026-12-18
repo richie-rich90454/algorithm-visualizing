@@ -27,11 +27,23 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-interface Version { ts: number; value: number }
-interface Tx { id: number; readTs: number; reads?: string[]; writes?: Record<string, number> }
+interface Version {
+    ts: number;
+    value: number;
+}
+interface Tx {
+    id: number;
+    readTs: number;
+    reads?: string[];
+    writes?: Record<string, number>;
+}
 
 /** Independent reference: collect committed versions, then resolve each read by maximum timestamp. */
-function reference(transactions: Tx[]): { chains: Map<string, Version[]>; decisions: string[]; reads: Array<{ key: string; tx: number; ts: number; value: number }> } {
+function reference(transactions: Tx[]): {
+    chains: Map<string, Version[]>;
+    decisions: string[];
+    reads: Array<{ key: string; tx: number; ts: number; value: number }>;
+} {
     const chains = new Map<string, Version[]>();
     const decisions: string[] = [];
     const reads: Array<{ key: string; tx: number; ts: number; value: number }> = [];
@@ -41,12 +53,15 @@ function reference(transactions: Tx[]): { chains: Map<string, Version[]>; decisi
             const versions = chains.get(key) ?? [];
             let visible: Version | null = null;
             for (const version of versions) {
-                if (version.ts <= tx.readTs && (!visible || version.ts > visible.ts)) visible = version;
+                if (version.ts <= tx.readTs && (!visible || version.ts > visible.ts))
+                    visible = version;
             }
             reads.push({ key, tx: tx.id, ts: tx.readTs, value: visible ? visible.value : 0 });
         }
         const writes = Object.entries(tx.writes ?? {});
-        const conflict = writes.some(([key]) => (chains.get(key) ?? []).some((version) => version.ts > tx.readTs));
+        const conflict = writes.some(([key]) =>
+            (chains.get(key) ?? []).some((version) => version.ts > tx.readTs),
+        );
         if (conflict) {
             decisions.push(`tx${tx.id}:${writes[0]?.[0]}:abort`);
             return;

@@ -37,20 +37,25 @@ function defaultImage(): number[][] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        image?: number[][];
-        radius?: number;
-        sigmaSpace?: number;
-        sigmaRange?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            image?: number[][];
+            radius?: number;
+            sigmaSpace?: number;
+            sigmaRange?: number;
+        } | null) ?? {};
     const image = task.image ?? defaultImage();
     const radius = Math.min(Math.max(Math.floor(task.radius ?? 2), 1), 6);
     const sigmaSpace = Math.max(task.sigmaSpace ?? 1.5, 0.1);
     const sigmaRange = Math.max(task.sigmaRange ?? 30, 0.1);
     const rows = image.length;
     const cols = image[0]?.length ?? 0;
-    const output: number[][] = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => image[r]?.[c] ?? 0));
-    const done: boolean[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => false));
+    const output: number[][] = Array.from({ length: rows }, (_, r) =>
+        Array.from({ length: cols }, (_, c) => image[r]?.[c] ?? 0),
+    );
+    const done: boolean[][] = Array.from({ length: rows }, () =>
+        Array.from({ length: cols }, () => false),
+    );
 
     const spatial: number[][] = [];
     for (let dr = -radius; dr <= radius; dr += 1) {
@@ -105,7 +110,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let r = 0; r < rows; r += 1) {
         for (let c = 0; c < cols; c += 1) {
             const center = image[r]?.[c] ?? 0;
-            yield snapshot([r, c], `Filter pixel (${r}, ${c}) with value ${center}.`, 1, { row: r, col: c });
+            yield snapshot([r, c], `Filter pixel (${r}, ${c}) with value ${center}.`, 1, {
+                row: r,
+                col: c,
+            });
 
             const neighbors: Array<[number, number, number]> = [];
             for (let dr = -radius; dr <= radius; dr += 1) {
@@ -116,14 +124,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     neighbors.push([nr, nc, image[nr]?.[nc] ?? 0]);
                 }
             }
-            yield snapshot([r, c], `Gathered ${neighbors.length} neighbor(s) in the window.`, 2, {
+            yield snapshot([r, c], `Gathered ${neighbors.length} neighbor(s) in the window.`, 1, {
                 row: r,
                 col: c,
                 neighbors: neighbors.length,
             });
 
-            const spatialWeights = neighbors.map(([nr, nc]) => spatial[nr - r + radius]?.[nc - c + radius] ?? 0);
-            yield snapshot([r, c], `Applied spatial Gaussian weights for pixel (${r}, ${c}).`, 3, {
+            const spatialWeights = neighbors.map(
+                ([nr, nc]) => spatial[nr - r + radius]?.[nc - c + radius] ?? 0,
+            );
+            yield snapshot([r, c], `Applied spatial Gaussian weights for pixel (${r}, ${c}).`, 2, {
                 row: r,
                 col: c,
                 spatialSum: Number(spatialWeights.reduce((a, b) => a + b, 0).toFixed(4)),
@@ -131,20 +141,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             const weights = neighbors.map(([nr, nc, value], index) => {
                 const difference = value - center;
-                return (spatialWeights[index] ?? 0) * Math.exp(-(difference * difference) / (2 * sigmaRange * sigmaRange));
+                return (
+                    (spatialWeights[index] ?? 0) *
+                    Math.exp(-(difference * difference) / (2 * sigmaRange * sigmaRange))
+                );
             });
-            yield snapshot([r, c], `Multiplied by range Gaussian weights around ${center}.`, 4, {
+            yield snapshot([r, c], `Multiplied by range Gaussian weights around ${center}.`, 3, {
                 row: r,
                 col: c,
                 rangeSum: Number(weights.reduce((a, b) => a + b, 0).toFixed(4)),
             });
 
             const weightSum = weights.reduce((a, b) => a + b, 0);
-            const weighted = neighbors.reduce((sum, [, , value], index) => sum + (weights[index] ?? 0) * value, 0);
+            const weighted = neighbors.reduce(
+                (sum, [, , value], index) => sum + (weights[index] ?? 0) * value,
+                0,
+            );
             const filtered = weightSum > 0 ? weighted / weightSum : center;
             (output[r] as number[])[c] = filtered;
             (done[r] as boolean[])[c] = true;
-            yield snapshot([r, c], `Pixel (${r}, ${c}) filtered to ${filtered.toFixed(2)}.`, 5, {
+            yield snapshot([r, c], `Pixel (${r}, ${c}) filtered to ${filtered.toFixed(2)}.`, 4, {
                 row: r,
                 col: c,
                 filtered: Number(filtered.toFixed(4)),
@@ -153,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield snapshot(null, `Bilateral filtering complete: edges kept, flat regions smoothed.`, 6, {
+    yield snapshot(null, `Bilateral filtering complete: edges kept, flat regions smoothed.`, 5, {
         grid: output.map((row) => row.map((value) => value.toFixed(3)).join(",")),
     });
 }
@@ -192,8 +208,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "copy the input image into an output buffer",
-        "for every pixel (r, c)",
-        "gather neighbors inside the radius window",
+        "for every pixel (r, c), gather neighbors inside the radius window",
         "weight each neighbor by a spatial Gaussian of its offset",
         "multiply by a range Gaussian of its intensity difference",
         "normalize the weights and write the weighted average",

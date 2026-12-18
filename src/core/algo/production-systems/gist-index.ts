@@ -77,11 +77,12 @@ function buildEntities(signatures: number[], candidates: Set<number>): VisualEnt
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        records?: string[][];
-        groupSize?: number;
-        query?: string[];
-    } | null) ?? {};
+    const task =
+        (input as {
+            records?: string[][];
+            groupSize?: number;
+            query?: string[];
+        } | null) ?? {};
     const records: string[][] = Array.isArray(task.records)
         ? task.records
         : [
@@ -99,7 +100,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const signatures: number[] = [];
     for (let page = 0; page < pageCount; page += 1) {
         let signature = 0;
-        for (let i = page * groupSize; i < Math.min(records.length, (page + 1) * groupSize); i += 1) {
+        for (
+            let i = page * groupSize;
+            i < Math.min(records.length, (page + 1) * groupSize);
+            i += 1
+        ) {
             signature = (signature | recordSignature(records[i] as string[])) >>> 0;
         }
         signatures.push(signature >>> 0);
@@ -117,10 +122,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { pageCount, query, signatures, phase: "start" },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(signatures, new Set()),
+        edges: [],
+        description: `Each page signature ORs the tags of ${groupSize} record(s): ${signatures.map((s) => s >>> 0).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { pageCount, signatures, phase: "page-signatures" },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(signatures, new Set()),
+        edges: [],
+        description: `Query [${query.join(", ")}] hashes to signature ${querySignature >>> 0}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { pageCount, query, querySignature, phase: "query-signature" },
+    };
+
     const candidates = new Set<number>();
     for (let page = 0; page < pageCount; page += 1) {
         const signature = signatures[page] as number;
-        if (((signature & querySignature) >>> 0) === (querySignature >>> 0)) candidates.add(page);
+        if ((signature & querySignature) >>> 0 === querySignature >>> 0) candidates.add(page);
         yield {
             stepNumber: step++,
             entities: buildEntities(signatures, new Set([...candidates])),
@@ -132,13 +157,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     }
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(signatures, candidates),
+        edges: [],
+        description: `Scanning ${candidates.size} candidate page(s) [${[...candidates].join(", ")}] for exact tag containment.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { query, candidates: [...candidates], pageCount, phase: "verify" },
+    };
+
     const matches: number[] = [];
+    let examined = 0;
     for (const page of candidates) {
-        for (let i = page * groupSize; i < Math.min(records.length, (page + 1) * groupSize); i += 1) {
+        for (
+            let i = page * groupSize;
+            i < Math.min(records.length, (page + 1) * groupSize);
+            i += 1
+        ) {
             const tags = records[i] as string[];
+            examined += 1;
             if (query.every((tag) => tags.includes(tag))) matches.push(i);
         }
     }
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(signatures, candidates),
+        edges: [],
+        description: `Verified ${examined} record(s) on candidate pages: ${matches.length} matched, ${examined - matches.length} false positive(s) discarded.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            query,
+            candidates: [...candidates],
+            matches,
+            examined,
+            pageCount,
+            phase: "filtered",
+        },
+    };
 
     yield {
         stepNumber: step++,

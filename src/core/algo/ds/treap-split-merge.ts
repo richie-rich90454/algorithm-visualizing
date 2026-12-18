@@ -86,7 +86,10 @@ function keyList(root: Node | null): number[] {
     return out;
 }
 
-function snapshot(root: Node | null, highlight: number | null): { nodes: VisualEntity[]; edges: VisualEdge[] } {
+function snapshot(
+    root: Node | null,
+    highlight: number | null,
+): { nodes: VisualEntity[]; edges: VisualEdge[] } {
     const nodes: VisualEntity[] = [];
     const edges: VisualEdge[] = [];
     const walk = (n: Node | null, parent: number | null): void => {
@@ -132,7 +135,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let root: Node | null = null;
     let step = 0;
-    const frame = (description: string, line: number, highlight: number | null, meta: VisualFrame["meta"]): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        highlight: number | null,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => {
         const snap = snapshot(root, highlight);
         return {
             stepNumber: step,
@@ -145,9 +153,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame("Start with an empty treap; priorities come from a deterministic hash of each key.", 0, null, {
-        size: 0,
-    });
+    yield frame(
+        "Start with an empty treap; priorities come from a deterministic hash of each key.",
+        0,
+        null,
+        {
+            size: 0,
+        },
+    );
     step += 1;
 
     for (const key of keys) {
@@ -164,10 +177,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const node: Node = { key, priority: priorityOf(key), left: null, right: null };
         root = merge(merge(leftPart, node), rightPart);
-        yield frame(`Merge left, new node ${key}, and right; heap order puts the top priority on top.`, 2, key, {
-            inserted: key,
-            size: keyList(root).length,
-        });
+        yield frame(
+            `Merge left, new node ${key}, and right; heap order puts the top priority on top.`,
+            key === keys[0] ? 2 : 3,
+            key,
+            {
+                inserted: key,
+                size: keyList(root).length,
+            },
+        );
         step += 1;
     }
 
@@ -188,7 +206,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `Done: treap holds ${inorder.length} key(s); inorder is [${inorder.join(",")}].`,
-        3,
+        4,
         null,
         { inorder, priorities, parents, size: inorder.length },
     );
@@ -229,10 +247,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "priority of a key <- a fixed hash of the key",
-        "split(T, k): if T empty return two empty treaps",
-        "if T.key < k: split right subtree, reattach its left part",
-        "else: split left subtree, reattach its right part",
-        "merge(A, B): higher-priority root wins, recurse on its inner child",
+        "split(T, k): keys below k go left, keys at or above go right",
+        "merge(A, B): the higher-priority root wins and recurses on its inner child",
         "insert k: split at k, then merge left, new node, right",
         "done: inorder traversal of the treap is the sorted key list",
     ],

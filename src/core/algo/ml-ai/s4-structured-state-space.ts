@@ -62,7 +62,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Zero-order-hold discretization of a diagonal continuous system.
     const Abar = A.map((a) => Math.exp(a * dt));
-    const Bbar = A.map((a, i) => (Math.abs(a) < 1e-12 ? (B[i] ?? 0) * dt : ((B[i] ?? 0) * ((Abar[i] ?? 0) - 1)) / a));
+    const Bbar = A.map((a, i) =>
+        Math.abs(a) < 1e-12 ? (B[i] ?? 0) * dt : ((B[i] ?? 0) * ((Abar[i] ?? 0) - 1)) / a,
+    );
 
     let step = 0;
     yield {
@@ -76,7 +78,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(Abar, 0),
+        edges: [],
+        description: `Abar = exp(A dt) = [${Abar.map((a) => a.toFixed(3)).join(", ")}]; Bbar from (Abar - 1) / A.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { N, T, dt, A, B, C, D, u, Abar, Bbar, x: Array(N).fill(0), y: 0, ySequence: [] },
+    };
+    step += 1;
+
     const x = Array(N).fill(0);
+    yield {
+        stepNumber: step,
+        entities: makeBars([...x], 0),
+        edges: [],
+        description: `State vector initialized to zero across ${N} channel(s).`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { N, T, dt, A, B, C, D, u, Abar, Bbar, x: [...x], y: 0, ySequence: [] },
+    };
+    step += 1;
+
     const ySequence: number[] = [];
     for (let t = 0; t < T; t += 1) {
         const y = x.reduce((sum, xi, i) => sum + (C[i] ?? 0) * xi, 0) + D * (u[t] ?? 0);
@@ -85,8 +109,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars([...x], y),
             edges: [],
-            description: `Step ${t}: output y = C dot x + D u = ${y.toFixed(4)}; state advanced by the discretized recurrence.`,
-            codeLineNumber: t === T - 1 ? 4 : 3,
+            description: `Step ${t}: output y = C dot x + D u = ${y.toFixed(4)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { N, T, dt, A, B, C, D, u, Abar, Bbar, x: [...x], y, ySequence: [...ySequence] },
         };
@@ -95,6 +119,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < N; i += 1) {
             x[i] = (Abar[i] ?? 0) * (x[i] ?? 0) + (Bbar[i] ?? 0) * (u[t] ?? 0);
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars([...x], y),
+            edges: [],
+            description: `Step ${t}: state advanced to [${x.map((v) => v.toFixed(3)).join(", ")}] with Abar x + Bbar u.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { N, T, dt, A, B, C, D, u, Abar, Bbar, x: [...x], y, ySequence: [...ySequence] },
+        };
+        step += 1;
     }
 
     yield {

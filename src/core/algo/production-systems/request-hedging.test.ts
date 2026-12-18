@@ -31,7 +31,11 @@ function reference(primary: number, delay: number, hedgeLatency: number) {
 
 describe("RequestHedging", () => {
     it("matches an independent latency-model reference", () => {
-        const input = mod.defaultInput as { primaryLatency: number; hedgeDelay: number; hedgeLatency: number };
+        const input = mod.defaultInput as {
+            primaryLatency: number;
+            hedgeDelay: number;
+            hedgeLatency: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const meta = frames[frames.length - 1]!.meta;
@@ -44,8 +48,15 @@ describe("RequestHedging", () => {
     });
 
     it("never increases latency and only hedges past the delay", () => {
-        for (const [primary, delay, hedge] of [[100, 50, 20], [40, 50, 10], [100, 50, 90], [10, 5, 1]] as Array<[number, number, number]>) {
-            const meta = [...mod.run({ primaryLatency: primary, hedgeDelay: delay, hedgeLatency: hedge })].pop()!.meta;
+        for (const [primary, delay, hedge] of [
+            [100, 50, 20],
+            [40, 50, 10],
+            [100, 50, 90],
+            [10, 5, 1],
+        ] as Array<[number, number, number]>) {
+            const meta = [
+                ...mod.run({ primaryLatency: primary, hedgeDelay: delay, hedgeLatency: hedge }),
+            ].pop()!.meta;
             expect(meta["hedgeSent"]).toBe(primary > delay);
             expect(meta["latency"] as number).toBeLessThanOrEqual(primary);
             expect(meta["saved"] as number).toBeGreaterThanOrEqual(0);

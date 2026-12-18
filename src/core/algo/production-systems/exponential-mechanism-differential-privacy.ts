@@ -66,28 +66,79 @@ function makeCells(
 /** The exponential mechanism generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const utilities = Array.isArray(task.utilities) && task.utilities.length > 0
-        ? task.utilities.map(Number)
-        : [1, 2, 3, 2];
+    const utilities =
+        Array.isArray(task.utilities) && task.utilities.length > 0
+            ? task.utilities.map(Number)
+            : [1, 2, 3, 2];
     const epsilon = typeof task.epsilon === "number" && task.epsilon > 0 ? task.epsilon : 1;
-    const sensitivity = typeof task.sensitivity === "number" && task.sensitivity > 0 ? task.sensitivity : 1;
-    const draw = typeof task.draw === "number" ? Math.min(0.999999999, Math.max(0, task.draw)) : 0.55;
+    const sensitivity =
+        typeof task.sensitivity === "number" && task.sensitivity > 0 ? task.sensitivity : 1;
+    const draw =
+        typeof task.draw === "number" ? Math.min(0.999999999, Math.max(0, task.draw)) : 0.55;
+
+    yield {
+        stepNumber: 0,
+        entities: makeCells(utilities, [], [], -1, 0),
+        edges: [],
+        description: `Exponential mechanism over ${utilities.length} candidates with epsilon ${epsilon} and sensitivity ${sensitivity}.`,
+        codeLineNumber: 0,
+        layout: "grid",
+        meta: {
+            rows: utilities.length,
+            cols: 3,
+            epsilon,
+            sensitivity,
+            draw,
+            utilities: utilities.slice(),
+        },
+    };
+    let step = 1;
 
     const maxUtility = Math.max(...utilities);
+    yield {
+        stepNumber: step,
+        entities: makeCells(utilities, [], [], -1, 0),
+        edges: [],
+        description: `Shifted every utility by the maximum ${maxUtility} for numerical stability.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: utilities.length,
+            cols: 3,
+            epsilon,
+            sensitivity,
+            draw,
+            utilities: utilities.slice(),
+            maxUtility,
+        },
+    };
+    step += 1;
+
     // Shift by the maximum utility for numerical stability; probabilities are unchanged.
-    const weights = utilities.map((u) => Math.exp((epsilon * (u - maxUtility)) / (2 * sensitivity)));
+    const weights = utilities.map((u) =>
+        Math.exp((epsilon * (u - maxUtility)) / (2 * sensitivity)),
+    );
+    yield {
+        stepNumber: step,
+        entities: makeCells(utilities, weights, [], -1, 0),
+        edges: [],
+        description: `Assigned weights exp(epsilon * shifted utility / (2 * sensitivity)): ${weights.map((w) => w.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: utilities.length,
+            cols: 3,
+            epsilon,
+            sensitivity,
+            draw,
+            utilities: utilities.slice(),
+            weights: weights.slice(),
+        },
+    };
+    step += 1;
+
     const totalWeight = weights.reduce((sum, w) => sum + w, 0);
     const probabilities = weights.map((w) => w / totalWeight);
-
-    let cumulative = 0;
-    let selected = 0;
-    for (let i = 0; i < probabilities.length; i += 1) {
-        cumulative += probabilities[i] ?? 0;
-        if (draw < cumulative) {
-            selected = i;
-            break;
-        }
-    }
 
     const summary = (revealed: number, pick: number) => ({
         rows: utilities.length,
@@ -102,17 +153,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         revealed,
     });
 
-    yield {
-        stepNumber: 0,
-        entities: makeCells(utilities, weights, probabilities, -1, 0),
-        edges: [],
-        description: `Exponential mechanism over ${utilities.length} candidates with epsilon ${epsilon}.`,
-        codeLineNumber: 0,
-        layout: "grid",
-        meta: summary(0, -1),
-    };
-    let step = 1;
-
     for (let i = 0; i < utilities.length; i += 1) {
         yield {
             stepNumber: step,
@@ -126,12 +166,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    let cumulative = 0;
+    let selected = 0;
+    for (let i = 0; i < probabilities.length; i += 1) {
+        cumulative += probabilities[i] ?? 0;
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(utilities, weights, probabilities, -1, utilities.length),
+                edges: [],
+                description: `Draw ${draw.toFixed(3)}; the cumulative probability after candidate 0 is ${cumulative.toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: summary(utilities.length, -1),
+            };
+            step += 1;
+        }
+        if (draw < cumulative) {
+            selected = i;
+            break;
+        }
+    }
+
     yield {
         stepNumber: step,
         entities: makeCells(utilities, weights, probabilities, selected, utilities.length),
         edges: [],
-        description: `With draw ${draw.toFixed(3)}, the mechanism selects candidate ${selected} with utility ${(utilities[selected] ?? 0).toFixed(2)}.`,
+        description: `The draw ${draw.toFixed(3)} falls in candidate ${selected}'s cumulative interval; it is selected.`,
         codeLineNumber: 5,
+        layout: "grid",
+        meta: summary(utilities.length, selected),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(utilities, weights, probabilities, selected, utilities.length),
+        edges: [],
+        description: `Done: probabilities ${probabilities.map((p) => p.toFixed(4)).join(", ")} and selected candidate ${selected}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: summary(utilities.length, selected),
     };
@@ -160,7 +233,7 @@ const module: AlgorithmModule = {
             "Dwork and Roth, The Algorithmic Foundations of Differential Privacy, Chapter 3",
         ],
         workedExample:
-            "With utilities 1, 2, 3, 2, epsilon 1 and sensitivity 1, the shifted exponent differences are -1, -0.5, 0, -0.5, giving weights about 0.368, 0.607, 1, 0.607. These normalize to probabilities near 0.13, 0.22, 0.36, 0.22, and a draw of 0.55 selects the third candidate.",
+            "With utilities 1, 2, 3, 2, epsilon 1 and sensitivity 1, the shifted exponent differences are -1, -0.5, 0, -0.5, giving weights about 0.368, 0.607, 1, 0.607. These normalize to probabilities near 0.14, 0.24, 0.39, 0.24, and a draw of 0.55 selects the third candidate.",
     },
     id: "exponential-mechanism-differential-privacy",
     name: "Exponential Mechanism (Differential Privacy)",

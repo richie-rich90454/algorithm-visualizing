@@ -28,7 +28,9 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 function median(values: number[]): number {
     const sorted = [...values].sort((a, b) => a - b);
     const mid = Math.floor(sorted.length / 2);
-    return sorted.length % 2 === 1 ? sorted[mid] as number : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
+    return sorted.length % 2 === 1
+        ? (sorted[mid] as number)
+        : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
 }
 
 function mean(values: number[]): number {
@@ -55,7 +57,8 @@ function makeCells(
             for (let j = 0; j < (groups[g]?.length ?? 0); j += 1) {
                 const shown = index < revealed;
                 const cell = shown ? rows[row]!(g, j) : { label: "-", value: 0 };
-                const state: EntityState = row === 0 ? (g % 2 === 0 ? "active" : "visited") : shown ? "comparing" : "idle";
+                const state: EntityState =
+                    row === 0 ? (g % 2 === 0 ? "active" : "visited") : shown ? "comparing" : "idle";
                 entities.push({
                     id: `cell-${row}-${index}`,
                     type: "cell" as const,
@@ -82,9 +85,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [7, 9, 10, 11, 13],
         [4, 7, 10, 13, 16],
     ];
-    const groups = Array.isArray(task.groups) && task.groups.length >= 2 && task.groups.every((g) => Array.isArray(g) && g.length > 1)
-        ? task.groups.map((g) => g.map(Number))
-        : fallback;
+    const groups =
+        Array.isArray(task.groups) &&
+        task.groups.length >= 2 &&
+        task.groups.every((g) => Array.isArray(g) && g.length > 1)
+            ? task.groups.map((g) => g.map(Number))
+            : fallback;
     const k = groups.length;
     const sizes = groups.map((g) => g.length);
     const N = sizes.reduce((sum, s) => sum + s, 0);
@@ -113,7 +119,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
     for (let g = 0; g < k; g += 1) {
         for (let j = 0; j < sizes[g]!; j += 1) {
-            const revealed = groups.slice(0, g).reduce((sum, group) => sum + group.length, 0) + j + 1;
+            const revealed =
+                groups.slice(0, g).reduce((sum, group) => sum + group.length, 0) + j + 1;
             yield {
                 stepNumber: step,
                 entities: makeCells(groups, deviations, groupMeans, revealed),
@@ -127,11 +134,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     yield {
+        stepNumber: step++,
+        entities: makeCells(groups, deviations, groupMeans, N),
+        edges: [],
+        description: `Group mean deviations: ${groupMeans.map((m) => m.toFixed(2)).join(", ")}; overall mean ${grandMean.toFixed(3)}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: 4, cols: N, k, N, medians, groupMeans, grandMean, w: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(groups, deviations, groupMeans, N),
+        edges: [],
+        description: `Between-group sum: ${k} groups weighted squared gaps from the overall mean = ${between.toFixed(3)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: 4, cols: N, k, N, medians, groupMeans, grandMean, between, w: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(groups, deviations, groupMeans, N),
+        edges: [],
+        description: `Within-group sum of squared deviations from each group mean = ${within.toFixed(3)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: 4, cols: N, k, N, medians, groupMeans, grandMean, between, within, w: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(groups, deviations, groupMeans, N),
+        edges: [],
+        description: `F = (${N} - ${k}) * ${between.toFixed(3)} / ((${k} - 1) * ${within.toFixed(3)}) = ${w.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: 4, cols: N, k, N, medians, groupMeans, grandMean, between, within, w },
+    };
+    yield {
         stepNumber: step,
         entities: makeCells(groups, deviations, groupMeans, N),
         edges: [],
-        description: `Levene F statistic = ${w.toFixed(4)} from between-group ${between.toFixed(3)} and within-group ${within.toFixed(3)} variation.`,
-        codeLineNumber: 5,
+        description: `Done: Levene F statistic = ${w.toFixed(4)} from between-group ${between.toFixed(3)} and within-group ${within.toFixed(3)} variation.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { rows: 4, cols: N, k, N, medians, groupMeans, grandMean, between, within, w },
     };

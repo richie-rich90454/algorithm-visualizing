@@ -56,7 +56,9 @@ describe("KineticSort", () => {
     it("produces well-formed frames on the default input and terminates", () => {
         const frames = collect(mod.defaultInput);
         assertFrameShape(frames);
-        expect(frames[frames.length - 1]!.meta.swaps).toBe(inversionCount(mod.defaultInput as number[]));
+        expect(frames[frames.length - 1]!.meta.swaps).toBe(
+            inversionCount(mod.defaultInput as number[]),
+        );
     });
 
     it("sorts random arrays and resolves exactly one event per inversion", () => {
@@ -73,7 +75,9 @@ describe("KineticSort", () => {
     it("is deterministic for the same input", () => {
         const first = collect(mod.defaultInput);
         const second = collect(mod.defaultInput);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
         expect(first.map((frame) => frame.entities.map((entity) => entity.value))).toEqual(
             second.map((frame) => frame.entities.map((entity) => entity.value)),
         );

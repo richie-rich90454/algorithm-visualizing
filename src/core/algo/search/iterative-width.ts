@@ -61,7 +61,8 @@ function neighbors(board: number[]): number[][] {
     const candidates = [blank - 2, blank + 2, blank - 1, blank + 1];
     for (const next of candidates) {
         if (next < 0 || next >= board.length) continue;
-        if (Math.abs(next - blank) === 1 && Math.floor(next / 2) !== Math.floor(blank / 2)) continue;
+        if (Math.abs(next - blank) === 1 && Math.floor(next / 2) !== Math.floor(blank / 2))
+            continue;
         const copy = [...board];
         [copy[blank], copy[next]] = [copy[next] as number, copy[blank] as number];
         result.push(copy);
@@ -135,7 +136,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const seen = new Set<number>([initial]);
         const parent = new Map<number, number>();
         const boards = new Map<number, number[]>([[initial, [...start]]]);
-        const tuples: Array<Set<string>> = Array.from({ length: width + 1 }, () => new Set<string>());
+        const tuples: Array<Set<string>> = Array.from(
+            { length: width + 1 },
+            () => new Set<string>(),
+        );
 
         yield {
             stepNumber: step,
@@ -151,7 +155,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (queue.length > 0 && !solved) {
             const state = queue.shift() as number;
             const board = boards.get(state) as number[];
-            const atoms = board.map((tile, position) => atomOf(position, tile)).sort((a, b) => a - b);
+            const atoms = board
+                .map((tile, position) => atomOf(position, tile))
+                .sort((a, b) => a - b);
 
             let novelty = width + 1;
             outer: for (let size = 1; size <= width; size += 1) {
@@ -218,7 +224,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     stepNumber: step,
                     entities: makeBars(
                         board,
-                        new Map<number, EntityState>(board.map((_, index) => [index, "sorted"] as [number, EntityState])),
+                        new Map<number, EntityState>(
+                            board.map((_, index) => [index, "sorted"] as [number, EntityState]),
+                        ),
                     ),
                     edges: [],
                     description: `Goal reached at width ${width}; stop and return the plan.`,

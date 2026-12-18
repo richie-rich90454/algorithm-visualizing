@@ -43,7 +43,10 @@ function makeBars(keys: number[], current: number): VisualEntity[] {
         type: "bar" as const,
         label: key.toString(16).padStart(8, "0"),
         value: key % 997,
-        state: (index === current ? "active" : index < current ? "sorted" : "idle") as "active" | "sorted" | "idle",
+        state: (index === current ? "active" : index < current ? "sorted" : "idle") as
+            | "active"
+            | "sorted"
+            | "idle",
         x: 0,
         y: 0,
         width: 0,
@@ -75,15 +78,97 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initializing toy double ratchet with ${dhOutputs.length} DH ratchet step(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { seed, dhOutputs, perEpoch, epoch: 0, keys: [], plains: [], ciphers: [], chainKeys: [] },
+        meta: {
+            seed,
+            dhOutputs,
+            perEpoch,
+            epoch: 0,
+            keys: [],
+            plains: [],
+            ciphers: [],
+            chainKeys: [],
+        },
     };
 
     let step = 1;
     for (const dh of dhOutputs) {
+        yield {
+            stepNumber: step++,
+            entities: makeBars(keys, -1),
+            edges: [],
+            description: `Epoch ${epoch}: absorb Diffie-Hellman ratchet output ${dh}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                seed,
+                dhOutputs,
+                perEpoch,
+                epoch,
+                keys: [...keys],
+                plains: [...plains],
+                ciphers: [...ciphers],
+                chainKeys: [...chainKeys],
+            },
+        };
         const epochChain = kdf(root, dh, 0x45);
+        yield {
+            stepNumber: step++,
+            entities: makeBars(keys, -1),
+            edges: [],
+            description: `Derive sending chain key ${epochChain.toString(16)} from root key ${root.toString(16)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                seed,
+                dhOutputs,
+                perEpoch,
+                epoch,
+                keys: [...keys],
+                plains: [...plains],
+                ciphers: [...ciphers],
+                chainKeys: [...chainKeys],
+            },
+        };
         root = kdf(root, dh, 0x52);
+        yield {
+            stepNumber: step++,
+            entities: makeBars(keys, -1),
+            edges: [],
+            description: `Advance the root key to ${root.toString(16)} for the next epoch.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                seed,
+                dhOutputs,
+                perEpoch,
+                epoch,
+                keys: [...keys],
+                plains: [...plains],
+                ciphers: [...ciphers],
+                chainKeys: [...chainKeys],
+            },
+        };
         let chainKey = epochChain;
         chainKeys.push(epochChain);
+
+        yield {
+            stepNumber: step++,
+            entities: makeBars(keys, -1),
+            edges: [],
+            description: `Derive ${perEpoch} message key(s) from the chain key in this epoch.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                seed,
+                dhOutputs,
+                perEpoch,
+                epoch,
+                keys: [...keys],
+                plains: [...plains],
+                ciphers: [...ciphers],
+                chainKeys: [...chainKeys],
+            },
+        };
 
         for (let m = 0; m < perEpoch; m += 1) {
             const messageKey = kdf(chainKey, 0x4d);
@@ -99,8 +184,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeBars(keys, keys.length - 1),
                 edges: [],
-                description: `Epoch ${epoch}, message ${m}: derived key ${messageKey.toString(16)}; ciphertext ${cipher} XOR-decrypts to ${plain}.`,
-                codeLineNumber: keys.length === 1 ? 3 : 5,
+                description: `Epoch ${epoch}, message ${m}: derive one-time key ${messageKey.toString(16)}, advance the chain key, and XOR-encrypt to ${cipher}.`,
+                codeLineNumber: 5,
                 layout: "array",
                 meta: {
                     seed,
@@ -123,8 +208,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(keys, -1),
         edges: [],
-        description: `Done: ${keys.length} message keys derived; all distinct; XOR decryption recovers every plaintext.`,
+        description: `Receiver repeats the derivation and XOR-decrypts with ${keys.length} message keys.`,
         codeLineNumber: 6,
+        layout: "array",
+        meta: { seed, dhOutputs, perEpoch, epoch, keys, plains, ciphers, chainKeys },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(keys, -1),
+        edges: [],
+        description: `Done: ${keys.length} message keys derived; all distinct; XOR decryption recovers every plaintext.`,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             seed,

@@ -63,7 +63,7 @@ export function findGenerator(): number {
 }
 
 export function encryptValue(plain: number, nonce: number, g: number): number {
-    const x = (nonce * 29 + plain * 13 + 7) % (PRIME - 1) + 1;
+    const x = ((nonce * 29 + plain * 13 + 7) % (PRIME - 1)) + 1;
     return (modPow(g, plain, PRIME) * modPow(x, SIGMA, PRIME)) % PRIME;
 }
 
@@ -128,7 +128,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Naccache-Stern toy: p=${PRIME}, sigma=${SIGMA}, generator ${g}, small primes ${SMALL_PRIMES.join(",")}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { p: PRIME, sigma: SIGMA, g, plaintext: plain, ciphertext: 0, decrypted: 0, homomorphic: false },
+        meta: {
+            p: PRIME,
+            sigma: SIGMA,
+            g,
+            plaintext: plain,
+            ciphertext: 0,
+            decrypted: 0,
+            homomorphic: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: stateBars([PRIME, SIGMA, g], 2, false),
+        edges: [],
+        description: `Pick generator g = ${g} whose order modulo ${PRIME} is exactly sigma = ${SIGMA}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            p: PRIME,
+            sigma: SIGMA,
+            g,
+            plaintext: plain,
+            ciphertext: 0,
+            decrypted: 0,
+            homomorphic: false,
+        },
     };
     step += 1;
 
@@ -136,10 +163,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: stateBars([plain, nonce, modPow(g, plain, PRIME), cipher], 3, false),
         edges: [],
-        description: `Encrypt m=${plain}: c = g^m times a random sigma-th power modulo p = ${cipher}.`,
+        description: `Set ciphertext c = g^${plain} times a random sigma-th power modulo p = ${cipher}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            p: PRIME,
+            sigma: SIGMA,
+            g,
+            plaintext: plain,
+            ciphertext: cipher,
+            decrypted: 0,
+            homomorphic: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: stateBars(SMALL_PRIMES, -1, false),
+        edges: [],
+        description: `For each small prime q, raise the ciphertext to sigma/q: ${SMALL_PRIMES.map((q) => `${q}:${SIGMA / q}`).join(", ")}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { p: PRIME, sigma: SIGMA, g, plaintext: plain, ciphertext: cipher, decrypted: 0, homomorphic: false },
+        meta: {
+            p: PRIME,
+            sigma: SIGMA,
+            g,
+            plaintext: plain,
+            ciphertext: cipher,
+            decrypted: 0,
+            homomorphic: false,
+        },
     };
     step += 1;
 
@@ -147,10 +201,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: stateBars(residues, 3, false),
         edges: [],
-        description: `Small-subgroup logarithms give residues ${residues.join(",")} modulo ${SMALL_PRIMES.join(",")}.`,
+        description: `Solve the tiny subgroup logarithms to get residues ${residues.join(",")} modulo ${SMALL_PRIMES.join(",")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            p: PRIME,
+            sigma: SIGMA,
+            g,
+            plaintext: plain,
+            ciphertext: cipher,
+            decrypted: recovered,
+            homomorphic: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: stateBars([plain, recovered], 1, false),
+        edges: [],
+        description: `Chinese remaindering reconstructs m = ${recovered} modulo sigma.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { p: PRIME, sigma: SIGMA, g, plaintext: plain, ciphertext: cipher, decrypted: recovered, homomorphic: false },
+        meta: {
+            p: PRIME,
+            sigma: SIGMA,
+            g,
+            plaintext: plain,
+            ciphertext: cipher,
+            decrypted: recovered,
+            homomorphic: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: stateBars([product, homo, homoExpected], 1, false),
+        edges: [],
+        description: `Multiply two ciphertexts to verify the homomorphism: ${homo} vs expected ${homoExpected}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            p: PRIME,
+            sigma: SIGMA,
+            g,
+            plaintext: plain,
+            ciphertext: cipher,
+            decrypted: recovered,
+            homomorphic: homo === homoExpected,
+        },
     };
     step += 1;
 

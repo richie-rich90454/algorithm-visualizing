@@ -48,10 +48,14 @@ function vStructures(pairs: Array<[string, string]>, skeleton: Set<string>): Set
 
 function oracleCpdag(pairs: Array<[string, string]>): Map<string, string> {
     const labels = [...new Set(pairs.flatMap(([a, b]) => [a, b]))].sort();
-    const skeletonPairs = [...new Map(pairs.map(([a, b]) => {
-        const sorted: [string, string] = a < b ? [a, b] : [b, a];
-        return [`${sorted[0]}|${sorted[1]}`, sorted];
-    })).values()].sort((x, y) => `${x[0]}|${x[1]}`.localeCompare(`${y[0]}|${y[1]}`));
+    const skeletonPairs = [
+        ...new Map(
+            pairs.map(([a, b]) => {
+                const sorted: [string, string] = a < b ? [a, b] : [b, a];
+                return [`${sorted[0]}|${sorted[1]}`, sorted];
+            }),
+        ).values(),
+    ].sort((x, y) => `${x[0]}|${x[1]}`.localeCompare(`${y[0]}|${y[1]}`));
     const skeleton = new Set(skeletonPairs.map(([a, b]) => `${a}|${b}`));
     const targetV = vStructures(pairs, skeleton);
     const adjacency = new Map<string, Set<string>>(labels.map((label) => [label, new Set()]));
@@ -115,7 +119,10 @@ describe("CPDAG (Essential Graph)", () => {
             expect(match).not.toBeNull();
             const [, a, mark, b] = match!;
             const key = [a!, b!].sort().join("|");
-            actual.set(key, mark === "-" ? `${[a!, b!].sort()[0]}-${[a!, b!].sort()[1]}` : `${a}>${b}`);
+            actual.set(
+                key,
+                mark === "-" ? `${[a!, b!].sort()[0]}-${[a!, b!].sort()[1]}` : `${a}>${b}`,
+            );
         }
         expect(actual).toEqual(oracleCpdag(input.edges));
         expect(meta.directed! + meta.undirected!).toBe(actual.size);
@@ -125,7 +132,9 @@ describe("CPDAG (Essential Graph)", () => {
         const input = mod.defaultInput as { edges: Array<[string, string]> };
         const frames = [...mod.run(input)];
         const meta = frames[frames.length - 1]!.meta as FrameMeta;
-        const original = new Map(input.edges.map(([a, b]) => [[a, b].sort().join("|"), `${a}>${b}`]));
+        const original = new Map(
+            input.edges.map(([a, b]) => [[a, b].sort().join("|"), `${a}>${b}`]),
+        );
         for (const entry of meta.cpdag ?? []) {
             if (!entry.includes(">")) continue;
             const [from, to] = entry.split(">");

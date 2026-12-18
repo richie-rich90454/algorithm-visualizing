@@ -55,7 +55,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const targets = (task.targets ?? [1, 3, 2, 5, 4]).slice();
     const tau = typeof task.tau === "number" ? Math.min(1, Math.max(0, task.tau)) : 0.7;
-    const maxIterations = typeof task.maxIterations === "number" ? Math.max(1, Math.floor(task.maxIterations)) : 20;
+    const maxIterations =
+        typeof task.maxIterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.maxIterations)))
+            : 20;
     const n = targets.length;
     let expectile = n > 0 ? targets.reduce((a, v) => a + v, 0) / n : 0;
 
@@ -67,12 +70,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Fit a ${tau.toFixed(2)}-expectile over ${n} in-data Q-values.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { rows: 1, cols: n, tau, expectile: Number(expectile.toFixed(6)), iteration: 0, converged: false },
+        meta: {
+            rows: 1,
+            cols: n,
+            tau,
+            expectile: Number(expectile.toFixed(6)),
+            iteration: 0,
+            converged: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(targets, expectile, tau),
+        edges: [],
+        description: `Repeat until the estimate stops changing (tau ${tau}).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { rows: 1, cols: n, tau, expectile: Number(expectile.toFixed(6)), iteration: 0 },
     };
     step += 1;
 
     let converged = false;
+    let iterationsRun = 0;
     for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
+        iterationsRun = iteration;
         let numerator = 0;
         let denominator = 0;
         for (const value of targets) {
@@ -88,10 +111,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(targets, expectile, tau),
             edges: [],
-            description: `Iteration ${iteration}: weighted mean gives expectile ${expectile.toFixed(4)} (change ${delta.toExponential(1)}).`,
+            description: `Iteration ${iteration}: weight targets above by ${tau} and below by ${(1 - tau).toFixed(2)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                rows: 1,
+                cols: n,
+                tau,
+                expectile: Number(expectile.toFixed(6)),
+                iteration,
+                delta: Number(delta.toExponential(6)),
+                converged,
+                numerator,
+                denominator,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(targets, expectile, tau),
+            edges: [],
+            description: `Iteration ${iteration}: weighted mean ${numerator.toFixed(4)} / ${denominator.toFixed(4)} = ${expectile.toFixed(4)}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { rows: 1, cols: n, tau, expectile: Number(expectile.toFixed(6)), iteration, delta: Number(delta.toExponential(6)), converged },
+            meta: {
+                rows: 1,
+                cols: n,
+                tau,
+                expectile: Number(expectile.toFixed(6)),
+                iteration,
+                delta: Number(delta.toExponential(6)),
+                converged,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(targets, expectile, tau),
+            edges: [],
+            description: `Iteration ${iteration}: set the expectile to the weighted mean (change ${delta.toExponential(1)}).`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                rows: 1,
+                cols: n,
+                tau,
+                expectile: Number(expectile.toFixed(6)),
+                iteration,
+                delta: Number(delta.toExponential(6)),
+                converged,
+            },
         };
         step += 1;
         if (converged) {
@@ -106,7 +175,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: ${tau.toFixed(2)}-expectile is ${expectile.toFixed(4)}, computed using only in-data Q-values.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { rows: 1, cols: n, tau, expectile: Number(expectile.toFixed(6)), iterations: step - 1, converged },
+        meta: {
+            rows: 1,
+            cols: n,
+            tau,
+            expectile: Number(expectile.toFixed(6)),
+            iterations: iterationsRun,
+            converged,
+        },
     };
 }
 

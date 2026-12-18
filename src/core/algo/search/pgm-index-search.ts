@@ -84,10 +84,14 @@ function makeBars(keys: number[], states: Map<number, EntityState> = new Map()):
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PgmTask | null) ?? DEFAULT_TASK;
-    const rawKeys = Array.isArray(task.keys) && task.keys.length > 0 ? task.keys : (DEFAULT_TASK.keys as number[]);
+    const rawKeys =
+        Array.isArray(task.keys) && task.keys.length > 0
+            ? task.keys
+            : (DEFAULT_TASK.keys as number[]);
     const keys = [...rawKeys].sort((a, b) => a - b);
     const n = keys.length;
-    const epsilon = typeof task.epsilon === "number" && task.epsilon >= 0 ? Math.floor(task.epsilon) : 2;
+    const epsilon =
+        typeof task.epsilon === "number" && task.epsilon >= 0 ? Math.floor(task.epsilon) : 2;
     const query = typeof task.query === "number" ? task.query : (DEFAULT_TASK.query as number);
 
     let step = 0;
@@ -108,7 +112,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { epsilon, comparisons, ...extra },
     });
 
-    yield frame(new Map(), `Sorted keys of length ${n}; building a piecewise model with error ≤ ${epsilon}.`, 0);
+    yield frame(
+        new Map(),
+        `Sorted keys of length ${n}; building a piecewise model with error ≤ ${epsilon}.`,
+        0,
+    );
     step += 1;
 
     const segments: Segment[] = [];
@@ -189,15 +197,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let index = segment.start; index <= segment.end; index += 1) {
         segmentStates.set(index, "highlight");
     }
-    yield frame(segmentStates, `Query ${query} falls in segment ${chosen} (first key ${segment.firstKey}).`, 2, {
-        segment: chosen,
-    });
+    yield frame(
+        segmentStates,
+        `Query ${query} falls in segment ${chosen} (first key ${segment.firstKey}).`,
+        2,
+        {
+            segment: chosen,
+        },
+    );
     step += 1;
 
-    const predicted = Math.max(0, Math.min(n - 1, Math.round(segment.intercept + segment.slope * query)));
-    yield frame(new Map([[predicted, "pivot"]]), `The model predicts position ${predicted} for key ${query}.`, 3, {
-        predicted,
-    });
+    const predicted = Math.max(
+        0,
+        Math.min(n - 1, Math.round(segment.intercept + segment.slope * query)),
+    );
+    yield frame(
+        new Map([[predicted, "pivot"]]),
+        `The model predicts position ${predicted} for key ${query}.`,
+        3,
+        {
+            predicted,
+        },
+    );
     step += 1;
 
     const windowLo = Math.max(0, predicted - epsilon - 1);
@@ -207,10 +228,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         windowStates.set(index, "comparing");
     }
     windowStates.set(predicted, "pivot");
-    yield frame(windowStates, `Exact search is confined to [${windowLo}..${windowHi}] around the prediction.`, 4, {
-        windowLo,
-        windowHi,
-    });
+    yield frame(
+        windowStates,
+        `Exact search is confined to [${windowLo}..${windowHi}] around the prediction.`,
+        4,
+        {
+            windowLo,
+            windowHi,
+        },
+    );
     step += 1;
 
     let left = windowLo;
@@ -243,7 +269,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         found >= 0 ? new Map([[found, "sorted"]]) : new Map(),
-        found >= 0 ? `Found ${query} at position ${found} after ${comparisons} comparisons.` : `${query} is absent from the array.`,
+        found >= 0
+            ? `Found ${query} at position ${found} after ${comparisons} comparisons.`
+            : `${query} is absent from the array.`,
         6,
         { found, result: found },
     );

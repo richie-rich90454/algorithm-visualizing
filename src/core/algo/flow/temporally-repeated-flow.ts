@@ -98,7 +98,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodes = makeFlowNodes(vertices);
     const adjacency: ResEdge[][] = Array.from({ length: n }, () => []);
     const edgeToOriginal = new Map<ResEdge, number>();
-    const addResidual = (u: number, v: number, cap: number, cost: number, original: number): ResEdge => {
+    const addResidual = (
+        u: number,
+        v: number,
+        cap: number,
+        cost: number,
+        original: number,
+    ): ResEdge => {
         const forward: ResEdge = { to: v, rev: (adjacency[v] ?? []).length, cap, cost };
         const backward: ResEdge = { to: u, rev: (adjacency[u] ?? []).length, cap: 0, cost: -cost };
         adjacency[u]?.push(forward);
@@ -172,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
-        if (dist[sinkIndex] === Infinity) {
+        if (!Number.isFinite(dist[sinkIndex])) {
             break;
         }
 
@@ -193,6 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         pathNodes.push(sourceIndex);
         pathNodes.reverse();
+        if (!Number.isFinite(bottleneck)) break;
 
         yield {
             stepNumber: step,
@@ -301,24 +308,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
-        if (parent[sinkIndex] === -2) {
+        if ((parent[sinkIndex] ?? -2) === -2) {
             break;
         }
         const usedEdges: number[] = [];
         let amount = Infinity;
-        for (let v = sinkIndex; v !== sourceIndex; ) {
+        for (let v = sinkIndex, guard = 0; v !== sourceIndex && guard <= n; guard += 1) {
             const edgeIndex = parent[v] as number;
             usedEdges.push(edgeIndex);
             amount = Math.min(amount, remaining[edgeIndex] ?? 0);
             v = index.get(inputEdges[edgeIndex]?.u ?? "") ?? 0;
         }
         usedEdges.reverse();
+        if (!Number.isFinite(amount) || amount <= 0) break;
         let transit = 0;
         for (const edgeIndex of usedEdges) {
             remaining[edgeIndex] = (remaining[edgeIndex] ?? 0) - amount;
             transit += inputEdges[edgeIndex]?.time ?? 0;
         }
-        paths.push({ nodes: [sourceIndex, ...usedEdges.map((edgeIndex) => index.get(inputEdges[edgeIndex]?.v ?? "") ?? 0)], amount, transit });
+        paths.push({
+            nodes: [
+                sourceIndex,
+                ...usedEdges.map((edgeIndex) => index.get(inputEdges[edgeIndex]?.v ?? "") ?? 0),
+            ],
+            amount,
+            transit,
+        });
     }
 
     yield {
@@ -328,7 +343,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Decomposed the static flow into ${paths.length} path(s): ${paths.map((path) => `${path.nodes.map((v) => vertices[v]).join("→")} ×${path.amount}`).join(", ")}.`,
         codeLineNumber: 6,
         layout: "graph",
-        meta: { paths: paths.map((path) => `${path.nodes.map((v) => vertices[v]).join("→")} x${path.amount}`).join("; ") },
+        meta: {
+            paths: paths
+                .map((path) => `${path.nodes.map((v) => vertices[v]).join("→")} x${path.amount}`)
+                .join("; "),
+        },
     };
     step += 1;
 
@@ -346,13 +365,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Temporally repeated schedule: ${schedule.map((entry) => `${entry.route} ×${entry.repeats}`).join(", ")} – total ${total} unit(s) by time ${horizon}.`,
         codeLineNumber: 7,
         layout: "graph",
-        meta: { total, value: total, schedule: schedule.map((entry) => `${entry.route} x${entry.repeats}`).join("; ") },
+        meta: {
+            total,
+            value: total,
+            schedule: schedule.map((entry) => `${entry.route} x${entry.repeats}`).join("; "),
+        },
     };
 }
 
 /** The Temporally Repeated Flow module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
         intuition:
             "A static flow can be replayed over time: send a path's flow at every time step that still lets it arrive before the deadline. A path of transit time tau is usable T - tau + 1 times, so the delivered amount is (T + 1) times the flow value minus the transit cost. The best static flow is a min-cost flow, and scoring its augmentation breakpoints finds the optimum.",
@@ -371,8 +393,8 @@ const module: AlgorithmModule = {
             "Bulk data transfer scheduling on a network with latencies",
         ],
         references: [
-            "Ford and Fulkerson, \"Constructing Maximal Dynamic Flows from Static Network Flows\", Management Science, 1958",
-            "Skutella, \"An Introduction to Network Flows over Time\", 2009",
+            'Ford and Fulkerson, "Constructing Maximal Dynamic Flows from Static Network Flows", Management Science, 1958',
+            'Skutella, "An Introduction to Network Flows over Time", 2009',
         ],
         workedExample:
             "For S→A (2,1), S→B (1,1), A→B (1,1), A→T (1,2), B→T (2,1) and T = 5: the min-cost flow of value 3 costs 1·0 + 2·1 + 1·2 = 4, so the score is 6·3 − 4 = 14. The time-expanded network confirms 14 units can reach T by time 5.",

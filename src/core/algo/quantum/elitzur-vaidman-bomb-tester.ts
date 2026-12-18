@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         if (armed) {
-            const explosion = remaining * ((amplitudes[1] ?? 0) ** 2);
+            const explosion = remaining * (amplitudes[1] ?? 0) ** 2;
             exploded += explosion;
             remaining -= explosion;
             amplitudes = [1, 0];
@@ -138,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             yield emit(
                 `Round ${round}: no bomb is present, so the lower path is undisturbed.`,
-                3,
+                2,
                 "bomb",
                 round,
             );
@@ -147,13 +147,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         amplitudes = hadamard(amplitudes);
         yield emit(
             `Round ${round}: the second beam splitter recombines the paths.`,
-            5,
+            3,
             "bs",
             round,
         );
 
-        const pBright = remaining * ((amplitudes[0] ?? 0) ** 2);
-        const pDark = remaining * ((amplitudes[1] ?? 0) ** 2);
+        const pBright = remaining * (amplitudes[0] ?? 0) ** 2;
+        const pDark = remaining * (amplitudes[1] ?? 0) ** 2;
         detected += pDark;
         remaining = pBright;
         if (pDark > 1e-12) decision = "detected";
@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             armed
                 ? `Round ${round}: the bright detector fires with probability ${pBright.toFixed(4)} and the dark detector with ${pDark.toFixed(4)}. A dark click certifies the bomb without exploding it.`
                 : `Round ${round}: without a bomb the dark detector never fires (probability ${pDark.toFixed(4)}).`,
-            6,
+            4,
             "detectors",
             round,
         );
@@ -172,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         armed
             ? `Stopped after the trial budget: exploded ${exploded.toFixed(4)}, detected ${detected.toFixed(4)}, still inconclusive ${remaining.toFixed(4)}.`
             : `The dark port never clicked, consistent with an absent bomb; pending probability ${remaining.toFixed(4)}.`,
-        8,
+        5,
         "done",
         rounds,
     );
@@ -213,13 +213,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start the photon in the upper path of the interferometer",
         "send it through the first balanced beam splitter",
-        "if the bomb is armed it interacts with the lower path",
-        "an armed bomb explodes with probability equal to the lower-path probability",
-        "condition on no explosion and renormalize the surviving state",
+        "the bomb interacts with the lower path and may explode; condition on survival",
         "send the state through the second balanced beam splitter",
         "record detector clicks: the dark port certifies the bomb without exploding it",
-        "repeat while the outcome is inconclusive",
-        "done: report the cumulative explosion and detection probabilities",
+        "repeat while inconclusive; done: report explosion and detection probabilities",
     ],
 };
 

@@ -46,7 +46,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities,
             edges: [],
             description: desc,
-            codeLineNumber: Math.min(gen, 6),
+            codeLineNumber: Math.min(gen, 4),
             layout: "grid",
             meta: { generation: gen, best, bestFit: fit(best) },
         };
@@ -77,31 +77,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
     const b = bestOf(pop);
-    yield frame(pop, gens, `Done: best x=${b} with fitness ${fit(b)} (optimum x=7, fitness 49).`);
+    yield frame(
+        pop,
+        Math.min(gens, 4),
+        `Done: best x=${b} with fitness ${fit(b)} (optimum x=7, fitness 49).`,
+    );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A genetic algorithm evolves a population of candidate solutions using ideas from natural selection. It scores each individual by fitness, keeps the best one through elitism, and breeds the next generation by selecting parents with tournaments, crossing over their bits, and occasionally flipping a bit through mutation. Over generations, fitter traits tend to spread.",
-        "invariants": [
+        intuition:
+            "A genetic algorithm evolves a population of candidate solutions using ideas from natural selection. It scores each individual by fitness, keeps the best one through elitism, and breeds the next generation by selecting parents with tournaments, crossing over their bits, and occasionally flipping a bit through mutation. Over generations, fitter traits tend to spread.",
+        invariants: [
             "The all-time best individual is never lost because the elite is carried over unchanged.",
             "Population size stays constant from one generation to the next.",
-            "Every individual remains a valid 4-bit string representing a value from 0 to 15."
+            "Every individual remains a valid 4-bit string representing a value from 0 to 15.",
         ],
-        "correctness": "A genetic algorithm is a metaheuristic with no general optimality guarantee. What does hold is that elitism keeps the best fitness non-decreasing across generations, and mutation gives every bit string a positive chance of appearing eventually, so the search is never permanently confined to a subset. Convergence to the global optimum is empirical.",
-        "complexityRationale": "Each generation evaluates n individuals and breeds n-1 children; tournament selection and crossover are constant time for fixed-length strings, so O(n) per generation and O(g·n) for g generations. The population occupies O(n) space.",
-        "uses": [
+        correctness:
+            "A genetic algorithm is a metaheuristic with no general optimality guarantee. What does hold is that elitism keeps the best fitness non-decreasing across generations, and mutation gives every bit string a positive chance of appearing eventually, so the search is never permanently confined to a subset. Convergence to the global optimum is empirical.",
+        complexityRationale:
+            "Each generation evaluates n individuals and breeds n-1 children; tournament selection and crossover are constant time for fixed-length strings, so O(n) per generation and O(g·n) for g generations. The population occupies O(n) space.",
+        uses: [
             "Engineering design and scheduling optimization",
             "Machine-learning hyperparameter tuning",
             "Evolving neural-network topologies",
-            "Game AI and procedural content generation"
+            "Game AI and procedural content generation",
         ],
-        "references": [
+        references: [
             "Holland, Adaptation in Natural and Artificial Systems, 1975",
-            "Goldberg, Genetic Algorithms in Search, Optimization, and Machine Learning, 1989"
+            "Goldberg, Genetic Algorithms in Search, Optimization, and Machine Learning, 1989",
         ],
-        "workedExample": "Start with six random 4-bit strings scored by 49-(x-7)^2, which peaks at x=7 with fitness 49. The fittest string is copied over as the elite. Two parents are chosen by tournament, a random crossover point splices their bits, and each child bit flips with probability 0.15. After four generations the best individual approaches 0111 (x=7), fitness 49."
+        workedExample:
+            "Start with six random 4-bit strings scored by 49-(x-7)^2, which peaks at x=7 with fitness 49. The fittest string is copied over as the elite. Two parents are chosen by tournament, a random crossover point splices their bits, and each child bit flips with probability 0.15. After four generations the best individual approaches 0111 (x=7), fitness 49.",
     },
     id: "genetic-algorithm",
     name: "Genetic Algorithm",
@@ -115,9 +122,7 @@ const module: AlgorithmModule = {
         "evaluate fitness 49-(x-7)^2 for every individual",
         "keep the elite best individual unchanged",
         "select parents by tournament and crossover bits",
-        "mutate random bits with small probability",
-        "repeat for each generation g",
-        "done: best x reported near optimum 7 fitness 49",
+        "mutate random bits with small probability; repeat for each generation; done: best x reported near optimum 7",
     ],
 };
 

@@ -31,7 +31,9 @@ function checkFrames(frames: VisualFrame[]): void {
 /** Independent brute-force fidelity: Tr(P rho) with P built by an outer product. */
 function bruteForceFidelity(noise: number): number {
     const bell = [Math.SQRT1_2, 0, 0, Math.SQRT1_2];
-    const rho: C[][] = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => [0, 0] as C));
+    const rho: C[][] = Array.from({ length: 4 }, () =>
+        Array.from({ length: 4 }, () => [0, 0] as C),
+    );
     for (let i = 0; i < 4; i += 1) {
         for (let j = 0; j < 4; j += 1) {
             const pure = bell[i]! * bell[j]!;
@@ -79,7 +81,7 @@ describe("QuantumFidelityEstimation", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(6);
+        expect(count).toBe(mod.pseudocode?.length ?? 0);
         expect(generator.next().done).toBe(true);
     });
 });

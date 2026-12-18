@@ -39,7 +39,9 @@ for (let row = 0; row < ROWS; row += 1) {
     }
 }
 
-const INDEX = new Map<string, number>(HOLES.map((hole, index) => [`${hole.row},${hole.col}`, index]));
+const INDEX = new Map<string, number>(
+    HOLES.map((hole, index) => [`${hole.row},${hole.col}`, index]),
+);
 const DIRECTIONS: Array<[number, number]> = [
     [0, 1],
     [1, 0],
@@ -115,7 +117,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `One peg remains after ${stats.jumps} jump(s): the puzzle is solved.`,
                 codeLineNumber: 2,
                 layout: "grid",
-                meta: { depth, pegs: 1, jumps: stats.jumps, explored: stats.explored, solved: true },
+                meta: {
+                    depth,
+                    pegs: 1,
+                    jumps: stats.jumps,
+                    explored: stats.explored,
+                    solved: true,
+                },
             };
             stats.step += 1;
             return true;
@@ -128,7 +136,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `This board was already proven unsolvable, so the search skips it.`,
                 codeLineNumber: 4,
                 layout: "grid",
-                meta: { depth, pegs: pegCount(board), jumps: stats.jumps, explored: stats.explored },
+                meta: {
+                    depth,
+                    pegs: pegCount(board),
+                    jumps: stats.jumps,
+                    explored: stats.explored,
+                },
             };
             stats.step += 1;
             return false;
@@ -153,7 +166,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Jump (${hole.row},${hole.col}) over (${hole.row + dr},${hole.col + dc}) into (${hole.row + 2 * dr},${hole.col + 2 * dc}); ${pegCount(next)} pegs remain.`,
                     codeLineNumber: 1,
                     layout: "grid",
-                    meta: { depth, from, over, to, pegs: pegCount(next), jumps: stats.jumps, explored: stats.explored },
+                    meta: {
+                        depth,
+                        from,
+                        over,
+                        to,
+                        pegs: pegCount(next),
+                        jumps: stats.jumps,
+                        explored: stats.explored,
+                    },
                 };
                 stats.step += 1;
 
@@ -163,7 +184,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     return true;
                 }
 
-                const undoHighlight = new Map<number, EntityState>([[from, "swapped"], [over, "swapped"]]);
+                const undoHighlight = new Map<number, EntityState>([
+                    [from, "swapped"],
+                    [over, "swapped"],
+                ]);
                 yield {
                     stepNumber: stats.step,
                     entities: makeCells(board, undoHighlight),
@@ -171,7 +195,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `The branch failed, so undo the jump and restore ${pegCount(board)} pegs.`,
                     codeLineNumber: 3,
                     layout: "grid",
-                    meta: { depth, from, over, to, pegs: pegCount(board), jumps: stats.jumps, explored: stats.explored },
+                    meta: {
+                        depth,
+                        from,
+                        over,
+                        to,
+                        pegs: pegCount(board),
+                        jumps: stats.jumps,
+                        explored: stats.explored,
+                    },
                 };
                 stats.step += 1;
             }
@@ -200,7 +232,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: ${solved ? "a solution was found" : "no solution exists from this start"} after ${stats.jumps} jumps and ${stats.explored} explored boards.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { pegs: solvedBoard === null ? pegCount(start) : 1, jumps: stats.jumps, explored: stats.explored, solved },
+        meta: {
+            pegs: solvedBoard === null ? pegCount(start) : 1,
+            jumps: stats.jumps,
+            explored: stats.explored,
+            solved,
+        },
     };
 }
 
@@ -248,4 +285,3 @@ const module: AlgorithmModule = {
 };
 
 export default module;
-

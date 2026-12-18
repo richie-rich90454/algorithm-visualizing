@@ -87,7 +87,11 @@ function buildObservations(): Observation[] {
     for (let camera = 0; camera < TRUE_CAMERAS.length; camera += 1) {
         for (let point = 0; point < TRUE_POINTS.length; point += 1) {
             const z = project(TRUE_CAMERAS[camera] as Camera, TRUE_POINTS[point] as Point);
-            observations.push({ camera, point, z: [Number(z[0].toFixed(6)), Number(z[1].toFixed(6))] });
+            observations.push({
+                camera,
+                point,
+                z: [Number(z[0].toFixed(6)), Number(z[1].toFixed(6))],
+            });
         }
     }
     return observations;
@@ -95,14 +99,23 @@ function buildObservations(): Observation[] {
 
 const DEFAULT_OBSERVATIONS = buildObservations();
 
-function normalize(input: unknown): { cameras: Camera[]; points: Point[]; observations: Observation[] } {
-    const task = (input as { cameras?: unknown; points?: unknown; observations?: unknown } | null) ?? {};
+function normalize(input: unknown): {
+    cameras: Camera[];
+    points: Point[];
+    observations: Observation[];
+} {
+    const task =
+        (input as { cameras?: unknown; points?: unknown; observations?: unknown } | null) ?? {};
     const cameras: Camera[] = [];
     if (Array.isArray(task.cameras)) {
         for (const entry of task.cameras) {
             const camera = entry as Partial<Camera>;
             if (!Number.isFinite(camera.x) || !Number.isFinite(camera.y)) continue;
-            cameras.push({ x: Number(camera.x), y: Number(camera.y), theta: Number(camera.theta) || 0 });
+            cameras.push({
+                x: Number(camera.x),
+                y: Number(camera.y),
+                theta: Number(camera.theta) || 0,
+            });
             if (cameras.length >= 4) break;
         }
     }
@@ -122,8 +135,15 @@ function normalize(input: unknown): { cameras: Camera[]; points: Point[]; observ
             const camera = Number(observation.camera);
             const point = Number(observation.point);
             const z = observation.z;
-            if (!Number.isInteger(camera) || !Number.isInteger(point) || !Array.isArray(z) || z.length < 2) continue;
-            if (camera < 0 || camera >= cameras.length || point < 0 || point >= points.length) continue;
+            if (
+                !Number.isInteger(camera) ||
+                !Number.isInteger(point) ||
+                !Array.isArray(z) ||
+                z.length < 2
+            )
+                continue;
+            if (camera < 0 || camera >= cameras.length || point < 0 || point >= points.length)
+                continue;
             observations.push({ camera, point, z: [Number(z[0]) || 0, Number(z[1]) || 0] });
         }
     }
@@ -133,7 +153,10 @@ function normalize(input: unknown): { cameras: Camera[]; points: Point[]; observ
     return {
         cameras: INIT_CAMERAS.map((camera) => ({ ...camera })),
         points: INIT_POINTS.map((point) => ({ ...point })),
-        observations: DEFAULT_OBSERVATIONS.map((observation) => ({ ...observation, z: [...observation.z] as [number, number] })),
+        observations: DEFAULT_OBSERVATIONS.map((observation) => ({
+            ...observation,
+            z: [...observation.z] as [number, number],
+        })),
     };
 }
 
@@ -187,7 +210,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const unpack = (values: number[]): void => {
         let cursor = 0;
         for (let camera = 1; camera < cameraCount; camera += 1) {
-            cameras[camera] = { x: values[cursor]!, y: values[cursor + 1]!, theta: values[cursor + 2]! };
+            cameras[camera] = {
+                x: values[cursor]!,
+                y: values[cursor + 1]!,
+                theta: values[cursor + 2]!,
+            };
             cursor += 3;
         }
         for (let point = 0; point < pointCount; point += 1) {
@@ -199,13 +226,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const residuals = (): number[] => {
         const values: number[] = [];
         for (const observation of observations) {
-            const predicted = project(cameras[observation.camera] as Camera, points[observation.point] as Point);
+            const predicted = project(
+                cameras[observation.camera] as Camera,
+                points[observation.point] as Point,
+            );
             values.push(predicted[0] - observation.z[0], predicted[1] - observation.z[1]);
         }
         return values;
     };
 
-    const costOf = (values: number[]): number => values.reduce((sum, value) => sum + value * value, 0);
+    const costOf = (values: number[]): number =>
+        values.reduce((sum, value) => sum + value * value, 0);
 
     const jacobian = (base: number[]): number[][] => {
         const eps = 1e-6;
@@ -225,7 +256,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let current = residuals();
     cost = costOf(current);
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         let worst = 0;
         for (let index = 1; index < current.length; index += 1) {
             if (Math.abs(current[index]!) > Math.abs(current[worst]!)) worst = index;
@@ -265,7 +300,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 lambda: round5(lambda),
                 cost: round5(cost),
                 converged,
-                cameras: cameras.map((camera) => ({ x: round5(camera.x), y: round5(camera.y), theta: round5(camera.theta) })),
+                cameras: cameras.map((camera) => ({
+                    x: round5(camera.x),
+                    y: round5(camera.y),
+                    theta: round5(camera.theta),
+                })),
                 points: points.map((point) => ({ x: round5(point.x), y: round5(point.y) })),
                 parameters: parameterCount,
                 residuals: residualCount,
@@ -285,31 +324,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         iteration += 1;
         current = residuals();
         const residualNorm = Math.sqrt(costOf(current));
-        yield frame(`Iteration ${iteration}: residual norm ${round5(residualNorm)}, cost ${round5(costOf(current))}.`, 1, {
-            residualNorm: round5(residualNorm),
-        });
+        yield frame(
+            `Iteration ${iteration}: residual norm ${round5(residualNorm)}, cost ${round5(costOf(current))}.`,
+            1,
+            {
+                residualNorm: round5(residualNorm),
+            },
+        );
 
         const columns = jacobian(current);
-        yield frame(`Assembled the ${residualCount} x ${parameterCount} Jacobian by finite differences.`, 2, {
-            jacobian: `[${residualCount} x ${parameterCount}]`,
-        });
+        yield frame(
+            `Assembled the ${residualCount} x ${parameterCount} Jacobian by finite differences.`,
+            2,
+            {
+                jacobian: `[${residualCount} x ${parameterCount}]`,
+            },
+        );
 
-        const normal: number[][] = Array.from({ length: parameterCount }, () => new Array<number>(parameterCount).fill(0));
+        const normal: number[][] = Array.from({ length: parameterCount }, () =>
+            new Array<number>(parameterCount).fill(0),
+        );
         const rhs = new Array<number>(parameterCount).fill(0);
         for (let row = 0; row < residualCount; row += 1) {
             for (let left = 0; left < parameterCount; left += 1) {
                 rhs[left] = rhs[left]! - columns[left]![row]! * current[row]!;
                 for (let right = 0; right < parameterCount; right += 1) {
-                    normal[left]![right] = normal[left]![right]! + columns[left]![row]! * columns[right]![row]!;
+                    normal[left]![right] =
+                        normal[left]![right]! + columns[left]![row]! * columns[right]![row]!;
                 }
             }
         }
         for (let diagonal = 0; diagonal < parameterCount; diagonal += 1) {
-            normal[diagonal]![diagonal] = normal[diagonal]![diagonal]! + lambda * (normal[diagonal]![diagonal]! + 1e-3);
+            normal[diagonal]![diagonal] =
+                normal[diagonal]![diagonal]! + lambda * (normal[diagonal]![diagonal]! + 1e-3);
         }
         const delta = solveLinear(normal, rhs);
         yield frame(
-            delta ? `Solved the damped normal equations for a step of length ${round5(Math.hypot(...delta))}.` : "The normal equations are singular; stop here.",
+            delta
+                ? `Solved the damped normal equations for a step of length ${round5(Math.hypot(...delta))}.`
+                : "The normal equations are singular; stop here.",
             3,
             { stepLength: delta ? round5(Math.hypot(...delta)) : 0 },
         );
@@ -321,21 +374,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const candidate = residuals();
         const candidateCost = costOf(candidate);
         current = candidate;
-        yield frame(`Applied the step: candidate cost ${round5(candidateCost)} versus ${round5(savedCost)}.`, 4, {
-            candidateCost: round5(candidateCost),
-        });
+        yield frame(
+            `Applied the step: candidate cost ${round5(candidateCost)} versus ${round5(savedCost)}.`,
+            4,
+            {
+                candidateCost: round5(candidateCost),
+            },
+        );
 
         if (candidateCost < savedCost) {
             cost = candidateCost;
             lambda = Math.max(1e-9, lambda / 2);
+            converged = Math.abs(savedCost - cost) < 1e-12 || cost < 1e-12;
         } else {
             unpack(savedParameters);
             current = residuals();
             lambda *= 4;
         }
-        converged = Math.abs(savedCost - cost) < 1e-12 || cost < 1e-12;
         yield frame(
-            converged ? `Cost settled at ${round5(cost)}: converge.` : `Cost ${round5(cost)} with damping ${round5(lambda)}: continue.`,
+            converged
+                ? `Cost settled at ${round5(cost)}: converge.`
+                : `Cost ${round5(cost)} with damping ${round5(lambda)}: continue.`,
             5,
             { converged, damping: round5(lambda) },
         );
@@ -354,7 +413,11 @@ const module: AlgorithmModule = {
     name: "Bundle Adjustment",
     category: "robotics",
     complexity: { time: "O(I · M · K^2)", space: "O(M · K)" },
-    defaultInput: { cameras: INIT_CAMERAS, points: INIT_POINTS, observations: DEFAULT_OBSERVATIONS },
+    defaultInput: {
+        cameras: INIT_CAMERAS,
+        points: INIT_POINTS,
+        observations: DEFAULT_OBSERVATIONS,
+    },
     visualType: "grid",
     run,
     pseudocode: [

@@ -8,7 +8,7 @@ import mod from "./health-check-probe";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(2 * n + 2);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -51,24 +51,48 @@ function reference(results: boolean[], sThresh: number, fThresh: number, initial
 
 describe("HealthCheckProbe", () => {
     it("matches an independent state-machine reference", () => {
-        const input = mod.defaultInput as { results: boolean[]; successThreshold: number; failureThreshold: number; initialHealthy: boolean };
+        const input = mod.defaultInput as {
+            results: boolean[];
+            successThreshold: number;
+            failureThreshold: number;
+            initialHealthy: boolean;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.results.length);
         const meta = frames[frames.length - 1]!.meta;
-        const expected = reference(input.results, input.successThreshold, input.failureThreshold, input.initialHealthy);
+        const expected = reference(
+            input.results,
+            input.successThreshold,
+            input.failureThreshold,
+            input.initialHealthy,
+        );
         expect(meta["states"]).toEqual(expected.states);
         expect(meta["transitions"]).toEqual(expected.transitions);
         expect(meta["finalHealthy"]).toBe(expected.finalHealthy);
     });
 
     it("does not flip on results short of the threshold", () => {
-        const meta = [...mod.run({ results: [false, true, false, true], successThreshold: 3, failureThreshold: 3, initialHealthy: true })].pop()!.meta;
+        const meta = [
+            ...mod.run({
+                results: [false, true, false, true],
+                successThreshold: 3,
+                failureThreshold: 3,
+                initialHealthy: true,
+            }),
+        ].pop()!.meta;
         expect(meta["finalHealthy"]).toBe(true);
         expect(meta["transitions"]).toEqual([]);
     });
 
     it("flips only after a full consecutive streak", () => {
-        const meta = [...mod.run({ results: [false, false, false, true, true], successThreshold: 2, failureThreshold: 2, initialHealthy: true })].pop()!.meta;
+        const meta = [
+            ...mod.run({
+                results: [false, false, false, true, true],
+                successThreshold: 2,
+                failureThreshold: 2,
+                initialHealthy: true,
+            }),
+        ].pop()!.meta;
         expect(meta["states"]).toEqual([1, 0, 0, 0, 1]);
         expect(meta["transitions"]).toEqual([1, 4]);
     });
@@ -81,7 +105,7 @@ describe("HealthCheckProbe", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe((mod.defaultInput as { results: boolean[] }).results.length + 2);
+        expect(count).toBe(2 * (mod.defaultInput as { results: boolean[] }).results.length + 2);
         expect(generator.next().done).toBe(true);
     });
 });

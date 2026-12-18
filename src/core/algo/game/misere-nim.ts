@@ -76,7 +76,9 @@ function makeGrid(piles: number[], highlight = -1): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { piles?: number[] } | null) ?? {};
-    const piles = Array.isArray(task.piles) ? task.piles : [1, 2, 3];
+    const piles = Array.isArray(task.piles)
+        ? task.piles.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
+        : [1, 2, 3];
 
     let step = 0;
     const nimSum = piles.reduce((a, b) => a ^ b, 0);
@@ -272,7 +274,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: paintVerdict(makeGrid(naive), false),
                 edges: [],
                 description: `After the move [${naive.join(", ")}] – nim-sum = ${afterSum}, a P-position (losing for the next player).`,
-                codeLineNumber: 3,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { nimSum: afterSum, winning: true, chosen, newSize },
             };
@@ -299,7 +301,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: paintVerdict(makeGrid(after), false),
                 edges: [],
                 description: `After the move [${after.join(", ")}] – ${others + fixed} singleton(s) (odd), losing for the next player.`,
-                codeLineNumber: 3,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { nimSum: after.reduce((a, b) => a ^ b, 0), winning: true, chosen },
             };
@@ -309,7 +311,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: paintVerdict(makeGrid(piles), true),
                 edges: [],
                 description: `Misere [${piles.join(", ")}] with nim-sum ${nimSum} is winning for the player to move.`,
-                codeLineNumber: 2,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { piles: [...piles], nimSum, winning },
             };
@@ -354,32 +356,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 layout: "grid",
                 meta: { nimSum: afterSum, winning },
             };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeGrid(after, mover),
+                edges: [],
+                description: `Handed to the opponent: [${after.join(", ")}] with nim-sum ${afterSum} – a winning position, so [${piles.join(", ")}] was losing.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: { nimSum: afterSum, winning },
+            };
         }
     }
 }
 
 /** The Misere Nim module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Misere Nim is played like Nim except the player who takes the last stone loses. The strategy is almost the same as normal Nim, with one twist: when every pile has size one, the parity of the number of piles decides the winner instead of the xor.",
-        "invariants": [
+        intuition:
+            "Misere Nim is played like Nim except the player who takes the last stone loses. The strategy is almost the same as normal Nim, with one twist: when every pile has size one, the parity of the number of piles decides the winner instead of the xor.",
+        invariants: [
             "The nim-sum is the xor of all pile sizes.",
             "When all piles are singletons, an even count is winning and an odd count losing.",
-            "Otherwise the normal-play winning condition of nonzero nim-sum applies."
+            "Otherwise the normal-play winning condition of nonzero nim-sum applies.",
         ],
-        "correctness": "With all piles of size one, each move removes exactly one pile, so the player facing an even number can leave an odd number and force the opponent to take the last stone. With a pile larger than one, normal Nim play can be followed until the position reaches the all-singletons case on the opponent's turn, preserving the win.",
-        "complexityRationale": "Computing the xor over p piles and counting singletons costs O(p) time with O(1) extra space.",
-        "uses": [
+        correctness:
+            "With all piles of size one, each move removes exactly one pile, so the player facing an even number can leave an odd number and force the opponent to take the last stone. With a pile larger than one, normal Nim play can be followed until the position reaches the all-singletons case on the opponent's turn, preserving the win.",
+        complexityRationale:
+            "Computing the xor over p piles and counting singletons costs O(p) time with O(1) extra space.",
+        uses: [
             "A classic misere play variant for teaching game theory",
             "Testing how a rule change alters Nim strategy",
-            "A small finite game with a closed-form solution"
+            "A small finite game with a closed-form solution",
         ],
-        "references": [
+        references: [
             "Bouton, Nim, a Game with a Complete Mathematical Theory (1901)",
-            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays"
+            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
         ],
-        "workedExample": "Piles [1,2,3] are not all singletons and xor to 1 xor 2 xor 3 = 0, so the position is losing for the player to move. Every take leaves a nonzero nim-sum, letting the opponent steer the game back to a losing position."
+        workedExample:
+            "Piles [1,2,3] are not all singletons and xor to 1 xor 2 xor 3 = 0, so the position is losing for the player to move. Every take leaves a nonzero nim-sum, letting the opponent steer the game back to a losing position.",
     },
     id: "misere-nim",
     name: "Misère Nim",
@@ -393,10 +408,8 @@ const module: AlgorithmModule = {
         "start from piles [p0, p1, …] where taking the last stone loses",
         "count singleton piles and compute xor nim-sum of all piles",
         "if all piles ≤ 1: even singletons wins, odd singletons loses",
-        "else if xor ≠ 0: winning, mirror normal Nim toward zero xor",
-        "if zeroing leaves even singletons: adjust to leave odd singletons",
-        "execute the winning take and show the losing reply for opponent",
-        "winner hands the opponent the last stone to force their loss",
+        "else if xor ≠ 0: winning, mirror normal Nim toward zero xor, adjusting to odd singletons if needed",
+        "execute the take and show the position handed to the opponent",
     ],
 };
 

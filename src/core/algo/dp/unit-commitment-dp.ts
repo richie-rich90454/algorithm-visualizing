@@ -124,7 +124,10 @@ function startupCost(prev: number, mask: number, units: GeneratorUnit[]): number
     return cost;
 }
 
-function makeCells(table: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    table: number[][],
+    states: Map<string, EntityState> = new Map(),
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < table.length; row += 1) {
         const values = table[row];
@@ -167,6 +170,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     let step = 0;
 
+    if (hours === 0) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: "No hours to schedule: nothing to commit.",
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { masks },
+        };
+        return;
+    }
+
     const frame = (
         line: number,
         states: Map<string, EntityState>,
@@ -206,7 +222,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const demandNow = demand[hour] ?? 0;
         yield frame(
             2,
-            new Map(Array.from({ length: masks }, (_, mask) => [`${hour},${mask}`, "active"] as [string, EntityState])),
+            new Map(
+                Array.from(
+                    { length: masks },
+                    (_, mask) => [`${hour},${mask}`, "active"] as [string, EntityState],
+                ),
+            ),
             `Hour ${hour}: demand ${demandNow} MW, fill the next layer.`,
             { hour, demand: demandNow },
         );
@@ -254,7 +275,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             dp[hour]![mask] = best;
             yield frame(
-                7,
+                3,
                 new Map([[`${hour},${mask}`, "sorted"]]),
                 `Best for mask ${maskBits(mask, count)} at hour ${hour} is ${best}.`,
                 { hour, mask, best },
@@ -273,12 +294,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        8,
+        7,
         new Map([[`${hours - 1},${bestMask}`, "sorted"]]),
         `Cheapest final configuration is ${maskBits(bestMask, count)} with cost ${answer}.`,
         { answer, bestMask },
     );
-    yield frame(9, new Map(), `Done: the cheapest commitment schedule costs ${answer}.`, {
+    yield frame(8, new Map(), `Done: the cheapest commitment schedule costs ${answer}.`, {
         answer,
     });
 }
@@ -296,11 +317,10 @@ const module: AlgorithmModule = {
         "enumerate every on/off mask of the n generators",
         "dp[0][mask] <- startup(mask) + dispatch(mask, demand[0]) for feasible masks",
         "for hour t <- 1 to T-1:",
-        "  for each feasible mask at hour t:",
+        "  for each feasible mask at hour t: dp[t][mask] <- min over prev of its cost",
         "    generation <- dispatch cost of mask for demand[t]",
         "    for each previous mask prev with dp[t-1][prev] finite:",
         "      candidate <- dp[t-1][prev] + startup(prev, mask) + generation",
-        "      dp[t][mask] <- min(dp[t][mask], candidate)",
         "answer <- min over mask of dp[T-1][mask]",
         "done: answer is the cheapest commitment schedule",
     ],

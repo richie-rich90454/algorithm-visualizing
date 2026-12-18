@@ -60,7 +60,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MoranInput | null) ?? {};
     const population = Math.max(3, Math.min(12, Math.floor(Number(task.population ?? 6)) || 6));
     const fitness = Math.max(0.05, Math.min(10, Number(task.fitness ?? 2) || 2));
-    const initial = Math.max(1, Math.min(population - 1, Math.floor(Number(task.mutants ?? 1)) || 1));
+    const initial = Math.max(
+        1,
+        Math.min(population - 1, Math.floor(Number(task.mutants ?? 1)) || 1),
+    );
     const seed = Math.floor(Number(task.seed ?? 5)) || 5;
     const maxSteps = Math.max(1, Math.min(400, Math.floor(Number(task.maxSteps ?? 150)) || 150));
     const rng = makeRng(seed);
@@ -96,7 +99,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 residents: population - mutants,
                 fixationProbability: exact,
                 absorbed: mutants === 0 || mutants === population,
-                outcome: mutants === population ? "mutant" : mutants === 0 ? "resident" : "unfinished",
+                outcome:
+                    mutants === population ? "mutant" : mutants === 0 ? "resident" : "unfinished",
             },
         };
     };

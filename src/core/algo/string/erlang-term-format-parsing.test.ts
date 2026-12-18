@@ -21,7 +21,8 @@ function checkFrames(frames: VisualFrame[], coverage = true): void {
     });
     if (coverage) {
         const missing: number[] = [];
-        for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) if (!lines.has(i)) missing.push(i);
+        for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1)
+            if (!lines.has(i)) missing.push(i);
         expect(missing).toEqual([]);
     }
 }
@@ -41,6 +42,15 @@ describe("Erlang External Term Format", () => {
         { bytes: [131, 97, 42], term: "42" },
         { bytes: [131, 98, 255, 255, 255, 255], term: "-1" },
         { bytes: [131, 118, 0, 3, 102, 111, 111], term: "foo" },
+        {
+            bytes: [
+                131,
+                99,
+                ..."1.5".split("").map((c) => c.charCodeAt(0)),
+                ...new Array(28).fill(0),
+            ],
+            term: "1.5",
+        },
         { bytes: [131, 107, 0, 2, 104, 105], term: '"hi"' },
         { bytes: [131, 109, 0, 0, 0, 2, 104, 105], term: '<<"hi">>' },
         { bytes: [131, 104, 2, 97, 1, 97, 2], term: "{1,2}" },

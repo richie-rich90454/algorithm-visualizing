@@ -35,9 +35,10 @@ interface Task {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const enemy = Array.isArray(task.enemy) && task.enemy.length > 0
-        ? task.enemy.map((v) => Math.max(0, Math.floor(Number(v) || 0)))
-        : [3, 2, 5];
+    const enemy =
+        Array.isArray(task.enemy) && task.enemy.length > 0
+            ? task.enemy.map((v) => Math.max(0, Math.floor(Number(v) || 0)))
+            : [3, 2, 5];
     const n = enemy.length;
     const values = Array.from({ length: n }, (_, i) => {
         const supplied = task.values?.[i];
@@ -45,9 +46,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     const total = Math.max(1, Math.min(30, Math.floor(Number(task.troops ?? 10)) || 10));
 
-    const dp: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(total + 1).fill(-Infinity));
+    const dp: number[][] = Array.from({ length: n + 1 }, () =>
+        new Array<number>(total + 1).fill(-Infinity),
+    );
     dp[n]![0] = 0;
-    const choice: number[][] = Array.from({ length: n }, () => new Array<number>(total + 1).fill(0));
+    const choice: number[][] = Array.from({ length: n }, () =>
+        new Array<number>(total + 1).fill(0),
+    );
 
     for (let i = n - 1; i >= 0; i -= 1) {
         for (let t = 0; t <= total; t += 1) {
@@ -195,7 +200,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < n; i += 1) {
         current[i] = allocation[i] ?? 0;
-        const outcome = (allocation[i] ?? 0) > (enemy[i] ?? 0) ? "wins" : (allocation[i] ?? 0) < (enemy[i] ?? 0) ? "loses" : "ties";
+        const outcome =
+            (allocation[i] ?? 0) > (enemy[i] ?? 0)
+                ? "wins"
+                : (allocation[i] ?? 0) < (enemy[i] ?? 0)
+                  ? "loses"
+                  : "ties";
         yield {
             stepNumber: step,
             entities: entities(i),

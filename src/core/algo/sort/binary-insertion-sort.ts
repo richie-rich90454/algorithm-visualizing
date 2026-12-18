@@ -55,12 +55,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (key === undefined) {
             continue;
         }
-        yield frame(new Map([[i, "comparing"]]), `Selecting ${key} for insertion into the sorted prefix.`, 1, { i });
+        yield frame(
+            new Map([[i, "comparing"]]),
+            `Selecting ${key} for insertion into the sorted prefix.`,
+            1,
+            { i },
+        );
         step += 1;
 
         let lo = 0;
         let hi = i;
-        yield frame(new Map([[i, "highlight"]]), `Binary-searching [0..${i}) for the slot of ${key}.`, 2, { i });
+        yield frame(
+            new Map([[i, "highlight"]]),
+            `Binary-searching [0..${i}) for the slot of ${key}.`,
+            2,
+            { i },
+        );
         step += 1;
         while (lo < hi) {
             const mid = (lo + hi) >> 1;
@@ -110,11 +120,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k <= i; k += 1) {
             prefix.set(k, "sorted");
         }
-        yield frame(prefix, `Placed ${key} at slot ${pos}; the prefix of ${i + 1} values is sorted.`, 5, { i, pos });
+        yield frame(
+            prefix,
+            `Placed ${key} at slot ${pos}; the prefix of ${i + 1} values is sorted.`,
+            5,
+            { i, pos },
+        );
         step += 1;
     }
 
-    const done = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted"] as [number, EntityState]));
+    const done = new Map<number, EntityState>(
+        arr.map((_, index) => [index, "sorted"] as [number, EntityState]),
+    );
     yield frame(
         done,
         `Sorted ${arr.length} values with ${comparisons} binary comparisons and ${shifts} shifts.`,

@@ -95,8 +95,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0.5, 1],
     ];
     const h = Math.floor((X[0]?.length ?? 0) / 2);
-    const gamma: number[] = Array.isArray(task.gamma) && task.gamma.length === h ? task.gamma : new Array(h).fill(1);
-    const beta: number[] = Array.isArray(task.beta) && task.beta.length === h ? task.beta : new Array(h).fill(0);
+    const gamma: number[] =
+        Array.isArray(task.gamma) && task.gamma.length === h ? task.gamma : new Array(h).fill(1);
+    const beta: number[] =
+        Array.isArray(task.beta) && task.beta.length === h ? task.beta : new Array(h).fill(0);
     const eps = typeof task.eps === "number" && task.eps > 0 ? task.eps : 1e-5;
     const { u, v, normV, gate, output } = gmlpForward(X, W, gamma, beta, eps);
 
@@ -142,6 +144,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 3,
         layout: "grid",
         meta: { rows: X.length, cols: h, phase: "output", x: X, gate, output, converged: true },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: grid(output, "sorted"),
+        edges: [],
+        description: "Collect the gated output table.",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: X.length, cols: h, phase: "collect", x: X, gate, output },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: grid(output, "sorted"),
+        edges: [],
+        description: "Done: report the gMLP output.",
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: X.length, cols: h, phase: "done", x: X, gate, output, converged: true },
     };
 }
 

@@ -61,7 +61,11 @@ function normalizeDepth(value: unknown): number[][] {
     if (!Array.isArray(value) || value.length === 0) return DEFAULT_DEPTH.map((row) => [...row]);
     const rows = value
         .filter((row): row is number[] => Array.isArray(row))
-        .map((row) => row.map((entry) => (Number.isFinite(entry) ? Math.max(0.1, Math.min(100, Number(entry))) : 1)))
+        .map((row) =>
+            row.map((entry) =>
+                Number.isFinite(entry) ? Math.max(0.1, Math.min(100, Number(entry))) : 1,
+            ),
+        )
         .slice(0, 10);
     if (rows.length === 0) return DEFAULT_DEPTH.map((row) => [...row]);
     const cols = Math.max(...rows.map((row) => row.length), 1);
@@ -74,7 +78,9 @@ function normalize(input: unknown): Task {
     const samples = Number.isFinite(task.samples)
         ? Math.max(1, Math.min(KERNEL.length, Math.floor(Number(task.samples))))
         : KERNEL.length;
-    const radius = Number.isFinite(task.radius) ? Math.max(0.1, Math.min(10, Number(task.radius))) : 2.5;
+    const radius = Number.isFinite(task.radius)
+        ? Math.max(0.1, Math.min(10, Number(task.radius)))
+        : 2.5;
     const bias = Number.isFinite(task.bias) ? Math.max(0, Math.min(1, Number(task.bias))) : 0.05;
     return { depth, samples, radius, bias };
 }
@@ -101,12 +107,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const kernel = KERNEL.slice(0, samples).map((sample) => normalizeVector(sample));
 
     const ao: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(-1));
-    const occludedCount: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
+    const occludedCount: number[][] = Array.from({ length: rows }, () =>
+        new Array<number>(cols).fill(0),
+    );
     let currentRow = -1;
     let currentCol = -1;
     let step = 0;
 
-    const position = (r: number, c: number): Vec3 => [c - centerX, centerY - r, -(depth[r]?.[c] ?? 1)];
+    const position = (r: number, c: number): Vec3 => [
+        c - centerX,
+        centerY - r,
+        -(depth[r]?.[c] ?? 1),
+    ];
 
     const normal = (r: number, c: number): Vec3 => {
         const left = position(r, Math.max(0, c - 1));
@@ -120,7 +132,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return n;
     };
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let r = 0; r < rows; r += 1) {
             for (let c = 0; c < cols; c += 1) {
@@ -164,7 +180,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bias,
                 kernel,
                 pixel: currentRow >= 0 ? [currentRow, currentCol] : [-1, -1],
-                aoMap: ao.map((row) => row.map((value) => (value >= 0 ? Number(value.toFixed(6)) : -1))),
+                aoMap: ao.map((row) =>
+                    row.map((value) => (value >= 0 ? Number(value.toFixed(6)) : -1)),
+                ),
                 ...extra,
             },
         };
@@ -174,13 +192,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Read a ${cols}x${rows} depth buffer; ${samples} hemisphere sample(s), radius ${radius}, bias ${bias}.`,
         0,
     );
-    yield frame(`Build the fixed hemisphere kernel: ${kernel.map((sample) => `(${sample.map((v) => v.toFixed(2)).join(", ")})`).join(" ")}.`, 1);
+    yield frame(
+        `Build the fixed hemisphere kernel: ${kernel.map((sample) => `(${sample.map((v) => v.toFixed(2)).join(", ")})`).join(" ")}.`,
+        1,
+    );
 
     for (let r = 0; r < rows; r += 1) {
         for (let c = 0; c < cols; c += 1) {
             currentRow = r;
             currentCol = c;
-            yield frame(`Process pixel (${r}, ${c}) at depth ${(depth[r]?.[c] ?? 0).toFixed(2)}.`, 2);
+            yield frame(
+                `Process pixel (${r}, ${c}) at depth ${(depth[r]?.[c] ?? 0).toFixed(2)}.`,
+                2,
+            );
 
             const p = position(r, c);
             const n = normal(r, c);
@@ -190,10 +214,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const b = normalizeVector(cross(n, t));
             yield frame(
                 `Reconstruct p = (${p.map((v) => v.toFixed(2)).join(", ")}) and n = (${n.map((v) => v.toFixed(2)).join(", ")}).`,
-                3,
+                2,
                 { normal: n, position: p },
             );
-            yield frame(`Place the ${samples} kernel sample(s) in the normal's hemisphere.`, 4);
+            yield frame(`Place the ${samples} kernel sample(s) in the normal's hemisphere.`, 2);
 
             let occluded = 0;
             let valid = 0;
@@ -210,8 +234,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const inside = px >= 0 && px < cols && py >= 0 && py < rows;
                 yield frame(
                     `Sample ${s}: project to (${px}, ${py}) at depth ${sampleDepth.toFixed(2)}${inside ? "" : ", outside the buffer"}.`,
-                    5,
-                    { sample: s, projected: [px, py], sampleDepth: Number(sampleDepth.toFixed(6)), inside },
+                    3,
+                    {
+                        sample: s,
+                        projected: [px, py],
+                        sampleDepth: Number(sampleDepth.toFixed(6)),
+                        inside,
+                    },
                 );
                 if (inside) {
                     valid += 1;
@@ -220,11 +249,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     if (behind) occluded += 1;
                     yield frame(
                         `Sample ${s}: stored depth ${stored.toFixed(2)}; ${behind ? "sample is behind the surface, count it" : "sample is in front, ignore it"}.`,
-                        6,
+                        4,
                         { sample: s, stored, behind },
                     );
                 } else {
-                    yield frame(`Sample ${s} leaves the buffer, so it is skipped.`, 6, { sample: s, behind: false });
+                    yield frame(`Sample ${s} leaves the buffer, so it is skipped.`, 4, {
+                        sample: s,
+                        behind: false,
+                    });
                 }
             }
             occludedCount[r]![c] = occluded;
@@ -232,7 +264,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ao[r]![c] = Math.max(0, Math.min(1, value));
             yield frame(
                 `ao(${r}, ${c}) = 1 - ${occluded}/${valid} = ${(ao[r]?.[c] ?? 1).toFixed(3)}.`,
-                7,
+                5,
                 { occluded, valid },
             );
         }
@@ -241,9 +273,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     currentRow = -1;
     currentCol = -1;
     const mean = ao.flat().reduce((sum, value) => sum + Math.max(0, value), 0) / (rows * cols);
-    yield frame(`Done: ambient occlusion map with mean ${mean.toFixed(3)}; dark cells mark creases.`, 8, {
-        mean: Number(mean.toFixed(6)),
-    });
+    yield frame(
+        `Done: ambient occlusion map with mean ${mean.toFixed(3)}; dark cells mark creases.`,
+        6,
+        {
+            mean: Number(mean.toFixed(6)),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -251,15 +287,18 @@ const module: AlgorithmModule = {
     name: "Screen-Space Ambient Occlusion",
     category: "computer-graphics",
     complexity: { time: "O(W·H·S)", space: "O(W·H)" },
-    defaultInput: { depth: DEFAULT_DEPTH.map((row) => [...row]), samples: KERNEL.length, radius: 2.5, bias: 0.05 },
+    defaultInput: {
+        depth: DEFAULT_DEPTH.map((row) => [...row]),
+        samples: KERNEL.length,
+        radius: 2.5,
+        bias: 0.05,
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "read the depth buffer, the sample count, the radius, and the bias",
         "build a fixed hemisphere sample kernel",
-        "for each pixel (r, c)",
-        "reconstruct its view-space position p and normal n",
-        "for each kernel sample s",
+        "for each pixel (r, c); reconstruct its view-space position p and normal n; for each kernel sample s",
         "project p + radius·s into screen space",
         "if the sample lies behind the stored depth, count it as occluded",
         "ao[r][c] <- 1 - occluded / valid samples",

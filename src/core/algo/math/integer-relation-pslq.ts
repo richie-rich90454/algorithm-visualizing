@@ -41,7 +41,9 @@ interface PslqResult {
 
 function identity(size: number): number[][] {
     return Array.from({ length: size + 1 }, (_unused, row) =>
-        Array.from({ length: size + 1 }, (_unused2, col) => (row > 0 && col > 0 && row === col ? 1 : 0)),
+        Array.from({ length: size + 1 }, (_unused2, col) =>
+            row > 0 && col > 0 && row === col ? 1 : 0,
+        ),
     );
 }
 
@@ -177,8 +179,10 @@ function pslq(values: number[], tolerance: number, maxCoeff: number, maxSteps: n
                 for (let j = 1; j <= n; j += 1) {
                     relation.push(Math.round(B[j][i] as number));
                 }
-                if (relation.some((coefficient) => coefficient !== 0)
-                    && Math.max(...relation.map(Math.abs)) < maxCoeff) {
+                if (
+                    relation.some((coefficient) => coefficient !== 0) &&
+                    Math.max(...relation.map(Math.abs)) < maxCoeff
+                ) {
                     return { relation, iterations, error: Math.abs(y[i] as number) };
                 }
             }
@@ -221,14 +225,17 @@ function accumulatorCells(matrix: number[][]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { values?: number[]; maxSteps?: number; tolerance?: number } | null) ?? {};
-    const values = Array.isArray(task.values)
-        ? (task.values as number[]).map(Number).slice()
-        : [1, 1.4142135623730951, 2.414213562373095];
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
-    const maxSteps = typeof task.maxSteps === "number" && task.maxSteps >= 1
-        ? Math.floor(Math.min(task.maxSteps, 300))
-        : 120;
+    const task =
+        (input as { values?: number[]; maxSteps?: number; tolerance?: number } | null) ?? {};
+    const supplied = Array.isArray(task.values) ? (task.values as number[]).map(Number) : [];
+    const values =
+        supplied.length >= 2 ? supplied.slice(0, 12) : [1, 1.4142135623730951, 2.414213562373095];
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
+    const maxSteps =
+        typeof task.maxSteps === "number" && task.maxSteps >= 1
+            ? Math.floor(Math.min(task.maxSteps, 300))
+            : 120;
     const n = values.length;
     const size = Math.max(n, 1);
     const result = pslq(values, tolerance, 1000, maxSteps);
@@ -236,10 +243,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: accumulatorCells(identity(size).slice(1).map((row) => row.slice(1))),
+        entities: accumulatorCells(
+            identity(size)
+                .slice(1)
+                .map((row) => row.slice(1)),
+        ),
         edges: [],
         description: `Test ${n} real value(s) for a small integer relation using PSLQ.`,
         codeLineNumber: 0,
+        layout: "grid",
+        meta: { rows: size, cols: size, phase: "setup", vector: values.slice(), n },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: accumulatorCells(
+            identity(size)
+                .slice(1)
+                .map((row) => row.slice(1)),
+        ),
+        edges: [],
+        description: `Initialized H, A and B and normalized the vector of ${n} value(s) to unit length.`,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { rows: size, cols: size, phase: "setup", vector: values.slice(), n },
     };
@@ -250,8 +276,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: accumulatorCells(iteration.accumulator),
             edges: [],
-            description: `Iteration ${step - 1}: swapped pivot row ${iteration.pivot} with its neighbor and reduced the residual vector.`,
-            codeLineNumber: 6,
+            description: `Iteration ${step - 1}: pivot row ${iteration.pivot} has the largest scaled diagonal entry.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: size,
+                cols: size,
+                phase: "iterate",
+                pivot: iteration.pivot,
+                residuals: iteration.residuals,
+                n,
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: accumulatorCells(iteration.accumulator),
+            edges: [],
+            description: `Swapped pivot row ${iteration.pivot} with its neighbor, applied the rotation, and size-reduced the entries.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: size,
@@ -271,19 +315,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         relation.forEach((coefficient, index) => {
             dot += coefficient * (values[index] ?? 0);
         });
+        yield {
+            stepNumber: step,
+            entities: accumulatorCells([relation]),
+            edges: [],
+            description: `Found relation (${relation.join(", ")}) with residual ${result.error.toExponential(2)}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: relation.length,
+                phase: "done",
+                found: true,
+                relation,
+                residual: result.error,
+                dot,
+                n,
+            },
+        };
+        step += 1;
     }
+
     yield {
         stepNumber: step,
         entities: accumulatorCells(
             relation
                 ? [relation]
-                : identity(size).slice(1).map((row) => row.slice(1)),
+                : identity(size)
+                      .slice(1)
+                      .map((row) => row.slice(1)),
         ),
         edges: [],
         description: relation
-            ? `Found relation (${relation.join(", ")}) with residual ${result.error.toExponential(2)}.`
-            : `No small integer relation found after ${result.iterations.length} iteration(s).`,
-        codeLineNumber: relation ? 7 : 8,
+            ? `Done: relation (${relation.join(", ")}) has dot product ${dot}.`
+            : `Done: no small integer relation found after ${result.iterations.length} iteration(s).`,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: n > 0 && relation ? 1 : size,
@@ -338,12 +404,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the vector of real numbers to test",
-        "initialize the orthogonal and accumulator matrices to identity",
-        "normalize the vector and fill the initial orthogonal matrix",
-        "for each iteration up to the step limit",
-        "choose the pivot row with the largest scaled diagonal entry",
-        "swap that row with the next one and apply a rotation",
-        "subtract rounded multiples of lower rows to reduce entries",
+        "initialize the matrices and normalize the vector",
+        "for each iteration, choose the pivot row with the largest scaled diagonal",
+        "swap it with the next row, rotate, and reduce entries with rounded multiples",
         "if a residual is below tolerance, return its integer coefficients",
         "done: report the relation or that none was found",
     ],

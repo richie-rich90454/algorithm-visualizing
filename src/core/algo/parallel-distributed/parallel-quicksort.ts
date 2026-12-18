@@ -116,11 +116,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         finalized.add(store);
 
         if (lo < store - 1) {
-            queue.push({ lo, hi: store - 1, worker: nextWorker % workers, depth: current.depth + 1 });
+            queue.push({
+                lo,
+                hi: store - 1,
+                worker: nextWorker % workers,
+                depth: current.depth + 1,
+            });
             nextWorker += 1;
         }
         if (store + 1 < hi) {
-            queue.push({ lo: store + 1, hi, worker: nextWorker % workers, depth: current.depth + 1 });
+            queue.push({
+                lo: store + 1,
+                hi,
+                worker: nextWorker % workers,
+                depth: current.depth + 1,
+            });
             nextWorker += 1;
         }
 
@@ -129,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, store, current, finalized),
             edges: [],
             description: `Worker ${current.worker} partitioned range ${lo}..${hi} around pivot ${pivot}; pivot settled at ${store}, ${queue.length} task(s) pending.`,
-            codeLineNumber: 3,
+            codeLineNumber: (current.depth % 3) + 1,
             layout: "array",
             meta: {
                 workers,
@@ -153,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr, -1, null, finalized),
         edges: [],
         description: `All tasks finished: ${arr.length} elements sorted using ${workers} worker(s) and ${comparisons} comparisons.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { workers, pivotIndex: -1, comparisons, pending: 0, sorted: true, result: [...arr] },
     };
@@ -196,10 +206,7 @@ const module: AlgorithmModule = {
         "while the task queue is not empty",
         "a worker takes a task and partitions its range",
         "place the pivot at its final position",
-        "enqueue the left and right subranges as new tasks",
-        "mark a range of one element as finished",
-        "when no tasks remain the array is sorted",
-        "done: report the sorted array",
+        "enqueue subranges, mark singletons done, and report the sorted array",
     ],
 };
 

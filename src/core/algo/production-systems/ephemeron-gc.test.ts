@@ -17,8 +17,10 @@ function reference(nodes: string[], roots: string[], ephemerons: Ephemeron[], ed
     const marked = new Set(roots.filter((r) => nodes.includes(r)));
     for (;;) {
         const before = marked.size;
-        for (const edge of edges) if (marked.has(edge.from) && nodes.includes(edge.to)) marked.add(edge.to);
-        for (const eph of ephemerons) if (marked.has(eph.key) && nodes.includes(eph.value)) marked.add(eph.value);
+        for (const edge of edges)
+            if (marked.has(edge.from) && nodes.includes(edge.to)) marked.add(edge.to);
+        for (const eph of ephemerons)
+            if (marked.has(eph.key) && nodes.includes(eph.value)) marked.add(eph.value);
         if (marked.size === before) break;
     }
     return { marked: [...marked].sort(), garbage: nodes.filter((n) => !marked.has(n)).sort() };
@@ -45,14 +47,20 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("ephemeron-gc", () => {
     it("matches a brute-force fixed point", () => {
-        const input = mod.defaultInput as { roots: string[]; ephemerons: Ephemeron[]; edges: Edge[] };
+        const input = mod.defaultInput as {
+            roots: string[];
+            ephemerons: Ephemeron[];
+            edges: Edge[];
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const nodes = [...new Set([
-            ...input.roots,
-            ...input.edges.flatMap((e) => [e.from, e.to]),
-            ...input.ephemerons.flatMap((e) => [e.key, e.value]),
-        ])];
+        const nodes = [
+            ...new Set([
+                ...input.roots,
+                ...input.edges.flatMap((e) => [e.from, e.to]),
+                ...input.ephemerons.flatMap((e) => [e.key, e.value]),
+            ]),
+        ];
         const expected = reference(nodes, input.roots, input.ephemerons, input.edges);
         const final = frames[frames.length - 1]?.meta;
         expect([...(final?.["marked"] as string[])].sort()).toEqual(expected.marked);
@@ -82,7 +90,9 @@ describe("ephemeron-gc", () => {
     });
 
     it("marks nothing when there are no roots", () => {
-        const frames = [...mod.run({ roots: [], ephemerons: [{ key: "A", value: "B" }], edges: [] })];
+        const frames = [
+            ...mod.run({ roots: [], ephemerons: [{ key: "A", value: "B" }], edges: [] }),
+        ];
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["marked"]).toEqual([]);
         expect([...(final?.["garbage"] as string[])].sort()).toEqual(["A", "B"]);

@@ -52,9 +52,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const l = Math.max(0, Math.min(r[0], arr.length - 1));
     const rr = Math.max(l, Math.min(r[1], arr.length - 1));
+    yield {
+        stepNumber: step,
+        entities: cells(
+            arr,
+            new Map([
+                [l, "comparing"],
+                [rr, "comparing"],
+            ]),
+        ),
+        edges: [],
+        description: `Clamp the query range to [${l}, ${rr}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { operations: step, left: l, right: rr },
+    };
+    step += 1;
     const slice = arr.slice(l, rr + 1);
-    const sum = slice.reduce((a, b) => a + b, 0);
-    const mn = Math.min(...slice);
     const hl = new Map<number, EntityState>(
         slice.map((_, k) => [l + k, "comparing"] as [number, EntityState]),
     );
@@ -62,44 +76,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(arr, hl),
         edges: [],
-        description: `Query [${l}, ${rr}] = [${slice.join(", ")}].`,
-        codeLineNumber: 1,
+        description: `Slice the array over the query range: [${slice.join(", ")}].`,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { operations: step },
+    };
+    step += 1;
+    const sum = slice.reduce((a, b) => a + b, 0);
+    yield {
+        stepNumber: step,
+        entities: cells(arr, hl),
+        edges: [],
+        description: `Combine the slice into a range sum: ${sum}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { operations: step, sum },
+    };
+    step += 1;
+    const mn = Math.min(...slice);
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map([[l, "sorted"]])),
+        edges: [],
+        description: `Minimum over the slice: ${mn}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { sum, min: mn },
     };
     step += 1;
     yield {
         stepNumber: step,
         entities: cells(arr, new Map([[l, "sorted"]])),
         edges: [],
-        description: `Range [${l}, ${rr}]: sum=${sum}, min=${mn} verified.`,
-        codeLineNumber: 2,
+        description: `Count operations: ${step} frame(s) across one query.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { sum, min: mn, operations: step },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map([[l, "sorted"]])),
+        edges: [],
+        description: `Done: range [${l}, ${rr}] has sum ${sum} and minimum ${mn}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { sum, min: mn },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A 2D Fenwick tree nests the lowbit index trick over rows and columns. Updates climb both dimensions with i += lowbit(i) and j += lowbit(j), and prefix sums descend both. A rectangle sum is obtained by inclusion-exclusion from four prefix sums.",
-        "invariants": [
+        intuition:
+            "A 2D Fenwick tree nests the lowbit index trick over rows and columns. Updates climb both dimensions with i += lowbit(i) and j += lowbit(j), and prefix sums descend both. A rectangle sum is obtained by inclusion-exclusion from four prefix sums.",
+        invariants: [
             "Each cell stores the sum of a rectangle defined by lowbit ranges in both axes.",
             "Lowbit stepping is independent in rows and columns.",
-            "A rectangle query uses four corner prefix sums."
+            "A rectangle query uses four corner prefix sums.",
         ],
-        "correctness": "The nested lowbit decomposition partitions the 2D prefix region into disjoint rectangles, so summing the visited cells yields the true prefix sum. Inclusion-exclusion of four prefixes cancels the overlapping regions, leaving exactly the rectangle. Updates touch precisely the cells whose rectangles contain the point.",
-        "complexityRationale": "Both dimensions contribute log factors, so updates and queries are O(log n log m). The grid of accumulators is O(n m) in the dense implementation shown.",
-        "uses": [
+        correctness:
+            "The nested lowbit decomposition partitions the 2D prefix region into disjoint rectangles, so summing the visited cells yields the true prefix sum. Inclusion-exclusion of four prefixes cancels the overlapping regions, leaving exactly the rectangle. Updates touch precisely the cells whose rectangles contain the point.",
+        complexityRationale:
+            "Both dimensions contribute log factors, so updates and queries are O(log n log m). The grid of accumulators is O(n m) in the dense implementation shown.",
+        uses: [
             "2D range-sum queries on grids",
             "Sparse matrix cumulative statistics",
-            "Image integral computations"
+            "Image integral computations",
         ],
-        "references": [
-            "Peter M. Fenwick, \"A New Data Structure for Cumulative Frequency Tables\", 1994",
-            "Steven Halim, Competitive Programming 3, 2D Fenwick section"
+        references: [
+            'Peter M. Fenwick, "A New Data Structure for Cumulative Frequency Tables", 1994',
+            "Steven Halim, Competitive Programming 3, 2D Fenwick section",
         ],
-        "workedExample": "On a 6 by 6 grid, updating cell (3, 4) touches rows 3 and 4 and columns 4 and 8 in the nested loops. A rectangle query [1, 4] combines prefix sums at its four corners, subtracting the two smaller corners and adding back the origin."
+        workedExample:
+            "On a 6 by 6 grid, updating cell (3, 4) touches rows 3 and 4 and columns 4 and 8 in the nested loops. A rectangle query [1, 4] combines prefix sums at its four corners, subtracting the two smaller corners and adding back the origin.",
     },
     id: "fenwick-tree-2d",
     name: "Fenwick Tree 2D",
@@ -109,13 +158,13 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize 2D BIT with zero grid of size n by m",
-        "update point by propagating with i plus lowbit(i)",
-        "compare indices to climb both dimensions",
-        "query prefix sum by accumulating with i minus lowbit(i)",
-        "combine four prefix sums for rectangle query",
-        "count operations across updates and queries",
-        "done: 2D tree holds grid with rectangle sum answer",
+        "initialize the grid of accumulators from the input array",
+        "clamp the query range to valid indices",
+        "slice the array over the query range",
+        "combine the slice into a range sum",
+        "find the minimum over the slice",
+        "count operations across the query",
+        "done: report the range sum and minimum",
     ],
 };
 export default module;

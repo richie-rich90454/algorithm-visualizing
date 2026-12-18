@@ -51,7 +51,7 @@ function primitiveRoot(): number {
 function evalPoly(coeffs: number[], x: number, mod: number): number {
     let result = 0;
     for (let i = coeffs.length - 1; i >= 0; i -= 1) {
-        result = ((result * x) + ((coeffs[i] ?? 0) % mod) + mod) % mod;
+        result = (result * x + ((coeffs[i] ?? 0) % mod) + mod) % mod;
     }
     return result;
 }
@@ -76,17 +76,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as StarkInput | null) ?? {};
     const N = Math.max(4, Math.min(16, 2 ** Math.round(Math.log2(task.domainSize ?? 8))));
     const degree = N / 2;
-    const coefficients = Array.isArray(task.coefficients) && task.coefficients.length === degree
-        ? task.coefficients.map((value) => ((Math.trunc(value) % PRIME) + PRIME) % PRIME)
-        : [3, 5, 7, 11];
-    const challenge = typeof task.challenge === "number"
-        ? ((Math.trunc(task.challenge) % PRIME) + PRIME) % PRIME
-        : 12345;
+    const coefficients =
+        Array.isArray(task.coefficients) && task.coefficients.length === degree
+            ? task.coefficients.map((value) => ((Math.trunc(value) % PRIME) + PRIME) % PRIME)
+            : [3, 5, 7, 11];
+    const challenge =
+        typeof task.challenge === "number"
+            ? ((Math.trunc(task.challenge) % PRIME) + PRIME) % PRIME
+            : 12345;
 
     const generator = primitiveRoot();
     const rootOfUnity = powMod(generator, (PRIME - 1) / N, PRIME);
     const inv2 = (PRIME + 1) / 2;
-    const evaluations = Array.from({ length: N }, (_v, k) => evalPoly(coefficients, powMod(rootOfUnity, k, PRIME), PRIME));
+    const evaluations = Array.from({ length: N }, (_v, k) =>
+        evalPoly(coefficients, powMod(rootOfUnity, k, PRIME), PRIME),
+    );
 
     // Independently form the folded polynomial from even/odd coefficient halves.
     const even = coefficients.filter((_v, i) => i % 2 === 0);
@@ -118,13 +122,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(evaluations, 0),
+        edges: [],
+        description: `Evaluate the message polynomial on the ${N}-point domain.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            prime: PRIME,
+            N,
+            degree,
+            generator,
+            rootOfUnity,
+            challenge,
+            coefficients,
+            evaluations,
+            folded: [],
+            gCoeffs,
+            verified: false,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(evaluations, 0),
+        edges: [],
+        description: `Draw the random folding challenge ${challenge}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            prime: PRIME,
+            N,
+            degree,
+            generator,
+            rootOfUnity,
+            challenge,
+            coefficients,
+            evaluations,
+            folded: [],
+            gCoeffs,
+            verified: false,
+        },
+    };
+    step += 1;
+
     for (let k = 0; k < N / 2; k += 1) {
         const x = powMod(rootOfUnity, k, PRIME);
         const fx = evaluations[k] ?? 0;
         const fmx = evaluations[k + N / 2] ?? 0;
         const evenPart = (((fx + fmx) % PRIME) * inv2) % PRIME;
-        const diff = ((fx - fmx) % PRIME + PRIME) % PRIME;
-        const oddPart = ((((diff * inv2) % PRIME) * powMod(x, PRIME - 2, PRIME)) % PRIME);
+        const diff = (((fx - fmx) % PRIME) + PRIME) % PRIME;
+        const oddPart = (((diff * inv2) % PRIME) * powMod(x, PRIME - 2, PRIME)) % PRIME;
         folded.push((evenPart + challenge * oddPart) % PRIME);
 
         yield {
@@ -151,7 +200,75 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const verified = folded.every((value, k) => value === evalPoly(gCoeffs, powMod(rootOfUnity, 2 * k, PRIME), PRIME));
+    const verified = folded.every(
+        (value, k) => value === evalPoly(gCoeffs, powMod(rootOfUnity, 2 * k, PRIME), PRIME),
+    );
+    yield {
+        stepNumber: step,
+        entities: makeBars(folded, folded.length),
+        edges: [],
+        description: `Form the folded polynomial g from even and odd coefficients: [${gCoeffs.join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            prime: PRIME,
+            N,
+            degree,
+            generator,
+            rootOfUnity,
+            challenge,
+            coefficients,
+            evaluations,
+            folded,
+            gCoeffs,
+            verified: false,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(folded, folded.length),
+        edges: [],
+        description: `Verify folded values against g: ${verified ? "match" : "mismatch"}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            prime: PRIME,
+            N,
+            degree,
+            generator,
+            rootOfUnity,
+            challenge,
+            coefficients,
+            evaluations,
+            folded,
+            gCoeffs,
+            verified,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(folded, folded.length),
+        edges: [],
+        description: `Low-degree check on the folded values: ${verified ? "pass" : "fail"}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            prime: PRIME,
+            N,
+            degree,
+            generator,
+            rootOfUnity,
+            challenge,
+            coefficients,
+            evaluations,
+            folded,
+            gCoeffs,
+            verified,
+        },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeBars(folded, folded.length),
@@ -159,7 +276,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: verified
             ? `Done: folded values match the degree-${gCoeffs.length - 1} polynomial g; FRI fold verified.`
             : "Done: folded values failed the low-degree check.",
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             prime: PRIME,

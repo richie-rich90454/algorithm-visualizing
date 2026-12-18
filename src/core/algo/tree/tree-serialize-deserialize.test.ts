@@ -18,4 +18,12 @@ describe("TreeSerializeDeserialize", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("serializes the default tree to the hand-computed level-order string", () => {
+        // A(B(D), C): level order A,B,C,D then trailing null slots trimmed.
+        const frames = [...treeSerializeDeserialize.run(treeSerializeDeserialize.defaultInput)];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta.serialized).toBe("A,B,C,D");
+        expect(last.meta.roundTrip).toBe(true);
+    });
 });

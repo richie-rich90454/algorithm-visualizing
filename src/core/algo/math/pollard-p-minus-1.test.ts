@@ -16,4 +16,15 @@ describe("PollardPMinus1", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("splits 91 and 77 into their prime factors", () => {
+        for (const [n, expected] of [
+            [91, [7, 13]],
+            [77, [7, 11]],
+        ] as Array<[number, number[]]>) {
+            const frames = [...mod.run({ n, B: 3 })];
+            const factors = frames[frames.length - 1]?.meta["factors"] as number[];
+            expect(factors.slice().sort((a, b) => a - b)).toEqual(expected);
+            expect(factors[0]! * factors[1]!).toBe(n);
+        }
+    });
 });

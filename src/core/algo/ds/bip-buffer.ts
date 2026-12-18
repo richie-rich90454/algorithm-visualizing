@@ -133,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const kind = op[0];
         yield frame(
             `Operation ${opIndex + 1}: ${kind}${kind === "write" ? ` ${op[1]}` : ""}.`,
-            1,
+            4,
             null,
         );
         step += 1;
@@ -141,7 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (kind === "write") {
             const item = op[1] ?? 0;
             if (count === capacity) {
-                yield frame(`Buffer is full – rejecting ${item}.`, 4, null, { rejected: item });
+                yield frame(`Buffer is full – rejecting ${item}.`, 3, null, { rejected: item });
                 step += 1;
                 continue;
             }
@@ -154,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     wrapped = true;
                     end = 0;
                 }
-                yield frame(`Appending ${item} to span A at slot ${writtenAt}.`, 2, writtenAt, {
+                yield frame(`Appending ${item} to span A at slot ${writtenAt}.`, 1, writtenAt, {
                     written: item,
                 });
                 step += 1;
@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 count += 1;
                 yield frame(
                     `Span A reached the end, so ${item} goes to span B at slot ${writtenAt}.`,
-                    3,
+                    2,
                     writtenAt,
                     {
                         written: item,
@@ -217,10 +217,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize a ring of capacity C with spans A and B empty",
-        "for each operation in the script",
         "  on write x: while no wrap has happened, append x to span A",
         "  after a wrap, append x to span B if free space remains",
         "  reject x when the buffer is full",
+        "for each operation in the script",
         "  on read: take the oldest item from A, otherwise from B",
         "  when A empties, relabel B as A without copying",
         "done: read items leave in first-in first-out order",

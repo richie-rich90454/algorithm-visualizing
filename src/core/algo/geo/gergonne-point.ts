@@ -68,7 +68,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges: VisualEdge[] = [];
     let step = 0;
 
-    const nodeOf = (id: string, label: string, point: Pt, state: EntityState, extra: Record<string, number | string | boolean> = {}): VisualEntity => ({
+    const nodeOf = (
+        id: string,
+        label: string,
+        point: Pt,
+        state: EntityState,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualEntity => ({
         id,
         type: "node",
         label,
@@ -80,7 +86,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         height: 0,
         metadata: { px: Number(point[0].toFixed(6)), py: Number(point[1].toFixed(6)), ...extra },
     });
-    const edgeOf = (id: string, source: string, target: string, state: EntityState): VisualEdge => ({
+    const edgeOf = (
+        id: string,
+        source: string,
+        target: string,
+        state: EntityState,
+    ): VisualEdge => ({
         id,
         sourceId: source,
         targetId: target,
@@ -88,7 +99,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         state,
         directed: false,
     });
-    const snapshot = (line: number, description: string, meta: Record<string, number | string | number[]> = {}): VisualFrame => ({
+    const snapshot = (
+        line: number,
+        description: string,
+        meta: Record<string, number | string | number[]> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
@@ -110,22 +125,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const b = distance(C, A);
     const c = distance(A, B);
     const s = (a + b + c) / 2;
-    yield snapshot(1, `Sides a = |BC| = ${a.toFixed(4)}, b = |CA| = ${b.toFixed(4)}, c = |AB| = ${c.toFixed(4)}; s = ${s.toFixed(4)}.`, {
-        a: Number(a.toFixed(6)),
-        b: Number(b.toFixed(6)),
-        c: Number(c.toFixed(6)),
-        s: Number(s.toFixed(6)),
-    });
+    yield snapshot(
+        1,
+        `Sides a = |BC| = ${a.toFixed(4)}, b = |CA| = ${b.toFixed(4)}, c = |AB| = ${c.toFixed(4)}; s = ${s.toFixed(4)}.`,
+        {
+            a: Number(a.toFixed(6)),
+            b: Number(b.toFixed(6)),
+            c: Number(c.toFixed(6)),
+            s: Number(s.toFixed(6)),
+        },
+    );
 
+    if (area(A, B, C) < 1e-9) {
+        yield snapshot(
+            2,
+            "Degenerate triangle – zero area, so the incenter and Gergonne point are undefined.",
+            { a, b, c },
+        );
+        return;
+    }
     const I: Pt = [
         (a * A[0] + b * B[0] + c * C[0]) / (a + b + c),
         (a * A[1] + b * B[1] + c * C[1]) / (a + b + c),
     ];
     const r = area(A, B, C) / s;
     nodes.push(nodeOf("v-I", "I", I, "comparing", { radius: Number(r.toFixed(6)) }));
-    yield snapshot(2, `Incenter I = (${I[0].toFixed(4)}, ${I[1].toFixed(4)}) with inradius r = area / s = ${r.toFixed(4)}.`, {
-        r: Number(r.toFixed(6)),
-    });
+    yield snapshot(
+        2,
+        `Incenter I = (${I[0].toFixed(4)}, ${I[1].toFixed(4)}) with inradius r = area / s = ${r.toFixed(4)}.`,
+        {
+            r: Number(r.toFixed(6)),
+        },
+    );
 
     const D = along(B, C, (s - b) / a);
     edges.push(edgeOf("radius-D", "v-I", "v-D", "comparing"));
@@ -134,10 +165,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (sideBC) {
         sideBC.state = "active";
     }
-    yield snapshot(3, `Incircle touches BC at D: BD = s - b = ${(s - b).toFixed(4)}, DC = s - c = ${(s - c).toFixed(4)}.`, {
-        bd: Number((s - b).toFixed(6)),
-        dc: Number((s - c).toFixed(6)),
-    });
+    yield snapshot(
+        3,
+        `Incircle touches BC at D: BD = s - b = ${(s - b).toFixed(4)}, DC = s - c = ${(s - c).toFixed(4)}.`,
+        {
+            bd: Number((s - b).toFixed(6)),
+            dc: Number((s - c).toFixed(6)),
+        },
+    );
 
     const E = along(C, A, (s - c) / b);
     edges.push(edgeOf("radius-E", "v-I", "v-E", "comparing"));
@@ -146,10 +181,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (sideCA) {
         sideCA.state = "active";
     }
-    yield snapshot(4, `Incircle touches CA at E: CE = s - c = ${(s - c).toFixed(4)}, EA = s - a = ${(s - a).toFixed(4)}.`, {
-        ce: Number((s - c).toFixed(6)),
-        ea: Number((s - a).toFixed(6)),
-    });
+    yield snapshot(
+        4,
+        `Incircle touches CA at E: CE = s - c = ${(s - c).toFixed(4)}, EA = s - a = ${(s - a).toFixed(4)}.`,
+        {
+            ce: Number((s - c).toFixed(6)),
+            ea: Number((s - a).toFixed(6)),
+        },
+    );
 
     const F = along(A, B, (s - a) / c);
     edges.push(edgeOf("radius-F", "v-I", "v-F", "comparing"));
@@ -158,10 +197,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (sideAB) {
         sideAB.state = "active";
     }
-    yield snapshot(5, `Incircle touches AB at F: AF = s - a = ${(s - a).toFixed(4)}, FB = s - b = ${(s - b).toFixed(4)}.`, {
-        af: Number((s - a).toFixed(6)),
-        fb: Number((s - b).toFixed(6)),
-    });
+    yield snapshot(
+        5,
+        `Incircle touches AB at F: AF = s - a = ${(s - a).toFixed(4)}, FB = s - b = ${(s - b).toFixed(4)}.`,
+        {
+            af: Number((s - a).toFixed(6)),
+            fb: Number((s - b).toFixed(6)),
+        },
+    );
 
     const weightA = 1 / (s - a);
     const weightB = 1 / (s - b);
@@ -175,19 +218,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     edges.push(edgeOf("cev-A", "v-A", "v-D", "path"));
     edges.push(edgeOf("cev-B", "v-B", "v-E", "path"));
     edges.push(edgeOf("cev-C", "v-C", "v-F", "path"));
-    yield snapshot(6, `Cevians AD, BE, CF concur at G = (${G[0].toFixed(4)}, ${G[1].toFixed(4)}).`, {
-        gx: Number(G[0].toFixed(6)),
-        gy: Number(G[1].toFixed(6)),
-    });
+    yield snapshot(
+        6,
+        `Cevians AD, BE, CF concur at G = (${G[0].toFixed(4)}, ${G[1].toFixed(4)}).`,
+        {
+            gx: Number(G[0].toFixed(6)),
+            gy: Number(G[1].toFixed(6)),
+        },
+    );
 
     const ceva = ((s - b) / (s - c)) * ((s - c) / (s - a)) * ((s - a) / (s - b));
     const gNode = nodes.find((node) => node.id === "v-G");
     if (gNode) {
         gNode.state = "sorted";
     }
-    yield snapshot(7, `Done: Ceva product = ${ceva.toFixed(6)} = 1, so the cevians are concurrent.`, {
-        ceva: Number(ceva.toFixed(9)),
-    });
+    yield snapshot(
+        7,
+        `Done: Ceva product = ${ceva.toFixed(6)} = 1, so the cevians are concurrent.`,
+        {
+            ceva: Number(ceva.toFixed(9)),
+        },
+    );
 }
 
 const module: AlgorithmModule = {

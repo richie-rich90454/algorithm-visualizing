@@ -61,12 +61,11 @@ describe("Tweedledum-Tweedledee Strategy", () => {
     it("replays a mirror strategy that keeps the heaps equal", () => {
         const frames = [...mod.run({ heap: 9, maxRemove: 3, firstMove: 2 })];
         checkFrames(frames);
-        expect(Number(frames[0]?.meta["sumGrundy"])).toBe(0);
-        for (let index = 2; index < frames.length - 1; index += 2) {
-            const left = Number(frames[index]?.meta["left"]);
-            const right = Number(frames[index]?.meta["right"]);
-            expect(left).toBe(right);
-            expect(Number(frames[index]?.meta["sumGrundy"])).toBe(0);
+        const mirrored = frames.filter((frame) => frame.codeLineNumber === 5);
+        expect(mirrored.length).toBeGreaterThan(0);
+        for (const frame of mirrored) {
+            expect(Number(frame.meta["left"])).toBe(Number(frame.meta["right"]));
+            expect(Number(frame.meta["sumGrundy"])).toBe(0);
         }
         const final = frames[frames.length - 1];
         expect(Number(final?.meta["left"])).toBe(0);
@@ -77,7 +76,7 @@ describe("Tweedledum-Tweedledee Strategy", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(10);
+        expect(count).toBe(16);
         expect(generator.next().done).toBe(true);
     });
 });

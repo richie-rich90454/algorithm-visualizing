@@ -37,8 +37,8 @@ interface BayesFactorInput {
 function logGamma(x: number): number {
     const coefficients = [
         0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
-        -176.61502916214059, 12.507343278686905, -0.13857109526572012,
-        9.9843695780195716e-6, 1.5056327351493116e-7,
+        -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6,
+        1.5056327351493116e-7,
     ];
     if (x < 0.5) {
         return Math.log(Math.PI / Math.sin(Math.PI * x)) - logGamma(1 - x);
@@ -63,7 +63,8 @@ function betaDensity(theta: number, a: number, b: number): number {
 
 function evidenceLabel(logBayesFactor: number): string {
     const size = Math.abs(logBayesFactor);
-    const strength = size < 1 ? "weak" : size < 3 ? "moderate" : size < 5 ? "strong" : "very strong";
+    const strength =
+        size < 1 ? "weak" : size < 3 ? "moderate" : size < 5 ? "strong" : "very strong";
     if (size < 1) {
         return "inconclusive";
     }
@@ -153,16 +154,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(0, `Beta(${priorA}, ${priorB}) prior against the point null theta = 0.5; the Bayes factor starts at 1.`, priorA, priorB);
+    yield emit(
+        0,
+        `Beta(${priorA}, ${priorB}) prior against the point null theta = 0.5; the Bayes factor starts at 1.`,
+        priorA,
+        priorB,
+    );
 
     for (let index = 0; index < outcomes.length; index += 1) {
         const observation = outcomes[index] ?? 0;
         if (index === 0) {
-            yield emit(1, `Walk through the ${outcomes.length} observations one at a time.`, priorA + successes, priorB + trials - successes);
+            yield emit(
+                1,
+                `Walk through the ${outcomes.length} observations one at a time.`,
+                priorA + successes,
+                priorB + trials - successes,
+            );
         }
-        const predictive = observation === 1
-            ? (priorA + successes) / (priorA + priorB + trials)
-            : (priorB + trials - successes) / (priorA + priorB + trials);
+        const predictive =
+            observation === 1
+                ? (priorA + successes) / (priorA + priorB + trials)
+                : (priorB + trials - successes) / (priorA + priorB + trials);
         yield emit(
             2,
             `Observation ${index + 1} is ${observation}; the current posterior predicts it with probability ${predictive.toFixed(4)}.`,
@@ -200,7 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { predictiveAlternative: predictive, observation },
         );
         yield emit(
-            6,
+            5,
             `Redraw the prior and the current posterior after ${trials} observation(s).`,
             priorA + successes,
             priorB + trials - successes,
@@ -209,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield emit(
-        7,
+        6,
         `Done: ${successes} successes in ${trials} trials give BF10 = ${bayesFactor.toExponential(4)} (${evidenceLabel(logBayesFactor)}).`,
         priorA + successes,
         priorB + trials - successes,
@@ -255,8 +267,7 @@ const module: AlgorithmModule = {
         "compute the predictive probability under the current posterior",
         "divide by one half and multiply it into the Bayes factor",
         "update the Beta posterior counts with the observation",
-        "record the cumulative Bayes factor and log evidence",
-        "draw the prior and posterior densities",
+        "record the cumulative Bayes factor and redraw the densities",
         "done: report the Bayes factor and its strength of evidence",
     ],
 };

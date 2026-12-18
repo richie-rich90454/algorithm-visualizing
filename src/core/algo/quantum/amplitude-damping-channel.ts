@@ -37,13 +37,15 @@ interface Task {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const gamma = Number.isFinite(task.gamma) && Number(task.gamma) > 0 && Number(task.gamma) <= 1
-        ? Number(task.gamma)
-        : 0.2;
+    const gamma =
+        Number.isFinite(task.gamma) && Number(task.gamma) > 0 && Number(task.gamma) <= 1
+            ? Number(task.gamma)
+            : 0.2;
     const applications = Math.max(1, Math.min(30, Math.floor(Number(task.applications ?? 6)) || 6));
-    let q = Number.isFinite(task.excited) && Number(task.excited) >= 0 && Number(task.excited) <= 1
-        ? Number(task.excited)
-        : 0.5;
+    let q =
+        Number.isFinite(task.excited) && Number(task.excited) >= 0 && Number(task.excited) <= 1
+            ? Number(task.excited)
+            : 0.5;
     let p = 1 - q;
     let c = Number.isFinite(task.coherence) ? Number(task.coherence) : 0.5;
     c = Math.max(-Math.sqrt(p * q), Math.min(Math.sqrt(p * q), c));
@@ -67,7 +69,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }));
     };
 
-    const meta = (application: number, extra: Record<string, number | boolean | number[]> = {}) => ({
+    const meta = (
+        application: number,
+        extra: Record<string, number | boolean | number[]> = {},
+    ) => ({
         rho: [p, q, c],
         trace: p + q,
         purity: purity(),

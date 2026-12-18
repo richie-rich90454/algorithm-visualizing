@@ -133,8 +133,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Build the skew-symmetric Tutte matrix.
     const matrix: number[][] = Array.from({ length: n }, () => Array<number>(n).fill(0));
     edgeList.forEach(([l, r]) => {
-        const i = indexOf.get(l) as number;
-        const j = indexOf.get(r) as number;
+        const i = indexOf.get(l);
+        const j = indexOf.get(r);
+        if (i === undefined || j === undefined) return;
         const value = random();
         matrix[i]![j] = value;
         matrix[j]![i] = mod(-value);

@@ -67,9 +67,18 @@ function makeBars(best: number[], changed: number): VisualEntity[] {
 /** The grey wolf optimizer generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GreyWolfInput | null) ?? {};
-    const dimension = typeof task.dimension === "number" && task.dimension >= 1 ? Math.min(4, Math.floor(task.dimension)) : 2;
-    const populationSize = typeof task.population === "number" && task.population >= 4 ? Math.min(40, Math.floor(task.population)) : 12;
-    const generations = typeof task.generations === "number" && task.generations >= 1 ? Math.min(400, Math.floor(task.generations)) : 80;
+    const dimension =
+        typeof task.dimension === "number" && task.dimension >= 1
+            ? Math.min(4, Math.floor(task.dimension))
+            : 2;
+    const populationSize =
+        typeof task.population === "number" && task.population >= 4
+            ? Math.min(40, Math.floor(task.population))
+            : 12;
+    const generations =
+        typeof task.generations === "number" && task.generations >= 1
+            ? Math.min(400, Math.floor(task.generations))
+            : 80;
     const lower = typeof task.lower === "number" ? task.lower : -5;
     const upper = typeof task.upper === "number" && task.upper > lower ? task.upper : 5;
     const random = makeRandom(typeof task.seed === "number" ? task.seed : 41);
@@ -78,7 +87,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.from({ length: dimension }, () => lower + random() * (upper - lower)),
     );
     let values = positions.map(objective);
-    const ranking = () => values.map((value, index) => ({ value, index })).sort((a, b) => a.value - b.value);
+    const ranking = () =>
+        values.map((value, index) => ({ value, index })).sort((a, b) => a.value - b.value);
     let leaders = ranking();
     let best = [...positions[leaders[0]!.index]!];
     let bestValue = leaders[0]!.value;
@@ -107,13 +117,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, -1, false),
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(best, -1),
+        edges: [],
+        description: `Evaluated objectives and ranked all ${populationSize} wolves.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: meta(0, -1, false),
+    };
+
     for (let generation = 0; generation < generations; generation += 1) {
         const previousBest = [...best];
         leaders = ranking();
         const alpha = positions[leaders[0]!.index]!;
         const beta = positions[leaders[1]!.index]!;
         const delta = positions[leaders[2]!.index]!;
+        if (generation === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, -1),
+                edges: [],
+                description: `Named the three best wolves alpha, beta and delta; alpha objective ${leaders[0]!.value.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: meta(0, -1, false),
+            };
+        }
         const coefficient = 2 - (2 * generation) / Math.max(1, generations - 1);
+        if (generation === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, -1),
+                edges: [],
+                description: `Coefficient a decreased to ${coefficient.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: meta(0, -1, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, -1),
+                edges: [],
+                description: `Each wolf draws random coefficient vectors A and C.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: meta(0, -1, false),
+            };
+        }
         for (let i = 0; i < populationSize; i += 1) {
             const candidate: number[] = new Array<number>(dimension).fill(0);
             for (let k = 0; k < dimension; k += 1) {
@@ -133,13 +184,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 best = [...candidate];
             }
         }
-        const changed = best.findIndex((value, k) => Math.abs(value - (previousBest[k] ?? 0)) > 1e-12);
+        const changed = best.findIndex(
+            (value, k) => Math.abs(value - (previousBest[k] ?? 0)) > 1e-12,
+        );
+        if (generation === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, changed),
+                edges: [],
+                description: `Computed steps toward alpha, beta and delta for every wolf.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: meta(0, changed, false),
+            };
+        }
         yield {
             stepNumber: step++,
             entities: makeBars(best, changed),
             edges: [],
             description: `Generation ${generation + 1}: alpha wolf objective ${bestValue.toFixed(6)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 6,
             layout: "array",
             meta: meta(generation + 1, changed, false),
         };

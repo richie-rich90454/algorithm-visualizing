@@ -82,7 +82,9 @@ function multiply(a: number[][], b: number[][]): number[][] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Adjacency } | null) ?? {};
     const adjacency: Adjacency = task.graph ?? DEFAULT_GRAPH;
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const labels = vertices.length > 0 ? vertices : ["A"];
     const nodes: VisualEntity[] = makeGraphNodes(labels);
     const pairs = undirectedPairs(adjacency, labels);
@@ -138,11 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < n; i += 1) {
             states[i] = diagonal[i] === first ? "highlight" : "error";
         }
-        yield snap(
-            `Diagonal of A^${k}: [${diagonal.join(", ")}].`,
-            2,
-            { power: k, diagonal },
-        );
+        yield snap(`Diagonal of A^${k}: [${diagonal.join(", ")}].`, 2, { power: k, diagonal });
 
         const equal = diagonal.every((value) => value === first);
         if (equal) {
@@ -154,11 +152,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         } else {
             mismatchedPowers += 1;
-            yield snap(
-                `Counts differ at length ${k}; the graph is not walk-regular.`,
-                3,
-                { power: k, diagonal, equal: false },
-            );
+            yield snap(`Counts differ at length ${k}; the graph is not walk-regular.`, 3, {
+                power: k,
+                diagonal,
+                equal: false,
+            });
         }
     }
 

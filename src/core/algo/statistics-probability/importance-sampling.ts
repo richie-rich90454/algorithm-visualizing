@@ -132,8 +132,12 @@ function makeBars(estimates: number[], current: number, phase: string): VisualEn
 /** The importance sampling generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { samples?: number; proposalHalfWidth?: number; seed?: number; batches?: number } | null) ??
-        {};
+        (input as {
+            samples?: number;
+            proposalHalfWidth?: number;
+            seed?: number;
+            batches?: number;
+        } | null) ?? {};
     const samples = Math.min(50000, Math.max(10, Math.floor(Number(task.samples ?? 4000)) || 4000));
     const A = Math.min(20, Math.max(1, Number(task.proposalHalfWidth ?? 4) || 4));
     const seed = Math.floor(Number(task.seed ?? 12345)) || 12345;
@@ -160,21 +164,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
 
+    let step = 1;
+    const baseMeta = {
+        samples,
+        proposalHalfWidth: A,
+        seed,
+        batches,
+        trueValue: result.trueValue,
+    };
+    yield {
+        stepNumber: step++,
+        entities: [],
+        edges: [],
+        description: `Draw the first sample from the uniform proposal on -${A} to ${A} with the seeded generator.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            ...baseMeta,
+            estimate: 0,
+            selfNormalized: 0,
+            effectiveSampleSize: 0,
+            estimates: [],
+        },
+    };
+    const firstWeight = result.weights[0] ?? 0;
+    yield {
+        stepNumber: step++,
+        entities: [],
+        edges: [],
+        description: `Its importance weight is target density p(x) over proposal density q(x) = ${firstWeight.toFixed(5)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            ...baseMeta,
+            estimate: 0,
+            selfNormalized: 0,
+            effectiveSampleSize: 0,
+            estimates: [],
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: [],
+        edges: [],
+        description: `Accumulate h(x) times the weight, here x^2 * ${firstWeight.toFixed(5)}, into the running sums.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            ...baseMeta,
+            estimate: 0,
+            selfNormalized: 0,
+            effectiveSampleSize: 0,
+            estimates: [],
+        },
+    };
+
     for (let b = 1; b <= batches; b += 1) {
         const shown = result.batchEstimates.slice(0, b);
         yield {
-            stepNumber: b,
+            stepNumber: step++,
             entities: makeBars(shown, b - 1, b === batches ? "done" : "batch"),
             edges: [],
             description: `Batch ${b}: after ${((samples * b) / batches) | 0} draws the weighted estimate is ${(shown[b - 1] ?? 0).toFixed(5)}; target is 1.`,
-            codeLineNumber: b === batches ? 6 : 3,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
-                samples,
-                proposalHalfWidth: A,
-                seed,
-                batches,
-                trueValue: result.trueValue,
+                ...baseMeta,
                 estimate: shown[b - 1] ?? 0,
                 selfNormalized: result.selfNormalized,
                 effectiveSampleSize: result.effectiveSampleSize,
@@ -185,7 +240,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
-        stepNumber: batches + 1,
+        stepNumber: step++,
+        entities: makeBars(result.batchEstimates, batches - 1, "done"),
+        edges: [],
+        description: `Self-normalized estimate ${result.selfNormalized.toFixed(5)}; effective sample size ${result.effectiveSampleSize.toFixed(1)} of ${samples}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            ...baseMeta,
+            estimate: result.estimate,
+            selfNormalized: result.selfNormalized,
+            effectiveSampleSize: result.effectiveSampleSize,
+            estimates: result.batchEstimates,
+        },
+    };
+
+    yield {
+        stepNumber: step,
         entities: makeBars(result.batchEstimates, batches - 1, "done"),
         edges: [],
         description: `Estimated E[X^2] = ${result.estimate.toFixed(5)} against the exact value 1; effective sample size ${result.effectiveSampleSize.toFixed(1)} of ${samples}.`,

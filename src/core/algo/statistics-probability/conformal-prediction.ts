@@ -58,7 +58,12 @@ function predictionNodes(testX: number[], predictions: number[]): VisualEntity[]
     }));
 }
 
-function intervalNodes(revealed: number, testX: number[], lower: number[], upper: number[]): VisualEntity[] {
+function intervalNodes(
+    revealed: number,
+    testX: number[],
+    lower: number[],
+    upper: number[],
+): VisualEntity[] {
     const nodes: VisualEntity[] = [];
     for (let i = 0; i < revealed; i += 1) {
         const x = testX[i] ?? 0;
@@ -119,12 +124,22 @@ function scoreBars(scores: number[], chosen: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ConformalInput | null) ?? {};
-    const x = Array.isArray(task.x) && task.x.length >= 6 ? task.x.map(Number) : Array.from({ length: 20 }, (_unused, i) => i);
-    const y = Array.isArray(task.y) && task.y.length >= 6
-        ? task.y.map(Number)
-        : [1.2, 1.8, 2.7, 3.4, 4.1, 4.9, 5.7, 6.3, 7.2, 8.1, 8.8, 9.9, 10.4, 11.3, 12.1, 12.8, 13.9, 14.4, 15.3, 16.1];
+    const x =
+        Array.isArray(task.x) && task.x.length >= 6
+            ? task.x.slice(0, 500).map(Number)
+            : Array.from({ length: 20 }, (_unused, i) => i);
+    const y =
+        Array.isArray(task.y) && task.y.length >= 6
+            ? task.y.slice(0, 500).map(Number)
+            : [
+                  1.2, 1.8, 2.7, 3.4, 4.1, 4.9, 5.7, 6.3, 7.2, 8.1, 8.8, 9.9, 10.4, 11.3, 12.1,
+                  12.8, 13.9, 14.4, 15.3, 16.1,
+              ];
     const n = Math.min(x.length, y.length);
-    const testX = Array.isArray(task.testX) && task.testX.length > 0 ? task.testX.map(Number) : [5.5, 10.5, 19.5];
+    const testX =
+        Array.isArray(task.testX) && task.testX.length > 0
+            ? task.testX.slice(0, 100).map(Number)
+            : [5.5, 10.5, 19.5];
     const alpha = Math.min(0.5, Math.max(0.01, Number(task.alpha ?? 0.2) || 0.2));
     const fraction = Math.min(0.8, Math.max(0.2, Number(task.calibrationFraction ?? 0.5) || 0.5));
 
@@ -150,15 +165,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const predict = (value: number): number => slope * value + intercept;
 
-    const scores = xs.slice(calibrationStart).map((xi, i) => Math.abs((ys[calibrationStart + i] ?? 0) - predict(xi)));
+    const scores = xs
+        .slice(calibrationStart)
+        .map((xi, i) => Math.abs((ys[calibrationStart + i] ?? 0) - predict(xi)));
     const sorted = [...scores].sort((a, b) => a - b);
-    const k = Math.min(calibrationCount, Math.max(1, Math.ceil((calibrationCount + 1) * (1 - alpha))));
+    const k = Math.min(
+        calibrationCount,
+        Math.max(1, Math.ceil((calibrationCount + 1) * (1 - alpha))),
+    );
     const q = sorted[k - 1] ?? 0;
 
     const predictions = testX.map(predict);
     const lower = predictions.map((value) => value - q);
     const upper = predictions.map((value) => value + q);
-    const coverage = calibrationCount === 0 ? 0 : scores.filter((score) => score <= q).length / calibrationCount;
+    const coverage =
+        calibrationCount === 0 ? 0 : scores.filter((score) => score <= q).length / calibrationCount;
 
     const base = {
         n,
@@ -184,33 +205,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
         entities: trainNodes(xs, ys, calibrationStart),
         edges: [],
-        description: `Split ${n} points into ${properCount} to fit and ${calibrationCount} to calibrate at level ${(1 - alpha).toFixed(2)}.`,
+        description: `Read ${n} training points, ${testX.length} test location(s), and miscoverage level alpha = ${alpha}.`,
         codeLineNumber: 0,
+        layout: "point",
+        meta: { ...base, phase: "read", revealed: 0 },
+    };
+
+    yield {
+        stepNumber: 1,
+        entities: trainNodes(xs, ys, calibrationStart),
+        edges: [],
+        description: `Split ${n} points into ${properCount} to fit and ${calibrationCount} to calibrate at level ${(1 - alpha).toFixed(2)}.`,
+        codeLineNumber: 1,
         layout: "point",
         meta: { ...base, phase: "split", revealed: 0 },
     };
 
     yield {
-        stepNumber: 1,
+        stepNumber: 2,
         entities: [...trainNodes(xs, ys, calibrationStart), ...predictionNodes(testX, predictions)],
         edges: [],
-        description: `Fit y = ${slope.toFixed(3)} x + ${intercept.toFixed(3)} and predict ${testX.length} test location(s).`,
-        codeLineNumber: 1,
+        description: `Fit y = ${slope.toFixed(3)} x + ${intercept.toFixed(3)} on the proper set and predict ${testX.length} test location(s).`,
+        codeLineNumber: 2,
         layout: "point",
         meta: { ...base, phase: "fit", revealed: 0 },
     };
 
     yield {
-        stepNumber: 2,
+        stepNumber: 3,
+        entities: scoreBars(scores, -1),
+        edges: [],
+        description: `Absolute residuals on the calibration set: [${scores.map((score) => score.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { ...base, phase: "scores", revealed: 0 },
+    };
+
+    yield {
+        stepNumber: 4,
         entities: scoreBars(sorted, k - 1),
         edges: [],
-        description: `Sort the ${calibrationCount} calibration residuals; k = ${k} gives the conformal quantile ${q.toFixed(3)}.`,
-        codeLineNumber: 3,
+        description: `Sort the ${calibrationCount} calibration residuals; k = ceil((${calibrationCount} + 1) * ${(1 - alpha).toFixed(2)}) = ${k} gives the conformal quantile ${q.toFixed(3)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...base, phase: "quantile", revealed: 0 },
     };
 
-    let step = 3;
+    let step = 5;
     for (let i = 0; i < testX.length; i += 1) {
         const done = i === testX.length - 1;
         yield {
@@ -222,12 +263,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ],
             edges: intervalEdges(i + 1, lower, upper),
             description: `Test ${i + 1} at x = ${(testX[i] ?? 0).toFixed(2)}: prediction ${(predictions[i] ?? 0).toFixed(3)} in [${(lower[i] ?? 0).toFixed(3)}, ${(upper[i] ?? 0).toFixed(3)}].${done ? ` Calibration coverage ${(coverage * 100).toFixed(0)}%.` : ""}`,
-            codeLineNumber: 4,
+            codeLineNumber: 5,
             layout: "point",
             meta: { ...base, phase: "interval", revealed: i + 1, done },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: [
+            ...predictionNodes(testX, predictions),
+            ...intervalNodes(testX.length, testX, lower, upper),
+        ],
+        edges: intervalEdges(testX.length, lower, upper),
+        description: `Done: all ${testX.length} intervals share half-width q = ${q.toFixed(3)} at level ${(1 - alpha).toFixed(2)}.`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: { ...base, phase: "done", revealed: testX.length, done: true },
+    };
 }
 
 const module: AlgorithmModule = {
@@ -263,7 +317,10 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n log n)", space: "O(n)" },
     defaultInput: {
         x: Array.from({ length: 20 }, (_unused, i) => i),
-        y: [1.2, 1.8, 2.7, 3.4, 4.1, 4.9, 5.7, 6.3, 7.2, 8.1, 8.8, 9.9, 10.4, 11.3, 12.1, 12.8, 13.9, 14.4, 15.3, 16.1],
+        y: [
+            1.2, 1.8, 2.7, 3.4, 4.1, 4.9, 5.7, 6.3, 7.2, 8.1, 8.8, 9.9, 10.4, 11.3, 12.1, 12.8,
+            13.9, 14.4, 15.3, 16.1,
+        ],
         testX: [5.5, 10.5, 19.5],
         alpha: 0.2,
         calibrationFraction: 0.5,

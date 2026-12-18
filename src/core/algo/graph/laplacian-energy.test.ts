@@ -41,7 +41,12 @@ describe("Laplacian Energy", () => {
                 edges: 4,
             },
             {
-                adjacency: { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] },
+                adjacency: {
+                    A: ["B", "C", "D"],
+                    B: ["A", "C", "D"],
+                    C: ["A", "B", "D"],
+                    D: ["A", "B", "C"],
+                },
                 eigenvalues: [0, 4, 4, 4],
                 edges: 6,
             },
@@ -53,7 +58,10 @@ describe("Laplacian Energy", () => {
         ];
         for (const { adjacency, eigenvalues, edges } of cases) {
             const last = collect({ graph: adjacency }).at(-1)!;
-            expect(last.meta["energy"] as number).toBeCloseTo(laplacianEnergy(eigenvalues, edges), 9);
+            expect(last.meta["energy"] as number).toBeCloseTo(
+                laplacianEnergy(eigenvalues, edges),
+                9,
+            );
         }
     });
 

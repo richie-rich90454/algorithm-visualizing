@@ -10,7 +10,7 @@
  */
 
 import { computed, ref, watch } from "vue";
-import { getAllAlgorithms, getAlgorithm } from "@/core";
+import { ensureCatalog, getAllAlgorithms, getAlgorithm } from "@/core";
 import type { AlgorithmMeta } from "@/core/manifest";
 import type { AlgorithmCategory } from "@/types";
 
@@ -22,14 +22,23 @@ const QUIZZES_KEY = "algoviz-discovery-quizzes";
 /** How many recently opened ids are remembered (also the random-pick exclusion window). */
 export const RECENT_LIMIT = 20;
 
+/** @returns Whether a stored value really is an array of strings. */
+function isStringArray(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
 /** Read a JSON value from storage, falling back when it is missing or invalid. */
-function load<T>(key: string, fallback: T): T {
+function load<T>(key: string, fallback: T, isValid: (value: unknown) => value is T): T {
     try {
         if (typeof localStorage === "undefined") {
             return fallback;
         }
         const raw = localStorage.getItem(key);
-        return raw === null ? fallback : (JSON.parse(raw) as T);
+        if (raw === null) {
+            return fallback;
+        }
+        const parsed: unknown = JSON.parse(raw);
+        return isValid(parsed) ? parsed : fallback;
     } catch {
         return fallback;
     }
@@ -47,16 +56,22 @@ function save(key: string, value: unknown): void {
 }
 
 /** Ids opened most recently, newest first. */
-export const recentIds = ref<string[]>(load<string[]>(RECENT_KEY, []));
+export const recentIds = ref<string[]>(load(RECENT_KEY, [], isStringArray));
 
 /** Local calendar dates (YYYY-MM-DD) on which an algorithm was opened. */
-export const visitDates = ref<string[]>(load<string[]>(VISITS_KEY, []));
+export const visitDates = ref<string[]>(load(VISITS_KEY, [], isStringArray));
 
 /** Categories the learner has opened at least one algorithm from. */
-export const exploredCategories = ref<string[]>(load<string[]>(CATEGORIES_KEY, []));
+export const exploredCategories = ref<string[]>(load(CATEGORIES_KEY, [], isStringArray));
 
 /** Number of quizzes answered correctly in full. */
-export const quizzesWon = ref<number>(load<number>(QUIZZES_KEY, 0));
+export const quizzesWon = ref<number>(
+    load(
+        QUIZZES_KEY,
+        0,
+        (value): value is number => typeof value === "number" && Number.isFinite(value),
+    ),
+);
 
 watch(recentIds, (value) => save(RECENT_KEY, value), { deep: true });
 watch(visitDates, (value) => save(VISITS_KEY, value), { deep: true });
@@ -184,7 +199,11 @@ export interface AchievementInput {
 export function computeAchievements(input: AchievementInput): Achievement[] {
     return [
         { id: "first-run", label: "First run", earned: input.visited },
-        { id: "ten-categories", label: "10 categories explored", earned: input.categoryCount >= 10 },
+        {
+            id: "ten-categories",
+            label: "10 categories explored",
+            earned: input.categoryCount >= 10,
+        },
         { id: "five-quizzes", label: "5 quizzes won", earned: input.quizzesWon >= 5 },
         { id: "seven-day-streak", label: "7-day streak", earned: input.streak >= 7 },
     ];
@@ -194,9 +213,20 @@ export function computeAchievements(input: AchievementInput): Achievement[] {
 export function recordVisit(id: string, date: Date = new Date()): void {
     recentIds.value = [id, ...recentIds.value.filter((item) => item !== id)].slice(0, RECENT_LIMIT);
 
+    const markCategory = (meta: AlgorithmMeta | null): void => {
+        if (meta && !exploredCategories.value.includes(meta.category)) {
+            exploredCategories.value = [...exploredCategories.value, meta.category];
+        }
+    };
     const meta = getAlgorithm(id);
-    if (meta && !exploredCategories.value.includes(meta.category)) {
-        exploredCategories.value = [...exploredCategories.value, meta.category];
+    if (meta) {
+        markCategory(meta);
+    } else {
+        // A deep link can open before its catalog shard has landed; count the
+        // category once the catalog resolves instead of dropping the visit.
+        void ensureCatalog()
+            .then(() => markCategory(getAlgorithm(id)))
+            .catch(() => {});
     }
 
     const key = toDateKey(date);

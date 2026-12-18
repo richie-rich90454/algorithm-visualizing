@@ -28,7 +28,11 @@ export function dominates(a: number[], b: number[]): boolean {
 }
 
 /** Build the antichain grid; the incoming vector is the final row. */
-function makeCells(chain: Array<{ label: string; vector: number[] }>, incoming: number[] | null, keep: boolean): VisualEntity[] {
+function makeCells(
+    chain: Array<{ label: string; vector: number[] }>,
+    incoming: number[] | null,
+    keep: boolean,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     const render = (row: number, vector: number[], state: EntityState, prefix: string): void => {
         vector.forEach((value, col) => {
@@ -54,18 +58,22 @@ function makeCells(chain: Array<{ label: string; vector: number[] }>, incoming: 
 /** The vector timestamp antichain generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { processes?: number; events?: StampEvent[] } | null) ?? {};
-    const processes = typeof task.processes === "number" && task.processes > 0 ? Math.floor(task.processes) : 3;
-    const events: StampEvent[] = Array.isArray(task.events) && task.events.length > 0
-        ? task.events.map((e, i) => ({
-            label: typeof e?.label === "string" ? e.label : `m${i}`,
-            vector: Array.from({ length: processes }, (_, k) => Math.max(0, Math.floor(e?.vector?.[k] ?? 0))),
-        }))
-        : [
-            { label: "a", vector: [1, 0, 0] },
-            { label: "b", vector: [0, 1, 0] },
-            { label: "c", vector: [1, 1, 0] },
-            { label: "d", vector: [1, 0, 0] },
-        ];
+    const processes =
+        typeof task.processes === "number" && task.processes > 0 ? Math.floor(task.processes) : 3;
+    const events: StampEvent[] =
+        Array.isArray(task.events) && task.events.length > 0
+            ? task.events.map((e, i) => ({
+                  label: typeof e?.label === "string" ? e.label : `m${i}`,
+                  vector: Array.from({ length: processes }, (_, k) =>
+                      Math.max(0, Math.floor(e?.vector?.[k] ?? 0)),
+                  ),
+              }))
+            : [
+                  { label: "a", vector: [1, 0, 0] },
+                  { label: "b", vector: [0, 1, 0] },
+                  { label: "c", vector: [1, 1, 0] },
+                  { label: "d", vector: [1, 0, 0] },
+              ];
     const chain: Array<{ label: string; vector: number[] }> = [];
     let delivered = 0;
     let discarded = 0;
@@ -78,51 +86,113 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Receiver starts with an empty antichain over ${processes} process component(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: processes, processes, chain: [], delivered: 0, discarded: 0, verdict: "start" },
+        meta: {
+            rows: 1,
+            cols: processes,
+            processes,
+            chain: [],
+            delivered: 0,
+            discarded: 0,
+            verdict: "start",
+        },
     };
     step += 1;
 
     for (const event of events) {
+        const frameMeta = () => ({
+            rows: chain.length + 1,
+            cols: processes,
+            processes,
+            chain: chain.map((e) => `${e.label}:${e.vector.join(",")}`),
+            delivered,
+            discarded,
+            incoming: event.vector,
+            incomingLabel: event.label,
+        });
+        yield {
+            stepNumber: step++,
+            entities: makeCells(chain, event.vector, false),
+            edges: [],
+            description: `Incoming ${event.label} [${event.vector.join(",")}].`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...frameMeta(), verdict: "incoming" },
+        };
         const shadowed = chain.some((e) => dominates(e.vector, event.vector));
         const keep = !shadowed;
-        if (keep) {
+        if (!keep) {
+            discarded += 1;
+            yield {
+                stepNumber: step++,
+                entities: makeCells(chain, event.vector, false),
+                edges: [],
+                description: `Discarded ${event.label}: a retained version already dominates it.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { ...frameMeta(), verdict: "discard" },
+            };
+        } else {
             const survivors = chain.filter((e) => !dominates(event.vector, e.vector));
+            const removed = chain.length - survivors.length;
             chain.length = 0;
             chain.push(...survivors, { label: event.label, vector: event.vector });
             delivered += 1;
-        } else {
-            discarded += 1;
+            yield {
+                stepNumber: step++,
+                entities: makeCells(chain, event.vector, true),
+                edges: [],
+                description: `Removed ${removed} dominated version(s); appended ${event.label} to the antichain.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { ...frameMeta(), verdict: "prune" },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeCells(chain, event.vector, true),
+                edges: [],
+                description: `Delivered ${event.label}; ${chain.length} version(s) remain.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: { ...frameMeta(), verdict: "deliver" },
+            };
         }
         yield {
-            stepNumber: step,
-            entities: makeCells(chain.filter((e) => keep || e.label !== event.label || e.vector !== event.vector), event.vector, keep),
+            stepNumber: step++,
+            entities: makeCells(chain, null, false),
             edges: [],
-            description: keep
-                ? `Delivered ${event.label} [${event.vector.join(",")}]: no retained version dominates it; ${chain.length} version(s) remain.`
-                : `Discarded ${event.label} [${event.vector.join(",")}]: a retained version already dominates it.`,
-            codeLineNumber: keep ? 3 : 2,
+            description: `Delivered ${delivered} and discarded ${discarded} so far.`,
+            codeLineNumber: 6,
             layout: "grid",
-            meta: {
-                rows: chain.length + 1,
-                cols: processes,
-                processes,
-                chain: chain.map((e) => `${e.label}:${e.vector.join(",")}`),
-                delivered,
-                discarded,
-                verdict: keep ? "deliver" : "discard",
-                incoming: event.vector,
-                incomingLabel: event.label,
-            },
+            meta: { ...frameMeta(), verdict: "counts" },
         };
-        step += 1;
     }
 
+    const pairwiseIncomparable = chain.every((a, i) =>
+        chain.every((b, j) => i === j || !dominates(a.vector, b.vector)),
+    );
+    yield {
+        stepNumber: step++,
+        entities: makeCells(chain, null, false),
+        edges: [],
+        description: `Assert no retained vector dominates another: ${pairwiseIncomparable}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: Math.max(1, chain.length),
+            cols: processes,
+            processes,
+            chain: chain.map((e) => `${e.label}:${e.vector.join(",")}`),
+            delivered,
+            discarded,
+            verdict: "assert",
+        },
+    };
     yield {
         stepNumber: step,
         entities: makeCells(chain, null, false),
         edges: [],
-        description: `Filtering complete: ${delivered} delivered, ${discarded} discarded, ${chain.length} incomparable version(s) retained.`,
-        codeLineNumber: 5,
+        description: `Done: ${delivered} delivered, ${discarded} discarded, ${chain.length} incomparable version(s) retained.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: Math.max(1, chain.length),

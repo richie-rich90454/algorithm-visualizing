@@ -31,7 +31,9 @@ describe("Tumbling Window", () => {
         checkFrames(frames);
         const last = frames[frames.length - 1];
         expect(last?.meta["buckets"]).toEqual(reference(input.values, input.window));
-        const expectedTotals = reference(input.values, input.window).map((bucket) => bucket.reduce((a, b) => a + b, 0));
+        const expectedTotals = reference(input.values, input.window).map((bucket) =>
+            bucket.reduce((a, b) => a + b, 0),
+        );
         expect(last?.meta["totals"]).toEqual(expectedTotals);
     });
 
@@ -48,7 +50,9 @@ describe("Tumbling Window", () => {
             const last = frames[frames.length - 1];
             const buckets = reference(values, width);
             expect(last?.meta["buckets"]).toEqual(buckets);
-            expect(last?.meta["totals"]).toEqual(buckets.map((bucket) => bucket.reduce((a, b) => a + b, 0)));
+            expect(last?.meta["totals"]).toEqual(
+                buckets.map((bucket) => bucket.reduce((a, b) => a + b, 0)),
+            );
         }
     });
 

@@ -183,6 +183,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const ready = [...remaining].filter((vertex) =>
             (predecessors.get(vertex) ?? []).every((predecessor) => layerOf.has(predecessor)),
         );
+        if (ready.length === 0) {
+            // A cycle in the precedence graph leaves every remaining vertex blocked.
+            yield snap(
+                `No vertex is ready, so the precedence graph has a cycle: no schedule exists.`,
+                5,
+                { cyclic: true },
+            );
+            step += 1;
+            return;
+        }
         ready.sort((a, b) => (label.get(a) ?? 0) - (label.get(b) ?? 0) || a.localeCompare(b));
         const chosen = ready.slice(0, width);
         for (const vertex of chosen) {

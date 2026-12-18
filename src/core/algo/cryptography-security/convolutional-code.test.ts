@@ -36,7 +36,7 @@ function bruteForceDecode(received: number[], length: number): number[] {
 }
 
 function checkFrames(frames: VisualFrame[], bits: number): void {
-    expect(frames.length).toBe(bits + 4);
+    expect(frames.length).toBe(bits + 8);
     frames.forEach((frame, i) => {
         expect(frame.stepNumber).toBe(i);
         expect(frame.layout).toBe("array");

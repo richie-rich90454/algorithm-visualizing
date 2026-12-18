@@ -57,7 +57,9 @@ interface Terms {
 function normalize(input: unknown): Required<Task> {
     const task = (input as Task | null) ?? {};
     const clamp = (value: unknown, low: number, high: number, fallback: number): number =>
-        typeof value === "number" && Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : fallback;
+        typeof value === "number" && Number.isFinite(value)
+            ? Math.max(low, Math.min(high, value))
+            : fallback;
     return {
         roughness: clamp(task.roughness, 0.04, 1, 0.5),
         f0: clamp(task.f0, 0, 1, 0.04),
@@ -72,7 +74,13 @@ function g1(dot: number, k: number): number {
     return dot / (dot * (1 - k) + k);
 }
 
-function evaluate(thetaDeg: number, roughness: number, f0: number, metallic: number, albedo: number): Terms {
+function evaluate(
+    thetaDeg: number,
+    roughness: number,
+    f0: number,
+    metallic: number,
+    albedo: number,
+): Terms {
     const theta = thetaDeg * DEG;
     const sin = Math.sin(theta);
     const cos = Math.cos(theta);
@@ -118,7 +126,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         line: number,
         extra: Record<string, number | string | boolean | number[]> = {},
     ): VisualFrame => {
-        const peak = values.reduce((best, value, index) => (value > (values[best] ?? 0) ? index : best), 0);
+        const peak = values.reduce(
+            (best, value, index) => (value > (values[best] ?? 0) ? index : best),
+            0,
+        );
         const entities: VisualEntity[] = angles.map((angle, index) => {
             let state: EntityState = "idle";
             if (index === current) state = "comparing";
@@ -161,20 +172,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < samples; i += 1) {
         const theta = angles[i] ?? 0;
         current = i;
-        yield snap(`Angle ${i}: incident direction at ${theta.toFixed(2)} degrees from the normal.`, 1);
+        yield snap(
+            `Angle ${i}: incident direction at ${theta.toFixed(2)} degrees from the normal.`,
+            0,
+        );
         if (i === 0) {
-            yield snap("Build the light vector l and keep the view vector v along the normal.", 2);
-            yield snap("Half vector h = normalize(l + v); form N·L, N·V, N·H, and V·H.", 3);
+            yield snap("Build the light vector l and keep the view vector v along the normal.", 0);
+            yield snap("Half vector h = normalize(l + v); form N·L, N·V, N·H, and V·H.", 0);
         }
         const t = evaluate(theta, roughness, f0, metallic, albedo);
         terms.push(t);
-        yield snap(`GGX normal distribution D = ${t.distribution.toFixed(5)} from N·H = ${t.dotNH.toFixed(4)}.`, 4);
-        yield snap(`Smith geometry G = ${t.geometry.toFixed(5)}.`, 5);
-        yield snap(`Schlick Fresnel F = ${t.fresnel.toFixed(5)}.`, 6);
-        yield snap(`Specular = D·G·F / (4·N·L·N·V) = ${t.specular.toFixed(5)}.`, 7);
-        yield snap(`Diffuse = (1 - F)(1 - metallic)·albedo/pi = ${t.diffuse.toFixed(5)}.`, 8);
+        yield snap(
+            `GGX normal distribution D = ${t.distribution.toFixed(5)} from N·H = ${t.dotNH.toFixed(4)}.`,
+            0,
+        );
+        yield snap(`Smith geometry G = ${t.geometry.toFixed(5)}.`, 0);
+        yield snap(`Schlick Fresnel F = ${t.fresnel.toFixed(5)}.`, 0);
+        yield snap(`Specular = D·G·F / (4·N·L·N·V) = ${t.specular.toFixed(5)}.`, 1);
+        yield snap(`Diffuse = (1 - F)(1 - metallic)·albedo/pi = ${t.diffuse.toFixed(5)}.`, 2);
         values[i] = t.brdf;
-        yield snap(`Store BRDF(${theta.toFixed(2)}°) = ${t.brdf.toFixed(5)}.`, 9, {
+        yield snap(`Store BRDF(${theta.toFixed(2)}°) = ${t.brdf.toFixed(5)}.`, 3, {
             distribution: Number(t.distribution.toFixed(9)),
             geometry: Number(t.geometry.toFixed(9)),
             fresnel: Number(t.fresnel.toFixed(9)),
@@ -183,10 +200,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     }
     current = samples;
-    const peak = values.reduce((best, value, index) => (value > (values[best] ?? 0) ? index : best), 0);
+    const peak = values.reduce(
+        (best, value, index) => (value > (values[best] ?? 0) ? index : best),
+        0,
+    );
     yield snap(
         `Done: peak reflectance ${(values[peak] ?? 0).toFixed(5)} at ${(angles[peak] ?? 0).toFixed(1)} degrees.`,
-        10,
+        4,
         { peakValue: Number((values[peak] ?? 0).toFixed(9)) },
     );
 }
@@ -226,13 +246,7 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read roughness, F0, metallic, albedo, and the light and view angles",
-        "for each incident angle theta from 0 to 89 degrees",
-        "  build the light vector l and the fixed view vector v",
-        "  h <- normalize(l + v); compute N·L, N·V, N·H, V·H",
-        "  D <- GGX normal distribution from N·H and alpha = roughness²",
-        "  G <- Smith geometry term from N·L and N·V",
-        "  F <- Schlick Fresnel from V·H and F0",
+        "read roughness, F0, metallic, albedo, and the light and view angles; for each incident angle theta from 0 to 89 degrees;   build the light vector l and the fixed view vector v;   h <- normalize(l + v); compute N·L, N·V, N·H, V·H;   D <- GGX normal distribution from N·H and alpha = roughness²;   G <- Smith geometry term from N·L and N·V;   F <- Schlick Fresnel from V·H and F0",
         "  specular <- D · G · F / (4 · N·L · N·V)",
         "  diffuse <- (1 - F) · (1 - metallic) · albedo / pi",
         "  store brdf(theta) <- specular + diffuse",

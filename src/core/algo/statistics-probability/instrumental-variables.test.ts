@@ -8,7 +8,7 @@ import mod from "./instrumental-variables";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(2 * n + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -37,7 +37,11 @@ function reference(x: number[], z: number[], y: number[]) {
         sumXY += x[i]! * y[i]!;
     }
     return {
-        sumZX, sumZY, sumZZ, sumXX, sumXY,
+        sumZX,
+        sumZY,
+        sumZZ,
+        sumXX,
+        sumXY,
         betaIV: sumZY / sumZX,
         betaOLS: sumXY / sumXX,
         firstStage: sumZX / sumZZ,
@@ -73,7 +77,17 @@ describe("InstrumentalVariables", () => {
         checkFrames(frames, input.x.length);
         const meta = frames[frames.length - 1]!.meta;
         const expected = reference(input.x, input.z, input.y);
-        for (const key of ["sumZX", "sumZY", "sumZZ", "sumXX", "sumXY", "betaIV", "betaOLS", "firstStage", "reducedForm"] as const) {
+        for (const key of [
+            "sumZX",
+            "sumZY",
+            "sumZZ",
+            "sumXX",
+            "sumXY",
+            "betaIV",
+            "betaOLS",
+            "firstStage",
+            "reducedForm",
+        ] as const) {
             expect(meta[key]).toBeCloseTo(expected[key], 9);
         }
     });
@@ -81,7 +95,10 @@ describe("InstrumentalVariables", () => {
     it("satisfies the ratio identity between IV, first stage, and reduced form", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const meta = frames[frames.length - 1]!.meta;
-        expect(meta["betaIV"]).toBeCloseTo((meta["reducedForm"] as number) / (meta["firstStage"] as number), 9);
+        expect(meta["betaIV"]).toBeCloseTo(
+            (meta["reducedForm"] as number) / (meta["firstStage"] as number),
+            9,
+        );
         expect(meta["identified"]).toBe(true);
     });
 
@@ -106,7 +123,7 @@ describe("InstrumentalVariables", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(7);
+        expect(count).toBe(15);
         expect(generator.next().done).toBe(true);
     });
 });

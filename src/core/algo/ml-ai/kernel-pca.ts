@@ -33,7 +33,12 @@ export function centerMatrix(matrix: number[][]): number[][] {
     );
 }
 
-function makeCells(matrix: number[][], vector: number[], revealedRows: number, active: number): VisualEntity[] {
+function makeCells(
+    matrix: number[][],
+    vector: number[],
+    revealedRows: number,
+    active: number,
+): VisualEntity[] {
     const n = matrix.length;
     const entities: VisualEntity[] = [];
     for (let r = 0; r < n; r += 1) {
@@ -95,7 +100,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [1, 1],
               ];
     const sigma = typeof task.sigma === "number" && task.sigma > 0 ? task.sigma : 1;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 3;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 3;
     const n = points.length;
 
     const gram = points.map((a) => points.map((b) => rbfKernel(a, b, sigma)));
@@ -148,7 +154,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Subtract the column means and add back the grand mean: Kc is centered.",
         codeLineNumber: 1,
         layout: "grid",
-        meta: { ...metaBase, phase: "center", grandMean: centered.flat().reduce((s, x) => s + x, 0) / (n * n) },
+        meta: {
+            ...metaBase,
+            phase: "center",
+            grandMean: centered.flat().reduce((s, x) => s + x, 0) / (n * n),
+        },
     };
     step += 1;
 

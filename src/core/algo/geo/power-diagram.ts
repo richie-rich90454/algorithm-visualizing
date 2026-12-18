@@ -57,6 +57,7 @@ function bisector(si: Site, sj: Site): [number, number, number] {
 }
 
 function insideConvex(point: P2, poly: P2[]): boolean {
+    if (poly.length < 3) return false;
     let positive = 0;
     let negative = 0;
     for (let i = 0; i < poly.length; i += 1) {
@@ -96,7 +97,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (sites.length === 0) {
-        yield frame([], [], "No sites, so the power diagram is empty.", 0, { cells: [], edges: [] });
+        yield frame([], [], "No sites, so the power diagram is empty.", 0, {
+            cells: [],
+            edges: [],
+        });
         return;
     }
     const xs = sites.map((s) => s[0]);
@@ -105,23 +109,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const maxX = Math.max(...xs) + 3;
     const minY = Math.min(...ys) - 3;
     const maxY = Math.max(...ys) + 3;
-    const bounds: P2[] = [[minX, minY], [maxX, minY], [maxX, maxY], [minX, maxY]];
+    const bounds: P2[] = [
+        [minX, minY],
+        [maxX, minY],
+        [maxX, maxY],
+        [minX, maxY],
+    ];
 
-    yield frame(sites.map((s, i) => siteNode(s, i)), [], `Power diagram of ${sites.length} weighted sites.`, 0);
+    yield frame(
+        sites.map((s, i) => siteNode(s, i)),
+        [],
+        `Power diagram of ${sites.length} weighted sites.`,
+        0,
+    );
     step += 1;
 
     const cells: P2[][] = [];
     for (let i = 0; i < sites.length; i += 1) {
-        yield frame(sites.map((s, k) => siteNode(s, k, k === i ? "active" : "unvisited")), [], `Site ${i}: start its cell as the bounding rectangle.`, 1);
+        yield frame(
+            sites.map((s, k) => siteNode(s, k, k === i ? "active" : "unvisited")),
+            [],
+            `Site ${i}: start its cell as the bounding rectangle.`,
+            1,
+        );
         step += 1;
         let poly = bounds.map((p) => [p[0], p[1]] as P2);
         for (let j = 0; j < sites.length; j += 1) {
             if (i === j) continue;
             const [a, b, c] = bisector(sites[i]!, sites[j]!);
-            yield frame(sites.map((s, k) => siteNode(s, k, k === i || k === j ? "comparing" : "unvisited")), [], `Bisector of sites ${i} and ${j}: ${a.toFixed(2)}x + ${b.toFixed(2)}y = ${c.toFixed(2)}.`, 2);
+            yield frame(
+                sites.map((s, k) => siteNode(s, k, k === i || k === j ? "comparing" : "unvisited")),
+                [],
+                `Bisector of sites ${i} and ${j}: ${a.toFixed(2)}x + ${b.toFixed(2)}y = ${c.toFixed(2)}.`,
+                2,
+            );
             step += 1;
             poly = clip(poly, a, b, c);
-            yield frame(sites.map((s, k) => siteNode(s, k, k === i ? "comparing" : "unvisited")), [], `Clip cell ${i} by the half-plane where site ${i} wins: ${poly.length} vertices.`, 3);
+            yield frame(
+                sites.map((s, k) => siteNode(s, k, k === i ? "comparing" : "unvisited")),
+                [],
+                `Clip cell ${i} by the half-plane where site ${i} wins: ${poly.length} vertices.`,
+                3,
+            );
             step += 1;
             if (poly.length === 0) break;
         }
@@ -203,7 +232,7 @@ const module: AlgorithmModule = {
             "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 7",
         ],
         workedExample:
-            'Take sites at (0,0) with weight 0 and (4,0) with weight 2. The bisector satisfies 8x = 16 + 0 - 2, so x = 1.75. Every point left of that line is nearer in power distance to the first site, and every point right of it is nearer to the second.',
+            "Take sites at (0,0) with weight 0 and (4,0) with weight 2. The bisector satisfies 8x = 16 + 0 - 2, so x = 1.75. Every point left of that line is nearer in power distance to the first site, and every point right of it is nearer to the second.",
     },
     id: "power-diagram",
     name: "Power Diagram",

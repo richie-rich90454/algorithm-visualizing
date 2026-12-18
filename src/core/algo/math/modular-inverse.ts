@@ -115,6 +115,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeCells([a, m]),
+        edges: [],
+        description: `gcd(${a}, ${m}) = 1, so an inverse exists.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { step },
+    };
+    step += 1;
+
     // Extended Euclid: find x with a·x + m·y = 1.
     let oldR = a;
     let r = m;
@@ -143,11 +154,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Normalize the inverse into [0, m).
     const inverse = ((oldX % m) + m) % m;
+    yield {
+        stepNumber: step,
+        entities: makeCells([oldX, inverse]),
+        edges: [],
+        description: `Normalize x = ${oldX} into [0, ${m}) → ${inverse}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { inverse },
+    };
+    step += 1;
 
     // Show the verification products for a few candidates.
     const values: number[] = [];
     const winner = -1;
-    for (let k = 1; k <= m; k += 1) {
+    for (let k = 1; k <= m && k <= 200; k += 1) {
         values.push((a * k) % m);
         if ((a * k) % m === 1) {
             // This is the inverse; mark it.
@@ -170,26 +191,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Modular Inverse module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The modular inverse of a modulo m is the number x with a*x = 1 (mod m), analogous to a reciprocal in modular arithmetic. It exists exactly when a and m are coprime. The extended Euclidean algorithm produces Bezout coefficients a*x + m*y = 1, and reducing x modulo m gives the inverse directly.",
-        "invariants": [
+        intuition:
+            "The modular inverse of a modulo m is the number x with a*x = 1 (mod m), analogous to a reciprocal in modular arithmetic. It exists exactly when a and m are coprime. The extended Euclidean algorithm produces Bezout coefficients a*x + m*y = 1, and reducing x modulo m gives the inverse directly.",
+        invariants: [
             "An inverse exists only when gcd(a, m) = 1.",
             "The Bezout coefficient x satisfies a*x = 1 modulo m.",
-            "The reported inverse lies in the range 0 to m-1."
+            "The reported inverse lies in the range 0 to m-1.",
         ],
-        "correctness": "Extended Euclid yields integers x and y with a*x + m*y = gcd(a, m) = 1. Taking this modulo m drops the m*y term, leaving a*x = 1 (mod m), so x is an inverse. Any negative coefficient is normalized by adding m, which preserves the congruence.",
-        "complexityRationale": "Computing the Bezout coefficients takes O(log min(a, m)) Euclidean steps with constant work each. Only a few integer variables are stored, giving O(1) space.",
-        "uses": [
+        correctness:
+            "Extended Euclid yields integers x and y with a*x + m*y = gcd(a, m) = 1. Taking this modulo m drops the m*y term, leaving a*x = 1 (mod m), so x is an inverse. Any negative coefficient is normalized by adding m, which preserves the congruence.",
+        complexityRationale:
+            "Computing the Bezout coefficients takes O(log min(a, m)) Euclidean steps with constant work each. Only a few integer variables are stored, giving O(1) space.",
+        uses: [
             "Implementing division in modular arithmetic",
             "RSA private key computation",
-            "CRT and ElGamal decryption steps"
+            "CRT and ElGamal decryption steps",
         ],
-        "references": [
+        references: [
             "Cormen et al., Introduction to Algorithms, Section 31.2",
-            "Knuth, The Art of Computer Programming, Vol. 2, Section 4.5.2"
+            "Knuth, The Art of Computer Programming, Vol. 2, Section 4.5.2",
         ],
-        "workedExample": "For a = 3 and m = 11, extended Euclid gives 3*4 + 11*(-1) = 1. Therefore 3*4 = 12 = 1 mod 11 and the inverse of 3 modulo 11 is 4."
+        workedExample:
+            "For a = 3 and m = 11, extended Euclid gives 3*4 + 11*(-1) = 1. Therefore 3*4 = 12 = 1 mod 11 and the inverse of 3 modulo 11 is 4.",
     },
     id: "modular-inverse",
     name: "Modular Inverse",

@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeCells(dp, states),
                 edges: [],
-                description: `Candidate dp[${k}] * ${multiplier} = ${(dp[k] ?? 0)} * ${multiplier} = ${candidate}.`,
+                description: `Candidate dp[${k}] * ${multiplier} = ${dp[k] ?? 0} * ${multiplier} = ${candidate}.`,
                 codeLineNumber: 4,
                 layout: "grid",
                 meta: { i, k, candidate },
@@ -153,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bestK === 0
                     ? `dp[${i}] = ${best} by pressing A only.`
                     : `dp[${i}] = ${best} using a block after ${bestK} keys.`,
-            codeLineNumber: 5,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { i, best, bestK },
         };
@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(dp, new Map([[n, "sorted"]])),
         edges: [],
         description: `Answer: with ${n} keystrokes the screen can hold ${dp[n]} A's.`,
-        codeLineNumber: 5,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { answer: dp[n] ?? 0 },
     };
@@ -205,11 +205,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up dp[0] <- 0, the most A's achievable in i keystrokes",
-        "pressing A once adds one: dp[i] <- dp[i - 1] + 1",
+        "dp[i] <- max(dp[i - 1] + 1, best block candidate); answer <- dp[n]",
         "to multiply, reserve a block of keys: select all, copy, then paste",
         "for a block that starts after k keystrokes, the multiplier is i - k - 1",
         "candidate <- dp[k] * (i - k - 1); keep the maximum over k",
-        "dp[i] <- best candidate; answer <- dp[n]",
     ],
 };
 

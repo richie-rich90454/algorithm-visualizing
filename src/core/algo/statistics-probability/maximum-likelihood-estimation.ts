@@ -53,11 +53,11 @@ function makeBars(grid: number[], curve: number[], peak: number, phase: string):
 
 /** The maximum likelihood generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { data?: number[]; min?: number; max?: number; steps?: number } | null) ?? {};
+    const task =
+        (input as { data?: number[]; min?: number; max?: number; steps?: number } | null) ?? {};
     const raw = Array.isArray(task.data) ? task.data.map((value) => Number(value)) : [];
-    const data = raw.length > 0
-        ? raw.filter((value) => Number.isFinite(value) && value > 0)
-        : [0.5, 1.2, 0.3, 2, 0.8, 1.5];
+    const positive = raw.filter((value) => Number.isFinite(value) && value > 0);
+    const data = positive.length > 0 ? positive : [0.5, 1.2, 0.3, 2, 0.8, 1.5];
     const n = Math.max(1, data.length);
     const min = Number.isFinite(Number(task.min)) && Number(task.min) > 0 ? Number(task.min) : 0.2;
     const max = Number.isFinite(Number(task.max)) && Number(task.max) > min ? Number(task.max) : 3;
@@ -84,7 +84,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const meta = { n, data: [...data], sum, mean, lambdaHat, logLikelihoodAtHat, score, min, max, steps, grid: [...grid], curve: [...curve], peakLambda: grid[peak] ?? 0 };
+    const meta = {
+        n,
+        data: [...data],
+        sum,
+        mean,
+        lambdaHat,
+        logLikelihoodAtHat,
+        score,
+        min,
+        max,
+        steps,
+        grid: [...grid],
+        curve: [...curve],
+        peakLambda: grid[peak] ?? 0,
+    };
 
     yield {
         stepNumber: 0,

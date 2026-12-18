@@ -21,4 +21,11 @@ describe("KMeansLloyd", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("separates the two obvious groups in the default data", () => {
+        const frames = [...kmeans.run(kmeans.defaultInput)];
+        const final = frames[frames.length - 1]!;
+        // Hand-computed: {(0,0),(1,0),(0,1)} and {(5,5),(6,5),(5,6)}.
+        expect(final.meta.assignment).toEqual([0, 0, 0, 1, 1, 1]);
+    });
 });

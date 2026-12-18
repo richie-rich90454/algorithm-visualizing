@@ -17,7 +17,10 @@ function satisfies(clauses: number[][], assignment: number[]): boolean {
 
 function bruteSatisfiable(clauses: number[][], variables: number): boolean {
     for (let mask = 0; mask < 1 << variables; mask += 1) {
-        const assignment = Array.from({ length: variables }, (_v, i) => ((mask >> i) & 1) as number);
+        const assignment = Array.from(
+            { length: variables },
+            (_v, i) => ((mask >> i) & 1) as number,
+        );
         if (satisfies(clauses, assignment)) return true;
     }
     return false;
@@ -95,11 +98,7 @@ describe("GSAT Satisfiability Search", () => {
                 [-2, -3],
                 [2, -3],
             ],
-            [
-                [1],
-                [2],
-                [-3],
-            ],
+            [[1], [2], [-3]],
         ];
         cases.forEach((clauses, index) => {
             const variables = 3;
@@ -115,7 +114,9 @@ describe("GSAT Satisfiability Search", () => {
             const found = frames[frames.length - 1]?.meta["found"] === true;
             expect(found).toBe(bruteSatisfiable(clauses, variables));
             if (found) {
-                expect(satisfies(clauses, frames[frames.length - 1]?.meta["assignment"] as number[])).toBe(true);
+                expect(
+                    satisfies(clauses, frames[frames.length - 1]?.meta["assignment"] as number[]),
+                ).toBe(true);
             }
         });
     });

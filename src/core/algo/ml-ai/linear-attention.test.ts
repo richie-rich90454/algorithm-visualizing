@@ -32,19 +32,57 @@ describe("LinearAttention", () => {
     it("fast summary form matches the explicit pairwise kernel form", () => {
         const cases: Input[] = [
             {
-                queries: [[1, 0], [0, 1]],
-                keys: [[1, 0], [0, 1], [0.5, 0.5]],
-                values: [[2, 0], [0, 3], [1, 1]],
+                queries: [
+                    [1, 0],
+                    [0, 1],
+                ],
+                keys: [
+                    [1, 0],
+                    [0, 1],
+                    [0.5, 0.5],
+                ],
+                values: [
+                    [2, 0],
+                    [0, 3],
+                    [1, 1],
+                ],
             },
             {
-                queries: [[0.4, -0.9], [1.3, 0.2], [-1, 1], [0, 0]],
-                keys: [[1, 0.2], [-0.5, 1], [0.7, 0.7], [0, -1], [2, 0.1]],
-                values: [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10]],
+                queries: [
+                    [0.4, -0.9],
+                    [1.3, 0.2],
+                    [-1, 1],
+                    [0, 0],
+                ],
+                keys: [
+                    [1, 0.2],
+                    [-0.5, 1],
+                    [0.7, 0.7],
+                    [0, -1],
+                    [2, 0.1],
+                ],
+                values: [
+                    [1, 2],
+                    [3, 4],
+                    [5, 6],
+                    [7, 8],
+                    [9, 10],
+                ],
             },
             {
                 queries: [[1, 2, 0.5]],
-                keys: [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]],
-                values: [[1, 0], [0, 1], [1, 1], [2, 2]],
+                keys: [
+                    [1, 0, 0],
+                    [0, 1, 0],
+                    [0, 0, 1],
+                    [1, 1, 1],
+                ],
+                values: [
+                    [1, 0],
+                    [0, 1],
+                    [1, 1],
+                    [2, 2],
+                ],
             },
         ];
         for (const input of cases) {
@@ -66,6 +104,32 @@ describe("LinearAttention", () => {
         const metaOutput = frames[frames.length - 1]?.meta["output"] as number[];
         expect(metaOutput).toHaveLength(flat.length);
         flat.forEach((v, i) => expect(metaOutput[i] ?? 0).toBeCloseTo(v, 9));
+    });
+
+    it("final frame matches an independent pairwise kernel computation", () => {
+        const input = mod.defaultInput as Input;
+        const frames = [...mod.run(input)];
+        const phi = (row: number[]): number[] => row.map((v) => (v >= 0 ? v + 1 : Math.exp(v)));
+        const dv = input.values[0]?.length ?? 0;
+        const expected = input.queries.map((query) => {
+            const q = phi(query);
+            const kernels = input.keys.map((key) => {
+                const mapped = phi(key);
+                return q.reduce((sum, value, i) => sum + value * (mapped[i] ?? 0), 0);
+            });
+            const den = kernels.reduce((a, b) => a + b, 0);
+            return Array.from(
+                { length: dv },
+                (_, c) =>
+                    input.values.reduce(
+                        (sum, value, j) => sum + (kernels[j] ?? 0) * (value[c] ?? 0),
+                        0,
+                    ) / den,
+            );
+        });
+        const flat = expected.reduce<number[]>((acc, row) => acc.concat(row), []);
+        const actual = frames[frames.length - 1]?.meta["output"] as number[];
+        flat.forEach((v, i) => expect(actual[i] ?? 0).toBeCloseTo(v, 9));
     });
 
     it("terminates cleanly", () => {

@@ -38,23 +38,40 @@ interface RichardsonInput {
 }
 
 /** The built-in test functions and their exact first derivatives. */
-function valueAndExact(kind: string, x: number): { f: (t: number) => number; exact: number; name: string } {
+function valueAndExact(
+    kind: string,
+    x: number,
+): { f: (t: number) => number; exact: number; name: string } {
     if (kind === "exp") {
         return { f: Math.exp, exact: Math.exp(x), name: "exp" };
     }
     if (kind === "poly") {
-        return { f: (t: number) => t * t * t - 2 * t + 1, exact: 3 * x * x - 2, name: "x^3 - 2x + 1" };
+        return {
+            f: (t: number) => t * t * t - 2 * t + 1,
+            exact: 3 * x * x - 2,
+            name: "x^3 - 2x + 1",
+        };
     }
     return { f: Math.sin, exact: Math.cos(x), name: "sin" };
 }
 
 /** Build grid cells for the triangular extrapolation table. */
-function makeCells(table: number[][], levels: number, activeRow: number, activeCol: number, done: boolean): VisualEntity[] {
+function makeCells(
+    table: number[][],
+    levels: number,
+    activeRow: number,
+    activeCol: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < levels; i += 1) {
         for (let j = 0; j <= i; j += 1) {
             const v = table[i]?.[j] ?? 0;
-            const state = done ? "sorted" : i === activeRow && j === activeCol ? "comparing" : "idle";
+            const state = done
+                ? "sorted"
+                : i === activeRow && j === activeCol
+                  ? "comparing"
+                  : "idle";
             entities.push({
                 id: `cell-${i}-${j}`,
                 type: "cell" as const,
@@ -78,13 +95,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const kind = task.func === "exp" || task.func === "poly" ? task.func : "sin";
     const x = typeof task.x === "number" ? task.x : 1;
     const h0 = typeof task.h === "number" && task.h > 0 ? task.h : 0.1;
-    const levels = typeof task.levels === "number" ? Math.max(2, Math.min(6, Math.floor(task.levels))) : 4;
+    const levels =
+        typeof task.levels === "number" ? Math.max(2, Math.min(6, Math.floor(task.levels))) : 4;
     const { f, exact, name } = valueAndExact(kind, x);
 
-    const table: number[][] = Array.from({ length: levels }, () => new Array<number>(levels).fill(0));
+    const table: number[][] = Array.from({ length: levels }, () =>
+        new Array<number>(levels).fill(0),
+    );
     let step = 0;
 
-    const frame = (description: string, line: number, activeRow: number, activeCol: number, done = false): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        activeRow: number,
+        activeCol: number,
+        done = false,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(table, levels, activeRow, activeCol, done),
         edges: [],
@@ -97,32 +123,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             h: h0,
             levels,
             exact,
-            table: JSON.stringify(table.map((row) => row.slice(0, levels).map((v) => (Number.isFinite(v) ? v : 0)))),
+            table: JSON.stringify(
+                table.map((row) => row.slice(0, levels).map((v) => (Number.isFinite(v) ? v : 0))),
+            ),
             estimate: done ? (table[levels - 1]?.[levels - 1] ?? 0) : 0,
             raw: table[0]?.[0] ?? 0,
         },
     });
 
-    yield frame(`Approximating the derivative of ${name} at x = ${x} with forward differences of order h = ${h0}.`, 0, -1, -1);
+    yield frame(
+        `Approximating the derivative of ${name} at x = ${x} with forward differences of order h = ${h0}.`,
+        0,
+        -1,
+        -1,
+    );
 
     // First column: forward-difference estimates at successively halved step sizes.
     for (let i = 0; i < levels; i += 1) {
         const h = h0 / 2 ** i;
         table[i]![0] = (f(x + h) - f(x)) / h;
-        yield frame(`A(${h.toExponential(3)}) = ${table[i]![0]!.toFixed(6)} has leading error O(h).`, 1, i, 0);
+        yield frame(
+            `A(${h.toExponential(3)}) = ${table[i]![0]!.toFixed(6)} has leading error O(h).`,
+            1,
+            i,
+            0,
+        );
     }
 
+    yield frame(
+        `First column stored: [${table.map((row) => row[0]!.toFixed(6)).join(", ")}].`,
+        2,
+        -1,
+        0,
+    );
+
     // Higher columns: cancel the error term of order 2^j.
+    let firstCell = true;
     for (let j = 1; j < levels; j += 1) {
         const factor = 2 ** j - 1;
+        if (j === 1) {
+            yield frame(
+                `Building column 1 with factor ${factor} to cancel the O(h) term.`,
+                3,
+                -1,
+                j,
+            );
+        }
         for (let i = j; i < levels; i += 1) {
             table[i]![j] = table[i]![j - 1]! + (table[i]![j - 1]! - table[i - 1]![j - 1]!) / factor;
             yield frame(
                 `R[${i}][${j}] combines two order-${j} estimates to cancel the next error term: ${table[i]![j]!.toFixed(8)}.`,
-                2,
+                4,
                 i,
                 j,
             );
+            if (firstCell) {
+                yield frame(
+                    `Stored R[${i}][${j}] = ${table[i]![j]!.toFixed(8)} in the triangular table.`,
+                    5,
+                    i,
+                    j,
+                );
+                firstCell = false;
+            }
         }
     }
 
@@ -130,8 +193,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rawError = Math.abs((table[0]![0] ?? 0) - exact);
     const finalError = Math.abs(estimate - exact);
     yield frame(
+        `Diagonal estimate ${estimate.toFixed(10)} versus exact ${exact.toFixed(10)}: error ${finalError.toExponential(2)}.`,
+        6,
+        levels - 1,
+        levels - 1,
+    );
+    yield frame(
         `Richardson estimate ${estimate.toFixed(10)} vs exact ${exact.toFixed(10)}; error fell from ${rawError.toExponential(2)} to ${finalError.toExponential(2)}.`,
-        3,
+        7,
         levels - 1,
         levels - 1,
         true,

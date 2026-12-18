@@ -27,9 +27,10 @@ describe("Insertion Sorting Network", () => {
         for (let trial = 0; trial < 120; trial += 1) {
             const n = 1 + (next() % 14);
             const values = Array.from({ length: n }, () => (next() % 31) - 15);
-            expect(finalValues(collect(values)), `trial ${trial}: ${JSON.stringify(values)}`).toEqual(
-                [...values].sort((a, b) => a - b),
-            );
+            expect(
+                finalValues(collect(values)),
+                `trial ${trial}: ${JSON.stringify(values)}`,
+            ).toEqual([...values].sort((a, b) => a - b));
         }
     });
 
@@ -57,7 +58,9 @@ describe("Insertion Sorting Network", () => {
 
     it("is data oblivious: the gate schedule does not depend on the input", () => {
         const gates = (frames: VisualFrame[]): string[] =>
-            frames.map((frame) => String(frame.meta["gate"] ?? "")).filter((gate) => gate.length > 0);
+            frames
+                .map((frame) => String(frame.meta["gate"] ?? ""))
+                .filter((gate) => gate.length > 0);
         expect(gates(collect([1, 2, 3, 4, 5]))).toEqual(gates(collect([5, 4, 3, 2, 1])));
     });
 

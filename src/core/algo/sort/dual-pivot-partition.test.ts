@@ -60,7 +60,12 @@ describe("DualPivotPartition", () => {
     });
 
     it("handles duplicate pivots and already ordered endpoints", () => {
-        for (const input of [[5, 5, 5, 5], [1, 9], [9, 1], [2, 2, 1, 1, 3, 3]]) {
+        for (const input of [
+            [5, 5, 5, 5],
+            [1, 9],
+            [9, 1],
+            [2, 2, 1, 1, 3, 3],
+        ]) {
             const frames = collect(input);
             assertFrameShape(frames);
             const last = frames[frames.length - 1]!;
@@ -73,7 +78,8 @@ describe("DualPivotPartition", () => {
     it("reports region counts that sum correctly", () => {
         const frames = collect(mod.defaultInput);
         const m = frames[frames.length - 1]!.meta;
-        const total = (m.lessCount as number) + (m.middleCount as number) + (m.greaterCount as number) + 2;
+        const total =
+            (m.lessCount as number) + (m.middleCount as number) + (m.greaterCount as number) + 2;
         expect(total).toBe((mod.defaultInput as number[]).length);
     });
 });

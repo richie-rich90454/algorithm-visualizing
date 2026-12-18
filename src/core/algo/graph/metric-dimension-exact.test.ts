@@ -47,16 +47,26 @@ function distancesOf(graph: Record<string, string[]>): {
     return { labels, dist };
 }
 
-function resolves(set: string[], labels: string[], dist: Map<string, Map<string, number>>): boolean {
+function resolves(
+    set: string[],
+    labels: string[],
+    dist: Map<string, Map<string, number>>,
+): boolean {
     for (let i = 0; i < labels.length; i++) {
         for (let j = i + 1; j < labels.length; j++) {
-            if (!set.some((s) => dist.get(s)?.get(labels[i]) !== dist.get(s)?.get(labels[j]))) return false;
+            if (!set.some((s) => dist.get(s)?.get(labels[i]) !== dist.get(s)?.get(labels[j])))
+                return false;
         }
     }
     return true;
 }
 
-function* combos(items: string[], k: number, start = 0, prefix: string[] = []): Generator<string[]> {
+function* combos(
+    items: string[],
+    k: number,
+    start = 0,
+    prefix: string[] = [],
+): Generator<string[]> {
     if (prefix.length === k) {
         yield [...prefix];
         return;
@@ -92,7 +102,12 @@ describe("Metric Dimension", () => {
         expect(finalMeta({ graph: path }, "dimension")).toBe(1);
         const star = { H: ["A", "B", "C", "D"], A: ["H"], B: ["H"], C: ["H"], D: ["H"] };
         expect(finalMeta({ graph: star }, "dimension")).toBe(3);
-        const k4 = { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] };
+        const k4 = {
+            A: ["B", "C", "D"],
+            B: ["A", "C", "D"],
+            C: ["A", "B", "D"],
+            D: ["A", "B", "C"],
+        };
         expect(finalMeta({ graph: k4 }, "dimension")).toBe(3);
         expect(finalMeta(mod.defaultInput, "dimension")).toBe(2);
     });
@@ -119,7 +134,11 @@ describe("Metric Dimension", () => {
     });
 
     it("is deterministic", () => {
-        expect(finalMeta(mod.defaultInput, "resolvingSet")).toBe(finalMeta(mod.defaultInput, "resolvingSet"));
-        expect(finalMeta(mod.defaultInput, "dimension")).toBe(finalMeta(mod.defaultInput, "dimension"));
+        expect(finalMeta(mod.defaultInput, "resolvingSet")).toBe(
+            finalMeta(mod.defaultInput, "resolvingSet"),
+        );
+        expect(finalMeta(mod.defaultInput, "dimension")).toBe(
+            finalMeta(mod.defaultInput, "dimension"),
+        );
     });
 });

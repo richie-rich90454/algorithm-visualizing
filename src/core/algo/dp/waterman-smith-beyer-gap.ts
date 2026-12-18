@@ -84,11 +84,17 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GapInput | null) ?? {};
-    const a = String(task.a ?? "AGCT").toUpperCase();
-    const b = String(task.b ?? "GCTA").toUpperCase();
-    const gapTable = Array.isArray(task.gapCosts) && task.gapCosts.length > 0
-        ? task.gapCosts
-        : [0, 2, 3, 5, 6];
+    const a = String(task.a ?? "AGCT")
+        .toUpperCase()
+        .slice(0, 20);
+    const b = String(task.b ?? "GCTA")
+        .toUpperCase()
+        .slice(0, 20);
+    const gapTable = (
+        Array.isArray(task.gapCosts) && task.gapCosts.length > 0 ? task.gapCosts : [0, 2, 3, 5, 6]
+    )
+        .slice(0, 40)
+        .map((v) => Math.max(0, Number(v) || 0));
     const maxKnown = gapTable.length - 1;
     const gap = (length: number): number => {
         if (length <= 0) return 0;

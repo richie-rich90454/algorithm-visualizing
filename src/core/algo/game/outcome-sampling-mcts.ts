@@ -33,16 +33,31 @@ const EXPECTED = PAYOFF.map((r) => PRIOR[0]! * r[0]! + PRIOR[1]! * r[1]!);
 function entities(mean: number[], visits: number[], hot: number): VisualEntity[] {
     return [
         {
-            id: "root", type: "node" as const, label: "Outcome Sampling MCTS",
-            value: 0, state: "idle", x: 0, y: 0, width: 0, height: 0,
+            id: "root",
+            type: "node" as const,
+            label: "Outcome Sampling MCTS",
+            value: 0,
+            state: "idle",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { parentId: "root" },
         },
         ...NAMES.map((name, i) => ({
-            id: `action-${name}`, type: "node" as const,
+            id: `action-${name}`,
+            type: "node" as const,
             label: `${name} ${mean[i]!.toFixed(2)} (w=${(visits[i] ?? 0).toFixed(0)})`,
             value: mean[i] ?? 0,
-            state: (i === hot ? "comparing" : (visits[i] ?? 0) > 0 ? "highlight" : "unvisited") as EntityState,
-            x: 0, y: 0, width: 0, height: 0,
+            state: (i === hot
+                ? "comparing"
+                : (visits[i] ?? 0) > 0
+                  ? "highlight"
+                  : "unvisited") as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
             metadata: { parentId: "root", visits: visits[i] ?? 0 },
         })),
     ];
@@ -74,9 +89,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const total = visits.reduce((a, b) => a + b, 0);
             let best = -Infinity;
             for (let a = 0; a < NAMES.length; a += 1) {
-                const score = weighted[a]! / visits[a]! +
-                    c * Math.sqrt(Math.log(total) / visits[a]!);
-                if (score > best) { best = score; chosen = a; }
+                const score =
+                    weighted[a]! / visits[a]! + c * Math.sqrt(Math.log(total) / visits[a]!);
+                if (score > best) {
+                    best = score;
+                    chosen = a;
+                }
             }
         }
         const r = rand();
@@ -93,13 +111,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step++,
                 entities: entities(mean, visits, chosen),
                 edges: [],
-                description: `Playout ${s + 1}: sampled outcome ${hidden} under ${NAMES[chosen]}, backed up with weight ${weight.toFixed(1)}.`,
+                description: `Playout ${s + 1}: UCT selected ${NAMES[chosen]} and the chance node sampled outcome ${hidden}.`,
+                codeLineNumber: 1,
+                layout: "tree",
+                meta: { sims: s + 1, visits: [...visits], mean, chosen, hidden, reward },
+            };
+            yield {
+                stepNumber: step++,
+                entities: entities(mean, visits, chosen),
+                edges: [],
+                description: `Backed up reward ${reward} with inverse-probability weight ${weight.toFixed(1)} for the sampled outcome.`,
                 codeLineNumber: 2,
                 layout: "tree",
-                meta: { sims: s + 1, visits: [...visits], mean },
+                meta: { sims: s + 1, visits: [...visits], mean, chosen, hidden, reward, weight },
             };
         }
     }
+
+    yield {
+        stepNumber: step++,
+        entities: entities(
+            visits.map((v, i) => (v > 0 ? weighted[i]! / v : 0)),
+            visits,
+            -1,
+        ),
+        edges: [],
+        description: `The playout budget of ${sims} simulation(s) is exhausted.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { sims, visits: [...visits] },
+    };
 
     const mean = visits.map((v, i) => (v > 0 ? weighted[i]! / v : 0));
     let best = 0;
@@ -113,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Weighted estimates recommend ${NAMES[best]} with value ${mean[best]!.toFixed(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { mean, best: NAMES[best], winner: NAMES[best] },
     };
@@ -129,10 +170,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize visit counts and weighted reward totals",
-        "for each playout select an action by UCT",
-        "at the chance node sample one outcome from its distribution",
-        "weight the observed reward by one over the outcome probability",
-        "back up the weighted reward to the chosen action",
+        "for each playout select an action by UCT and sample one chance outcome",
+        "weight the observed reward by one over the outcome probability and back it up",
         "repeat until the playout budget is exhausted",
         "recommend the action with the largest weighted mean",
     ],

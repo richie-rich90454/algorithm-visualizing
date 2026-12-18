@@ -142,7 +142,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         .filter((rule) => Array.isArray(rule.pattern) && rule.pattern.length > 0)
         .map((rule) => ({
             pattern: rule.pattern.map((token) => String(token)),
-            replacement: Array.isArray(rule.replacement) ? rule.replacement.map((token) => String(token)) : [],
+            replacement: Array.isArray(rule.replacement)
+                ? rule.replacement.map((token) => String(token))
+                : [],
             cost: Number.isFinite(rule.cost) ? Math.max(0, Number(rule.cost)) : 0,
         }));
     const n = instructions.length;
@@ -168,11 +170,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const costOf = (instruction: string): number => costs[instruction] ?? 1;
 
-    yield frame(0, -1, `${n} instructions and ${rules.length} rewrite rules; dp[i] is the best cost of the suffix from i.`);
+    yield frame(
+        0,
+        -1,
+        `${n} instructions and ${rules.length} rewrite rules; dp[i] is the best cost of the suffix from i.`,
+    );
 
     dp[n] = 0;
     choices[n] = "end";
-    yield frame(1, n, "Base case: dp[n] = 0 because the empty suffix costs nothing.", {}, new Map([[`dp-${n}`, "sorted"]]));
+    yield frame(
+        1,
+        n,
+        "Base case: dp[n] = 0 because the empty suffix costs nothing.",
+        {},
+        new Map([[`dp-${n}`, "sorted"]]),
+    );
 
     for (let i = n - 1; i >= 0; i -= 1) {
         yield frame(2, i, `Optimize the suffix starting at instruction ${i}: ${instructions[i]}.`);
@@ -212,19 +224,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 choices[i] = `${rule.pattern.join("+")}=>${rule.replacement.join("+") || "drop"}`;
             }
             yield frame(
-                5,
+                6,
                 i,
                 `Candidate cost ${rule.cost} + ${dp[i + rule.pattern.length] ?? 0} = ${candidate}; dp[${i}] is now ${dp[i]}.`,
                 { candidate, best: dp[i] ?? 0 },
             );
         }
 
-        yield frame(
-            6,
-            i,
-            `Keep the best choice at ${i}: ${choices[i]} with cost ${dp[i]}.`,
-            { best: dp[i] ?? 0 },
-        );
+        yield frame(5, i, `Keep the best choice at ${i}: ${choices[i]} with cost ${dp[i]}.`, {
+            best: dp[i] ?? 0,
+        });
     }
 
     yield frame(
@@ -251,8 +260,8 @@ const module: AlgorithmModule = {
         "for i <- n-1 down to 0",
         "dp[i] <- cost(instruction[i]) + dp[i+1], leaving the instruction alone",
         "for each rule whose pattern matches at i",
-        "dp[i] <- min(dp[i], rule.cost + dp[i + pattern length])",
         "record the choice that produced dp[i]",
+        "dp[i] <- min(dp[i], rule.cost + dp[i + pattern length])",
         "done: dp[0] is the minimum cost; follow the choices to rebuild the code",
     ],
     education: {

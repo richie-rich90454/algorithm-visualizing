@@ -25,24 +25,38 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-interface Tx { id: number; startTs: number; reads?: string[]; writes?: Record<string, number> }
+interface Tx {
+    id: number;
+    startTs: number;
+    reads?: string[];
+    writes?: Record<string, number>;
+}
 
 /** Independent validation simulation with a flat version list. */
-function reference(transactions: Tx[]): { decisions: string[]; db: Map<string, { value: number; ts: number }> } {
+function reference(transactions: Tx[]): {
+    decisions: string[];
+    db: Map<string, { value: number; ts: number }>;
+} {
     const db = new Map<string, { value: number; ts: number }>();
     const committed: Array<{ id: number; commitTs: number; writeKeys: string[] }> = [];
     const decisions: string[] = [];
     let counter = 0;
     for (const tx of transactions) {
         const reads = tx.reads ?? [];
-        const conflict = committed.some((c) => c.commitTs > tx.startTs && c.writeKeys.some((key) => reads.includes(key)));
+        const conflict = committed.some(
+            (c) => c.commitTs > tx.startTs && c.writeKeys.some((key) => reads.includes(key)),
+        );
         if (conflict) {
             decisions.push(`tx${tx.id}:abort`);
             continue;
         }
         counter += 1;
         const writeKeys = Object.keys(tx.writes ?? {});
-        for (const key of writeKeys) db.set(key, { value: (tx.writes as Record<string, number>)[key] as number, ts: counter });
+        for (const key of writeKeys)
+            db.set(key, {
+                value: (tx.writes as Record<string, number>)[key] as number,
+                ts: counter,
+            });
         committed.push({ id: tx.id, commitTs: counter, writeKeys });
         decisions.push(`tx${tx.id}:commit`);
     }

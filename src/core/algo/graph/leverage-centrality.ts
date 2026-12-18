@@ -48,9 +48,14 @@ const DEFAULT_EDGES: Array<[string, string]> = [
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : DEFAULT_EDGES;
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : DEFAULT_EDGES;
     const edgesIn = rawEdges.filter(
-        (pair) => Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string" && pair[0] !== pair[1],
+        (pair) =>
+            Array.isArray(pair) &&
+            typeof pair[0] === "string" &&
+            typeof pair[1] === "string" &&
+            pair[0] !== pair[1],
     );
     const labels = [...new Set(edgesIn.flatMap(([a, b]) => [a, b]))].sort();
 
@@ -67,7 +72,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         simpleAdjacency[label] = [...(adjacency[label] ?? [])].sort();
     }
 
-    const degree = new Map<string, number>(labels.map((label) => [label, adjacency[label]?.size ?? 0]));
+    const degree = new Map<string, number>(
+        labels.map((label) => [label, adjacency[label]?.size ?? 0]),
+    );
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
     const edges = makeGraphEdges(simpleAdjacency);
     for (const edge of edges) {
@@ -102,7 +109,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "graph",
-            meta: { scores: Object.fromEntries([...scores].map(([key, value]) => [key, Number(value.toFixed(6))])), ...((meta as Record<string, MetaValue>) ?? {}) },
+            meta: {
+                scores: Object.fromEntries(
+                    [...scores].map(([key, value]) => [key, Number(value.toFixed(6))]),
+                ),
+                ...((meta as Record<string, MetaValue>) ?? {}),
+            },
         };
     };
 
@@ -116,9 +128,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const vertex of labels) {
         const neighbors = simpleAdjacency[vertex] ?? [];
         const k = degree.get(vertex) ?? 0;
-        yield snapshot(`Score vertex ${vertex} with degree ${k}.`, 1, { vertex, degree: k }, vertex, neighbors);
+        yield snapshot(
+            `Score vertex ${vertex} with degree ${k}.`,
+            1,
+            { vertex, degree: k },
+            vertex,
+            neighbors,
+        );
         let total = 0;
-        yield snapshot(`Start the running sum for ${vertex} at zero.`, 2, { vertex, partial: 0 }, vertex, neighbors);
+        yield snapshot(
+            `Start the running sum for ${vertex} at zero.`,
+            2,
+            { vertex, partial: 0 },
+            vertex,
+            neighbors,
+        );
         for (let index = 0; index < neighbors.length; index += 1) {
             const neighbor = neighbors[index] as string;
             const ku = degree.get(neighbor) ?? 0;
@@ -127,7 +151,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snapshot(
                 `Neighbor ${neighbor} has degree ${ku}, so it contributes ${term.toFixed(4)}.`,
                 3,
-                { vertex, neighbor, term: Number(term.toFixed(6)), partial: Number(total.toFixed(6)) },
+                {
+                    vertex,
+                    neighbor,
+                    term: Number(term.toFixed(6)),
+                    partial: Number(total.toFixed(6)),
+                },
                 vertex,
                 neighbors,
             );

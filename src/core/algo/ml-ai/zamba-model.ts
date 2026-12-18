@@ -46,7 +46,7 @@ export function zamba(
     tokens: number[],
     opts: { layers?: number; sharedEvery?: number; decay?: number; write?: number } = {},
 ): { perLayer: number[][]; output: number[]; kernel: number[] } {
-    const layers = Math.max(1, opts.layers ?? 4);
+    const layers = Math.min(200, Math.max(1, Math.floor(opts.layers ?? 4)));
     const every = Math.max(1, opts.sharedEvery ?? 2);
     const decay = opts.decay ?? 0.6;
     const write = opts.write ?? 1;
@@ -97,11 +97,16 @@ function bars(values: number[], state: EntityState): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ZambaInput | null) ?? {};
     const tokens: number[] = (task.tokens ?? [2, -1, 1.5, 0.5, -0.5, 1]).slice();
-    const layers = Math.max(1, Math.floor(task.layers ?? 4));
-    const every = Math.max(1, Math.floor(task.sharedEvery ?? 2));
+    const layers = Math.min(200, Math.max(1, Math.floor(task.layers ?? 4)));
+    const every = Math.min(1000, Math.max(1, Math.floor(task.sharedEvery ?? 2)));
     const decay = task.decay ?? 0.6;
     const write = task.write ?? 1;
-    const { perLayer, output, kernel } = zamba(tokens, { layers, sharedEvery: every, decay, write });
+    const { perLayer, output, kernel } = zamba(tokens, {
+        layers,
+        sharedEvery: every,
+        decay,
+        write,
+    });
     let step = 0;
 
     yield {
@@ -123,9 +128,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(values, "comparing"),
             edges: [],
             description: `Layer ${layer + 1}: ${useShared ? "reused shared global attention" : "state-space recurrence"}.`,
-            codeLineNumber: useShared ? 1 : 2,
+            codeLineNumber: useShared ? (layer === 1 ? 1 : 3) : 2,
             layout: "array",
-            meta: { phase: "layer", layer: layer + 1, mixer: useShared ? "shared-attention" : "ssm", values },
+            meta: {
+                phase: "layer",
+                layer: layer + 1,
+                mixer: useShared ? "shared-attention" : "ssm",
+                values,
+            },
         };
         step += 1;
     }
@@ -135,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(output, "sorted"),
         edges: [],
         description: `Done: ${layers} layer(s) with a single shared attention block produced the output.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", output, perLayer, kernel },
     };
@@ -170,7 +180,13 @@ const module: AlgorithmModule = {
     name: "Zamba Hybrid Model",
     category: "ml-ai",
     complexity: { time: "O(layers * n)", space: "O(layers * n)" },
-    defaultInput: { tokens: [2, -1, 1.5, 0.5, -0.5, 1], layers: 4, sharedEvery: 2, decay: 0.6, write: 1 },
+    defaultInput: {
+        tokens: [2, -1, 1.5, 0.5, -0.5, 1],
+        layers: 4,
+        sharedEvery: 2,
+        decay: 0.6,
+        write: 1,
+    },
     visualType: "array",
     run,
     pseudocode: [

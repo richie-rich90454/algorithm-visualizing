@@ -96,9 +96,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const replay: Array<{ set: string[]; full: boolean; moves: Array<[string, string]> }> = [];
     let best: string[] | null = null;
+    // shortcut: candidate enumeration is 2^n, so cap how many sets are closed.
+    const MAX_CANDIDATES = 20000;
+    let examined = 0;
+    let exhausted = false;
     search: for (let size = 0; size <= vertices.length; size += 1) {
         const combo: number[] = Array.from({ length: size }, (_, i) => i);
         for (;;) {
+            if (examined >= MAX_CANDIDATES) {
+                exhausted = true;
+                break search;
+            }
+            examined += 1;
             const chosen = combo.map((i) => vertices[i] as string);
             const { black, moves } = closure(chosen);
             const full = black.size === vertices.length;
@@ -158,7 +167,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let stoppedShown = false;
 
     for (let index = 0; index < replay.length; index += 1) {
-        const attempt = replay[index] as { set: string[]; full: boolean; moves: Array<[string, string]> };
+        const attempt = replay[index] as {
+            set: string[];
+            full: boolean;
+            moves: Array<[string, string]>;
+        };
         const black = new Set(attempt.set);
         const shown = attempt.moves.slice(0, 8);
         for (const [forcer, forced] of shown) {
@@ -222,11 +235,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield snap(
-        `Zero forcing number Z(G) = ${best?.length ?? 0}, witnessed by {${(best ?? []).join(", ")}}.`,
+        best !== null
+            ? `Zero forcing number Z(G) = ${best.length}, witnessed by {${best.join(", ")}}.`
+            : exhausted
+              ? `Search capped after ${examined} candidate set(s) without finding a zero forcing set.`
+              : `Zero forcing number Z(G) = 0, witnessed by the empty set.`,
         6,
         new Set(best ?? []),
         {},
-        { candidateSize: best?.length ?? 0, blackCount: best?.length ?? 0 },
+        {
+            candidateSize: best?.length ?? 0,
+            blackCount: best?.length ?? 0,
+            exhausted,
+        },
     );
 }
 

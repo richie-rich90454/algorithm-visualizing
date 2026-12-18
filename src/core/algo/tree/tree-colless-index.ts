@@ -110,13 +110,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const stack: Array<{ id: string; phase: number }> = roots
         .map((id) => ({ id, phase: 0 }))
         .reverse();
+    const scheduled = new Set<string>(stack.map((entry) => entry.id));
     while (stack.length > 0) {
         const top = stack[stack.length - 1] as { id: string; phase: number };
         const kids = children.get(top.id) ?? [];
         if (top.phase < kids.length) {
             const kid = kids[top.phase] as string;
             top.phase += 1;
-            stack.push({ id: kid, phase: 0 });
+            if (!scheduled.has(kid)) {
+                scheduled.add(kid);
+                stack.push({ id: kid, phase: 0 });
+            }
         } else {
             stack.pop();
             order.push(top.id);

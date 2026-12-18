@@ -93,14 +93,13 @@ function makePoints(history: SearchSample[], bestIndex: number, center: number[]
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             center?: number[];
             bounds?: [number, number];
             samples?: number;
             seed?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const center: number[] = task.center ?? [1.5, -1.5];
     const bounds: [number, number] =
         Array.isArray(task.bounds) && task.bounds.length === 2 ? task.bounds : [-2, 2];
@@ -124,21 +123,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestIndex = -1;
     for (let i = 0; i < result.history.length; i += 1) {
         const sample = result.history[i]!;
-        const isImprovement = sample.value < bestValue;
-        if (isImprovement) {
-            bestValue = sample.value;
-            bestIndex = i;
-        }
         yield {
             stepNumber: step,
             entities: makePoints(result.history.slice(0, i + 1), bestIndex, center),
             edges: [],
-            description: `Trial ${i + 1}: configuration [${sample.config.map((v) => v.toFixed(2)).join(", ")}] scores ${sample.value.toFixed(4)}; best so far ${bestValue.toFixed(4)}.`,
-            codeLineNumber: isImprovement ? 3 : 2,
+            description: `Trial ${i + 1}: drew configuration [${sample.config.map((v) => v.toFixed(2)).join(", ")}] uniformly from the box.`,
+            codeLineNumber: 1,
             layout: "point",
-            meta: { samples: i + 1, bestValue, bestConfig: result.history[bestIndex]!.config, bounds, seed },
+            meta: {
+                samples: i + 1,
+                bestValue,
+                bestConfig: bestIndex >= 0 ? result.history[bestIndex]!.config : [],
+                bounds,
+                seed,
+            },
         };
         step += 1;
+
+        const isImprovement = sample.value < bestValue;
+        yield {
+            stepNumber: step,
+            entities: makePoints(result.history.slice(0, i + 1), bestIndex, center),
+            edges: [],
+            description: `Trial ${i + 1}: objective ${sample.value.toFixed(4)}; best so far ${Math.min(bestValue, sample.value).toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: {
+                samples: i + 1,
+                bestValue: Math.min(bestValue, sample.value),
+                bestConfig: bestIndex >= 0 ? result.history[bestIndex]!.config : [],
+                bounds,
+                seed,
+            },
+        };
+        step += 1;
+
+        if (isImprovement) {
+            bestValue = sample.value;
+            bestIndex = i;
+            yield {
+                stepNumber: step,
+                entities: makePoints(result.history.slice(0, i + 1), bestIndex, center),
+                edges: [],
+                description: `Trial ${i + 1} improves the record to ${bestValue.toFixed(4)}; kept as the best configuration.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    samples: i + 1,
+                    bestValue,
+                    bestConfig: result.history[bestIndex]!.config,
+                    bounds,
+                    seed,
+                },
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -146,9 +185,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makePoints(result.history, bestIndex, center),
         edges: [],
         description: `Best of ${count} random configurations is [${result.bestConfig.map((v) => v.toFixed(3)).join(", ")}] with objective ${result.bestValue.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "point",
-        meta: { converged: true, samples: count, bestValue: result.bestValue, bestConfig: result.bestConfig, bounds, seed },
+        meta: {
+            converged: true,
+            samples: count,
+            bestValue: result.bestValue,
+            bestConfig: result.bestConfig,
+            bounds,
+            seed,
+        },
     };
 }
 
@@ -186,8 +232,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose a distribution and a budget of trials",
-        "for each trial",
-        "draw one configuration independently from the distribution",
+        "for each trial draw one configuration independently from the distribution",
         "evaluate the objective on that configuration",
         "keep it as the best when its value improves the record",
         "done: report the best configuration found",

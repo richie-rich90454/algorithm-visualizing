@@ -71,10 +71,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (bias.length < 2) {
         bias.push(0);
     }
-    const layers = typeof task.layers === "number" ? Math.max(1, Math.floor(task.layers)) : 6;
-    const crossover = typeof task.crossover === "number"
-        ? Math.max(0, Math.min(layers, Math.floor(task.crossover)))
-        : 3;
+    const layers =
+        typeof task.layers === "number" ? Math.min(200, Math.max(1, Math.floor(task.layers))) : 6;
+    const crossover =
+        typeof task.crossover === "number"
+            ? Math.max(0, Math.min(layers, Math.floor(task.crossover)))
+            : 3;
 
     const encode = (z: number[]): number[] => [
         (map[0] ?? 0) * (z[0] ?? 0) + (map[1] ?? 0) * (z[1] ?? 0) + (bias[0] ?? 0),
@@ -176,7 +178,7 @@ const module: AlgorithmModule = {
             "Karras, Laine, Aittala, Hellsten and Lehtinen, Analyzing and Improving the Image Quality of StyleGAN, CVPR 2020",
         ],
         workedExample:
-            "With mapping matrix entries 0.8, 0.2, -0.3, 0.9 and bias (0.1, -0.1), latent (1, -1) maps to about (0.7, -1.3) and latent (-0.5, 2) maps to about (-0.1, 1.75). With six layers and crossover three, the first three layers receive the first style and the last three receive the second, so coarse structure and fine detail come from different sources.",
+            "With mapping matrix entries 0.8, 0.2, -0.3, 0.9 and bias (0.1, -0.1), latent (1, -1) maps to about (0.7, -1.3) and latent (-0.5, 2) maps to about (0.1, 1.85). With six layers and crossover three, the first three layers receive the first style and the last three receive the second, so coarse structure and fine detail come from different sources.",
     },
     id: "stylegan",
     name: "StyleGAN Style Mixing",

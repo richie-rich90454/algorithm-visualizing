@@ -37,8 +37,12 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Map<string, Set<string>>;
 
+const MAX_VERTICES = 12;
+
 function buildGraph(raw: Record<string, string[]>): { labels: string[]; adjacency: Adjacency } {
-    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)])].sort();
+    const labels = [
+        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map(String)]),
+    ].sort();
     const adjacency: Adjacency = new Map(labels.map((label) => [label, new Set<string>()]));
     for (const [source, targets] of Object.entries(raw)) {
         for (const target of targets) {
@@ -84,7 +88,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const u of labels) {
             for (const v of adjacency.get(u) ?? []) {
                 if (u >= v) continue;
-                const cross = (sideA.includes(u) && sideB.includes(v)) || (sideB.includes(u) && sideA.includes(v));
+                const cross =
+                    (sideA.includes(u) && sideB.includes(v)) ||
+                    (sideB.includes(u) && sideA.includes(v));
                 edges.push({
                     id: `edge-${u}-${v}`,
                     sourceId: `node-${u}`,
@@ -112,8 +118,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snapshot(`Read a graph on ${labels.length} vertices.`, 0, { vertices: labels.length });
     step += 1;
 
-    yield snapshot(`Anchor the enumeration at ${anchor || "none"} to visit each partition once.`, 1, { anchor });
+    yield snapshot(
+        `Anchor the enumeration at ${anchor || "none"} to visit each partition once.`,
+        1,
+        { anchor },
+    );
     step += 1;
+
+    if (labels.length > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${labels.length} vertices; the exact partition enumeration is capped at ${MAX_VERTICES}, so the splits are undecided.`,
+            6,
+            { splitCount: "undecided", prime: "undecided", capped: true },
+        );
+        return;
+    }
 
     for (let mask = 0; mask < 1 << rest.length; mask += 1) {
         const sideA = [anchor, ...rest.filter((_, i) => (mask & (1 << i)) !== 0)].sort();
@@ -122,10 +141,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
 
-        yield snapshot(`Test the partition A={${sideA.join(",")}} and B={${sideB.join(",")}}.`, 2, {
-            sizeA: sideA.length,
-            sizeB: sideB.length,
-        }, sideA, sideB);
+        yield snapshot(
+            `Test the partition A={${sideA.join(",")}} and B={${sideB.join(",")}}.`,
+            2,
+            {
+                sizeA: sideA.length,
+                sizeB: sideB.length,
+            },
+            sideA,
+            sideB,
+        );
         step += 1;
 
         let cross = 0;
@@ -153,7 +178,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const zero = cross === 0;
         yield snapshot(
-            zero ? "No cross edge exists: the graph falls apart along this cut." : "There is at least one cross edge.",
+            zero
+                ? "No cross edge exists: the graph falls apart along this cut."
+                : "There is at least one cross edge.",
             5,
             { disconnected: zero },
             sideA,
@@ -165,22 +192,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             splits.push({ a: sideA, b: sideB, complete });
             yield snapshot(
                 `Record the ${complete ? "join" : "cut"} split {${sideA.join(",")}}|{${sideB.join(",")}}.`,
-                6,
+                5,
                 { recorded: true, complete },
                 sideA,
                 sideB,
                 true,
             );
         } else {
-            yield snapshot("Discard the partition: it is neither a join nor a cut.", 7, { recorded: false }, sideA, sideB);
+            yield snapshot(
+                "Discard the partition: it is neither a join nor a cut.",
+                5,
+                { recorded: false },
+                sideA,
+                sideB,
+            );
         }
         step += 1;
     }
 
     const nontrivial = splits.filter((entry) => entry.a.length >= 2 && entry.b.length >= 2);
     yield snapshot(
-        `Nontrivial splits: ${nontrivial.map((entry) => `{${entry.a.join(",")}}|{${entry.b.join(",")}}`).join(" ").trim() || "none"}. The graph is ${nontrivial.length === 0 ? "prime" : "not prime"}.`,
-        8,
+        `Nontrivial splits: ${
+            nontrivial
+                .map((entry) => `{${entry.a.join(",")}}|{${entry.b.join(",")}}`)
+                .join(" ")
+                .trim() || "none"
+        }. The graph is ${nontrivial.length === 0 ? "prime" : "not prime"}.`,
+        6,
         {
             splitCount: splits.length,
             nontrivial: nontrivial.map((entry) => `${entry.a.join("")}|${entry.b.join("")}`).sort(),
@@ -203,9 +241,7 @@ const module: AlgorithmModule = {
         "for each subset A that contains the anchor and leaves a nonempty B",
         "count the edges between A and B",
         "mark the partition complete when every cross pair is an edge",
-        "mark the partition disconnected when no cross edge exists",
-        "record the partition as a split when either mark holds",
-        "otherwise discard it",
+        "mark the partition disconnected when no cross edge exists; record it as a split when either mark holds, otherwise discard it",
         "report every recorded split and whether the graph is prime",
     ],
     education: {

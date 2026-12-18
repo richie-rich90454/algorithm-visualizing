@@ -25,13 +25,7 @@
  *   - The final frame paints the optimal subset GREEN (sorted).
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    VisualEdge,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface DenseInput {
@@ -134,7 +128,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   ];
         const entities: VisualEntity[] = baseNodes.map((node) => {
             const label = String(node.metadata["label"]);
-            return { ...node, state: (selected.has(label) ? "active" : "unvisited") as EntityState };
+            return {
+                ...node,
+                state: (selected.has(label) ? "active" : "unvisited") as EntityState,
+            };
         });
         const frameEdges: VisualEdge[] = edges.map((edge) => ({
             ...edge,
@@ -173,11 +170,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Set(),
             new Set(),
             "The graph is empty, so the only subset is empty and has no edges.",
-            5,
+            4,
             { bestSubset: [], bestEdges: 0, bestDensity: 0, subsetsChecked: 1, k: 0 },
         );
         return;
     }
+
+    yield emit(
+        step,
+        new Set(),
+        new Set(),
+        `Enumerating every ${k}-vertex subset of the ${n} vertices.`,
+        1,
+        { vertices: n, k, subsetsChecked: 0 },
+    );
+    step += 1;
 
     for (let mask = 0; mask < 1 << n; mask += 1) {
         if (popcount(mask) !== k) {
@@ -199,7 +206,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         const density = maxEdges === 0 ? 0 : count / maxEdges;
-        if (count > bestEdges) {
+        const improved = count > bestEdges;
+        if (improved) {
             bestEdges = count;
             bestMask = mask;
             bestLabels = [...selected];
@@ -209,13 +217,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             selected,
             induced,
             `Subset {${[...selected].join(", ")}} induces ${count} edge(s); density ${density.toFixed(2)}.`,
-            3,
+            improved ? 3 : 2,
             {
                 subset: [...selected],
                 inducedEdges: count,
                 density,
                 bestEdges: Math.max(0, bestEdges),
                 subsetsChecked,
+                improved,
             },
         );
         step += 1;
@@ -239,7 +248,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         bestSelected,
         bestInduced,
         `Densest subset {${bestLabels.join(", ")}} has ${bestEdges} edge(s); density ${finalDensity.toFixed(2)} over ${subsetsChecked} subset(s).`,
-        5,
+        4,
         {
             bestSubset: bestLabels,
             bestEdges: Math.max(0, bestEdges),
@@ -294,8 +303,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build the undirected edge set from the adjacency lists",
         "enumerate every vertex subset of size k",
-        "count edges whose two endpoints lie in the subset",
-        "compare the count with the best count seen so far",
+        "count edges whose two endpoints lie in the subset and compare with the best",
         "keep the subset attaining the highest count",
         "done: report the densest subset, count and density",
     ],

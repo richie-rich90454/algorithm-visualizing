@@ -33,7 +33,7 @@ describe("DropoutRegularization", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames, input.activations.length);
         const scale = 1 / (1 - input.rate);
-        for (const frame of frames.slice(1, -1)) {
+        for (const frame of frames.filter((f) => Array.isArray(f.meta["outputs"]))) {
             const mask = frame.meta["mask"] as number[];
             frame.entities.forEach((entity, index) => {
                 const expected = input.activations[index]! * mask[index]!;
@@ -61,7 +61,7 @@ describe("DropoutRegularization", () => {
     it("keeps every unit when the drop rate is zero", () => {
         const frames = [...mod.run({ activations: [1, 2, 3], rate: 0, seed: 5, trials: 3 })];
         checkFrames(frames, 3);
-        for (const frame of frames.slice(1, -1)) {
+        for (const frame of frames.filter((f) => Array.isArray(f.meta["outputs"]))) {
             const mask = frame.meta["mask"] as number[];
             expect(mask).toEqual([1, 1, 1]);
         }

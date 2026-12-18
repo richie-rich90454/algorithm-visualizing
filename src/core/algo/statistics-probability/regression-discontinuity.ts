@@ -33,7 +33,13 @@ interface RdInput {
 }
 
 /** Build one bar per observation showing the outcome. */
-function makeBars(points: Array<[number, number]>, cutoff: number, bandwidth: number, current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    points: Array<[number, number]>,
+    cutoff: number,
+    bandwidth: number,
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return points.map((point, index) => {
         const inside = Math.abs(point[0] - cutoff) <= bandwidth;
         let state: EntityState = "idle";
@@ -60,7 +66,12 @@ function makeBars(points: Array<[number, number]>, cutoff: number, bandwidth: nu
 }
 
 /** Fit a weighted line of y on (x minus cutoff) and return the value at zero. */
-function localIntercept(points: Array<[number, number]>, cutoff: number, bandwidth: number, side: -1 | 1): number | null {
+function localIntercept(
+    points: Array<[number, number]>,
+    cutoff: number,
+    bandwidth: number,
+    side: -1 | 1,
+): number | null {
     let s0 = 0;
     let s1 = 0;
     let s2 = 0;
@@ -126,34 +137,88 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Estimating a discontinuity at ${cutoff.toFixed(2)} with bandwidth ${bandwidth.toFixed(2)} over ${n} points.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { effect, left: leftValue, right: rightValue, cutoff, bandwidth, inBandwidth, count: n },
+        meta: {
+            effect,
+            left: leftValue,
+            right: rightValue,
+            cutoff,
+            bandwidth,
+            inBandwidth,
+            count: n,
+        },
     };
     let step = 1;
 
     for (let i = 0; i < n; i += 1) {
         const inside = Math.abs(points[i]![0] - cutoff) <= bandwidth;
+        const meta = {
+            effect,
+            left: leftValue,
+            right: rightValue,
+            cutoff,
+            bandwidth,
+            inBandwidth,
+            count: n,
+            revealed: i + 1,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(points, cutoff, bandwidth, i, false),
             edges: [],
-            description: `Point ${i}: x ${points[i]![0].toFixed(2)}, y ${points[i]![1].toFixed(2)}${inside ? " inside the bandwidth" : " outside the bandwidth"}.`,
-            codeLineNumber: inside ? 3 : 2,
+            description: `Point ${i}: x ${points[i]![0].toFixed(2)} is ${inside ? "inside" : "outside"} the bandwidth.`,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { effect, left: leftValue, right: rightValue, cutoff, bandwidth, inBandwidth, count: n, revealed: i + 1 },
+            meta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(points, cutoff, bandwidth, i, false),
+            edges: [],
+            description: `Point ${i}: ${points[i]![0] <= cutoff ? "left" : "right"}-side triangular weight ${inside ? (1 - Math.abs(points[i]![0] - cutoff) / bandwidth).toFixed(3) : "0"} accumulates into the fit.`,
+            codeLineNumber: inside ? (points[i]![0] <= cutoff ? 2 : 3) : 1,
+            layout: "array",
+            meta,
+        };
     }
 
+    const finalMeta = {
+        effect,
+        left: leftValue,
+        right: rightValue,
+        cutoff,
+        bandwidth,
+        inBandwidth,
+        count: n,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(points, cutoff, bandwidth, -1, false),
+        edges: [],
+        description: `Read each fitted line at the cutoff: left ${leftValue.toFixed(3)}, right ${rightValue.toFixed(3)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(points, cutoff, bandwidth, -1, false),
+        edges: [],
+        description: `Discontinuity = right minus left = ${effect.toFixed(3)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: finalMeta,
+    };
     yield {
         stepNumber: step,
         entities: makeBars(points, cutoff, bandwidth, -1, true),
         edges: [],
-        description: left === null || right === null
-            ? "One side has too few points for a local linear fit; the effect is undefined."
-            : `Left intercept ${left.toFixed(3)}, right intercept ${right.toFixed(3)}, discontinuity ${effect.toFixed(3)}.`,
+        description:
+            left === null || right === null
+                ? "Done: one side has too few points for a local linear fit; the effect is undefined."
+                : `Done: left intercept ${left.toFixed(3)}, right intercept ${right.toFixed(3)}, discontinuity ${effect.toFixed(3)}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { effect, left: leftValue, right: rightValue, cutoff, bandwidth, inBandwidth, count: n },
+        meta: finalMeta,
     };
 }
 
@@ -189,8 +254,15 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n)", space: "O(n)" },
     defaultInput: {
         points: [
-            [48, 68], [49, 70], [50, 71], [51, 79], [52, 81],
-            [48.5, 69], [49.5, 70.5], [50.5, 78], [51.5, 80],
+            [48, 68],
+            [49, 70],
+            [50, 71],
+            [51, 79],
+            [52, 81],
+            [48.5, 69],
+            [49.5, 70.5],
+            [50.5, 78],
+            [51.5, 80],
         ],
         cutoff: 50,
         bandwidth: 2,

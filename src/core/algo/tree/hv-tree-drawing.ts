@@ -30,7 +30,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface Task {
     parentMap?: unknown;
@@ -54,9 +54,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : { B: "A", C: "A", D: "B", E: "B", F: "C" };
     const parentMap = new Map<string, string | null>(
         Object.entries(rawParent).filter(
-            ([child, parent]) => typeof child === "string" && (parent === null || typeof parent === "string"),
+            ([child, parent]) =>
+                typeof child === "string" && (parent === null || typeof parent === "string"),
         ),
     );
+    breakParentCycles(parentMap);
     const rawIds = Array.isArray(task.ids)
         ? task.ids.filter((id): id is string => typeof id === "string")
         : ["A", "B", "C", "D", "E", "F"];
@@ -114,14 +116,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const dx = Math.min(...[...position.values()].map((box) => box.x), 0);
         const dy = Math.min(...[...position.values()].map((box) => box.y), 0);
         const normalize = (box: Box | undefined): Box =>
-            box ? { ...box, x: (box.x - dx) * UNIT, y: (box.y - dy) * UNIT, w: box.w * UNIT, h: box.h * UNIT } : { x: 0, y: 0, w: 0, h: 0 };
+            box
+                ? {
+                      ...box,
+                      x: (box.x - dx) * UNIT,
+                      y: (box.y - dy) * UNIT,
+                      w: box.w * UNIT,
+                      h: box.h * UNIT,
+                  }
+                : { x: 0, y: 0, w: 0, h: 0 };
         const current = position.get(active ?? "");
         const normalized = normalize(current);
         const subBox = normalize(subtree.get(active ?? ""));
         return {
             stepNumber: step++,
             entities: nodes.map((node) => {
-                const id = String(node.metadata["label"]);
+                const id = node.label;
                 const box = normalize(position.get(id));
                 let state: EntityState = finished.has(id) ? "sorted" : "unvisited";
                 if (id === active) {
@@ -142,7 +152,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const touches = active !== null && (source === active || target === active);
                 return {
                     ...edge,
-                    state: touches ? "active" : finished.has(source) && finished.has(target) ? "path" : "idle",
+                    state: touches
+                        ? "active"
+                        : finished.has(source) && finished.has(target)
+                          ? "path"
+                          : "idle",
                 };
             }),
             description,
@@ -260,12 +274,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const dy = Math.min(...[...position.values()].map((box) => box.y), 0);
     const finalPositions: Record<string, string> = {};
     for (const [id, box] of position) {
-        finalPositions[id] = `${((box.x - dx) * UNIT).toFixed(3)},${((box.y - dy) * UNIT).toFixed(3)}`;
+        finalPositions[id] =
+            `${((box.x - dx) * UNIT).toFixed(3)},${((box.y - dy) * UNIT).toFixed(3)}`;
     }
     frames.push({
         stepNumber: step++,
         entities: nodes.map((node) => {
-            const id = String(node.metadata["label"]);
+            const id = node.label;
             const box = position.get(id) ?? { x: 0, y: 0, w: 1, h: 1 };
             return {
                 ...node,

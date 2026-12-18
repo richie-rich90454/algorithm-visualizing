@@ -38,7 +38,11 @@ function checkFrameShape(frames: ReturnType<typeof framesFor>) {
     });
 }
 
-function bruteSat(variables: string[], domains: Record<string, number[]>, constraints: NaryConstraint[]): boolean {
+function bruteSat(
+    variables: string[],
+    domains: Record<string, number[]>,
+    constraints: NaryConstraint[],
+): boolean {
     const assignment: Record<string, number> = {};
     const dfs = (index: number): boolean => {
         if (index === variables.length) {
@@ -96,7 +100,9 @@ describe("Generalized Arc Consistency (GAC-2001)", () => {
                         const supported = c.tuples.some(
                             (tuple) =>
                                 tuple[pos] === value &&
-                                c.scope.every((y, j) => (result.domains[y] ?? []).includes(tuple[j] as number)),
+                                c.scope.every((y, j) =>
+                                    (result.domains[y] ?? []).includes(tuple[j] as number),
+                                ),
                         );
                         expect(supported).toBe(true);
                     }

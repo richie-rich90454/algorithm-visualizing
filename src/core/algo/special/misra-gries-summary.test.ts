@@ -18,4 +18,9 @@ describe("MisraGriesSummary", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: the guaranteed heavy hitter a survives", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(String(frames[frames.length - 1]!.meta?.counters)).toContain("a=");
+    });
 });

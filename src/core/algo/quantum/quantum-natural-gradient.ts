@@ -238,12 +238,13 @@ export function qngRun(
         let regularized = false;
         let determinant = raw.determinant;
         let inverse = raw.inverse;
-        if (needsRegularization && regularizer > 0) {
+        if (needsRegularization) {
             regularized = true;
             regularizedSteps += 1;
+            const ridge = Math.max(regularizer, 1e-6);
             const adjusted = [
-                [metric[0]![0]! + regularizer, metric[0]![1]!],
-                [metric[1]![0]!, metric[1]![1]! + regularizer],
+                [metric[0]![0]! + ridge, metric[0]![1]!],
+                [metric[1]![0]!, metric[1]![1]! + ridge],
             ];
             const solved = invert2(adjusted);
             determinant = solved.determinant;

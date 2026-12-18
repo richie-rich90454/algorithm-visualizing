@@ -209,6 +209,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < states.length; i += 1) states[i] = saved[i] ?? "idle";
     }
 
+    // Loop's vertex mask is applied simultaneously, so read the old positions.
+    const oldPositions = positions.map((p) => ({ ...p }));
     for (let v = 0; v < positions.length; v += 1) {
         const neighbors: number[] = [];
         for (const edge of edgeMap.values()) {
@@ -229,12 +231,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { vertex: v, degree: n, beta },
         };
 
-        const p = positions[v] ?? { x: 0, y: 0 };
+        const p = oldPositions[v] ?? { x: 0, y: 0 };
         let sx = 0;
         let sy = 0;
         for (const j of neighbors) {
-            sx += positions[j]?.x ?? 0;
-            sy += positions[j]?.y ?? 0;
+            sx += oldPositions[j]?.x ?? 0;
+            sy += oldPositions[j]?.y ?? 0;
         }
         positions[v] = {
             x: (1 - n * beta) * p.x + beta * sx,

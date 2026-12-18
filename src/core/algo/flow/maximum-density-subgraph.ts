@@ -66,54 +66,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const d = input as In;
     const verts = d.vertices.map(String);
-    const pairs = d.edges.map((e) => ({ a: String(e[0]), b: String(e[1]) }));
+    const pairs = d.edges.map((e) => ({
+        a: verts[e[0]] ?? String(e[0]),
+        b: verts[e[1]] ?? String(e[1]),
+    }));
     const show: E3[] = pairs.map((e) => ({ a: e.a, b: e.b, w: 1 }));
     let step = 0;
+    yield FR(step++, N(verts), ME(show), `${verts.length} vertices and ${pairs.length} edges.`, 0);
     yield FR(
         step++,
         N(verts),
         ME(show),
-        "Densest subgraph: triangle {0,1,2} plus isolated vertex 3.",
-        0,
-    );
-    yield FR(
-        step++,
-        N(verts),
-        ME(show),
-        "Goldberg reduction at lambda=1: vertices pay lambda, edges pay out 1 on closure.",
+        "Goldberg reduction: vertices pay lambda, edges pay out 1 on a closure.",
         1,
     );
-    let best = -1;
-    let bestSet: string[] = [];
-    for (let mask = 1; mask < 1 << verts.length; mask += 1) {
-        const set = verts.filter((_, i) => (mask >> i) & 1);
-        const has = new Set(set);
-        const ec = pairs.filter((e) => has.has(e.a) && has.has(e.b)).length;
-        const dens = ec / set.length;
-        if (dens > best) {
-            best = dens;
-            bestSet = set;
+    // Exhaustive search is exponential, so cap it; larger graphs keep the
+    // whole-graph density as an unverified candidate.
+    let best = verts.length > 0 ? pairs.length / verts.length : 0;
+    let bestSet: string[] = [...verts];
+    let verified = false;
+    if (verts.length <= 20) {
+        verified = true;
+        best = -1;
+        for (let mask = 1; mask < 1 << verts.length; mask += 1) {
+            const set = verts.filter((_, i) => (mask >> i) & 1);
+            const has = new Set(set);
+            const ec = pairs.filter((e) => has.has(e.a) && has.has(e.b)).length;
+            const dens = ec / set.length;
+            if (dens > best) {
+                best = dens;
+                bestSet = set;
+            }
         }
     }
     yield FR(
         step++,
-        N(
-            verts,
-            new Map([
-                ["0", "highlight"],
-                ["1", "highlight"],
-                ["2", "highlight"],
-            ] as [string, EntityState][]),
-        ),
+        N(verts, new Map(bestSet.map((v) => [v, "highlight"] as [string, EntityState]))),
         ME(show),
-        `Candidate {0,1,2}: 3/3 = 1; whole graph: 3/4 = 0.75.`,
+        `Candidate {${bestSet.join(", ")}}: density ${best.toFixed(3)}.`,
         2,
     );
     yield FR(
         step++,
         N(verts, new Map(bestSet.map((v) => [v, "highlight"] as [string, EntityState]))),
         ME(show),
-        `Lambda probe confirms: no set beats density ${best}.`,
+        verified
+            ? `Lambda probe confirms: no set beats density ${best}.`
+            : `Too many vertices for exhaustive probing; ${best.toFixed(3)} is not certified optimal.`,
         3,
     );
     yield {
@@ -121,34 +120,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step++,
             N(verts, new Map(bestSet.map((v) => [v, "sorted"] as [string, EntityState]))),
             ME(show),
-            `Maximum density ${best}: induced subgraph on {${bestSet.join(", ")}}.`,
+            `${verified ? "Maximum" : "Best found"} density ${best}: induced subgraph on {${bestSet.join(", ")}}.`,
             4,
         ),
-        meta: { density: best, subgraph: bestSet },
+        meta: { density: best, subgraph: bestSet, verified },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The densest subgraph maximizes the ratio of edges to vertices. Goldberg's parametric characterization says a set is densest for some probe value lambda when a certain auxiliary network has a minimum cut; sweeping lambda finds the largest ratio. This demo verifies the answer exhaustively on a tiny graph.",
-        "invariants": [
+        intuition:
+            "The densest subgraph maximizes the ratio of edges to vertices. Goldberg's parametric characterization says a set is densest for some probe value lambda when a certain auxiliary network has a minimum cut; sweeping lambda finds the largest ratio. This demo verifies the answer exhaustively on a tiny graph.",
+        invariants: [
             "For a probe lambda, each vertex gets a weight based on its degree minus lambda.",
             "Edges are given infinite capacity so a finite cut never splits an edge.",
-            "A set has density above lambda exactly when its auxiliary cut is negative."
+            "A set has density above lambda exactly when its auxiliary cut is negative.",
         ],
-        "correctness": "The density of a set exceeds lambda precisely when the sum of degree-minus-lambda over its vertices is positive, which the closure network tests via a min cut. The maximum density is the largest lambda for which some set beats the threshold. Exhaustive enumeration on the small demo confirms the densest set found by the closure test.",
-        "complexityRationale": "Each probe runs a max flow on a network with V vertices and E edges, around O(E^2) per probe; exhaustive confirmation on tiny inputs adds O(2^V). Networks and subsets use O(V + E) space.",
-        "uses": [
+        correctness:
+            "The density of a set exceeds lambda precisely when the sum of degree-minus-lambda over its vertices is positive, which the closure network tests via a min cut. The maximum density is the largest lambda for which some set beats the threshold. Exhaustive enumeration on the small demo confirms the densest set found by the closure test.",
+        complexityRationale:
+            "Each probe runs a max flow on a network with V vertices and E edges, around O(E^2) per probe; exhaustive confirmation on tiny inputs adds O(2^V). Networks and subsets use O(V + E) space.",
+        uses: [
             "Finding tightly knit groups in social and biological networks",
             "Dense subgraph discovery for fraud detection",
-            "Graph mining and community scoring"
+            "Graph mining and community scoring",
         ],
-        "references": [
+        references: [
             "Goldberg, Finding a Maximum Density Subgraph (1984)",
-            "Ahuja, Magnanti, and Orlin, Network Flows, density applications"
+            "Ahuja, Magnanti, and Orlin, Network Flows, density applications",
         ],
-        "workedExample": "Vertices 0,1,2 form a triangle and vertex 3 is isolated. The triangle has 3 edges over 3 vertices, density 1, while any two-vertex set with one edge has density 0.5. The densest subgraph is {0,1,2} with density 1."
+        workedExample:
+            "Vertices 0,1,2 form a triangle and vertex 3 is isolated. The triangle has 3 edges over 3 vertices, density 1, while any two-vertex set with one edge has density 0.5. The densest subgraph is {0,1,2} with density 1.",
     },
     id: "maximum-density-subgraph",
     name: "Maximum Density Subgraph",

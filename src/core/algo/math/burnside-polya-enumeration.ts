@@ -138,8 +138,10 @@ function elementCells(elements: GroupElement[], active: number): VisualEntity[] 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { beads?: number; colors?: number; reflections?: boolean } | null) ?? {};
-    const n = typeof task.beads === "number" ? Math.max(1, Math.trunc(task.beads)) : 6;
-    const colors = typeof task.colors === "number" ? Math.max(1, Math.trunc(task.colors)) : 3;
+    const n =
+        typeof task.beads === "number" ? Math.min(12, Math.max(1, Math.trunc(task.beads))) : 6;
+    const colors =
+        typeof task.colors === "number" ? Math.min(6, Math.max(1, Math.trunc(task.colors))) : 3;
     const withReflections = task.reflections === true;
     let step = 0;
 
@@ -170,6 +172,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const elements = [...rotations(n, colors), ...(withReflections ? reflections(n, colors) : [])];
     const groupSize = elements.length;
 
+    yield {
+        stepNumber: step,
+        entities: elementCells(elements, -1),
+        edges: [],
+        description: `The acting group has ${groupSize} element(s): ${elements.map((element) => element.label).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { step, groupSize, elements: elements.map((element) => element.label) },
+    };
+    step += 1;
+
     for (let index = 0; index < elements.length; index += 1) {
         const element = elements[index]!;
         yield {
@@ -198,7 +211,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: elementCells(elements, -1),
         edges: [],
         description: `Burnside average: ${totalFixed} fixed colorings divided by ${groupSize} group elements gives ${orbits} distinct colorings.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             step,
@@ -240,7 +253,7 @@ const module: AlgorithmModule = {
     name: "Burnside-Polya Enumeration",
     category: "math",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { beads: 6, colors: 3, reflections: false },
+    defaultInput: { beads: 6, colors: 3, reflections: true },
     visualType: "grid",
     run,
     pseudocode: [
@@ -248,9 +261,8 @@ const module: AlgorithmModule = {
         "list each group element and its permutation cycles",
         "for each rotation compute gcd of n and its shift",
         "for each reflection count its vertex or edge cycles",
-        "add colors raised to the cycle count for each element",
-        "sum the fixed-coloring counts over the whole group; divide the sum by the group size; done: the number of distinct colorings",
-        ],
+        "sum colors raised to the cycle count and divide by the group size; done: the number of distinct colorings",
+    ],
 };
 
 export default module;

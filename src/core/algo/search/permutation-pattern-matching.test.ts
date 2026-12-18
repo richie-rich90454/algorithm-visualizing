@@ -75,19 +75,27 @@ describe("PermutationPatternMatching", () => {
     it("emits well-formed frames and references every pseudocode line", () => {
         const frames = drain(module.defaultInput);
         checkFrames(frames);
-        const referenced = [...new Set(frames.map((frame) => frame.codeLineNumber ?? -1))].sort((a, b) => a - b);
+        const referenced = [...new Set(frames.map((frame) => frame.codeLineNumber ?? -1))].sort(
+            (a, b) => a - b,
+        );
         expect(referenced).toEqual((module.pseudocode ?? []).map((_, index) => index));
         expect(frames.length).toBeLessThan(4000);
     });
 
     it("finds all four occurrences of the default example", () => {
         const frames = drain(module.defaultInput);
-        expect(canonical(frames.at(-1)?.meta.matches as number[][]))
-            .toEqual(["0,1,2", "0,1,4", "0,3,4", "2,3,4"]);
+        expect(canonical(frames.at(-1)?.meta.matches as number[][])).toEqual([
+            "0,1,2",
+            "0,1,4",
+            "0,3,4",
+            "2,3,4",
+        ]);
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify(drain(module.defaultInput))).toBe(JSON.stringify(drain(module.defaultInput)));
+        expect(JSON.stringify(drain(module.defaultInput))).toBe(
+            JSON.stringify(drain(module.defaultInput)),
+        );
     });
 
     it("agrees with the independent oracle on random small cases", () => {
@@ -99,14 +107,18 @@ describe("PermutationPatternMatching", () => {
             const pattern = Array.from({ length: m }, () => Math.floor(random() * 4));
             const frames = drain({ text, pattern });
             checkFrames(frames);
-            expect(canonical(frames.at(-1)?.meta.matches as number[][])).toEqual(canonical(brute(text, pattern)));
+            expect(canonical(frames.at(-1)?.meta.matches as number[][])).toEqual(
+                canonical(brute(text, pattern)),
+            );
         }
     });
 
     it("handles ties, an empty pattern, and malformed input", () => {
         const tied = drain({ text: [2, 2, 1], pattern: [1, 1] });
         checkFrames(tied);
-        expect(canonical(tied.at(-1)?.meta.matches as number[][])).toEqual(canonical(brute([2, 2, 1], [1, 1])));
+        expect(canonical(tied.at(-1)?.meta.matches as number[][])).toEqual(
+            canonical(brute([2, 2, 1], [1, 1])),
+        );
 
         const empty = drain({ text: [5, 1], pattern: [] });
         checkFrames(empty);

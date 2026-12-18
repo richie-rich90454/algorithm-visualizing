@@ -105,7 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const edge of parsed) {
         const i = index.get(edge.from) ?? 0;
         const j = index.get(edge.to) ?? 0;
-        (weights[i] as number[])[j] = ((weights[i]?.[j] ?? 0) + edge.weight);
+        (weights[i] as number[])[j] = (weights[i]?.[j] ?? 0) + edge.weight;
     }
     const transition: number[][] = Array.from({ length: size }, (_, i) => {
         const row = weights[i] ?? [];
@@ -131,7 +131,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const edge of edges) {
         const source = edge.sourceId.replace("node-", "");
         const target = edge.targetId.replace("node-", "");
-        const weight = parsed.find((entry) => entry.from === source && entry.to === target)?.weight ?? 0;
+        const weight =
+            parsed.find((entry) => entry.from === source && entry.to === target)?.weight ?? 0;
         edge.label = String(weight);
     }
     const setNode = (label: string, state: EntityState): void => {
@@ -140,7 +141,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const snap = (description: string, line: number, meta: Record<string, MetaValue>): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, MetaValue>,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: nodes.map((node) => ({ ...node })),
@@ -161,7 +166,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     const laplacian: number[][] = Array.from({ length: size }, (_, i) =>
-        Array.from({ length: size }, (_, j) => (i === j ? 1 - (transition[i]?.[i] ?? 0) : -(transition[i]?.[j] ?? 0))),
+        Array.from({ length: size }, (_, j) =>
+            i === j ? 1 - (transition[i]?.[i] ?? 0) : -(transition[i]?.[j] ?? 0),
+        ),
     );
 
     const tau = new Array<number>(size).fill(0);
@@ -196,10 +203,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const total = tau.reduce((sum, value) => sum + value, 0);
-    yield snap(`Sum the tree weights: ${tau.map((value) => value.toFixed(3)).join(" + ")} = ${total.toFixed(4)}.`, 3, {
-        tau: [...tau],
-        total,
-    });
+    yield snap(
+        `Sum the tree weights: ${tau.map((value) => value.toFixed(3)).join(" + ")} = ${total.toFixed(4)}.`,
+        3,
+        {
+            tau: [...tau],
+            total,
+        },
+    );
 
     const pi = tau.map((value) => (total > 0 ? value / total : 1 / size));
     for (let i = 0; i < size; i += 1) {
@@ -209,11 +220,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             node.state = "comparing";
         }
     }
-    yield snap(
-        `Normalize: pi = [${pi.map((value) => value.toFixed(4)).join(", ")}].`,
-        4,
-        { pi: [...pi] },
-    );
+    yield snap(`Normalize: pi = [${pi.map((value) => value.toFixed(4)).join(", ")}].`, 4, {
+        pi: [...pi],
+    });
 
     let residual = 0;
     for (let j = 0; j < size; j += 1) {

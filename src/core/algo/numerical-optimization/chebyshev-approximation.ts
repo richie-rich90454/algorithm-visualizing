@@ -54,14 +54,15 @@ function makeEntities(coefficients: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        degree?: number;
-        targetCoefficients?: number[];
-        samples?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            degree?: number;
+            targetCoefficients?: number[];
+            samples?: number;
+        } | null) ?? {};
     const target = task.targetCoefficients ?? [-1, 0, 2];
-    const degree = Math.max(0, Math.floor(task.degree ?? target.length - 1));
-    const samples = Math.max(degree + 2, Math.floor(task.samples ?? 32));
+    const degree = Math.min(64, Math.max(0, Math.floor(task.degree ?? target.length - 1)));
+    const samples = Math.min(256, Math.max(degree + 2, Math.floor(task.samples ?? 32)));
 
     const nodes: number[] = [];
     const values: number[] = [];
@@ -93,13 +94,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             numerator += (values[j] ?? 0) * basis;
             denominator += basis * basis;
         }
+        yield {
+            stepNumber: step,
+            entities: makeEntities(coefficients, k),
+            edges: [],
+            description: `Basis order ${k}: accumulated numerator ${numerator.toFixed(5)} and basis norm ${denominator.toFixed(5)} over ${samples} samples.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                degree,
+                samples,
+                coefficients: [...coefficients],
+                order: k,
+                numerator,
+                denominator,
+                maxError: null,
+            },
+        };
+        step += 1;
         coefficients[k] = denominator === 0 ? 0 : numerator / denominator;
         yield {
             stepNumber: step,
             entities: makeEntities(coefficients, k),
             edges: [],
             description: `Basis order ${k}: Chebyshev coefficient ${(coefficients[k] ?? 0).toFixed(5)} computed by discrete orthogonality.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { degree, samples, coefficients: [...coefficients], order: k, maxError: null },
         };
@@ -120,10 +139,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(coefficients, -1),
         edges: [],
-        description: `Approximation complete; maximum sampled error ${maxError.toExponential(3)}.`,
-        codeLineNumber: 6,
+        description: `Evaluated the approximation at all ${samples} nodes; maximum sampled error ${maxError.toExponential(3)}.`,
+        codeLineNumber: 3,
         layout: "array",
         meta: { degree, samples, coefficients: [...coefficients], maxError },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(coefficients, -1),
+        edges: [],
+        description: `Done: reported ${coefficients.length} coefficient(s) with maximum sampled error ${maxError.toExponential(3)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { degree, samples, coefficients: [...coefficients], maxError, done: true },
     };
 }
 
@@ -160,13 +189,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read target samples, degree, and sample count",
-        "place nodes at Chebyshev-Gauss points on minus one to one",
-        "for each basis order k from zero to degree",
-        "compute coefficient as the projected inner product divided by the norm",
-        "store the coefficient in the approximation",
-        "evaluate the approximation at every node",
-        "report coefficients and the maximum sampled error",
+        "read target samples, degree, and sample count; place nodes at Chebyshev-Gauss points on minus one to one",
+        "for each basis order k from zero to degree: accumulate the projected inner product and the basis squared norm",
+        "divide to get the coefficient and store it in the approximation",
+        "evaluate the approximation at every node and track the maximum sampled error",
+        "done: report coefficients and the maximum sampled error",
     ],
 };
 

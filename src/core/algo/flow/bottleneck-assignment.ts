@@ -141,6 +141,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lo = 0;
     let hi = values.length - 1;
 
+    if (values.length === 0 || n === 0) {
+        yield snap("No assignable worker-job pairs - nothing to match.", 6, new Set(), {
+            bottleneck: 0,
+            assignment: "",
+            final: true,
+        });
+        return;
+    }
+
     yield snap(
         "Bottleneck assignment: every worker can take any job at the listed cost.",
         0,

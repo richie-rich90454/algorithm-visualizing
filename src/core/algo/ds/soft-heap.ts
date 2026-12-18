@@ -106,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             new Set([pool.indexOf(m)]),
             `extract-min returns ${m} – order respected, corruption ${corrupted.size}.`,
-            2,
+            extracted.length === 1 ? 3 : 2,
         );
         step += 1;
     }
@@ -128,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Drained in order [${extracted.join(",")}].`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { extracted: extracted.length, corrupted: corrupted.size },
     };
@@ -164,10 +164,8 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "start with an empty soft heap with a fixed error rate",
-        "insert keys into grouped lists with size-ranked structure",
-        "spend the corruption budget by raising selected keys",
-        "corrupted keys stay ordered enough for approximate extracts",
+        "start with an empty soft heap and insert keys into grouped lists",
+        "spend the corruption budget raising keys; corrupted keys stay ordered enough for extracts",
         "extract-min returns the current minimum list head",
         "on this small input no key corrupts so extracts are exact",
         "done: keys drain in order and corruption counts are reported",

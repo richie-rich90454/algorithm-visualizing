@@ -140,26 +140,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(sequence),
             edges: [],
             description: palindrome
-                ? `${sum} reads the same both ways, so it is a palindrome.`
-                : `${sum} is not a palindrome yet.`,
-            codeLineNumber: 5,
+                ? `${sum} reads the same both ways, so it is a palindrome – stop.`
+                : `${sum} is not a palindrome yet; continue with it.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: { sum, palindrome, steps: used },
         };
         step += 1;
-
-        if (!palindrome) {
-            yield {
-                stepNumber: step,
-                entities: bars(sequence),
-                edges: [],
-                description: `Continue with ${sum}.`,
-                codeLineNumber: 6,
-                layout: "array",
-                meta: { sum, steps: used },
-            };
-            step += 1;
-        }
     }
 
     const finalStates = new Map<number, EntityState>(
@@ -172,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: palindrome
             ? `Done: reached the palindrome ${sequence[sequence.length - 1]} after ${used} step(s).`
             : `Stopped after ${used} step(s): no palindrome yet, so ${start} is a Lychrel candidate.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             start,
@@ -197,9 +184,7 @@ const module: AlgorithmModule = {
         "repeat for each step up to the budget",
         "reverse the decimal digits of n",
         "add the reversal to n",
-        "append the sum to the sequence",
-        "if the sum reads the same forwards and backwards, stop",
-        "otherwise continue with the sum",
+        "append the sum; if it reads the same both ways stop, otherwise continue with it",
         "done: report the sequence, the peak size, and whether a palindrome appeared",
     ],
     education: {

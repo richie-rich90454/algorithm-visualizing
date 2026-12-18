@@ -68,6 +68,12 @@ describe("Frobenius Number", () => {
         }
     });
 
+    it("caps oversized denominations instead of allocating unbounded residues", () => {
+        const frames = [...mod.run({ coins: [1_000_000_000, 1_000_000_001] })];
+        expect(frames[0]?.meta["capped"]).toBe(true);
+        expect(Number(frames.at(-1)?.meta["count"])).toBeLessThanOrEqual(4096);
+    });
+
     it("solves the classical McNuggets case", () => {
         const frames = [...mod.run(mod.defaultInput)];
         expect(Number(frames[frames.length - 1]?.meta["result"])).toBe(43);

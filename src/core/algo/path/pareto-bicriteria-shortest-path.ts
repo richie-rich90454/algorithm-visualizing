@@ -99,8 +99,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start = task.start && wadj[task.start] !== undefined ? task.start : (labels[0] as string);
     const target = task.target ?? "D";
     type Label = { t: number; c: number; path: string[] };
-    const dom = (a: Label, b: Label): boolean =>
-        a.t <= b.t && a.c <= b.c && (a.t < b.t || a.c < b.c);
+    // Weak dominance also collapses duplicate (t,c) labels.
+    const dom = (a: Label, b: Label): boolean => a.t <= b.t && a.c <= b.c;
     const sets = new Map(labels.map((v) => [v, [] as Label[]]));
     (sets.get(start) as Label[]).push({ t: 0, c: 0, path: [start] });
     yield snap(
@@ -109,27 +109,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { settled: 0, visits: 0 },
     );
     step += 1;
-    const order = [start, ...labels.filter((v) => v !== start)];
-    for (const u of order) {
+    // Worklist: any vertex whose skyline improves must be extended again.
+    const pending: string[] = [start];
+    const inQueue = new Set<string>([start]);
+    let processed = 0;
+    const guardLimit = 100 * labels.length * labels.length + 1000;
+    while (pending.length > 0 && processed < guardLimit) {
+        const u = pending.shift() as string;
+        inQueue.delete(u);
         const cur = sets.get(u) as Label[];
         if (cur.length === 0) continue;
+        processed += 1;
         clr();
         setN(u, "comparing");
+        yield snap(`Process ${u}: ${cur.length} surviving label(s) to extend.`, 1, {
+            settled: processed,
+            visits: processed,
+        });
+        step += 1;
+        let inserted = 0;
         for (const [v, dt, dc] of wadj[u] ?? []) {
+            let changed = false;
             for (const l of cur) {
                 const nl: Label = { t: l.t + dt, c: l.c + dc, path: [...l.path, v] };
                 const vs = sets.get(v) as Label[];
                 if (vs.some((x) => dom(x, nl))) continue;
                 sets.set(v, [...vs.filter((x) => !dom(nl, x)), nl]);
+                inserted += 1;
+                changed = true;
                 setE(u, v, "active");
             }
             setN(v, "visited");
+            if (changed && !inQueue.has(v)) {
+                inQueue.add(v);
+                pending.push(v);
+            }
         }
         const atT = (sets.get(target) as Label[]).map((l) => `(${l.t},${l.c})`).join(" ");
         yield snap(
             `Extend labels from ${u} along each outgoing edge: skyline at ${target} so far holds {${atT || "empty"}}.`,
-            3,
-            { settled: order.indexOf(u) + 1, visits: order.indexOf(u) + 1 },
+            inserted > 0 ? 3 : 2,
+            { settled: processed, visits: processed },
         );
         step += 1;
     }
@@ -138,9 +158,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const l of sky) for (const v of l.path) setN(v, "path");
     yield snap(
         `Pareto frontier at ${target} with ${sky.length} trade-offs: ${sky.map((l) => `(${l.t},${l.c}) via ${l.path.join(" → ")}`).join("; ")}.`,
-        6,
+        4,
         {
             frontier: sky.length,
+            frontierLabels: sky.map((l) => `(${l.t},${l.c})`).join(" "),
             settled: labels.length,
             visits: labels.length,
             distance: sky.length,
@@ -150,26 +171,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "When routes trade time against cost, no single path is best on both measures. Each vertex keeps a set of nondominated labels, where a label is a pair of criteria values. A label is pruned when another dominates it by being no worse on both and better on at least one, and the surviving skyline at the target is the Pareto frontier.",
-        "invariants": [
+        intuition:
+            "When routes trade time against cost, no single path is best on both measures. Each vertex keeps a set of nondominated labels, where a label is a pair of criteria values. A label is pruned when another dominates it by being no worse on both and better on at least one, and the surviving skyline at the target is the Pareto frontier.",
+        invariants: [
             "No stored label at a vertex is dominated by another stored label.",
             "Every label corresponds to a real path from the source.",
-            "Dominated labels can be dropped without losing any Pareto-optimal path."
+            "Dominated labels can be dropped without losing any Pareto-optimal path.",
         ],
-        "correctness": "If a label is dominated, any continuation of it is also dominated by the corresponding continuation of the better label, so pruning it cannot remove a Pareto-optimal path. Extending all surviving labels and pruning again therefore leaves exactly the nondominated labels, and the target's set is the Pareto frontier.",
-        "complexityRationale": "With frontier size L, each of V vertices and E edges may process L labels, giving O(L(V + E)) time and O(L V) space for label sets.",
-        "uses": [
+        correctness:
+            "If a label is dominated, any continuation of it is also dominated by the corresponding continuation of the better label, so pruning it cannot remove a Pareto-optimal path. Extending all surviving labels and pruning again therefore leaves exactly the nondominated labels, and the target's set is the Pareto frontier.",
+        complexityRationale:
+            "With frontier size L, each of V vertices and E edges may process L labels, giving O(L(V + E)) time and O(L V) space for label sets.",
+        uses: [
             "Route planning balancing travel time and toll cost",
             "Multi-objective logistics and supply chain optimization",
-            "Trade-off analysis in network design"
+            "Trade-off analysis in network design",
         ],
-        "references": [
+        references: [
             "Ehrgott, Multicriteria Optimization",
-            "Martins, On a Multicriteria Shortest Path Problem (1984)"
+            "Martins, On a Multicriteria Shortest Path Problem (1984)",
         ],
-        "workedExample": "From A to D the frontier holds (4,6) via B and (6,1) direct. A label (5,6) is dominated by (4,6) because it is worse in time and equal in cost, so it is pruned and never reaches the target skyline."
+        workedExample:
+            "From A to D the frontier holds (4,6) via B and (6,1) direct. A label (5,6) is dominated by (4,6) because it is worse in time and equal in cost, so it is pruned and never reaches the target skyline.",
     },
     id: "pareto-bicriteria-shortest-path",
     name: "Pareto Bicriteria Shortest Path",
@@ -193,11 +217,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "labels[s] ← {(0,0)} with empty skyline elsewhere",
-        "process next vertex u holding surviving labels",
+        "process the next vertex u holding surviving labels",
         "extend each label over edge u→v adding time, cost",
-        "drop new label when an old label dominates it",
-        "remove old labels dominated by the new label",
-        "repeat until every vertex has been extended",
+        "drop new labels dominated by an old one and remove old labels the new one dominates",
         "done: labels[t] form the Pareto frontier",
     ],
 };

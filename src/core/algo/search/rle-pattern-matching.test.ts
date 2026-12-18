@@ -59,7 +59,9 @@ describe("RlePatternMatching", () => {
     it("emits well-formed frames and references every pseudocode line", () => {
         const frames = drain(module.defaultInput);
         checkFrames(frames);
-        const referenced = [...new Set(frames.map((frame) => frame.codeLineNumber ?? -1))].sort((a, b) => a - b);
+        const referenced = [...new Set(frames.map((frame) => frame.codeLineNumber ?? -1))].sort(
+            (a, b) => a - b,
+        );
         expect(referenced).toEqual((module.pseudocode ?? []).map((_, index) => index));
         expect(frames.length).toBeLessThan(5000);
     });
@@ -70,7 +72,9 @@ describe("RlePatternMatching", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify(drain(module.defaultInput))).toBe(JSON.stringify(drain(module.defaultInput)));
+        expect(JSON.stringify(drain(module.defaultInput))).toBe(
+            JSON.stringify(drain(module.defaultInput)),
+        );
     });
 
     it("agrees with expansion on random small run sets", () => {

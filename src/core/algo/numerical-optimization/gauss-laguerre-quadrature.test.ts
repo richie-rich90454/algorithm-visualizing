@@ -48,7 +48,10 @@ describe("Gauss-Laguerre Quadrature", () => {
         for (const n of [2, 3, 4, 6]) {
             const { nodes, weights } = gaussLaguerre(n);
             for (let degree = 0; degree <= 2 * n - 1; degree += 1) {
-                const sum = nodes.reduce((acc, node, i) => acc + (weights[i] as number) * node ** degree, 0);
+                const sum = nodes.reduce(
+                    (acc, node, i) => acc + (weights[i] as number) * node ** degree,
+                    0,
+                );
                 expect(Math.abs(sum - factorial(degree))).toBeLessThan(1e-6);
             }
         }
@@ -65,7 +68,11 @@ describe("Gauss-Laguerre Quadrature", () => {
     });
 
     it("diagonalizes a symmetric matrix with orthonormal columns", () => {
-        const A = [[4, 1, 0], [1, 3, 1], [0, 1, 2]];
+        const A = [
+            [4, 1, 0],
+            [1, 3, 1],
+            [0, 1, 2],
+        ];
         const { values, vectors } = symmetricEigen(A);
         vectors.forEach((column, index) => {
             const norm = column.reduce((acc, v) => acc + v * v, 0);

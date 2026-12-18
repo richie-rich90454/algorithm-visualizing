@@ -42,7 +42,10 @@ interface Segment {
 }
 
 function normalize(input: unknown): Proc[] {
-    const task = (input as { processes?: Array<{ id?: string; burst?: number; arrival?: number }> } | null) ?? {};
+    const task =
+        (input as {
+            processes?: Array<{ id?: string; burst?: number; arrival?: number }>;
+        } | null) ?? {};
     const specs = Array.isArray(task.processes)
         ? task.processes
         : [
@@ -143,15 +146,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
 
     let guard = 0;
+    let shownDemote = false;
     const guardLimit = totalBurst * levels + processes.length * levels + 1;
     while (finishedCount < processes.length && guard < guardLimit) {
         guard += 1;
         for (const process of processes) {
-            if (!admitted.has(process.id) && process.arrival <= time && (remaining[process.id] ?? 0) > 0) {
+            if (
+                !admitted.has(process.id) &&
+                process.arrival <= time &&
+                (remaining[process.id] ?? 0) > 0
+            ) {
                 admitted.add(process.id);
                 queues[0]?.push(process.id);
                 queueOf[process.id] = 0;
             }
+        }
+        if (guard === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(processes, remaining, queueOf, null),
+                edges: [],
+                description: `Admitted the arriving process(es) into the top queue at time ${time}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    rows: levels,
+                    cols: processes.length,
+                    time,
+                    gantt: [] as string[],
+                    queueOf: processes.map((process) => queueOf[process.id] ?? 0),
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeCells(processes, remaining, queueOf, null),
+                edges: [],
+                description: `Main loop: ${processes.length} process(es), ${levels} queue(s).`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: levels,
+                    cols: processes.length,
+                    time,
+                    gantt: [] as string[],
+                    queueOf: processes.map((process) => queueOf[process.id] ?? 0),
+                },
+            };
         }
         let level = -1;
         for (let index = 0; index < levels; index += 1) {
@@ -188,10 +228,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             segments.push({ id, start, end: time });
         }
-        if ((remaining[id] ?? 0) === 0) {
+        const finished = (remaining[id] ?? 0) === 0;
+        const demoted = !finished && level < levels - 1;
+        if (finished) {
             completion[id] = time;
             finishedCount += 1;
-        } else if (level < levels - 1) {
+        } else if (demoted) {
             const next = level + 1;
             queues[next]?.push(id);
             queueOf[id] = next;
@@ -203,7 +245,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(processes, remaining, queueOf, id),
             edges: [],
             description: `Ran ${id} from ${start} to ${time} in queue ${level} for ${slice} unit(s); ${
-                (remaining[id] ?? 0) === 0 ? "finished" : level < levels - 1 ? "demoted" : "requeued"
+                (remaining[id] ?? 0) === 0
+                    ? "finished"
+                    : level < levels - 1
+                      ? "demoted"
+                      : "requeued"
             }.`,
             codeLineNumber: 3,
             layout: "grid",
@@ -216,6 +262,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (guard === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(processes, remaining, queueOf, id),
+                edges: [],
+                description: `Ran the head for ${slice} unit(s): the lesser of its quantum and remaining burst.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: levels,
+                    cols: processes.length,
+                    time,
+                    gantt: ganttStrings(segments),
+                    queueOf: processes.map((process) => queueOf[process.id] ?? 0),
+                },
+            };
+        }
+        if (demoted && !shownDemote) {
+            shownDemote = true;
+            yield {
+                stepNumber: step++,
+                entities: makeCells(processes, remaining, queueOf, id),
+                edges: [],
+                description: `${id} still needs time, so it was demoted one queue.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: {
+                    rows: levels,
+                    cols: processes.length,
+                    time,
+                    gantt: ganttStrings(segments),
+                    queueOf: processes.map((process) => queueOf[process.id] ?? 0),
+                },
+            };
+        }
+        if (finished) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(processes, remaining, queueOf, id),
+                edges: [],
+                description: `${id} finished at time ${time}; completion time recorded.`,
+                codeLineNumber: 6,
+                layout: "grid",
+                meta: {
+                    rows: levels,
+                    cols: processes.length,
+                    time,
+                    gantt: ganttStrings(segments),
+                    queueOf: processes.map((process) => queueOf[process.id] ?? 0),
+                },
+            };
+        }
     }
 
     const turnaround: Record<string, number> = {};
@@ -276,7 +374,7 @@ const module: AlgorithmModule = {
             "Nagar, Multilevel Feedback Queue Scheduling, ACM SIGOPS, 1970",
         ],
         workedExample:
-            "With quanta 1, 2, 4 and P1 burst 6 at time 0 plus P2 burst 2 at time 1, P1 runs one unit in queue 0 and is demoted; P2 then runs to completion in queue 0; P1 resumes in queue 1 and is demoted to queue 2 before finishing.",
+            "With quanta 1, 2, 4 and P1 burst 6 at time 0 plus P2 burst 2 at time 1, P1 runs one unit in queue 0 and is demoted; P2 runs one unit in queue 0 and is demoted too, then finishes in queue 1; P1 resumes in queue 1 and is demoted to queue 2 before finishing.",
     },
     id: "multilevel-feedback-queue",
     name: "Multilevel Feedback Queue",

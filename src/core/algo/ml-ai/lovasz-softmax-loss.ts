@@ -68,7 +68,7 @@ function lovaszValue(errors: number[], order: number[], losses: number[]): numbe
     let value = 0;
     for (let k = 0; k < order.length; k += 1) {
         const current = errors[order[k] ?? 0] ?? 0;
-        const next = k + 1 < order.length ? errors[order[k + 1] ?? 0] ?? 0 : 0;
+        const next = k + 1 < order.length ? (errors[order[k + 1] ?? 0] ?? 0) : 0;
         value += (losses[k] ?? 0) * (current - next);
     }
     return value;
@@ -78,7 +78,7 @@ function lovaszValue(errors: number[], order: number[], losses: number[]): numbe
 function errorGradient(order: number[], losses: number[]): number[] {
     const gradient = new Array<number>(order.length).fill(0);
     for (let k = 0; k < order.length; k += 1) {
-        const previous = k === 0 ? 0 : losses[k - 1] ?? 0;
+        const previous = k === 0 ? 0 : (losses[k - 1] ?? 0);
         gradient[order[k] ?? 0] = (losses[k] ?? 0) - previous;
     }
     return gradient;
@@ -96,7 +96,11 @@ function makeBars(
         type: "bar" as const,
         label: `${labels[index] === 1 ? "+" : "-"}${p.toFixed(3)}`,
         value: p,
-        state: (index === active ? "highlight" : labels[index] === 1 ? "sorted" : "idle") as EntityState,
+        state: (index === active
+            ? "highlight"
+            : labels[index] === 1
+              ? "sorted"
+              : "idle") as EntityState,
         x: index,
         y: p,
         width: 1,
@@ -108,19 +112,21 @@ function makeBars(
 /** The Lovász-Softmax training generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (
-            input as {
-                logits?: number[];
-                labels?: number[];
-                iterations?: number;
-                learningRate?: number;
-            } | null
-        ) ?? {};
-    const logits = Array.isArray(task.logits) ? [...task.logits] : [0.5, -0.2, 0.1, 0.8, -0.52, 0.3];
+        (input as {
+            logits?: number[];
+            labels?: number[];
+            iterations?: number;
+            learningRate?: number;
+        } | null) ?? {};
+    const logits = Array.isArray(task.logits)
+        ? [...task.logits]
+        : [0.5, -0.2, 0.1, 0.8, -0.52, 0.3];
     const labels = Array.isArray(task.labels) ? [...task.labels] : [1, 1, 0, 0, 0, 1];
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 3;
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 3;
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.5;
     const n = Math.min(logits.length, labels.length);
+    labels.length = n;
     let step = 0;
 
     yield {

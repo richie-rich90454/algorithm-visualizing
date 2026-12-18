@@ -65,7 +65,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, checks, index, perimeter, ...extra },
     });
 
-    yield frame(new Map(), `Find the largest triangle perimeter among [${sides.join(", ")}].`, 0, { n: sides.length });
+    yield frame(new Map(), `Find the largest triangle perimeter among [${sides.join(", ")}].`, 0, {
+        n: sides.length,
+    });
     step += 1;
 
     sides.sort((a, b) => b - a);
@@ -124,14 +126,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     if (!found) {
-        yield frame(new Map(), "No triple satisfies the triangle inequality, so the answer is 0.", 5);
+        yield frame(
+            new Map(),
+            "No triple satisfies the triangle inequality, so the answer is 0.",
+            4,
+        );
         step += 1;
     }
 
     yield frame(
-        new Map(found ? sides.map((_, position) => [position, position >= index && position <= index + 2 ? "sorted" : "idle"] as [number, EntityState]) : []),
-        found ? `Done: the largest perimeter is ${perimeter}.` : "Done: no triangle can be formed, perimeter 0.",
-        6,
+        new Map(
+            found
+                ? sides.map(
+                      (_, position) =>
+                          [
+                              position,
+                              position >= index && position <= index + 2 ? "sorted" : "idle",
+                          ] as [number, EntityState],
+                  )
+                : [],
+        ),
+        found
+            ? `Done: the largest perimeter is ${perimeter}.`
+            : "Done: no triangle can be formed, perimeter 0.",
+        5,
         { result: perimeter },
     );
 }
@@ -173,8 +191,7 @@ const module: AlgorithmModule = {
         "sort the sides in nonincreasing order",
         "for each consecutive triple a[i], a[i+1], a[i+2]",
         "if a[i] < a[i+1] + a[i+2]: return their sum",
-        "otherwise discard a[i]: it cannot be in any triangle",
-        "if no triple works, the answer is 0",
+        "otherwise discard a[i]: it cannot be in any triangle; if no triple works, the answer is 0",
         "done: return the largest perimeter",
     ],
 };

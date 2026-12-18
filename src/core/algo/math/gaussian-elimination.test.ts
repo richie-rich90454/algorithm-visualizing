@@ -13,6 +13,19 @@ describe("GaussianElimination", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("solution satisfies the original system", () => {
+        const frames = [...gaussianElimination.run(gaussianElimination.defaultInput)];
+        const solution = frames.at(-1)?.meta["solution"] as number[];
+        const { matrix, b } = gaussianElimination.defaultInput as {
+            matrix: number[][];
+            b: number[];
+        };
+        matrix.forEach((row, i) => {
+            const lhs = row.reduce((sum, value, j) => sum + value * (solution[j] ?? 0), 0);
+            expect(lhs).toBeCloseTo(b[i] ?? 0, 9);
+        });
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = gaussianElimination.run(gaussianElimination.defaultInput);
         let frames = 0;

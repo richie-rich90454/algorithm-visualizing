@@ -42,14 +42,25 @@ describe("PolarAngleSort", () => {
         const rnd = seeded(5501);
         for (let t = 0; t < 100; t += 1) {
             const n = Math.floor(rnd() * 10);
-            const input = Array.from({ length: n }, () => [Math.floor(rnd() * 11) - 5, Math.floor(rnd() * 11) - 5]);
-            expect(finalPoints(collect(input))).toEqual(oracle(input.map(([x, y]) => ({ x: x as number, y: y as number }))));
+            const input = Array.from({ length: n }, () => [
+                Math.floor(rnd() * 11) - 5,
+                Math.floor(rnd() * 11) - 5,
+            ]);
+            expect(finalPoints(collect(input))).toEqual(
+                oracle(input.map(([x, y]) => ({ x: x as number, y: y as number }))),
+            );
         }
     });
 
     it("handles empty input and keeps the origin first", () => {
         expect(finalPoints(collect([]))).toEqual([]);
-        const result = finalPoints(collect([[0, 0], [1, 0], [0, 1]]));
+        const result = finalPoints(
+            collect([
+                [0, 0],
+                [1, 0],
+                [0, 1],
+            ]),
+        );
         expect(result[0]).toEqual({ x: 0, y: 0 });
     });
 

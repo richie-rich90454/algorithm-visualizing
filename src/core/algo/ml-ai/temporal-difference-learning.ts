@@ -44,18 +44,19 @@ function makeEntities(values: number[], updated: number): VisualEntity[] {
 
 /** The TD(0) generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             states?: number;
             alpha?: number;
             gamma?: number;
             sweeps?: number;
-        } | null
-    ) ?? {};
-    const states = typeof task.states === "number" ? Math.max(2, Math.floor(task.states)) : 5;
+        } | null) ?? {};
+    const states =
+        typeof task.states === "number" ? Math.min(40, Math.max(2, Math.floor(task.states))) : 5;
     const alpha = typeof task.alpha === "number" ? Math.min(1, Math.max(0, task.alpha)) : 0.3;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
-    const sweeps = typeof task.sweeps === "number" ? Math.max(1, Math.floor(task.sweeps)) : 40;
+    const sweeps =
+        typeof task.sweeps === "number" ? Math.min(120, Math.max(1, Math.floor(task.sweeps))) : 40;
 
     const values = Array.from({ length: states }, () => 0);
     let step = 0;
@@ -72,29 +73,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let sweep = 1; sweep <= sweeps; sweep += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeEntities(values, -1),
+            edges: [],
+            description: `Sweep ${sweep}: begin a full pass over the non-terminal states.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                states,
+                alpha,
+                gamma,
+                sweeps,
+                sweep,
+                values: values.map((value) => Number(value.toFixed(6))),
+                tdError: 0,
+            },
+        };
+        step += 1;
+
         for (let state = 0; state < states - 1; state += 1) {
             const next = state + 1;
             const reward = next === states - 1 ? 1 : 0;
             const tdError = reward + gamma * values[next]! - values[state]!;
+            const meta = {
+                states,
+                alpha,
+                gamma,
+                sweeps,
+                sweep,
+                state,
+                reward,
+                nextValue: Number(values[next]!.toFixed(6)),
+                values: values.map((value) => Number(value.toFixed(6))),
+                tdError: Number(tdError.toFixed(6)),
+            };
+            const preLines: Array<[number, string]> = [
+                [2, `Sweep ${sweep}, state ${state}: update this non-terminal state in order.`],
+                [
+                    3,
+                    `Sweep ${sweep}, state ${state}: target = reward ${reward} + gamma times next value ${values[next]!.toFixed(3)}.`,
+                ],
+            ];
+            for (const [line, description] of preLines) {
+                yield {
+                    stepNumber: step,
+                    entities: makeEntities(values, state),
+                    edges: [],
+                    description,
+                    codeLineNumber: line,
+                    layout: "array",
+                    meta,
+                };
+                step += 1;
+            }
+
             values[state] = values[state]! + alpha * tdError;
             yield {
                 stepNumber: step,
                 entities: makeEntities(values, state),
                 edges: [],
-                description: `Sweep ${sweep}, state ${state}: reward ${reward}, next value ${values[next]!.toFixed(3)}, TD error ${tdError.toFixed(4)}.`,
-                codeLineNumber: 2,
+                description: `Sweep ${sweep}, state ${state}: add alpha times TD error ${tdError.toFixed(4)} to get ${values[state]!.toFixed(3)}.`,
+                codeLineNumber: 4,
                 layout: "array",
                 meta: {
-                    states,
-                    alpha,
-                    gamma,
-                    sweeps,
-                    sweep,
-                    state,
-                    reward,
-                    nextValue: Number(values[next]!.toFixed(6)),
+                    ...meta,
                     values: values.map((value) => Number(value.toFixed(6))),
-                    tdError: Number(tdError.toFixed(6)),
                 },
             };
             step += 1;

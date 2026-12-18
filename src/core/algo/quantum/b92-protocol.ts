@@ -62,7 +62,11 @@ export interface B92Round {
 }
 
 /** Measure a qubit state in a basis, returning the outcome and collapsed state. */
-function measure(state: State, basis: Basis, random: () => number): { outcome: "0" | "1" | "+" | "-"; collapsed: State } {
+function measure(
+    state: State,
+    basis: Basis,
+    random: () => number,
+): { outcome: "0" | "1" | "+" | "-"; collapsed: State } {
     if (basis === "Z") {
         if (state === "0") {
             return { outcome: "0", collapsed: "0" };
@@ -153,14 +157,23 @@ function makeCells(rounds: B92Round[], visible: number): VisualEntity[] {
 
 /** The B92 generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { bits?: Array<0 | 1>; rounds?: number; seed?: number; eavesdropper?: boolean } | null) ?? {};
-    const bits: Array<0 | 1> = Array.isArray(task.bits) && task.bits.length > 0
-        ? task.bits.map((bit) => (bit === 1 ? 1 : 0))
-        : Array.from({ length: 16 }, (_, index) => (index % 3 === 0 ? 1 : 0) as 0 | 1);
-    const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 9;
+    const task =
+        (input as {
+            bits?: Array<0 | 1>;
+            rounds?: number;
+            seed?: number;
+            eavesdropper?: boolean;
+        } | null) ?? {};
+    const bits: Array<0 | 1> =
+        Array.isArray(task.bits) && task.bits.length > 0
+            ? task.bits.map((bit) => (bit === 1 ? 1 : 0))
+            : Array.from({ length: 16 }, (_, index) => (index % 3 === 0 ? 1 : 0) as 0 | 1);
+    const seed = Number.isFinite(task.seed) ? Math.floor(Number(task.seed)) : 9;
     const eavesdropper = task.eavesdropper === true;
     const rounds = simulateB92(bits, seed, eavesdropper);
-    const conclusiveIndices = rounds.filter((round) => round.conclusive).map((round) => round.index);
+    const conclusiveIndices = rounds
+        .filter((round) => round.conclusive)
+        .map((round) => round.index);
     const key = conclusiveIndices.map((index) => rounds[index]?.aliceBit).join("");
     const errors = conclusiveIndices.filter((index) => !rounds[index]?.correct);
 
@@ -172,7 +185,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `B92 with ${bits.length} qubits, seed ${seed}, eavesdropper ${eavesdropper ? "present" : "absent"}. Alice sends |0> for 0 and |+> for 1.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: bits.length, rounds: bits.length, seed, eavesdropper, conclusive: 0, errors: 0, key: "", keyLength: 0 },
+        meta: {
+            rows: 1,
+            cols: bits.length,
+            rounds: bits.length,
+            seed,
+            eavesdropper,
+            conclusive: 0,
+            errors: 0,
+            key: "",
+            keyLength: 0,
+        },
     };
 
     for (const round of rounds) {
@@ -181,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rounds, round.index),
             edges: [],
             description: `Round ${round.index}: Alice sends ${round.aliceState}, Bob measures in ${round.bobBasis} and gets ${round.bobOutcome}. ${round.conclusive ? `Conclusive: bit ${round.inferredBit}${round.correct ? "" : " (ERROR)"}.` : "Inconclusive outcome; discard."}`,
-            codeLineNumber: round.conclusive ? (round.correct ? 3 : 6) : 2,
+            codeLineNumber: round.index === 0 ? 1 : round.conclusive ? 2 : 3,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -202,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(rounds, bits.length - 1),
         edges: [],
         description: `Publicly revealed ${conclusiveIndices.length} conclusive round(s); ${errors.length} error(s). Final shared key has ${key.length} bit(s): ${key || "empty"}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -253,19 +276,19 @@ const module: AlgorithmModule = {
     name: "B92 Quantum Key Distribution (Small Toy Model)",
     category: "quantum",
     complexity: { time: "O(r)", space: "O(r)" },
-    defaultInput: { bits: [0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1], seed: 9, eavesdropper: false },
+    defaultInput: {
+        bits: [0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1],
+        seed: 9,
+        eavesdropper: false,
+    },
     visualType: "grid",
     run,
     pseudocode: [
-        "Alice picks a random secret bit for each qubit",
-        "encode zero as state zero and one as state plus",
+        "Alice picks a random bit per qubit and encodes zero as zero, one as plus",
         "Bob measures each qubit in a random Z or X basis",
-        "Z outcome one implies bit one conclusively",
-        "X outcome minus implies bit zero conclusively",
-        "all other outcomes are inconclusive and discarded",
-        "publicly reveal which rounds were conclusive",
-        "use the conclusive bits as the shared key",
-        "done: report the key and any observed errors",
+        "a conclusive outcome identifies the bit",
+        "inconclusive outcomes are discarded",
+        "the conclusive bits form the shared key",
     ],
 };
 

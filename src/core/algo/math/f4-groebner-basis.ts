@@ -77,7 +77,10 @@ function leading(poly: Poly): { exp: Monomial; coeff: number; k: string } | unde
     return best;
 }
 const divides = (a: Monomial, b: Monomial): boolean => a[0] <= b[0] && a[1] <= b[1];
-const lcmMonomials = (a: Monomial, b: Monomial): Monomial => [Math.max(a[0], b[0]), Math.max(a[1], b[1])];
+const lcmMonomials = (a: Monomial, b: Monomial): Monomial => [
+    Math.max(a[0], b[0]),
+    Math.max(a[1], b[1]),
+];
 const subMonomials = (a: Monomial, b: Monomial): Monomial => [a[0] - b[0], a[1] - b[1]];
 
 function makeMonic(poly: Poly, p: number): Poly {
@@ -90,7 +93,8 @@ function makeMonic(poly: Poly, p: number): Poly {
 }
 const clonePoly = (poly: Poly): Poly => {
     const out: Poly = new Map();
-    for (const [k, term] of poly) out.set(k, { exp: term.exp.slice() as Monomial, coeff: term.coeff });
+    for (const [k, term] of poly)
+        out.set(k, { exp: term.exp.slice() as Monomial, coeff: term.coeff });
     return out;
 };
 
@@ -100,7 +104,7 @@ function shift(poly: Poly, s: Monomial, p: number): Poly {
     for (const term of poly.values()) {
         const exp: Monomial = [term.exp[0] + s[0], term.exp[1] + s[1]];
         const k = key(exp);
-        out.set(k, { exp, coeff: (term.coeff % p + p) % p });
+        out.set(k, { exp, coeff: ((term.coeff % p) + p) % p });
     }
     return out;
 }
@@ -160,7 +164,9 @@ function gaussianElimination(rows: Poly[], p: number): Poly[] {
         for (let r = 0; r < matrix.length; r += 1) {
             if (r === rowCount || matrix[r]![c] === 0) continue;
             const factor = matrix[r]![c]!;
-            matrix[r] = matrix[r]!.map((v, i) => (((v - factor * matrix[rowCount]![i]!) % p) + p) % p);
+            matrix[r] = matrix[r]!.map(
+                (v, i) => (((v - factor * matrix[rowCount]![i]!) % p) + p) % p,
+            );
         }
         rowCount += 1;
     }
@@ -201,7 +207,10 @@ function makeCells(values: number[], labels: string[], active = -1): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { generators?: Term[][]; modulus?: number } | null) ?? {};
-    const p = typeof task.modulus === "number" && task.modulus > 2 ? task.modulus : 101;
+    const p =
+        typeof task.modulus === "number" && task.modulus > 2
+            ? Math.min(32003, Math.trunc(task.modulus))
+            : 101;
     const generators: Term[][] = task.generators ?? [
         [
             [1, 2, 0],
@@ -271,6 +280,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         for (const pair of selected) pairs.splice(pairs.indexOf(pair), 1);
 
+        yield {
+            stepNumber: step,
+            entities: basisEntities(-1),
+            edges: [],
+            description: `Selected ${selected.length} pair(s) of degree ${d}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { step, degree: d, selected: selected.length, basisSize: basis.length },
+        };
+        step += 1;
+
         // Build the Macaulay-style row set.
         const rows: Poly[] = [];
         for (const [i, j] of selected) {
@@ -287,6 +307,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (let b = 0; b <= maxDeg - a; b += 1) rows.push(shift(g, [a, b], p));
             }
         }
+
+        yield {
+            stepNumber: step,
+            entities: basisEntities(-1),
+            edges: [],
+            description: `Built a Macaulay matrix with ${rows.length} row(s) at degree ${d}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { step, degree: d, rows: rows.length, basisSize: basis.length },
+        };
+        step += 1;
 
         const reduced = gaussianElimination(rows, p);
         const oldLeads = basis.map((g) => leading(g)!.exp);
@@ -308,23 +339,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: basisEntities(basis.length - 1),
             edges: [],
             description: `F4 degree ${d}: reduced ${rows.length} rows and added ${added} basis element(s).`,
-            codeLineNumber: added > 0 ? 5 : 4,
+            codeLineNumber: 3,
             layout: "grid",
-            meta: { step, degree: d, rows: rows.length, added, basisSize: basis.length, pairsProcessed: processed },
+            meta: {
+                step,
+                degree: d,
+                rows: rows.length,
+                added,
+                basisSize: basis.length,
+                pairsProcessed: processed,
+            },
         };
         step += 1;
     }
 
     yield {
         stepNumber: step,
-        entities: basisEntities(-1).map((entity) => ({ ...entity, state: "sorted" as EntityState })),
+        entities: basisEntities(-1).map((entity) => ({
+            ...entity,
+            state: "sorted" as EntityState,
+        })),
         edges: [],
         description: `F4 complete with ${basis.length} basis polynomial(s) after ${processed} pairs.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             step,
-            basis: basis.map((poly) => toTerms(poly).map((term) => term.join(",")).join(";")),
+            basis: basis.map((poly) =>
+                toTerms(poly)
+                    .map((term) => term.join(","))
+                    .join(";"),
+            ),
             basisSize: basis.length,
             pairsProcessed: processed,
         },
@@ -376,13 +421,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "input generators and fix a monomial order",
-        "make each generator monic and collect all pairs",
-        "while pairs remain",
-        "select pairs with smallest leading-term lcm degree",
-        "build matrix with pair rows and basis monomial multiples",
-        "row-reduce the matrix with Gaussian elimination",
-        "promote new pivot rows to basis elements and add pairs",
+        "input generators and fix a monomial order; make each generator monic and collect all pairs",
+        "while pairs remain, select pairs with the smallest leading-term lcm degree",
+        "build the Macaulay matrix from pair rows and basis monomial multiples",
+        "row-reduce the matrix and promote new pivot rows to basis elements, adding pairs",
         "done: the resulting Groebner basis",
     ],
 };

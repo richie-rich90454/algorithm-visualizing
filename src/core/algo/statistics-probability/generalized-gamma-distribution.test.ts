@@ -61,7 +61,9 @@ describe("Generalized Gamma Distribution", () => {
         const cdf = final?.meta["cdf"] as number[];
         let area = 0;
         for (let i = 1; i < xs.length; i += 1) {
-            area += ((pdf[i - 1] as number + pdf[i] as number) / 2) * ((xs[i] as number) - (xs[i - 1] as number));
+            area +=
+                ((((pdf[i - 1] as number) + pdf[i]) as number) / 2) *
+                ((xs[i] as number) - (xs[i - 1] as number));
             expect(cdf[i] as number).toBeGreaterThanOrEqual(cdf[i - 1] as number);
         }
         expect(area).toBeCloseTo(1, 2);

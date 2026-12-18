@@ -52,7 +52,11 @@ function legendreDerivative(degree: number, x: number): number {
 }
 
 /** Solve for the n Gauss-Legendre nodes and weights on minus one to one. */
-function quadrature(n: number): { nodes: number[]; weights: number[]; traces: Array<{ root: number; guesses: number[] }> } {
+function quadrature(n: number): {
+    nodes: number[];
+    weights: number[];
+    traces: Array<{ root: number; guesses: number[] }>;
+} {
     const nodes: number[] = [];
     const weights: number[] = [];
     const traces: Array<{ root: number; guesses: number[] }> = [];
@@ -121,12 +125,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: frame,
-        entities: makeNodes(traces.map((t) => t.guesses[0] ?? 0), null, null, "idle"),
+        entities: makeNodes(
+            traces.map((t) => t.guesses[0] ?? 0),
+            null,
+            null,
+            "idle",
+        ),
         edges: [],
         description: `Building an ${n}-point Gauss-Legendre rule; initial root guesses are shown.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { nodes: traces.map((t) => t.guesses[0] ?? 0), weights: [], integral: 0, iteration: 0 },
+        meta: {
+            nodes: traces.map((t) => t.guesses[0] ?? 0),
+            weights: [],
+            integral: 0,
+            iteration: 0,
+        },
     };
     frame += 1;
 
@@ -134,26 +148,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < traces.length; i += 1) {
         const guesses = traces[i]?.guesses ?? [];
         for (let step = 1; step < guesses.length; step += 1) {
-            const partial = traces.map((trace, j) => (j < i ? (trace.root ?? 0) : (guesses[step] ?? 0)));
+            const partial = traces.map((trace, j) =>
+                j < i ? (trace.root ?? 0) : (guesses[step] ?? 0),
+            );
             iteration += 1;
             yield {
                 stepNumber: frame,
                 entities: makeNodes(partial, null, i, "comparing"),
                 edges: [],
                 description: `Newton step ${step} refines root ${i} of the degree ${n} Legendre polynomial.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "point",
                 meta: { nodes: [...partial], weights: [], integral: 0, iteration },
             };
             frame += 1;
         }
+        const root = traces[i]?.root ?? 0;
+        yield {
+            stepNumber: frame,
+            entities: makeNodes(nodes, weights.slice(0, i + 1), i, "comparing"),
+            edges: [],
+            description: `Root ${i} converged to ${root.toFixed(6)}; weight from the derivative P'_${n} is ${(weights[i] ?? 0).toFixed(6)}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: { nodes: [...nodes], weights: [...weights], integral: 0, iteration },
+        };
+        frame += 1;
+        yield {
+            stepNumber: frame,
+            entities: makeNodes(nodes, weights.slice(0, i + 1), i, "comparing"),
+            edges: [],
+            description: `Stored node ${(nodes[i] ?? 0).toFixed(6)} with weight ${(weights[i] ?? 0).toFixed(6)}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { nodes: [...nodes], weights: [...weights], integral: 0, iteration },
+        };
+        frame += 1;
     }
 
     yield {
         stepNumber: frame,
         entities: makeNodes(nodes, weights, null, "sorted"),
         edges: [],
-        description: `Roots found; weights sum to ${weights.reduce((a, b) => a + b, 0).toFixed(6)}.`,
+        description: `Weights combined with function values give the quadrature sum.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { nodes: [...nodes], weights: [...weights], integral: 0, iteration },
+    };
+    frame += 1;
+
+    yield {
+        stepNumber: frame,
+        entities: makeNodes(nodes, weights, null, "sorted"),
+        edges: [],
+        description: `Checked that the weights sum to two: ${weights.reduce((a, b) => a + b, 0).toFixed(6)}.`,
         codeLineNumber: 5,
         layout: "point",
         meta: { nodes: [...nodes], weights: [...weights], integral: 0, iteration },
@@ -165,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(nodes, weights, null, "sorted"),
         edges: [],
         description: `Integrating x squared gives ${integral.toFixed(9)}, which is exactly 2/3 for n >= 2.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "point",
         meta: { nodes: [...nodes], weights: [...weights], integral, iteration },
     };
@@ -205,8 +253,7 @@ const module: AlgorithmModule = {
     visualType: "point",
     run,
     pseudocode: [
-        "choose the number of quadrature points n",
-        "for each root start from a cosine guess",
+        "choose the number of quadrature points n and start each root from a cosine guess",
         "refine the root by Newton iteration on P sub n",
         "compute the weight from the derivative at the root",
         "store the node and its weight",

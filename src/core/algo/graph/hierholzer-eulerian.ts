@@ -54,7 +54,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["A"],
     };
 
-    const vertices = Object.keys(adjacency);
+    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
 
@@ -163,7 +163,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stack.push(nextNeighbor);
     }
 
-    yield buildFrame("Every edge consumed – the circuit is complete.", 3);
+    const leftover = Object.values(remaining).reduce((sum, list) => sum + list.length, 0);
+    const totalEdges = Object.values(adjacency).reduce((sum, list) => sum + list.length, 0);
+    const balanced = vertices.every((v) => {
+        const outDegree = (adjacency[v] ?? []).length;
+        let inDegree = 0;
+        for (const list of Object.values(adjacency)) {
+            inDegree += list.filter((w) => w === v).length;
+        }
+        return outDegree === inDegree;
+    });
+    yield buildFrame(
+        leftover > 0
+            ? `Traversal from ${start} finished; ${leftover} edge(s) were unreachable.`
+            : balanced
+              ? "Every edge consumed – the circuit is complete."
+              : "Every edge consumed – the walk is a trail, not a circuit (unbalanced degrees).",
+        3,
+    );
     step += 1;
 
     // The circuit built by popping is reversed; reverse it for display order.
@@ -173,7 +190,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
-        description: `Eulerian circuit: ${orderedCircuit.join(" → ")}.`,
+        description:
+            leftover > 0
+                ? `Walk from ${start} uses ${totalEdges - leftover} of ${totalEdges} edge(s); ${leftover} remain unreachable.`
+                : balanced
+                  ? `Eulerian circuit: ${orderedCircuit.join(" → ")}.`
+                  : `Eulerian trail (not a circuit): ${orderedCircuit.join(" → ")}.`,
         codeLineNumber: 4,
         layout: "graph",
         meta: { circuitLength: orderedCircuit.length },
@@ -182,26 +204,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Hierholzer Eulerian module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An Eulerian circuit is a closed walk using every edge exactly once. Hierholzer's algorithm follows unused edges greedily until it returns to a vertex with unused edges, splices a new subtour in there, and repeats until all edges are consumed.",
-        "invariants": [
+        intuition:
+            "An Eulerian circuit is a closed walk using every edge exactly once. Hierholzer's algorithm follows unused edges greedily until it returns to a vertex with unused edges, splices a new subtour in there, and repeats until all edges are consumed.",
+        invariants: [
             "Every edge is traversed at most once and is removed when used.",
             "Splicing preserves a closed circuit at the splice vertex.",
-            "The final circuit contains every edge of the graph."
+            "The final circuit contains every edge of the graph.",
         ],
-        "correctness": "Following unused edges always returns to a vertex on the current subtour in an Eulerian graph. Splicing another subtour at a vertex with unused edges keeps the walk closed and adds disjoint edges; repeating until no unused edges remain produces a closed walk using each edge exactly once, which is an Eulerian circuit.",
-        "complexityRationale": "Each edge is pushed and popped once, giving O(E) time; adjacency bookkeeping and the circuit stack use O(V + E) space.",
-        "uses": [
+        correctness:
+            "Following unused edges always returns to a vertex on the current subtour in an Eulerian graph. Splicing another subtour at a vertex with unused edges keeps the walk closed and adds disjoint edges; repeating until no unused edges remain produces a closed walk using each edge exactly once, which is an Eulerian circuit.",
+        complexityRationale:
+            "Each edge is pushed and popped once, giving O(E) time; adjacency bookkeeping and the circuit stack use O(V + E) space.",
+        uses: [
             "Route inspection and street sweeping",
             "Generating Eulerian trails in graph drawing",
-            "A building block of the Chinese Postman algorithm"
+            "A building block of the Chinese Postman algorithm",
         ],
-        "references": [
+        references: [
             "Hierholzer, Uber die Moglichkeit, einen Linienzug ohne Wiederholung und ohne Unterbrechung zu umfahren (1873)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, Eulerian circuits"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, Eulerian circuits",
         ],
-        "workedExample": "For the directed graph A-B-C-A and A-D-E-A, walking A-B-C-A gives a subtour; A still has unused edges, so walk A-D-E-A and splice it in at A. The combined circuit uses all six edges exactly once."
+        workedExample:
+            "For the directed graph A-B-C-A and A-D-E-A, walking A-B-C-A gives a subtour; A still has unused edges, so walk A-D-E-A and splice it in at A. The combined circuit uses all six edges exactly once.",
     },
     id: "hierholzer-eulerian",
     name: "Hierholzer Eulerian",

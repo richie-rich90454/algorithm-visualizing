@@ -119,7 +119,11 @@ function makeBars(weights: number[], active: number, done: boolean): VisualEntit
         type: "bar" as const,
         label: weight.toFixed(5),
         value: weight,
-        state: done ? ("sorted" as EntityState) : index === active ? ("comparing" as EntityState) : ("idle" as EntityState),
+        state: done
+            ? ("sorted" as EntityState)
+            : index === active
+              ? ("comparing" as EntityState)
+              : ("idle" as EntityState),
         x: 0,
         y: 0,
         width: 0,
@@ -130,12 +134,14 @@ function makeBars(weights: number[], active: number, done: boolean): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const n = typeof task.nodes === "number" && Number.isFinite(task.nodes)
-        ? Math.max(2, Math.min(6, Math.round(task.nodes)))
-        : DEFAULT_NODES;
-    const power = typeof task.samplePower === "number" && Number.isFinite(task.samplePower)
-        ? Math.max(0, Math.min(2 * n - 1, Math.round(task.samplePower)))
-        : Math.min(DEFAULT_POWER, 2 * n - 1);
+    const n =
+        typeof task.nodes === "number" && Number.isFinite(task.nodes)
+            ? Math.max(2, Math.min(6, Math.round(task.nodes)))
+            : DEFAULT_NODES;
+    const power =
+        typeof task.samplePower === "number" && Number.isFinite(task.samplePower)
+            ? Math.max(0, Math.min(2 * n - 1, Math.round(task.samplePower)))
+            : Math.min(DEFAULT_POWER, 2 * n - 1);
 
     const rootList = hermiteRoots(n);
     const nodes = Array.from({ length: n }, (_, i) => rootList[i] ?? 0);
@@ -188,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(weights, i, false),
             edges: [],
             description: `Node ${i + 1} at ${node.toFixed(6)} with weight ${(weights[i] ?? 0).toFixed(6)} contributes x^${power} = ${contribution.toFixed(6)}.`,
-            codeLineNumber: i === n - 1 ? 4 : 3,
+            codeLineNumber: 1,
             layout: "array",
             meta: meta(i, false),
         };
@@ -197,10 +203,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(weights, -1, false),
+        edges: [],
+        description: `Quadrature sum ${running.toFixed(8)} versus exact moment ${exact.toFixed(8)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: meta(-1, false),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(weights, -1, false),
+        edges: [],
+        description: `Verified exactness through degree ${2 * n - 1}: maximum moment error ${errorBound.toExponential(2)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: meta(-1, false),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: makeBars(weights, -1, true),
         edges: [],
-        description: `Integral of x^${power} exp(-x^2) is ${running.toFixed(8)} versus exact ${exact.toFixed(8)}; all moments through degree ${2 * n - 1} are exact.`,
-        codeLineNumber: 6,
+        description: `Done: ${n} node(s) and weights reported; moment error ${Math.abs(running - exact).toExponential(2)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: meta(-1, true),
     };
@@ -239,13 +265,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "choose the number of nodes n",
-        "bracket the n roots of the Hermite polynomial H_n",
-        "refine each root by bisection on its sign change",
-        "set weight i from the derivative H_(n-1) at root i",
-        "initialize the quadrature sum to zero",
+        "choose n, find the n roots of H_n by bisection, set the weights from the derivative, and initialize the sum",
         "for each node add weight times f(node) to the sum",
         "compare the sum with the exact moment of a test monomial",
+        "verify exactness through the maximum degree and report the error bound",
         "done: report nodes, weights, and the moment error",
     ],
 };

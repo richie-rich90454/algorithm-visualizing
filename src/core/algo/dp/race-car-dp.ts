@@ -93,16 +93,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(0, new Map([[0, "sorted"]]), "Set up dp[0] = 0: the car already sits at distance 0.", {
-        target,
-    });
+    yield frame(
+        0,
+        new Map([[0, "sorted"]]),
+        "Set up dp[0] = 0: the car already sits at distance 0.",
+        {
+            target,
+        },
+    );
 
     for (let i = 1; i <= target; i += 1) {
         let m = 0;
         while (2 ** m - 1 < i) m += 1;
         const reach = 2 ** m - 1;
         yield frame(
-            1,
+            2,
             new Map([[i, "comparing"]]),
             `Distance ${i}: ${m} accelerations reach ${reach}, the first position at or past it.`,
             { i, m, reach },
@@ -110,7 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (reach === i) {
             dp[i] = m;
-            yield frame(2, new Map([[i, "sorted"]]), `Exact hit: dp[${i}] = ${m}.`, { i, dp: m });
+            yield frame(1, new Map([[i, "sorted"]]), `Exact hit: dp[${i}] = ${m}.`, { i, dp: m });
         } else {
             const excess = reach - i;
             dp[i] = m + 1 + (dp[excess] ?? 0);
@@ -172,8 +177,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up dp[0] <- 0 for the car already at distance 0",
-        "for i <- 1 to target: let m be the least accelerations with 2^m - 1 >= i",
         "if 2^m - 1 = i: dp[i] <- m, an exact landing",
+        "for i <- 1 to target: let m be the least accelerations with 2^m - 1 >= i",
         "else dp[i] <- m + 1 + dp[(2^m - 1) - i], overshoot once and reverse",
         "for q <- 0 to m-2: try m-1 accelerations, reverse, q accelerations, reverse",
         "dp[i] <- min(dp[i], m + q + 1 + dp[i - (2^(m-1) - 1) + (2^q - 1)])",

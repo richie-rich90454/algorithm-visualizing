@@ -26,11 +26,7 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 /** Build the arrival cells, coloring each decided request. */
-function makeCells(
-    arrivals: number[],
-    decisions: boolean[],
-    current: number,
-): VisualEntity[] {
+function makeCells(arrivals: number[], decisions: boolean[], current: number): VisualEntity[] {
     return arrivals.map((time, index) => {
         let state: EntityState = "idle";
         if (index < decisions.length) {
@@ -56,9 +52,8 @@ function makeCells(
 
 /** The token bucket generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { capacity?: number; refillRate?: number; arrivals?: number[] } | null
-    ) ?? {};
+    const task =
+        (input as { capacity?: number; refillRate?: number; arrivals?: number[] } | null) ?? {};
     const capacity = typeof task.capacity === "number" ? Math.max(1, task.capacity) : 2;
     const refillRate = typeof task.refillRate === "number" ? Math.max(0, task.refillRate) : 1;
     const arrivals = Array.isArray(task.arrivals)
@@ -76,15 +71,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Token bucket starts full with ${capacity} token(s) and refills at ${refillRate} per second.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: arrivals.length, tokens, allowed: 0, denied: 0, decisions: [] as number[] },
+        meta: {
+            rows: 1,
+            cols: arrivals.length,
+            tokens,
+            allowed: 0,
+            denied: 0,
+            decisions: [] as number[],
+        },
     };
     let step = 1;
 
+    const snapshot = (line: number, description: string, current: number): VisualFrame => ({
+        stepNumber: step,
+        entities: makeCells(arrivals, decisions, current),
+        edges: [],
+        description,
+        codeLineNumber: line,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: arrivals.length,
+            tokens,
+            allowed: decisions.filter(Boolean).length,
+            denied: decisions.filter((d) => !d).length,
+            decisions: decisions.map((d) => (d ? 1 : 0)),
+        },
+    });
+
     for (let i = 0; i < arrivals.length; i += 1) {
         const time = arrivals[i] ?? 0;
+        if (i === 0) {
+            yield snapshot(1, `Arrival ${i} at t=${time} enters the bucket.`, i);
+            step += 1;
+        }
         const elapsed = Math.max(0, time - last);
         tokens = Math.min(capacity, tokens + elapsed * refillRate);
+        if (i === 0) {
+            yield snapshot(
+                2,
+                `Refill adds ${elapsed.toFixed(2)}s times ${refillRate} per second, capped at ${capacity}; ${tokens.toFixed(2)} token(s) available.`,
+                i,
+            );
+            step += 1;
+        }
         const allowed = tokens >= 1;
+        if (i === 0) {
+            yield snapshot(
+                3,
+                `Bucket holds ${tokens.toFixed(2)} token(s); one is ${allowed ? "available" : "missing"}.`,
+                i,
+            );
+            step += 1;
+        }
         if (allowed) {
             tokens -= 1;
         }
@@ -107,6 +146,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (i === 1) {
+            yield snapshot(
+                4,
+                `Consumed one token for the allowed request; ${tokens.toFixed(2)} remain.`,
+                i,
+            );
+            step += 1;
+        }
     }
 }
 

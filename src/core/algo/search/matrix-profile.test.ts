@@ -21,7 +21,9 @@ function distance(series: number[], window: number, i: number, j: number): numbe
     const b = series.slice(j, j + window);
     const norm = (values: number[]): number[] => {
         const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
-        const spread = Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length);
+        const spread = Math.sqrt(
+            values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length,
+        );
         return spread === 0 ? values.map(() => 0) : values.map((value) => (value - mean) / spread);
     };
     const za = norm(a);
@@ -50,7 +52,11 @@ function oracle({ series, window }: ProfileInput): { profile: number[]; motif: n
     }
     let best = 0;
     for (let index = 1; index < k; index += 1) {
-        if ((profile[index] ?? Number.POSITIVE_INFINITY) < (profile[best] ?? Number.POSITIVE_INFINITY)) best = index;
+        if (
+            (profile[index] ?? Number.POSITIVE_INFINITY) <
+            (profile[best] ?? Number.POSITIVE_INFINITY)
+        )
+            best = index;
     }
     const hasMotif = k > 0 && Number.isFinite(profile[best]);
     return { profile, motif: hasMotif ? [partner[best] ?? -1, best].sort((a, b) => a - b) : [] };
@@ -81,7 +87,9 @@ function compare(input: ProfileInput): void {
     checkFrames(frames, input.series.length, k);
     const last = frames[frames.length - 1] as VisualFrame;
     const expected = oracle(input);
-    const actual = (last.meta["profile"] as number[]).map((value) => (value === -1 ? Number.POSITIVE_INFINITY : value));
+    const actual = (last.meta["profile"] as number[]).map((value) =>
+        value === -1 ? Number.POSITIVE_INFINITY : value,
+    );
     expect(actual.length).toBe(expected.profile.length);
     actual.forEach((value, index) => {
         if (Number.isFinite(value)) expect(value).toBeCloseTo(expected.profile[index] ?? 0, 9);
@@ -107,7 +115,9 @@ describe("Matrix Profile", () => {
     });
 
     it("references every pseudocode line on the default input", () => {
-        const lines = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number));
+        const lines = new Set(
+            collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(lines.has(line)).toBe(true);
         }

@@ -70,7 +70,7 @@ describe("ArapDeformation", () => {
     it("pins the handles and never increases the energy", () => {
         const frames = collect(mod.defaultInput);
         const energies = frames
-            .filter((frame) => frame.codeLineNumber === 6)
+            .filter((frame) => frame.codeLineNumber === 4)
             .map((frame) => Number(frame.meta["energy"]));
         expect(energies.length).toBeGreaterThan(1);
         for (let i = 1; i < energies.length; i += 1) {
@@ -103,9 +103,7 @@ describe("ArapDeformation", () => {
                 expect(ids.has(edge.targetId)).toBe(true);
             }
         });
-        expect([...lines].sort((a, b) => a - b)).toEqual(
-            mod.pseudocode!.map((_, index) => index),
-        );
+        expect([...lines].sort((a, b) => a - b)).toEqual(mod.pseudocode!.map((_, index) => index));
     });
 
     it("terminates and is deterministic", () => {

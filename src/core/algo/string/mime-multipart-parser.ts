@@ -97,7 +97,8 @@ function frameFor(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; boundary?: string } | null) ?? {};
     const text = typeof task.text === "string" ? task.text : DEFAULT_BODY;
-    const boundary = typeof task.boundary === "string" && task.boundary !== "" ? task.boundary : "frontier";
+    const boundary =
+        typeof task.boundary === "string" && task.boundary !== "" ? task.boundary : "frontier";
     const delimiter = `--${boundary}`;
     const lines = text.split(/\r?\n/);
 
@@ -111,8 +112,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (const line of lines) {
-        if (line.startsWith(delimiter)) {
-            const closing = line.slice(delimiter.length).trim().startsWith("--");
+        const rest = line.startsWith(delimiter) ? line.slice(delimiter.length) : null;
+        const closing = rest !== null && rest.trim().startsWith("--");
+        if (rest !== null && (closing || rest.trim() === "")) {
             if (current !== null) {
                 parts.push(current);
                 current = null;
@@ -127,7 +129,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             inBody = false;
             const codeLine = parts.length === 0 ? 1 : 2;
             const description =
-                parts.length === 0 ? "Found the first boundary delimiter." : "New part after a delimiter.";
+                parts.length === 0
+                    ? "Found the first boundary delimiter."
+                    : "New part after a delimiter.";
             yield frameFor(step, line, codeLine, description, parts);
             step += 1;
             continue;
@@ -166,7 +170,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             parts.push(current);
             current = null;
         }
-        yield frameFor(step, "", 5, "No closing delimiter – returning the parts found so far.", parts);
+        yield frameFor(
+            step,
+            "",
+            5,
+            "No closing delimiter – returning the parts found so far.",
+            parts,
+        );
         step += 1;
     }
 
@@ -186,13 +196,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 /** The MIME multipart parser module, registered with the engine. */
 const module: AlgorithmModule = {
     education: {
-        intuition: "Think of the boundary as a fence between parts. Walk the lines once: before the first fence you are in the preamble, after each fence you are in a new part, header lines run until a blank line, and everything after that blank line is body text until the next fence. A fence ending in two extra dashes closes the message.",
+        intuition:
+            "Think of the boundary as a fence between parts. Walk the lines once: before the first fence you are in the preamble, after each fence you are in a new part, header lines run until a blank line, and everything after that blank line is body text until the next fence. A fence ending in two extra dashes closes the message.",
         invariants: [
             "Every line before the current position has been assigned to the preamble, a header, or a body.",
             "The current part exists exactly between an opening delimiter and the next delimiter.",
         ],
-        correctness: "The loop classifies each line by its position relative to the delimiters. Because the delimiter is the only separator, accumulating lines into the current part until the next delimiter reconstructs each part exactly; the blank line is the unique header/body separator inside a part. The closing delimiter ends the walk with every part pushed.",
-        complexityRationale: "Each line is inspected once and appended at most once, so time is linear. The parts together contain the same characters as the input, so space is linear as well.",
+        correctness:
+            "The loop classifies each line by its position relative to the delimiters. Because the delimiter is the only separator, accumulating lines into the current part until the next delimiter reconstructs each part exactly; the blank line is the unique header/body separator inside a part. The closing delimiter ends the walk with every part pushed.",
+        complexityRationale:
+            "Each line is inspected once and appended at most once, so time is linear. The parts together contain the same characters as the input, so space is linear as well.",
         uses: [
             "Parsing multipart/form-data uploads",
             "Reading multipart email bodies",
@@ -202,7 +215,8 @@ const module: AlgorithmModule = {
             "Freed and Borenstein, RFC 2046: Multipart Media Type, 1996",
             "Fielding et al., RFC 7578: Returning Values from Forms: multipart/form-data, 2015",
         ],
-        workedExample: "With boundary \"x\", the body \"--x\\nA: 1\\n\\nhi\\n--x--\" yields one part whose headers are {A: \"1\"} and whose body is \"hi\".",
+        workedExample:
+            'With boundary "x", the body "--x\\nA: 1\\n\\nhi\\n--x--" yields one part whose headers are {A: "1"} and whose body is "hi".',
     },
     id: "mime-multipart-parser",
     name: "MIME Multipart Parser",

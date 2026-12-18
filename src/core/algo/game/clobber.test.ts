@@ -28,7 +28,14 @@ function moves(board: number[], rows: number, cols: number, player: number): num
                 [r, c - 1],
                 [r, c + 1],
             ]) {
-                if (nr === undefined || nc === undefined || nr < 0 || nr >= rows || nc < 0 || nc >= cols) {
+                if (
+                    nr === undefined ||
+                    nc === undefined ||
+                    nr < 0 ||
+                    nr >= rows ||
+                    nc < 0 ||
+                    nc >= cols
+                ) {
                     continue;
                 }
                 const to = nr * cols + nc;
@@ -93,8 +100,8 @@ describe("Clobber", () => {
         const input = { rows: 2, cols: 3, board: "BWBWBW" };
         const frames = [...mod.run(input)];
         let board = parse(input.board);
-        for (let i = 1; i < frames.length - 1; i += 1) {
-            const meta = frames[i]?.meta;
+        for (const frame of frames.filter((f) => f.codeLineNumber === 2)) {
+            const meta = frame.meta;
             const from = Number(meta?.["from"]);
             const to = Number(meta?.["to"]);
             const player = Number(meta?.["player"]);

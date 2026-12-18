@@ -43,12 +43,28 @@ function makeBars(x: number[], value: number, step: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const target = Array.isArray(task.target) && task.target.length >= 2 ? task.target.slice(0, 2).map(Number) : [2, -1];
-    let x = Array.isArray(task.start) && task.start.length >= 2 ? task.start.slice(0, 2).map(Number) : [0, 0];
-    let step = Number.isFinite(task.initialStep) && Number(task.initialStep) > 0 ? Number(task.initialStep) : 1;
-    const tolerance = Number.isFinite(task.tolerance) && Number(task.tolerance) > 0 ? Number(task.tolerance) : 1e-6;
-    const maxIterations = Math.min(500, Math.max(1, Math.floor(Number(task.maxIterations ?? 200)) || 200));
-    const f = (p: number[]): number => ((p[0] ?? 0) - (target[0] ?? 0)) ** 2 + ((p[1] ?? 0) - (target[1] ?? 0)) ** 2;
+    const target =
+        Array.isArray(task.target) && task.target.length >= 2
+            ? task.target.slice(0, 2).map(Number)
+            : [2, -1];
+    let x =
+        Array.isArray(task.start) && task.start.length >= 2
+            ? task.start.slice(0, 2).map(Number)
+            : [0, 0];
+    let step =
+        Number.isFinite(task.initialStep) && Number(task.initialStep) > 0
+            ? Number(task.initialStep)
+            : 1;
+    const tolerance =
+        Number.isFinite(task.tolerance) && Number(task.tolerance) > 0
+            ? Number(task.tolerance)
+            : 1e-6;
+    const maxIterations = Math.min(
+        500,
+        Math.max(1, Math.floor(Number(task.maxIterations ?? 200)) || 200),
+    );
+    const f = (p: number[]): number =>
+        ((p[0] ?? 0) - (target[0] ?? 0)) ** 2 + ((p[1] ?? 0) - (target[1] ?? 0)) ** 2;
 
     let stepCount = 0;
     yield {
@@ -57,6 +73,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Minimize a quadratic with minimizer (${target[0]}, ${target[1]}) by compass pattern search from (${x[0]}, ${x[1]}).`,
         codeLineNumber: 0,
+        layout: "array",
+        meta: { x: [...x], objective: f(x), step, tolerance, iterations: 0, improvements: 0 },
+    };
+
+    yield {
+        stepNumber: 1,
+        entities: makeBars(x, f(x), step),
+        edges: [],
+        description: `Current point set to the start (${x[0]}, ${x[1]}) with step ${step}.`,
+        codeLineNumber: 1,
         layout: "array",
         meta: { x: [...x], objective: f(x), step, tolerance, iterations: 0, improvements: 0 },
     };
@@ -86,24 +112,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step /= 2;
         }
         yield {
-            stepNumber: iteration,
+            stepNumber: iteration + 1,
             entities: makeBars(x, best, step),
             edges: [],
             description: `Iteration ${iteration}: ${moved ? "moved to (" + x[0]?.toFixed(5) + ", " + x[1]?.toFixed(5) + ")" : "no improvement, halved step to " + step.toExponential(2)}; objective ${best.toExponential(4)}.`,
-            codeLineNumber: moved ? 3 : 5,
+            codeLineNumber: iteration === 1 ? 2 : iteration === 2 ? 4 : moved ? 3 : 5,
             layout: "array",
-            meta: { x: [...x], objective: best, step, tolerance, iterations: iteration, improvements, moved },
+            meta: {
+                x: [...x],
+                objective: best,
+                step,
+                tolerance,
+                iterations: iteration,
+                improvements,
+                moved,
+            },
         };
     }
 
     yield {
-        stepNumber: stepCount + 1,
+        stepNumber: stepCount + 2,
+        entities: makeBars(x, f(x), step),
+        edges: [],
+        description: `Step ${step.toExponential(2)} dropped below the tolerance ${tolerance.toExponential(2)}; stopping.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            x: [...x],
+            objective: f(x),
+            step,
+            tolerance,
+            iterations: stepCount,
+            improvements,
+            converged: step < tolerance,
+        },
+    };
+    yield {
+        stepNumber: stepCount + 3,
         entities: makeBars(x, f(x), step),
         edges: [],
         description: `Pattern search stopped after ${stepCount} iteration(s) at (${x[0]?.toFixed(6)}, ${x[1]?.toFixed(6)}), objective ${f(x).toExponential(4)}.`,
         codeLineNumber: 7,
         layout: "array",
-        meta: { x: [...x], objective: f(x), step, tolerance, iterations: stepCount, improvements, converged: step < tolerance },
+        meta: {
+            x: [...x],
+            objective: f(x),
+            step,
+            tolerance,
+            iterations: stepCount,
+            improvements,
+            converged: step < tolerance,
+        },
     };
 }
 
@@ -136,7 +195,13 @@ const module: AlgorithmModule = {
     name: "Compass Pattern Search",
     category: "numerical-optimization",
     complexity: { time: "O(iterations * dimension)", space: "O(dimension)" },
-    defaultInput: { target: [2, -1], start: [0, 0], initialStep: 1, tolerance: 1e-6, maxIterations: 200 },
+    defaultInput: {
+        target: [2, -1],
+        start: [0, 0],
+        initialStep: 1,
+        tolerance: 1e-6,
+        maxIterations: 200,
+    },
     visualType: "array",
     run,
     pseudocode: [

@@ -171,12 +171,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(new Map(), "Signed genome: positive and negative genes, target is +1, +2, ..., +n.", 0);
+    yield emit(
+        new Map(),
+        "Signed genome: positive and negative genes, target is +1, +2, ..., +n.",
+        0,
+    );
 
     let i = 0;
     while (i < arr.length) {
         if (arr[i] === i + 1) {
-            yield emit(new Map([[i, "sorted"]]), `Gene +${arr[i]} already sits at position ${i}.`, 2, { i });
+            yield emit(
+                new Map([[i, "sorted"]]),
+                `Gene +${arr[i]} already sits at position ${i}.`,
+                2,
+                { i },
+            );
             i += 1;
             continue;
         }
@@ -232,7 +241,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let t = 0; t < i + move.length; t += 1) {
             fixed.set(t, "sorted");
         }
-        yield emit(fixed, `Prefix [0..${i + move.length - 1}] is now fixed.`, 5, { fixed: i + move.length });
+        yield emit(fixed, `Prefix [0..${i + move.length - 1}] is now fixed.`, 5, {
+            fixed: i + move.length,
+        });
 
         i += move.length;
     }

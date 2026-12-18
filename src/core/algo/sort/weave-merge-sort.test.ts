@@ -78,6 +78,8 @@ describe("Weave Merge Sort", () => {
     });
 
     it("is deterministic: running twice returns identical frames", () => {
-        expect(framesFor(weaveMergeSort.defaultInput)).toEqual(framesFor(weaveMergeSort.defaultInput));
+        expect(framesFor(weaveMergeSort.defaultInput)).toEqual(
+            framesFor(weaveMergeSort.defaultInput),
+        );
     });
 });

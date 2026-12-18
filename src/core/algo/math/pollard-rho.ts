@@ -73,7 +73,7 @@ function makePair(tortoise: number, hare: number): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? task.n : 91;
+    const n = Math.min(1e6, Math.max(2, typeof task.n === "number" ? Math.trunc(task.n) : 91));
 
     let step = 0;
 
@@ -106,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Pollard's rho: tortoise and hare.
     let x = 2;
     let y = 2;
-    const c = 1;
+    let c = 1;
     const f = (v: number): number => (v * v + c) % n;
 
     let factor = 1;
@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makePair(x, y),
             edges: [],
             description: `Tortoise = ${x}, hare = ${y}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { iterations },
         };
@@ -144,11 +144,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
             x = 2;
             y = 2;
+            c += 1;
             iterations += 1;
             continue;
         }
 
-        factor = gcd(Math.abs(x - y), n);
+        const d = gcd(Math.abs(x - y), n);
+        yield {
+            stepNumber: step,
+            entities: makePair(Math.abs(x - y), d),
+            edges: [],
+            description: `gcd(|${x} − ${y}|, ${n}) = ${d}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { iterations },
+        };
+        step += 1;
+        factor = d;
+        yield {
+            stepNumber: step,
+            entities: makePair(d, 0),
+            edges: [],
+            description:
+                d > 1 && d < n
+                    ? `gcd ${d} is a strict factor.`
+                    : `gcd ${d} is trivial; keep walking.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { iterations },
+        };
+        step += 1;
         iterations += 1;
     }
 
@@ -178,26 +203,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Pollard's Rho module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Pollard's rho finds a nontrivial factor of a composite n using a pseudo-random walk modulo n. Iterating f(x) = x^2 + c eventually cycles, forming a rho-shaped path. By running a slow tortoise and a fast hare and taking gcd of their difference with n, a collision modulo a hidden prime factor shows up as a shared divisor.",
-        "invariants": [
+        intuition:
+            "Pollard's rho finds a nontrivial factor of a composite n using a pseudo-random walk modulo n. Iterating f(x) = x^2 + c eventually cycles, forming a rho-shaped path. By running a slow tortoise and a fast hare and taking gcd of their difference with n, a collision modulo a hidden prime factor shows up as a shared divisor.",
+        invariants: [
             "The walked values are all reduced modulo n.",
             "A collision modulo a prime factor p but not modulo n makes gcd difference with n a proper divisor.",
-            "A full cycle without a factor triggers a restart with new parameters."
+            "A full cycle without a factor triggers a restart with new parameters.",
         ],
-        "correctness": "The sequence is eventually periodic modulo each prime factor, and by the birthday paradox it repeats modulo the smaller factor p sooner than modulo n. At that repeat the tortoise and hare differ by a multiple of p, so the gcd with n is at least p and less than n. The reported split is verified by multiplication.",
-        "complexityRationale": "Finding a repeat modulo the smallest factor p takes O(sqrt(p)) expected steps, which is O(n^(1/4)) for a balanced composite. Only a few integers are stored, so space is O(1).",
-        "uses": [
+        correctness:
+            "The sequence is eventually periodic modulo each prime factor, and by the birthday paradox it repeats modulo the smaller factor p sooner than modulo n. At that repeat the tortoise and hare differ by a multiple of p, so the gcd with n is at least p and less than n. The reported split is verified by multiplication.",
+        complexityRationale:
+            "Finding a repeat modulo the smallest factor p takes O(sqrt(p)) expected steps, which is O(n^(1/4)) for a balanced composite. Only a few integers are stored, so space is O(1).",
+        uses: [
             "Factoring large composites in general-purpose routines",
             "Pairing with Miller-Rabin for complete factorization",
-            "A classic application of cycle detection and birthday bounds"
+            "A classic application of cycle detection and birthday bounds",
         ],
-        "references": [
+        references: [
             "Pollard, A Monte Carlo method for factorization (1975)",
-            "Knuth, The Art of Computer Programming, Vol. 2, Section 4.5.4"
+            "Knuth, The Art of Computer Programming, Vol. 2, Section 4.5.4",
         ],
-        "workedExample": "For n = 91 = 7*13, walk x <- x^2 + c mod 91 with tortoise and hare. When their values agree modulo 7 but not modulo 91, gcd of the difference with 91 is 7, giving the factor pair 7 and 13."
+        workedExample:
+            "For n = 91 = 7*13, walk x <- x^2 + c mod 91 with tortoise and hare. When their values agree modulo 7 but not modulo 91, gcd of the difference with 91 is 7, giving the factor pair 7 and 13.",
     },
     id: "pollard-rho",
     name: "Pollard's Rho",
@@ -208,10 +236,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "handle small inputs, then walk x ← x² + c mod n",
-        "an even n splits off factor 2 at once",
+        "handle small inputs (an even n splits off factor 2), then walk x ← x² + c mod n",
         "track tortoise x and hare y each round",
-        "a full cycle restarts with fresh parameters",
+        "compute gcd(|x − y|, n)",
+        "a strict gcd is the factor; a full cycle restarts with fresh parameters",
         "done: strict split found, or failure after the cap",
     ],
 };

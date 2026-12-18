@@ -14,7 +14,7 @@ function reference(message: string, k1: number, k2: number): number {
 }
 
 function checkFrames(frames: VisualFrame[], blockCount: number): void {
-    expect(frames.length).toBe(blockCount + 2);
+    expect(frames.length).toBe(blockCount + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");

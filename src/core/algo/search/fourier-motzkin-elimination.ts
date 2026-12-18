@@ -52,15 +52,33 @@ export interface FourierMotzkinProblem {
 type FmEvent =
     | { kind: "start"; system: LinearInequality[] }
     | { kind: "eliminate"; variable: number; system: LinearInequality[] }
-    | { kind: "split"; positive: number[]; negative: number[]; zero: number[]; system: LinearInequality[] }
+    | {
+          kind: "split";
+          positive: number[];
+          negative: number[];
+          zero: number[];
+          system: LinearInequality[];
+      }
     | { kind: "keep"; count: number; system: LinearInequality[] }
-    | { kind: "combine"; left: number; right: number; result: LinearInequality; system: LinearInequality[] }
-    | { kind: "scan"; contradiction: LinearInequality | null; contradictionIndex: number; system: LinearInequality[] }
+    | {
+          kind: "combine";
+          left: number;
+          right: number;
+          result: LinearInequality;
+          system: LinearInequality[];
+      }
+    | {
+          kind: "scan";
+          contradiction: LinearInequality | null;
+          contradictionIndex: number;
+          system: LinearInequality[];
+      }
     | { kind: "repeat"; remaining: number; system: LinearInequality[] }
-    | { kind: "done"; feasible: boolean; system: LinearInequality[] };
+    | { kind: "done"; feasible: boolean; undecided: boolean; system: LinearInequality[] };
 
 export interface FourierMotzkinSolution {
     feasible: boolean;
+    undecided: boolean;
     stages: LinearInequality[][];
     events: FmEvent[];
 }
@@ -89,7 +107,8 @@ const gcd = (a: number, b: number): number => {
 function normalize(inequality: LinearInequality): LinearInequality {
     let divisor = Math.abs(inequality.bound);
     for (const coefficient of inequality.coefficients) divisor = gcd(divisor, coefficient);
-    if (divisor <= 1) return { coefficients: [...inequality.coefficients], bound: inequality.bound };
+    if (divisor <= 1)
+        return { coefficients: [...inequality.coefficients], bound: inequality.bound };
     return {
         coefficients: inequality.coefficients.map((coefficient) => coefficient / divisor),
         bound: inequality.bound / divisor,
@@ -100,7 +119,10 @@ const isContradiction = (inequality: LinearInequality): boolean =>
     inequality.coefficients.every((coefficient) => coefficient === 0) && inequality.bound < 0;
 
 const cloneSystem = (system: LinearInequality[]): LinearInequality[] =>
-    system.map((inequality) => ({ coefficients: [...inequality.coefficients], bound: inequality.bound }));
+    system.map((inequality) => ({
+        coefficients: [...inequality.coefficients],
+        bound: inequality.bound,
+    }));
 
 /**
  * Eliminate every variable from a linear inequality system.
@@ -113,6 +135,7 @@ export function eliminateFourierMotzkin(problem: FourierMotzkinProblem): Fourier
     let system = cloneSystem(problem.inequalities);
     const stages: LinearInequality[][] = [cloneSystem(system)];
     const events: FmEvent[] = [{ kind: "start", system: cloneSystem(system) }];
+    let capped = false;
 
     for (let variable = n - 1; variable >= 0; variable -= 1) {
         events.push({ kind: "eliminate", variable, system: cloneSystem(system) });
@@ -133,12 +156,20 @@ export function eliminateFourierMotzkin(problem: FourierMotzkinProblem): Fourier
             system: cloneSystem(system),
         });
 
-        const projected: LinearInequality[] = zero.map((index) => ({ ...(system[index] as LinearInequality) }));
+        const projected: LinearInequality[] = zero.map((index) => ({
+            ...(system[index] as LinearInequality),
+        }));
         events.push({ kind: "keep", count: projected.length, system: cloneSystem(projected) });
 
         for (const left of positive) {
             for (const right of negative) {
-                if (projected.length > 2000) break; // shortcut: caps the projection to bound work; raise for larger systems
+                if (projected.length > 2000) {
+                    // shortcut: caps the projection to bound work; omitted
+                    // pairs can only make the result weaker, so feasibility
+                    // becomes undecided, never a false infeasibility.
+                    capped = true;
+                    break;
+                }
                 const p = system[left] as LinearInequality;
                 const q = system[right] as LinearInequality;
                 const pCoefficient = p.coefficients[variable] as number;
@@ -164,11 +195,17 @@ export function eliminateFourierMotzkin(problem: FourierMotzkinProblem): Fourier
         }
 
         const contradictionIndex = projected.findIndex(isContradiction);
-        const contradiction = contradictionIndex >= 0 ? (projected[contradictionIndex] as LinearInequality) : null;
-        events.push({ kind: "scan", contradiction, contradictionIndex, system: cloneSystem(projected) });
+        const contradiction =
+            contradictionIndex >= 0 ? (projected[contradictionIndex] as LinearInequality) : null;
+        events.push({
+            kind: "scan",
+            contradiction,
+            contradictionIndex,
+            system: cloneSystem(projected),
+        });
         if (contradiction) {
-            events.push({ kind: "done", feasible: false, system: cloneSystem(projected) });
-            return { feasible: false, stages, events };
+            events.push({ kind: "done", feasible: false, undecided: false, system: cloneSystem(projected) });
+            return { feasible: false, undecided: false, stages, events };
         }
 
         const deduped: LinearInequality[] = [];
@@ -185,8 +222,9 @@ export function eliminateFourierMotzkin(problem: FourierMotzkinProblem): Fourier
     }
 
     const feasible = !system.some(isContradiction);
-    events.push({ kind: "done", feasible, system: cloneSystem(system) });
-    return { feasible, stages, events };
+    const undecided = capped && feasible;
+    events.push({ kind: "done", feasible, undecided, system: cloneSystem(system) });
+    return { feasible, undecided, stages, events };
 }
 
 function label(inequality: LinearInequality, variables: string[]): string {
@@ -237,7 +275,9 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const problem =
-        input && typeof input === "object" && Array.isArray((input as FourierMotzkinProblem).inequalities)
+        input &&
+        typeof input === "object" &&
+        Array.isArray((input as FourierMotzkinProblem).inequalities)
             ? (input as FourierMotzkinProblem)
             : defaultProblem;
     const variables = problem.variables;
@@ -266,9 +306,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const event of solution.events) {
         if (event.kind === "start") {
-            yield emit(event.system, new Map(), `Start with ${event.system.length} linear inequalities.`, 0, {
-                count: event.system.length,
-            });
+            yield emit(
+                event.system,
+                new Map(),
+                `Start with ${event.system.length} linear inequalities.`,
+                0,
+                {
+                    count: event.system.length,
+                },
+            );
         } else if (event.kind === "eliminate") {
             yield emit(
                 event.system,
@@ -287,7 +333,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 states,
                 `Split: ${event.positive.length} positive, ${event.negative.length} negative, ${event.zero.length} zero coefficient(s).`,
                 2,
-                { positive: event.positive.length, negative: event.negative.length, zero: event.zero.length },
+                {
+                    positive: event.positive.length,
+                    negative: event.negative.length,
+                    zero: event.zero.length,
+                },
             );
         } else if (event.kind === "keep") {
             yield emit(
@@ -299,7 +349,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         } else if (event.kind === "combine") {
             const states = new Map<number, EntityState>();
-            for (let index = 0; index + 1 < event.system.length; index += 1) states.set(index, "idle");
+            for (let index = 0; index + 1 < event.system.length; index += 1)
+                states.set(index, "idle");
             states.set(event.system.length - 1, "path");
             yield emit(
                 event.system,
@@ -331,12 +382,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             yield emit(
                 event.system,
-                new Map(event.system.map((_, index) => [index, event.feasible ? "sorted" : "error"])),
-                event.feasible
-                    ? "All variables eliminated with no contradiction: the system is feasible."
-                    : "A contradictory constant inequality remains: the system is infeasible.",
+                new Map(
+                    event.system.map((_, index) => [index, event.feasible ? "sorted" : "error"]),
+                ),
+                event.undecided
+                    ? "The projection hit its size cap before every pair was combined: feasibility is undecided."
+                    : event.feasible
+                      ? "All variables eliminated with no contradiction: the system is feasible."
+                      : "A contradictory constant inequality remains: the system is infeasible.",
                 7,
-                { feasible: event.feasible },
+                { feasible: event.feasible, undecided: event.undecided },
             );
         }
     }

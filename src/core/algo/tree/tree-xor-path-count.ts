@@ -161,19 +161,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield snap(
             `${vertex}: ${parts.length} part(s) to combine: ${parts.map((part) => part.source).join(", ")}.`,
-            2,
+            1,
             { vertex, parts: parts.map((part) => part.source) },
         );
 
         let largest = 0;
         for (let i = 1; i < parts.length; i += 1) {
-            if ((parts[i] as { bag: Map<number, number> }).bag.size > (parts[largest] as { bag: Map<number, number> }).bag.size) {
+            if (
+                (parts[i] as { bag: Map<number, number> }).bag.size >
+                (parts[largest] as { bag: Map<number, number> }).bag.size
+            ) {
                 largest = i;
             }
         }
         const seed = parts.splice(largest, 1)[0] as { source: string; bag: Map<number, number> };
         const bag = new Map(seed.bag);
-        yield snap(`Start from the largest part ${seed.source} with ${bag.size} key(s).`, 3, {
+        yield snap(`Start from the largest part ${seed.source} with ${bag.size} key(s).`, 2, {
             vertex,
             seed: seed.source,
             bag: summarize(bag),
@@ -186,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     childNode.state = "active";
                 }
             }
-            yield snap(`Merge part ${part.source} into the bag of ${vertex}.`, 4, {
+            yield snap(`Merge part ${part.source} into the bag of ${vertex}.`, 3, {
                 vertex,
                 part: part.source,
             });
@@ -196,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 added += count * (bag.get(value ^ target) ?? 0);
             }
             answer += added;
-            yield snap(`This part contributes ${added} pair(s); total ${answer}.`, 5, {
+            yield snap(`This part contributes ${added} pair(s); total ${answer}.`, 3, {
                 vertex,
                 part: part.source,
                 added,
@@ -206,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const [value, count] of part.bag) {
                 bag.set(value, (bag.get(value) ?? 0) + count);
             }
-            yield snap(`Bag of ${vertex}: ${summarize(bag).join(", ")}.`, 6, {
+            yield snap(`Bag of ${vertex}: ${summarize(bag).join(", ")}.`, 4, {
                 vertex,
                 bag: summarize(bag),
             });
@@ -216,13 +219,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (node) {
             node.state = "sorted";
         }
-        yield snap(`Store this bag for ${vertex}.`, 7, { vertex, size: bag.size });
+        yield snap(`Store this bag for ${vertex}.`, 4, { vertex, size: bag.size });
     }
 
     for (const node of nodes) {
         node.state = "sorted";
     }
-    yield snap(`Done: ${answer} path(s) have XOR ${target}.`, 8, { answer, target });
+    yield snap(`Done: ${answer} path(s) have XOR ${target}.`, 5, { answer, target });
 }
 
 const module: AlgorithmModule = {
@@ -266,14 +269,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "root the tree and compute prefix[v] for every vertex",
-        "for v in post-order:",
-        "let the parts be v plus the bag of every child",
+        "for v in post-order: let the parts be v plus the bag of every child",
         "start the bag from the largest part",
-        "for each remaining part P:",
-        "answer <- answer + sum over x in P of P[x] * bag[x xor k]",
-        "merge P into the bag",
-        "store the bag as the bag of v",
-        "return answer",
+        "for each remaining part P: answer += sum over x in P of P[x] * bag[x xor k]",
+        "merge P into the bag and store it as the bag of v",
+        "done: return answer",
     ],
 };
 

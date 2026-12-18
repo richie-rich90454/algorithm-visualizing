@@ -88,7 +88,9 @@ function bruteMerge(stones: number[], lo: number, hi: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { stones?: number[] } | null) ?? {};
-    const stones = (task.stones ?? [4, 3, 3, 4]).slice();
+    const stones = (Array.isArray(task.stones) ? task.stones : [4, 3, 3, 4])
+        .slice(0, 12)
+        .map((v) => Number(v) || 0);
     const n = stones.length;
     let step = 0;
 

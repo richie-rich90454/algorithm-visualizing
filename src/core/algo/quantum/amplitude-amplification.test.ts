@@ -41,7 +41,9 @@ describe("AmplitudeAmplification", () => {
                     k === 0
                         ? frames[0]
                         : frames.find(
-                              (frame) => frame.meta["phase"] === "diffusion" && frame.meta["iteration"] === k,
+                              (frame) =>
+                                  frame.meta["phase"] === "diffusion" &&
+                                  frame.meta["iteration"] === k,
                           );
                 expect(target).toBeDefined();
                 const amplitudes = target?.meta["amplitudes"] as number[];
@@ -80,7 +82,7 @@ describe("AmplitudeAmplification", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(5);
         expect(generator.next().done).toBe(true);
     });
 });

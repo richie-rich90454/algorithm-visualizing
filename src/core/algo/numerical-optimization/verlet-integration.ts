@@ -83,11 +83,7 @@ function makeBars(steps: VerletStep[], active: boolean, done: boolean): VisualEn
         type: "bar" as const,
         label: step.x.toFixed(4),
         value: step.x,
-        state: done
-            ? "sorted"
-            : active && index === steps.length - 1
-              ? "comparing"
-              : "idle",
+        state: done ? "sorted" : active && index === steps.length - 1 ? "comparing" : "idle",
         x: 0,
         y: 0,
         width: 0,
@@ -98,9 +94,9 @@ function makeBars(steps: VerletStep[], active: boolean, done: boolean): VisualEn
 
 /** The velocity Verlet generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { x0?: number; v0?: number; k?: number; dt?: number; steps?: number } | null
-    ) ?? {};
+    const task =
+        (input as { x0?: number; v0?: number; k?: number; dt?: number; steps?: number } | null) ??
+        {};
     const x0 = typeof task.x0 === "number" ? task.x0 : 1;
     const v0 = typeof task.v0 === "number" ? task.v0 : 0;
     const k = typeof task.k === "number" && task.k > 0 ? task.k : 1;
@@ -119,14 +115,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { k, dt, steps: 0, energy: result.steps[0]?.energy ?? 0, drift: 0 },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(result.steps.slice(0, 1), false, false),
+        edges: [],
+        description: `Recorded the initial energy ${(result.steps[0]?.energy ?? 0).toFixed(6)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { k, dt, steps: 0, energy: result.steps[0]?.energy ?? 0, drift: 0 },
+    };
+
     for (let i = 1; i < result.steps.length; i += 1) {
         const current = result.steps[i]!;
+        if (i === 1) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(result.steps.slice(0, i + 1), true, false),
+                edges: [],
+                description: `Advanced position to ${current.x.toFixed(6)} using v*dt plus half a*dt^2.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { k, dt, steps: i, position: current.x },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(result.steps.slice(0, i + 1), true, false),
+                edges: [],
+                description: `New acceleration is -k*x = ${current.acceleration.toFixed(6)} at the new position.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { k, dt, steps: i, position: current.x, acceleration: current.acceleration },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(result.steps.slice(0, i + 1), true, false),
+                edges: [],
+                description: `Updated velocity to ${current.v.toFixed(6)} with the average of the old and new accelerations.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { k, dt, steps: i, velocity: current.v },
+            };
+        }
         yield {
             stepNumber: step++,
             entities: makeBars(result.steps.slice(0, i + 1), true, false),
             edges: [],
             description: `Step ${i}: t = ${current.t.toFixed(2)}, x = ${current.x.toFixed(6)}, v = ${current.v.toFixed(6)}, energy = ${current.energy.toFixed(6)}.`,
-            codeLineNumber: i === 1 ? 1 : 3,
+            codeLineNumber: 5,
             layout: "array",
             meta: {
                 k,
@@ -143,11 +178,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const last = result.steps[result.steps.length - 1]!;
     yield {
+        stepNumber: step++,
+        entities: makeBars(result.steps, false, true),
+        edges: [],
+        description: `Reached the requested ${stepCount} step(s); stopping.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            k,
+            dt,
+            steps: stepCount,
+            position: last.x,
+            velocity: last.v,
+            energy: last.energy,
+            drift: result.energyDrift,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(result.steps, false, true),
         edges: [],
         description: `Integration complete: final x = ${last.x.toFixed(6)}, energy drift ${result.energyDrift.toExponential(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             k,

@@ -22,7 +22,10 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 function toPairs(flat: number[]): Array<[number, number]> {
-    return Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i] ?? 0, flat[2 * i + 1] ?? 0]);
+    return Array.from({ length: flat.length / 2 }, (_, i) => [
+        flat[2 * i] ?? 0,
+        flat[2 * i + 1] ?? 0,
+    ]);
 }
 
 describe("QuantumStateTomography", () => {
@@ -69,7 +72,11 @@ describe("QuantumStateTomography", () => {
     it("clamps an out-of-range Bloch vector onto the unit ball", () => {
         const frames = [...mod.run({ rx: 3, ry: 4, rz: 0 })];
         const meta = frames[frames.length - 1]?.meta;
-        const radius = Math.hypot(meta?.["rx"] as number, meta?.["ry"] as number, meta?.["rz"] as number);
+        const radius = Math.hypot(
+            meta?.["rx"] as number,
+            meta?.["ry"] as number,
+            meta?.["rz"] as number,
+        );
         expect(radius).toBeCloseTo(1, 12);
         expect(meta?.["minEigenvalue"]).toBeGreaterThanOrEqual(-1e-12);
     });

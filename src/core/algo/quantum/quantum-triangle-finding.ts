@@ -22,8 +22,13 @@ import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFram
 type Edge = [number, number];
 type Triple = [number, number, number];
 
-function makeEntities(n: number, edges: Edge[], found: Triple | null): { entities: VisualEntity[]; edges: VisualEdge[] } {
-    const inTriangle = (v: number) => found !== null && (v === found[0] || v === found[1] || v === found[2]);
+function makeEntities(
+    n: number,
+    edges: Edge[],
+    found: Triple | null,
+): { entities: VisualEntity[]; edges: VisualEdge[] } {
+    const inTriangle = (v: number) =>
+        found !== null && (v === found[0] || v === found[1] || v === found[2]);
     const entities: VisualEntity[] = Array.from({ length: n }, (_, index) => ({
         id: `node-${index}`,
         type: "node" as const,
@@ -68,9 +73,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { vertices?: number; edges?: Edge[] } | null) ?? {};
     const n = Math.max(0, Math.min(12, Math.floor(Number(task.vertices ?? 6)) || 6));
     const edges: Edge[] = task.edges ?? [
-        [0, 1], [0, 2], [1, 2], [1, 3], [2, 3], [3, 4], [4, 5], [3, 5],
+        [0, 1],
+        [0, 2],
+        [1, 2],
+        [1, 3],
+        [2, 3],
+        [3, 4],
+        [4, 5],
+        [3, 5],
     ];
-    const adjacency: boolean[][] = Array.from({ length: n }, () => new Array<boolean>(n).fill(false));
+    const adjacency: boolean[][] = Array.from({ length: n }, () =>
+        new Array<boolean>(n).fill(false),
+    );
     for (const [u, v] of edges) {
         if (u >= 0 && u < n && v >= 0 && v < n && u !== v) {
             (adjacency[u] as boolean[])[v] = true;
@@ -118,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: empty.entities,
         edges: empty.edges,
         description: `Oracle marks ${marked} wedge(s) that close into a triangle among ${wedgeSpace} wedges.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "graph",
         meta: { wedgeSpace, marked, triangles },
     };
@@ -130,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: empty.entities,
             edges: empty.edges,
             description: "No wedge closes into a triangle, so the graph is triangle-free.",
-            codeLineNumber: 6,
+            codeLineNumber: 1,
             layout: "graph",
             meta: { found: false, wedgeSpace, marked: 0 },
         };
@@ -138,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const sinTheta = Math.sqrt(marked / wedgeSpace);
-    const iterations = Math.max(0, Math.floor((Math.PI / (4 * sinTheta)) - 0.5));
+    const iterations = Math.max(0, Math.floor(Math.PI / (4 * sinTheta) - 0.5));
     const angle = (2 * iterations + 1) * Math.asin(Math.min(1, sinTheta));
     const probability = Math.min(1, Math.sin(angle) ** 2);
     yield {
@@ -146,9 +160,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: empty.entities,
         edges: empty.edges,
         description: `Grover applies ${iterations} iteration(s), giving success probability ${(probability * 100).toFixed(1)} percent.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "graph",
         meta: { iterations, sinTheta, probability },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: empty.entities,
+        edges: empty.edges,
+        description: `After amplification the marked wedges carry ${(probability * 100).toFixed(1)} percent of the probability.`,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { marked, iterations, probability },
     };
     step += 1;
 
@@ -159,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: found.entities,
         edges: found.edges,
         description: `Measured triangle on vertices ${triangle[0]}, ${triangle[1]} and ${triangle[2]}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             found: true,
@@ -204,19 +229,24 @@ const module: AlgorithmModule = {
     defaultInput: {
         vertices: 6,
         edges: [
-            [0, 1], [0, 2], [1, 2], [1, 3], [2, 3], [3, 4], [4, 5], [3, 5],
+            [0, 1],
+            [0, 2],
+            [1, 2],
+            [1, 3],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [3, 5],
         ],
     },
     visualType: "graph",
     run,
     pseudocode: [
-        "read the vertex count and edge list",
-        "build an adjacency matrix for the graph",
-        "enumerate wedges with the smallest vertex as center",
-        "mark a wedge when its two arms are adjacent",
-        "if nothing is marked report that the graph is triangle-free",
+        "read the vertex count and edge list, building the adjacency matrix",
+        "enumerate wedges, marking a wedge when its two arms are adjacent (none means triangle-free)",
         "compute the Grover count from the marked fraction",
-        "amplify and measure a marked wedge to output a triangle",
+        "amplify the marked subspace",
+        "measure and output a triangle",
     ],
 };
 

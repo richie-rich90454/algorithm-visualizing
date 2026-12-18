@@ -71,27 +71,31 @@ function normalize(input: unknown): Record<string, string[]> {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: Record<string, string[]>;
-        threshold?: number;
-        seeds?: string[];
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: Record<string, string[]>;
+            threshold?: number;
+            seeds?: string[];
+        } | null) ?? {};
     const adjacency = normalize(input);
     const labels = Object.keys(adjacency);
-    const threshold = Math.max(1, Math.floor(task.threshold ?? 2));
+    const rawThreshold = Math.floor(Number(task.threshold ?? 2));
+    const threshold = Number.isFinite(rawThreshold) ? Math.max(1, rawThreshold) : 2;
     const rawSeeds = Array.isArray(task.seeds) ? task.seeds.map(String) : DEFAULT_SEEDS;
     const seeds = rawSeeds.filter((s) => labels.includes(s));
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
-    const active = new Set<string>(seeds.length > 0 ? seeds : labels.slice(0, 1));
+    const active = new Set<string>(seeds);
     let round = 0;
     let step = 0;
 
     const paint = (fresh: Set<string>): void => {
         for (const n of nodes) {
             const label = n.label;
-            n.state = (fresh.has(label) ? "active" : active.has(label) ? "sorted" : "unvisited") as EntityState;
+            n.state = (
+                fresh.has(label) ? "active" : active.has(label) ? "sorted" : "unvisited"
+            ) as EntityState;
         }
         for (const e of edges) e.state = "idle";
     };
@@ -123,7 +127,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     paint(new Set(active));
-    yield snap(`Seeds [${[...active].sort().join(", ")}] start active with threshold ${threshold}.`, 0);
+    yield snap(
+        `Seeds [${[...active].sort().join(", ")}] start active with threshold ${threshold}.`,
+        0,
+    );
 
     for (;;) {
         const counts: Record<string, number> = {};

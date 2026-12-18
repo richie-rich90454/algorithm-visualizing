@@ -61,7 +61,11 @@ function makeBars(values: number[], highlight: number): VisualEntity[] {
         type: "bar" as const,
         label: String(value),
         value,
-        state: (index === highlight ? "active" : index === values.length - 1 ? "sorted" : "idle") as EntityState,
+        state: (index === highlight
+            ? "active"
+            : index === values.length - 1
+              ? "sorted"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -71,8 +75,10 @@ function makeBars(values: number[], highlight: number): VisualEntity[] {
 }
 
 /** Find a nontrivial factor, collecting continued-fraction denominators for display. */
-function factor(n: number): { factor: number; steps: number[]; multiplier: number; squareQ: number } | null {
-    if (n % 2 === 0) {
+function factor(
+    n: number,
+): { factor: number; steps: number[]; multiplier: number; squareQ: number } | null {
+    if (n % 2 === 0 && n > 2) {
         return { factor: 2, steps: [], multiplier: 1, squareQ: 0 };
     }
     if (isSquare(n)) {
@@ -139,7 +145,7 @@ function factor(n: number): { factor: number; steps: number[]; multiplier: numbe
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : 11111;
+    const n = Math.min(1e9, typeof task.n === "number" ? Math.trunc(task.n) : 11111);
     let step = 0;
 
     yield {
@@ -173,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([], -1),
             edges: [],
             description: `No nontrivial factor was found for ${n}.`,
-            codeLineNumber: 8,
+            codeLineNumber: 4,
             layout: "array",
             meta: { n, factor: 0, complete: true },
         };
@@ -186,9 +192,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(visible, -1),
         edges: [],
         description: `Multiplier ${result.multiplier}: expanded ${result.steps.length} continued-fraction forms; square denominator ${result.squareQ} found.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            multiplier: result.multiplier,
+            squareQ: result.squareQ,
+            forms: result.steps.length,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(visible, -1),
+        edges: [],
+        description: `Square denominator ${result.squareQ} gives q = ${Math.sqrt(result.squareQ)}; build the inverse square form.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, multiplier: result.multiplier, squareQ: result.squareQ },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(visible, visible.length - 1),
+        edges: [],
+        description: `Symmetric form reached; the gcd of ${n} with its P value is ${result.factor}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { n, multiplier: result.multiplier, squareQ: result.squareQ, forms: result.steps.length },
+        meta: { n, factor: result.factor, multiplier: result.multiplier },
     };
     step += 1;
 
@@ -197,10 +230,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(visible, visible.length - 1),
         edges: [],
-        description: `Symmetric form reached; gcd gives factor ${result.factor}, so ${n} = ${result.factor} times ${other}.`,
-        codeLineNumber: 7,
+        description: `Report: ${n} = ${result.factor} times ${other}.`,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { n, factor: result.factor, other, product: result.factor * other, multiplier: result.multiplier, complete: true },
+        meta: {
+            n,
+            factor: result.factor,
+            other,
+            product: result.factor * other,
+            multiplier: result.multiplier,
+            complete: true,
+        },
     };
 }
 
@@ -238,12 +278,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "if n is even or a square, return that easy factor",
-        "for each square multiplier k in a small fixed list",
-        "expand the continued fraction of sqrt(k*n), recording denominators Q",
-        "stop when an even-index denominator Q is a perfect square",
-        "build the inverse square form from q = sqrt(Q)",
-        "iterate forward until the form is symmetric",
-        "compute the gcd of n with the symmetric P value",
+        "for each square multiplier k, expand the continued fraction of sqrt(k*n), recording denominators Q",
+        "stop when an even-index denominator Q is a perfect square; build the inverse square form from q = sqrt(Q)",
+        "iterate forward until the form is symmetric; compute the gcd of n with the symmetric P value",
         "if the gcd is proper, report the factorization",
     ],
 };

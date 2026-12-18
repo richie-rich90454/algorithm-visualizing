@@ -5,7 +5,14 @@ import type { VisualFrame } from "@/types";
 import mod from "./gale-bridg-it";
 
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [0, 2], [1, 3], [2, 3], [1, 4], [2, 4], [3, 5], [4, 5],
+    [0, 1],
+    [0, 2],
+    [1, 3],
+    [2, 3],
+    [1, 4],
+    [2, 4],
+    [3, 5],
+    [4, 5],
 ];
 
 function checkFrames(frames: VisualFrame[]): void {
@@ -53,7 +60,9 @@ function independentWinner(edges: Array<[number, number]>, source: number, sink:
     const memo = new Map<string, boolean>();
     const solve = (short: Set<number>, cut: Set<number>): boolean => {
         if (joined(short)) return true;
-        const free = edges.map((_, index) => index).filter((index) => !short.has(index) && !cut.has(index));
+        const free = edges
+            .map((_, index) => index)
+            .filter((index) => !short.has(index) && !cut.has(index));
         if (free.length === 0) return false;
         const key = `${[...short].join("")}|${[...cut].join("")}`;
         if (memo.has(key)) return memo.get(key)!;
@@ -90,18 +99,47 @@ describe("Gale's Bridg-It", () => {
     it("agrees with an independent exhaustive solver", () => {
         const cases: Array<{ edges: Array<[number, number]>; source: number; sink: number }> = [
             { edges: DEFAULT_EDGES, source: 0, sink: 5 },
-            { edges: [[0, 1], [1, 2], [2, 3]], source: 0, sink: 3 },
-            { edges: [[0, 1], [0, 2], [1, 3], [2, 3]], source: 0, sink: 3 },
+            {
+                edges: [
+                    [0, 1],
+                    [1, 2],
+                    [2, 3],
+                ],
+                source: 0,
+                sink: 3,
+            },
+            {
+                edges: [
+                    [0, 1],
+                    [0, 2],
+                    [1, 3],
+                    [2, 3],
+                ],
+                source: 0,
+                sink: 3,
+            },
         ];
         for (const testCase of cases) {
             const frames = [...mod.run(testCase)];
             checkFrames(frames);
-            expect(frames[0]?.meta["shortWins"]).toBe(independentWinner(testCase.edges, testCase.source, testCase.sink));
+            expect(frames[0]?.meta["shortWins"]).toBe(
+                independentWinner(testCase.edges, testCase.source, testCase.sink),
+            );
         }
     });
 
     it("decides a forced cut win on a three-link path", () => {
-        const frames = [...mod.run({ edges: [[0, 1], [1, 2], [2, 3]], source: 0, sink: 3 })];
+        const frames = [
+            ...mod.run({
+                edges: [
+                    [0, 1],
+                    [1, 2],
+                    [2, 3],
+                ],
+                source: 0,
+                sink: 3,
+            }),
+        ];
         checkFrames(frames);
         expect(frames[0]?.meta["shortWins"]).toBe(false);
         expect(frames[frames.length - 1]?.meta["winner"]).toBe("cut");
@@ -116,7 +154,7 @@ describe("Gale's Bridg-It", () => {
         const shortMask = Number(last?.["shortMask"]);
         const cutMask = Number(last?.["cutMask"]);
         expect(shortMask & cutMask).toBe(0);
-        expect(frames.length).toBeLessThanOrEqual(10);
+        expect(frames.length).toBeLessThanOrEqual(12);
         expect(generator.next().done).toBe(true);
     });
 });

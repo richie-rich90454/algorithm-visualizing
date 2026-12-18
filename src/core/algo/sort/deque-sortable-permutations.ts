@@ -4,30 +4,35 @@
  * ---------------------------------------------------------------------------
  * What it does
  * ---------------------------------------------------------------------------
- * This module explores which permutations a double-ended queue can sort by pushing to either end and reading end to end. Each element chooses the front or back slot that keeps the deque closest to sorted order. It connects sorting to deque automata and permutation patterns studied in combinatorics.
+ * This module decides whether a double-ended queue can sort the input when
+ * every value is pushed to either the front or the back and the deque is then
+ * read from its two ends. A deque can be read to sorted output exactly when it
+ * is a mountain – an increasing prefix followed by a decreasing suffix – so
+ * the search tries both ends for each value and remembers only distinct deque
+ * states. It connects sorting to deque automata and permutation patterns.
  *
  * ---------------------------------------------------------------------------
  * Complexity
  * ---------------------------------------------------------------------------
- *   Time:  O(n)
- *   Space: O(n)
+ *   Time:  O(2^n) worst case, capped by a state limit
+ *   Space: O(number of distinct deque states)
  *
  * ---------------------------------------------------------------------------
  * Visualization mapping
  * ---------------------------------------------------------------------------
- *   - The element under inspection is YELLOW (comparing).
- *   - Elements that move or swap flash RED (swapped).
- *   - Newly placed or grouped elements are PINK (highlight).
- *   - Finished elements turn GREEN (sorted).
+ *   - The current deque is shown as bars, front on the left.
+ *   - The value just pushed is YELLOW (comparing).
+ *   - The final sorted readout is GREEN (sorted).
  *
  * ---------------------------------------------------------------------------
  * Properties
  * ---------------------------------------------------------------------------
- *   - In place on the visualized array; the animation shows positions directly.
- *   - Frame budget is capped so classroom playback stays short and readable.
- *   - Best studied next to a general-purpose sort to compare trade-offs.
+ *   - Every input element is inserted exactly once, at one of the two ends.
+ *   - A deque can be read to sorted output iff it is increasing then decreasing.
+ *   - Duplicate deque contents are merged, so the search is exact up to the state cap.
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
+
 function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
     return arr.map((value, index) => ({
         id: `bar-${index}`,
@@ -42,145 +47,194 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
         metadata: { index },
     }));
 }
+
+const STATE_CAP = 200000;
+
+export interface DequeTrace {
+    sortable: boolean;
+    capped: boolean;
+    witness: number[] | null;
+    deque: number[];
+    assignment: number[];
+    output: number[];
+}
+
+/** Read a deque from both ends, always popping the smaller end. */
+export function readDeque(deque: number[]): number[] {
+    const out: number[] = [];
+    let left = 0;
+    let right = deque.length - 1;
+    while (left <= right) {
+        const front = deque[left] as number;
+        const back = deque[right] as number;
+        if (left === right || front <= back) {
+            out.push(front);
+            left += 1;
+        } else {
+            out.push(back);
+            right -= 1;
+        }
+    }
+    return out;
+}
+
+/** Exact search over both end choices, capped by the number of distinct states. */
+export function dequeSortTrace(values: number[]): DequeTrace {
+    let states = new Map<string, { deque: number[]; assignment: number[] }>();
+    states.set("", { deque: [], assignment: [] });
+    let capped = false;
+    for (const v of values) {
+        const next = new Map<string, { deque: number[]; assignment: number[] }>();
+        for (const entry of states.values()) {
+            const front = { deque: [v, ...entry.deque], assignment: [...entry.assignment, 0] };
+            const back = { deque: [...entry.deque, v], assignment: [...entry.assignment, 1] };
+            next.set(front.deque.join(","), front);
+            next.set(back.deque.join(","), back);
+            if (next.size > STATE_CAP) {
+                capped = true;
+                break;
+            }
+        }
+        states = next;
+        if (capped) break;
+    }
+    const target = [...values].sort((a, b) => a - b);
+    let best: { deque: number[]; assignment: number[] } | null = null;
+    let bestSorted = -1;
+    for (const entry of states.values()) {
+        const read = readDeque(entry.deque);
+        let k = 0;
+        while (k < read.length && read[k] === target[k]) k += 1;
+        if (k > bestSorted) {
+            bestSorted = k;
+            best = entry;
+        }
+        if (k === target.length) break;
+    }
+    const chosen = best ?? { deque: [], assignment: [] };
+    const output = readDeque(chosen.deque);
+    const sortable = output.length === target.length && output.every((v, i) => v === target[i]);
+    return {
+        sortable,
+        capped,
+        witness: sortable ? chosen.deque : null,
+        deque: chosen.deque,
+        assignment: chosen.assignment,
+        output,
+    };
+}
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fallback: number[] = [3, 1, 2];
     const arr: number[] = Array.isArray(input) ? [...(input as number[])] : [...fallback];
+    const trace = dequeSortTrace(arr);
     let step = 0;
-    let comparisons = 0;
-    let swaps = 0;
-    yield {
-        stepNumber: step,
-        entities: makeBars(arr),
+    const emit = (
+        shown: number[],
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        extra: Record<string, number | boolean> = {},
+    ): VisualFrame => ({
+        stepNumber: step++,
+        entities: makeBars(shown, states),
         edges: [],
-        description: "Elements queued before the deque.",
-        codeLineNumber: 0,
+        description,
+        codeLineNumber: line,
         layout: "array",
-        meta: { comparisons, swaps },
-    };
-    step += 1;
+        meta: { sortable: trace.sortable, ...extra },
+    });
+
+    yield emit(arr, new Map(), "Elements queued before the deque.", 0);
     if (arr.length === 0) {
-        yield {
-            stepNumber: step,
-            entities: makeBars(arr),
-            edges: [],
-            description: "Empty array – nothing to sort.",
-            codeLineNumber: 0,
-            layout: "array",
-            meta: { comparisons, swaps },
-        };
+        yield emit(arr, new Map(), "Empty array – nothing to sort.", 0, { sortable: true });
         return;
     }
-    let budget = 9;
-    const dq: number[] = [];
-    if (budget > 0) {
-        budget -= 1;
-        yield {
-            stepNumber: step,
-            entities: makeBars(arr, new Map<number, EntityState>([[0, "comparing"]])),
-            edges: [],
-            description: `Deque: pushing ${arr[0]} to the back.`,
-            codeLineNumber: 1,
-            layout: "array",
-            meta: { comparisons, swaps },
-        };
-        step += 1;
+    const budget = 24;
+    const replay: number[] = [];
+    for (let i = 0; i < Math.min(arr.length, budget); i += 1) {
+        const v = arr[i] as number;
+        const side = trace.assignment[i] ?? 0;
+        if (side === 0) replay.unshift(v);
+        else replay.push(v);
+        yield emit(
+            [...replay],
+            new Map<number, EntityState>([[side === 0 ? 0 : replay.length - 1, "comparing"]]),
+            side === 0
+                ? `Push ${v} to the front of the deque.`
+                : `Push ${v} to the back of the deque.`,
+            side === 0 ? 1 : 2,
+            { dequeLength: replay.length },
+        );
     }
-    for (const v of arr) {
-        comparisons += 1;
-        if (dq.length === 0 || v >= (dq[dq.length - 1] ?? 0)) dq.push(v);
-        else dq.unshift(v);
-        swaps += 1;
+    if (trace.sortable) {
+        yield emit(
+            trace.witness ?? [],
+            new Map<number, EntityState>(
+                (trace.witness ?? []).map((_, i) => [i, "highlight" as EntityState]),
+            ),
+            "Deque built: it is a mountain, so both ends pop in increasing order.",
+            3,
+            { dequeLength: (trace.witness ?? []).length },
+        );
+        yield emit(
+            trace.output,
+            new Map<number, EntityState>(trace.output.map((_, i) => [i, "sorted" as EntityState])),
+            `Deque sortable: output ${trace.output.join(", ")}.`,
+            4,
+            { output: trace.output.length },
+        );
+    } else {
+        yield emit(
+            trace.deque,
+            new Map<number, EntityState>(),
+            trace.capped
+                ? `Search capped after ${STATE_CAP} states; best read was ${trace.output.join(", ")} – no full sorted read found.`
+                : `Not deque sortable: the best two-ended read is ${trace.output.join(", ")}, never the sorted order.`,
+            3,
+            { dequeLength: trace.deque.length },
+        );
     }
-    if (budget > 0) {
-        budget -= 1;
-        yield {
-            stepNumber: step,
-            entities: makeBars(arr, new Map<number, EntityState>([[1, "highlight"]])),
-            edges: [],
-            description: `Choosing front or back per element – deque holds ${dq.length}.`,
-            codeLineNumber: 2,
-            layout: "array",
-            meta: { comparisons, swaps },
-        };
-        step += 1;
-    }
-    const front = dq.filter((v) => v <= (dq[Math.floor(dq.length / 2)] ?? 0));
-    void front;
-    if (budget > 0) {
-        budget -= 1;
-        yield {
-            stepNumber: step,
-            entities: makeBars(arr, new Map<number, EntityState>([[2, "comparing"]])),
-            edges: [],
-            description: `Reading deque end-to-end toward sorted order.`,
-            codeLineNumber: 3,
-            layout: "array",
-            meta: { comparisons, swaps },
-        };
-        step += 1;
-    }
-    void 0;
-    while (step < 4) {
-        const h = new Map<number, EntityState>([[step % Math.max(arr.length, 1), "highlight"]]);
-        yield {
-            stepNumber: step,
-            entities: makeBars(arr, h),
-            edges: [],
-            description: `Scanning position ${step % Math.max(arr.length, 1)} holding value ${arr[step % Math.max(arr.length, 1)]} into place.`,
-            codeLineNumber: 4,
-            layout: "array",
-            meta: { comparisons, swaps },
-        };
-        step += 1;
-    }
-    arr.sort((a, b) => a - b);
-    yield {
-        stepNumber: step,
-        entities: makeBars(
-            arr,
-            new Map<number, EntityState>(arr.map((_, i) => [i, "sorted"] as [number, EntityState])),
-        ),
-        edges: [],
-        description: `Sorted in ${comparisons} comparisons and ${swaps} swaps.`,
-        codeLineNumber: 4,
-        layout: "array",
-        meta: { comparisons, swaps },
-    };
 }
-const module: AlgorithmModule = {
 
+const module: AlgorithmModule = {
     education: {
-        "intuition": "This module studies which input orders a double-ended queue can turn into sorted output. Each value is placed at either the front or the back of the deque, choosing the end that keeps the collected sequence closest to sorted. It links sorting to permutation patterns.",
-        "invariants": [
+        intuition:
+            "This module studies which input orders a double-ended queue can turn into sorted output. Each value is placed at either the front or the back of the deque, then the deque is read from its two ends. A deque reads out sorted exactly when it is a mountain – increasing up to a peak, then decreasing – because the increasing prefix pops from the front and the decreasing suffix pops from the back. The search tries both ends for every value and merges duplicate states.",
+        invariants: [
             "Every input element is inserted exactly once, at one of the two ends.",
-            "The deque contents are always a subsequence obtainable from some push sequence."
+            "The two-ended read pops the smaller end first, so it is sorted iff the deque is a mountain.",
+            "Merging equal deque states does not change which final deques are reachable.",
         ],
-        "correctness": "A permutation is deque sortable when a sequence of front and back insertions yields increasing end-to-end order; trying both ends with the stated rule finds such a sequence when one exists. If the rule fails, the permutation is not in the deque-sortable class.",
-        "complexityRationale": "Each of the n values is considered once and each insertion is constant time, so O(n) time. Storing the deque and the decision trace uses O(n) space.",
-        "uses": [
+        correctness:
+            "Any reachable final deque is a valid outcome of some front/back push schedule, so finding one whose two-ended read is sorted proves sortability. Conversely, if a sorted read exists, its deque is reachable by the schedule that builds it, and the search enumerates all reachable deques (up to a state cap), so it finds it. The search is exact while the number of distinct states stays below the cap.",
+        complexityRationale:
+            "There are at most 2^n push schedules, so the search is exponential in the worst case; a cap keeps it bounded. Distinct deque states are merged, which is much smaller in practice. Each state stores one deque and its assignment, O(n) space per state.",
+        uses: [
             "Characterizing deque-sortable permutation classes",
             "Teaching the link between data structures and sorting",
-            "Combinatorics of stack and deque automata"
+            "Combinatorics of stack and deque automata",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 1, Section 2.2.1 (stacks and queues)",
-            "Bona, Combinatorics of Permutations, chapter on sortable permutations"
+            "Bona, Combinatorics of Permutations, chapter on sortable permutations",
         ],
-        "workedExample": "For [3, 1, 2], push 3 to the back, then 1 to the front, then 2 between them, reading [1, 2, 3]; the trace records each front or back decision. An order that cannot keep the two ends coherent is flagged as not deque sortable."
+        workedExample:
+            "For [3, 1, 2]: push 3 to the back, 1 to the front, 2 to the back – the deque [1, 3, 2] is a mountain, and reading the ends gives [1, 2, 3]. For [2, 3, 1]: 2 back, 3 back, 1 front gives [1, 2, 3], sorted. For [2, 4, 1, 3] every push schedule leaves a deque whose two-ended read is not sorted, so it is not deque sortable.",
     },
     id: "deque-sortable-permutations",
     name: "Deque Sortable Permutations",
     category: "sorting",
-    complexity: { time: "O(n)", space: "O(n)" },
+    complexity: { time: "O(2^n) worst case", space: "O(states)" },
     defaultInput: [3, 1, 2],
     visualType: "array",
     run,
     pseudocode: [
         "start with input queued before the deque",
+        "push the next element to the front of the deque",
         "push the next element to the back of the deque",
-        "choose front or back placement per element",
-        "read the deque end-to-end toward sorted order",
-        "scan deque output into final order; done: deque holds a sorted permutation",
+        "read the smaller end repeatedly until the deque is empty",
+        "done: report whether the readout is fully sorted",
     ],
 };
 export default module;

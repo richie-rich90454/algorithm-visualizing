@@ -152,12 +152,15 @@ function solve(
     return false;
 }
 
-function runSearch(
-    domains: Domains,
-    constraints: Array<[string, string]>,
-): SearchResult {
+function runSearch(domains: Domains, constraints: Array<[string, string]>): SearchResult {
     const vars = Object.keys(domains);
-    const result: SearchResult = { sat: false, solution: null, events: [], propagations: 0, backtracks: 0 };
+    const result: SearchResult = {
+        sat: false,
+        solution: null,
+        events: [],
+        propagations: 0,
+        backtracks: 0,
+    };
     const ok = solve(vars, structuredClone(domains), constraints, result, {});
     if (!ok) {
         result.events.push({
@@ -180,7 +183,10 @@ function makeCells(
     return vars.map((v) => ({
         id: `cell-${v}`,
         type: "cell" as const,
-        label: assignment[v] !== undefined ? `${v}=${assignment[v]}` : `${v}={${(domains[v] ?? []).join(",")}}`,
+        label:
+            assignment[v] !== undefined
+                ? `${v}=${assignment[v]}`
+                : `${v}={${(domains[v] ?? []).join(",")}}`,
         value: assignment[v] ?? (domains[v] ?? []).length,
         state: states.get(v) ?? "idle",
         x: 0,
@@ -192,14 +198,17 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { domains?: Record<string, number[]>; constraints?: Array<[string, string]> } | null
-    ) ?? {};
+    const task =
+        (input as {
+            domains?: Record<string, number[]>;
+            constraints?: Array<[string, string]>;
+        } | null) ?? {};
     const defaults: Domains = { X: [1, 2, 3], Y: [1, 2], Z: [1, 2, 3], W: [1, 2, 3] };
     const domains: Domains = {};
     for (const [v, d] of Object.entries(defaults)) {
         const provided = task.domains?.[v];
-        domains[v] = Array.isArray(provided) && provided.length > 0 ? [...(provided as number[])] : [...d];
+        domains[v] =
+            Array.isArray(provided) && provided.length > 0 ? [...(provided as number[])] : [...d];
     }
     const constraints: Array<[string, string]> = Array.isArray(task.constraints)
         ? task.constraints.filter((c) => Array.isArray(c) && c.length === 2)
@@ -232,7 +241,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         else if (event.kind === "choose") states.set(event.focus, "comparing");
         else if (event.kind === "prune") {
             for (const v of vars) {
-                if ((event.domains[v]?.length ?? 0) < (domains[v]?.length ?? 0)) states.set(v, "swapped");
+                if ((event.domains[v]?.length ?? 0) < (domains[v]?.length ?? 0))
+                    states.set(v, "swapped");
             }
         }
         const label =
@@ -253,17 +263,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: [],
             description: label,
             codeLineNumber:
-                event.kind === "prune"
+                event.kind === "prune" || event.kind === "fail"
                     ? 1
-                    : event.kind === "fail"
+                    : event.kind === "choose"
                       ? 2
-                      : event.kind === "choose"
+                      : event.kind === "assign" || event.kind === "backtrack"
                         ? 3
-                        : event.kind === "assign"
+                        : event.kind === "solution"
                           ? 4
-                          : event.kind === "solution"
-                            ? 5
-                            : 6,
+                          : 5,
             layout: "grid",
             meta: {
                 propagations: result.propagations,
@@ -286,7 +294,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: result.sat
             ? `Solved after ${result.backtracks} backtrack(s) and ${result.propagations} domain revision(s).`
             : `No solution after ${result.propagations} domain revision(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             sat: result.sat,
@@ -340,12 +348,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with all domains and an empty assignment",
-        "run arc consistency: drop values with no support in a neighbor",
-        "if any domain empties, discard this branch",
+        "run arc consistency: drop unsupported values; discard the branch if a domain empties",
         "pick the unassigned variable with the fewest remaining values",
-        "try each of its values, assigning it and re-enforcing consistency",
+        "try each of its values, assigning it and re-enforcing consistency; on conflict backtrack",
         "if all variables are assigned consistently, return the solution",
-        "otherwise backtrack and restore the previous domains",
         "done: report the solution or that none exists",
     ],
 };

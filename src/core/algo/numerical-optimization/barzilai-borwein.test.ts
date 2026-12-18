@@ -75,6 +75,13 @@ describe("barzilai-borwein", () => {
         expect(finalF).toBeLessThanOrEqual(gridMin + 1e-6);
     });
 
+    it("reports the iteration count it actually ran", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const moves = frames.filter((frame) => frame.codeLineNumber === 2).length;
+        const finalIteration = Number(frames[frames.length - 1]!.meta["iteration"]);
+        expect(finalIteration).toBe(moves);
+    });
+
     it("is deterministic", () => {
         const first = [...mod.run(mod.defaultInput)].map((f) => JSON.stringify(f.meta));
         const second = [...mod.run(mod.defaultInput)].map((f) => JSON.stringify(f.meta));

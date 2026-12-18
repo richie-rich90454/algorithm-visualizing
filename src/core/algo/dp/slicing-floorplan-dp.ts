@@ -122,21 +122,25 @@ function makeEntities(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const raw =
-        task.blocks ??
-        [
-            { w: 2, h: 1 },
-            { w: 3, h: 2 },
-            { w: 2, h: 2 },
-            { w: 1, h: 3 },
-        ];
+    const raw = task.blocks ?? [
+        { w: 2, h: 1 },
+        { w: 3, h: 2 },
+        { w: 2, h: 2 },
+        { w: 1, h: 3 },
+    ];
     const blocks = raw.slice(0, 5).map((b) => ({ w: clampDim(b.w), h: clampDim(b.h) }));
     const rotate = task.rotate ?? false;
     const n = blocks.length;
     const masks = 1 << n;
-    const maxW = Math.max(1, blocks.reduce((sum, b) => sum + (rotate ? Math.max(b.w, b.h) : b.w), 0));
+    const maxW = Math.max(
+        1,
+        blocks.reduce((sum, b) => sum + (rotate ? Math.max(b.w, b.h) : b.w), 0),
+    );
 
-    const dp: Array<Map<number, number>> = Array.from({ length: masks }, () => new Map<number, number>());
+    const dp: Array<Map<number, number>> = Array.from(
+        { length: masks },
+        () => new Map<number, number>(),
+    );
     const rows = masks;
     const cols = maxW + 1;
 
@@ -153,12 +157,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber: codeLine,
         layout: "grid",
-        meta: { rows, cols, masks, maxWidth: maxW, blocks: blocks.map((b) => `${b.w}x${b.h}`).join(","), ...meta },
+        meta: {
+            rows,
+            cols,
+            masks,
+            maxWidth: maxW,
+            blocks: blocks.map((b) => `${b.w}x${b.h}`).join(","),
+            ...meta,
+        },
     });
 
-    yield frame(0, `Slicing floorplan of ${n} block(s); dp[mask] maps width to minimum height.`, {}, {
-        best: 0,
-    });
+    yield frame(
+        0,
+        `Slicing floorplan of ${n} block(s); dp[mask] maps width to minimum height.`,
+        {},
+        {
+            best: 0,
+        },
+    );
 
     for (let i = 0; i < n; i += 1) {
         const block = blocks[i];
@@ -188,9 +204,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     for (let mask = 1; mask < masks; mask += 1) {
-        yield frame(2, `Mask ${mask.toString(2).padStart(n, "0")}: try every proper submask partition.`, {
-            mask: new Map<number, EntityState>([[mask, "comparing"]]),
-        }, { mask });
+        yield frame(
+            2,
+            `Mask ${mask.toString(2).padStart(n, "0")}: try every proper submask partition.`,
+            {
+                mask: new Map<number, EntityState>([[mask, "comparing"]]),
+            },
+            { mask },
+        );
 
         const lowest = mask & -mask;
         for (let sub = (mask - 1) & mask; sub > 0; sub = (sub - 1) & mask) {
@@ -204,26 +225,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 continue;
             }
 
-            yield frame(3, `Split ${sub.toString(2).padStart(n, "0")} + ${other.toString(2).padStart(n, "0")}: both frontiers are ready.`, {
-                mask: new Map<number, EntityState>([
-                    [mask, "comparing"],
-                    [sub, "active"],
-                    [other, "active"],
-                ]),
-            }, { mask, sub, other });
+            yield frame(
+                3,
+                `Split ${sub.toString(2).padStart(n, "0")} + ${other.toString(2).padStart(n, "0")}: both frontiers are ready.`,
+                {
+                    mask: new Map<number, EntityState>([
+                        [mask, "comparing"],
+                        [sub, "active"],
+                        [other, "active"],
+                    ]),
+                },
+                { mask, sub, other },
+            );
 
-            let bestHorizontal: { w: number; h: number; w1: number; h1: number; w2: number; h2: number } | null = null;
-            let bestVertical: { w: number; h: number; w1: number; h1: number; w2: number; h2: number } | null = null;
+            let bestHorizontal: {
+                w: number;
+                h: number;
+                w1: number;
+                h1: number;
+                w2: number;
+                h2: number;
+            } | null = null;
+            let bestVertical: {
+                w: number;
+                h: number;
+                w1: number;
+                h1: number;
+                w2: number;
+                h2: number;
+            } | null = null;
             for (const [w1, h1] of left) {
                 for (const [w2, h2] of right) {
                     const hw = w1 + w2;
                     const hh = Math.max(h1, h2);
-                    if (!bestHorizontal || hh < bestHorizontal.h || (hh === bestHorizontal.h && hw < bestHorizontal.w)) {
+                    if (
+                        !bestHorizontal ||
+                        hh < bestHorizontal.h ||
+                        (hh === bestHorizontal.h && hw < bestHorizontal.w)
+                    ) {
                         bestHorizontal = { w: hw, h: hh, w1, h1, w2, h2 };
                     }
                     const vw = Math.max(w1, w2);
                     const vh = h1 + h2;
-                    if (!bestVertical || vh < bestVertical.h || (vh === bestVertical.h && vw < bestVertical.w)) {
+                    if (
+                        !bestVertical ||
+                        vh < bestVertical.h ||
+                        (vh === bestVertical.h && vw < bestVertical.w)
+                    ) {
                         bestVertical = { w: vw, h: vh, w1, h1, w2, h2 };
                     }
                 }
@@ -245,7 +293,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                             [`${mask},${bestHorizontal.w}`, "highlight"],
                         ]),
                     },
-                    { mask, sub, other, width: bestHorizontal.w, height: bestHorizontal.h, orientation: "horizontal" },
+                    {
+                        mask,
+                        sub,
+                        other,
+                        width: bestHorizontal.w,
+                        height: bestHorizontal.h,
+                        orientation: "horizontal",
+                    },
                 );
             }
 
@@ -265,7 +320,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                             [`${mask},${bestVertical.w}`, "highlight"],
                         ]),
                     },
-                    { mask, sub, other, width: bestVertical.w, height: bestVertical.h, orientation: "vertical" },
+                    {
+                        mask,
+                        sub,
+                        other,
+                        width: bestVertical.w,
+                        height: bestVertical.h,
+                        orientation: "vertical",
+                    },
                 );
             }
         }
@@ -284,10 +346,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         const kept = frontier ? [...frontier.keys()].sort((a, b) => a - b) : [];
-        yield frame(6, `Prune mask ${mask.toString(2).padStart(n, "0")}: keep ${kept.length} Pareto shape(s).`, {
-            mask: new Map<number, EntityState>([[mask, "sorted"]]),
-            dp: new Map<string, EntityState>(kept.map((w) => [`${mask},${w}`, "sorted"] as [string, EntityState])),
-        }, { mask, frontier: kept.join(",") });
+        yield frame(
+            2,
+            `Prune mask ${mask.toString(2).padStart(n, "0")}: keep ${kept.length} Pareto shape(s).`,
+            {
+                mask: new Map<number, EntityState>([[mask, "sorted"]]),
+                dp: new Map<string, EntityState>(
+                    kept.map((w) => [`${mask},${w}`, "sorted"] as [string, EntityState]),
+                ),
+            },
+            { mask, frontier: kept.join(",") },
+        );
     }
 
     const full = masks - 1;
@@ -307,7 +376,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        7,
+        6,
         n === 0
             ? "No blocks: the bounding area is 0."
             : `Best floorplan for the full mask is ${bestW}x${bestH} with area ${bestArea}.`,
@@ -338,11 +407,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set up dp[mask] as a frontier of (width, height) shapes; single blocks seed it",
         "for block i: dp[1 << i] <- its rectangle, plus the rotated rectangle if allowed",
-        "for each mask from 1 to 2^n - 1: try every proper submask sub",
+        "for each mask from 1 to 2^n - 1: try every proper submask sub, then keep only Pareto-optimal shapes",
         "other <- mask XOR sub; skip when either side has no frontier",
         "horizontal combine: (w1 + w2, max(h1, h2)) for each pair of shapes",
         "vertical combine: (max(w1, w2), h1 + h2) for each pair of shapes",
-        "keep only Pareto-optimal shapes: a shape is dropped if another is no wider and no taller",
         "answer <- min over shapes of the full mask of width * height",
     ],
     education: {

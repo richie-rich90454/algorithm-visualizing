@@ -27,7 +27,11 @@
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
 /** Build one bar per feature from the current values. */
-function makeBars(values: number[], attributions: number[] | null, active: boolean): VisualEntity[] {
+function makeBars(
+    values: number[],
+    attributions: number[] | null,
+    active: boolean,
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `feature-${index}`,
         type: "bar",
@@ -57,14 +61,22 @@ function model(x: number[], weights: number[]): { value: number; gradient: numbe
 
 /** The integrated gradients generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { input?: number[]; baseline?: number[]; weights?: number[]; steps?: number } | null) ?? {};
+    const task =
+        (input as {
+            input?: number[];
+            baseline?: number[];
+            weights?: number[];
+            steps?: number;
+        } | null) ?? {};
     const x = Array.isArray(task.input) ? task.input.map(Number) : [2, -1, 0.5];
-    const baseline = Array.isArray(task.baseline) && task.baseline.length === x.length
-        ? task.baseline.map(Number)
-        : x.map(() => 0);
-    const weights = Array.isArray(task.weights) && task.weights.length === x.length
-        ? task.weights.map(Number)
-        : [1.5, -0.8, 2.0];
+    const baseline =
+        Array.isArray(task.baseline) && task.baseline.length === x.length
+            ? task.baseline.map(Number)
+            : x.map(() => 0);
+    const weights =
+        Array.isArray(task.weights) && task.weights.length === x.length
+            ? task.weights.map(Number)
+            : [1.5, -0.8, 2.0];
     const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 4;
     const dimensions = x.length;
 
@@ -96,8 +108,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
-        const alpha = k / steps;
-        const point = x.map((value, i) => (baseline[i] ?? 0) + alpha * (value - (baseline[i] ?? 0)));
+        const alpha = (k - 0.5) / steps;
+        const point = x.map(
+            (value, i) => (baseline[i] ?? 0) + alpha * (value - (baseline[i] ?? 0)),
+        );
         yield {
             stepNumber: step,
             entities: makeBars(point, null, false),
@@ -186,11 +200,11 @@ const module: AlgorithmModule = {
             "To credit each feature, walk from a neutral baseline to the actual input and watch how the model's output changes along the way. The gradient at each point says which features would raise or lower the output locally; averaging those gradients over the whole path and scaling by how far each feature moved gives a fair share of the total change.",
         invariants: [
             "The path starts at the baseline when alpha is zero and ends at the input when alpha is one.",
-            "The average gradient is the sum of the sampled gradients divided by the number of steps.",
+            "The average gradient is the sum of the midpoint gradients divided by the number of steps.",
             "The attributions sum exactly to the output difference for any model satisfying the completeness axiom.",
         ],
         correctness:
-            "By the fundamental theorem of calculus, F(x) - F(x') is the integral of the gradient dotted with the path derivative, which for a straight path equals the sum over features of (x_i - x'_i) times the average partial derivative. The algorithm estimates that average with a Riemann sum. For the quadratic demo the gradient is linear along the path, so the midpoint-free average is exact and the attributions reproduce the analytic integral.",
+            "By the fundamental theorem of calculus, F(x) - F(x') is the integral of the gradient dotted with the path derivative, which for a straight path equals the sum over features of (x_i - x'_i) times the average partial derivative. The algorithm estimates that average with a midpoint Riemann sum. For the quadratic demo the gradient is linear along the path, so the midpoint average is exact and the attributions reproduce the analytic integral exactly.",
         complexityRationale:
             "Each of the m interpolation steps evaluates the model and its gradient in O(d) time, and the accumulation is another O(d), so the total is O(m * d). Only the accumulated gradient and the current point are stored, giving O(d) space.",
         uses: [
@@ -220,7 +234,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the baseline x', the input x, and the number of steps m",
         "for each step k from one to m",
-        "form the interpolated point x' + (k / m)(x - x')",
+        "form the midpoint x' + ((k - 0.5) / m)(x - x')",
         "evaluate the model gradient at the interpolated point",
         "accumulate the gradient for each feature",
         "divide the accumulated gradient by m to get the path average",

@@ -55,9 +55,10 @@ describe("Block Quicksort", () => {
             const blockSize = 1 + (next() % 6);
             const frames = collect({ values, blockSize });
             checkFrames(frames);
-            expect(finalValues(frames), `trial ${trial}, input ${JSON.stringify(values)}, B=${blockSize}`).toEqual(
-                [...values].sort((a, b) => a - b),
-            );
+            expect(
+                finalValues(frames),
+                `trial ${trial}, input ${JSON.stringify(values)}, B=${blockSize}`,
+            ).toEqual([...values].sort((a, b) => a - b));
         }
     });
 

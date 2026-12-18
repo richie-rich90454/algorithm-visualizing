@@ -91,9 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; mode?: Mode } | null) ?? {};
     const mode: Mode = task.mode === "decode" ? "decode" : "encode";
     const text = typeof task.text === "string" ? task.text : "MEETMEATMIDNIGHT";
-    const letters = [...text]
-        .map((ch) => ch.toUpperCase())
-        .filter((ch) => ch >= "A" && ch <= "Z");
+    const letters = [...text].map((ch) => ch.toUpperCase()).filter((ch) => ch >= "A" && ch <= "Z");
     const states = new Map<number, EntityState>();
     let output = "";
     let step = 0;
@@ -106,6 +104,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "text",
         meta: { mode, output: "", input: text, tableSize: nextCode - 10, phase: "start" },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities([...text], states),
+        edges: [],
+        description: `Code table has ${nextCode - 10} homophones; frequent letters own more than one.`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: {
+            mode,
+            output: "",
+            input: text,
+            tableSize: nextCode - 10,
+            codes: CODES,
+            phase: "table",
+        },
     };
 
     if (mode === "encode") {
@@ -126,12 +141,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: buildEntities([...text], states),
                 edges: [],
                 description: `Letter ${letter} (occurrence ${index + 1}) uses homophone ${code}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "text",
-                meta: { mode, output, input: text, tableSize: nextCode - 10, phase: "step", index: i, code },
+                meta: {
+                    mode,
+                    output,
+                    input: text,
+                    tableSize: nextCode - 10,
+                    phase: "step",
+                    index: i,
+                    code,
+                },
             };
         }
         output = tokens.join(" ");
+        yield {
+            stepNumber: step++,
+            entities: buildEntities([...text], states),
+            edges: [],
+            description: `Codes separated into the string ${output}.`,
+            codeLineNumber: 3,
+            layout: "text",
+            meta: { mode, output, input: text, tableSize: nextCode - 10, phase: "assemble" },
+        };
     } else {
         const codes = text.split(/[^0-9]+/).filter((part) => part.length > 0);
         const decoded: string[] = [];
@@ -147,9 +179,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: buildEntities([...text], states),
                 edges: [],
                 description: `Code ${code} maps back to letter ${letter}.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "text",
-                meta: { mode, output, input: text, tableSize: nextCode - 10, phase: "step", index: i, letter },
+                meta: {
+                    mode,
+                    output,
+                    input: text,
+                    tableSize: nextCode - 10,
+                    phase: "step",
+                    index: i,
+                    letter,
+                },
             };
         }
     }
@@ -159,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities([...text], states),
         edges: [],
         description: `Homophonic ${mode} complete: "${output}".`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "text",
         meta: { mode, output, input: text, tableSize: nextCode - 10, phase: "done" },
     };
@@ -169,26 +209,23 @@ const module: AlgorithmModule = {
     education: {
         intuition:
             "Instead of one ciphertext symbol per letter, give common letters several symbols and rare letters one. Each time a letter appears, pick the next symbol in its set. A message with many E's therefore shows several different symbols, which hides the frequency pattern that breaks simple substitution.",
-    invariants: [
-        "Every code belongs to exactly one plaintext letter.",
-        "A letter's symbols are chosen in rotation across its occurrences.",
-        "Decoding any of a letter's symbols returns that letter.",
-    ],
-    correctness:
-        "The code table is a many-to-one mapping with disjoint symbol sets per letter, so each two-digit code has a unique inverse. Encoding cycles through a letter's symbols but always picks one from that letter's set, and decoding maps every such symbol back to the same letter. Hence decode(encode(text)) reproduces the original letters regardless of which homophone was chosen.",
-    complexityRationale:
-        "The code table is fixed and small, and each letter needs one lookup and one counter update, so encoding and decoding are O(n). The table is O(1) space and the output is O(n).",
-    uses: [
-        "Historical ciphers designed to defeat frequency analysis",
-        "Teaching how symbol multiplicity flattens letter distributions",
-        "A precursor to probabilistic and homomorphic encryption ideas",
-    ],
-    references: [
-        "Kahn, The Codebreakers",
-        "Wikipedia, Homophonic substitution cipher",
-    ],
-    workedExample:
-        "If E owns codes 14, 27, 43 and 55, the word SEE might encode with 40 for S and then 14, 27 for the two E's. Decoding 14 and 27 both return E.",
+        invariants: [
+            "Every code belongs to exactly one plaintext letter.",
+            "A letter's symbols are chosen in rotation across its occurrences.",
+            "Decoding any of a letter's symbols returns that letter.",
+        ],
+        correctness:
+            "The code table is a many-to-one mapping with disjoint symbol sets per letter, so each two-digit code has a unique inverse. Encoding cycles through a letter's symbols but always picks one from that letter's set, and decoding maps every such symbol back to the same letter. Hence decode(encode(text)) reproduces the original letters regardless of which homophone was chosen.",
+        complexityRationale:
+            "The code table is fixed and small, and each letter needs one lookup and one counter update, so encoding and decoding are O(n). The table is O(1) space and the output is O(n).",
+        uses: [
+            "Historical ciphers designed to defeat frequency analysis",
+            "Teaching how symbol multiplicity flattens letter distributions",
+            "A precursor to probabilistic and homomorphic encryption ideas",
+        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Homophonic substitution cipher"],
+        workedExample:
+            "If E owns codes 14, 27, 43 and 55, the word SEE might encode with 40 for S and then 14, 27 for the two E's. Decoding 14 and 27 both return E.",
     },
     id: "homophonic-substitution",
     name: "Homophonic Substitution Cipher",
@@ -201,9 +238,7 @@ const module: AlgorithmModule = {
         "read the message and the direction",
         "use a fixed table giving each letter one or more codes",
         "for encoding, cycle through a letter's codes on each occurrence",
-        "separate the emitted codes so they can be read back",
-        "for decoding, map each code to its owning letter",
-        "collect the letters into the recovered message",
+        "separate the emitted codes, or map each code back to its letter when decoding",
         "done: return the transformed message",
     ],
 };

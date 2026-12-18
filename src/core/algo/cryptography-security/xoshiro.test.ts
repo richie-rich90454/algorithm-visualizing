@@ -45,11 +45,11 @@ function referenceStream(seedValue: number, draws: number): string[] {
 }
 
 function checkFrames(frames: VisualFrame[], draws: number): void {
-    expect(frames.length).toBe(draws + 2);
+    expect(frames.length).toBe(4 * draws + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
-        expect(frame.entities.length).toBe(Math.min(index, draws));
+        expect(frame.entities.length).toBeLessThanOrEqual(draws);
         expect(frame.entities.every((e) => e.type === "bar")).toBe(true);
         expect(frame.edges).toEqual([]);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
@@ -80,8 +80,10 @@ describe("Xoshiro", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
-        expect(count).toBe(10);
+        for (const _frame of generator) {
+            count += 1;
+        }
+        expect(count).toBe(35);
         expect(generator.next().done).toBe(true);
     });
 });

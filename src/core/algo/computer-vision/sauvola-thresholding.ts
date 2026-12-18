@@ -62,7 +62,9 @@ function normalize(input: unknown): { image: number[][]; window: number; k: numb
     for (const entry of raw) {
         if (!Array.isArray(entry)) continue;
         rows.push(
-            entry.slice(0, 12).map((value) => Math.max(0, Math.min(255, Math.round(Number(value) || 0)))),
+            entry
+                .slice(0, 12)
+                .map((value) => Math.max(0, Math.min(255, Math.round(Number(value) || 0)))),
         );
         if (rows.length >= 12) break;
     }
@@ -83,7 +85,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rows = image.length;
     const cols = image[0]!.length;
     const half = Math.floor(windowSize / 2);
-    const thresholds: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
+    const thresholds: number[][] = Array.from({ length: rows }, () =>
+        new Array<number>(cols).fill(0),
+    );
     const binary: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
 
     let activeRow = -1;
@@ -96,7 +100,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let threshold = 0;
     let step = 0;
 
-    const snap = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let row = 0; row < rows; row += 1) {
             for (let col = 0; col < cols; col += 1) {
@@ -153,7 +161,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(`Read a ${rows} by ${cols} image; window ${windowSize}, k ${k}, dynamic range ${R}.`, 0);
+    yield snap(
+        `Read a ${rows} by ${cols} image; window ${windowSize}, k ${k}, dynamic range ${R}.`,
+        0,
+    );
 
     for (let row = 0; row < rows; row += 1) {
         yield snap(`Process row ${row}.`, 1);
@@ -163,10 +174,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             windows = [];
             for (let dr = -half; dr <= half; dr += 1) {
                 for (let dc = -half; dc <= half; dc += 1) {
-                    windows.push([Math.max(0, Math.min(rows - 1, row + dr)), Math.max(0, Math.min(cols - 1, col + dc))]);
+                    windows.push([
+                        Math.max(0, Math.min(rows - 1, row + dr)),
+                        Math.max(0, Math.min(cols - 1, col + dc)),
+                    ]);
                 }
             }
-            yield snap(`Pixel (${row}, ${col}): collect the ${windows.length} window samples, clamped at the border.`, 2);
+            yield snap(
+                `Pixel (${row}, ${col}): collect the ${windows.length} window samples, clamped at the border.`,
+                2,
+            );
 
             let sum = 0;
             let sumSquares = 0;
@@ -196,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (decision === 1) foreground += 1;
             yield snap(
                 `Intensity ${image[row]![col]} ${decision === 1 ? "exceeds" : "does not exceed"} ${threshold.toFixed(3)} → ${decision === 1 ? "foreground" : "background"}.`,
-                5,
+                4,
                 { pixel: [row, col], decision },
             );
         }
@@ -205,10 +222,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     activeRow = -1;
     activeCol = -1;
     windows = [];
-    yield snap(`Record the binary image: ${foreground} foreground pixel(s) of ${rows * cols}.`, 6, {
+    yield snap(`Record the binary image: ${foreground} foreground pixel(s) of ${rows * cols}.`, 5, {
         foreground,
     });
-    yield snap("Done: every pixel has a threshold from its local mean and deviation.", 7);
+    yield snap("Done: every pixel has a threshold from its local mean and deviation.", 6);
 }
 
 const module: AlgorithmModule = {
@@ -224,8 +241,7 @@ const module: AlgorithmModule = {
         "for every pixel (r, c)",
         "collect the window of I centered at (r, c), clamped to the image",
         "mean <- window average; std <- window standard deviation",
-        "T <- mean (1 + k (std / R - 1))",
-        "mark (r, c) as foreground if I[r, c] > T, else background",
+        "T <- mean (1 + k (std / R - 1)); mark (r, c) as foreground if I[r, c] > T, else background",
         "record the binary image",
         "done: report the threshold map and the foreground count",
     ],

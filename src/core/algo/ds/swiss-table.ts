@@ -229,9 +229,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(table),
+        edges: [],
+        description: `h = hash(key); h2 = 7-bit fingerprint; start = h mod ${table.capacity}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { capacity: table.capacity, size: table.size },
+    };
+    step += 1;
+
+    let firstInsert = true;
+    let firstLookup = true;
     for (const operation of operations) {
         table.probes = 0;
         const beforeCapacity = table.capacity;
+        if (firstInsert && operation.op === "insert") {
+            yield {
+                stepNumber: step,
+                entities: makeCells(table),
+                edges: [],
+                description: `For each probe group from start ${operation.key % table.capacity}:`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { capacity: table.capacity, size: table.size },
+            };
+            step += 1;
+        }
         if (operation.op === "insert") {
             const result = table.find(operation.key);
             const states = new Map<number, EntityState>();
@@ -260,6 +285,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 },
             };
             step += 1;
+            if (firstInsert) {
+                firstInsert = false;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(table),
+                    edges: [],
+                    description: `Write ${operation.key} at the first free slot and set its control byte.`,
+                    codeLineNumber: 7,
+                    layout: "grid",
+                    meta: {
+                        op: "insert",
+                        key: operation.key,
+                        size: table.size,
+                        capacity: table.capacity,
+                    },
+                };
+                step += 1;
+            }
             if (table.capacity !== beforeCapacity) {
                 yield {
                     stepNumber: step,
@@ -274,6 +317,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         } else if (operation.op === "lookup") {
             const result = table.find(operation.key);
+            if (firstLookup && result.found) {
+                firstLookup = false;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(table),
+                    edges: [],
+                    description: `Control byte matched for ${operation.key}; compare the full key.`,
+                    codeLineNumber: 5,
+                    layout: "grid",
+                    meta: {
+                        op: "key-compare",
+                        key: operation.key,
+                        found: result.found,
+                        size: table.size,
+                        capacity: table.capacity,
+                    },
+                };
+                step += 1;
+            }
             const states = new Map<number, EntityState>();
             for (const slot of result.group) {
                 states.set(slot, "comparing");

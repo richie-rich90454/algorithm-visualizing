@@ -105,23 +105,36 @@ function makeCells(
     );
     cells.push(cell(1, 0, `mu=${mu.toFixed(3)}`, mu, "sorted"));
     cells.push(cell(1, 1, `lam=${lambda.toFixed(4)}`, lambda, "comparing"));
-    cells.push(cell(1, 2, `ratio=${ratio.toFixed(3)}`, ratio, ratio <= cutoff ? "sorted" : "error"));
-    cells.push(cell(1, 3, ratio <= cutoff ? "inside" : "outside", ratio <= cutoff ? 1 : 0, "highlight"));
+    cells.push(
+        cell(1, 2, `ratio=${ratio.toFixed(3)}`, ratio, ratio <= cutoff ? "sorted" : "error"),
+    );
+    cells.push(
+        cell(1, 3, ratio <= cutoff ? "inside" : "outside", ratio <= cutoff ? 1 : 0, "highlight"),
+    );
     return cells;
 }
 
 /** The empirical likelihood generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ElInput | null) ?? {};
-    const x = (task.sample ?? [2.1, 1.8, 3.0, 2.4, 2.9, 2.2]).slice().sort((a, b) => a - b);
+    const sample =
+        Array.isArray(task.sample) && task.sample.length > 0
+            ? task.sample
+            : [2.1, 1.8, 3.0, 2.4, 2.9, 2.2];
+    const x = sample.slice().sort((a, b) => a - b);
     const level = typeof task.level === "number" ? task.level : 0.95;
-    const gridSize = typeof task.grid === "number" ? Math.max(3, Math.min(11, Math.floor(task.grid))) : 5;
-    const newtonSteps = typeof task.newton === "number" ? Math.max(1, Math.min(8, Math.floor(task.newton))) : 7;
+    const gridSize =
+        typeof task.grid === "number" ? Math.max(3, Math.min(11, Math.floor(task.grid))) : 5;
+    const newtonSteps =
+        typeof task.newton === "number" ? Math.max(1, Math.min(8, Math.floor(task.newton))) : 7;
     const cutoff = chiSquareCutoff(level);
     const low = Math.min(...x);
     const high = Math.max(...x);
     const margin = 0.15 * (high - low);
-    const grid = Array.from({ length: gridSize }, (_, i) => low + margin + ((high - low - 2 * margin) * i) / (gridSize - 1));
+    const grid = Array.from(
+        { length: gridSize },
+        (_, i) => low + margin + ((high - low - 2 * margin) * i) / (gridSize - 1),
+    );
 
     let step = 0;
     yield {
@@ -151,7 +164,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let lambda = 0;
         yield {
             stepNumber: step,
-            entities: makeCells(profileWeights(x, mu, lambda), mu, lambda, elRatio(x, mu, lambda), cutoff),
+            entities: makeCells(
+                profileWeights(x, mu, lambda),
+                mu,
+                lambda,
+                elRatio(x, mu, lambda),
+                cutoff,
+            ),
             edges: [],
             description: `mu = ${mu.toFixed(3)}: start the multiplier lambda at zero.`,
             codeLineNumber: 2,
@@ -164,7 +183,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             lambda = newtonLambda(x, mu, lambda);
             yield {
                 stepNumber: step,
-                entities: makeCells(profileWeights(x, mu, lambda), mu, lambda, elRatio(x, mu, lambda), cutoff),
+                entities: makeCells(
+                    profileWeights(x, mu, lambda),
+                    mu,
+                    lambda,
+                    elRatio(x, mu, lambda),
+                    cutoff,
+                ),
                 edges: [],
                 description: `mu = ${mu.toFixed(3)}, Newton step ${it + 1}: lambda = ${lambda.toFixed(6)}.`,
                 codeLineNumber: 3,
@@ -227,7 +252,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: ${inside.length} of ${grid.length} candidate means are inside the interval; the profile is widest away from the sample mean.`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { interval: [intervalLow, intervalHigh], cutoff, inside: [...inside], sampleMean: x.reduce((a, b) => a + b, 0) / x.length },
+        meta: {
+            interval: [intervalLow, intervalHigh],
+            cutoff,
+            inside: [...inside],
+            sampleMean: x.reduce((a, b) => a + b, 0) / x.length,
+        },
     };
 }
 

@@ -74,8 +74,12 @@ describe("Tutte Embedding", () => {
             if (outerFace.includes(v)) continue;
             const p = positions.get(v);
             expect(p).toBeDefined();
-            const avgX = neighbors.reduce((sum, u) => sum + (positions.get(u)?.x ?? 0), 0) / neighbors.length;
-            const avgY = neighbors.reduce((sum, u) => sum + (positions.get(u)?.y ?? 0), 0) / neighbors.length;
+            const avgX =
+                neighbors.reduce((sum, u) => sum + (positions.get(u)?.x ?? 0), 0) /
+                neighbors.length;
+            const avgY =
+                neighbors.reduce((sum, u) => sum + (positions.get(u)?.y ?? 0), 0) /
+                neighbors.length;
             expect(p?.x).toBeCloseTo(avgX, 6);
             expect(p?.y).toBeCloseTo(avgY, 6);
         }

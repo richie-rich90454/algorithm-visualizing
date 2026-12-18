@@ -62,7 +62,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const hasEdge = (a: number, b: number): boolean => (edge[a] as boolean[])[b] ?? false;
-    const degree = labels.map((_, i) => labels.reduce((count, __, j) => count + (hasEdge(i, j) ? 1 : 0), 0));
+    const degree = labels.map((_, i) =>
+        labels.reduce((count, __, j) => count + (hasEdge(i, j) ? 1 : 0), 0),
+    );
     const complement = labels.map((_, i) => labels.map((__, j) => i !== j && !hasEdge(i, j)));
 
     const nodes = makeGraphNodes(labels);
@@ -75,6 +77,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lastCheck: boolean | null = null;
     let step = 0;
     let emitted = 0;
+    // shortcut: the isomorphism search is n! in the worst case, so cap the work.
+    const MAX_WORK = 20000;
+    let work = 0;
+    let exhausted = false;
 
     const snap = (
         description: string,
@@ -139,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { feasible },
     );
     if (!feasible) {
-        yield { ...snap(`Done: no self-complementary permutation exists for n = ${n}.`, 6), };
+        yield { ...snap(`Done: no self-complementary permutation exists for n = ${n}.`, 6) };
         return;
     }
 
@@ -158,6 +164,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     current = -1;
 
     function* search(position: number): Generator<VisualFrame, boolean, unknown> {
+        if (work >= MAX_WORK) {
+            exhausted = true;
+            return false;
+        }
+        work += 1;
         if (position >= n) {
             result = true;
             mapping = [...images];
@@ -208,12 +219,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ...snap(
             result
                 ? `Done: the graph is self-complementary under ${mapping.map((image, vertex) => `${labels[vertex]}->${labels[image]}`).join(", ")}.`
-                : "Done: no permutation swaps every edge with a non-edge.",
+                : exhausted
+                  ? "Done: search budget exhausted without deciding self-complementarity."
+                  : "Done: no permutation swaps every edge with a non-edge.",
             6,
         ),
         entities: nodes.map((node, i) => ({
             ...node,
-            label: finalMap[i] !== undefined && finalMap[i] >= 0 ? `${node.label}->${labels[finalMap[i] as number]}` : node.label,
+            label:
+                finalMap[i] !== undefined && finalMap[i] >= 0
+                    ? `${node.label}->${labels[finalMap[i] as number]}`
+                    : node.label,
             state: result ? ("sorted" as EntityState) : ("error" as EntityState),
         })),
     };

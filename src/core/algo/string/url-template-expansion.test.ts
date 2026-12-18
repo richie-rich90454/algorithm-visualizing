@@ -46,6 +46,22 @@ describe("URITemplateExpansion", () => {
                 "http%3A%2F%2Fexample.com%2Fhome%2Findex",
             ],
             ["{+base}index", { base: "http://example.com/home/" }, "http://example.com/home/index"],
+            ["{keys*}", { keys: { semi: ";", dot: ".", comma: "," } }, "semi=%3B,dot=.,comma=%2C"],
+            [
+                "{?keys*}",
+                { keys: { semi: ";", dot: ".", comma: "," } },
+                "?semi=%3B&dot=.&comma=%2C",
+            ],
+            [
+                "{?keys}",
+                { keys: { semi: ";", dot: ".", comma: "," } },
+                "?keys=semi,%3B,dot,.,comma,%2C",
+            ],
+            [
+                "{;keys*}",
+                { keys: { semi: ";", dot: ".", comma: "," } },
+                ";semi=%3B;dot=.;comma=%2C",
+            ],
         ];
         for (const [source, vars, expected] of cases) expect(expand(source, vars)).toBe(expected);
     });

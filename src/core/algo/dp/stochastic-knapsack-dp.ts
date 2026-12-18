@@ -93,12 +93,20 @@ function makeCells(
 
 /** The stochastic knapsack generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { items?: StochasticItem[]; capacity?: number } | null) ?? {};
-    const items =
-        Array.isArray(task.items) && task.items.length > 0 ? task.items : DEFAULT_ITEMS;
+    const task = (input as { items?: StochasticItem[]; capacity?: number } | null) ?? {};
+    const items = (Array.isArray(task.items) && task.items.length > 0 ? task.items : DEFAULT_ITEMS)
+        .slice(0, 30)
+        .map((item) => ({
+            weight: Math.max(0, Math.floor(Number(item?.weight) || 0)),
+            value: Number.isFinite(item?.value) ? Number(item?.value) : 0,
+            probability: Number.isFinite(item?.probability)
+                ? Math.max(0, Math.min(1, Number(item?.probability)))
+                : 0,
+        }));
     const capacity =
-        typeof task.capacity === "number" ? Math.max(0, Math.floor(task.capacity)) : 7;
+        typeof task.capacity === "number" && Number.isFinite(task.capacity)
+            ? Math.max(0, Math.min(50, Math.floor(task.capacity)))
+            : 7;
     const n = items.length;
     const dp: number[][] = Array.from({ length: n + 1 }, () =>
         new Array<number>(capacity + 1).fill(0),
@@ -146,8 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (item.weight <= c) {
                 const success = dp[i + 1]?.[c - item.weight] ?? 0;
                 accept =
-                    item.probability * (item.value + success) +
-                    (1 - item.probability) * reject;
+                    item.probability * (item.value + success) + (1 - item.probability) * reject;
                 yield emit(
                     4,
                     `Accept item ${i}: ${item.probability}·(${item.value} + ${formatValue(success)}) + ${formatValue(1 - item.probability)}·${formatValue(reject)} = ${formatValue(accept)}.`,
@@ -219,11 +226,11 @@ const module: AlgorithmModule = {
         uses: [
             "Budget allocation when funded projects may fail",
             "Accepting or rejecting uncertain jobs under a deadline",
-            "A small model of adaptive resource allocation"
+            "A small model of adaptive resource allocation",
         ],
         references: [
             "Kleinberg and Tardos, Algorithm Design, Chapter 6",
-            "Dean, Goemans, and Vondrák, Approximating the Stochastic Knapsack Problem, FOCS 2004"
+            "Dean, Goemans, and Vondrák, Approximating the Stochastic Knapsack Problem, FOCS 2004",
         ],
         workedExample:
             "With one item of weight 2, value 6, success 0.8 and capacity 2, rejecting gives 0. Accepting gives 0.8·(6+0) + 0.2·0 = 4.8, so the answer is 4.8. With capacity 1 the item cannot fit and the answer stays 0.",

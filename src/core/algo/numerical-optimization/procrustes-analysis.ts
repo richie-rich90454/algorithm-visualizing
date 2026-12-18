@@ -165,10 +165,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     angle = Math.atan2(m01 - m10, m00 + m11);
     const angleDeg = (angle * 180) / Math.PI;
-    yield emit(`Optimal rotation θ = atan2(M01 - M10, M00 + M11) = ${angleDeg.toFixed(3)} degrees.`, 3, {
-        angleDeg,
-        theta: angle,
-    });
+    yield emit(
+        `Optimal rotation θ = atan2(M01 - M10, M00 + M11) = ${angleDeg.toFixed(3)} degrees.`,
+        3,
+        {
+            angleDeg,
+            theta: angle,
+        },
+    );
 
     const c = Math.cos(angle);
     const s = Math.sin(angle);

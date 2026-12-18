@@ -89,9 +89,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const threshold = Math.max(2, Math.min(6, Math.floor(Number(task.threshold ?? 3)) || 3));
     const parties = Math.max(threshold, Math.min(9, Math.floor(Number(task.parties ?? 5)) || 5));
     const secret = ((Math.floor(Number(task.secret ?? 123)) % p) + p) % p;
-    const seed = Array.isArray(task.seed) && task.seed.length > 0
-        ? task.seed.map((v) => Math.floor(Number(v) || 0))
-        : [11, 23, 37, 41, 53, 67, 71, 89];
+    const seed =
+        Array.isArray(task.seed) && task.seed.length > 0
+            ? task.seed.map((v) => Math.floor(Number(v) || 0))
+            : [11, 23, 37, 41, 53, 67, 71, 89];
     let cursor = 0;
     const next = (): number => {
         const value = ((seed[cursor % seed.length] ?? 0) + cursor * 17) % p;
@@ -113,16 +114,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     const newShares = oldShares.map((value, i) => (value + (contributions[i] ?? 0)) % p);
 
-    const point = (shares: number[], count: number) => shares.slice(0, count).map((y, i) => ({ x: i + 1, y }));
+    const point = (shares: number[], count: number) =>
+        shares.slice(0, count).map((y, i) => ({ x: i + 1, y }));
     const oldResult = reconstruct(point(oldShares, threshold), p);
     const newResult = reconstruct(point(newShares, threshold), p);
     const mixed = reconstruct(
-        [...point(oldShares, threshold - 1), ...point(newShares, 1)].map((entry, i) => i < threshold - 1 ? entry : { x: threshold, y: newShares[threshold - 1] ?? 0 }),
+        [...point(oldShares, threshold - 1), ...point(newShares, 1)].map((entry, i) =>
+            i < threshold - 1 ? entry : { x: threshold, y: newShares[threshold - 1] ?? 0 },
+        ),
         p,
     );
     const match = oldResult === secret && newResult === secret;
     let step = 0;
-    const emit = (description: string, codeLine: number, shares: number[], fresh: boolean, focus: number, extra: Record<string, unknown>) => ({
+    const emit = (
+        description: string,
+        codeLine: number,
+        shares: number[],
+        fresh: boolean,
+        focus: number,
+        extra: Record<string, unknown>,
+    ) => ({
         stepNumber: step++,
         entities: makeBars(shares, fresh, focus),
         edges: [],
@@ -145,13 +156,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(`Shamir sharing of secret ${secret} among ${parties} parties with threshold ${threshold}.`, 0, oldShares, false, -1, { phase: "setup" });
-    yield emit(`Original shares evaluated on the secret polynomial: [${oldShares.join(", ")}].`, 2, oldShares, false, -1, { phase: "shares" });
+    yield emit(
+        `Shamir sharing of secret ${secret} among ${parties} parties with threshold ${threshold}.`,
+        0,
+        oldShares,
+        false,
+        -1,
+        { phase: "setup" },
+    );
+    yield emit(
+        `Build the secret polynomial with coefficients [${polynomial.join(", ")}].`,
+        1,
+        oldShares,
+        false,
+        -1,
+        { phase: "polynomial" },
+    );
+    yield emit(
+        `Evaluate it at each party's coordinate: [${oldShares.join(", ")}].`,
+        2,
+        oldShares,
+        false,
+        -1,
+        { phase: "shares" },
+    );
+    yield emit(
+        `For each of ${parties} parties build a random polynomial with zero constant term.`,
+        3,
+        oldShares,
+        false,
+        -1,
+        { phase: "refresh-build" },
+    );
     for (let i = 0; i < parties; i += 1) {
-        yield emit(`Party ${i + 1} distributes a zero-constant refresh polynomial contribution ${contributions[i]}.`, 4, oldShares, false, i, { phase: "refresh" });
+        yield emit(
+            `Party ${i + 1} distributes a zero-constant refresh polynomial contribution ${contributions[i]}.`,
+            4,
+            oldShares,
+            false,
+            i,
+            { phase: "refresh" },
+        );
     }
-    yield emit(`Each party adds the contributions to obtain fresh shares [${newShares.join(", ")}].`, 6, newShares, true, -1, { phase: "fresh" });
-    yield emit(`Old quorum reconstructs ${oldResult} and fresh quorum reconstructs ${newResult}; secret is ${secret}.`, 8, newShares, true, -1, { phase: "verify" });
+    yield emit(`Every party sends one evaluation to every other party.`, 5, oldShares, false, -1, {
+        phase: "send",
+    });
+    yield emit(
+        `Each party adds the contributions to obtain fresh shares [${newShares.join(", ")}].`,
+        5,
+        newShares,
+        true,
+        -1,
+        { phase: "fresh" },
+    );
+    yield emit(`Interpolate old shares at zero to recover ${oldResult}.`, 6, oldShares, false, -1, {
+        phase: "old-quorum",
+    });
+    yield emit(
+        `Interpolate new shares at zero to confirm ${newResult} is unchanged; secret is ${secret}.`,
+        7,
+        newShares,
+        true,
+        -1,
+        { phase: "verify" },
+    );
     yield emit(
         match
             ? `Verified: both quorums recover ${secret}, while a stale-plus-fresh mix gives ${mixed} and cannot be trusted.`

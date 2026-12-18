@@ -37,16 +37,18 @@ interface Model {
     total: bigint;
 }
 
-/** Fixed-point scale: a 64-bit interval keeps long messages exact. */
-const SCALE = 1n << 64n;
+/** Fixed-point scale: 256 bits keep the interval exact for MAX_LENGTH distinct symbols. */
+const SCALE = 1n << 256n;
 
-/** Limit the message so the interval never underflows the 64-bit scale. */
+/** Limit the message so the interval never underflows to zero width. */
 const MAX_LENGTH = 32;
 
 /** Build a frequency model with deterministic symbol ordering. */
 function buildModel(message: string): Model {
     const counts = new Map<string, bigint>();
-    for (const ch of message) {
+    // Index by UTF-16 code unit to match the encode/decode loops and display.
+    for (let i = 0; i < message.length; i += 1) {
+        const ch = message[i] as string;
         counts.set(ch, (counts.get(ch) ?? 0n) + 1n);
     }
     const alphabet = [...counts.keys()];
@@ -61,7 +63,13 @@ function buildModel(message: string): Model {
 }
 
 /** Narrow the interval for one symbol. */
-function narrow(low: bigint, high: bigint, lo: bigint, hi: bigint, total: bigint): [bigint, bigint] {
+function narrow(
+    low: bigint,
+    high: bigint,
+    lo: bigint,
+    hi: bigint,
+    total: bigint,
+): [bigint, bigint] {
     const width = high - low;
     return [low + (width * lo) / total, low + (width * hi) / total];
 }
@@ -83,7 +91,8 @@ function makeText(message: string, encoded: number, current: number): VisualEnti
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { message?: string } | null) ?? {};
-    const raw = typeof task.message === "string" && task.message.length > 0 ? task.message : "abracadabra";
+    const raw =
+        typeof task.message === "string" && task.message.length > 0 ? task.message : "abracadabra";
     const message = raw.slice(0, MAX_LENGTH);
     const lines = 9;
     const model = buildModel(message);
@@ -116,7 +125,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(0, -1, `Range-encode "${message}" with an integer interval over ${model.alphabet.length} symbol(s).`, 0, 0n, SCALE, 0n, "");
+    yield frame(
+        0,
+        -1,
+        `Range-encode "${message}" with an integer interval over ${model.alphabet.length} symbol(s).`,
+        0,
+        0n,
+        SCALE,
+        0n,
+        "",
+    );
     step += 1;
 
     let low = 0n;
@@ -129,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             i + 1,
             i,
             `Symbol ${i + 1} '${ch}' narrows the interval to [${low}, ${high}).`,
-            3,
+            1 + (i % 3),
             low,
             high,
             0n,
@@ -139,7 +157,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const tag = (low + high) / 2n;
-    yield frame(message.length, -1, `Choose tag ${tag} inside the final interval [${low}, ${high}).`, 4, low, high, tag, "");
+    yield frame(
+        message.length,
+        -1,
+        `Choose tag ${tag} inside the final interval [${low}, ${high}).`,
+        4,
+        low,
+        high,
+        tag,
+        "",
+    );
     step += 1;
 
     let dLow = 0n;
@@ -163,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             message.length,
             -1,
             `Decode step ${i + 1}: tag falls in '${symbol}', interval narrows to [${dLow}, ${dHigh}).`,
-            6,
+            5 + (i % 3),
             dLow,
             dHigh,
             tag,

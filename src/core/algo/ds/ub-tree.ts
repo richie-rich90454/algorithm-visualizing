@@ -80,18 +80,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ops: step },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes(pts, new Map()),
+        edges: [],
+        description: `Compute Z-values by interleaving point coordinate bits: ${pts.map((p) => `(${p[0]},${p[1]})`).join(" ")}.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { n: pts.length },
+    };
+    step += 1;
     for (let i = 0; i < pts.length; i += 1) {
         yield {
             stepNumber: step,
             entities: nodes(pts.slice(0, i + 1), new Map([[i, "comparing"]])),
             edges: [],
-            description: `Inserted point (${pts[i]![0]},${pts[i]![1]}) by Z-value into the B-tree - ${i + 1} of ${pts.length} indexed.`,
-            codeLineNumber: 1,
+            description: `Insert point (${pts[i]![0]},${pts[i]![1]}) by Z-value with ordinary B-tree insertion - ${i + 1} of ${pts.length} indexed.`,
+            codeLineNumber: 2,
             layout: "tree",
             meta: { n: i + 1 },
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: nodes(pts, new Map()),
+        edges: [],
+        description: `Splits keep nearby points clustered on neighboring pages: ${pts.length} point(s).`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { n: pts.length },
+    };
+    step += 1;
     let bi = 0;
     let bd = pts.length ? dist(pts[0]!, q) : Infinity;
     for (let i = 1; i < pts.length; i += 1) {
@@ -107,12 +127,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(pts, new Map([[bi, "highlight"]])),
             edges: [],
             description: `Query (${q[0]},${q[1]}): scanned Z-neighbors, nearest is (${pts[bi]![0]},${pts[bi]![1]}) at d=${bd.toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "tree",
             meta: { ops: step },
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: nodes(pts, new Map([[bi, "comparing"]])),
+        edges: [],
+        description: `Track the closest point (${pts[bi]?.[0] ?? "-"},${pts[bi]?.[1] ?? "-"}) and prune distant Z-ranges.`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { ops: step },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: pts.length
@@ -135,33 +165,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: pts.length
             ? `Partition invariant holds. Nearest to (${q[0]},${q[1]}) is (${pts[bi]![0]},${pts[bi]![1]}).`
             : "No points indexed.",
-        codeLineNumber: 3,
+        codeLineNumber: 6,
         layout: "tree",
         meta: { ops: step, nearest: pts[bi] ?? [] },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A UB-tree maps multidimensional points to a single Z-order value by interleaving coordinate bits and stores those values in a B-tree. Nearby points tend to get nearby Z-values, so range queries scan contiguous keys.",
-        "invariants": [
+        intuition:
+            "A UB-tree maps multidimensional points to a single Z-order value by interleaving coordinate bits and stores those values in a B-tree. Nearby points tend to get nearby Z-values, so range queries scan contiguous keys.",
+        invariants: [
             "Each point has a unique Z-value from bit interleaving.",
             "The B-tree stores Z-values in sorted order.",
-            "Splits keep neighboring Z-values on nearby pages."
+            "Splits keep neighboring Z-values on nearby pages.",
         ],
-        "correctness": "Interleaving bits is a deterministic mapping from points to keys, so every inserted point is retrievable by its Z-value. Range queries examine neighboring Z-values and refine by true distance, and pruning by Z-range cannot exclude a point whose Z-value lies outside the searched range.",
-        "complexityRationale": "Computing a Z-value is O(d) for dimension d and B-tree insertion and lookup are O(log n) with page fanout. Storage is one key per point, O(n) space.",
-        "uses": [
+        correctness:
+            "Interleaving bits is a deterministic mapping from points to keys, so every inserted point is retrievable by its Z-value. Range queries examine neighboring Z-values and refine by true distance, and pruning by Z-range cannot exclude a point whose Z-value lies outside the searched range.",
+        complexityRationale:
+            "Computing a Z-value is O(d) for dimension d and B-tree insertion and lookup are O(log n) with page fanout. Storage is one key per point, O(n) space.",
+        uses: [
             "Multidimensional indexing in databases",
             "Spatial range queries over points",
-            "Mapping geometry to B-tree friendly keys"
+            "Mapping geometry to B-tree friendly keys",
         ],
-        "references": [
+        references: [
             "Bayer and McCreight, Organization and Maintenance of Large Ordered Indexes, 1972",
-            "Morton, A Computer Oriented Geodetic Data Base, 1966"
+            "Morton, A Computer Oriented Geodetic Data Base, 1966",
         ],
-        "workedExample": "Points (2,3), (5,1), (7,6), (1,7) get Z-values by interleaving coordinate bits and are inserted into a B-tree; a query near (4,2) scans neighboring Z-values and reports the nearest after distance refinement."
+        workedExample:
+            "Points (2,3), (5,1), (7,6), (1,7) get Z-values by interleaving coordinate bits and are inserted into a B-tree; a query near (4,2) scans neighboring Z-values and reports the nearest after distance refinement.",
     },
     id: "ub-tree",
     name: "UB-Tree",

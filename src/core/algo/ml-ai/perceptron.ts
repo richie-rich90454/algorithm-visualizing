@@ -64,6 +64,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bias = 0;
     let mistakes = 0;
     let converged = false;
+    let firstMistake = true;
     let step = 0;
 
     yield {
@@ -79,6 +80,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let epoch = 0; epoch < epochs && !converged; epoch += 1) {
         converged = true;
+        if (epoch === 0) {
+            yield {
+                stepNumber: step,
+                entities: makePoints(points, labels),
+                edges: [],
+                description: `Epoch ${epoch + 1}: scan all points, updating the weights after each mistake.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { epoch: epoch + 1, mistakes, w0, w1, bias },
+            };
+            step += 1;
+        }
         for (let i = 0; i < points.length; i += 1) {
             const point = points[i];
             const target = labels[i];
@@ -87,12 +100,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const score = w0 * point[0] + w1 * point[1] + bias;
             const predicted = score >= 0 ? 1 : -1;
+            if (epoch === 0 && i === 0) {
+                const states = new Map<number, EntityState>([[i, "comparing"]]);
+                yield {
+                    stepNumber: step,
+                    entities: makePoints(points, labels, states),
+                    edges: [],
+                    description: `Score w dot x + bias = ${score.toFixed(3)} for point ${i}.`,
+                    codeLineNumber: 2,
+                    layout: "point",
+                    meta: { epoch: epoch + 1, mistakes, w0, w1, bias, score },
+                };
+                step += 1;
+            }
             const correct = predicted === target;
+            if (epoch === 0 && i === 0) {
+                const states = new Map<number, EntityState>([[i, "pivot"]]);
+                yield {
+                    stepNumber: step,
+                    entities: makePoints(points, labels, states),
+                    edges: [],
+                    description: `Prediction ${predicted} from the sign of the score.`,
+                    codeLineNumber: 3,
+                    layout: "point",
+                    meta: { epoch: epoch + 1, mistakes, w0, w1, bias, predicted },
+                };
+                step += 1;
+                yield {
+                    stepNumber: step,
+                    entities: makePoints(points, labels, states),
+                    edges: [],
+                    description: `Compare prediction ${predicted} with target ${target}: ${correct ? "they agree" : "mistake"}.`,
+                    codeLineNumber: 4,
+                    layout: "point",
+                    meta: { epoch: epoch + 1, mistakes, w0, w1, bias, predicted, target, correct },
+                };
+                step += 1;
+            }
             if (!correct) {
                 converged = false;
                 mistakes += 1;
                 w0 += target * point[0];
                 w1 += target * point[1];
+                if (firstMistake) {
+                    firstMistake = false;
+                    const states = new Map<number, EntityState>([[i, "swapped"]]);
+                    yield {
+                        stepNumber: step,
+                        entities: makePoints(points, labels, states),
+                        edges: [],
+                        description: `Mistake: add target times the point to the weights -> (${w0}, ${w1}).`,
+                        codeLineNumber: 5,
+                        layout: "point",
+                        meta: { epoch: epoch + 1, mistakes, w0, w1, bias },
+                    };
+                    step += 1;
+                }
                 bias += target;
             }
             const states = new Map<number, EntityState>([[i, correct ? "sorted" : "swapped"]]);
@@ -104,6 +167,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 codeLineNumber: correct ? 3 : 6,
                 layout: "point",
                 meta: { epoch: epoch + 1, mistakes, w0, w1, bias, correct },
+            };
+            step += 1;
+        }
+        if (converged) {
+            yield {
+                stepNumber: step,
+                entities: makePoints(points, labels),
+                edges: [],
+                description: `Epoch ${epoch + 1} made no mistakes, so training stops early.`,
+                codeLineNumber: 7,
+                layout: "point",
+                meta: { epoch: epoch + 1, mistakes, w0, w1, bias, converged },
             };
             step += 1;
         }

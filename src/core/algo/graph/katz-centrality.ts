@@ -29,24 +29,46 @@ import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
 import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        edges?: Array<[string, string]>;
-        alpha?: number;
-        beta?: number;
-        iterations?: number;
-        tolerance?: number;
-    } | null) ?? {};
-    const raw = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges
-        : [["A", "B"], ["A", "C"], ["B", "C"], ["C", "D"], ["D", "E"]];
-    const pairs = raw
-        .filter((pair) => Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string")
-        .map(([a, b]) => [a, b] as [string, string]);
+    const task =
+        (input as {
+            edges?: Array<[string, string]>;
+            alpha?: number;
+            beta?: number;
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
+    const raw =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges
+            : [
+                  ["A", "B"],
+                  ["A", "C"],
+                  ["B", "C"],
+                  ["C", "D"],
+                  ["D", "E"],
+              ];
+    const pairs: Array<[string, string]> = [];
+    const seenPairs = new Set<string>();
+    for (const pair of raw) {
+        if (!Array.isArray(pair) || typeof pair[0] !== "string" || typeof pair[1] !== "string")
+            continue;
+        const [a, b] = pair;
+        if (a === b) continue;
+        const key = a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
+        if (seenPairs.has(key)) continue;
+        seenPairs.add(key);
+        pairs.push([a, b]);
+    }
     const labels = [...new Set(pairs.flatMap(([a, b]) => [a, b]))].sort();
-    const alpha = typeof task.alpha === "number" && task.alpha > 0 ? Math.min(task.alpha, 0.9) : 0.4;
+    const alpha =
+        typeof task.alpha === "number" && task.alpha > 0 ? Math.min(task.alpha, 0.9) : 0.4;
     const beta = typeof task.beta === "number" ? task.beta : 1;
-    const maxIterations = Math.min(500, Math.max(1, Math.floor(Number(task.iterations ?? 500)) || 500));
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
+    const maxIterations = Math.min(
+        500,
+        Math.max(1, Math.floor(Number(task.iterations ?? 500)) || 500),
+    );
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
 
     const adjacency: Record<string, string[]> = {};
     for (const label of labels) {
@@ -101,12 +123,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
-        description: `Katz centrality with alpha ${alpha} and beta ${beta}: every node starts at ${beta.toFixed(3)}.`,
+        description: `Built the symmetric adjacency of the undirected graph with ${edges.length} edge(s).`,
         codeLineNumber: 0,
         layout: "graph",
         meta: meta("setup"),
     };
-    let step = 1;
+    yield {
+        stepNumber: 1,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: edges.map((edge) => ({ ...edge })),
+        description: `Katz centrality with alpha ${alpha} and beta ${beta}: every node starts at ${beta.toFixed(3)}.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: meta("setup"),
+    };
+    let step = 2;
 
     const displayEvery = Math.max(1, Math.floor(maxIterations / 12));
     for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
@@ -119,7 +150,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             return alpha * incoming + (index >= 0 ? beta : 0);
         });
-        residual = next.reduce((sum, value, index) => sum + Math.abs(value - (scores[index] ?? 0)), 0);
+        residual = next.reduce(
+            (sum, value, index) => sum + Math.abs(value - (scores[index] ?? 0)),
+            0,
+        );
         scores = next;
         iterations = iteration;
         setScores(scores);
@@ -129,8 +163,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: nodes.map((node) => ({ ...node })),
                 edges: edges.map((edge) => ({ ...edge })),
-                description: `Iteration ${iteration}: ${leader} leads with score ${(Math.max(...scores)).toFixed(4)}; residual ${residual.toExponential(2)}.`,
+                description: `Iteration ${iteration}: ${leader} leads with score ${Math.max(...scores).toFixed(4)}; residual ${residual.toExponential(2)}.`,
                 codeLineNumber: 2,
+                layout: "graph",
+                meta: meta("iterate"),
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: nodes.map((node) => ({ ...node })),
+                edges: edges.map((edge) => ({ ...edge })),
+                description: `Iteration ${iteration}: set each new score to beta plus alpha times its neighbor sum.`,
+                codeLineNumber: 3,
+                layout: "graph",
+                meta: meta("iterate"),
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: nodes.map((node) => ({ ...node })),
+                edges: edges.map((edge) => ({ ...edge })),
+                description: `Iteration ${iteration}: measured a largest total change of ${residual.toExponential(2)}.`,
+                codeLineNumber: 4,
                 layout: "graph",
                 meta: meta("iterate"),
             };
@@ -141,6 +195,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: edges.map((edge) => ({ ...edge })),
+        description:
+            residual < tolerance
+                ? `Residual ${residual.toExponential(2)} fell below tolerance; repeating stops.`
+                : `Reached the iteration limit; repeating stops.`,
+        codeLineNumber: 5,
+        layout: "graph",
+        meta: meta("iterate"),
+    };
+    step += 1;
     for (const node of nodes) {
         node.state = "sorted";
     }
@@ -149,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
         description: `Converged after ${iterations} iteration(s): ${labels.map((label, index) => `${label}=${(scores[index] ?? 0).toFixed(3)}`).join(", ")}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "graph",
         meta: meta("done"),
     };
@@ -184,7 +251,18 @@ const module: AlgorithmModule = {
     name: "Katz Centrality",
     category: "graph",
     complexity: { time: "O(k * E)", space: "O(V)" },
-    defaultInput: { edges: [["A", "B"], ["A", "C"], ["B", "C"], ["C", "D"], ["D", "E"]], alpha: 0.4, beta: 1, iterations: 500 },
+    defaultInput: {
+        edges: [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "C"],
+            ["C", "D"],
+            ["D", "E"],
+        ],
+        alpha: 0.4,
+        beta: 1,
+        iterations: 500,
+    },
     visualType: "graph",
     run,
     pseudocode: [

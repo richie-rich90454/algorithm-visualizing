@@ -52,12 +52,22 @@ function makeBars(values: number[], stage: string, active: boolean): VisualEntit
 /** The depthwise separable convolution generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<MobileInput> | null) ?? {};
-    const channels: number[][] = task.channels ?? [[1, 2], [3, 0.5]];
-    const depthwise: number[][] = task.depthwise ?? [[0.5, -0.2], [0.3, 0.4]];
-    const pointwise: number[][] = task.pointwise ?? [[1, -0.5], [0.2, 0.8]];
+    const channels: number[][] = task.channels ?? [
+        [1, 2],
+        [3, 0.5],
+    ];
+    const depthwise: number[][] = task.depthwise ?? [
+        [0.5, -0.2],
+        [0.3, 0.4],
+    ];
+    const pointwise: number[][] = task.pointwise ?? [
+        [1, -0.5],
+        [0.2, 0.8],
+    ];
     const bias: number[] = task.bias ?? [0.1, -0.1];
 
     const flattened = channels.flat();
+    let step = 0;
     yield {
         stepNumber: 0,
         entities: makeBars(flattened, "input", false),
@@ -65,38 +75,116 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Input has ${channels.length} channel(s) of ${(channels[0] ?? []).length} value(s) each.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { stage: "input", channels: channels.length, values: flattened.map((v) => Number(v.toFixed(6))) },
+        meta: {
+            stage: "input",
+            channels: channels.length,
+            values: flattened.map((v) => Number(v.toFixed(6))),
+        },
     };
+    step += 1;
 
-    const depthOutput: number[] = channels.map((channel, index) => {
+    const depthOutput: number[] = [];
+    for (let index = 0; index < channels.length; index += 1) {
+        const channel = channels[index] ?? [];
         const kernel = depthwise[index] ?? [];
-        return channel.reduce((sum, value, j) => sum + value * (kernel[j] ?? 0), 0);
-    });
+        const filtered = channel.reduce((sum, value, j) => sum + value * (kernel[j] ?? 0), 0);
+        depthOutput.push(filtered);
+        yield {
+            stepNumber: step,
+            entities: makeBars([filtered], "depthwise", false),
+            edges: [],
+            description: `Channel ${index}: convolved with its own depthwise kernel to ${filtered.toFixed(3)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                stage: "depthwise-channel",
+                channel: index,
+                value: Number(filtered.toFixed(6)),
+            },
+        };
+        step += 1;
+    }
     yield {
-        stepNumber: 1,
+        stepNumber: step,
         entities: makeBars(depthOutput, "depthwise", false),
         edges: [],
         description: `Depthwise pass produced one filtered value per input channel: [${depthOutput.map((v) => v.toFixed(3)).join(", ")}].`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { stage: "depthwise", channels: depthOutput.length, values: depthOutput.map((v) => Number(v.toFixed(6))) },
+        meta: {
+            stage: "depthwise",
+            channels: depthOutput.length,
+            values: depthOutput.map((v) => Number(v.toFixed(6))),
+        },
     };
+    step += 1;
 
-    const output: number[] = pointwise.map((row, index) => {
-        let sum = bias[index] ?? 0;
+    const mixed = pointwise.map((row, index) => {
+        let sum = 0;
         row.forEach((weight, j) => {
             sum += weight * (depthOutput[j] ?? 0);
         });
-        return Math.max(0, sum);
+        return sum;
     });
     yield {
-        stepNumber: 2,
-        entities: makeBars(output, "pointwise", true),
+        stepNumber: step,
+        entities: makeBars(mixed, "pointwise", false),
         edges: [],
-        description: `Pointwise pass mixed the channels into ${output.length} output channel(s): [${output.map((v) => v.toFixed(3)).join(", ")}].`,
+        description: `Pointwise one-by-one weights mixed the channels into [${mixed.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            stage: "pointwise",
+            channels: mixed.length,
+            values: mixed.map((v) => Number(v.toFixed(6))),
+        },
+    };
+    step += 1;
+
+    const biased = mixed.map((value, index) => value + (bias[index] ?? 0));
+    yield {
+        stepNumber: step,
+        entities: makeBars(biased, "pointwise", false),
+        edges: [],
+        description: `Added the output bias to each mixed channel: [${biased.map((v) => v.toFixed(3)).join(", ")}].`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { stage: "pointwise", channels: output.length, values: output.map((v) => Number(v.toFixed(6))) },
+        meta: {
+            stage: "bias",
+            channels: biased.length,
+            values: biased.map((v) => Number(v.toFixed(6))),
+        },
+    };
+    step += 1;
+
+    const output = biased.map((value) => Math.max(0, value));
+    yield {
+        stepNumber: step,
+        entities: makeBars(output, "pointwise", true),
+        edges: [],
+        description: `Applied ReLU to the mixed channels: [${output.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            stage: "relu",
+            channels: output.length,
+            values: output.map((v) => Number(v.toFixed(6))),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(output, "pointwise", true),
+        edges: [],
+        description: `Emitted ${output.length} final output channel(s).`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            stage: "output",
+            channels: output.length,
+            values: output.map((v) => Number(v.toFixed(6))),
+        },
     };
 }
 
@@ -130,7 +218,12 @@ const module: AlgorithmModule = {
     name: "MobileNet Depthwise Separable Convolution",
     category: "ml-ai",
     complexity: { time: "O(C * K + C * M)", space: "O(C + M)" },
-    defaultInput: { channels: [[1, 2], [3, 0.5]] },
+    defaultInput: {
+        channels: [
+            [1, 2],
+            [3, 0.5],
+        ],
+    },
     visualType: "array",
     run,
     pseudocode: [

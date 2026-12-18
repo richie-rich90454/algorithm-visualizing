@@ -35,7 +35,13 @@ interface SarsaInput {
     gamma?: number;
 }
 
-function makeCells(q: number[], states: number, actions: number, active: number, seen: Set<number>): VisualEntity[] {
+function makeCells(
+    q: number[],
+    states: number,
+    actions: number,
+    active: number,
+    seen: Set<number>,
+): VisualEntity[] {
     return q.map((value, index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -53,16 +59,31 @@ function makeCells(q: number[], states: number, actions: number, active: number,
 /** The SARSA generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SarsaInput | null) ?? {};
-    const numStates = typeof task.numStates === "number" ? Math.max(1, Math.floor(task.numStates)) : 4;
-    const numActions = typeof task.numActions === "number" ? Math.max(1, Math.floor(task.numActions)) : 2;
+    const numStates =
+        typeof task.numStates === "number"
+            ? Math.min(64, Math.max(1, Math.floor(task.numStates)))
+            : 4;
+    const numActions =
+        typeof task.numActions === "number"
+            ? Math.min(64, Math.max(1, Math.floor(task.numActions)))
+            : 2;
     const alpha = typeof task.alpha === "number" ? Math.min(1, Math.max(0, task.alpha)) : 0.5;
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
-    const transitions: Transition[] = Array.isArray(task.transitions) && task.transitions.length > 0
-        ? task.transitions.map((t) => [t[0], t[1], t[2], t[3], t[4]])
-        : [[0, 0, 0, 1, 1], [1, 1, 0, 2, 0], [2, 0, 1, 3, 1]];
+    const transitions: Transition[] =
+        Array.isArray(task.transitions) && task.transitions.length > 0
+            ? task.transitions.map((t) => [t[0], t[1], t[2], t[3], t[4]])
+            : [
+                  [0, 0, 0, 1, 1],
+                  [1, 1, 0, 2, 0],
+                  [2, 0, 1, 3, 1],
+              ];
 
     const q = Array.from({ length: numStates * numActions }, () => 0);
     const seen = new Set<number>();
+    const normalize = (value: number, size: number): number => {
+        const n = Math.trunc(Number(value));
+        return Number.isFinite(n) ? ((n % size) + size) % size : 0;
+    };
 
     let step = 0;
     yield {
@@ -77,21 +98,78 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let index = 0; index < transitions.length; index += 1) {
-        const [s, a, r, sp, ap] = transitions[index] ?? [0, 0, 0, 0, 0];
+        const [sRaw, aRaw, r, spRaw, apRaw] = transitions[index] ?? [0, 0, 0, 0, 0];
+        const s = normalize(sRaw, numStates);
+        const a = normalize(aRaw, numActions);
+        const sp = normalize(spRaw, numStates);
+        const ap = normalize(apRaw, numActions);
         const indexSa = s * numActions + a;
         const next = sp * numActions + ap;
-        const target = r + gamma * (q[next] ?? 0);
-        q[indexSa] = (q[indexSa] ?? 0) + alpha * (target - (q[indexSa] ?? 0));
+        const nextValue = q[next] ?? 0;
+        const current = q[indexSa] ?? 0;
+        const target = r + gamma * nextValue;
+        const transitionMeta = {
+            rows: numStates,
+            cols: numActions,
+            q: [...q],
+            transition: [s, a, r, sp, ap],
+            nextValue,
+            target,
+            step: index + 1,
+        };
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(q, numStates, numActions, indexSa, seen),
+            edges: [],
+            description: `Transition ${index + 1}: read (${s}, ${a}, ${r}, ${sp}, ${ap}).`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: transitionMeta,
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(q, numStates, numActions, indexSa, seen),
+            edges: [],
+            description: `Look up the next action value Q(${sp},${ap}) = ${nextValue.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: transitionMeta,
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(q, numStates, numActions, indexSa, seen),
+            edges: [],
+            description: `Target = ${r} + ${gamma} * ${nextValue.toFixed(3)} = ${target.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: transitionMeta,
+        };
+        step += 1;
+
+        q[indexSa] = current + alpha * (target - current);
         seen.add(indexSa);
 
         yield {
             stepNumber: step,
             entities: makeCells(q, numStates, numActions, indexSa, seen),
             edges: [],
-            description: `Transition ${index + 1}: (${s}, ${a}, ${r}, ${sp}, ${ap}), target ${target.toFixed(3)}, Q(${s},${a}) now ${(q[indexSa] ?? 0).toFixed(3)}.`,
-            codeLineNumber: 3,
+            description: `Q(${s},${a}) moved from ${current.toFixed(3)} to ${(q[indexSa] ?? 0).toFixed(3)} by alpha ${alpha}.`,
+            codeLineNumber: 4,
             layout: "grid",
-            meta: { rows: numStates, cols: numActions, q: [...q], transition: [s, a, r, sp, ap], nextValue: q[next] ?? 0, target, step: index + 1 },
+            meta: {
+                rows: numStates,
+                cols: numActions,
+                q: [...q],
+                transition: [s, a, r, sp, ap],
+                nextValue,
+                target,
+                step: index + 1,
+            },
         };
         step += 1;
     }
@@ -100,10 +178,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(q, numStates, numActions, -1, seen),
         edges: [],
+        description: `Every updated cell is marked visited: ${seen.size} of ${numStates * numActions}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: numStates,
+            cols: numActions,
+            q: [...q],
+            transition: [],
+            step: transitions.length,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(q, numStates, numActions, -1, seen),
+        edges: [],
         description: `Final SARSA Q table after ${transitions.length} on-policy updates.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: numStates, cols: numActions, q: [...q], transition: [], step: transitions.length },
+        meta: {
+            rows: numStates,
+            cols: numActions,
+            q: [...q],
+            transition: [],
+            step: transitions.length,
+        },
     };
 }
 
@@ -140,7 +241,11 @@ const module: AlgorithmModule = {
     defaultInput: {
         numStates: 4,
         numActions: 2,
-        transitions: [[0, 0, 0, 1, 1], [1, 1, 0, 2, 0], [2, 0, 1, 3, 1]],
+        transitions: [
+            [0, 0, 0, 1, 1],
+            [1, 1, 0, 2, 0],
+            [2, 0, 1, 3, 1],
+        ],
         alpha: 0.5,
         gamma: 0.9,
     },

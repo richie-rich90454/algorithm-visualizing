@@ -74,14 +74,17 @@ function makeCells(
 
 /** The PN-counter generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { replicas?: number; ops?: CounterOp[]; mergeRounds?: number } | null) ?? {};
+    const task =
+        (input as { replicas?: number; ops?: CounterOp[]; mergeRounds?: number } | null) ?? {};
     const n = Math.min(8, Math.max(1, Math.floor(Number(task.replicas ?? 3)) || 3));
     const ops: CounterOp[] = Array.isArray(task.ops)
-        ? task.ops.filter((op) => op && typeof op.replica === "number").map((op) => ({
-              replica: ((Math.floor(op.replica) % n) + n) % n,
-              type: op.type === "dec" ? ("dec" as const) : ("inc" as const),
-              amount: Math.max(0, Math.floor(Number(op.amount ?? 1)) || 1),
-          }))
+        ? task.ops
+              .filter((op) => op && typeof op.replica === "number")
+              .map((op) => ({
+                  replica: ((Math.floor(op.replica) % n) + n) % n,
+                  type: op.type === "dec" ? ("dec" as const) : ("inc" as const),
+                  amount: Math.max(0, Math.floor(Number(op.amount ?? 1)) || 1),
+              }))
         : [
               { replica: 0, type: "inc", amount: 5 },
               { replica: 1, type: "dec", amount: 2 },
@@ -91,7 +94,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const mergeRounds = Math.min(20, Math.max(1, Math.floor(Number(task.mergeRounds ?? 2)) || 2));
 
     const p: number[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => 0));
-    const negatives: number[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => 0));
+    const negatives: number[][] = Array.from({ length: n }, () =>
+        Array.from({ length: n }, () => 0),
+    );
     let converged = false;
 
     const valueAt = (replica: number) => {
@@ -138,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(p, negatives, op.replica, op.replica, false),
             edges: [],
             description: `Replica ${op.replica} locally ${op.type === "inc" ? "increments" : "decrements"} by ${op.amount}; its own ${op.type === "inc" ? "P" : "N"} entry grows from ${current} to ${current + op.amount}.`,
-            codeLineNumber: op.type === "inc" ? 2 : 3,
+            codeLineNumber: op.type === "inc" ? 1 : 2,
             layout: "grid",
             meta: meta(op.replica, op.replica, false),
         };
@@ -170,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(p, negatives, -1, -1, false),
             edges: [],
             description: `Merge round ${round + 1}: every replica takes the componentwise maximum of P and N, spreading updates to all replicas.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: meta(-1, -1, false),
         };
@@ -179,8 +184,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Confirm convergence: after enough full-mesh merges all replicas are identical.
     const reference = p[0] ?? [];
-    converged = p.every((row) => row.every((value, component) => value === (reference[component] ?? 0)))
-        && negatives.every((row) => row.every((value, component) => value === (negatives[0]?.[component] ?? 0)));
+    converged =
+        p.every((row) => row.every((value, component) => value === (reference[component] ?? 0))) &&
+        negatives.every((row) =>
+            row.every((value, component) => value === (negatives[0]?.[component] ?? 0)),
+        );
     yield {
         stepNumber: step,
         entities: makeCells(p, negatives, -1, -1, converged),
@@ -188,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: converged
             ? `All replicas agree: value = sum(P) minus sum(N) = ${valueAt(0)}.`
             : `Replicas have not fully converged after ${mergeRounds} merge round(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...meta(-1, -1, converged), converged },
     };
@@ -238,10 +246,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "each replica keeps a P vector and an N vector initialized to zero",
-        "on increment at replica i add the amount to that replica's P entry i",
         "on decrement at replica i add the amount to that replica's N entry i",
         "when replicas gossip set each component to the maximum seen",
-        "repeat the max merge until all replicas have the same vectors",
         "compute the value as the sum of P minus the sum of N",
         "done: report the converged counter value shared by every replica",
     ],

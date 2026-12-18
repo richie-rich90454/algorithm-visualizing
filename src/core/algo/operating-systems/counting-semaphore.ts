@@ -153,32 +153,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let index = 0; index < operations.length; index += 1) {
         const operation = operations[index] as SemaphoreOperation;
         const process = String(operation.process);
-        yield frame(1, `Operation ${index + 1}: ${operation.op} ${process}.`, process);
+        yield frame(0, `Operation ${index + 1}: ${operation.op} ${process}.`, process);
         if (operation.op === "wait") {
-            yield frame(2, `${process} checks whether the count is positive.`, process);
+            yield frame(1, `${process} checks whether the count is positive.`, process);
             if (count > 0) {
                 count -= 1;
                 completed.push(process);
-                yield frame(3, `Count decremented to ${count}; ${process} proceeds.`, process);
+                yield frame(2, `Count decremented to ${count}; ${process} proceeds.`, process);
             } else {
                 blocked.push(process);
-                yield frame(4, `Count is zero; ${process} joins the blocked queue at the back.`, process);
+                yield frame(
+                    2,
+                    `Count is zero; ${process} joins the blocked queue at the back.`,
+                    process,
+                );
             }
         } else {
-            yield frame(5, `${process} signals and checks whether anyone is blocked.`, process);
+            yield frame(3, `${process} signals and checks whether anyone is blocked.`, process);
             if (blocked.length > 0) {
                 const woken = blocked.shift() as string;
                 wakeLog.push(woken);
                 completed.push(woken);
-                yield frame(6, `Wake ${woken} from the front; count stays ${count}.`, process);
+                yield frame(4, `Wake ${woken} from the front; count stays ${count}.`, process);
             } else {
                 count += 1;
-                yield frame(7, `No one is blocked; count incremented to ${count}.`, process);
+                yield frame(4, `No one is blocked; count incremented to ${count}.`, process);
             }
         }
     }
 
-    yield frame(8, `Done. Count ${count}; blocked [${blocked.join(", ")}].`, null);
+    yield frame(5, `Done. Count ${count}; blocked [${blocked.join(", ")}].`, null);
 }
 
 /** The counting semaphore module. */
@@ -191,14 +195,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize the semaphore count and the blocked queue",
-        "for each operation in order",
+        "initialize the semaphore count and blocked queue; for each operation in order",
         "on wait, check whether the count is positive",
-        "if so, decrement the count and let the process proceed",
-        "otherwise put the process at the back of the blocked queue",
+        "if so decrement and let the process proceed, otherwise block it at the back",
         "on signal, check whether some process is blocked",
-        "if so, wake the process at the front of the queue",
-        "otherwise increment the count",
+        "if so wake the front process, otherwise increment the count",
         "done: report the final count and the blocked processes",
     ],
     education: {

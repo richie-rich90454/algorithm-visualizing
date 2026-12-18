@@ -18,4 +18,19 @@ describe("TreePathCover", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports paths that partition the vertices consistently", () => {
+        const input = treePathCover.defaultInput as {
+            parentMap: Record<string, string | null>;
+            ids: string[];
+        };
+        const last = [...treePathCover.run(input)].at(-1)!;
+        const paths = last.meta["paths"] as string[];
+        const minPaths = last.meta["minPaths"] as number;
+        const kept = last.meta["maxKeptEdges"] as number;
+        expect(minPaths).toBe(input.ids.length - kept);
+        expect(paths.length).toBe(minPaths);
+        const flat = paths.flatMap((entry) => entry.split("→"));
+        expect(flat.slice().sort()).toEqual(input.ids.slice().sort());
+    });
 });

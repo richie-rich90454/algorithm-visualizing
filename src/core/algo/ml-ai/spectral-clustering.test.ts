@@ -22,7 +22,8 @@ function reference(input: Input) {
     const degrees = input.adjacency.map((row) => row.reduce((a, v) => a + v, 0));
     const maxDegree = Math.max(0, ...degrees);
     const shifted: Matrix = input.adjacency.map((row, i) =>
-        row.map((v, j) => (i === j ? maxDegree - degrees[i]! : -v)));
+        row.map((v, j) => (i === j ? maxDegree - degrees[i]! : -v)),
+    );
     let vector = input.adjacency.map((_, i) => (i < n / 2 ? 1 : -1) + 0.1 * Math.cos(i));
     for (let it = 0; it < input.iterations; it += 1) {
         const next = matVec(shifted, vector);

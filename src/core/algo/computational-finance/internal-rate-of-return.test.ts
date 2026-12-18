@@ -20,7 +20,10 @@ function oracleIrr(): number {
     let rate = 0.1;
     for (let i = 0; i < 200; i += 1) {
         const value = npv(rate);
-        const derivative = flows.reduce((sum, flow, t) => sum - (t * flow) / Math.pow(1 + rate, t + 1), 0);
+        const derivative = flows.reduce(
+            (sum, flow, t) => sum - (t * flow) / Math.pow(1 + rate, t + 1),
+            0,
+        );
         if (Math.abs(derivative) < 1e-14) break;
         const next = rate - value / derivative;
         if (!Number.isFinite(next) || next <= -0.9999) break;
@@ -54,6 +57,11 @@ describe("Internal rate of return", () => {
         expect(npv(irr + 0.01)).toBeLessThan(0);
     });
 
+    it("reports no IRR when the cash flows never change sign", () => {
+        const last = collect({ cashFlows: [100, 50] }).at(-1)!;
+        expect(Number.isFinite(last.meta["irr"])).toBe(false);
+    });
+
     it("emits well-formed frames covering every pseudocode line", () => {
         const frames = collect(mod.defaultInput);
         const lines = mod.pseudocode ?? [];
@@ -73,7 +81,9 @@ describe("Internal rate of return", () => {
     });
 
     it("is deterministic and terminates", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
         const generator = mod.run(mod.defaultInput);
         for (const _frame of generator) {
             // drain

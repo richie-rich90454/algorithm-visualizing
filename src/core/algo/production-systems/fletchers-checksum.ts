@@ -74,17 +74,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < bytes.length; i += 1) {
         const byte = bytes[i] as number;
         sum1 = (sum1 + byte) % MODULUS;
-        sum2 = (sum2 + sum1) % MODULUS;
         states.clear();
         states.set(i, "active");
         yield {
             stepNumber: step,
             entities: bars(),
             edges: [],
-            description: `Byte ${i} is ${byte}: sum1 becomes ${sum1} and sum2 becomes ${sum2}, both modulo ${MODULUS}.`,
-            codeLineNumber: i === 0 ? 1 : 3,
+            description: `Byte ${i} is ${byte}: sum1 becomes ${sum1} modulo ${MODULUS}.`,
+            codeLineNumber: i === 0 ? 1 : 2,
             layout: "array",
-            meta: { sum1, sum2, checksum: ((sum2 & 0xff) << 8) | (sum1 & 0xff), index: i, modulus: MODULUS },
+            meta: {
+                sum1,
+                sum2,
+                checksum: ((sum2 & 0xff) << 8) | (sum1 & 0xff),
+                index: i,
+                modulus: MODULUS,
+            },
+        };
+        step += 1;
+        sum2 = (sum2 + sum1) % MODULUS;
+        yield {
+            stepNumber: step,
+            entities: bars(),
+            edges: [],
+            description: `Adding sum1 to sum2 makes sum2 ${sum2} modulo ${MODULUS}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                sum1,
+                sum2,
+                checksum: ((sum2 & 0xff) << 8) | (sum1 & 0xff),
+                index: i,
+                modulus: MODULUS,
+            },
         };
         step += 1;
     }
@@ -96,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(),
         edges: [],
         description: `Fletcher checksum is 0x${checksum.toString(16).padStart(4, "0")} (sum2 ${sum2}, sum1 ${sum1}).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { sum1, sum2, checksum, index: bytes.length, modulus: MODULUS },
     };
@@ -140,8 +162,7 @@ const module: AlgorithmModule = {
         "for each byte in the message",
         "add the byte to sum1 modulo 255",
         "add the updated sum1 to sum2 modulo 255",
-        "pack sum2 in the high byte and sum1 in the low byte",
-        "done: return the 16-bit Fletcher checksum",
+        "pack sum2 in the high byte and sum1 in the low byte; done: return the 16-bit Fletcher checksum",
     ],
 };
 

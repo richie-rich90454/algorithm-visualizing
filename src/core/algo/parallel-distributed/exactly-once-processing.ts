@@ -65,9 +65,10 @@ function makeBars(
 /** The exactly-once processing generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ExactlyOnceInput | null) ?? {};
-    const records: Array<string | number> = Array.isArray(task.records) && task.records.length > 0
-        ? task.records.slice(0, 24)
-        : ["a", "b", "c", "b", "a", "d"];
+    const records: Array<string | number> =
+        Array.isArray(task.records) && task.records.length > 0
+            ? task.records.slice(0, 24)
+            : ["a", "b", "c", "b", "a", "d"];
     const failSinks = new Set<number>(
         Array.isArray(task.failSinks) ? task.failSinks.filter((i) => Number.isInteger(i)) : [],
     );
@@ -92,6 +93,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `${records.length} incoming records carry ${unique.length} unique event ids; the processed set starts empty.`,
         codeLineNumber: 0,
+        layout: "array",
+        meta: {
+            unique: unique.map(String),
+            sinkLog: sinkLog.map(String),
+            checkpoint,
+            duplicates,
+            attempts,
+            committed: 0,
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(unique, processed, null, "idle"),
+        edges: [],
+        description: `Unique ids [${unique.map(String).join(", ")}]; the processed set and sink log start empty.`,
+        codeLineNumber: 1,
         layout: "array",
         meta: {
             unique: unique.map(String),
@@ -133,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(unique, processed, id, "error"),
                 edges: [],
                 description: `Sink write attempt ${attempts} for "${id}" failed; the checkpoint stays at record ${checkpoint}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "array",
                 meta: {
                     unique: unique.map(String),
@@ -155,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(unique, processed, id, "sorted"),
             edges: [],
             description: `Committed id "${id}" to the sink; the idempotent key prevents a second write and the checkpoint advances to record ${i}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 unique: unique.map(String),
@@ -168,7 +186,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     }
 
-    const exactlyOnce = sinkLog.length === unique.length && new Set(sinkLog).size === sinkLog.length;
+    const exactlyOnce =
+        sinkLog.length === unique.length && new Set(sinkLog).size === sinkLog.length;
     yield {
         stepNumber: step++,
         entities: makeBars(unique, processed, null, "idle"),
@@ -176,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: exactlyOnce
             ? `All ${unique.length} unique events were written exactly once; ${duplicates} duplicate(s) skipped.`
             : `${sinkLog.length} of ${unique.length} unique events reached the sink; the rest need redelivery.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             unique: unique.map(String),
@@ -226,11 +245,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "collect the unique event ids from the record stream",
         "initialize an empty processed set and sink log",
-        "for each incoming record in order",
-        "if its id is already processed, skip this duplicate",
-        "otherwise attempt the idempotent sink write keyed by the id",
-        "on failure leave the processed set and checkpoint unchanged",
-        "on success add the id, append to the log, and advance the checkpoint",
+        "for each incoming record, if its id is already processed skip this duplicate",
+        "otherwise attempt the sink write; on success commit and advance, on failure leave unchanged",
         "done: every unique id appears exactly once in the sink",
     ],
 };

@@ -69,7 +69,9 @@ describe("Bottom-k Cardinality Sketch", () => {
         expect(a[a.length - 1]!.meta["sketch"]).toEqual(b[b.length - 1]!.meta["sketch"]);
         expect(a[a.length - 1]!.meta["distinct"]).toBe(4);
         const withDupes = [...mod.run({ stream: [...stream, ...stream, "apple"], k: 3 })];
-        expect(withDupes[withDupes.length - 1]!.meta["sketch"]).toEqual(a[a.length - 1]!.meta["sketch"]);
+        expect(withDupes[withDupes.length - 1]!.meta["sketch"]).toEqual(
+            a[a.length - 1]!.meta["sketch"],
+        );
     });
 
     it("returns the exact count before the sample fills and terminates", () => {

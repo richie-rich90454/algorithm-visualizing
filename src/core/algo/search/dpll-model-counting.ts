@@ -51,7 +51,7 @@ function clauseStatus(clause: number[], assignment: Assignment): ClauseState {
         const value = assignment.get(Math.abs(literal));
         if (value === undefined) {
             unassigned += 1;
-        } else if ((literal > 0) === value) {
+        } else if (literal > 0 === value) {
             return "satisfied";
         }
     }
@@ -117,7 +117,13 @@ function makeClauseCells(clauses: number[][], assignment: Assignment, focus = -1
     return clauses.map((clause, index) => {
         const status = clauseStatus(clause, assignment);
         let state: EntityState =
-            status === "satisfied" ? "sorted" : status === "falsified" ? "error" : status === "unit" ? "comparing" : "idle";
+            status === "satisfied"
+                ? "sorted"
+                : status === "falsified"
+                  ? "error"
+                  : status === "unit"
+                    ? "comparing"
+                    : "idle";
         if (index === focus) {
             state = "pivot";
         }
@@ -184,14 +190,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { assigned: assignmentLabel(assignment), ...extra },
     });
 
-    function* count(assignment: Assignment, depth: number): Generator<VisualFrame, number, unknown> {
+    function* count(
+        assignment: Assignment,
+        depth: number,
+    ): Generator<VisualFrame, number, unknown> {
         const statuses = clauses.map((clause) => clauseStatus(clause, assignment));
 
         const falsified = statuses.findIndex((status) => status === "falsified");
         if (falsified >= 0) {
-            yield frame(assignment, `Clause ${falsified} is falsified – this branch has 0 models.`, 1, falsified, {
-                depth,
-            });
+            yield frame(
+                assignment,
+                `Clause ${falsified} is falsified – this branch has 0 models.`,
+                1,
+                falsified,
+                {
+                    depth,
+                },
+            );
             return 0;
         }
 
@@ -212,7 +227,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (depth === 0 || unitIndex >= 0) {
             yield frame(
                 assignment,
-                unitIndex >= 0 ? `Clause ${unitIndex} is a unit clause.` : "No unit clause right now.",
+                unitIndex >= 0
+                    ? `Clause ${unitIndex} is a unit clause.`
+                    : "No unit clause right now.",
                 3,
                 unitIndex,
                 { depth },
@@ -240,7 +257,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const choice = chooseVariable(clauses, assignment, variables);
         if (choice === null) {
-            yield frame(assignment, "No unassigned variable left in an unresolved clause.", 4, -1, { depth });
+            yield frame(assignment, "No unassigned variable left in an unresolved clause.", 4, -1, {
+                depth,
+            });
             return 0;
         }
         const variable = choice.variable;
@@ -265,9 +284,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return withTrue + withFalse;
     }
 
-    yield frame(new Map(), `Counting models of ${clauses.length} clause(s) over ${variables} variable(s).`, 0);
+    yield frame(
+        new Map(),
+        `Counting models of ${clauses.length} clause(s) over ${variables} variable(s).`,
+        0,
+    );
     const total = yield* count(new Map(), 0);
-    yield frame(new Map(), `Done: ${total} satisfying assignment(s).`, 6, -1, { modelCount: total });
+    yield frame(new Map(), `Done: ${total} satisfying assignment(s).`, 6, -1, {
+        modelCount: total,
+    });
 }
 
 /** The DPLL Model Counting module, registered with the engine. */

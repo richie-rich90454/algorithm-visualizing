@@ -124,19 +124,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 star: moved,
             });
         }
-        yield emit(`All stars evaluated in iteration ${iteration + 1}.`, 2, { iteration: iteration + 1 });
+        yield emit(`All stars evaluated in iteration ${iteration + 1}.`, 2, {
+            iteration: iteration + 1,
+        });
 
         for (let i = 0; i < starCount; i += 1) {
             if (objective(stars[i]!) < objective(blackHole)) {
                 blackHole = stars[i]!;
-                yield emit(`Star ${i} beats the black hole and takes its place at ${blackHole}.`, 3, {
-                    iteration: iteration + 1,
-                    star: blackHole,
-                });
+                yield emit(
+                    `Star ${i} beats the black hole and takes its place at ${blackHole}.`,
+                    3,
+                    {
+                        iteration: iteration + 1,
+                        star: blackHole,
+                    },
+                );
             }
         }
 
-        const total = stars.reduce((sum, point) => sum + objective(point), 0) + objective(blackHole);
+        const total =
+            stars.reduce((sum, point) => sum + objective(point), 0) + objective(blackHole);
         const horizon = Math.max(1, Math.round((SIZE * objective(blackHole)) / (total + 1e-9)));
         yield emit(`Event horizon radius is ${horizon} at the current fitness ratio.`, 4, {
             iteration: iteration + 1,
@@ -146,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < starCount; i += 1) {
             if (Math.abs(stars[i]! - blackHole) < horizon) {
                 stars[i] = Math.floor(rand() * SIZE);
-                yield emit(`Star ${i} crossed the horizon and respawns at ${stars[i]}.`, 5, {
+                yield emit(`Star ${i} crossed the horizon and respawns at ${stars[i]}.`, 4, {
                     iteration: iteration + 1,
                     star: stars[i],
                 });
@@ -154,9 +161,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield emit(`Done: black hole ${blackHole} with objective ${objective(blackHole).toFixed(6)}.`, 6, {
-        iteration: iterations,
-    });
+    yield emit(
+        `Done: black hole ${blackHole} with objective ${objective(blackHole).toFixed(6)}.`,
+        5,
+        {
+            iteration: iterations,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -172,8 +183,7 @@ const module: AlgorithmModule = {
         "move every star toward the black hole",
         "evaluate the new star positions",
         "promote a star to black hole when it is better",
-        "compute the event horizon radius from the fitness ratio",
-        "respawn stars that fall inside the horizon",
+        "compute the event horizon radius and respawn stars that fall inside it",
         "done: report the black hole",
     ],
     education: {

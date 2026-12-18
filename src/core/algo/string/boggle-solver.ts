@@ -20,7 +20,20 @@ const DEFAULT_BOARD: string[][] = [
     ["g", "s", "e"],
 ];
 
-const DEFAULT_WORDS = ["cat", "cot", "dog", "dot", "dots", "code", "cog", "sat", "set", "tad", "tog", "zebra"];
+const DEFAULT_WORDS = [
+    "cat",
+    "cot",
+    "dog",
+    "dot",
+    "dots",
+    "code",
+    "cog",
+    "sat",
+    "set",
+    "tad",
+    "tog",
+    "zebra",
+];
 
 interface TrieNode {
     children: Map<string, TrieNode>;
@@ -45,7 +58,12 @@ function makeTrie(words: string[]): TrieNode {
     return root;
 }
 
-function cell(row: number, col: number, letter: string, state: EntityState): VisualFrame["entities"][number] {
+function cell(
+    row: number,
+    col: number,
+    letter: string,
+    state: EntityState,
+): VisualFrame["entities"][number] {
     return {
         id: `cell-${row}-${col}`,
         type: "cell",
@@ -62,8 +80,17 @@ function cell(row: number, col: number, letter: string, state: EntityState): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const board = Array.isArray(task.board) && task.board.length > 0 ? task.board.map((row) => [...row]) : DEFAULT_BOARD;
-    const words = Array.isArray(task.words) && task.words.length > 0 ? task.words.map((word) => String(word)) : DEFAULT_WORDS;
+    const board =
+        Array.isArray(task.board) && task.board.length > 0
+            ? task.board
+                  .filter((row): row is string[] => Array.isArray(row))
+                  .slice(0, 8)
+                  .map((row) => row.slice(0, 8).map((letter) => String(letter)))
+            : DEFAULT_BOARD;
+    const words =
+        Array.isArray(task.words) && task.words.length > 0
+            ? task.words.filter((word): word is string => typeof word === "string").slice(0, 100)
+            : DEFAULT_WORDS;
     const rows = board.length;
     const cols = board.reduce((width, row) => Math.max(width, row.length), 0);
     const trie = makeTrie(words);
@@ -72,8 +99,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const found = new Set<string>();
     let prefix = "";
     let step = 0;
+    // The DFS is exponential in the longest word, so exploration has a fixed budget.
+    let budget = 2000;
 
-    const frame = (hot: [number, number] | null, description: string, line: number, extra: Record<string, number | string | boolean | string[]> = {}): VisualFrame => {
+    const frame = (
+        hot: [number, number] | null,
+        description: string,
+        line: number,
+        extra: Record<string, number | string | boolean | string[]> = {},
+    ): VisualFrame => {
         const pathSet = new Set(path.map(([row, col]) => `${row}-${col}`));
         const entities: VisualFrame["entities"] = [];
         for (let row = 0; row < rows; row += 1) {
@@ -117,7 +151,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return count;
     })();
 
-    yield frame(null, `Build a trie from ${words.length} dictionary word(s): ${trieLetters} node(s).`, 0);
+    yield frame(
+        null,
+        `Build a trie from ${words.length} dictionary word(s): ${trieLetters} node(s).`,
+        0,
+    );
 
     const neighborsOf = (row: number, col: number): Array<[number, number]> => {
         const result: Array<[number, number]> = [];
@@ -126,7 +164,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (dr === 0 && dc === 0) continue;
                 const nextRow = row + dr;
                 const nextCol = col + dc;
-                if (nextRow >= 0 && nextRow < rows && nextCol >= 0 && nextCol < (board[nextRow]?.length ?? 0)) {
+                if (
+                    nextRow >= 0 &&
+                    nextRow < rows &&
+                    nextCol >= 0 &&
+                    nextCol < (board[nextRow]?.length ?? 0)
+                ) {
                     result.push([nextRow, nextCol]);
                 }
             }
@@ -134,8 +177,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return result;
     };
 
-    function* dfs(row: number, col: number, node: TrieNode, used: Set<string>): Generator<VisualFrame, void, unknown> {
+    function* dfs(
+        row: number,
+        col: number,
+        node: TrieNode,
+        used: Set<string>,
+    ): Generator<VisualFrame, void, unknown> {
         const key = `${row}-${col}`;
+        if (budget <= 0) return;
+        budget -= 1;
         const letter = board[row]?.[col] ?? "";
         const next = node.children.get(letter);
         used.add(key);
@@ -151,16 +201,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame([row, col], `"${next.word}" is a dictionary word on this path.`, 4);
             }
             const neighbors = neighborsOf(row, col).filter(([r, c]) => !used.has(`${r}-${c}`));
-            yield frame([row, col], `Explore ${neighbors.length} unvisited neighbor(s) of ${row},${col}.`, 5, {
-                neighbors: neighbors.map(([r, c]) => `${r},${c}`),
-            });
+            yield frame(
+                [row, col],
+                `Explore ${neighbors.length} unvisited neighbor(s) of ${row},${col}.`,
+                5,
+                {
+                    neighbors: neighbors.map(([r, c]) => `${r},${c}`),
+                },
+            );
             for (const [nextRow, nextCol] of neighbors) yield* dfs(nextRow, nextCol, next, used);
         }
 
         used.delete(key);
         path.pop();
         prefix = prefix.slice(0, -1);
-        yield frame([row, col], `Unmark ${row},${col} and return.`, 6);
+        yield frame([row, col], `Unmark ${row},${col} and return.`, 2);
     }
 
     for (let row = 0; row < rows; row += 1) {
@@ -170,9 +225,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield frame(null, `Done: found ${found.size} word(s): ${[...found].sort().join(", ") || "none"}.`, 7, {
-        words: [...found].sort(),
-    });
+    yield frame(
+        null,
+        budget > 0
+            ? `Done: found ${found.size} word(s): ${[...found].sort().join(", ") || "none"}.`
+            : `Done after the search budget ran out: found ${found.size} word(s): ${[...found].sort().join(", ") || "none"}.`,
+        6,
+        {
+            words: [...found].sort(),
+            truncated: budget <= 0,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -186,11 +249,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build a trie from the dictionary",
         "for each cell, start a depth-first search",
-        "mark the cell visited and move to the matching trie child",
+        "mark the cell visited, move to the matching trie child, and unmark it when the search returns",
         "if there is no trie child, backtrack",
         "if the trie node ends a word, record the prefix",
         "visit each unvisited neighbor within one step",
-        "unmark the cell when the search returns",
         "done: return the words found",
     ],
     education: {

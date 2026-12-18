@@ -176,14 +176,34 @@ function makeEntities(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BisectInput | null) ?? {};
     const points: Point[] = task.points ?? [
-        [0, 0], [0.5, 0.2], [-0.3, 0.4],
-        [5, 5], [5.4, 4.8], [4.6, 5.3],
-        [0, 6], [0.4, 6.3], [-0.4, 5.8],
+        [0, 0],
+        [0.5, 0.2],
+        [-0.3, 0.4],
+        [5, 5],
+        [5.4, 4.8],
+        [4.6, 5.3],
+        [0, 6],
+        [0.4, 6.3],
+        [-0.4, 5.8],
     ];
-    const k = Math.max(1, Math.min(typeof task.k === "number" ? Math.floor(task.k) : 3, Math.max(1, points.length)));
-    const maxIterations = Math.max(1, typeof task.maxIterations === "number" ? Math.floor(task.maxIterations) : 10);
+    const k = Math.max(
+        1,
+        Math.min(typeof task.k === "number" ? Math.floor(task.k) : 3, Math.max(1, points.length)),
+    );
+    const maxIterations = Math.min(
+        1000,
+        Math.max(1, typeof task.maxIterations === "number" ? Math.floor(task.maxIterations) : 10),
+    );
 
-    const clusters: Cluster[] = [{ members: points.map((_point, index) => index), centroid: mean(points, points.map((_point, index) => index)) }];
+    const clusters: Cluster[] = [
+        {
+            members: points.map((_point, index) => index),
+            centroid: mean(
+                points,
+                points.map((_point, index) => index),
+            ),
+        },
+    ];
     const completed = new Set<number>();
     let step = 0;
 
@@ -261,9 +281,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             const moved: Cluster[] = clusters.map((cluster, index) =>
-                index === chosen
-                    ? { members: entry.groups[0], centroid: entry.after[0] }
-                    : cluster,
+                index === chosen ? { members: entry.groups[0], centroid: entry.after[0] } : cluster,
             );
             moved.push({ members: entry.groups[1], centroid: entry.after[1] });
             yield {
@@ -285,7 +303,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Two-means settled after ${history.length} iteration(s).`,
             codeLineNumber: 6,
             layout: "point",
-            meta: { k, iterations: history.length, clusters: clusters.map((cluster) => [...cluster.members]) },
+            meta: {
+                k,
+                iterations: history.length,
+                clusters: clusters.map((cluster) => [...cluster.members]),
+            },
         };
         step += 1;
 
@@ -294,7 +316,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const member of clusters[chosen]!.members) {
                 completed.delete(member);
             }
-            clusters.splice(chosen, 1,
+            clusters.splice(
+                chosen,
+                1,
                 { members: last.groups[0], centroid: last.after[0] },
                 { members: last.groups[1], centroid: last.after[1] },
             );
@@ -360,9 +384,15 @@ const module: AlgorithmModule = {
     complexity: { time: "O(k * n * iterations)", space: "O(n + k)" },
     defaultInput: {
         points: [
-            [0, 0], [0.5, 0.2], [-0.3, 0.4],
-            [5, 5], [5.4, 4.8], [4.6, 5.3],
-            [0, 6], [0.4, 6.3], [-0.4, 5.8],
+            [0, 0],
+            [0.5, 0.2],
+            [-0.3, 0.4],
+            [5, 5],
+            [5.4, 4.8],
+            [4.6, 5.3],
+            [0, 6],
+            [0.4, 6.3],
+            [-0.4, 5.8],
         ],
         k: 3,
         maxIterations: 10,

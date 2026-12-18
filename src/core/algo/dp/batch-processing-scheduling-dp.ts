@@ -114,6 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < n; i += 1) prefix.push((prefix[i] ?? 0) + (jobs[i] ?? 0));
 
     const dp = new Array<number>(n + 1).fill(Number.POSITIVE_INFINITY);
+    dp[0] = 0;
     const split = new Array<number>(n + 1).fill(-1);
     let step = 0;
 
@@ -139,7 +140,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { jobs: [...jobs], prefix: [...prefix] },
     );
 
-    dp[0] = 0;
     yield frame(
         1,
         new Map([["1,0", "sorted"]]),

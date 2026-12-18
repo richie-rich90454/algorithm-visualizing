@@ -18,4 +18,28 @@ describe("Line Graph Construction", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("connects exactly the line-graph vertices whose edges share an endpoint", () => {
+        const graph = (mod.defaultInput as { graph: Record<string, string[]> }).graph;
+        const pairs = new Set<string>();
+        for (const [u, vs] of Object.entries(graph)) {
+            for (const v of vs) if (u !== v) pairs.add([u, v].sort().join("|"));
+        }
+        const edgeList = [...pairs].map((key) => key.split("|") as [string, string]);
+        let shared = 0;
+        for (let i = 0; i < edgeList.length; i += 1) {
+            for (let j = i + 1; j < edgeList.length; j += 1) {
+                const [a, b] = edgeList[i] as [string, string];
+                const [c, d] = edgeList[j] as [string, string];
+                if (a === c || a === d || b === c || b === d) shared += 1;
+            }
+        }
+        const frames = [...mod.run(mod.defaultInput)];
+        const last = frames.at(-1)!;
+        expect(last.meta["vertices"]).toBe(pairs.size);
+        const undirected = new Set(
+            last.edges.map((edge) => [edge.sourceId, edge.targetId].sort().join("|")),
+        );
+        expect(undirected.size).toBe(shared);
+    });
 });

@@ -26,9 +26,7 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-type InodeOperation =
-    | { op: "create"; name: string }
-    | { op: "delete"; inode: number };
+type InodeOperation = { op: "create"; name: string } | { op: "delete"; inode: number };
 
 interface InodeInput {
     inodes?: number;
@@ -87,7 +85,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let peak = 0;
     let step = 0;
 
-    const frame = (codeLineNumber: number, description: string, changed: number | null): VisualFrame => ({
+    const frame = (
+        codeLineNumber: number,
+        description: string,
+        changed: number | null,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(table, changed),
         edges: [],
@@ -131,10 +133,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(5, `Inode ${inode} is not allocated; delete ignored.`, null);
             }
         }
-        yield frame(6, `Bitmap holds ${used} used and ${inodes - used} free inode(s).`, null);
+        yield frame(1, `Bitmap holds ${used} used and ${inodes - used} free inode(s).`, null);
     }
 
-    yield frame(7, `Done. ${used} inode(s) used, peak ${peak}.`, null);
+    yield frame(6, `Done. ${used} inode(s) used, peak ${peak}.`, null);
 }
 
 /** The inode allocation module. */
@@ -148,12 +150,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the inode bitmap with every inode free",
-        "for each filesystem operation",
+        "for each filesystem operation; record the bitmap and the number of used inodes",
         "on create, search from the first inode for a free slot",
         "if a free inode is found, mark it used and attach the file name",
         "otherwise fail because the inode table is full",
         "on delete, mark the inode free and detach the name",
-        "record the bitmap and the number of used inodes",
         "done: report the final allocation and the peak usage",
     ],
     education: {

@@ -71,7 +71,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const arr = Array.isArray(task.array)
         ? [...(task.array as number[])]
         : [2, 5, 8, 11, 14, 17, 20, 23];
-    const target = typeof task.target === "number" ? task.target : 17;
+    const target = typeof task.target === "number" ? task.target : 20;
 
     let step = 0;
     let comparisons = 0;
@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr, states),
             edges: [],
             description: `Probing ${v1} at ${m1} and ${v2} at ${m2} – interval [${low}..${high}].`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { comparisons, target, low, high, m1, m2 },
         };
@@ -129,7 +129,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(arr, foundStates),
                 edges: [],
                 description: `Found ${target} at index ${m1}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { comparisons, target, foundIndex: m1 },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr, foundStates),
+                edges: [],
+                description: `Done: returning index ${m1}.`,
+                codeLineNumber: 4,
                 layout: "array",
                 meta: { comparisons, target, foundIndex: m1 },
             };
@@ -142,6 +152,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(arr, foundStates),
                 edges: [],
                 description: `Found ${target} at index ${m2}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { comparisons, target, foundIndex: m2 },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr, foundStates),
+                edges: [],
+                description: `Done: returning index ${m2}.`,
                 codeLineNumber: 4,
                 layout: "array",
                 meta: { comparisons, target, foundIndex: m2 },
@@ -158,6 +178,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             low = m1 + 1; // target lives in the middle third
             high = m2 - 1;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                arr,
+                new Map<number, EntityState>([
+                    [low, "highlight"],
+                    [high, "highlight"],
+                ]),
+            ),
+            edges: [],
+            description: `Target lies in the surviving third: [${low}..${high}].`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { comparisons, target, low, high },
+        };
+        step += 1;
     }
 
     // The interval collapsed without a match.
@@ -166,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr),
         edges: [],
         description: `${target} is not in the array after ${comparisons} comparisons.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, target },
     };
@@ -174,41 +210,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Ternary Search module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Ternary search splits the search interval into thirds using probes at 1/3 and 2/3. Comparing the target with the probes discards one third of the interval. It is more often used to find the extremum of a unimodal function than to search arrays.",
-        "invariants": [
+        intuition:
+            "Ternary search splits the search interval into thirds using probes at 1/3 and 2/3. Comparing the target with the probes discards one third of the interval. It is more often used to find the extremum of a unimodal function than to search arrays.",
+        invariants: [
             "The target or optimum lies within the current interval.",
-            "Each step removes one third of the interval."
+            "Each step removes one third of the interval.",
         ],
-        "correctness": "For sorted arrays, comparing with two probes identifies which third can hold the target, and discarding the others is safe by sortedness; repeated division converges to a single position.",
-        "complexityRationale": "Each step needs two comparisons and shrinks the range by a factor of three, requiring about 2*log_3 n probes, which is worse than binary search for arrays. Space is O(1).",
-        "uses": [
+        correctness:
+            "For sorted arrays, comparing with two probes identifies which third can hold the target, and discarding the others is safe by sortedness; repeated division converges to a single position.",
+        complexityRationale:
+            "Each step needs two comparisons and shrinks the range by a factor of three, requiring about 2*log_3 n probes, which is worse than binary search for arrays. Space is O(1).",
+        uses: [
             "Finding the maximum of a unimodal function",
             "Teaching divide and conquer with more than two parts",
-            "Optimization over a single-peaked range"
+            "Optimization over a single-peaked range",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 3, Section 6.2.1 (searching)",
-            "Sedgewick and Wayne, Algorithms, Section 1.1 exercises"
+            "Sedgewick and Wayne, Algorithms, Section 1.1 exercises",
         ],
-        "workedExample": "For [2,5,8,11,14,17,20,23] and target 17, probes at one-third and two-thirds positions bracket 17; discarding the lower third and then part of the rest converges to index 5."
+        workedExample:
+            "For [2,5,8,11,14,17,20,23] and target 17, probes at one-third and two-thirds positions bracket 17; discarding the lower third and then part of the rest converges to index 5.",
     },
     id: "ternary-search",
     name: "Ternary Search",
     category: "searching",
     complexity: { time: "O(log₃ n)", space: "O(1)" },
     // Arithmetic progression with the target (17) in the right half.
-    defaultInput: { array: [2, 5, 8, 11, 14, 17, 20, 23], target: 17 },
+    defaultInput: { array: [2, 5, 8, 11, 14, 17, 20, 23], target: 20 },
     visualType: "array",
     run,
     pseudocode: [
         "set lo ← 0 and hi ← n-1 over the sorted array",
-        "while lo ≤ hi: keep searching the live interval",
-        "m1 ← lo+(hi-lo)/3; m2 ← hi-(hi-lo)/3; compare both with target",
-        "if target = A[m1]: return m1 as the match",
-        "if target = A[m2]: return m2 else shrink to the surviving third",
-        "done: return found index or report target absent",
+        "probe m1 = lo+(hi-lo)/3 and m2 = hi-(hi-lo)/3, comparing both with target",
+        "if target = A[m1] or A[m2]: stop with that index",
+        "otherwise shrink to the surviving third and repeat while lo ≤ hi",
+        "done: return the found index or report the target absent",
     ],
 };
 

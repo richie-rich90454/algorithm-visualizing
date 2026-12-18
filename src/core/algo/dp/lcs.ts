@@ -105,10 +105,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(dp),
+        edges: [],
+        description: "Border row and column stay 0: they are the empty prefixes of a and b.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows, cols },
+    };
+    step += 1;
+
     // Fill the DP table.
     for (let i = 1; i <= a.length; i += 1) {
         for (let j = 1; j <= b.length; j += 1) {
-            if (a[i - 1] === b[j - 1]) {
+            const match = a[i - 1] === b[j - 1];
+            if (match) {
                 const diag = dp[i - 1]?.[j - 1] ?? 0;
                 dp[i][j] = diag + 1;
             } else {
@@ -123,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(dp, states),
                 edges: [],
                 description: `dp[${i}][${j}] for "${a[i - 1]}" vs "${b[j - 1]}" = ${dp[i]?.[j]}.`,
-                codeLineNumber: 2,
+                codeLineNumber: match ? 2 : 3,
                 layout: "grid",
                 meta: { rows, cols },
             };
@@ -157,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(dp, backStates),
         edges: [],
         description: `LCS = "${lcs}" (length ${lcs.length}).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows, cols, lcs },
     };
@@ -165,26 +177,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The LCS module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The longest common subsequence finds the longest sequence of characters appearing in both strings in the same order, though not necessarily contiguously. The DP compares prefixes: matching characters extend the diagonal by one, and mismatches carry the better of skipping a character from either string. A backtrace recovers one optimal subsequence.",
-        "invariants": [
+        intuition:
+            "The longest common subsequence finds the longest sequence of characters appearing in both strings in the same order, though not necessarily contiguously. The DP compares prefixes: matching characters extend the diagonal by one, and mismatches carry the better of skipping a character from either string. A backtrace recovers one optimal subsequence.",
+        invariants: [
             "dp[i][j] is the LCS length of a[:i] and b[:j].",
             "dp[0][j] and dp[i][0] are zero for empty prefixes.",
-            "Each cell depends only on top, left, and diagonal neighbors."
+            "Each cell depends only on top, left, and diagonal neighbors.",
         ],
-        "correctness": "If the final characters match, an optimal subsequence can use them, giving dp[i-1][j-1] plus one; otherwise it must skip one of them, giving the max of the two adjacent cells. These cases cover every subsequence, so the recurrence is correct by induction. Backtracking through the chosen predecessor reconstructs a sequence of that length.",
-        "complexityRationale": "Filling an n by m table with constant work per cell is O(n*m) time. The table uses O(n*m) space, reducible to O(m) if only the length is needed.",
-        "uses": [
+        correctness:
+            "If the final characters match, an optimal subsequence can use them, giving dp[i-1][j-1] plus one; otherwise it must skip one of them, giving the max of the two adjacent cells. These cases cover every subsequence, so the recurrence is correct by induction. Backtracking through the chosen predecessor reconstructs a sequence of that length.",
+        complexityRationale:
+            "Filling an n by m table with constant work per cell is O(n*m) time. The table uses O(n*m) space, reducible to O(m) if only the length is needed.",
+        uses: [
             "Diff tools and version control merge detection",
             "Bioinformatics sequence alignment",
-            "Measuring similarity between documents or strings"
+            "Measuring similarity between documents or strings",
         ],
-        "references": [
+        references: [
             "Cormen et al., Introduction to Algorithms, Section 15.4",
-            "Knuth, The Art of Computer Programming, Vol. 3, Section 6.5"
+            "Knuth, The Art of Computer Programming, Vol. 3, Section 6.5",
         ],
-        "workedExample": "For a = abcde and b = ace, matches at a, c, and e extend the diagonal, so dp[5][3] = 3. Backtracing yields the subsequence ace."
+        workedExample:
+            "For a = abcde and b = ace, matches at a, c, and e extend the diagonal, so dp[5][3] = 3. Backtracing yields the subsequence ace.",
     },
     id: "lcs",
     name: "Longest Common Subsequence",
@@ -196,12 +211,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up dp table (n+1) x (m+1) filled with 0",
-        "dp[i][j] holds LCS length of prefixes a[:i] and b[:j]",
-        "dp[i][j] <- dp[i-1][j-1] + 1 on match else max(up, left)",
-        "fill rows over a and columns over b in order",
-        "matches extend the diagonal by one character",
-        "mismatches carry the better of top or left neighbor",
-        "answer <- dp[n][m] with one LCS backtraced via arrows",
+        "dp[i][j] holds the LCS length of prefixes a[:i] and b[:j]",
+        "fill rows over a and columns over b: on a match take the diagonal + 1",
+        "on a mismatch carry the better of the top or left neighbor",
+        "answer <- dp[n][m], backtraced into one LCS",
     ],
 };
 

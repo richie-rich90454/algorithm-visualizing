@@ -63,7 +63,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]>; colors?: number } | null) ?? {};
     const provided = task.graph;
     const raw = provided && Object.keys(provided).length > 0 ? provided : DEFAULT_ADJACENCY;
-    const kRaw = typeof task.colors === "number" && Number.isFinite(task.colors) ? Math.floor(task.colors) : 2;
+    const kRaw =
+        typeof task.colors === "number" && Number.isFinite(task.colors)
+            ? Math.floor(task.colors)
+            : 2;
     const k = Math.max(1, Math.min(4, kRaw));
 
     const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])];
@@ -73,7 +76,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const indexOf = new Map(labels.map((label, index) => [label, index]));
     const n = labels.length;
 
-    const adjacency: boolean[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => false));
+    const adjacency: boolean[][] = Array.from({ length: n }, () =>
+        Array.from({ length: n }, () => false),
+    );
     for (const [u, neighbors] of Object.entries(raw)) {
         const iu = indexOf.get(u);
         if (iu === undefined || !Array.isArray(neighbors)) {
@@ -102,6 +107,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const nodes = makeGraphNodes(labels);
     const edges = makeGraphEdges(symmetric);
+
+    const MAX_VERTICES = 12;
+    if (n > MAX_VERTICES) {
+        yield {
+            stepNumber: 0,
+            entities: nodes.map((node) => ({ ...node })),
+            edges: edges.map((edge) => ({ ...edge })),
+            description: `Input has ${n} vertices; the minimax game tree is capped at ${MAX_VERTICES}, so the winner is undecided.`,
+            codeLineNumber: 0,
+            layout: "graph",
+            meta: { winner: "undecided", capped: true, vertices: n, colors: k },
+        };
+        return;
+    }
 
     const monoEdge = (coloring: number[]): [number, number] | null => {
         for (const [u, v] of edgePairs) {
@@ -157,7 +176,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const firstWins = aliceWins(initial, 0);
 
     // Reconstruct one principal variation with the minimax choices.
-    const path: Array<{ coloring: number[]; turn: number; move: MoveRecord; stats: MoveRecord[] }> = [];
+    const path: Array<{ coloring: number[]; turn: number; move: MoveRecord; stats: MoveRecord[] }> =
+        [];
     let coloring = [...initial];
     let turn = 0;
     while (monoEdge(coloring) === null && coloring.some((color) => color < 0)) {
@@ -169,7 +189,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let color = 0; color < k; color += 1) {
                 const next = [...coloring];
                 next[v] = color;
-                stats.push({ vertex: labels[v] as string, color, aliceWins: aliceWins(next, 1 - turn) });
+                stats.push({
+                    vertex: labels[v] as string,
+                    color,
+                    aliceWins: aliceWins(next, 1 - turn),
+                });
             }
         }
         const chosen =
@@ -225,7 +249,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: edges.map((edge) => {
                 const u = indexOf.get(edge.sourceId.replace("node-", "")) ?? -1;
                 const v = indexOf.get(edge.targetId.replace("node-", "")) ?? -1;
-                const isMono = mono !== null && ((mono[0] === u && mono[1] === v) || (mono[0] === v && mono[1] === u));
+                const isMono =
+                    mono !== null &&
+                    ((mono[0] === u && mono[1] === v) || (mono[0] === v && mono[1] === u));
                 const both = (board[u] ?? -1) >= 0 && (board[v] ?? -1) >= 0;
                 return { ...edge, state: isMono ? "error" : both ? "path" : "idle" };
             }),
@@ -285,9 +311,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { terminal: "monochromatic", edge: `${labels[finalMono[0]]}-${labels[finalMono[1]]}` },
         );
     } else {
-        yield snap(coloring, "Every vertex is colored with no monochromatic edge, so Alice wins.", 3, null, {
-            terminal: "proper",
-        });
+        yield snap(
+            coloring,
+            "Every vertex is colored with no monochromatic edge, so Alice wins.",
+            3,
+            null,
+            {
+                terminal: "proper",
+            },
+        );
     }
     step += 1;
 
@@ -309,13 +341,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    yield snap(coloring, `Minimax result: ${firstWins ? "Alice" : "Bob"} wins the coloring game.`, 6, null, {
-        winner: firstWins ? "Alice" : "Bob",
-        solvedStates,
-        monoTerminals,
-        properTerminals,
-        principalVariation: path.map((entry) => `${entry.move.vertex}=${entry.move.color}`),
-    });
+    yield snap(
+        coloring,
+        `Minimax result: ${firstWins ? "Alice" : "Bob"} wins the coloring game.`,
+        6,
+        null,
+        {
+            winner: firstWins ? "Alice" : "Bob",
+            solvedStates,
+            monoTerminals,
+            properTerminals,
+            principalVariation: path.map((entry) => `${entry.move.vertex}=${entry.move.color}`),
+        },
+    );
 }
 
 const module: AlgorithmModule = {

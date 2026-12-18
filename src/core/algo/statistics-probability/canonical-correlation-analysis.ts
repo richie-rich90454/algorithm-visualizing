@@ -127,7 +127,11 @@ function jacobiSvd(matrix: number[][]): { u: number[][]; s: number[]; v: number[
                     beta += b * b;
                     gamma += a * b;
                 }
-                if (Math.abs(gamma) <= 1e-12 * Math.sqrt(alpha * beta) || alpha === 0 || beta === 0) {
+                if (
+                    Math.abs(gamma) <= 1e-12 * Math.sqrt(alpha * beta) ||
+                    alpha === 0 ||
+                    beta === 0
+                ) {
                     continue;
                 }
                 rotated = true;
@@ -164,7 +168,9 @@ function jacobiSvd(matrix: number[][]): { u: number[][]; s: number[]; v: number[
         }
         singular.push(Math.sqrt(norm));
     }
-    const order = singular.map((_value, index) => index).sort((a, b) => singular[b]! - singular[a]!);
+    const order = singular
+        .map((_value, index) => index)
+        .sort((a, b) => singular[b]! - singular[a]!);
     return {
         u: Array.from({ length: rows }, (_unused, row) =>
             order.map((column) => {
@@ -207,31 +213,42 @@ function makeCells(m: number[][] | null): VisualEntity[] {
 /** Canonical correlation analysis for two small data blocks. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { x?: number[][]; y?: number[][]; components?: number } | null) ?? {};
-    const rawX: number[][] =
-        task.x ?? [
-            [1, 2],
-            [2, 1],
-            [3, 3],
-            [4, 3],
-            [5, 5],
-            [6, 4],
-            [7, 6],
-            [8, 7],
-        ];
-    const rawY: number[][] =
-        task.y ?? [
-            [2, 1],
-            [1, 2],
-            [2, 4],
-            [3, 3],
-            [5, 4],
-            [5, 6],
-            [6, 7],
-            [8, 7],
-        ];
-    const rows = Math.max(2, Math.min(rawX.length, rawY.length));
-    const x = center(rawX.slice(0, rows));
-    const y = center(rawY.slice(0, rows));
+    const rawX: number[][] = task.x ?? [
+        [1, 2],
+        [2, 1],
+        [3, 3],
+        [4, 3],
+        [5, 5],
+        [6, 4],
+        [7, 6],
+        [8, 7],
+    ];
+    const rawY: number[][] = task.y ?? [
+        [2, 1],
+        [1, 2],
+        [2, 4],
+        [3, 3],
+        [5, 4],
+        [5, 6],
+        [6, 7],
+        [8, 7],
+    ];
+    const rows = Math.max(2, Math.min(rawX.length, rawY.length, 500));
+    if (rawX.length === 0 || rawY.length === 0) {
+        yield {
+            stepNumber: 0,
+            entities: makeCells(null),
+            edges: [],
+            description:
+                "One of the data blocks is empty, so no canonical correlation can be computed.",
+            codeLineNumber: 0,
+            layout: "matrix",
+            meta: { rows: 0, p: 0, q: 0, components: 0 },
+        };
+        return;
+    }
+    const x = center(rawX.slice(0, rows).map((row) => row.slice(0, 12)));
+    const y = center(rawY.slice(0, rows).map((row) => row.slice(0, 12)));
     const p = x[0]?.length ?? 1;
     const q = y[0]?.length ?? 1;
     const components = Math.max(1, Math.min(task.components ?? 2, Math.min(p, q)));
@@ -343,7 +360,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Canonical correlation ${component} is ${sigma.toFixed(4)}.`,
             codeLineNumber: 6,
             layout: "matrix",
-            meta: { component, correlations: correlations.map((value) => Number(value.toFixed(6))) },
+            meta: {
+                component,
+                correlations: correlations.map((value) => Number(value.toFixed(6))),
+            },
         };
 
         const a = backSubstitution(lx, u);
@@ -375,7 +395,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Deflated the leading pair to expose the next canonical direction.`,
                 codeLineNumber: 8,
                 layout: "matrix",
-                meta: { component, m: m.map((row) => row.map((value) => Number(value.toFixed(6)))) },
+                meta: {
+                    component,
+                    m: m.map((row) => row.map((value) => Number(value.toFixed(6)))),
+                },
             };
         }
     }

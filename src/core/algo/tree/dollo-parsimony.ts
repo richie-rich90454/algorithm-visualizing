@@ -126,15 +126,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { characters, totalScore: total, ...extra },
     });
 
-    yield snapshot(
-        `Read the rooted tree and ${characters} binary character(s) at its leaves.`,
-        0,
-        { nodeCount: ids.length },
-    );
+    yield snapshot(`Read the rooted tree and ${characters} binary character(s) at its leaves.`, 0, {
+        nodeCount: ids.length,
+    });
     step += 1;
 
     if (ids.length === 0 || characters === 0) {
-        yield snapshot("Nothing to score: the tree or the character matrix is empty.", 7, { scores: [] });
+        yield snapshot("Nothing to score: the tree or the character matrix is empty.", 6, {
+            scores: [],
+        });
         return;
     }
 
@@ -144,23 +144,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const id of ones) {
             marks.set(id, "highlight");
         }
-        yield snapshot(
-            `Character ${c}: leaves [${ones.join(", ")}] carry state 1.`,
-            1,
-            { character: c, ones: ones.join(",") },
-        );
+        yield snapshot(`Character ${c}: leaves [${ones.join(", ")}] carry state 1.`, 1, {
+            character: c,
+            ones: ones.join(","),
+        });
         step += 1;
 
         if (ones.length === 0) {
             characterScores.push(0);
             characterLcas.push("");
             characterLosses.push(0);
-            yield snapshot(`Character ${c}: no 1 leaves, so the score is 0.`, 5, {
+            yield snapshot(`Character ${c}: no 1 leaves, so the score is 0.`, 4, {
                 character: c,
                 characterScore: 0,
             });
             step += 1;
-            yield snapshot(`Character ${c} complete; repeat for the next character.`, 6, {
+            yield snapshot(`Character ${c} complete; repeat for the next character.`, 5, {
                 character: c,
             });
             step += 1;
@@ -218,7 +217,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { character: c, losses, characterScore },
         );
         step += 1;
-        yield snapshot(`Character ${c} complete; repeat for the next character.`, 6, {
+        yield snapshot(`Character ${c} complete; repeat for the next character.`, 5, {
             character: c,
         });
         step += 1;
@@ -226,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snapshot(
         `Done: Dollo parsimony total ${total} across ${characters} character(s) [${characterScores.join(", ")}].`,
-        7,
+        6,
         { scores: characterScores, lcas: characterLcas, losses: characterLosses },
     );
 }
@@ -261,7 +260,11 @@ const module: AlgorithmModule = {
     name: "Dollo Parsimony",
     category: "tree",
     complexity: { time: "O(n·m)", space: "O(n+m)" },
-    defaultInput: { parentMap: DEFAULT_PARENTS, ids: Object.keys(DEFAULT_PARENTS), states: DEFAULT_STATES },
+    defaultInput: {
+        parentMap: DEFAULT_PARENTS,
+        ids: Object.keys(DEFAULT_PARENTS),
+        states: DEFAULT_STATES,
+    },
     visualType: "tree",
     run,
     pseudocode: [
@@ -269,8 +272,7 @@ const module: AlgorithmModule = {
         "for each character, collect the leaves that carry state 1",
         "find the lowest common ancestor of those leaves",
         "mark every node on a path from that ancestor to a 1 leaf",
-        "count a loss for each unmarked child hanging off a marked node",
-        "add one gain plus the losses to the character's score",
+        "count a loss for each unmarked child of a marked node and add one gain plus the losses to the score",
         "repeat for every character",
         "done: report the total Dollo parsimony score",
     ],

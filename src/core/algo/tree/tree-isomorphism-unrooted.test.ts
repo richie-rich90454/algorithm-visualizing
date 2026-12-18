@@ -133,6 +133,12 @@ describe("Unrooted Tree Isomorphism", () => {
     it("is invariant to root choice and vertex names", () => {
         expect(resultOf(path4, path4Relabeled)).toBe(true);
         expect(resultOf(tShape, tShapeRelabeled)).toBe(true);
+        const path4MidRoot: Spec = {
+            ids: ["A", "B", "C", "D"],
+            parentMap: { B: null, A: "B", C: "B", D: "C" },
+        };
+        expect(bruteIsomorphic(path4, path4MidRoot)).toBe(true);
+        expect(resultOf(path4, path4MidRoot)).toBe(true);
         const frames = [...mod.run({ treeA: path4, treeB: path4Relabeled })];
         const last = frames[frames.length - 1]?.meta;
         expect(last?.["canonicalA"]).toBe(last?.["canonicalB"]);

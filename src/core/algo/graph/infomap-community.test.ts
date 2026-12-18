@@ -37,11 +37,12 @@ function independentMapEquation(g: Graph, communities: number[]): number {
     const P: number[][] = Array.from({ length: n }, () => Array<number>(n).fill(0));
     for (let i = 0; i < n; i += 1) {
         for (let j = 0; j < n; j += 1) {
-            const walk = deg[i]! > 0 && (ng[verts[i]!] ?? []).includes(verts[j]!)
-                ? 1 / deg[i]!
-                : deg[i] === 0
-                  ? 1 / n
-                  : 0;
+            const walk =
+                deg[i]! > 0 && (ng[verts[i]!] ?? []).includes(verts[j]!)
+                    ? 1 / deg[i]!
+                    : deg[i] === 0
+                      ? 1 / n
+                      : 0;
             P[i]![j] = (1 - tele) * walk + tele / n;
         }
     }
@@ -72,21 +73,20 @@ function independentMapEquation(g: Graph, communities: number[]): number {
         totalExit += v;
     }
     let L = 0;
-    for (const [m, flow] of exit) {
+    for (const flow of exit.values()) {
         if (totalExit > 0 && flow > 0) {
-            const f = flow / totalExit;
-            L += -flow * Math.log2(f);
+            L += -flow * Math.log2(flow / totalExit);
         }
-        const mm = mass.get(m) ?? 0;
-        if (mm > 0) {
-            for (let i = 0; i < n; i += 1) {
-                if (communities[i] === m) {
-                    const p = pi[i]! / mm;
-                    if (p > 0) {
-                        L += mm * (-p * Math.log2(p));
-                    }
-                }
-            }
+    }
+    for (const m of new Set(communities)) {
+        const q = exit.get(m) ?? 0;
+        const visit = (mass.get(m) ?? 0) + q;
+        if (visit <= 0) continue;
+        if (q > 0) L += -q * Math.log2(q / visit);
+        for (let i = 0; i < n; i += 1) {
+            if (communities[i] !== m) continue;
+            const p = pi[i]!;
+            if (p > 0) L += -p * Math.log2(p / visit);
         }
     }
     return L;
@@ -127,7 +127,10 @@ describe("InfomapCommunity", () => {
         const frames = [...infomap.run({ graph: twoTriangles })];
         const final = frames.at(-1);
         const communities = final?.meta.communities as number[];
-        expect(final?.meta.mapEquation).toBeCloseTo(independentMapEquation(twoTriangles, communities), 6);
+        expect(final?.meta.mapEquation).toBeCloseTo(
+            independentMapEquation(twoTriangles, communities),
+            6,
+        );
         const singletons = [0, 1, 2, 3, 4, 5];
         expect(final?.meta.mapEquation as number).toBeLessThanOrEqual(
             independentMapEquation(twoTriangles, singletons) + 1e-9,

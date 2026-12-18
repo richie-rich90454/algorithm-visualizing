@@ -29,7 +29,8 @@ function reference(input: Input): Matrix {
         for (const neighbor of input.adjacency[ids[i] ?? ""] ?? []) {
             const j = ids.indexOf(neighbor);
             if (j < 0) continue;
-            for (let k = 0; k < row.length; k += 1) summed[k] = (summed[k] ?? 0) + (input.features[j]?.[k] ?? 0);
+            for (let k = 0; k < row.length; k += 1)
+                summed[k] = (summed[k] ?? 0) + (input.features[j]?.[k] ?? 0);
         }
         const agg = row.map((v, k) => (1 + input.eps) * v + (summed[k] ?? 0));
         const hidden = input.w1.map((r, h) => relu(dot(agg, r) + (input.b1[h] ?? 0)));
@@ -71,7 +72,9 @@ describe("Graph Isomorphism Network", () => {
         checkFrames(frames);
         const expected = reference(input);
         const actual = frames[frames.length - 1]?.meta["output"] as Matrix;
-        actual.forEach((row, i) => row.forEach((v, k) => expect(close(v, expected[i]![k]!)).toBe(true)));
+        actual.forEach((row, i) =>
+            row.forEach((v, k) => expect(close(v, expected[i]![k]!)).toBe(true)),
+        );
     });
 
     it("is equivariant to a relabeling of the nodes", () => {
@@ -139,7 +142,7 @@ describe("Graph Isomorphism Network", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(6);
+        expect(count).toBe(14);
         expect(generator.next().done).toBe(true);
     });
 });

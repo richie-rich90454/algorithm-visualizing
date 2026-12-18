@@ -40,7 +40,8 @@ function histogramAt(robot: Point, input: Input): number[] {
         const distance = Math.hypot(dx, dy);
         if (distance >= input.maxRange) continue;
         const angle = Math.atan2(dy, dx);
-        const index = Math.floor((((angle % TAU) + TAU) % TAU) / (TAU / input.sectors)) % input.sectors;
+        const index =
+            Math.floor((((angle % TAU) + TAU) % TAU) / (TAU / input.sectors)) % input.sectors;
         raw[index] = (raw[index] ?? 0) + (1 - distance / input.maxRange) ** 2 * 8;
     }
     const kernel = [1, 2, 3, 2, 1];
@@ -48,7 +49,9 @@ function histogramAt(robot: Point, input: Input): number[] {
     for (let i = 0; i < input.sectors; i += 1) {
         let sum = 0;
         for (let k = -2; k <= 2; k += 1) {
-            sum += (raw[((i + k) % input.sectors + input.sectors) % input.sectors] ?? 0) * (kernel[k + 2] ?? 0);
+            sum +=
+                (raw[(((i + k) % input.sectors) + input.sectors) % input.sectors] ?? 0) *
+                (kernel[k + 2] ?? 0);
         }
         smooth[i] = sum / 9;
     }
@@ -69,7 +72,9 @@ function shapes(frames: VisualFrame[]): Set<number> {
         expect(frame.layout).toBe(mod.visualType);
         expect(frame.description.length).toBeGreaterThan(5);
         expect(frame.entities.length).toBeGreaterThan(0);
-        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(true);
+        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(
+            true,
+        );
         expect(frame.codeLineNumber).toBeTypeOf("number");
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(code.length);
@@ -82,7 +87,7 @@ describe("Vector Field Histogram", () => {
     it("matches an independent histogram and valley selection", () => {
         const input = mod.defaultInput as Input;
         const frames = collect();
-        const decisions = frames.filter((f) => f.codeLineNumber === 4);
+        const decisions = frames.filter((f) => f.codeLineNumber === 3);
         expect(decisions.length).toBeGreaterThan(5);
         for (const frame of decisions) {
             const pose = frame.meta["pose"] as number[];
@@ -101,7 +106,10 @@ describe("Vector Field Histogram", () => {
             if (valleys.length > 0) {
                 expect(valleys).toContain(chosen);
                 const best = valleys.reduce((b, index) =>
-                    Math.abs(wrap(center(index) - goalAngle)) < Math.abs(wrap(center(b) - goalAngle)) ? index : b,
+                    Math.abs(wrap(center(index) - goalAngle)) <
+                    Math.abs(wrap(center(b) - goalAngle))
+                        ? index
+                        : b,
                 );
                 expect(chosen).toBe(best);
             } else {
@@ -120,7 +128,7 @@ describe("Vector Field Histogram", () => {
         let checked = 0;
         for (const frame of frames) {
             const pose = frame.meta["pose"] as number[];
-            if (frame.codeLineNumber === 5 && previous) {
+            if (frame.codeLineNumber === 4 && previous) {
                 const dx = pose[0]! - previous[0]!;
                 const dy = pose[1]! - previous[1]!;
                 expect(Math.hypot(dx, dy)).toBeCloseTo(input.speed * input.dt, 6);
@@ -136,7 +144,9 @@ describe("Vector Field Histogram", () => {
         const frames = collect();
         const last = frames[frames.length - 1]!;
         const first = frames[0]!;
-        expect(last.meta["distanceToGoal"] as number).toBeLessThan(first.meta["distanceToGoal"] as number);
+        expect(last.meta["distanceToGoal"] as number).toBeLessThan(
+            first.meta["distanceToGoal"] as number,
+        );
     });
 
     it("emits well-formed frames that reference every pseudocode line", () => {

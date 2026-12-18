@@ -11,7 +11,9 @@ interface Input {
 }
 
 function reference(input: Input) {
-    const distances = input.codebook.map((c) => (input.zE[0]! - c[0]!) ** 2 + (input.zE[1]! - c[1]!) ** 2);
+    const distances = input.codebook.map(
+        (c) => (input.zE[0]! - c[0]!) ** 2 + (input.zE[1]! - c[1]!) ** 2,
+    );
     let nearest = 0;
     for (let k = 1; k < distances.length; k += 1) {
         if (distances[k]! < distances[nearest]!) {
@@ -44,9 +46,33 @@ function checkFrames(frames: VisualFrame[], codeCount: number): void {
 
 describe("VQ-VAE codebook quantization", () => {
     const cases: Input[] = [
-        { zE: [1.1, -0.2], codebook: [[0, 0], [1, 0], [0, 1], [1, 1]], beta: 0.25 },
-        { zE: [0, 0], codebook: [[0, 0], [5, 5]], beta: 0 },
-        { zE: [-2, 3], codebook: [[-2, 3], [-2, 2], [-1, 3]], beta: 1.5 },
+        {
+            zE: [1.1, -0.2],
+            codebook: [
+                [0, 0],
+                [1, 0],
+                [0, 1],
+                [1, 1],
+            ],
+            beta: 0.25,
+        },
+        {
+            zE: [0, 0],
+            codebook: [
+                [0, 0],
+                [5, 5],
+            ],
+            beta: 0,
+        },
+        {
+            zE: [-2, 3],
+            codebook: [
+                [-2, 3],
+                [-2, 2],
+                [-1, 3],
+            ],
+            beta: 1.5,
+        },
         mod.defaultInput as Input,
     ];
 
@@ -69,7 +95,12 @@ describe("VQ-VAE codebook quantization", () => {
         const input = cases[0]!;
         const reordered: Input = {
             zE: input.zE,
-            codebook: [input.codebook[2]!, input.codebook[0]!, input.codebook[3]!, input.codebook[1]!],
+            codebook: [
+                input.codebook[2]!,
+                input.codebook[0]!,
+                input.codebook[3]!,
+                input.codebook[1]!,
+            ],
             beta: input.beta,
         };
         const a = [...mod.run(input)].at(-1)?.meta;
@@ -80,7 +111,14 @@ describe("VQ-VAE codebook quantization", () => {
     });
 
     it("breaks ties by the lowest index", () => {
-        const input: Input = { zE: [0.5, 0.5], codebook: [[0, 0], [1, 1]], beta: 0.5 };
+        const input: Input = {
+            zE: [0.5, 0.5],
+            codebook: [
+                [0, 0],
+                [1, 1],
+            ],
+            beta: 0.5,
+        };
         const final = [...mod.run(input)].at(-1)?.meta;
         expect(Number(final?.["nearest"])).toBe(0);
     });

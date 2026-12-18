@@ -138,10 +138,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const child = d * i + c + 1;
                 if (child < size) probe.set(child, "comparing");
             }
-            yield emit(probe, `Compare ${arr[i]} at index ${i} with its children in the ${size}-element heap.`, 2, {
-                root: i,
-                heapSize: size,
-            });
+            yield emit(
+                probe,
+                `Compare ${arr[i]} at index ${i} with its children in the ${size}-element heap.`,
+                2,
+                {
+                    root: i,
+                    heapSize: size,
+                },
+            );
 
             let largest = i;
             for (let c = 0; c < d; c += 1) {
@@ -170,9 +175,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const firstParent = Math.floor((n - 2) / d);
-    yield emit(new Map([[0, "highlight"]]), `Heapify starting from the last parent, index ${firstParent}.`, 1, {
-        heapSize: n,
-    });
+    yield emit(
+        new Map([[0, "highlight"]]),
+        `Heapify starting from the last parent, index ${firstParent}.`,
+        1,
+        {
+            heapSize: n,
+        },
+    );
     for (let i = firstParent; i >= 0; i -= 1) {
         yield emit(new Map([[i, "highlight"]]), `Sift down the subtree rooted at index ${i}.`, 1, {
             root: i,
@@ -180,7 +190,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         yield* siftDown(i, n);
     }
-    yield emit(new Map([[0, "pivot"]]), `Max-heap built: ${arr[0]} is the largest value.`, 4, { heapSize: n });
+    yield emit(new Map([[0, "pivot"]]), `Max-heap built: ${arr[0]} is the largest value.`, 4, {
+        heapSize: n,
+    });
 
     for (let end = n - 1; end > 0; end -= 1) {
         const tmp = arr[0] as number;

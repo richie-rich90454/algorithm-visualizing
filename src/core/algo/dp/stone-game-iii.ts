@@ -72,7 +72,9 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { piles?: number[] } | null) ?? {};
-    const piles = Array.isArray(task.piles) && task.piles.length > 0 ? task.piles.map((p) => Number(p) || 0) : DEFAULT_PILES;
+    const piles = (Array.isArray(task.piles) && task.piles.length > 0 ? task.piles : DEFAULT_PILES)
+        .slice(0, 100)
+        .map((p) => Number(p) || 0);
     const n = piles.length;
     const suffix = new Array<number>(n + 1).fill(0);
     const dp = new Array<number>(n + 1).fill(0);
@@ -98,10 +100,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(0, new Map<string, EntityState>([[`1,${n}`, "sorted"], [`2,${n}`, "sorted"]]), "Past the end there are no stones: suffix[n] = dp[n] = 0.", { n });
+    yield frame(
+        0,
+        new Map<string, EntityState>([
+            [`1,${n}`, "sorted"],
+            [`2,${n}`, "sorted"],
+        ]),
+        "Past the end there are no stones: suffix[n] = dp[n] = 0.",
+        { n },
+    );
 
     for (let i = n - 1; i >= 0; i -= 1) {
-        yield frame(1, new Map<string, EntityState>([[`2,${i}`, "active"]]), `Solve position ${i}.`, { i });
+        yield frame(
+            1,
+            new Map<string, EntityState>([[`2,${i}`, "active"]]),
+            `Solve position ${i}.`,
+            { i },
+        );
         suffix[i] = (suffix[i + 1] ?? 0) + (piles[i] ?? 0);
         yield frame(
             2,

@@ -42,7 +42,12 @@ function pureState(theta: number): [number, number] {
     return [Math.cos(theta / 2), Math.sin(theta / 2)];
 }
 
-function makeBars(values: number[], labels: string[], active: number, final: boolean): VisualEntity[] {
+function makeBars(
+    values: number[],
+    labels: string[],
+    active: number,
+    final: boolean,
+): VisualEntity[] {
     return values.map((value, index) => {
         let state: EntityState = "idle";
         if (final) state = "sorted";
@@ -90,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const norm = Math.hypot(vector[0], vector[1]);
         measurement = [vector[0] / norm, vector[1] / norm];
     } else if (lambdaPlus >= 0) {
-        measurement = lambdaPlus - l00 >= lambdaPlus - l11 ? [1, 0] : [0, 1];
+        measurement = l00 >= l11 ? [1, 0] : [0, 1];
     } else {
         measurement = [0, 1];
     }

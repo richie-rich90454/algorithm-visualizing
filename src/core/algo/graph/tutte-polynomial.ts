@@ -352,6 +352,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         null,
     );
 
+    // shortcut: deletion-contraction is exponential in the edge count.
+    if (initial.edges.length > 16) {
+        yield snap(
+            `Too many edges (${initial.edges.length}) for exact deletion-contraction; the cap is 16.`,
+            6,
+            initial,
+            null,
+            { capped: true },
+        );
+        return;
+    }
+
     const result = yield* solve(initial);
     const terms = [...result.entries()].map(([key, coefficient]) => {
         const [i, j] = key.split(",").map(Number) as [number, number];

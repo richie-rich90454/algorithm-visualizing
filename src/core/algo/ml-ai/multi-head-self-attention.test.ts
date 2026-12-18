@@ -43,7 +43,9 @@ function recompute(
     for (let h = 0; h < heads; h += 1) {
         const proj = (W: number[][][]): number[][] =>
             tokens.map((tok) =>
-                Array.from({ length: dk }, (_u, k) => tok.reduce((s, x, d) => s + x * W[h][d][k], 0)),
+                Array.from({ length: dk }, (_u, k) =>
+                    tok.reduce((s, x, d) => s + x * W[h][d][k], 0),
+                ),
             );
         const Q = proj(weights.Wq);
         const K = proj(weights.Wk);
@@ -112,8 +114,9 @@ describe("MultiHeadSelfAttention", () => {
         ];
         const frames = [...mod.run({ tokens, heads: 3, dk: 2, seed: 41 })];
         checkFrames(frames, tokens.length);
+        const attentionFrames = frames.filter((frame) => frame.meta["rowSums"] !== undefined);
         for (let h = 0; h < 3; h += 1) {
-            const meta = frames[h + 1]?.meta;
+            const meta = attentionFrames[h]?.meta;
             const flat = meta?.["attention"] as number[];
             const sums = meta?.["rowSums"] as number[];
             expect(sums.length).toBe(tokens.length);
@@ -133,7 +136,9 @@ describe("MultiHeadSelfAttention", () => {
         ];
         const frames = [...mod.run({ tokens, heads: 2, dk: 2 })];
         checkFrames(frames, tokens.length);
-        const attention = frames[1]?.meta["attention"] as number[];
+        const attention = frames.find((frame) => frame.meta["attention"] !== undefined)?.meta[
+            "attention"
+        ] as number[];
         attention.forEach((value) => expect(value).toBeCloseTo(1 / 3, 9));
     });
 

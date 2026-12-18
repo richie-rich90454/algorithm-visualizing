@@ -29,7 +29,12 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 type Support = "trials" | "failures";
 
-function makeBars(pmf: number[], highlight: number, state: EntityState, shift: number): VisualEntity[] {
+function makeBars(
+    pmf: number[],
+    highlight: number,
+    state: EntityState,
+    shift: number,
+): VisualEntity[] {
     return pmf.map((probability, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -59,7 +64,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cdf: number[] = [];
     let step = 0;
 
-    const emit = (description: string, codeLine: number, highlight: number, state: EntityState, extra: object = {}) => {
+    const emit = (
+        description: string,
+        codeLine: number,
+        highlight: number,
+        state: EntityState,
+        extra: object = {},
+    ) => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: makeBars(pmf, highlight, state, shift),
@@ -82,15 +93,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Building the geometric distribution with success probability ${p} (${support} form).`, 0, -1, "idle");
+    yield emit(
+        `Building the geometric distribution with success probability ${p} (${support} form).`,
+        0,
+        -1,
+        "idle",
+    );
+    yield emit(
+        `Failure probability q = 1 - p = ${q.toFixed(4)}; theoretical mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}.`,
+        1,
+        -1,
+        "idle",
+    );
 
+    yield emit(
+        `Enter the loop over support values ${shift} to ${kMax - 1 + shift}.`,
+        2,
+        -1,
+        "idle",
+    );
     for (let k = 0; k < kMax; k += 1) {
         const probability = q ** k * p;
         pmf.push(probability);
+        yield emit(
+            `P(K = ${k + shift}) = (1 - p)^${k} * p = ${probability.toFixed(6)}.`,
+            3,
+            k,
+            "comparing",
+            { k: k + shift },
+        );
         cdf.push((cdf[k - 1] ?? 0) + probability);
         yield emit(
-            `P(K = ${k + shift}) = (1 - p)^${k} * p = ${probability.toFixed(6)}; cumulative probability ${(cdf[k] ?? 0).toFixed(6)}.`,
-            2,
+            `Running cumulative probability ${(cdf[k] ?? 0).toFixed(6)} after support value ${k + shift}.`,
+            4,
             k,
             "comparing",
             { k: k + shift },
@@ -98,8 +133,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield emit(
+        `Theoretical mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}.`,
+        5,
+        -1,
+        "sorted",
+        { mass: cdf[kMax - 1] ?? 0 },
+    );
+
+    yield emit(
         `Distribution complete: mean ${mean.toFixed(4)}, variance ${variance.toFixed(4)}.`,
-        4,
+        6,
         -1,
         "sorted",
         { done: true, mass: cdf[kMax - 1] ?? 0 },

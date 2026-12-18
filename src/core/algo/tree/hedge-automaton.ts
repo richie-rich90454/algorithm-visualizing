@@ -82,10 +82,22 @@ const DEFAULT_AUTOMATA: Record<string, HorizontalAutomaton> = {
 };
 
 const DEFAULT_FINAL = [1];
+const MAX_SEQUENCES = 1000;
 
-function normalizeNode(raw: HedgeNode | undefined, fallback: HedgeNode, seen: Set<string>): HedgeNode {
+function normalizeNode(
+    raw: HedgeNode | undefined,
+    fallback: HedgeNode,
+    seen: Set<string>,
+): HedgeNode {
     if (raw === undefined || typeof raw.label !== "string" || raw.label.length === 0) {
-        return fallback;
+        let id = fallback.id;
+        let suffix = 1;
+        while (seen.has(id)) {
+            id = `${fallback.id}-${suffix}`;
+            suffix += 1;
+        }
+        seen.add(id);
+        return { ...fallback, id };
     }
     const base = typeof raw.id === "string" && raw.id.length > 0 ? raw.id : `n${seen.size}`;
     let id = base;
@@ -96,7 +108,9 @@ function normalizeNode(raw: HedgeNode | undefined, fallback: HedgeNode, seen: Se
     }
     seen.add(id);
     const children = Array.isArray(raw.children)
-        ? raw.children.map((child) => normalizeNode(child, { id: `${id}-leaf`, label: raw.label }, seen))
+        ? raw.children.map((child) =>
+              normalizeNode(child, { id: `${id}-leaf`, label: raw.label }, seen),
+          )
         : [];
     return { id, label: raw.label, children };
 }
@@ -203,9 +217,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         postorder.push(node);
     };
     visit(tree);
-    yield emit(`Process ${postorder.length} nodes bottom-up: ${postorder.map((n) => n.id).join(", ")}.`, 1, {
-        postorder: postorder.map((n) => n.id),
-    });
+    yield emit(
+        `Process ${postorder.length} nodes bottom-up: ${postorder.map((n) => n.id).join(", ")}.`,
+        1,
+        {
+            postorder: postorder.map((n) => n.id),
+        },
+    );
 
     for (const node of postorder) {
         const auto = automata[node.label] ?? { start: 0, accept: [0], transitions: [] };
@@ -227,14 +245,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield emit(
                 `Node ${node.id} has child states ${childSets.map((set) => `[${set.join(",")}]`).join(" x ")}.`,
                 3,
-                { node: node.id, label: node.label, childSets: childSets.map((set) => set.join(",")) },
-            );
-            for (const word of combinations(childSets)) {
-                sequences.push(word);
-                yield emit(`Run "${node.label}" on the child state sequence [${word.join(", ")}].`, 4, {
+                {
                     node: node.id,
-                    word,
-                });
+                    label: node.label,
+                    childSets: childSets.map((set) => set.join(",")),
+                },
+            );
+            // shortcut: the child-state product is exponential, so stop after a
+            // fixed number of sequences; the default hedge is far below the cap.
+            for (const word of combinations(childSets)) {
+                if (sequences.length >= MAX_SEQUENCES) {
+                    break;
+                }
+                sequences.push(word);
+                yield emit(
+                    `Run "${node.label}" on the child state sequence [${word.join(", ")}].`,
+                    4,
+                    {
+                        node: node.id,
+                        word,
+                    },
+                );
                 for (const state of runAutomaton(auto, word)) {
                     reachable.add(state);
                 }

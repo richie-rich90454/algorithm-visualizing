@@ -18,4 +18,9 @@ describe("WordBreakCount", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds two segmentations of catsanddog", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(2);
+    });
 });

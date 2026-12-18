@@ -30,6 +30,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import { breakParentCycles } from "./tree-util";
 
 interface AutomatonInput {
     states?: string[];
@@ -78,6 +79,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const tree = task.tree ?? DEFAULT_TREE;
     const ids = tree.ids ?? [];
     const parentMap = new Map<string, string | null>(Object.entries(tree.parentMap ?? {}));
+    breakParentCycles(parentMap);
     const children = new Map<string, string[]>(ids.map((id) => [id, []]));
     for (const id of ids) {
         const p = parentMap.get(id) ?? null;

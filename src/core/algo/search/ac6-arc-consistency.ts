@@ -59,7 +59,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const supplied = task.domains?.[variable];
         domains.set(
             variable,
-            Array.isArray(supplied) ? [...(supplied as number[])] : [...(defaults[variable] as number[])],
+            Array.isArray(supplied)
+                ? [...(supplied as number[])]
+                : [...(defaults[variable] as number[])],
         );
     }
     const constraints: Array<[string, string]> =
@@ -117,7 +119,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (vars.some((v) => (domains.get(v) ?? []).length === 0)) {
-        yield emit(new Map(vars.map((v) => [v, "error" as EntityState])), "A domain is already empty, so no solution exists.", 4);
+        yield emit(
+            new Map(vars.map((v) => [v, "error" as EntityState])),
+            "A domain is already empty, so no solution exists.",
+            4,
+        );
         return;
     }
 
@@ -181,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (!set) continue;
                 let stillValid = false;
                 for (const candidate of set) {
-                    if (!removedSet.has(candidate)) {
+                    if ((domains.get(xi) ?? []).includes(candidate)) {
                         stillValid = true;
                         break;
                     }

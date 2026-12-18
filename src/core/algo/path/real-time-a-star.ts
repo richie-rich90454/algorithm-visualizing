@@ -29,15 +29,14 @@ import { makeGraphNodes, makeWeightedEdges } from "../graph/graph-util";
 type WGraph = Record<string, Array<[string, number]>>;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             graph?: WGraph;
             start?: string;
             goal?: string;
             heuristic?: Record<string, number>;
             maxSteps?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const graph: WGraph = task.graph ?? {
         A: [
             ["B", 1],
@@ -85,7 +84,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start = task.start ?? "A";
     const goal = task.goal ?? "F";
     const maxSteps =
-        typeof task.maxSteps === "number" ? Math.max(1, task.maxSteps) : Math.max(4, vertices.length * 2);
+        typeof task.maxSteps === "number"
+            ? Math.max(1, task.maxSteps)
+            : Math.max(4, vertices.length * 2);
 
     const nodes = makeGraphNodes(vertices.length > 0 ? vertices : ["A"]);
     const edges = makeWeightedEdges(graph);
@@ -134,10 +135,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let iteration = 0; iteration < maxSteps && !reached; iteration += 1) {
         const successors = [...(graph[current] ?? [])].sort((a, b) => a[0].localeCompare(b[0]));
         if (successors.length === 0) break;
-        const scored = successors.map(
-            ([nb, w]) => ({ next: nb, weight: w, f: w + (h.get(nb) ?? 0) }),
-        );
+        const scored = successors.map(([nb, w]) => ({
+            next: nb,
+            weight: w,
+            f: w + (h.get(nb) ?? 0),
+        }));
         scored.sort((a, b) => a.f - b.f || a.next.localeCompare(b.next));
+        yield snap(
+            `Scores from ${current}: ${scored.map((s) => `${s.next}:${s.f}`).join(", ")}.`,
+            1,
+            {
+                reached,
+                cost,
+                path: path.join("->"),
+                steps: path.length - 1,
+            },
+        );
+        step += 1;
         const best = scored[0] as { next: string; weight: number; f: number };
         const backup = scored.length > 1 ? (scored[1] as { f: number }).f : best.f;
         h.set(current, backup);
@@ -168,18 +182,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         reached = current === goal;
         yield snap(
             `At ${path[path.length - 2]}: scores {${scores}}; commit to ${best.next}, back up h = ${backup}.`,
-            3,
+            2,
             { reached, cost, path: path.join("->"), steps: path.length - 1 },
         );
         step += 1;
     }
 
-    for (const n of nodes) n.state = reached ? "path" : "unvisited";
+    for (const n of nodes) n.state = "unvisited";
+    if (reached) {
+        for (const v of path) {
+            const node = byId.get(`node-${v}`);
+            if (node) node.state = "path";
+        }
+    }
+    yield snap(
+        reached
+            ? `Stopped at the goal ${goal} after ${path.length - 1} move(s).`
+            : `Stopped after ${path.length - 1} move(s) without reaching ${goal}.`,
+        3,
+        { reached, cost, path: path.join("->"), steps: path.length - 1 },
+    );
+    step += 1;
     yield snap(
         reached
             ? `Reached ${goal} in ${path.length - 1} step(s) with cost ${cost}.`
             : `Stopped after ${path.length - 1} step(s) without reaching ${goal}.`,
-        6,
+        4,
         { reached, cost, path: path.join("->"), steps: path.length - 1 },
     );
 }
@@ -252,12 +280,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set current to the start state",
-        "while current is not the goal and steps remain",
-        "score each successor as edge cost plus its heuristic",
-        "choose the successor with the smallest score",
-        "back up the second-smallest score into h of current",
-        "move to the chosen successor and add the edge cost",
-        "stop when the goal is reached or steps run out",
+        "score each successor as edge cost plus heuristic",
+        "choose the smallest score and back up the second-smallest into h of current",
+        "move to the chosen successor, adding its cost; stop at the goal or when steps run out",
         "done: report the path and its cost",
     ],
 };

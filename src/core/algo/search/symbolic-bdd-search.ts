@@ -170,9 +170,10 @@ const EDGES: [number, number][] = [
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { initial?: number } | null) ?? {};
-    const initial = typeof task.initial === "number" && task.initial >= 0 && task.initial < STATE_COUNT
-        ? Math.floor(task.initial)
-        : 0;
+    const initial =
+        typeof task.initial === "number" && task.initial >= 0 && task.initial < STATE_COUNT
+            ? Math.floor(task.initial)
+            : 0;
 
     const bdd = new Bdd();
     let step = 0;
@@ -181,7 +182,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const stateEq = (state: number, base: number): number => {
         let result = 1;
         for (let bit = 0; bit < BITS; bit += 1) {
-            const literal = ((state >> bit) & 1) === 1 ? variable(base + bit) : bdd.not(variable(base + bit));
+            const literal =
+                ((state >> bit) & 1) === 1 ? variable(base + bit) : bdd.not(variable(base + bit));
             result = bdd.and(result, literal);
         }
         return result;
@@ -246,13 +248,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(
-        [],
-        [],
-        `Encoding sets of ${STATE_COUNT} states as BDDs over ${BITS} bits.`,
-        0,
-        { edges: EDGES.map(([from, to]) => `${from}->${to}`) },
-    );
+    yield emit([], [], `Encoding sets of ${STATE_COUNT} states as BDDs over ${BITS} bits.`, 0, {
+        edges: EDGES.map(([from, to]) => `${from}->${to}`),
+    });
 
     let current = stateEq(initial, 0);
     yield emit(statesOf(current), [], `Start with R = { ${initial} }.`, 1, { iteration: 0 });
@@ -278,25 +276,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let bit = 0; bit < BITS; bit += 1) image = bdd.exists(image, bit);
         yield emit(
             before,
-            statesOf(image),
+            [],
             `Quantify away the current bits: the image over next bits has ${bdd.nodeCount()} BDD nodes.`,
             3,
             { iteration },
         );
 
-        for (let bit = 0; bit < BITS; bit += 1) image = bdd.compose(image, BITS + bit, variable(bit));
+        for (let bit = 0; bit < BITS; bit += 1)
+            image = bdd.compose(image, BITS + bit, variable(bit));
         const frontier = statesOf(image);
-        yield emit(before, frontier, `Rename next bits back to current bits: frontier { ${frontier.join(", ")} }.`, 4, { iteration });
+        yield emit(
+            before,
+            frontier,
+            `Rename next bits back to current bits: frontier { ${frontier.join(", ")} }.`,
+            4,
+            { iteration },
+        );
 
         const next = bdd.or(current, image);
         const reachable = statesOf(next);
-        yield emit(reachable, frontier, `R' = R ∪ image = { ${reachable.join(", ")} }.`, 5, { iteration });
+        yield emit(reachable, frontier, `R' = R ∪ image = { ${reachable.join(", ")} }.`, 5, {
+            iteration,
+        });
 
         const stable = next === current;
         yield emit(
             reachable,
             [],
-            stable ? "R' equals R, so the fixed point is reached." : "R' differs from R, so iterate again.",
+            stable
+                ? "R' equals R, so the fixed point is reached."
+                : "R' differs from R, so iterate again.",
             6,
             { iteration, stable },
         );

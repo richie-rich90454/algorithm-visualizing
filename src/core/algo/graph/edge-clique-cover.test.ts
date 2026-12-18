@@ -107,8 +107,20 @@ describe("Minimum Edge Clique Cover", () => {
 
     it("agrees with the oracle on a triangle-free graph and on a complete graph", () => {
         for (const edges of [
-            [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"]] as Array<[string, string]>,
-            [["A", "B"], ["A", "C"], ["A", "D"], ["B", "C"], ["B", "D"], ["C", "D"]] as Array<[string, string]>,
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+                ["D", "A"],
+            ] as Array<[string, string]>,
+            [
+                ["A", "B"],
+                ["A", "C"],
+                ["A", "D"],
+                ["B", "C"],
+                ["B", "D"],
+                ["C", "D"],
+            ] as Array<[string, string]>,
         ]) {
             const frames = [...mod.run({ edges })];
             checkFrames(frames);

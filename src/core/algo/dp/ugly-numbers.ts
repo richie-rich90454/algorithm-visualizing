@@ -162,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             i5 += 1;
         }
         yield emit(
-            5,
+            1,
             `Advance every pointer whose head equaled ${next}: now (${i2}, ${i3}, ${i5}).`,
             k,
             k + 1,
@@ -171,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield emit(
-        6,
+        5,
         `The ${count}th ugly number is ${ugly[count - 1] ?? 1}; all factors are 2, 3, or 5.`,
         -1,
         count,
@@ -190,11 +190,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set ugly[0] <- 1 and pointers i2, i3, i5 <- 0",
-        "for k from 1 to count-1",
+        "for k from 1 to count-1: advance every pointer whose candidate equals next",
         "candidate2 <- 2*ugly[i2], candidate3 <- 3*ugly[i3], candidate5 <- 5*ugly[i5]",
         "next <- min(candidate2, candidate3, candidate5)",
         "ugly[k] <- next",
-        "advance every pointer whose candidate equals next",
         "answer <- ugly[count-1], the count-th number with only factors 2, 3, 5",
     ],
     education: {

@@ -73,6 +73,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
     );
     step += 1;
+    yield snap(new Set(), `Block counts: [${blockPop.join(", ")}].`, 1);
+    step += 1;
+    const superTotals = blockPop.map((_, b) => blockPop.slice(0, b + 1).reduce((a, v) => a + v, 0));
+    yield snap(new Set(), `Superblock totals: [${superTotals.join(", ")}].`, 2);
+    step += 1;
     const fullBlocks = Math.floor(rankAt / BLOCK);
     let rank = 0;
     for (let b = 0; b < fullBlocks; b += 1) {
@@ -86,7 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         scanned,
         `rank(${rankAt}) = superblock ${rank - pop(bits.slice(fullBlocks * BLOCK, rankAt))} + scan = ${rank}.`,
-        1,
+        3,
     );
     step += 1;
     let seen = 0;
@@ -98,30 +103,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
     }
-    yield snap(new Set([pos]), `select(${selectK}) lands at position ${pos}.`, 2);
+    yield snap(
+        new Set([pos]),
+        `select(${selectK}) jumps to the block holding the ${selectK}th one and scans bits: position ${pos}.`,
+        4,
+    );
+    step += 1;
+    yield snap(new Set([pos]), `Both operations touch only a few counters plus one short scan.`, 5);
+    step += 1;
+    yield snap(
+        new Set([pos]),
+        `Done: rank(${rankAt}) = ${rank} and select(${selectK}) = ${pos}.`,
+        6,
+    );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A rank-select bitvector answers rank(i), the number of ones before position i, and select(k), the position of the k-th one, using small popcount tables. Superblock totals plus per-block counts let rank read only a couple of counters and one short scan, while select jumps to the right block using the totals.",
-        "invariants": [
+        intuition:
+            "A rank-select bitvector answers rank(i), the number of ones before position i, and select(k), the position of the k-th one, using small popcount tables. Superblock totals plus per-block counts let rank read only a couple of counters and one short scan, while select jumps to the right block using the totals.",
+        invariants: [
             "Stored block counts equal the true ones count in each block.",
             "Superblock totals are sums of their blocks.",
-            "Rank and select agree on the same underlying bit sequence."
+            "Rank and select agree on the same underlying bit sequence.",
         ],
-        "correctness": "Rank(i) is the superblock total before i plus complete block counts plus the popcount of the partial block, which counts exactly the ones before i. Select finds the first block whose running total reaches k and then locates the k-th one inside it; the totals guarantee that block is the right one.",
-        "complexityRationale": "Rank touches one superblock counter, one block counter, and one short scan, O(1) for fixed block size. Select jumps by superblock and scans one block, also O(1); auxiliary tables add only o(n) bits beyond the n raw bits.",
-        "uses": [
+        correctness:
+            "Rank(i) is the superblock total before i plus complete block counts plus the popcount of the partial block, which counts exactly the ones before i. Select finds the first block whose running total reaches k and then locates the k-th one inside it; the totals guarantee that block is the right one.",
+        complexityRationale:
+            "Rank touches one superblock counter, one block counter, and one short scan, O(1) for fixed block size. Select jumps by superblock and scans one block, also O(1); auxiliary tables add only o(n) bits beyond the n raw bits.",
+        uses: [
             "Succinct data structures and compressed indexes",
             "FM-index and wavelet tree rank support",
-            "Bit-parallel algorithms needing fast counting"
+            "Bit-parallel algorithms needing fast counting",
         ],
-        "references": [
+        references: [
             "Jacobson, Space-Efficient Static Trees and Graphs, FOCS 1989",
-            "Clark and Munro, Efficient Succinct Encoding of Binary Search Trees, CPM 1994"
+            "Clark and Munro, Efficient Succinct Encoding of Binary Search Trees, CPM 1994",
         ],
-        "workedExample": "For bits [1,0,1,1,0,0,1,0], rank(5) counts three ones in positions 0 through 4; select(3) returns position 3, the third one; superblock totals guide both jumps."
+        workedExample:
+            "For bits [1,0,1,1,0,0,1,0], rank(5) counts three ones in positions 0 through 4; select(3) returns position 3, the third one; superblock totals guide both jumps.",
     },
     id: "rank-select-bitvector",
     name: "Rank-Select Bitvector",

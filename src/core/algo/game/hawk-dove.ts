@@ -80,7 +80,11 @@ function cells(pay: number[][][], highlight: string, equilibria: number[][]): Vi
                 type: "cell" as const,
                 label: `${pair[0]}, ${pair[1]}`,
                 value: pair[0],
-                state: (isNE ? "sorted" : id === highlight ? "comparing" : "idle") as VisualEntity["state"],
+                state: (isNE
+                    ? "sorted"
+                    : id === highlight
+                      ? "comparing"
+                      : "idle") as VisualEntity["state"],
                 x: j,
                 y: i,
                 width: 0,
@@ -111,6 +115,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: cells(pay, "", []),
+        edges: [],
+        description: `Payoff matrix filled for V = ${v}, C = ${c}: Hawk-Hawk ${pay[0]?.[0]?.[0] ?? 0}, Hawk-Dove ${pay[0]?.[1]?.[0] ?? 0}, Dove-Hawk ${pay[1]?.[0]?.[0] ?? 0}, Dove-Dove ${pay[1]?.[1]?.[0] ?? 0}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 2, cols: 2, v, c },
+    };
+    step += 1;
+
     for (let opponent = 0; opponent < 2; opponent += 1) {
         const best = (pay[0]?.[opponent]?.[0] ?? 0) >= (pay[1]?.[opponent]?.[0] ?? 0) ? 0 : 1;
         yield {
@@ -124,6 +139,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: cells(pay, "", pure),
+        edges: [],
+        description: `Profiles with no profitable unilateral deviation: ${pure.map((e) => `(${ACTIONS[e[0] ?? 0]}, ${ACTIONS[e[1] ?? 0]})`).join(", ") || "none"}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: 2, cols: 2, pureNE: pure.flat() },
+    };
+    step += 1;
 
     const mixedP = c > 0 ? Math.min(1, Math.max(0, v / c)) : 1;
     const hawkPay = mixedP * (pay[0]?.[0]?.[0] ?? 0) + (1 - mixedP) * (pay[0]?.[1]?.[0] ?? 0);
@@ -146,6 +172,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dovePay,
             pureNE: pure.flat(),
         },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(pay, "", pure),
+        edges: [],
+        description: `Clip the Hawk probability V/C = ${(c > 0 ? v / c : 1).toFixed(3)} into [0, 1], giving ${mixedP.toFixed(3)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: 2, cols: 2, mixedP, clipped: mixedP !== (c > 0 ? v / c : 1) },
     };
     step += 1;
 

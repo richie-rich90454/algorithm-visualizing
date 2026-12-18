@@ -69,7 +69,9 @@ describe("Estimation of Distribution Search", () => {
     });
 
     it("references every pseudocode line at least once on the default input", () => {
-        const used = new Set(collect(mod.defaultInput).map((frameData) => frameData.codeLineNumber));
+        const used = new Set(
+            collect(mod.defaultInput).map((frameData) => frameData.codeLineNumber),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(used.has(line)).toBe(true);
         }

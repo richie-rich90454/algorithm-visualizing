@@ -90,8 +90,15 @@ function makeBars(window: number[][], foundNonce: number): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PowInput | null) ?? {};
     const block = typeof task.block === "string" ? task.block : "block-1";
-    const difficulty = Math.max(0, Math.min(7, typeof task.difficulty === "number" ? Math.trunc(task.difficulty) : 2));
-    const maxNonce = Math.max(1, typeof task.maxNonce === "number" ? Math.trunc(task.maxNonce) : 200000);
+    const difficulty = Math.max(
+        0,
+        Math.min(7, typeof task.difficulty === "number" ? Math.trunc(task.difficulty) : 2),
+    );
+    // shortcut: cap the nonce search so a high difficulty cannot blow the frame budget
+    const maxNonce = Math.min(
+        10000,
+        Math.max(1, typeof task.maxNonce === "number" ? Math.trunc(task.maxNonce) : 200000),
+    );
 
     const window: number[][] = [];
     let foundNonce = -1;
@@ -135,38 +142,119 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         if (nonce < WINDOW || nonce % 25 === 0) {
+            const meta = {
+                block,
+                difficulty,
+                nonce,
+                hash,
+                leadingZeros: zeros,
+                trials,
+                foundNonce: -1,
+                foundHash: "",
+                verified: false,
+            };
             yield {
-                stepNumber: step,
+                stepNumber: step++,
                 entities: makeBars(window, -1),
                 edges: [],
-                description: `Nonce ${nonce} hashes to ${hash} with ${zeros} leading zero(s); need ${difficulty}.`,
-                codeLineNumber: nonce < WINDOW ? 2 : 3,
+                description: `Try nonce ${nonce}.`,
+                codeLineNumber: 1,
                 layout: "array",
-                meta: {
-                    block,
-                    difficulty,
-                    nonce,
-                    hash,
-                    leadingZeros: zeros,
-                    trials,
-                    foundNonce: -1,
-                    foundHash: "",
-                    verified: false,
-                },
+                meta,
             };
-            step += 1;
+            yield {
+                stepNumber: step++,
+                entities: makeBars(window, -1),
+                edges: [],
+                description: `Hash "${block}|${nonce}" to ${hash}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta,
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(window, -1),
+                edges: [],
+                description: `${hash} has ${zeros} leading zero(s); need ${difficulty}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta,
+            };
         }
     }
 
     const verified = foundNonce >= 0 && leadingZeros(powHash(block, foundNonce)) >= difficulty;
     yield {
+        stepNumber: step++,
+        entities: makeBars(window, -1),
+        edges: [],
+        description:
+            foundNonce >= 0
+                ? `Stop at the first nonce reaching the difficulty: ${foundNonce}.`
+                : `No nonce below ${maxNonce} satisfies difficulty ${difficulty}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            block,
+            difficulty,
+            maxNonce,
+            trials,
+            foundNonce,
+            foundHash,
+            verified,
+            converged: true,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(window, foundNonce),
+        edges: [],
+        description:
+            foundNonce >= 0
+                ? `Publish nonce ${foundNonce} with hash ${foundHash}.`
+                : "Nothing is published.",
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            block,
+            difficulty,
+            maxNonce,
+            trials,
+            foundNonce,
+            foundHash,
+            verified,
+            converged: true,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(window, foundNonce),
+        edges: [],
+        description: verified
+            ? "Verifier recomputes one hash and confirms the target is met."
+            : "Verifier finds no valid nonce to check.",
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            block,
+            difficulty,
+            maxNonce,
+            trials,
+            foundNonce,
+            foundHash,
+            verified,
+            converged: true,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(window, foundNonce),
         edges: [],
-        description: foundNonce >= 0
-            ? `Found nonce ${foundNonce} after ${trials} try or tries: hash ${foundHash} has ${difficulty} leading zero(s).`
-            : `No nonce below ${maxNonce} satisfies difficulty ${difficulty}.`,
-        codeLineNumber: verified ? 5 : 6,
+        description:
+            foundNonce >= 0
+                ? `Done: found nonce ${foundNonce} after ${trials} try or tries: hash ${foundHash} has ${difficulty} leading zero(s).`
+                : `Done: no nonce below ${maxNonce} satisfies difficulty ${difficulty}.`,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             block,

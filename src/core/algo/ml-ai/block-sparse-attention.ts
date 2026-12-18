@@ -64,9 +64,13 @@ export function blockSparseAttention(
             if (allowedSet.has(blockOf(j, blockSize))) indices.push(j);
         }
         const probs = softmax(indices.map((j) => (queries[i] ?? 0) * (keys[j] ?? 0)));
-        indices.forEach((j, idx) => { weights[i][j] = probs[idx] ?? 0; });
+        indices.forEach((j, idx) => {
+            weights[i][j] = probs[idx] ?? 0;
+        });
         let out = 0;
-        indices.forEach((j, idx) => { out += (probs[idx] ?? 0) * (values[j] ?? 0); });
+        indices.forEach((j, idx) => {
+            out += (probs[idx] ?? 0) * (values[j] ?? 0);
+        });
         outputs.push(out);
     }
     return { weights, outputs, allowedBlocks: perBlock };
@@ -88,7 +92,12 @@ function makeCells(weights: number[][], blockSize: number, revealed: number): Vi
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row: r, col: c, queryBlock: blockOf(r, blockSize), keyBlock: blockOf(c, blockSize) },
+                metadata: {
+                    row: r,
+                    col: c,
+                    queryBlock: blockOf(r, blockSize),
+                    keyBlock: blockOf(c, blockSize),
+                },
             });
         });
     });
@@ -96,15 +105,24 @@ function makeCells(weights: number[][], blockSize: number, revealed: number): Vi
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as Partial<{ queries: number[]; keys: number[]; values: number[]; blockSize: number }> | null) ?? {};
-    const queries: number[] = Array.isArray(task.queries) ? task.queries : [1, 0.5, -0.5, -1, 0.8, 0.2];
+    const task =
+        (input as Partial<{
+            queries: number[];
+            keys: number[];
+            values: number[];
+            blockSize: number;
+        }> | null) ?? {};
+    const queries: number[] = Array.isArray(task.queries)
+        ? task.queries
+        : [1, 0.5, -0.5, -1, 0.8, 0.2];
     const keys: number[] = Array.isArray(task.keys) ? task.keys : [1, 0.8, 0.5, 0.3, -0.5, -0.9];
     const values: number[] = Array.isArray(task.values) ? task.values : [2, 1, 0, -1, 3, 4];
     const n = Math.min(queries.length, keys.length, values.length);
     const q = queries.slice(0, n);
     const k = keys.slice(0, n);
     const v = values.slice(0, n);
-    const blockSize = typeof task.blockSize === "number" ? Math.max(1, task.blockSize) : 2;
+    const blockSize =
+        typeof task.blockSize === "number" ? Math.max(1, Math.floor(task.blockSize)) : 2;
     const result = blockSparseAttention(q, k, v, blockSize);
     const numBlocks = Math.ceil(n / blockSize);
     const baseMeta = { rows: n, cols: n, blockSize, numBlocks };
@@ -117,7 +135,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Split ${n} tokens into ${numBlocks} blocks of size ${blockSize} and build the sparse mask.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...baseMeta, outputs: result.outputs, allowedBlocks: result.allowedBlocks.map((b) => b.join(",")) },
+        meta: {
+            ...baseMeta,
+            outputs: result.outputs,
+            allowedBlocks: result.allowedBlocks.map((b) => b.join(",")),
+        },
     };
     step += 1;
 
@@ -127,6 +149,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(result.weights, blockSize, Math.min(n - 1, b * blockSize)),
             edges: [],
             description: `Query block ${b} attends to key blocks ${(result.allowedBlocks[b] ?? []).join(", ")}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...baseMeta, currentBlock: b, outputs: result.outputs },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(result.weights, blockSize, Math.min(n - 1, b * blockSize)),
+            edges: [],
+            description: `Gather keys from blocks ${(result.allowedBlocks[b] ?? []).join(", ")} and softmax their scores for query block ${b}.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: { ...baseMeta, currentBlock: b, outputs: result.outputs },
@@ -138,8 +170,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(result.weights, blockSize, n - 1),
         edges: [],
+        description: "Average the gathered values into each output vector.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...baseMeta, outputs: result.outputs },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(result.weights, blockSize, n - 1),
+        edges: [],
         description: "Done: each output averages only values from the allowed key blocks.",
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...baseMeta, outputs: result.outputs, done: true },
     };
@@ -185,8 +228,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "split the sequence into fixed-size blocks",
         "for each query block choose the allowed key blocks",
-        "gather all keys that belong to those blocks",
-        "compute scores and softmax over the gathered keys",
+        "gather keys from those blocks and softmax their scores",
         "average the gathered values into the output",
         "done: report weights and outputs",
     ],

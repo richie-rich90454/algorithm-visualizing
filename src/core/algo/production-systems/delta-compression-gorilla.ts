@@ -56,7 +56,12 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
         type: "bar" as const,
         label: `${index}: ${value}`,
         value,
-        state: done || index < current ? ("sorted" as const) : index === current ? ("comparing" as const) : ("idle" as const),
+        state:
+            done || index < current
+                ? ("sorted" as const)
+                : index === current
+                  ? ("comparing" as const)
+                  : ("idle" as const),
         x: 0,
         y: 0,
         width: 0,
@@ -68,11 +73,13 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 /** The Gorilla delta compression generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GorillaInput | null) ?? {};
-    const values = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((v) => Math.floor(Number(v)) >>> 0)
-        : [100, 100, 100, 110, 110, 200, 200, 200, 205];
+    const values =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((v) => Math.floor(Number(v)) >>> 0)
+            : [100, 100, 100, 110, 110, 200, 200, 200, 205];
     const n = values.length;
-    const note = "small Gorilla XOR simulator on 32-bit integers: no timestamps or float bit layout";
+    const note =
+        "small Gorilla XOR simulator on 32-bit integers: no timestamps or float bit layout";
 
     const xors = new Array<number>(n).fill(0);
     const leadingZeros = new Array<number>(n).fill(0);
@@ -161,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values, i, false),
             edges: [],
             description: `Value ${i} XORs to ${xors[i] ?? 0} (leading zeros ${leadingZeros[i]}, meaningful bits ${meaningfulBits[i]}), using ${bitsPerValue[i]} bit(s).`,
-            codeLineNumber: xors[i] === 0 ? 2 : leadingZeros[i] === 0 ? 4 : 3,
+            codeLineNumber: step === 1 ? 1 : xors[i] === 0 ? 2 : 3,
             layout: "array",
             meta,
         };
@@ -175,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, n, true),
         edges: [],
         description: `Encoded ${n} values in ${totalBits} bits versus ${rawBits} raw bits (${((100 * totalBits) / rawBits).toFixed(1)} percent). Exact XOR simulator, not a full Gorilla file format.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: finalMeta,
     };
@@ -218,9 +225,7 @@ const module: AlgorithmModule = {
         "read the sequence of integer values",
         "for each value after the first, XOR with the previous",
         "if the XOR is zero, write a single zero bit",
-        "otherwise locate the leading and trailing zeros",
-        "reuse the window if the payload fits, else write a new one",
-        "append the meaningful payload bits",
+        "otherwise locate the leading and trailing zeros, reuse the window if the payload fits or write a new one, and append the meaningful payload bits",
         "done: report the bitstream and compression ratio",
     ],
 };

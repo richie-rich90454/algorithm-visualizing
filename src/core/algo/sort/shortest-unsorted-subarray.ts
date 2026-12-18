@@ -52,7 +52,9 @@ function makeBars(values: number[], states: Map<number, EntityState> = new Map()
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const values: number[] = Array.isArray(input)
-        ? (input as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+        ? (input as unknown[]).filter(
+              (value): value is number => typeof value === "number" && Number.isFinite(value),
+          )
         : [...DEFAULT_INPUT];
 
     let step = 0;
@@ -61,7 +63,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const answer = (): number => (left < 0 || right < 0 ? 0 : right - left + 1);
 
-    const frame = (description: string, line: number, states: Map<number, EntityState> = new Map()): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        states: Map<number, EntityState> = new Map(),
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(values, states),
         edges: [],
@@ -85,13 +91,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         if (value < maxSoFar) {
             right = i;
-            yield frame(`${value} is smaller than ${maxSoFar}, so the window must reach index ${right}.`, 2, new Map<number, EntityState>([[i, "swapped"]]));
+            yield frame(
+                `${value} is smaller than ${maxSoFar}, so the window must reach index ${right}.`,
+                2,
+                new Map<number, EntityState>([[i, "swapped"]]),
+            );
             step += 1;
         } else {
             maxSoFar = value;
         }
     }
-    yield frame(`Forward pass done: the right end is ${right}.`, 2, right >= 0 ? new Map<number, EntityState>([[right, "highlight"]]) : new Map());
+    yield frame(
+        `Forward pass done: the right end is ${right}.`,
+        2,
+        right >= 0 ? new Map<number, EntityState>([[right, "highlight"]]) : new Map(),
+    );
     step += 1;
 
     let minSoFar = Infinity;
@@ -105,13 +119,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         if (value > minSoFar) {
             left = i;
-            yield frame(`${value} is larger than ${minSoFar}, so the window must start at index ${left}.`, 4, new Map<number, EntityState>([[i, "swapped"]]));
+            yield frame(
+                `${value} is larger than ${minSoFar}, so the window must start at index ${left}.`,
+                4,
+                new Map<number, EntityState>([[i, "swapped"]]),
+            );
             step += 1;
         } else {
             minSoFar = value;
         }
     }
-    yield frame(`Backward pass done: the left end is ${left}.`, 4, left >= 0 ? new Map<number, EntityState>([[left, "highlight"]]) : new Map());
+    yield frame(
+        `Backward pass done: the left end is ${left}.`,
+        4,
+        left >= 0 ? new Map<number, EntityState>([[left, "highlight"]]) : new Map(),
+    );
     step += 1;
 
     const windowStates = new Map<number, EntityState>();

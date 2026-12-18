@@ -28,7 +28,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         : ["S", "A", "B", "T"];
     const edgeList: Array<[string, string, number]> = Array.isArray(task.edges)
         ? task.edges.map((e) => [String(e[0]), String(e[1]), Math.max(0, Math.floor(e[2]))])
-        : [["S", "A", 4], ["S", "B", 3], ["A", "B", 2], ["A", "T", 3], ["B", "T", 4]];
+        : [
+              ["S", "A", 4],
+              ["S", "B", 3],
+              ["A", "B", 2],
+              ["A", "T", 3],
+              ["B", "T", 4],
+          ];
     const sourceLabel = task.source ?? vertices[0] ?? "S";
     const sinkLabel = task.sink ?? vertices[vertices.length - 1] ?? "T";
     const index = new Map<string, number>();
@@ -57,6 +63,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const flow = new Array<number>(edgeList.length).fill(0);
     const levelCount = new Array<number>(2 * n + 2).fill(0);
     for (let v = 0; v < n; v += 1) {
+        if (v === sink) continue;
         levelCount[v === source ? n : 0] = (levelCount[v === source ? n : 0] ?? 0) + 1;
     }
     const nodes = makeFlowNodes(vertices);
@@ -130,7 +137,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             flow[arc.edgeIndex] = amount;
         }
         pushes += 1;
-        emit(arc.to, arc.edgeIndex, `Preflow saturated the source arc into ${vertices[arc.to]}.`, 2);
+        emit(
+            arc.to,
+            arc.edgeIndex,
+            `Preflow saturated the source arc into ${vertices[arc.to]}.`,
+            1,
+        );
     }
 
     const inQueue = new Array<boolean>(n).fill(false);
@@ -175,7 +187,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
                     pushes += 1;
                     enqueue(arc.to);
-                    emit(u, arc.edgeIndex, `Pushed ${amount} from ${vertices[u]} to ${vertices[arc.to]}.`, 4);
+                    emit(
+                        u,
+                        arc.edgeIndex,
+                        `Pushed ${amount} from ${vertices[u]} to ${vertices[arc.to]}.`,
+                        2,
+                    );
                     pushed = true;
                     if ((excess[u] ?? 0) === 0) {
                         break;
@@ -201,15 +218,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             height[u] = newHeight;
             current[u] = 0;
             relabels += 1;
-            emit(u, -1, `Relabeled ${vertices[u]} from ${oldHeight} to ${newHeight}.`, 5);
+            emit(u, -1, `Relabeled ${vertices[u]} from ${oldHeight} to ${newHeight}.`, 3);
 
             if ((levelCount[oldHeight] ?? 0) === 0 && oldHeight > 0 && oldHeight < n) {
                 let lifted = 0;
                 for (let v = 0; v < n; v += 1) {
-                    if (v === source || v === sink || (height[v] ?? 0) <= oldHeight) {
+                    const hv = height[v] ?? 0;
+                    if (v === source || v === sink || hv <= oldHeight || hv >= n) {
                         continue;
                     }
-                    levelCount[height[v] ?? 0] = (levelCount[height[v] ?? 0] ?? 0) - 1;
+                    levelCount[hv] = (levelCount[hv] ?? 0) - 1;
                     height[v] = n;
                     levelCount[n] = (levelCount[n] ?? 0) + 1;
                     lifted += 1;
@@ -220,7 +238,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         u,
                         -1,
                         `Gap at height ${oldHeight}: raised ${lifted} unreachable vertex label(s) to ${n}.`,
-                        6,
+                        3,
                         { gapLevel: oldHeight, lifted },
                     );
                 }
@@ -234,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    emit(-1, -1, `Maximum flow is ${Math.max(0, excess[sink] ?? 0)} after ${pushes} pushes.`, 7, {
+    emit(-1, -1, `Maximum flow is ${Math.max(0, excess[sink] ?? 0)} after ${pushes} pushes.`, 4, {
         maxFlow: Math.max(0, excess[sink] ?? 0),
     });
     yield* frames;
@@ -247,7 +265,13 @@ const module: AlgorithmModule = {
     complexity: { time: "O(V³)", space: "O(V + E)" },
     defaultInput: {
         vertices: ["S", "A", "B", "T"],
-        edges: [["S", "A", 4], ["S", "B", 3], ["A", "B", 2], ["A", "T", 3], ["B", "T", 4]],
+        edges: [
+            ["S", "A", 4],
+            ["S", "B", 3],
+            ["A", "B", 2],
+            ["A", "T", 3],
+            ["B", "T", 4],
+        ],
         source: "S",
         sink: "T",
     },
@@ -255,13 +279,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize heights, excess, and a count per height level",
-        "saturate source arcs to build the initial preflow",
-        "discharge active vertices in first-in-first-out order",
+        "saturate source arcs into a preflow and discharge active vertices FIFO",
         "push flow to a neighbor exactly one level lower",
-        "when stuck, relabel above the lowest residual neighbor",
-        "if an entire height level is empty, lift all vertices above it",
-        "continue until no active vertex holds excess",
-        "report the sink excess as the maximum flow",
+        "when stuck relabel; if a height level empties, lift all vertices above it",
+        "continue until no excess remains; report the sink excess as maximum flow",
     ],
     education: {
         intuition:

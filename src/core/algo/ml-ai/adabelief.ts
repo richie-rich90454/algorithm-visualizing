@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(theta, "active"),
             edges: [],
             description: `Step ${timeStep}: the belief variance measured the deviation of g from the running mean.`,
-            codeLineNumber: 5,
+            codeLineNumber: t + 1,
             layout: "array",
             meta: { step: timeStep, loss: lossAt(theta), belief: s.slice() },
         };
@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, "sorted"),
         edges: [],
         description: `Finished ${gradients.length} AdaBelief steps; final loss ${lossAt(theta).toFixed(6)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: { step: gradients.length, loss: lossAt(theta), parameters: theta.slice() },
     };
@@ -165,9 +165,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize first moment m and belief moment s to zero",
-        "for each step t with gradient g do",
-        "m = beta1 * m + (1 - beta1) * g",
-        "s = beta2 * s + (1 - beta2) * (g - m)^2",
+        "for each step t with gradient g: m = beta1 * m + (1 - beta1) * g and s = beta2 * s + (1 - beta2) * (g - m)^2",
         "mHat = m / (1 - beta1^t); sHat = s / (1 - beta2^t)",
         "theta = theta - lr * mHat / (sqrt(sHat) + eps)",
         "record the parameter vector and belief variance",

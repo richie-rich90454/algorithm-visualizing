@@ -81,17 +81,38 @@ function makeEntities(scores: number[], chosen: number, round: number): VisualEn
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<LinUcbInput> | null) ?? {};
-    const rounds = typeof task.rounds === "number" ? Math.max(1, Math.floor(task.rounds)) : 6;
+    // shortcut: rounds capped at 200 to bound the frame count, raise for longer bandit runs
+    const rounds =
+        typeof task.rounds === "number" ? Math.min(200, Math.max(1, Math.floor(task.rounds))) : 6;
     const alpha = typeof task.alpha === "number" ? Math.max(0, task.alpha) : 0.5;
-    const armThetas: Vector[] = Array.isArray(task.armThetas) && task.armThetas.length > 0
-        ? task.armThetas.map((pair) => [Number(pair[0]) || 0, Number(pair[1]) || 0])
-        : [[1, 0.3], [0.2, 1]];
-    const contexts: Vector[] = Array.isArray(task.contexts) && task.contexts.length > 0
-        ? task.contexts.map((pair) => [Number(pair[0]) || 0, Number(pair[1]) || 0])
-        : [[1, 0.1], [0.8, 0.3], [0.6, 0.5], [0.4, 0.7], [0.2, 0.9], [0.9, 0.2]];
+    const armThetas: Vector[] =
+        Array.isArray(task.armThetas) && task.armThetas.length > 0
+            ? task.armThetas.map((pair) => [Number(pair[0]) || 0, Number(pair[1]) || 0])
+            : [
+                  [1, 0.3],
+                  [0.2, 1],
+              ];
+    const contexts: Vector[] =
+        Array.isArray(task.contexts) && task.contexts.length > 0
+            ? task.contexts.map((pair) => [Number(pair[0]) || 0, Number(pair[1]) || 0])
+            : [
+                  [1, 0.1],
+                  [0.8, 0.3],
+                  [0.6, 0.5],
+                  [0.4, 0.7],
+                  [0.2, 0.9],
+                  [0.9, 0.2],
+              ];
     const arms = armThetas.length;
 
-    const matrices: Matrix[] = Array.from({ length: arms }, () => [[1, 0], [0, 1]] as Matrix);
+    const matrices: Matrix[] = Array.from(
+        { length: arms },
+        () =>
+            [
+                [1, 0],
+                [0, 1],
+            ] as Matrix,
+    );
     const vectors: Vector[] = Array.from({ length: arms }, () => [0, 0] as Vector);
     let cumulativeReward = 0;
     let cumulativeRegret = 0;
@@ -249,8 +270,18 @@ const module: AlgorithmModule = {
     defaultInput: {
         rounds: 6,
         alpha: 0.5,
-        armThetas: [[1, 0.3], [0.2, 1]],
-        contexts: [[1, 0.1], [0.8, 0.3], [0.6, 0.5], [0.4, 0.7], [0.2, 0.9], [0.9, 0.2]],
+        armThetas: [
+            [1, 0.3],
+            [0.2, 1],
+        ],
+        contexts: [
+            [1, 0.1],
+            [0.8, 0.3],
+            [0.6, 0.5],
+            [0.4, 0.7],
+            [0.2, 0.9],
+            [0.9, 0.2],
+        ],
     },
     visualType: "array",
     run,

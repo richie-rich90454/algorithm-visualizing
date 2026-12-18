@@ -25,21 +25,60 @@ const nonEmpty = (list: VisualEntity[]): VisualEntity[] =>
               },
           ];
 
-function heapPush(heap: number[], v: number): void {
-    heap.push(v);
-    let i = heap.length - 1;
-    while (i > 0) {
-        const p = Math.floor((i - 1) / 2);
-        const depth = Math.floor(Math.log2(i + 1));
-        const pv = heap[p] ?? 0;
-        if (depth % 2 === 0 ? v < pv : v > pv) {
-            heap[i] = pv;
-            heap[p] = v;
-            i = p;
-        } else {
-            break;
+const isMinLevel = (index: number): boolean => Math.floor(Math.log2(index + 1)) % 2 === 0;
+
+const grandparent = (index: number): number => Math.floor((Math.floor((index - 1) / 2) - 1) / 2);
+
+function heapPush(heap: number[], value: number): number {
+    const swap = (a: number, b: number): void => {
+        const tmp = heap[a] as number;
+        heap[a] = heap[b] as number;
+        heap[b] = tmp;
+    };
+    const bubbleUpMin = (start: number): number => {
+        let i = start;
+        while (i > 2) {
+            const gp = grandparent(i);
+            if ((heap[i] ?? 0) < (heap[gp] ?? 0)) {
+                swap(i, gp);
+                i = gp;
+            } else {
+                break;
+            }
         }
+        return i;
+    };
+    const bubbleUpMax = (start: number): number => {
+        let i = start;
+        while (i > 2) {
+            const gp = grandparent(i);
+            if ((heap[i] ?? 0) > (heap[gp] ?? 0)) {
+                swap(i, gp);
+                i = gp;
+            } else {
+                break;
+            }
+        }
+        return i;
+    };
+    heap.push(value);
+    let i = heap.length - 1;
+    if (i === 0) {
+        return 0;
     }
+    const parent = Math.floor((i - 1) / 2);
+    if (isMinLevel(i)) {
+        if ((heap[i] ?? 0) > (heap[parent] ?? 0)) {
+            swap(i, parent);
+            return bubbleUpMax(parent);
+        }
+        return bubbleUpMin(i);
+    }
+    if ((heap[i] ?? 0) < (heap[parent] ?? 0)) {
+        swap(i, parent);
+        return bubbleUpMin(parent);
+    }
+    return bubbleUpMax(i);
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -74,40 +113,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(new Set(), "Empty min-max heap – even levels min, odd levels max.", 0);
     step += 1;
     for (const k of keys) {
-        heapPush(heap, k);
-        yield snap(new Set([heap.indexOf(k)]), `Inserted ${k}: [${heap.join(",")}].`, 1);
+        const at = heapPush(heap, k);
+        yield snap(new Set([at]), `Inserted ${k}: [${heap.join(",")}].`, 1);
         step += 1;
     }
-    const mn = Math.min(...heap);
-    yield snap(new Set([heap.indexOf(mn)]), `Minimum sits at the root: ${mn}.`, 2);
+    const mn = heap[0] ?? 0;
+    yield snap(new Set([0]), `Minimum sits at the root: ${mn}.`, 2);
     step += 1;
     const n = heap.length;
     const candidates = n > 1 ? [heap[1] ?? -Infinity, heap[2] ?? -Infinity] : [mn];
     const mx = Math.max(...candidates);
     yield snap(new Set([heap.indexOf(mx)]), `Maximum sits among the root children: ${mx}.`, 3);
+    step += 1;
+    yield snap(
+        new Set(),
+        `Done: ${heap.length} keys stored; min ${mn} and max ${mx} available.`,
+        4,
+    );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A min-max heap alternates levels: on even depths a node is no larger than its children, and on odd depths no smaller. This lets you peek and remove both the smallest and largest key in logarithmic time from a single array. Think of it as two heaps interleaved by depth.",
-        "invariants": [
+        intuition:
+            "A min-max heap alternates levels: on even depths a node is no larger than its children, and on odd depths no smaller. This lets you peek and remove both the smallest and largest key in logarithmic time from a single array. Think of it as two heaps interleaved by depth.",
+        invariants: [
             "Every node at an even depth is less than or equal to all of its descendants.",
             "Every node at an odd depth is greater than or equal to all of its descendants.",
-            "The backing array is a complete tree filled level by level."
+            "The backing array is a complete tree filled level by level.",
         ],
-        "correctness": "The smallest key must sit at the root, which is a min level, and the largest must sit among the root children, which are max levels. Bubble-up compares against parents or grandparents according to level parity, restoring the alternating order on the changed path; all other paths were already valid and remain so.",
-        "complexityRationale": "Bubble and trickle operations climb or descend the heap height, which is O(log n) for a complete tree. The array stores one value per key, so auxiliary space is O(1) beyond the n slots.",
-        "uses": [
+        correctness:
+            "The smallest key must sit at the root, which is a min level, and the largest must sit among the root children, which are max levels. Bubble-up compares against parents or grandparents according to level parity, restoring the alternating order on the changed path; all other paths were already valid and remain so.",
+        complexityRationale:
+            "Bubble and trickle operations climb or descend the heap height, which is O(log n) for a complete tree. The array stores one value per key, so auxiliary space is O(1) beyond the n slots.",
+        uses: [
             "Double-ended priority queues",
             "Event simulation needing both earliest and latest deadlines",
-            "Scheduling that repeatedly removes both extremes"
+            "Scheduling that repeatedly removes both extremes",
         ],
-        "references": [
+        references: [
             "Atkinson, Sack, Santoro, and Strothotte, Min-Max Heaps and Generalized Priority Queues, CACM 1986",
-            "CLRS, Introduction to Algorithms, Chapter 6"
+            "CLRS, Introduction to Algorithms, Chapter 6",
         ],
-        "workedExample": "Insert 5, 2, 8, 1, 9. Root 5 sits at min level 0 while children 2 and 8 occupy max level 1. Key 1 bubbles up to the root as the minimum, and key 9 ends up among the max-level children."
+        workedExample:
+            "Insert 5, 2, 8, 1, 9. Root 5 sits at min level 0 while children 2 and 8 occupy max level 1. Key 1 bubbles up to the root as the minimum, and key 9 ends up among the max-level children.",
     },
     id: "min-max-heap",
     name: "Min-Max Heap",
@@ -118,12 +166,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize empty min-max heap array",
-        "insert key at end alternating min and max levels",
-        "compare against parent and grandparent by level parity",
-        "bubble up swapping across two levels if needed",
-        "extract minimum from root and trickle down",
-        "restore level ordering after removal",
-        "done: heap holds keys with min and max available",
+        "insert key at end alternating levels, bubble up against parent/grandparent by parity",
+        "the minimum sits at the root (min level)",
+        "the maximum sits among the root children (max level)",
+        "done: heap holds all keys with both extremes available",
     ],
 };
 

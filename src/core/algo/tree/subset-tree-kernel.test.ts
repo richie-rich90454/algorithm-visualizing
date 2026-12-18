@@ -100,4 +100,15 @@ describe("SubsetTreeKernel", () => {
         expect(first.length).toBeLessThan(1000);
         expect(JSON.stringify(first)).toBe(JSON.stringify(second));
     });
+
+    it("terminates on a cyclic parent map", () => {
+        const cyclic = {
+            parentMap: { A1: "A2", A2: "A1" },
+            ids: ["A1", "A2"],
+            labels: { A1: "S", A2: "N" },
+        };
+        const frames = [...subsetTreeKernel.run({ treeA: cyclic, treeB: cyclic })];
+        expect(frames.length).toBeGreaterThan(0);
+        expect(Number(frames[frames.length - 1]?.meta["kernel"])).toBe(0);
+    });
 });

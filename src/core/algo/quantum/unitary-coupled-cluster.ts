@@ -48,7 +48,13 @@ function makeBars(probabilities: number[], state: EntityState, peak: number): Vi
 }
 
 /** Apply exp(theta (sigma+_i sigma-_j - sigma-_i sigma+_j)) to a real state. */
-function applyExcitation(state: number[], qubits: number, i: number, j: number, theta: number): void {
+function applyExcitation(
+    state: number[],
+    qubits: number,
+    i: number,
+    j: number,
+    theta: number,
+): void {
     const dimension = 1 << qubits;
     const cos = Math.cos(theta);
     const sin = Math.sin(theta);
@@ -56,8 +62,8 @@ function applyExcitation(state: number[], qubits: number, i: number, j: number, 
     const bitJ = 1 << j;
     const handled = new Set<number>();
     for (let index = 0; index < dimension; index += 1) {
-        const bitAtI = ((index & bitI) !== 0 ? 1 : 0);
-        const bitAtJ = ((index & bitJ) !== 0 ? 1 : 0);
+        const bitAtI = (index & bitI) !== 0 ? 1 : 0;
+        const bitAtJ = (index & bitJ) !== 0 ? 1 : 0;
         if (bitAtI === bitAtJ || handled.has(index)) continue;
         const partner = index ^ bitI ^ bitJ;
         const a = state[index] ?? 0;
@@ -99,17 +105,29 @@ function energy(state: number[], qubits: number, excitations: number[][]): numbe
 
 /** Prepare a unitary coupled cluster state from a single Slater determinant. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { qubits?: number; reference?: string; excitations?: number[][]; thetas?: number[] } | null
-    ) ?? {};
-    const qubits = Math.min(6, Math.max(2, typeof task.qubits === "number" ? Math.floor(task.qubits) : 2));
-    const reference = typeof task.reference === "string" && task.reference.length === qubits ? task.reference : "10";
-    const excitations: number[][] = Array.isArray(task.excitations) && task.excitations.length > 0
-        ? task.excitations.map((pair) => [Number(pair?.[0]) || 0, Number(pair?.[1]) || 0])
-        : [[0, 1]];
-    const thetas: number[] = Array.isArray(task.thetas) && task.thetas.length === excitations.length
-        ? task.thetas.map((value) => Number(value) || 0)
-        : excitations.map((_, index) => (index === 0 ? 0.7 : 0.4));
+    const task =
+        (input as {
+            qubits?: number;
+            reference?: string;
+            excitations?: number[][];
+            thetas?: number[];
+        } | null) ?? {};
+    const qubits = Math.min(
+        6,
+        Math.max(2, typeof task.qubits === "number" ? Math.floor(task.qubits) : 2),
+    );
+    const reference =
+        typeof task.reference === "string" && task.reference.length === qubits
+            ? task.reference
+            : "10";
+    const excitations: number[][] =
+        Array.isArray(task.excitations) && task.excitations.length > 0
+            ? task.excitations.map((pair) => [Number(pair?.[0]) || 0, Number(pair?.[1]) || 0])
+            : [[0, 1]];
+    const thetas: number[] =
+        Array.isArray(task.thetas) && task.thetas.length === excitations.length
+            ? task.thetas.map((value) => Number(value) || 0)
+            : excitations.map((_, index) => (index === 0 ? 0.7 : 0.4));
 
     const dimension = 1 << qubits;
     const state: number[] = Array.from({ length: dimension }, () => 0);
@@ -128,22 +146,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Preparing the Hartree-Fock reference determinant |${reference}>.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { qubits, reference, applied: 0, norm: 1, clusterEnergy: energy(state, qubits, excitations), thetas, amplitudes: [...state] },
+        meta: {
+            qubits,
+            reference,
+            applied: 0,
+            norm: 1,
+            clusterEnergy: energy(state, qubits, excitations),
+            thetas,
+            amplitudes: [...state],
+        },
     };
     step += 1;
 
     for (let index = 0; index < excitations.length; index += 1) {
         const excitation = excitations[index]!;
+        yield {
+            stepNumber: step,
+            entities: makeBars(probabilities(), "comparing", -1),
+            edges: [],
+            description: `Excitation ${index + 1}: its anti-Hermitian generator mixes orbitals ${excitation[0]} and ${excitation[1]} by angle ${(thetas[index] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                qubits,
+                reference,
+                applied: index,
+                norm: 1,
+                clusterEnergy: energy(state, qubits, excitations),
+                thetas,
+                amplitudes: [...state],
+            },
+        };
+        step += 1;
         applyExcitation(state, qubits, excitation[0] ?? 0, excitation[1] ?? 0, thetas[index] ?? 0);
         const norm = Math.sqrt(state.reduce((sum, value) => sum + value * value, 0));
         yield {
             stepNumber: step,
             entities: makeBars(probabilities(), "comparing", -1),
             edges: [],
-            description: `Applied excitation ${index + 1} on orbitals ${excitation[0]} and ${excitation[1]} with amplitude ${(thetas[index] ?? 0).toFixed(4)}.`,
+            description: `Applied the closed-form rotation for excitation ${index + 1} on orbitals ${excitation[0]} and ${excitation[1]} with amplitude ${(thetas[index] ?? 0).toFixed(4)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { qubits, reference, applied: index + 1, norm, clusterEnergy: energy(state, qubits, excitations), thetas, amplitudes: [...state] },
+            meta: {
+                qubits,
+                reference,
+                applied: index + 1,
+                norm,
+                clusterEnergy: energy(state, qubits, excitations),
+                thetas,
+                amplitudes: [...state],
+            },
         };
         step += 1;
     }
@@ -155,12 +207,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
+        entities: makeBars(probabilities(), "comparing", peak),
+        edges: [],
+        description: `Renormalized to ${norm.toFixed(8)} and accumulated the energy expectation ${energy(state, qubits, excitations).toFixed(6)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            qubits,
+            reference,
+            applied: excitations.length,
+            norm,
+            clusterEnergy: energy(state, qubits, excitations),
+            thetas,
+            amplitudes: [...state],
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: makeBars(probabilities(), "sorted", peak),
         edges: [],
-        description: `Correlated state normalized to ${norm.toFixed(8)} with cluster energy ${energy(state, qubits, excitations).toFixed(6)}.`,
-        codeLineNumber: 5,
+        description: `Correlated state normalized to ${norm.toFixed(8)} with cluster energy ${energy(state, qubits, excitations).toFixed(6)}; the peak determinant is |${peak.toString(2).padStart(qubits, "0")}>.`,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { qubits, reference, applied: excitations.length, norm, clusterEnergy: energy(state, qubits, excitations), thetas, amplitudes: [...state] },
+        meta: {
+            qubits,
+            reference,
+            applied: excitations.length,
+            norm,
+            clusterEnergy: energy(state, qubits, excitations),
+            thetas,
+            amplitudes: [...state],
+        },
     };
 }
 
@@ -199,11 +277,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "prepare the reference Slater determinant with unit amplitude",
         "for each single excitation build its anti-Hermitian generator",
-        "restrict the generator to the pair of determinants it mixes",
         "apply the closed-form rotation by the cluster amplitude",
         "renormalize and accumulate the energy expectation",
-        "select the determinant with the largest probability",
-        "done: report the correlated state, norm, and energy",
+        "done: report the correlated state, norm, energy, and peak determinant",
     ],
 };
 

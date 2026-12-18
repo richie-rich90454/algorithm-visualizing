@@ -108,15 +108,22 @@ function makeBars(history: NewtonStep[], active: boolean, done: boolean): Visual
 
 /** The Newton's method generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { coefficients?: number[]; initialGuess?: number; tolerance?: number; maxIterations?: number } | null
-    ) ?? {};
-    const coefficients = Array.isArray(task.coefficients) && task.coefficients.length > 1
-        ? task.coefficients.map((c) => (typeof c === "number" ? c : 0))
-        : [-2, 0, 1];
+    const task =
+        (input as {
+            coefficients?: number[];
+            initialGuess?: number;
+            tolerance?: number;
+            maxIterations?: number;
+        } | null) ?? {};
+    const coefficients =
+        Array.isArray(task.coefficients) && task.coefficients.length > 1
+            ? task.coefficients.map((c) => (typeof c === "number" ? c : 0))
+            : [-2, 0, 1];
     const initialGuess = typeof task.initialGuess === "number" ? task.initialGuess : 1.5;
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
-    const maxIterations = typeof task.maxIterations === "number" ? Math.floor(task.maxIterations) : 30;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
+    const maxIterations =
+        typeof task.maxIterations === "number" ? Math.floor(task.maxIterations) : 30;
     const result = newtonSolve(coefficients, initialGuess, tolerance, maxIterations);
 
     let step = 0;
@@ -130,14 +137,86 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { initialGuess, tolerance, iterations: 0, root: initialGuess, residual: 0 },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: [],
+        edges: [],
+        description: `Computed the derivative polynomial and set the estimate to x = ${initialGuess}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { initialGuess, tolerance, iterations: 0, root: initialGuess, residual: 0 },
+    };
+
     for (let i = 0; i < result.history.length; i += 1) {
         const entry = result.history[i]!;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(result.history.slice(0, i + 1), true, false),
+                edges: [],
+                description: `Evaluated f(x) = ${entry.residual.toExponential(3)} and f'(x) = ${entry.derivative.toFixed(6)} at x = ${entry.iterate.toFixed(8)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    initialGuess,
+                    tolerance,
+                    iterations: i + 1,
+                    root: entry.iterate,
+                    residual: entry.residual,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(result.history.slice(0, i + 1), true, false),
+                edges: [],
+                description: `Stop check: |f(x)| = ${Math.abs(entry.residual).toExponential(3)} against tolerance ${tolerance.toExponential(2)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    initialGuess,
+                    tolerance,
+                    iterations: i + 1,
+                    root: entry.iterate,
+                    residual: entry.residual,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(result.history.slice(0, i + 1), true, false),
+                edges: [],
+                description: `Replaced the estimate by x - f(x)/f'(x) = ${(entry.iterate - entry.residual / entry.derivative).toFixed(8)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    initialGuess,
+                    tolerance,
+                    iterations: i + 1,
+                    root: entry.iterate,
+                    residual: entry.residual,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(result.history.slice(0, i + 1), true, false),
+                edges: [],
+                description: `Appended the new estimate to the history.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    initialGuess,
+                    tolerance,
+                    iterations: i + 1,
+                    root: entry.iterate,
+                    residual: entry.residual,
+                },
+            };
+        }
         yield {
             stepNumber: step++,
             entities: makeBars(result.history.slice(0, i + 1), true, false),
             edges: [],
             description: `Iteration ${i}: x = ${entry.iterate.toFixed(8)}, f(x) = ${entry.residual.toExponential(3)}, f'(x) = ${entry.derivative.toFixed(6)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 6,
             layout: "array",
             meta: {
                 initialGuess,
@@ -158,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: result.converged
             ? `Converged to root ${result.root.toFixed(10)} after ${result.iterations} iteration(s), residual ${Math.abs(evaluatePolynomial(coefficients, result.root)).toExponential(3)}.`
             : `Stopped after ${result.iterations} iteration(s) without meeting the tolerance; last estimate ${result.root.toFixed(10)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             initialGuess,
@@ -201,7 +280,12 @@ const module: AlgorithmModule = {
     name: "Newton's Method",
     category: "numerical-optimization",
     complexity: { time: "O(d) per iteration", space: "O(d + iterations)" },
-    defaultInput: { coefficients: [-2, 0, 1], initialGuess: 1.5, tolerance: 1e-10, maxIterations: 30 },
+    defaultInput: {
+        coefficients: [-2, 0, 1],
+        initialGuess: 1.5,
+        tolerance: 1e-10,
+        maxIterations: 30,
+    },
     visualType: "array",
     run,
     pseudocode: [

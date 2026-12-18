@@ -120,7 +120,10 @@ function toDigits(value: bigint, bits: number): bigint[] {
 }
 
 /** Exact product via a transform over Z/(2^n+1). */
-function multiply(a: bigint, b: bigint): { product: bigint; length: number; ringBits: number; coefficients: number[] } {
+function multiply(
+    a: bigint,
+    b: bigint,
+): { product: bigint; length: number; ringBits: number; coefficients: number[] } {
     if (a === 0n || b === 0n) {
         return { product: 0n, length: 2, ringBits: 8, coefficients: [] };
     }
@@ -140,9 +143,21 @@ function multiply(a: bigint, b: bigint): { product: bigint; length: number; ring
     const modulus = (1n << BigInt(ringBits)) + 1n;
     const root = powMod(2n, BigInt((2 * ringBits) / length), modulus);
 
-    const fa = transform(da.concat(new Array<bigint>(length - da.length).fill(0n)), false, modulus, root);
-    const fb = transform(db.concat(new Array<bigint>(length - db.length).fill(0n)), false, modulus, root);
-    const productPoints = fa.map((value, i) => reduce((value as bigint) * (fb[i] as bigint), modulus));
+    const fa = transform(
+        da.concat(new Array<bigint>(length - da.length).fill(0n)),
+        false,
+        modulus,
+        root,
+    );
+    const fb = transform(
+        db.concat(new Array<bigint>(length - db.length).fill(0n)),
+        false,
+        modulus,
+        root,
+    );
+    const productPoints = fa.map((value, i) =>
+        reduce((value as bigint) * (fb[i] as bigint), modulus),
+    );
     const coefficients = transform(productPoints, true, modulus, root);
 
     const base = 1n << BigInt(bits);
@@ -167,7 +182,11 @@ function makeBars(values: number[], highlight: number): VisualEntity[] {
         type: "bar" as const,
         label: String(value),
         value,
-        state: (index === highlight ? "active" : index === values.length - 1 ? "sorted" : "idle") as EntityState,
+        state: (index === highlight
+            ? "active"
+            : index === values.length - 1
+              ? "sorted"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -176,10 +195,22 @@ function makeBars(values: number[], highlight: number): VisualEntity[] {
     }));
 }
 
+/** Parse a nonnegative decimal input, falling back when it is not one. */
+function parseBigInt(value: unknown, fallback: bigint): bigint {
+    if (typeof value === "bigint") return value >= 0n ? value % 10n ** 200n : fallback;
+    if (typeof value === "number" && Number.isFinite(value)) {
+        const truncated = Math.trunc(value);
+        return truncated >= 0 ? BigInt(truncated) : fallback;
+    }
+    if (typeof value === "string" && /^\d+$/.test(value.trim()))
+        return BigInt(value.trim().slice(0, 200));
+    return fallback;
+}
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: string | number; b?: string | number } | null) ?? {};
-    const a = BigInt(task.a ?? 123456789);
-    const b = BigInt(task.b ?? 987654321);
+    const a = parseBigInt(task.a, 123456789n);
+    const b = parseBigInt(task.b, 987654321n);
     let step = 0;
 
     yield {
@@ -199,9 +230,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(result.coefficients, -1),
         edges: [],
         description: `Split into base-256 digits; transform length ${result.length} over the ring modulo 2^${result.ringBits} plus one.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            length: result.length,
+            ringBits: result.ringBits,
+            coefficients: result.coefficients.slice(),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(result.coefficients, -1),
+        edges: [],
+        description: `Forward transform of both digit vectors over the ring modulo 2^${result.ringBits} plus one.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { length: result.length, ringBits: result.ringBits, coefficients: result.coefficients.slice() },
+        meta: { length: result.length, ringBits: result.ringBits },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(result.coefficients, -1),
+        edges: [],
+        description: "Multiply corresponding transform values pointwise.",
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { length: result.length },
     };
     step += 1;
 
@@ -260,8 +317,8 @@ const module: AlgorithmModule = {
         "choose a transform length that is a power of two",
         "pick the ring exponent so coefficients fit and a root exists; forward transform both digit vectors over the ring",
         "multiply corresponding transform values pointwise",
-        "carry the digits back into a base-256 integer; inverse transform to recover the convolution digits; done: report the exact product",
-        ],
+        "carry the digits back into a base-256 integer after the inverse transform; done: report the exact product",
+    ],
 };
 
 export default module;

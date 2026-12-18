@@ -131,7 +131,7 @@ const module: AlgorithmModule = {
         uses: [
             "A parody of assuming the desired conclusion",
             "A reminder that 'no work' is only correct when the answer is already right",
-            "A baseline that any real sort must beat on unsorted input"
+            "A baseline that any real sort must beat on unsorted input",
         ],
         references: [
             "Dawkins, The Blind Watchmaker (critique of design arguments)",

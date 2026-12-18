@@ -13,7 +13,12 @@ function verticesOf(adjacency: Adj): string[] {
     return [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
 }
 
-function connectedAvoiding(adjacency: Adj, source: string, target: string, blocked: Set<string>): boolean {
+function connectedAvoiding(
+    adjacency: Adj,
+    source: string,
+    target: string,
+    blocked: Set<string>,
+): boolean {
     if (blocked.has(source) || blocked.has(target)) return false;
     const seen = new Set<string>([source]);
     const queue = [source];
@@ -37,7 +42,12 @@ function hasAsteroidalTriple(adjacency: Adj): boolean {
                 const x = vs[i] as string;
                 const y = vs[j] as string;
                 const z = vs[k] as string;
-                if ((adjacency[x] ?? []).includes(y) || (adjacency[y] ?? []).includes(z) || (adjacency[x] ?? []).includes(z)) continue;
+                if (
+                    (adjacency[x] ?? []).includes(y) ||
+                    (adjacency[y] ?? []).includes(z) ||
+                    (adjacency[x] ?? []).includes(z)
+                )
+                    continue;
                 const closed = (v: string): Set<string> => new Set([v, ...(adjacency[v] ?? [])]);
                 if (
                     connectedAvoiding(adjacency, x, y, closed(z)) &&

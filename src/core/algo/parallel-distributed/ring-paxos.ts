@@ -77,7 +77,9 @@ function makeEdges(count: number, from: number): VisualEdge[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { replicas?: number; values?: number[] } | null) ?? {};
     const replicas =
-        typeof task.replicas === "number" ? Math.max(2, Math.floor(task.replicas)) : 4;
+        typeof task.replicas === "number"
+            ? Math.min(10, Math.max(2, Math.floor(task.replicas)))
+            : 4;
     const values: number[] = Array.isArray(task.values)
         ? task.values.map((value) => Number(value) || 0)
         : [10, 20, 30];
@@ -98,6 +100,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let valueIndex = 0; valueIndex < values.length; valueIndex += 1) {
         const value = values[valueIndex] ?? 0;
         const voted = new Set<number>([0]);
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(replicas, 0, new Set()),
+            edges: makeEdges(replicas, -1),
+            description: `Value ${value}: decide the next slot (${valueIndex + 1} of ${values.length}).`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: {
+                replicas,
+                quorum,
+                value,
+                phase: "slot",
+                holder: 0,
+                votes: 0,
+                decided: decided.slice(),
+            },
+        };
         yield {
             stepNumber: step,
             entities: makeNodes(replicas, 0, voted),
@@ -120,39 +139,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let hop = 1; hop < replicas; hop += 1) {
             const node = hop % replicas;
             voted.add(node);
+            const meta = {
+                replicas,
+                quorum,
+                value,
+                phase: "accept",
+                holder: node,
+                votes: voted.size,
+                decided: decided.slice(),
+            };
             yield {
-                stepNumber: step,
+                stepNumber: step++,
                 entities: makeNodes(replicas, node, voted),
                 edges: makeEdges(replicas, node - 1),
                 description: `Token reaches replica ${node}, which adds its vote (${voted.size}/${replicas}).`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "point",
-                meta: {
-                    replicas,
-                    quorum,
-                    value,
-                    phase: "accept",
-                    holder: node,
-                    votes: voted.size,
-                    decided: decided.slice(),
-                },
+                meta,
             };
-            step += 1;
+            if (voted.size >= quorum) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeNodes(replicas, node, voted),
+                    edges: makeEdges(replicas, node - 1),
+                    description: `${voted.size} vote(s) reach the quorum ${quorum}, so the value may be decided.`,
+                    codeLineNumber: 4,
+                    layout: "point",
+                    meta,
+                };
+            }
         }
 
         decided.push(value);
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeNodes(replicas, 0, voted),
             edges: makeEdges(replicas, replicas - 1),
-            description: `Token returns to the leader with ${voted.size} vote(s); value ${value} is committed.`,
-            codeLineNumber: 6,
+            description: `Token returns to the leader; commit ${value}.`,
+            codeLineNumber: 5,
             layout: "point",
             meta: {
                 replicas,
                 quorum,
                 value,
                 phase: "commit",
+                holder: 0,
+                votes: voted.size,
+                decided: decided.slice(),
+            },
+        };
+        yield {
+            stepNumber: step,
+            entities: makeNodes(replicas, 0, voted),
+            edges: makeEdges(replicas, replicas - 1),
+            description: `Token returns to the leader with ${voted.size} vote(s); value ${value} is appended to the decided log.`,
+            codeLineNumber: 6,
+            layout: "point",
+            meta: {
+                replicas,
+                quorum,
+                value,
+                phase: "logged",
                 holder: 0,
                 votes: voted.size,
                 decided: decided.slice(),

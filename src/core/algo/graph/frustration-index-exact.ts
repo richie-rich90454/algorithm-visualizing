@@ -137,6 +137,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     side[0] = 1;
+    const MAX_VERTICES = 16;
+    if (n > MAX_VERTICES) {
+        yield emit(
+            `Input has ${n} vertices; the exact branch-and-bound is capped at ${MAX_VERTICES}, so the frustration index is undecided.`,
+            0,
+            { frustration: "undecided", capped: true },
+        );
+        return;
+    }
     yield emit(
         `Signed graph on ${n} vertices with ${edges.length} edge(s); fix ${labels[0]} on the plus side.`,
         0,

@@ -60,25 +60,41 @@ function makeEdges(n: number, state: EntityState, label: string): VisualEdge[] {
 
 function allNodes(n: number, values: number[], state: EntityState): VisualEntity[] {
     return [
-        { id: "coordinator", type: "node", label: "C", value: "coordinator", state: "active", x: 0, y: 0, width: 0, height: 0, metadata: { role: "coordinator" } },
-        ...makeNodes(values, Array.from({ length: n }, () => state)),
+        {
+            id: "coordinator",
+            type: "node",
+            label: "C",
+            value: "coordinator",
+            state: "active",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { role: "coordinator" },
+        },
+        ...makeNodes(
+            values,
+            Array.from({ length: n }, () => state),
+        ),
     ];
 }
 
 /** Read-one-write-all generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { replicas?: number; operations?: Operation[] } | null) ?? {};
-    const n = typeof task.replicas === "number" && Number.isFinite(task.replicas)
-        ? Math.max(2, Math.min(6, Math.floor(task.replicas)))
-        : 3;
-    const operations: Operation[] = Array.isArray(task.operations) && task.operations.length > 0
-        ? task.operations
-        : [
-              { op: "write", value: 5 },
-              { op: "read" },
-              { op: "write", value: 9, down: [1] },
-              { op: "read" },
-          ];
+    const n =
+        typeof task.replicas === "number" && Number.isFinite(task.replicas)
+            ? Math.max(2, Math.min(6, Math.floor(task.replicas)))
+            : 3;
+    const operations: Operation[] =
+        Array.isArray(task.operations) && task.operations.length > 0
+            ? task.operations
+            : [
+                  { op: "write", value: 5 },
+                  { op: "read" },
+                  { op: "write", value: 9, down: [1] },
+                  { op: "read" },
+              ];
 
     const values = new Array<number>(n).fill(0);
     let committed = 0;
@@ -115,7 +131,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (operation.op === "write") {
             const reachable = Array.from({ length: n }, (_, r) => !down.has(r));
             const success = reachable.every(Boolean);
-            const states: EntityState[] = reachable.map((ok, r) => (ok ? (success ? "sorted" : "comparing") : "error"));
+            const states: EntityState[] = reachable.map((ok, r) =>
+                ok ? (success ? "sorted" : "comparing") : "error",
+            );
+            yield {
+                stepNumber: step,
+                entities: [allNodes(n, values, "idle")[0]!, ...makeNodes(values, states)],
+                edges: makeEdges(n, success ? "sorted" : "error", success ? "write" : "abort"),
+                description: `Write ${operation.value ?? 0}: check reachability of ${n} replica(s); ${n - down.size} reachable${success ? "" : ", so the write cannot commit"}.`,
+                codeLineNumber: 1,
+                layout: "graph",
+                meta: meta(i, "write", false),
+            };
+            step += 1;
             if (success) {
                 const value = operation.value ?? 0;
                 for (let r = 0; r < n; r += 1) values[r] = value;
@@ -133,21 +161,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 meta: meta(i, "write", false),
             };
             step += 1;
+            if (!success) {
+                yield {
+                    stepNumber: step,
+                    entities: [allNodes(n, values, "idle")[0]!, ...makeNodes(values, states)],
+                    edges: makeEdges(n, "error", "abort"),
+                    description: `Write aborted: replica(s) ${[...down].join(", ")} are unreachable, so every replica keeps its old value.`,
+                    codeLineNumber: 3,
+                    layout: "graph",
+                    meta: meta(i, "write", false),
+                };
+                step += 1;
+            }
         } else {
-            const order = Array.from({ length: n }, (_, r) => r).sort((a, b) => (down.has(a) ? 1 : 0) - (down.has(b) ? 1 : 0) + a - b);
+            const order = Array.from({ length: n }, (_, r) => r).sort(
+                (a, b) => (down.has(a) ? 1 : 0) - (down.has(b) ? 1 : 0) + a - b,
+            );
             const chosen = order.find((r) => !down.has(r));
             const result = chosen === undefined ? null : (values[chosen] ?? 0);
             results.push(result);
-            const states: EntityState[] = values.map((_, r) => (r === chosen ? "comparing" : down.has(r) ? "error" : "idle"));
+            const states: EntityState[] = values.map((_, r) =>
+                r === chosen ? "comparing" : down.has(r) ? "error" : "idle",
+            );
             yield {
                 stepNumber: step,
                 entities: [allNodes(n, values, "idle")[0]!, ...makeNodes(values, states)],
-                edges: makeEdges(n, chosen === undefined ? "error" : "comparing", chosen === undefined ? "unavailable" : `read ${result ?? "-"}`),
+                edges: makeEdges(
+                    n,
+                    chosen === undefined ? "error" : "comparing",
+                    chosen === undefined ? "unavailable" : `read ${result ?? "-"}`,
+                ),
                 description:
                     result === null
                         ? "Read failed: every replica is unreachable."
                         : `Read replica ${chosen} and returned ${result}.`,
                 codeLineNumber: 4,
+                layout: "graph",
+                meta: meta(i, "read", false),
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: [allNodes(n, values, "idle")[0]!, ...makeNodes(values, states)],
+                edges: makeEdges(
+                    n,
+                    chosen === undefined ? "error" : "comparing",
+                    chosen === undefined ? "unavailable" : `read ${result ?? "-"}`,
+                ),
+                description:
+                    result === null
+                        ? "No replica responded, so the read returns unavailable."
+                        : `Return the value ${result} held by the single responding replica ${chosen}.`,
+                codeLineNumber: 5,
                 layout: "graph",
                 meta: meta(i, "read", false),
             };

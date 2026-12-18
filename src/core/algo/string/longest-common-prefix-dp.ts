@@ -81,8 +81,8 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: string; b?: string } | null) ?? {};
-    const a = task.a ?? "ababca";
-    const b = task.b ?? "abacab";
+    const a = (typeof task.a === "string" ? task.a : "ababca").slice(0, 24);
+    const b = (typeof task.b === "string" ? task.b : "abacab").slice(0, 24);
 
     const n = a.length;
     const m = b.length;
@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(lcp, states),
                 edges: [],
                 description: `lcp[${i}][${j}] for "${a[i]}" vs "${b[j]}" = ${lcp[i]?.[j]}.`,
-                codeLineNumber: 2,
+                codeLineNumber: bestRow === i && bestCol === j ? 3 : (lcp[i]?.[j] ?? 0) > 0 ? 1 : 2,
                 layout: "grid",
                 meta: { comparisons: bestLen, shifts: 0, rows, cols, bestLen, matches: [bestLen] },
             };
@@ -162,25 +162,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Longest Common Prefix DP module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "This DP computes the longest common prefix of every pair of suffixes of two strings. The recurrence is simple: if the current characters match, the value is one plus the value for the suffixes one step to the right; otherwise it is zero. Filling from the ends makes the right-hand neighbor available.",
-        "invariants": [
+        intuition:
+            "This DP computes the longest common prefix of every pair of suffixes of two strings. The recurrence is simple: if the current characters match, the value is one plus the value for the suffixes one step to the right; otherwise it is zero. Filling from the ends makes the right-hand neighbor available.",
+        invariants: [
             "lcp[i][j] equals the length of the common prefix of a[i..] and b[j..].",
-            "The last row and column are zero because an empty suffix has no prefix."
+            "The last row and column are zero because an empty suffix has no prefix.",
         ],
-        "correctness": "By backward induction, a match at (i,j) extends the common prefix of (i+1,j+1) by exactly one and a mismatch makes it zero. Filling bottom up from the ends means each dependency is already known, so every entry is correct and the maximum is the answer.",
-        "complexityRationale": "The table has (n+1)(m+1) cells, each filled in O(1) from its diagonal neighbor, giving O(nm) time and O(nm) space.",
-        "uses": [
+        correctness:
+            "By backward induction, a match at (i,j) extends the common prefix of (i+1,j+1) by exactly one and a mismatch makes it zero. Filling bottom up from the ends means each dependency is already known, so every entry is correct and the maximum is the answer.",
+        complexityRationale:
+            "The table has (n+1)(m+1) cells, each filled in O(1) from its diagonal neighbor, giving O(nm) time and O(nm) space.",
+        uses: [
             "Finding repeated substrings",
             "The DP core of longest-common-substring and suffix-prefix problems",
-            "Approximate matching heuristics"
+            "Approximate matching heuristics",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, dynamic programming chapter",
-            "Gusfield, Algorithms on Strings, Trees, and Sequences"
+            "Gusfield, Algorithms on Strings, Trees, and Sequences",
         ],
-        "workedExample": "For a=\"ababca\", b=\"abacab\", the suffixes \"abca\" and \"acab\" give LCP 1 (only 'a' matches), while \"ababca\" and \"abacab\" share \"aba\" so that cell is 3, the maximum."
+        workedExample:
+            'For a="ababca", b="abacab", the suffixes "abca" and "acab" give LCP 1 (only \'a\' matches), while "ababca" and "abacab" share "aba" so that cell is 3, the maximum.',
     },
     id: "longest-common-prefix-dp",
     name: "Longest Common Prefix (DP)",
@@ -191,12 +194,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "create table for suffix pair prefix lengths",
-        "initialize last row and column to zero",
-        "compare characters from ends toward starts",
-        "extend diagonal value by one on character match",
-        "take zero on mismatch ending common prefix; report longest prefix length and pair; track maximum length across all cells",
-            ],
+        "create table for suffix pair prefix lengths; zero the last row and column",
+        "compare characters and extend the diagonal value by one on a match",
+        "take zero on a mismatch, ending the common prefix",
+        "track the maximum length across all cells",
+        "report the longest prefix length and its suffix pair",
+    ],
 };
 
 export default module;

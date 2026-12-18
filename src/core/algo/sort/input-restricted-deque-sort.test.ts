@@ -116,7 +116,9 @@ describe("Input-Restricted Deque Sort", () => {
                 const last = frames[frames.length - 1]!;
                 expect(last.meta.solved).toBe(oracleSortable(perm));
                 if (last.meta.solved === true) {
-                    expect(replay(perm, String(last.meta.ops))).toEqual([...perm].sort((a, b) => a - b));
+                    expect(replay(perm, String(last.meta.ops))).toEqual(
+                        [...perm].sort((a, b) => a - b),
+                    );
                 } else {
                     expect(last.meta.ops).toBe("");
                 }

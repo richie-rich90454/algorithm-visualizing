@@ -32,7 +32,8 @@ function bruteDecode(received: number[], modulus: number): number[] | null {
                 bit,
                 ...received.slice(position - 1),
             ];
-            const checksum = candidate.reduce((sum, value, index) => sum + (index + 1) * value, 0) % modulus;
+            const checksum =
+                candidate.reduce((sum, value, index) => sum + (index + 1) * value, 0) % modulus;
             if (checksum === 0) return candidate;
         }
     }
@@ -47,8 +48,16 @@ describe("Varshamov-Tenengolts Code", () => {
         const codeword = codewordOf(frames);
         const r = Math.ceil(Math.log2(input.n + 1));
         expect(codeword).toHaveLength(input.n);
-        expect(codeword.reduce((sum, value, index) => sum + (index + 1) * value, 0) % (input.n + 1)).toBe(0);
-        input.data.forEach((value, index) => expect(codeword[r + index]).toBe(value));
+        expect(
+            codeword.reduce((sum, value, index) => sum + (index + 1) * value, 0) % (input.n + 1),
+        ).toBe(0);
+        const checkPositions = Array.from({ length: r }, (_, bit) => 2 ** bit);
+        const dataPositions = codeword
+            .map((_, index) => index + 1)
+            .filter((position) => !checkPositions.includes(position));
+        input.data.forEach((value, index) =>
+            expect(codeword[(dataPositions[index] as number) - 1]).toBe(value),
+        );
     });
 
     it("recovers the codeword after a deletion at every position", () => {

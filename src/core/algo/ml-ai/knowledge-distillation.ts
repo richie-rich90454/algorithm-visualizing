@@ -80,9 +80,10 @@ export function distillationStep(
     lr: number,
 ) {
     const f = distillationForward(teacherLogits, studentLogits, T, alpha, label);
-    const grad = studentLogits.map((_value, j) =>
-        alpha * T * ((f.studentSoft[j] ?? 0) - (f.teacherSoft[j] ?? 0))
-        + (1 - alpha) * ((f.studentHard[j] ?? 0) - (j === label ? 1 : 0)),
+    const grad = studentLogits.map(
+        (_value, j) =>
+            alpha * T * ((f.studentSoft[j] ?? 0) - (f.teacherSoft[j] ?? 0)) +
+            (1 - alpha) * ((f.studentHard[j] ?? 0) - (j === label ? 1 : 0)),
     );
     const after = studentLogits.map((value, j) => value - lr * (grad[j] ?? 0));
     const lossAfter = distillationForward(teacherLogits, after, T, alpha, label).loss;
@@ -106,12 +107,18 @@ function bars(values: number[], state: EntityState): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DistillInput | null) ?? {};
-    const teacherLogits: number[] = Array.isArray(task.teacherLogits) ? task.teacherLogits.slice() : [2, 1, 0.1];
-    const studentLogits: number[] = Array.isArray(task.studentLogits) ? task.studentLogits.slice() : [0.5, 0.8, -0.2];
+    const teacherLogits: number[] = Array.isArray(task.teacherLogits)
+        ? task.teacherLogits.slice()
+        : [2, 1, 0.1];
+    const studentLogits: number[] = Array.isArray(task.studentLogits)
+        ? task.studentLogits.slice()
+        : [0.5, 0.8, -0.2];
     const c = Math.max(teacherLogits.length, studentLogits.length);
     const T = typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 2;
-    const alpha = typeof task.alpha === "number" && task.alpha >= 0 && task.alpha <= 1 ? task.alpha : 0.7;
-    const label = typeof task.label === "number" ? Math.max(0, Math.min(c - 1, Math.trunc(task.label))) : 0;
+    const alpha =
+        typeof task.alpha === "number" && task.alpha >= 0 && task.alpha <= 1 ? task.alpha : 0.7;
+    const label =
+        typeof task.label === "number" ? Math.max(0, Math.min(c - 1, Math.trunc(task.label))) : 0;
     const lr = typeof task.lr === "number" && task.lr > 0 ? task.lr : 0.1;
     const r = distillationStep(teacherLogits, studentLogits, T, alpha, label, lr);
     const afterHard = softmax(r.after);
@@ -147,6 +154,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const hardProbs = softmax(studentLogits);
+    yield {
+        stepNumber: step,
+        entities: bars(hardProbs, "comparing"),
+        edges: [],
+        description: "Soften the student without temperature for the hard-label loss.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { hardProbs, label, phase: "hard" },
+    };
+    step += 1;
+
     yield {
         stepNumber: step,
         entities: bars(r.grad, "active"),
@@ -164,6 +183,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             label,
             phase: "gradient",
         },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(hardProbs, "active"),
+        edges: [],
+        description: `Cross-entropy to the true label ${label}: ${r.hardLoss.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { hardProbs, hardLoss: Number(r.hardLoss.toFixed(8)), label, phase: "hard-loss" },
     };
     step += 1;
 

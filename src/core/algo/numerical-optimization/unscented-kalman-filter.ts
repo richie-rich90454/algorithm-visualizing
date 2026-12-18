@@ -89,9 +89,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const r = typeof task.r === "number" && task.r > 0 ? task.r : 0.2;
     const processQuad = typeof task.processQuad === "number" ? task.processQuad : 0.05;
     const measureQuad = typeof task.measureQuad === "number" ? task.measureQuad : 0.1;
-    const measurements = Array.isArray(task.measurements) && task.measurements.length > 0
-        ? task.measurements.filter((value): value is number => typeof value === "number" && Number.isFinite(value))
-        : [0.5, 1.1, 1.6, 2.4, 3.0];
+    const measurements =
+        Array.isArray(task.measurements) && task.measurements.length > 0
+            ? task.measurements.filter(
+                  (value): value is number => typeof value === "number" && Number.isFinite(value),
+              )
+            : [0.5, 1.1, 1.6, 2.4, 3.0];
 
     const f = (value: number) => value + processQuad * value * value;
     const h = (value: number) => value + measureQuad * value * value;
@@ -154,11 +157,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const propagated = before.points.map(f);
-        const predictedX = propagated.reduce((sum, value, i) => sum + value * (before.wm[i] ?? 0), 0);
-        const predictedP = propagated.reduce(
-            (sum, value, i) => sum + (before.wc[i] ?? 0) * (value - predictedX) ** 2,
+        const predictedX = propagated.reduce(
+            (sum, value, i) => sum + value * (before.wm[i] ?? 0),
             0,
-        ) + q;
+        );
+        const predictedP =
+            propagated.reduce(
+                (sum, value, i) => sum + (before.wc[i] ?? 0) * (value - predictedX) ** 2,
+                0,
+            ) + q;
         yield {
             stepNumber: step,
             entities: makeBars(predictedX, predictedP, z, false),
@@ -172,7 +179,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const afterPrediction = makeSigma(predictedX, predictedP);
         const pushed = afterPrediction.points.map(h);
-        const predictedZ = pushed.reduce((sum, value, i) => sum + value * (afterPrediction.wm[i] ?? 0), 0);
+        const predictedZ = pushed.reduce(
+            (sum, value, i) => sum + value * (afterPrediction.wm[i] ?? 0),
+            0,
+        );
         yield {
             stepNumber: step,
             entities: makeBars(predictedX, predictedP, z, false),
@@ -184,12 +194,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
-        const innovation = pushed.reduce(
-            (sum, value, i) => sum + (afterPrediction.wc[i] ?? 0) * (value - predictedZ) ** 2,
-            0,
-        ) + r;
+        const innovation =
+            pushed.reduce(
+                (sum, value, i) => sum + (afterPrediction.wc[i] ?? 0) * (value - predictedZ) ** 2,
+                0,
+            ) + r;
         const cross = afterPrediction.points.reduce(
-            (sum, value, i) => sum + (afterPrediction.wc[i] ?? 0) * (value - predictedX) * ((pushed[i] ?? 0) - predictedZ),
+            (sum, value, i) =>
+                sum +
+                (afterPrediction.wc[i] ?? 0) *
+                    (value - predictedX) *
+                    ((pushed[i] ?? 0) - predictedZ),
             0,
         );
         yield {
@@ -199,7 +214,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Innovation covariance ${innovation.toFixed(4)} and cross covariance ${cross.toFixed(4)}.`,
             codeLineNumber: 6,
             layout: "array",
-            meta: meta("covariance", index, { z, predictedX, predictedP, predictedZ, innovation, cross }),
+            meta: meta("covariance", index, {
+                z,
+                predictedX,
+                predictedP,
+                predictedZ,
+                innovation,
+                cross,
+            }),
         };
         step += 1;
 
@@ -213,7 +235,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Gain ${gain.toFixed(4)} corrects the estimate to ${x.toFixed(4)} with covariance ${p.toFixed(4)}.`,
             codeLineNumber: 7,
             layout: "array",
-            meta: meta("corrected", index, { z, predictedX, predictedP, predictedZ, innovation, cross, gain }),
+            meta: meta("corrected", index, {
+                z,
+                predictedX,
+                predictedP,
+                predictedZ,
+                innovation,
+                cross,
+                gain,
+            }),
         };
         step += 1;
     }

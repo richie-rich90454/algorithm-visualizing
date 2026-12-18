@@ -52,7 +52,11 @@ export function starTransform(input: StarInput): StarLayer[] {
     return log;
 }
 
-function makeFrame(log: StarLayer[], upto: number, initialValues: number[]): { entities: VisualEntity[]; edges: VisualEdge[] } {
+function makeFrame(
+    log: StarLayer[],
+    upto: number,
+    initialValues: number[],
+): { entities: VisualEntity[]; edges: VisualEdge[] } {
     const state = upto < 0 ? null : log[upto];
     const values = state?.nodes ?? initialValues;
     const n = values.length || 1;
@@ -109,7 +113,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<StarInput> | null) ?? {};
     const values = task.values ?? [1, 0.5, -1, 0.2, 1.5];
     const relay = typeof task.relay === "number" ? task.relay : 0;
-    const layers = typeof task.layers === "number" ? Math.max(1, task.layers) : 3;
+    const layers =
+        typeof task.layers === "number" ? Math.min(100, Math.max(1, Math.floor(task.layers))) : 3;
     const log = starTransform({ values, relay, layers });
     let step = 0;
     const initial = makeFrame(log, -1, values);
@@ -125,16 +130,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     for (let i = 0; i < log.length; i += 1) {
         const frame = makeFrame(log, i, values);
-        yield {
-            stepNumber: step,
-            entities: frame.entities,
-            edges: frame.edges,
-            description: `Layer ${log[i]?.layer}: each node mixes self, two neighbors, and the relay; the relay mixes all nodes.`,
-            codeLineNumber: i === 0 ? 2 : 4,
-            layout: "point",
-            meta: { nodes: values.length, layers, current: i, values: log[i]?.nodes ?? [] },
+        const meta = {
+            nodes: values.length,
+            layers,
+            current: i,
+            values: log[i]?.nodes ?? [],
+            relay: log[i]?.relay ?? 0,
         };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [1, `Layer ${log[i]?.layer}: begin sparse star aggregation.`],
+            [2, `Layer ${log[i]?.layer}: each node mixes self, two ring neighbors, and the relay.`],
+            [
+                3,
+                `Layer ${log[i]?.layer}: the relay attends to all ${values.length} ring nodes, value ${(log[i]?.relay ?? 0).toFixed(2)}.`,
+            ],
+            [
+                4,
+                `Layer ${log[i]?.layer}: write the attended values back as [${(log[i]?.nodes ?? []).map((v) => v.toFixed(2)).join(", ")}].`,
+            ],
+            [
+                5,
+                `Layer ${log[i]?.layer}: repeat for the remaining ${layers - (log[i]?.layer ?? 0)} layer(s).`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: frame.entities,
+                edges: frame.edges,
+                description,
+                codeLineNumber: line,
+                layout: "point",
+                meta,
+            };
+            step += 1;
+        }
     }
     yield {
         stepNumber: step,
@@ -143,7 +173,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Done: a few sparse layers spread global information through the relay.",
         codeLineNumber: 6,
         layout: "point",
-        meta: { nodes: values.length, layers, values: log[log.length - 1]?.nodes ?? [], done: true },
+        meta: {
+            nodes: values.length,
+            layers,
+            values: log[log.length - 1]?.nodes ?? [],
+            done: true,
+        },
     };
 }
 
@@ -170,7 +205,7 @@ const module: AlgorithmModule = {
             "Vaswani et al., Attention Is All You Need, NeurIPS 2017",
         ],
         workedExample:
-            "On a four-node ring with values [1, 0.5, -1, 0.2] and relay 0, the first node attends to itself, nodes two and four, and the relay. Its attention scores are the products of 1 with those values, so the softmax favors the positive-self and fourth-node candidates. After the layer the relay has averaged all four nodes and becomes a global summary for the next layer.",
+            "On a four-node ring with values [1, 0.5, -1, 0.2] and relay 0, the first node attends to itself, nodes two and four, and the relay. Its attention scores are the products of 1 with those values, so the softmax gives the most weight to itself, then to the ring neighbor with value 0.5. After the layer the relay has averaged all four nodes and becomes a global summary for the next layer.",
     },
     id: "star-transformer",
     name: "Star-Transformer",

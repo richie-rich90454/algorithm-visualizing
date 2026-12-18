@@ -22,4 +22,13 @@ describe("SpragueGrundy", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("produces the period-4 subtraction sequence with G(20)=0", () => {
+        const frames = [...spragueGrundy.run(spragueGrundy.defaultInput)];
+        const last = frames.at(-1)!;
+        const table = last.meta?.grundy as number[];
+        expect(table).toHaveLength(21);
+        table.forEach((g, i) => expect(g).toBe(i % 4));
+        expect(last.meta?.winner).toBe("second");
+    });
 });

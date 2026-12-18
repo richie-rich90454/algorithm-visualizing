@@ -55,6 +55,9 @@ describe("Mencius Consensus", () => {
         expect(decided).toEqual(reference(input.commands, input.replicas));
         expect(decided.slice().sort()).toEqual(input.commands.map((cmd) => cmd.id).sort());
         expect(new Set(decided).size).toBe(decided.length);
+        frames[frames.length - 1]?.entities.forEach((bar, index) => {
+            expect(bar.metadata["owner"]).toBe(index % input.replicas);
+        });
     });
 
     it("emits skips for idle owners but never loses a command", () => {

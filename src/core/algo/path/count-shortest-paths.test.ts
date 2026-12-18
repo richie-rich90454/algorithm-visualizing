@@ -96,6 +96,16 @@ describe("CountShortestPaths", () => {
                 R: [["S", 4]],
                 S: [],
             },
+            // Zero-weight tie: C settles before B, but B is also a predecessor of C.
+            {
+                A: [
+                    ["C", 0],
+                    ["B", 0],
+                ],
+                C: [["D", 1]],
+                B: [["C", 0]],
+                D: [],
+            },
         ];
         for (const graph of graphs) {
             const vertices = Object.keys(graph);

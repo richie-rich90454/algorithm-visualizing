@@ -116,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let j = 0; j < size; j += 1) {
             const boundary = i === 0 || j === 0 || i === size - 1 || j === size - 1;
             if (boundary) {
-                grid[i]![j] = (i * h) * (j * h);
+                grid[i]![j] = i * h * (j * h);
             }
         }
     }
@@ -179,13 +179,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
         currentResidual,
     );
-    yield emit(`Acceleration parameter rho = ${rho.toFixed(6)} chosen.`, 1, -1, -1, true, 0, currentResidual);
+    yield emit(
+        `Acceleration parameter rho = ${rho.toFixed(6)} chosen.`,
+        1,
+        -1,
+        -1,
+        true,
+        0,
+        currentResidual,
+    );
 
     let converged = false;
     let used = 0;
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         used = iteration;
-        yield emit(`Iteration ${iteration} begins with residual ${currentResidual.toExponential(2)}.`, 2, -1, -1, true, iteration, currentResidual);
+        yield emit(
+            `Iteration ${iteration} begins with residual ${currentResidual.toExponential(2)}.`,
+            2,
+            -1,
+            -1,
+            true,
+            iteration,
+            currentResidual,
+        );
 
         for (let i = 1; i < size - 1; i += 1) {
             const lower = new Array<number>(interior).fill(0);
@@ -199,7 +215,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 upper[k] = k === interior - 1 ? 0 : -scale;
                 right[k] =
                     (grid[i]?.[j] ?? 0) -
-                    scale * (2 * (grid[i]?.[j] ?? 0) - (grid[i - 1]?.[j] ?? 0) - (grid[i + 1]?.[j] ?? 0));
+                    scale *
+                        (2 * (grid[i]?.[j] ?? 0) -
+                            (grid[i - 1]?.[j] ?? 0) -
+                            (grid[i + 1]?.[j] ?? 0));
             }
             right[0] = (right[0] ?? 0) + scale * (grid[i]?.[0] ?? 0);
             right[interior - 1] = (right[interior - 1] ?? 0) + scale * (grid[i]?.[size - 1] ?? 0);
@@ -207,7 +226,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let j = 1; j < size - 1; j += 1) {
                 grid[i]![j] = solved[j - 1] ?? 0;
             }
-            yield emit(`Row sweep: row ${i} solved, the rest of the grid is unchanged.`, 3, i, -1, true, iteration, currentResidual);
+            yield emit(
+                `Row sweep: row ${i} solved, the rest of the grid is unchanged.`,
+                3,
+                i,
+                -1,
+                true,
+                iteration,
+                currentResidual,
+            );
         }
 
         for (let j = 1; j < size - 1; j += 1) {
@@ -222,7 +249,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 upper[k] = k === interior - 1 ? 0 : -scale;
                 right[k] =
                     (grid[i]?.[j] ?? 0) -
-                    scale * (2 * (grid[i]?.[j] ?? 0) - (grid[i]?.[j - 1] ?? 0) - (grid[i]?.[j + 1] ?? 0));
+                    scale *
+                        (2 * (grid[i]?.[j] ?? 0) -
+                            (grid[i]?.[j - 1] ?? 0) -
+                            (grid[i]?.[j + 1] ?? 0));
             }
             right[0] = (right[0] ?? 0) + scale * (grid[0]?.[j] ?? 0);
             right[interior - 1] = (right[interior - 1] ?? 0) + scale * (grid[size - 1]?.[j] ?? 0);
@@ -230,17 +260,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let i = 1; i < size - 1; i += 1) {
                 grid[i]![j] = solved[i - 1] ?? 0;
             }
-            yield emit(`Column sweep: column ${j} solved after the row half step.`, 4, -1, j, false, iteration, currentResidual);
+            yield emit(
+                `Column sweep: column ${j} solved after the row half step.`,
+                4,
+                -1,
+                j,
+                false,
+                iteration,
+                currentResidual,
+            );
         }
 
         currentResidual = residual();
-        yield emit(`Iteration ${iteration} finished with residual ${currentResidual.toExponential(2)}.`, 5, -1, -1, true, iteration, currentResidual);
+        yield emit(
+            `Iteration ${iteration} finished with residual ${currentResidual.toExponential(2)}.`,
+            5,
+            -1,
+            -1,
+            true,
+            iteration,
+            currentResidual,
+        );
         const small = currentResidual < tolerance;
         yield emit(
             small
                 ? `Residual ${currentResidual.toExponential(2)} is below the tolerance, so the loop stops.`
                 : `Residual ${currentResidual.toExponential(2)} is above the tolerance, so another iteration follows.`,
-            6,
+            5,
             -1,
             -1,
             true,
@@ -255,7 +301,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalFrame = emit(
         `Final residual ${currentResidual.toExponential(2)} after ${used} iteration(s); converged: ${converged}.`,
-        7,
+        6,
         -1,
         -1,
         true,
@@ -306,8 +352,7 @@ const module: AlgorithmModule = {
         "for each iteration",
         "sweep the rows: solve a tridiagonal system along each row",
         "sweep the columns: solve a tridiagonal system along each column",
-        "compute the maximum residual of the discrete Laplacian",
-        "stop when the residual is below the tolerance",
+        "compute the maximum residual of the discrete Laplacian and stop when it is below the tolerance",
         "done: report the grid and the final residual",
     ],
 };

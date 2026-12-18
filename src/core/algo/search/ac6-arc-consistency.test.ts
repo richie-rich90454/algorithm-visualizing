@@ -45,7 +45,9 @@ function bruteForce(
                 [u, v],
                 [v, u],
             ]) {
-                const kept = (result[xi] ?? []).filter((a) => (result[xj] ?? []).some((b) => b !== a));
+                const kept = (result[xi] ?? []).filter((a) =>
+                    (result[xj] ?? []).some((b) => b !== a),
+                );
                 if (kept.length !== (result[xi] ?? []).length) {
                     result[xi] = kept;
                     changed = true;
@@ -77,7 +79,11 @@ describe("AC-6 Arc Consistency", () => {
                 for (let i = 0; i < count; i += 1) values.add(1 + (next() % 4));
                 return [...values];
             };
-            const domains: Record<string, number[]> = { X: makeDomain(), Y: makeDomain(), Z: makeDomain() };
+            const domains: Record<string, number[]> = {
+                X: makeDomain(),
+                Y: makeDomain(),
+                Z: makeDomain(),
+            };
             const frames = collect({ domains });
             checkFrames(frames);
             const expected = bruteForce(domains, [

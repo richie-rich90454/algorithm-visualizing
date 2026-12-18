@@ -35,7 +35,14 @@
  *   - The area is about 0.7048 s^2, slightly less than a circle of diameter s.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 type Pt = [number, number];
 
@@ -60,7 +67,13 @@ function arcPoints(center: Pt, radius: number, start: number, end: number): Pt[]
     return points;
 }
 
-function pointNode(id: string, p: Pt, state: EntityState, label: string, kind: string): VisualEntity {
+function pointNode(
+    id: string,
+    p: Pt,
+    state: EntityState,
+    label: string,
+    kind: string,
+): VisualEntity {
     return {
         id,
         type: "node",
@@ -101,18 +114,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let widthMin = Number.POSITIVE_INFINITY;
     let widthMax = Number.NEGATIVE_INFINITY;
     const widths: number[] = [];
+    // Exact support of the arc boundary in a direction: for each arc, the closest
+    // admissible angle to the direction gives the farthest point on that arc.
+    const support = (ux: number, uy: number): number => {
+        const angle = Math.atan2(uy, ux);
+        let best = Number.NEGATIVE_INFINITY;
+        for (const arc of arcs) {
+            const span = arc.end - arc.start;
+            const delta = (((angle - arc.start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+            const t = arc.start + Math.min(span, Math.max(0, delta));
+            best = Math.max(
+                best,
+                arc.center[0] * ux + arc.center[1] * uy + side * Math.cos(t - angle),
+            );
+        }
+        return best;
+    };
     for (let d = 0; d < WIDTH_DIRECTIONS; d += 1) {
         const angle = (Math.PI * d) / WIDTH_DIRECTIONS;
         const ux = Math.cos(angle);
         const uy = Math.sin(angle);
-        let lo = Number.POSITIVE_INFINITY;
-        let hi = Number.NEGATIVE_INFINITY;
-        for (const p of boundary) {
-            const projection = p[0] * ux + p[1] * uy;
-            lo = Math.min(lo, projection);
-            hi = Math.max(hi, projection);
-        }
-        const width = hi - lo;
+        const width = support(ux, uy) + support(-ux, -uy);
         widths.push(width);
         widthMin = Math.min(widthMin, width);
         widthMax = Math.max(widthMax, width);
@@ -141,9 +163,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const points = samples[k];
             if (!arc || !points) continue;
             const state: EntityState = k === visibleArcs - 1 ? "comparing" : "path";
-            points.forEach((p, i) => entities.push(pointNode(`${arc.prefix}-p-${i}`, p, state, "", "arc")));
+            points.forEach((p, i) =>
+                entities.push(pointNode(`${arc.prefix}-p-${i}`, p, state, "", "arc")),
+            );
             for (let i = 0; i + 1 < points.length; i += 1) {
-                edges.push(segment(`${arc.prefix}-e-${i}`, `${arc.prefix}-p-${i}`, `${arc.prefix}-p-${i + 1}`, state));
+                edges.push(
+                    segment(
+                        `${arc.prefix}-e-${i}`,
+                        `${arc.prefix}-p-${i}`,
+                        `${arc.prefix}-p-${i + 1}`,
+                        state,
+                    ),
+                );
             }
         }
         return {
@@ -169,12 +200,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    yield emit(
-        `Perimeter = 3 arcs of length (pi / 3) s = pi s = ${perimeter.toFixed(6)}.`,
-        4,
-        3,
-        { side, perimeter },
-    );
+    yield emit(`Perimeter = 3 arcs of length (pi / 3) s = pi s = ${perimeter.toFixed(6)}.`, 4, 3, {
+        side,
+        perimeter,
+    });
 
     yield emit(
         `Area = triangle + 3 segments = (pi - sqrt(3)) / 2 * s^2 = ${area.toFixed(6)}.`,

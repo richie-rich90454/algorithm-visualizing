@@ -4,13 +4,7 @@ import { describe, expect, it } from "vitest";
 import mod from "./epoll-event-loop";
 import type { VisualFrame } from "@/types";
 
-const READY = [
-    [0, 1],
-    [0, 1, 2],
-    [2],
-    [0, 3],
-    [3, 4],
-];
+const READY = [[0, 1], [0, 1, 2], [2], [0, 3], [3, 4]];
 
 function reference(mode: "level" | "edge", ready: number[][], maxEvents: number): number[] {
     let previous = new Set<number>();
@@ -42,21 +36,33 @@ function checkFrames(frames: VisualFrame[], descriptors: number): void {
 
 describe("epoll-event-loop", () => {
     it("matches an independent level-triggered reference", () => {
-        const frames = [...mod.run({ mode: "level", fds: 5, ticks: READY.length, maxEvents: 2, ready: READY })];
+        const frames = [
+            ...mod.run({ mode: "level", fds: 5, ticks: READY.length, maxEvents: 2, ready: READY }),
+        ];
         checkFrames(frames, 5);
         const final = frames[frames.length - 1]!.meta;
         expect(final["deliveredAll"]).toEqual(reference("level", READY, 2));
     });
 
     it("matches an independent edge-triggered reference", () => {
-        const frames = [...mod.run({ mode: "edge", fds: 5, ticks: READY.length, maxEvents: 2, ready: READY })];
+        const frames = [
+            ...mod.run({ mode: "edge", fds: 5, ticks: READY.length, maxEvents: 2, ready: READY }),
+        ];
         checkFrames(frames, 5);
         const final = frames[frames.length - 1]!.meta;
         expect(final["deliveredAll"]).toEqual(reference("edge", READY, 2));
     });
 
     it("delivers at most the event limit per tick", () => {
-        const frames = [...mod.run({ mode: "level", fds: 4, ticks: 4, maxEvents: 2, ready: [[0, 1, 2, 3], [0, 1, 2, 3], [], [2]] })];
+        const frames = [
+            ...mod.run({
+                mode: "level",
+                fds: 4,
+                ticks: 4,
+                maxEvents: 2,
+                ready: [[0, 1, 2, 3], [0, 1, 2, 3], [], [2]],
+            }),
+        ];
         const deliveredFrames = frames.filter((f) => f.meta["phase"] === "collect");
         for (const frame of deliveredFrames) {
             expect((frame.meta["delivered"] as number[]).length).toBeLessThanOrEqual(2);

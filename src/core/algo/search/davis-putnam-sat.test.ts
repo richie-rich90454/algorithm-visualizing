@@ -42,7 +42,7 @@ function bruteForceSat(clauses: number[][]): boolean {
             let clauseTrue = false;
             for (const literal of clause) {
                 const value = (mask >> (Math.abs(literal) - 1)) & 1;
-                if ((value === 1) === (literal > 0)) {
+                if ((value === 1) === literal > 0) {
                     clauseTrue = true;
                     break;
                 }
@@ -64,9 +64,24 @@ describe("Davis-Putnam SAT", () => {
         const cases = [
             [[1, 2], [-1, 3], [-2, 3], [3]],
             [[1], [-1]],
-            [[1, 2], [1, -2], [-1, 2], [-1, -2]],
-            [[1, 2, 3], [-1, -2], [-2, -3], [-1, -3]],
-            [[2, -3], [-2, 3], [1, 3], [-1, -3]],
+            [
+                [1, 2],
+                [1, -2],
+                [-1, 2],
+                [-1, -2],
+            ],
+            [
+                [1, 2, 3],
+                [-1, -2],
+                [-2, -3],
+                [-1, -3],
+            ],
+            [
+                [2, -3],
+                [-2, 3],
+                [1, 3],
+                [-1, -3],
+            ],
             [[4, 5], [-4]],
             [[1, -1]],
         ];

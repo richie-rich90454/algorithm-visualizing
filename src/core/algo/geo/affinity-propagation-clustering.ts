@@ -15,9 +15,7 @@ type Pt = [number, number];
 
 function buildSimilarity(points: Pt[], preference: number): number[][] {
     return points.map((p, i) =>
-        points.map((q, j) =>
-            i === j ? preference : -((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2),
-        ),
+        points.map((q, j) => (i === j ? preference : -((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2))),
     );
 }
 
@@ -36,16 +34,24 @@ function node(id: string, p: Pt, state: EntityState, label: string, cluster: num
     };
 }
 
-const CLUSTER_STATES: EntityState[] = ["sorted", "visited", "active", "highlight", "path", "comparing"];
+const CLUSTER_STATES: EntityState[] = [
+    "sorted",
+    "visited",
+    "active",
+    "highlight",
+    "path",
+    "comparing",
+];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        points?: Pt[];
-        similarity?: number[][];
-        preference?: number;
-        damping?: number;
-        maxIterations?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            points?: Pt[];
+            similarity?: number[][];
+            preference?: number;
+            damping?: number;
+            maxIterations?: number;
+        } | null) ?? {};
     const points: Pt[] = task.points ?? [
         [0, 0],
         [1, 0.2],
@@ -55,8 +61,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [7.8, 8.3],
     ];
     const n = points.length;
-    const damping = typeof task.damping === "number" ? Math.max(0, Math.min(0.99, task.damping)) : 0.7;
-    const maxIterations = typeof task.maxIterations === "number" ? Math.max(1, Math.floor(task.maxIterations)) : 80;
+    const damping =
+        typeof task.damping === "number" ? Math.max(0, Math.min(0.99, task.damping)) : 0.7;
+    const maxIterations =
+        typeof task.maxIterations === "number" ? Math.max(1, Math.floor(task.maxIterations)) : 80;
     const S: number[][] =
         task.similarity && task.similarity.length === n
             ? task.similarity.map((row) => [...row])
@@ -134,9 +142,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 let best = -Infinity;
                 for (let k2 = 0; k2 < n; k2 += 1) {
                     if (k2 === k) continue;
-                    best = Math.max(best, (a[i] as number[])[k2] as number + (S[i] as number[])[k2] as number);
+                    best = Math.max(
+                        best,
+                        (((a[i] as number[])[k2] as number) + (S[i] as number[])[k2]) as number,
+                    );
                 }
-                (r[i] as number[])[k] = (S[i] as number[])[k] as number - best;
+                const target = ((S[i] as number[])[k] as number) - best;
+                (r[i] as number[])[k] =
+                    damping * ((r[i] as number[])[k] as number) + (1 - damping) * target;
             }
         }
         if (iterations === 0) {
@@ -177,7 +190,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
                 edges: [],
-                description: "Availability of every point updated from its supporting points.",
+                description:
+                    "Availability of every point updated from its supporting points and damped.",
                 codeLineNumber: 4,
                 layout: "point",
                 meta: { iteration: iterations + 1 },
@@ -188,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: points.map((p, i) => node(`p-${i}`, p, "unvisited", String(i), -1)),
                 edges: [],
                 description: `Damping ${damping} applied to stabilize the messages.`,
-                codeLineNumber: 5,
+                codeLineNumber: 4,
                 layout: "point",
                 meta: { iteration: iterations + 1 },
             };
@@ -197,7 +211,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const exemplars: number[] = [];
         for (let k = 0; k < n; k += 1) {
-            if ((r[k] as number[])[k] as number + ((a[k] as number[])[k] as number) > 0) {
+            if (((r[k] as number[])[k] as number) + ((a[k] as number[])[k] as number) > 0) {
                 exemplars.push(k);
             }
         }
@@ -208,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `Iteration ${iterations + 1}: ${exemplars.length} candidate exemplar(s).`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "point",
             meta: { iteration: iterations + 1, exemplars, clusters: exemplars.length },
         };
@@ -217,7 +231,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const exemplars: number[] = [];
     for (let k = 0; k < n; k += 1) {
-        if ((r[k] as number[])[k] as number + ((a[k] as number[])[k] as number) > 0) {
+        if (((r[k] as number[])[k] as number) + ((a[k] as number[])[k] as number) > 0) {
             exemplars.push(k);
         }
     }
@@ -228,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let bestK = effective[0] as number;
         let bestScore = -Infinity;
         for (const k of effective) {
-            const score = (r[i] as number[])[k] as number + ((a[i] as number[])[k] as number);
+            const score = ((r[i] as number[])[k] as number) + ((a[i] as number[])[k] as number);
             scores.push(score);
             if (score > bestScore) {
                 bestScore = score;
@@ -239,23 +253,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
-        entities: points.map((p, i) => node(`p-${i}`, p, "visited", String(i), effective.indexOf(assignments[i] as number))),
+        entities: points.map((p, i) =>
+            node(`p-${i}`, p, "visited", String(i), effective.indexOf(assignments[i] as number)),
+        ),
         edges: [],
         description: "Assign each point to its strongest exemplar.",
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "point",
         meta: { exemplars: effective, assignments },
     };
     step += 1;
-    const selfScores = Array.from({ length: n }, (_, k) =>
-        (r[k] as number[])[k] as number + ((a[k] as number[])[k] as number),
+    const selfScores = Array.from(
+        { length: n },
+        (_, k) => ((r[k] as number[])[k] as number) + ((a[k] as number[])[k] as number),
     );
-    const clusterOf = (i: number): number => Math.max(0, effective.indexOf(assignments[i] as number));
+    const clusterOf = (i: number): number =>
+        Math.max(0, effective.indexOf(assignments[i] as number));
 
     yield {
         stepNumber: step,
         entities: points.map((p, i) =>
-            node(`p-${i}`, p, i === assignments[i] ? "pivot" : CLUSTER_STATES[clusterOf(i)] as EntityState, String(i), clusterOf(i)),
+            node(
+                `p-${i}`,
+                p,
+                i === assignments[i] ? "pivot" : (CLUSTER_STATES[clusterOf(i)] as EntityState),
+                String(i),
+                clusterOf(i),
+            ),
         ),
         edges: points.map((_, i) => ({
             id: `assign-${i}`,
@@ -266,7 +290,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             directed: true,
         })),
         description: `Done: ${effective.length} exemplar(s) after ${iterations} iteration(s).`,
-        codeLineNumber: 8,
+        codeLineNumber: 7,
         layout: "point",
         meta: {
             exemplars: effective,
@@ -327,8 +351,7 @@ const module: AlgorithmModule = {
         "initialize responsibilities and availabilities to zero",
         "for each iteration",
         "update each responsibility from competing candidates",
-        "update each availability from supporting points",
-        "apply damping to stabilize the messages",
+        "update each availability from supporting points and damp it",
         "pick exemplars with positive combined self message",
         "assign each point to its strongest exemplar",
         "done: return exemplars and cluster assignments",

@@ -86,7 +86,7 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values = task.values ?? [1, 7, 4, 9, 2, 5];
+    const values = (Array.isArray(task.values) ? task.values : [1, 7, 4, 9, 2, 5]).slice(0, 40);
     const n = values.length;
     let step = 0;
 
@@ -188,11 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
-            entities: makeCells(
-                up,
-                down,
-                new Map<string, EntityState>([[`${i},0`, "active"]]),
-            ),
+            entities: makeCells(up, down, new Map<string, EntityState>([[`${i},0`, "active"]])),
             edges: [],
             description: `up[${i}] = ${up[i]}: best alternating subsequence ending at ${values[i]} on a rise.`,
             codeLineNumber: 1,
@@ -203,11 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
-            entities: makeCells(
-                up,
-                down,
-                new Map<string, EntityState>([[`${i},1`, "active"]]),
-            ),
+            entities: makeCells(up, down, new Map<string, EntityState>([[`${i},1`, "active"]])),
             edges: [],
             description: `down[${i}] = ${down[i]}: best alternating subsequence ending at ${values[i]} on a fall.`,
             codeLineNumber: 2,
@@ -235,7 +227,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(
             up,
             down,
-            new Map(up.map((value, i) => [`${i},0`, value === best ? "sorted" : "visited"] as [string, EntityState])),
+            new Map(
+                up.map(
+                    (value, i) =>
+                        [`${i},0`, value === best ? "sorted" : "visited"] as [string, EntityState],
+                ),
+            ),
         ),
         edges: [],
         description: `Answer: longest alternating subsequence length = ${best}.`,

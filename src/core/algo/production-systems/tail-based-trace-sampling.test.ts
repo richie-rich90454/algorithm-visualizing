@@ -67,7 +67,9 @@ describe("TailBasedTraceSampling", () => {
                 expect(decision).toEqual({ policy: "slow", keep: true });
             } else {
                 expect(decision.policy).toBe("probabilistic");
-                expect(decision.keep).toBe(referenceHash(trace.traceId) % 100 < POLICY.samplePercent);
+                expect(decision.keep).toBe(
+                    referenceHash(trace.traceId) % 100 < POLICY.samplePercent,
+                );
             }
         }
     });
@@ -77,7 +79,9 @@ describe("TailBasedTraceSampling", () => {
         checkFrames(frames);
         const last = frames[frames.length - 1]?.meta;
         const errorCount = TRACES.filter(traceErrored).length;
-        const slowCount = TRACES.filter((trace) => !traceErrored(trace) && traceLatency(trace) > POLICY.slowThreshold).length;
+        const slowCount = TRACES.filter(
+            (trace) => !traceErrored(trace) && traceLatency(trace) > POLICY.slowThreshold,
+        ).length;
         const probCount = TRACES.length - errorCount - slowCount;
         expect(last?.["errorSeen"]).toBe(errorCount);
         expect(last?.["errorKept"]).toBe(errorCount);
@@ -94,7 +98,9 @@ describe("TailBasedTraceSampling", () => {
             traceId: `trace-${index}`,
             spans: [{ service: "api", latency: 5, error: false }],
         }));
-        const kept = traces.filter((trace) => decide(trace, { slowThreshold: 100, samplePercent: 30 }).keep).length;
+        const kept = traces.filter(
+            (trace) => decide(trace, { slowThreshold: 100, samplePercent: 30 }).keep,
+        ).length;
         expect(kept / traces.length).toBeGreaterThan(0.2);
         expect(kept / traces.length).toBeLessThan(0.4);
     });

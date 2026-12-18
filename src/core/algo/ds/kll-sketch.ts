@@ -56,7 +56,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(["empty"]),
             edges: [],
             description: "Empty stream: no estimate.",
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { operations: step },
         };
@@ -68,10 +68,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const mx = s[s.length - 1]!;
     yield {
         stepNumber: step,
+        entities: cells(s),
+        edges: [],
+        description: `Sorted ${s.join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { operations: step },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: cells(s, new Map([[Math.floor(s.length / 2), "highlight"]])),
         edges: [],
-        description: `Sorted ${s.join(", ")}; median candidate ${med}.`,
-        codeLineNumber: 2,
+        description: `Median candidate ${med} selected from ${s.length} sorted value(s).`,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { operations: step },
     };
@@ -81,33 +91,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(s, new Map([[0, "sorted"]])),
         edges: [],
         description: `Estimate: min ${mn}, median~${med}, max ${mx} over ${s.length} values verified.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { median: med, n: s.length },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A KLL sketch estimates quantiles from a stream using a hierarchy of buffers called compactors. When a buffer fills, its items are sorted and randomly thinned, and survivors move to the next level with doubled weight. The weighted samples approximate the distribution without storing every value.",
-        "invariants": [
+        intuition:
+            "A KLL sketch estimates quantiles from a stream using a hierarchy of buffers called compactors. When a buffer fills, its items are sorted and randomly thinned, and survivors move to the next level with doubled weight. The weighted samples approximate the distribution without storing every value.",
+        invariants: [
             "Each level's buffer holds at most k items.",
             "A survivor from level i has twice the weight of items at level i.",
-            "Random thinning is unbiased across the retained items."
+            "Random thinning is unbiased across the retained items.",
         ],
-        "correctness": "Randomly keeping half of a sorted buffer preserves a representative sample, and doubling weights accounts for the discarded mass. The merge of all levels approximates the empirical cumulative distribution within a bounded error. Quantile estimates from that distribution are therefore accurate to within the sketch error.",
-        "complexityRationale": "Updates touch one buffer and occasionally compact, O(log n) amortized. Each level stores at most k weighted items, so space is O(k log n).",
-        "uses": [
+        correctness:
+            "Randomly keeping half of a sorted buffer preserves a representative sample, and doubling weights accounts for the discarded mass. The merge of all levels approximates the empirical cumulative distribution within a bounded error. Quantile estimates from that distribution are therefore accurate to within the sketch error.",
+        complexityRationale:
+            "Updates touch one buffer and occasionally compact, O(log n) amortized. Each level stores at most k weighted items, so space is O(k log n).",
+        uses: [
             "Streaming quantile and percentile estimation",
             "Monitoring latency distributions",
-            "Approximate histograms in databases"
+            "Approximate histograms in databases",
         ],
-        "references": [
-            "Z. Karnin, E. Liberty, and E. Porat, \"Optimal Quantile Approximation in Streams\", FOCS 2016",
-            "Graham Cormode, \"Sketch Techniques for Approximate Algorithms\", Foundations and Trends 2009"
+        references: [
+            'Z. Karnin, E. Liberty, and E. Porat, "Optimal Quantile Approximation in Streams", FOCS 2016',
+            'Graham Cormode, "Sketch Techniques for Approximate Algorithms", Foundations and Trends 2009',
         ],
-        "workedExample": "Stream 7, 2, 9, 4, 6 into level 0 with capacity k=2; when it holds three items, sort and keep two at random, promoting them to level 1 with weight 2. A median query combines weighted items across levels and reports an estimate near 6."
+        workedExample:
+            "Stream 7, 2, 9, 4, 6 into level 0 with capacity k=2; when it holds three items, sort and keep two at random, promoting them to level 1 with weight 2. A median query combines weighted items across levels and reports an estimate near 6.",
     },
     id: "kll-sketch",
     name: "KLL Sketch",
@@ -119,11 +132,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize KLL sketch with empty compactors per level",
         "insert value into level zero buffer",
-        "compare buffer size against capacity k",
-        "compact by sorting and keeping half randomly",
-        "promote survivors to next level with doubled weight",
-        "estimate quantile by scanning weighted levels",
-        "done: sketch summarizes stream with quantile estimate",
+        "sort the level buffers",
+        "pick the median as the quantile estimate",
+        "done: report the min, median, and max estimate",
     ],
 };
 export default module;

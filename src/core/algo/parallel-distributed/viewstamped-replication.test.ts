@@ -30,7 +30,11 @@ function checkFrames(frames: VisualFrame[], replicas: number): void {
 
 describe("Viewstamped Replication", () => {
     it("keeps identical logs on all live replicas after a primary crash", () => {
-        const input = mod.defaultInput as { replicas: number; requests: string[]; crashSeq: number };
+        const input = mod.defaultInput as {
+            replicas: number;
+            requests: string[];
+            crashSeq: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.replicas);
         const finalMeta = frames[frames.length - 1]?.meta;

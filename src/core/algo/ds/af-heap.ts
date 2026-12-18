@@ -28,10 +28,7 @@ function bitLength(value: number): number {
 }
 
 /** Build the current heap as grid cells, one row per bit-length layer. */
-function makeCells(
-    handles: Array<{ id: number; key: number }>,
-    highlight: number,
-): VisualEntity[] {
+function makeCells(handles: Array<{ id: number; key: number }>, highlight: number): VisualEntity[] {
     const column = new Map<number, number>();
     return handles.map((h) => {
         const layer = bitLength(h.key);
@@ -58,8 +55,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const ops: Op[] = raw.filter((op): op is Op => {
         if (!Array.isArray(op) || typeof op[0] !== "string") return false;
         if (op[0] === "insert") return typeof op[1] === "number";
-        if (op[0] === "decrease")
-            return typeof op[1] === "number" && typeof op[2] === "number";
+        if (op[0] === "decrease") return typeof op[1] === "number" && typeof op[2] === "number";
         return op[0] === "delete-min";
     }) as Op[];
 
@@ -91,10 +87,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nextHandle += 1;
             handles.set(id, a);
             highlight = id;
-            yield snap(
-                `Insert ${a} as handle ${id}; it occupies bit layer ${bitLength(a)}.`,
-                1,
-            );
+            yield snap(`Insert ${a} as handle ${id}; it occupies bit layer ${bitLength(a)}.`, 1);
         } else if (kind === "decrease") {
             const current = handles.get(a);
             if (current !== undefined && b < current) {
@@ -102,19 +95,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 highlight = a;
                 yield snap(
                     `Decrease handle ${a} from ${current} to ${b}; it drops to bit layer ${bitLength(b)}.`,
-                    3,
+                    2,
                 );
             } else {
                 highlight = -1;
-                yield snap(
-                    `Skip decrease on handle ${a}: key is unchanged.`,
-                    3,
-                );
+                yield snap(`Skip decrease on handle ${a}: key is unchanged.`, 3);
             }
         } else {
             highlight = -1;
             if (handles.size === 0) {
-                yield snap("Delete-min on an empty heap returns nothing.", 5);
+                yield snap("Delete-min on an empty heap returns nothing.", 4);
             } else {
                 let bestId = -1;
                 let bestKey = Infinity;
@@ -129,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 highlight = bestId;
                 yield snap(
                     `Delete-min removes ${bestKey} from bit layer ${bitLength(bestKey)}.`,
-                    5,
+                    4,
                 );
             }
         }
@@ -138,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Done: extracted ${extracted.length} key(s) in nondecreasing order: [${extracted.join(", ")}].`,
-        8,
+        5,
     );
 }
 
@@ -177,8 +167,10 @@ const module: AlgorithmModule = {
             ["insert", 5],
             ["insert", 21],
             ["insert", 8],
+            ["decrease", 1, 9],
+            ["decrease", 1, 4],
             ["delete-min"],
-            ["decrease", 1, 2],
+            ["delete-min"],
             ["delete-min"],
             ["delete-min"],
         ],
@@ -187,13 +179,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize empty bit-layered heap and a handle table",
-        "insert a key: place it in the layer of its highest set bit",
-        "record the handle so the key can be lowered later",
+        "insert a key into the layer of its highest set bit and record its handle",
         "decrease-key: lower the handle and move it to a finer layer",
         "ignore a decrease that does not lower the key",
-        "delete-min: scan layers from the smallest occupied layer",
-        "remove and return the minimum key of that layer",
-        "append every removed key to the output sequence",
+        "delete-min: scan layers from the smallest; remove and append the minimum to output",
         "done: report extracted keys in nondecreasing order",
     ],
 };

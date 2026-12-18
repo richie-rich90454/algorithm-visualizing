@@ -98,11 +98,24 @@ function expectedP0(a: number, b: number, phi: number, t: number, steps: number)
 
 describe("QDrift Randomized Product Formula", () => {
     it("reproduces the sampled product with an independent matrix simulator", () => {
-        const input = mod.defaultInput as { a: number; b: number; phi: number; t: number; steps: number; seed: number };
+        const input = mod.defaultInput as {
+            a: number;
+            b: number;
+            phi: number;
+            t: number;
+            steps: number;
+            seed: number;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
-        expect(final?.["sampled"]).toEqual(sample(input.seed, input.steps, Math.abs(input.a) / (Math.abs(input.a) + Math.abs(input.b))));
+        expect(final?.["sampled"]).toEqual(
+            sample(
+                input.seed,
+                input.steps,
+                Math.abs(input.a) / (Math.abs(input.a) + Math.abs(input.b)),
+            ),
+        );
 
         const terms = final?.["sampled"] as number[];
         const lambda = Math.abs(input.a) + Math.abs(input.b);
@@ -110,7 +123,13 @@ describe("QDrift Randomized Product Formula", () => {
         let s0: C = cz(Math.cos(input.phi));
         let s1: C = cz(Math.sin(input.phi));
         for (const term of terms) {
-            [s0, s1] = matrixApply(s0, s1, term, (lambda * input.t) / input.steps, signs[term] ?? 1);
+            [s0, s1] = matrixApply(
+                s0,
+                s1,
+                term,
+                (lambda * input.t) / input.steps,
+                signs[term] ?? 1,
+            );
         }
         expect(final?.["p0"]).toBeCloseTo(s0.re * s0.re + s0.im * s0.im, 9);
         expect(final?.["p1"]).toBeCloseTo(s1.re * s1.re + s1.im * s1.im, 9);
@@ -133,7 +152,9 @@ describe("QDrift Randomized Product Formula", () => {
         const first = [...mod.run({ a: 1, b: 0.5, steps: 6, seed: 999 })];
         const second = [...mod.run({ a: 1, b: 0.5, steps: 6, seed: 999 })];
         checkFrames(first);
-        expect(first[first.length - 1]?.meta["sampled"]).toEqual(second[second.length - 1]?.meta["sampled"]);
+        expect(first[first.length - 1]?.meta["sampled"]).toEqual(
+            second[second.length - 1]?.meta["sampled"],
+        );
         expect(first[first.length - 1]?.meta["p0"]).toBe(second[second.length - 1]?.meta["p0"]);
     });
 

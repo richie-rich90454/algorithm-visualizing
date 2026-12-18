@@ -41,7 +41,11 @@ function pack(coefficients: number[], shift: number): bigint {
     return value;
 }
 
-function makeFields(values: number[], states: Map<number, EntityState>, active: number): VisualEntity[] {
+function makeFields(
+    values: number[],
+    states: Map<number, EntityState>,
+    active: number,
+): VisualEntity[] {
     return values.map((value, i) => ({
         id: `cell-${i}`,
         type: "cell" as const,
@@ -58,8 +62,12 @@ function makeFields(values: number[], states: Map<number, EntityState>, active: 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number[]; b?: number[] } | null) ?? {};
-    const a = task.a ?? [1, 2, 3];
-    const b = task.b ?? [4, 5];
+    const a = (task.a ?? [1, 2, 3])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 64);
+    const b = (task.b ?? [4, 5])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 64);
     if (a.length === 0 || b.length === 0) {
         yield {
             stepNumber: 0,
@@ -72,8 +80,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
-
     const maxCoeff = Math.max(1, ...a.map(Math.abs), ...b.map(Math.abs));
+    if (a.some((value) => value < 0) || b.some((value) => value < 0) || maxCoeff > 1e6) {
+        yield {
+            stepNumber: 0,
+            entities: makeFields(a, new Map(), -1),
+            edges: [],
+            description:
+                "Kronecker packing here needs nonnegative coefficients no larger than 10^6.",
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { result: [], shift: 0, maxCoeff },
+        };
+        return;
+    }
     const bound = Math.min(a.length, b.length) * maxCoeff * maxCoeff;
     const shift = bitLength(bound) + 1;
     const width = BigInt(shift);
@@ -99,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeFields(b, new Map(), -1),
         edges: [],
         description: `Packing the second polynomial with the same ${shift}-bit field width.`,
-        codeLineNumber: 0,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { result: [], shift, packedB: B.toString(), maxCoeff },
     };
@@ -109,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeFields(a, new Map(), -1),
         edges: [],
         description: `Multiplying the two packed integers; every convolution field grows in place.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { result: [], shift, packedProduct: C.toString() },
     };
@@ -124,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeFields(result, new Map([[i, "sorted" as EntityState]]), i),
             edges: [],
             description: `Extract field ${i}: coefficient of x^${i} is ${result[i]}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { result: [...result], shift, index: i, coefficient: result[i] },
         };
@@ -133,10 +153,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeFields(result, new Map(result.map((_, i) => [i, "sorted" as EntityState])), -1),
+        entities: makeFields(
+            result,
+            new Map(result.map((_, i) => [i, "sorted" as EntityState])),
+            -1,
+        ),
         edges: [],
         description: `Kronecker substitution produced the ${resultLength}-coefficient product correctly.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { result: [...result], shift, degree: resultLength - 1, packedProduct: C.toString() },
     };
@@ -177,12 +201,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "bound each convolution coefficient by the number of terms times the largest coefficient squared; choose a field width wide enough to hold that bound without carry",
-        "pack the first polynomial into a big integer with that field width",
+        "bound each convolution coefficient and choose a field width; pack the first polynomial",
         "pack the second polynomial the same way",
-        "multiply the two packed integers; extract each fixed-width field to recover a convolution coefficient",
+        "multiply the two packed integers",
+        "extract each fixed-width field to recover a convolution coefficient",
         "done: return the product polynomial coefficients",
-        ],
+    ],
 };
 
 export default module;

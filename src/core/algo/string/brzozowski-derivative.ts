@@ -238,10 +238,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
+    yield frame(current, `Parsed "${pattern}" into ${sizeOf(current)} node(s).`, 0, "comparing", {
+        pattern,
+        consumed: "",
+        size: sizeOf(current),
+    });
+    step += 1;
+
     yield frame(
         current,
-        `Brzozowski derivative of "${pattern}" testing "${text}".`,
-        0,
+        `Test "${text}" against "${pattern}" by deriving one character at a time.`,
+        1,
         "comparing",
         { pattern, input: text, consumed: "", size: sizeOf(current) },
     );
@@ -254,10 +261,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (step < 80) {
             yield frame(
                 current,
-                `Derivative by "${c}" consumed "${consumed}"; expression now has ${sizeOf(current)} node(s).`,
-                6,
+                `Derive and simplify by "${c}"; consumed prefix "${consumed}".`,
+                2,
                 "comparing",
-                { pattern, input: text, consumed, size: sizeOf(current), nullable: nullable(current) },
+                { pattern, input: text, consumed, size: sizeOf(current) },
+            );
+            step += 1;
+
+            yield frame(
+                current,
+                `Remaining expression has ${sizeOf(current)} node(s) and is ${nullable(current) ? "nullable" : "not nullable"}.`,
+                3,
+                "comparing",
+                {
+                    pattern,
+                    input: text,
+                    consumed,
+                    size: sizeOf(current),
+                    nullable: nullable(current),
+                },
             );
             step += 1;
         }
@@ -267,7 +289,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         current,
         `Done. "${text}" is ${accepted ? "accepted" : "rejected"} by "${pattern}".`,
-        7,
+        4,
         accepted ? "sorted" : "error",
         { pattern, input: text, consumed, accepted, size: sizeOf(current) },
     );
@@ -309,12 +331,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "parse the pattern into a regular-expression tree",
-        "the empty expression is non-nullable and epsilon is nullable",
-        "the derivative of c by c is epsilon, otherwise empty",
-        "the derivative of a union is the union of the derivatives",
-        "the derivative of r s is D(r)s plus nullable(r) D(s)",
-        "the derivative of r star is D(r) r star",
-        "consume each input character by deriving and simplifying",
+        "start with the full expression and the input to test",
+        "consume one input character by deriving and simplifying",
+        "track the expression size and whether it is nullable",
         "done: accept when the final expression is nullable",
     ],
 };

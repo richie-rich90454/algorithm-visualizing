@@ -90,13 +90,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeChars(preimage, 0, false),
+        edges: [],
+        description: `Concatenate secret and nonce into the preimage ${preimage}.`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: { preimage, commitment: 0, hashed: 0, opened: false, toyHash: true },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeChars(preimage, 0, false),
+        edges: [],
+        description: `Start the rolling hash at the FNV offset basis.`,
+        codeLineNumber: 2,
+        layout: "text",
+        meta: { preimage, commitment: 0, hashed: 0, opened: false, toyHash: true },
+    };
+    step += 1;
+
     for (let index = 0; index < preimage.length; index += 1) {
         yield {
             stepNumber: step,
             entities: makeChars(preimage, index + 1, false),
             edges: [],
-            description: `Fold character ${index + 1} into the rolling hash.`,
-            codeLineNumber: 1,
+            description: `Fold character ${index + 1} into the rolling hash: XOR then multiply by the FNV prime.`,
+            codeLineNumber: 3,
             layout: "text",
             meta: { preimage, commitment: 0, hashed: index + 1, opened: false, toyHash: true },
         };
@@ -107,8 +129,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeChars(preimage, preimage.length, false),
         edges: [],
-        description: `Publish the commitment word ${commitment}.`,
-        codeLineNumber: 2,
+        description: `Publish the resulting hash ${commitment} as the commitment.`,
+        codeLineNumber: 4,
         layout: "text",
         meta: { preimage, commitment, hashed: preimage.length, opened: false, toyHash: true },
     };
@@ -118,8 +140,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeChars(preimage, preimage.length, true),
         edges: [],
-        description: `Rehash the revealed preimage: opening ${opened ? "matches" : "fails"}; FNV is not secure.`,
-        codeLineNumber: 3,
+        description: `On opening reveal the secret ${secret} and nonce ${nonce}.`,
+        codeLineNumber: 5,
+        layout: "text",
+        meta: { preimage, commitment, hashed: preimage.length, opened: false, toyHash: true },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeChars(preimage, preimage.length, true),
+        edges: [],
+        description: `Rehash the preimage and compare with the commitment: ${opened ? "matches" : "fails"}.`,
+        codeLineNumber: 6,
+        layout: "text",
+        meta: { preimage, commitment, hashed: preimage.length, opened, toyHash: true },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeChars(preimage, preimage.length, true),
+        edges: [],
+        description: `Done: opening verdict ${opened ? "accepted" : "rejected"}; FNV is not secure.`,
+        codeLineNumber: 7,
         layout: "text",
         meta: { preimage, commitment, hashed: preimage.length, opened, toyHash: true, done: true },
     };

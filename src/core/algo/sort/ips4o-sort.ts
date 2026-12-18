@@ -56,7 +56,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, comparisons, swaps, ...extra },
     });
 
-    function* insertionSort(lo: number, hi: number, depth: number): Generator<VisualFrame, void, unknown> {
+    function* insertionSort(
+        lo: number,
+        hi: number,
+        depth: number,
+    ): Generator<VisualFrame, void, unknown> {
         for (let i = lo + 1; i < hi; i += 1) {
             const value = arr[i] as number;
             let j = i - 1;
@@ -89,17 +93,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    function* sortRange(lo: number, hi: number, depth: number): Generator<VisualFrame, void, unknown> {
+    function* sortRange(
+        lo: number,
+        hi: number,
+        depth: number,
+    ): Generator<VisualFrame, void, unknown> {
         const len = hi - lo;
         if (len <= 1) {
             return;
         }
         if (len <= INSERTION_CUTOFF || depth >= MAX_DEPTH) {
-            yield frame(new Map(), `Segment [${lo}, ${hi}) is small or deep; finish it with insertion sort.`, 1, {
-                lo,
-                hi,
-                depth,
-            });
+            yield frame(
+                new Map(),
+                `Segment [${lo}, ${hi}) is small or deep; finish it with insertion sort.`,
+                1,
+                {
+                    lo,
+                    hi,
+                    depth,
+                },
+            );
             step += 1;
             yield* insertionSort(lo, hi, depth);
             return;
@@ -118,29 +131,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
 
-        const sampleValues = sampleIndices.map((index) => arr[index] as number).sort((a, b) => a - b);
+        const sampleValues = sampleIndices
+            .map((index) => arr[index] as number)
+            .sort((a, b) => a - b);
         const chosen: number[] = [];
         for (let b = 1; b < MAX_BUCKETS; b += 1) {
             chosen.push(sampleValues[Math.floor((b * sampleCount) / MAX_BUCKETS)] as number);
         }
         const splitters = [...new Set(chosen)].sort((a, b) => a - b);
         if (splitters.length === 0) {
-            yield frame(new Map(), "All samples are equal; insertion sort settles this segment.", 3, {
-                lo,
-                hi,
-                depth,
-            });
+            yield frame(
+                new Map(),
+                "All samples are equal; insertion sort settles this segment.",
+                2,
+                {
+                    lo,
+                    hi,
+                    depth,
+                },
+            );
             step += 1;
             yield* insertionSort(lo, hi, depth);
             return;
         }
         const bucketCount = splitters.length + 1;
-        yield frame(new Map(), `Use ${splitters.length} distinct splitters: ${splitters.join(", ")}.`, 3, {
-            lo,
-            hi,
-            depth,
-            splitters: splitters.slice(),
-        });
+        yield frame(
+            new Map(),
+            `Use ${splitters.length} distinct splitters: ${splitters.join(", ")}.`,
+            1,
+            {
+                lo,
+                hi,
+                depth,
+                splitters: splitters.slice(),
+            },
+        );
         step += 1;
 
         const bucketOf = (value: number): number => {
@@ -163,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const b = bucketOf(arr[i] as number);
             counts[b] = (counts[b] ?? 0) + 1;
         }
-        yield frame(new Map(), `Classified ${len} values into buckets: ${counts.join(", ")}.`, 4, {
+        yield frame(new Map(), `Classified ${len} values into buckets: ${counts.join(", ")}.`, 2, {
             lo,
             hi,
             depth,
@@ -176,11 +201,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             largest = Math.max(largest, c);
         }
         if (largest === len) {
-            yield frame(new Map(), "Every value landed in one bucket; insertion sort settles this segment.", 1, {
-                lo,
-                hi,
-                depth,
-            });
+            yield frame(
+                new Map(),
+                "Every value landed in one bucket; insertion sort settles this segment.",
+                1,
+                {
+                    lo,
+                    hi,
+                    depth,
+                },
+            );
             step += 1;
             yield* insertionSort(lo, hi, depth);
             return;
@@ -193,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             acc += counts[b] as number;
         }
         const end = start.map((value, b) => value + (counts[b] as number));
-        yield frame(new Map(), `Bucket boundaries: ${start.join(", ")}.`, 5, { lo, hi, depth });
+        yield frame(new Map(), `Bucket boundaries: ${start.join(", ")}.`, 2, { lo, hi, depth });
         step += 1;
 
         const next = start.slice();
@@ -218,7 +248,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         [dest, "swapped"],
                     ]),
                     `Move ${value} into bucket ${target} at slot ${dest}.`,
-                    6,
+                    3,
                     { lo, hi, depth, bucket: target },
                 );
                 step += 1;
@@ -235,7 +265,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         [bucketHi - 1, "highlight"],
                     ]),
                     `Recurse into bucket ${b} spanning [${bucketLo}, ${bucketHi}).`,
-                    7,
+                    4,
                     { lo: bucketLo, hi: bucketHi, depth: depth + 1 },
                 );
                 step += 1;
@@ -247,8 +277,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(new Map(), "IPS4o: treat the whole array as one segment.", 0);
     step += 1;
     yield* sortRange(0, n, 0);
-    const done = new Map<number, EntityState>(arr.map((_, index) => [index, "sorted"] as [number, EntityState]));
-    yield frame(done, `Sorted ${n} values with ${comparisons} bucket probes and ${swaps} in-place moves.`, 8);
+    const done = new Map<number, EntityState>(
+        arr.map((_, index) => [index, "sorted"] as [number, EntityState]),
+    );
+    yield frame(
+        done,
+        `Sorted ${n} values with ${comparisons} bucket probes and ${swaps} in-place moves.`,
+        5,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -261,11 +297,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the whole array as one segment",
-        "if a segment is small or too deep, finish it with insertion sort",
-        "oversample evenly spaced values and sort the samples",
-        "keep the distinct splitters, which define the buckets",
-        "classify every value into a bucket by binary search",
-        "compute each bucket's start and end offsets",
+        "if a segment is small or too deep, finish it with insertion sort; otherwise oversample evenly spaced values, sort the samples, and keep the distinct splitters that define the buckets",
+        "classify every value into a bucket by binary search and compute each bucket's start and end offsets",
         "permute in place with bucket pointers until every bucket is filled",
         "recurse into every bucket that still has work",
         "done: every segment is ordered, so the array is sorted",

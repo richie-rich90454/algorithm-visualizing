@@ -37,12 +37,7 @@
  *   - The expected number of edges is Σ p over all pairs.
  */
 
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEdge,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface WaxmanInput {
@@ -106,7 +101,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const accepted: Array<[string, string]> = [];
     let step = 0;
 
-    const edgesNow = (candidate: [string, string] | null, acceptedCandidate: boolean): VisualEdge[] => {
+    const edgesNow = (
+        candidate: [string, string] | null,
+        acceptedCandidate: boolean,
+    ): VisualEdge[] => {
         const list: VisualEdge[] = accepted.map(([u, v]) => ({
             id: `edge-${u}-${v}`,
             sourceId: `node-${u}`,
@@ -144,11 +142,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ...node,
                 x: (points.get(node.label)?.[0] ?? 0) * 100,
                 y: (points.get(node.label)?.[1] ?? 0) * 100,
-                state: final
-                    ? "sorted"
-                    : active.has(node.label)
-                      ? "comparing"
-                      : "visited",
+                state: final ? "sorted" : active.has(node.label) ? "comparing" : "visited",
             })),
             edges: edgesNow(candidate, acceptedCandidate),
             description,

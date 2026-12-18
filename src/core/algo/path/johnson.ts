@@ -131,9 +131,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         hasNegativeCycle
             ? "Negative cycle detected – Johnson's algorithm cannot proceed."
             : `Potentials computed via Bellman-Ford – reweighted edges are now non-negative.`,
-        2,
+        1,
     );
     step += 1;
+    if (!hasNegativeCycle) {
+        yield buildFrame(
+            `Every edge reweighted: w'(u,v) = w + h[u] − h[v] ≥ 0, so Dijkstra is safe from any source.`,
+            2,
+        );
+        step += 1;
+    }
 
     // ------------------------------------------------------------------
     // Phase 2: run Dijkstra from every vertex on the re-weighted graph.
@@ -173,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield buildFrame(
                 `Dijkstra from ${source} – settling ${current} with reweighted distance ${best}.`,
-                4,
+                3,
             );
             step += 1;
 
@@ -218,39 +225,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: hasNegativeCycle
             ? "All-pairs computation aborted due to a negative cycle."
             : `All-pairs shortest paths computed with ${vertices.length} Dijkstra runs – table holds every distance.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: {
             settled: vertices.length,
             visits: vertices.length,
             negativeCycle: hasNegativeCycle,
             sources: vertices.length,
+            distances: results,
         },
     };
 }
 
 /** The Johnson's Algorithm module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Johnson computes all-pairs shortest paths on sparse graphs, even with negative edges. It adds a virtual source and runs Bellman-Ford once to get potentials h, then reweights every edge so all weights become nonnegative. Running Dijkstra from each vertex on the reweighted graph is fast, and potentials convert results back to true distances.",
-        "invariants": [
+        intuition:
+            "Johnson computes all-pairs shortest paths on sparse graphs, even with negative edges. It adds a virtual source and runs Bellman-Ford once to get potentials h, then reweights every edge so all weights become nonnegative. Running Dijkstra from each vertex on the reweighted graph is fast, and potentials convert results back to true distances.",
+        invariants: [
             "Reweighted costs w'(u,v) = w(u,v) + h[u] - h[v] are nonnegative.",
             "Reweighting preserves the relative cost of every path between the same endpoints.",
-            "True distance d(u,v) is recovered as d'(u,v) - h[u] + h[v]."
+            "True distance d(u,v) is recovered as d'(u,v) - h[u] + h[v].",
         ],
-        "correctness": "The potentials from Bellman-Ford satisfy h[v] at most h[u] plus w(u,v), which makes every reweighted edge nonnegative. Because reweighting telescopes along a path, the cheapest path is unchanged, so Dijkstra finds the correct reweighted distances, and subtracting the potential difference restores true distances.",
-        "complexityRationale": "One Bellman-Ford run costs O(V E) and V Dijkstra runs cost O(V E log V), giving the stated bound; the all-pairs table uses O(V^2) space.",
-        "uses": [
+        correctness:
+            "The potentials from Bellman-Ford satisfy h[v] at most h[u] plus w(u,v), which makes every reweighted edge nonnegative. Because reweighting telescopes along a path, the cheapest path is unchanged, so Dijkstra finds the correct reweighted distances, and subtracting the potential difference restores true distances.",
+        complexityRationale:
+            "One Bellman-Ford run costs O(V E) and V Dijkstra runs cost O(V E log V), giving the stated bound; the all-pairs table uses O(V^2) space.",
+        uses: [
             "All-pairs shortest paths in sparse graphs",
             "Network analysis with negative link costs",
-            "A faster alternative to Floyd-Warshall on large sparse data"
+            "A faster alternative to Floyd-Warshall on large sparse data",
         ],
-        "references": [
+        references: [
             "Johnson, Efficient Algorithms for Shortest Paths in Sparse Networks (1977)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, all-pairs shortest paths"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, all-pairs shortest paths",
         ],
-        "workedExample": "A virtual source gives potentials that reweight the sample graph's negative edge C-A so all costs are nonnegative. Dijkstra from each vertex fills the reweighted table, and converting back yields the true all-pairs distances."
+        workedExample:
+            "A virtual source gives potentials that reweight the sample graph's negative edge C-A so all costs are nonnegative. Dijkstra from each vertex fills the reweighted table, and converting back yields the true all-pairs distances.",
     },
     id: "johnson",
     name: "Johnson's Algorithm",
@@ -279,12 +290,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "add virtual source, potentials h[v] ← 0",
-        "run Bellman-Ford to compute potentials h",
-        "if negative cycle found then abort early",
+        "run Bellman-Ford to compute potentials h; abort on a negative cycle",
         "reweight w'(u,v) ← w + h[u] - h[v] ≥ 0",
-        "for each source s: run Dijkstra on reweighted graph",
-        "restore true distances d ← d' - h[s] + h[v]",
-        "done: table holds all-pairs shortest distances",
+        "for each source s: run Dijkstra on the reweighted graph",
+        "done: restore true distances d ← d' - h[s] + h[v] and report the table",
     ],
 };
 

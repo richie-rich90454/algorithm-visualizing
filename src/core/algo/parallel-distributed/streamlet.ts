@@ -48,7 +48,8 @@ export function simulateStreamlet(schedule: StreamletEpoch[]): StreamletData {
     const notarized: boolean[] = Array<boolean>(epochs).fill(false);
     for (let k = 0; k < epochs; k += 1) {
         const parent = schedule[k]?.parent ?? -1;
-        notarized[k] = parent === 0 || (parent >= 1 && parent <= k && (notarized[parent - 1] ?? false));
+        notarized[k] =
+            parent === 0 || (parent >= 1 && parent <= k && (notarized[parent - 1] ?? false));
     }
     const finalized: boolean[] = Array<boolean>(epochs).fill(false);
     for (let k = 0; k < epochs; k += 1) {
@@ -76,25 +77,32 @@ function makeCells(schedule: StreamletEpoch[], states: EntityState[]): VisualEnt
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, leader: epoch.leader, parent: epoch.parent, row: Math.floor(index / 5), col: index % 5 },
+        metadata: {
+            index,
+            leader: epoch.leader,
+            parent: epoch.parent,
+            row: Math.floor(index / 5),
+            col: index % 5,
+        },
     }));
 }
 
 /** The Streamlet generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { schedule?: StreamletEpoch[] } | null) ?? {};
-    const schedule: StreamletEpoch[] = Array.isArray(task.schedule) && task.schedule.length > 0
-        ? task.schedule.map((e, i) => ({
-            leader: typeof e?.leader === "number" ? e.leader : i % 4,
-            parent: typeof e?.parent === "number" ? e.parent : i,
-        }))
-        : [
-            { leader: 0, parent: 0 },
-            { leader: 1, parent: 1 },
-            { leader: 2, parent: 2 },
-            { leader: 3, parent: 3 },
-            { leader: 0, parent: 4 },
-        ];
+    const schedule: StreamletEpoch[] =
+        Array.isArray(task.schedule) && task.schedule.length > 0
+            ? task.schedule.map((e, i) => ({
+                  leader: typeof e?.leader === "number" ? e.leader : i % 4,
+                  parent: typeof e?.parent === "number" ? e.parent : i,
+              }))
+            : [
+                  { leader: 0, parent: 0 },
+                  { leader: 1, parent: 1 },
+                  { leader: 2, parent: 2 },
+                  { leader: 3, parent: 3 },
+                  { leader: 0, parent: 4 },
+              ];
     const data = simulateStreamlet(schedule);
 
     yield {
@@ -107,13 +115,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { epochs: data.epochs, notarized: 0, finalized: 0, phase: "setup" },
     };
 
-    const notarizedStates: EntityState[] = data.notarized.map((n) => (n ? "active" : "error"));
     yield {
         stepNumber: 1,
+        entities: makeCells(schedule, Array<EntityState>(data.epochs).fill("idle")),
+        edges: [],
+        description: `Leaders assigned per epoch: ${schedule.map((epoch) => `e${epoch.leader}`).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { epochs: data.epochs, notarized: 0, finalized: 0, phase: "leaders" },
+    };
+    yield {
+        stepNumber: 2,
+        entities: makeCells(schedule, Array<EntityState>(data.epochs).fill("idle")),
+        edges: [],
+        description: `Each leader proposes a block extending the longest notarized chain through its parent link.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { epochs: data.epochs, notarized: 0, finalized: 0, phase: "propose" },
+    };
+    const notarizedStates: EntityState[] = data.notarized.map((n) => (n ? "active" : "error"));
+    yield {
+        stepNumber: 3,
         entities: makeCells(schedule, notarizedStates),
         edges: [],
-        description: `Prepare vote: ${data.notarized.filter(Boolean).length} of ${data.epochs} block(s) gathered votes from more than two thirds of replicas.`,
-        codeLineNumber: 1,
+        description: `Replicas vote once per epoch: ${data.notarized.filter(Boolean).length} of ${data.epochs} block(s) gathered votes from more than two thirds of replicas.`,
+        codeLineNumber: 3,
         layout: "grid",
         meta: {
             epochs: data.epochs,
@@ -123,14 +149,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             notarizedFlags: data.notarized.map((n) => (n ? 1 : 0)),
         },
     };
-
-    const finalStates: EntityState[] = data.finalized.map((f, i) => (f ? "sorted" : data.notarized[i] ? "active" : "idle"));
+    const finalStates: EntityState[] = data.finalized.map((f, i) =>
+        f ? "sorted" : data.notarized[i] ? "active" : "idle",
+    );
     yield {
-        stepNumber: 2,
+        stepNumber: 4,
         entities: makeCells(schedule, finalStates),
         edges: [],
-        description: `Commit: ${data.finalizedChain.length} block(s) are finalized because a notarized child extends them; the finalized chain is [${data.finalizedChain.join(", ")}].`,
-        codeLineNumber: 3,
+        description: `Finalize every notarized block that has a notarized child: [${data.finalizedChain.join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            epochs: data.epochs,
+            notarized: data.notarized.filter(Boolean).length,
+            finalized: data.finalizedChain.length,
+            phase: "finalize",
+        },
+    };
+    yield {
+        stepNumber: 5,
+        entities: makeCells(schedule, finalStates),
+        edges: [],
+        description: "Votes for blocks that do not extend the notarized chain are ignored.",
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            epochs: data.epochs,
+            notarized: data.notarized.filter(Boolean).length,
+            finalized: data.finalizedChain.length,
+            phase: "ignore",
+        },
+    };
+    yield {
+        stepNumber: 6,
+        entities: makeCells(schedule, finalStates),
+        edges: [],
+        description: "Append the finalized blocks to the permanent ledger.",
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            epochs: data.epochs,
+            notarized: data.notarized.filter(Boolean).length,
+            finalized: data.finalizedChain.length,
+            phase: "append",
+        },
+    };
+
+    yield {
+        stepNumber: 7,
+        entities: makeCells(schedule, finalStates),
+        edges: [],
+        description: `Done: ${data.finalizedChain.length} block(s) finalized; the finalized chain is [${data.finalizedChain.join(", ")}].`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             epochs: data.epochs,

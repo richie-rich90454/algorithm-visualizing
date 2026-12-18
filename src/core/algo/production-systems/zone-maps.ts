@@ -22,31 +22,47 @@ export type Comparison = ">=" | ">" | "<=" | "<" | "=" | "!=";
 /** Test a scalar value against a comparison predicate. */
 export function matches(value: number, op: Comparison, target: number): boolean {
     switch (op) {
-        case ">=": return value >= target;
-        case ">": return value > target;
-        case "<=": return value <= target;
-        case "<": return value < target;
-        case "=": return value === target;
-        case "!=": return value !== target;
+        case ">=":
+            return value >= target;
+        case ">":
+            return value > target;
+        case "<=":
+            return value <= target;
+        case "<":
+            return value < target;
+        case "=":
+            return value === target;
+        case "!=":
+            return value !== target;
     }
 }
 
 /** Decide whether a zone's min/max range could contain a matching row. */
 export function zoneCanMatch(min: number, max: number, op: Comparison, target: number): boolean {
     switch (op) {
-        case ">=": return max >= target;
-        case ">": return max > target;
-        case "<=": return min <= target;
-        case "<": return min < target;
-        case "=": return min <= target && target <= max;
-        case "!=": return !(min === target && max === target);
+        case ">=":
+            return max >= target;
+        case ">":
+            return max > target;
+        case "<=":
+            return min <= target;
+        case "<":
+            return min < target;
+        case "=":
+            return min <= target && target <= max;
+        case "!=":
+            return !(min === target && max === target);
     }
 }
 
 const COLUMNS = ["zone", "min", "max", "decision", "matched"];
 
 function makeCells(
-    zones: number[][], scanned: boolean[], matched: number[], revealed: number, active: number,
+    zones: number[][],
+    scanned: boolean[],
+    matched: number[],
+    revealed: number,
+    active: number,
 ): VisualEntity[] {
     const entities: VisualEntity[] = [];
     zones.forEach((values, row) => {
@@ -55,14 +71,15 @@ function makeCells(
         const display = [row, min, max, scanned[row] ? "scan" : "skip", matched[row] ?? 0];
         COLUMNS.forEach((column, col) => {
             const shown = row <= revealed;
-            const state: EntityState = row === active
-                ? "comparing"
-                : shown ? (scanned[row] ? "sorted" : "idle") : "idle";
+            const state: EntityState =
+                row === active ? "comparing" : shown ? (scanned[row] ? "sorted" : "idle") : "idle";
             const value = display[col] ?? 0;
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
-                label: shown ? `${column} ${typeof value === "string" ? value : value.toString()}` : "?",
+                label: shown
+                    ? `${column} ${typeof value === "string" ? value : value.toString()}`
+                    : "?",
                 value: shown ? value : 0,
                 state,
                 x: 0,
@@ -77,25 +94,45 @@ function makeCells(
 }
 
 function parseOperator(value: unknown): Comparison {
-    return value === ">=" || value === ">" || value === "<=" || value === "<" || value === "=" || value === "!="
+    return value === ">=" ||
+        value === ">" ||
+        value === "<=" ||
+        value === "<" ||
+        value === "=" ||
+        value === "!="
         ? value
         : ">=";
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ZoneMapInput | null) ?? {};
-    const zones: number[][] = Array.isArray(task.zones) && task.zones.length > 0
-        ? task.zones
-        : [[1, 3, 5], [7, 9, 11], [2, 4, 6], [12, 15, 18]];
+    const zones: number[][] =
+        Array.isArray(task.zones) && task.zones.length > 0
+            ? task.zones
+            : [
+                  [1, 3, 5],
+                  [7, 9, 11],
+                  [2, 4, 6],
+                  [12, 15, 18],
+              ];
     const op = parseOperator(task.operator);
     const target = Number(task.value ?? 8);
     const minima = zones.map((z) => (z.length ? Math.min(...z) : 0));
     const maxima = zones.map((z) => (z.length ? Math.max(...z) : 0));
     const scanned = zones.map((_z, i) => zoneCanMatch(minima[i] ?? 0, maxima[i] ?? 0, op, target));
-    const matched = zones.map((z, i) => scanned[i] ? z.filter((v) => matches(v, op, target)).length : 0);
+    const matched = zones.map((z, i) =>
+        scanned[i] ? z.filter((v) => matches(v, op, target)).length : 0,
+    );
     const totalMatched = matched.reduce((a, b) => a + b, 0);
     const scannedCount = scanned.filter(Boolean).length;
-    const base = { rows: zones.length, cols: COLUMNS.length, operator: op, value: target, scannedCount, totalMatched };
+    const base = {
+        rows: zones.length,
+        cols: COLUMNS.length,
+        operator: op,
+        value: target,
+        scannedCount,
+        totalMatched,
+    };
 
     let step = 0;
     yield {
@@ -105,7 +142,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Zone maps prune ${zones.length} block(s) for the predicate column ${op} ${target}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { ...base, zoneMins: minima, zoneMaxes: maxima, scannedFlags: scanned.map((s) => (s ? 1 : 0)), matched },
+        meta: {
+            ...base,
+            zoneMins: minima,
+            zoneMaxes: maxima,
+            scannedFlags: scanned.map((s) => (s ? 1 : 0)),
+            matched,
+        },
     };
     step += 1;
 
@@ -115,9 +158,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(zones, scanned, matched, i, i),
             edges: [],
             description: `Zone ${i}: range [${(minima[i] ?? 0).toFixed(1)}, ${(maxima[i] ?? 0).toFixed(1)}] -> ${scanned[i] ? `scan, ${matched[i]} row(s) match` : "skip"}.`,
-            codeLineNumber: scanned[i] ? 4 : 2,
+            codeLineNumber: scanned[i] ? 2 : 1,
             layout: "grid",
-            meta: { ...base, active: i, zoneMins: minima, zoneMaxes: maxima, scannedFlags: scanned.map((s) => (s ? 1 : 0)), matched },
+            meta: {
+                ...base,
+                active: i,
+                zoneMins: minima,
+                zoneMaxes: maxima,
+                scannedFlags: scanned.map((s) => (s ? 1 : 0)),
+                matched,
+            },
         };
         step += 1;
     }
@@ -126,10 +176,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(zones, scanned, matched, zones.length - 1, -1),
         edges: [],
-        description: `Done: scanned ${scannedCount} of ${zones.length} zone(s) and matched ${totalMatched} row(s).`,
-        codeLineNumber: 6,
+        description: `Total matches across scanned zones: ${totalMatched}.`,
+        codeLineNumber: 3,
         layout: "grid",
-        meta: { ...base, done: true, zoneMins: minima, zoneMaxes: maxima, scannedFlags: scanned.map((s) => (s ? 1 : 0)), matched },
+        meta: {
+            ...base,
+            zoneMins: minima,
+            zoneMaxes: maxima,
+            scannedFlags: scanned.map((s) => (s ? 1 : 0)),
+            matched,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(zones, scanned, matched, zones.length - 1, -1),
+        edges: [],
+        description: `Done: scanned ${scannedCount} of ${zones.length} zone(s) and matched ${totalMatched} row(s).`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            ...base,
+            done: true,
+            zoneMins: minima,
+            zoneMaxes: maxima,
+            scannedFlags: scanned.map((s) => (s ? 1 : 0)),
+            matched,
+        },
     };
 }
 
@@ -162,14 +236,21 @@ const module: AlgorithmModule = {
     name: "Zone Maps for Data Skipping",
     category: "production-systems",
     complexity: { time: "O(total rows)", space: "O(zones)" },
-    defaultInput: { zones: [[1, 3, 5], [7, 9, 11], [2, 4, 6], [12, 15, 18]], operator: ">=", value: 8 },
+    defaultInput: {
+        zones: [
+            [1, 3, 5],
+            [7, 9, 11],
+            [2, 4, 6],
+            [12, 15, 18],
+        ],
+        operator: ">=",
+        value: 8,
+    },
     visualType: "grid",
     run,
     pseudocode: [
-        "for each zone compute the minimum and maximum of its column",
-        "choose the comparison operator and query value",
-        "decide whether the zone range can contain a matching value",
-        "if the range cannot match, skip the whole zone",
+        "for each zone compute the minimum and maximum, choose the operator and query value",
+        "decide whether the zone range can match; if not, skip the whole zone",
         "otherwise scan the zone rows and count those satisfying the predicate",
         "add the zone count to the total matches",
         "done: report the scanned zones and the matched rows",

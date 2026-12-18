@@ -10,7 +10,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 type Rule = { label: string; children: string[]; result: string };
 type Task = {
@@ -23,12 +23,25 @@ type Task = {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const parentMap = new Map<string, string | null>(
-        Object.entries(task.parentMap ?? {
-            B: "A", C: "A", D: "B", E: "B", F: "C", G: "C",
-        }),
+        Object.entries(
+            task.parentMap ?? {
+                B: "A",
+                C: "A",
+                D: "B",
+                E: "B",
+                F: "C",
+                G: "C",
+            },
+        ),
     );
     const labels: Record<string, string> = task.labels ?? {
-        A: "node", B: "node", C: "node", D: "leaf", E: "leaf", F: "a", G: "leaf",
+        A: "node",
+        B: "node",
+        C: "node",
+        D: "leaf",
+        E: "leaf",
+        F: "a",
+        G: "leaf",
     };
     const rules: Rule[] = task.rules ?? [
         { label: "leaf", children: [], result: "even" },
@@ -39,18 +52,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { label: "node", children: ["odd", "odd"], result: "even" },
     ];
     const accepting = task.accepting ?? ["odd"];
+    breakParentCycles(parentMap);
     const ids = Object.keys(labels).length > 0 ? Object.keys(labels) : ["A"];
     const frames: VisualFrame[] = [];
     let step = 0;
 
-    const childrenOf = (id: string): string[] =>
-        ids.filter((child) => parentMap.get(child) === id);
+    const childrenOf = (id: string): string[] => ids.filter((child) => parentMap.get(child) === id);
     const root = ids.find((id) => parentMap.get(id) === null) ?? ids[0] ?? "A";
     const nodes = makeTreeNodes(parentMap, ids);
     const edges = makeTreeEdges(parentMap, ids);
     const states = new Map<string, string>();
 
-    const snapshot = (hot: string | null, message: string, line: number, extra: Record<string, number | string | boolean> = {}): VisualFrame => ({
+    const snapshot = (
+        hot: string | null,
+        message: string,
+        line: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => {
             const id = node.id.replace("node-", "");
@@ -61,42 +79,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 state: (id === hot ? "comparing" : state ? "visited" : "unvisited") as EntityState,
             };
         }),
-        edges: edges.map((edge) => ({ ...edge, state: hot && edge.targetId === `node-${hot}` ? "active" as EntityState : "idle" as EntityState })),
+        edges: edges.map((edge) => ({
+            ...edge,
+            state:
+                hot && edge.targetId === `node-${hot}`
+                    ? ("active" as EntityState)
+                    : ("idle" as EntityState),
+        })),
         description: message,
         codeLineNumber: line,
         layout: "tree",
         meta: { vertices: ids.length, assigned: states.size, ...extra },
     });
 
-    frames.push(snapshot(null, `Bottom-up automaton on ${ids.length} nodes with ${rules.length} transition rule(s).`, 0));
+    frames.push(
+        snapshot(
+            null,
+            `Bottom-up automaton on ${ids.length} nodes with ${rules.length} transition rule(s).`,
+            0,
+        ),
+    );
     step += 1;
 
     const evaluate = (id: string): string => {
         const childStates = childrenOf(id).map((child) => evaluate(child));
         const label = labels[id] ?? "";
         const rule = rules.find(
-            (candidate) => candidate.label === label &&
+            (candidate) =>
+                candidate.label === label &&
                 candidate.children.length === childStates.length &&
                 candidate.children.every((state, i) => state === childStates[i]),
         );
         const result = rule?.result ?? "reject";
         states.set(id, result);
-        frames.push(snapshot(
-            id,
-            `Node ${id} (${label}) with child states [${childStates.join(", ")}] enters state ${result}.`,
-            rule ? 3 : 4,
-            { state: result },
-        ));
+        frames.push(
+            snapshot(
+                id,
+                `Node ${id} (${label}) with child states [${childStates.join(", ")}] enters state ${result}.`,
+                1 + ((states.size - 1) % 3),
+                { state: result },
+            ),
+        );
         step += 1;
         return result;
     };
 
     const rootState = evaluate(root);
     const accepted = accepting.includes(rootState);
-    frames.push(snapshot(null, `Root ${root} is in state ${rootState}; the tree is ${accepted ? "accepted" : "rejected"}.`, 5, {
-        accepted,
-        rootState,
-    }));
+    frames.push(
+        snapshot(
+            null,
+            `Root ${root} is in state ${rootState}; the tree is ${accepted ? "accepted" : "rejected"}.`,
+            4,
+            {
+                accepted,
+                rootState,
+            },
+        ),
+    );
     yield* frames;
 }
 
@@ -122,13 +162,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the labeled ordered tree and the transition rules",
-        "visit nodes in postorder so children are evaluated first",
-        "collect the states of the children in left-to-right order",
+        "visit nodes in postorder and collect child states left to right",
         "find the rule matching the node label and child states",
-        "assign the rule's result state to the node",
-        "repeat until the root receives its state",
-        "accept when the root state is in the accepting set",
-        "report the verdict",
+        "assign the rule's result state to the node and repeat until the root",
+        "accept when the root state is in the accepting set and report the verdict",
     ],
     education: {
         intuition:

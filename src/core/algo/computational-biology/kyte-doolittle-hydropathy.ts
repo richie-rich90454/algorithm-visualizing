@@ -221,17 +221,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
+    const lastCenter = residues.length - window + half;
     const segments: Array<[number, number]> = [];
     let open = -1;
     for (let index = 0; index < residues.length; index += 1) {
-        const above = index >= half && index + half < residues.length && (profile[index] as number) > THRESHOLD;
+        const above =
+            index >= half && index <= lastCenter && (profile[index] as number) > THRESHOLD;
         if (above && open < 0) open = index;
         if (!above && open >= 0) {
             segments.push([open, index - 1]);
             open = -1;
         }
     }
-    if (open >= 0) segments.push([open, residues.length - 1 - half]);
+    if (open >= 0) segments.push([open, lastCenter]);
     yield frame(
         segments.length > 0
             ? `Merge neighboring centers into ${segments.length} hydrophobic segment(s).`
@@ -246,13 +248,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     let maxIndex = Math.min(half, residues.length - 1);
-    for (let index = half; index + half < residues.length; index += 1) {
+    for (let index = half; index <= lastCenter; index += 1) {
         if ((profile[index] as number) > (profile[maxIndex] as number)) maxIndex = index;
     }
-    yield frame(`Return the profile; the peak average is ${(profile[maxIndex] ?? 0).toFixed(3)} at ${maxIndex}.`, 7, -1, -1, residues.length, segments, true, {
-        maxIndex,
-        maxAverage: Number((profile[maxIndex] ?? 0).toFixed(6)),
-    });
+    yield frame(
+        `Return the profile; the peak average is ${(profile[maxIndex] ?? 0).toFixed(3)} at ${maxIndex}.`,
+        7,
+        -1,
+        -1,
+        residues.length,
+        segments,
+        true,
+        {
+            maxIndex,
+            maxAverage: Number((profile[maxIndex] ?? 0).toFixed(6)),
+        },
+    );
 }
 
 const module: AlgorithmModule = {

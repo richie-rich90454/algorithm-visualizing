@@ -87,10 +87,16 @@ export function lookup(set: LWWSet, element: string, addWins = true): boolean {
 export function mergeLWW(a: LWWSet, b: LWWSet, addWins = true): LWWSet {
     const adds: Record<string, Tag> = {};
     const removes: Record<string, Tag> = {};
-    const keys = new Set([...Object.keys(a.adds), ...Object.keys(b.adds), ...Object.keys(a.removes), ...Object.keys(b.removes)]);
+    const keys = new Set([
+        ...Object.keys(a.adds),
+        ...Object.keys(b.adds),
+        ...Object.keys(a.removes),
+        ...Object.keys(b.removes),
+    ]);
     for (const key of keys) {
         const add = tagCompare(a.adds[key], b.adds[key]) >= 0 ? a.adds[key] : b.adds[key];
-        const remove = tagCompare(a.removes[key], b.removes[key]) >= 0 ? a.removes[key] : b.removes[key];
+        const remove =
+            tagCompare(a.removes[key], b.removes[key]) >= 0 ? a.removes[key] : b.removes[key];
         if (add) {
             adds[key] = { ...add };
         }
@@ -133,7 +139,11 @@ function makeCells(
         let state: EntityState = "unvisited";
         if (merged) {
             state = lookup(merged, element, addWins) ? "sorted" : "error";
-        } else if (seenA && seenB && lookup(setA, element, addWins) === lookup(setB, element, addWins)) {
+        } else if (
+            seenA &&
+            seenB &&
+            lookup(setA, element, addWins) === lookup(setB, element, addWins)
+        ) {
             state = "path";
         } else if (seenA || seenB) {
             state = "comparing";
@@ -163,15 +173,16 @@ function makeCells(
 /** The LWW-element-set generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { operations?: Operation[]; addWins?: boolean } | null) ?? {};
-    const operations: Operation[] = Array.isArray(task.operations) && task.operations.length > 0
-        ? task.operations
-        : [
-            { replica: 0, action: "add", element: "a", timestamp: 1 },
-            { replica: 0, action: "add", element: "b", timestamp: 2 },
-            { replica: 1, action: "add", element: "c", timestamp: 1 },
-            { replica: 0, action: "remove", element: "a", timestamp: 3 },
-            { replica: 1, action: "add", element: "a", timestamp: 4 },
-        ];
+    const operations: Operation[] =
+        Array.isArray(task.operations) && task.operations.length > 0
+            ? task.operations
+            : [
+                  { replica: 0, action: "add", element: "a", timestamp: 1 },
+                  { replica: 0, action: "add", element: "b", timestamp: 2 },
+                  { replica: 1, action: "add", element: "c", timestamp: 1 },
+                  { replica: 0, action: "remove", element: "a", timestamp: 3 },
+                  { replica: 1, action: "add", element: "a", timestamp: 4 },
+              ];
     const addWins = task.addWins !== false;
     const elements = [...new Set(operations.map((op) => op.element))];
     const setA: LWWSet = { adds: {}, removes: {} };
@@ -185,7 +196,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Two replicas start empty; ${operations.length} add/remove operations will be applied locally with ${addWins ? "add-wins" : "remove-wins"} tie breaking.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { cols: elements.length, rows: 1, addWins, phase: "init", operations: operations.length, finalSet: [] },
+        meta: {
+            cols: elements.length,
+            rows: 1,
+            addWins,
+            phase: "init",
+            operations: operations.length,
+            finalSet: [],
+        },
     };
 
     for (const op of operations) {
@@ -195,9 +213,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(elements, setA, setB, null, addWins),
             edges: [],
             description: `Replica ${op.replica} applies ${op.action}(${op.element}) at timestamp ${op.timestamp}; entry is ${op.action === "add" ? "added" : "removed"}.`,
-            codeLineNumber: op.action === "add" ? 2 : 3,
+            codeLineNumber: op.action === "add" ? 1 : 2,
             layout: "grid",
-            meta: { cols: elements.length, rows: 1, addWins, phase: "apply", operation: `${op.action} ${op.element} @${op.timestamp} replica ${op.replica}`, finalSet: [] },
+            meta: {
+                cols: elements.length,
+                rows: 1,
+                addWins,
+                phase: "apply",
+                operation: `${op.action} ${op.element} @${op.timestamp} replica ${op.replica}`,
+                finalSet: [],
+            },
         };
     }
 
@@ -207,9 +232,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(elements, setA, setB, merged, addWins),
         edges: [],
         description: `Merge by pointwise maximum of tags: the replicas and the merge now agree on every element.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "grid",
-        meta: { cols: elements.length, rows: 1, addWins, phase: "merge", operations: operations.length, finalSet: elements.filter((element) => lookup(merged, element, addWins)) },
+        meta: {
+            cols: elements.length,
+            rows: 1,
+            addWins,
+            phase: "merge",
+            operations: operations.length,
+            finalSet: elements.filter((element) => lookup(merged, element, addWins)),
+        },
     };
 
     const reversed = mergeLWW(setB, setA, addWins);
@@ -218,7 +250,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(elements, setA, setB, reversed, addWins),
         edges: [],
         description: `Merging in the opposite order gives the identical set: ${elements.filter((element) => lookup(reversed, element, addWins)).join(", ") || "empty"}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             cols: elements.length,
@@ -226,7 +258,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             addWins,
             phase: "done",
             finalSet: elements.filter((element) => lookup(reversed, element, addWins)),
-            converged: elements.every((element) => lookup(merged, element, addWins) === lookup(reversed, element, addWins)),
+            converged: elements.every(
+                (element) =>
+                    lookup(merged, element, addWins) === lookup(reversed, element, addWins),
+            ),
             note: "teaching model: logical timestamps, no tombstone collection",
         },
     };
@@ -276,14 +311,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with empty add and remove tag maps on each replica",
-        "on add, store the tag if it beats the current add tag",
         "on remove, store the tag if it beats the current remove tag",
         "an element is present when its add tag beats its remove tag",
-        "to merge, take the larger tag for every entry from both replicas",
         "apply the pointwise maximum to add and remove maps",
-        "lookup the merged set on every replica",
         "confirm both merge orders produce the same set",
-        "done: report the converged membership",
     ],
 };
 

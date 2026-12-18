@@ -22,4 +22,10 @@ describe("QuakeHeap", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports the minimum of the inserted keys", () => {
+        const keys = (mod.defaultInput as { keys: number[] }).keys;
+        const last = [...mod.run(mod.defaultInput)].at(-1)!;
+        expect(last.description).toContain(`minimum ${Math.min(...keys)}`);
+    });
 });

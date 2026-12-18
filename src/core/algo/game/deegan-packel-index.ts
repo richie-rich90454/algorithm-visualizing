@@ -97,9 +97,10 @@ function makeCells(
 /** The Deegan-Packel generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as IndexInput | null) ?? {};
-    const rawWeights = Array.isArray(task.weights) && task.weights.length > 0
-        ? task.weights.slice(0, 6).map((weight) => Math.max(0, Math.floor(Number(weight) || 0)))
-        : [2, 1, 1, 1];
+    const rawWeights =
+        Array.isArray(task.weights) && task.weights.length > 0
+            ? task.weights.slice(0, 6).map((weight) => Math.max(0, Math.floor(Number(weight) || 0)))
+            : [2, 1, 1, 1];
     const weights = rawWeights;
     const n = weights.length;
     const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
@@ -126,11 +127,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             totalWeight,
             mwcCount: minimal.length,
             raw: [...raw],
-            indices: minimal.length === 0 ? raw.map(() => 0) : raw.map((share) => share / minimal.length),
+            indices:
+                minimal.length === 0
+                    ? raw.map(() => 0)
+                    : raw.map((share) => share / minimal.length),
         },
     });
 
-    yield emit(`Deegan-Packel index for weights [${weights.join(", ")}] and quota ${quota}.`, 0, false);
+    yield emit(
+        `Deegan-Packel index for weights [${weights.join(", ")}] and quota ${quota}.`,
+        0,
+        false,
+    );
     yield emit("No minimal winning coalition has been recorded yet.", 1, false);
 
     for (mask = 1; mask < 2 ** n; mask += 1) {
@@ -145,7 +153,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (total < quota) {
             continue;
         }
-        yield emit(`Total ${total} reaches the quota ${quota}, so the coalition is winning.`, 3, true);
+        yield emit(
+            `Total ${total} reaches the quota ${quota}, so the coalition is winning.`,
+            3,
+            true,
+        );
 
         const removals = members.map((_, i) => (members[i] ? total - (weights[i] ?? 0) : total));
         const isMinimal = members.every((member, i) => !member || (removals[i] ?? 0) < quota);
@@ -159,7 +171,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         minimal.push(mask);
-        yield emit(`Record minimal coalition ${mask.toString(2).padStart(n, "0")} of size ${members.filter(Boolean).length}.`, 5, true);
+        yield emit(
+            `Record minimal coalition ${mask.toString(2).padStart(n, "0")} of size ${members.filter(Boolean).length}.`,
+            5,
+            true,
+        );
 
         const size = members.filter(Boolean).length;
         for (let i = 0; i < n; i += 1) {
@@ -174,7 +190,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    const indices = minimal.length === 0 ? raw.map(() => 0) : raw.map((share) => share / minimal.length);
+    const indices =
+        minimal.length === 0 ? raw.map(() => 0) : raw.map((share) => share / minimal.length);
     yield emit(
         `${minimal.length} minimal winning coalition(s); normalized indices [${indices.map((value) => value.toFixed(4)).join(", ")}].`,
         7,

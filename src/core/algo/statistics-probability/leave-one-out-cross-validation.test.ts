@@ -9,7 +9,7 @@ import type { VisualFrame } from "@/types";
 type Point = [number, number];
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(4 * n + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -121,6 +121,6 @@ describe("Leave-one-out cross-validation", () => {
         }
         expect(count).toBeGreaterThan(2);
         expect(generator.next().done).toBe(true);
-        expect([...mod.run({ points: [] })].length).toBe(7);
+        expect([...mod.run({ points: [] })].length).toBe(23);
     });
 });

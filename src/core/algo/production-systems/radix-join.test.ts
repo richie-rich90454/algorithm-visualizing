@@ -29,8 +29,7 @@ const PROBE: Record[] = [
     { key: 2, payload: "s2" },
 ];
 
-const signature = (tuples: Joined[]): string[] =>
-    tuples.map((tuple) => tuple.join("|")).sort();
+const signature = (tuples: Joined[]): string[] => tuples.map((tuple) => tuple.join("|")).sort();
 
 const asOutput = (tuples: Joined[]): string[] =>
     tuples.map((tuple) => `${tuple[0]}:${tuple[1]}+${tuple[2]}`).sort();
@@ -64,7 +63,12 @@ describe("RadixJoin", () => {
                     expect(((record.key % (1 << bits)) + (1 << bits)) % (1 << bits)).toBe(index);
                 }
             });
-            expect(parts.flat().map((record) => record.payload).sort()).toEqual(BUILD.map((record) => record.payload).sort());
+            expect(
+                parts
+                    .flat()
+                    .map((record) => record.payload)
+                    .sort(),
+            ).toEqual(BUILD.map((record) => record.payload).sort());
         }
     });
 
@@ -76,7 +80,9 @@ describe("RadixJoin", () => {
         for (let part = 0; part < buildParts.length; part += 1) {
             const local = joinPartition(buildParts[part] ?? [], probeParts[part] ?? []);
             joined.push(...local);
-            expect(signature(local)).toEqual(signature(nestedLoopJoin(buildParts[part] ?? [], probeParts[part] ?? [])));
+            expect(signature(local)).toEqual(
+                signature(nestedLoopJoin(buildParts[part] ?? [], probeParts[part] ?? [])),
+            );
         }
         expect(signature(joined)).toEqual(signature(nestedLoopJoin(BUILD, PROBE)));
     });
@@ -86,15 +92,22 @@ describe("RadixJoin", () => {
         checkFrames(frames, 8, 4);
         const last = frames[frames.length - 1]?.meta;
         expect(last?.["done"]).toBe(true);
-        expect([...(last?.["output"] as string[])].sort()).toEqual(asOutput(nestedLoopJoin(BUILD, PROBE)));
+        expect([...(last?.["output"] as string[])].sort()).toEqual(
+            asOutput(nestedLoopJoin(BUILD, PROBE)),
+        );
     });
 
     it("handles an empty matching partition and negative keys", () => {
         const build: Record[] = [{ key: -3, payload: "neg" }];
-        const probe: Record[] = [{ key: 1, payload: "pos" }, { key: -3, payload: "neg2" }];
+        const probe: Record[] = [
+            { key: 1, payload: "pos" },
+            { key: -3, payload: "neg2" },
+        ];
         const frames = [...mod.run({ build, probe, bits: 2 })];
         const last = frames[frames.length - 1]?.meta;
-        expect([...(last?.["output"] as string[])].sort()).toEqual(asOutput(nestedLoopJoin(build, probe)));
+        expect([...(last?.["output"] as string[])].sort()).toEqual(
+            asOutput(nestedLoopJoin(build, probe)),
+        );
     });
 
     it("produces identical frames on every run", () => {

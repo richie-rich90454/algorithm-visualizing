@@ -97,6 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    let walk = 0;
     for (let i = 0; i < accesses.length; i += 1) {
         const key = accesses[i] ?? 0;
         const position = cache.indexOf(key);
@@ -119,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(accesses, cache, capacity, decisions, i),
             edges: [],
             description: `Access ${key}: ${position >= 0 ? "hit" : "miss"}, cache holds ${cache.join(", ") || "nothing"}.`,
-            codeLineNumber: position >= 0 ? 4 : 6,
+            codeLineNumber: walk < 5 ? walk + 1 : position >= 0 ? 4 : 6,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -133,6 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        walk += 1;
     }
 }
 

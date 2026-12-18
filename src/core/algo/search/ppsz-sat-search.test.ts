@@ -21,12 +21,15 @@ function satisfies(clauses: number[][], assignment: Map<number, boolean>): boole
     return clauses.every((clause) =>
         clause.some((lit) => {
             const value = assignment.get(Math.abs(lit) - 1);
-            return value !== undefined && (lit > 0) === value;
+            return value !== undefined && lit > 0 === value;
         }),
     );
 }
 
-function bruteForce(clauses: number[][], variables: number): { sat: boolean; model: Map<number, boolean> | null } {
+function bruteForce(
+    clauses: number[][],
+    variables: number,
+): { sat: boolean; model: Map<number, boolean> | null } {
     for (let mask = 0; mask < 1 << variables; mask += 1) {
         const assignment = new Map<number, boolean>();
         for (let v = 0; v < variables; v += 1) assignment.set(v, (mask & (1 << v)) !== 0);
@@ -115,6 +118,8 @@ describe("PPSZ SAT Search", () => {
     });
 
     it("is deterministic", () => {
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
     });
 });

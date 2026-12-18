@@ -30,7 +30,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface TreeInput {
     parentMap?: Record<string, string | null>;
@@ -62,7 +62,8 @@ const DEFAULT_LABELS: Record<string, string> = {
     b2: "b",
 };
 
-const treeKey = (tree: LabeledTree): string => `${tree.label}(${tree.children.map(treeKey).join(",")})`;
+const treeKey = (tree: LabeledTree): string =>
+    `${tree.label}(${tree.children.map(treeKey).join(",")})`;
 const forestKey = (forest: LabeledTree[]): string => forest.map(treeKey).join(";");
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -76,6 +77,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!ids.includes(child)) ids.push(child);
         if (parent !== null && !ids.includes(parent)) ids.push(parent);
     }
+    breakParentCycles(parentMap);
     const labelOf = (id: string): string => task.labels?.[id] ?? DEFAULT_LABELS[id] ?? id;
 
     const originalChildren = new Map<string, string[]>();
@@ -171,8 +173,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const state: EntityState = activeSet.has(id)
                 ? "comparing"
                 : replacedSet.has(id)
-                    ? "sorted"
-                    : "visited";
+                  ? "sorted"
+                  : "visited";
             return { ...node, state };
         });
         return {
@@ -192,7 +194,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot([], [], "Compress the tree by merging frequent sibling pairs into grammar rules.", 0);
+    yield snapshot(
+        [],
+        [],
+        "Compress the tree by merging frequent sibling pairs into grammar rules.",
+        0,
+    );
     step += 1;
 
     let mergedRounds = 0;
@@ -209,9 +216,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 else counts.set(key, { count: 1, a, b, parent });
             }
         }
-        const ranked = [...counts.entries()].sort((x, y) => y[1].count - x[1].count || x[0].localeCompare(y[0]));
+        const ranked = [...counts.entries()].sort(
+            (x, y) => y[1].count - x[1].count || x[0].localeCompare(y[0]),
+        );
         const best = ranked[0];
-        const topSummary = ranked.slice(0, 4).map(([key, value]) => `${key.split("||")[0]} + ${key.split("||")[1]} ×${value.count}`);
+        const topSummary = ranked
+            .slice(0, 4)
+            .map(([key, value]) => `${key.split("||")[0]} + ${key.split("||")[1]} ×${value.count}`);
 
         if (frameBudget > 0) {
             frameBudget -= 1;
@@ -319,13 +330,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (frameBudget > 0) {
             frameBudget -= 1;
-            const frame = snapshot(
-                [],
-                created,
-                "Continue while some pair still repeats.",
-                5,
-                { continueSearch: true },
-            );
+            const frame = snapshot([], created, "Continue while some pair still repeats.", 5, {
+                continueSearch: true,
+            });
             yield frame;
             step += 1;
         }
@@ -338,10 +345,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const finalCompressed = snapshot([], [], `Compressed tree: ${rules.length} grammar rule(s).`, 6, {
-        grammarSize: rules.length,
-        compressedNodes: reachable().length,
-    });
+    const finalCompressed = snapshot(
+        [],
+        [],
+        `Compressed tree: ${rules.length} grammar rule(s).`,
+        6,
+        {
+            grammarSize: rules.length,
+            compressedNodes: reachable().length,
+        },
+    );
     yield finalCompressed;
     step += 1;
 

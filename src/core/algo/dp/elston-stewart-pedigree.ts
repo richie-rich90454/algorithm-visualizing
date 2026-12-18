@@ -232,9 +232,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             alleleFrequency?: number;
             penetrance?: { aa: number; Aa: number; AA: number };
         } | null) ?? {};
-    const people = Array.isArray(task.people) && task.people.length > 0 ? task.people : DEFAULT_PEOPLE;
-    const q = typeof task.alleleFrequency === "number" ? task.alleleFrequency : DEFAULT_ALLELE_FREQUENCY;
-    const pen = task.penetrance ?? DEFAULT_PENETRANCE;
+    // shortcut: factor tables grow like 3^width, cap the pedigree size
+    const people =
+        Array.isArray(task.people) && task.people.length > 0
+            ? task.people.slice(0, 12)
+            : DEFAULT_PEOPLE;
+    const q =
+        typeof task.alleleFrequency === "number" && Number.isFinite(task.alleleFrequency)
+            ? Math.max(0, Math.min(1, task.alleleFrequency))
+            : DEFAULT_ALLELE_FREQUENCY;
+    const rawPen = task.penetrance ?? DEFAULT_PENETRANCE;
+    const clampPen = (value: unknown, fallback: number): number =>
+        typeof value === "number" && Number.isFinite(value)
+            ? Math.max(0, Math.min(1, value))
+            : fallback;
+    const pen = {
+        aa: clampPen(rawPen.aa, DEFAULT_PENETRANCE.aa),
+        Aa: clampPen(rawPen.Aa, DEFAULT_PENETRANCE.Aa),
+        AA: clampPen(rawPen.AA, DEFAULT_PENETRANCE.AA),
+    };
     const byId = new Map(people.map((p) => [p.id, p]));
     const generations = generationOf(people);
     const eliminated = new Set<string>();
@@ -343,7 +359,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Elimination order: youngest generation first.
     const order = [...people]
         .map((p) => p.id)
-        .sort((a, b) => (generations.get(b) ?? 0) - (generations.get(a) ?? 0) || a.localeCompare(b));
+        .sort(
+            (a, b) => (generations.get(b) ?? 0) - (generations.get(a) ?? 0) || a.localeCompare(b),
+        );
 
     {
         const scene = scenes(null);

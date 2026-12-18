@@ -36,7 +36,13 @@ export function diceFor(prediction: number[], truth: number[], eps = 1e-6): Dice
     return { intersection, denominator, dice, loss: 1 - dice };
 }
 
-function makeCells(prediction: number[], truth: number[], result: DiceResult, revealed: number, current: number): VisualEntity[] {
+function makeCells(
+    prediction: number[],
+    truth: number[],
+    result: DiceResult,
+    revealed: number,
+    current: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const columns = ["index", "pred", "truth", "product"];
     prediction.forEach((p, row) => {
@@ -65,12 +71,14 @@ function makeCells(prediction: number[], truth: number[], result: DiceResult, re
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { prediction?: number[]; truth?: number[] } | null) ?? {};
-    const prediction: number[] = Array.isArray(task.prediction) && task.prediction.length > 0
-        ? task.prediction
-        : [0.9, 0.8, 0.2, 0.1, 0.7, 0.05];
-    const truth: number[] = Array.isArray(task.truth) && task.truth.length === prediction.length
-        ? task.truth
-        : [1, 1, 0, 0, 1, 0];
+    const prediction: number[] =
+        Array.isArray(task.prediction) && task.prediction.length > 0
+            ? task.prediction
+            : [0.9, 0.8, 0.2, 0.1, 0.7, 0.05];
+    const truth: number[] =
+        Array.isArray(task.truth) && task.truth.length === prediction.length
+            ? task.truth
+            : [1, 1, 0, 0, 1, 0];
     const result = diceFor(prediction, truth);
     const rows = Math.min(prediction.length, truth.length);
     const metaBase = { rows, cols: 4, dice: result.dice, intersection: result.intersection };
@@ -88,17 +96,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 0; i < rows; i += 1) {
+        const runningOverlap = prediction
+            .slice(0, i + 1)
+            .reduce((s, p, j) => s + p * (truth[j] ?? 0), 0);
+        const runningPred = prediction.slice(0, i + 1).reduce((s, p) => s + p, 0);
+        const runningTruth = truth.slice(0, i + 1).reduce((s, t) => s + t, 0);
         yield {
             stepNumber: step,
             entities: makeCells(prediction, truth, result, i, i),
             edges: [],
-            description: `Pixel ${i}: prediction ${(prediction[i] ?? 0).toFixed(3)}, truth ${(truth[i] ?? 0).toFixed(3)}, overlap product ${((prediction[i] ?? 0) * (truth[i] ?? 0)).toFixed(3)}.`,
+            description: `Pixel ${i}: add prediction times truth ${((prediction[i] ?? 0) * (truth[i] ?? 0)).toFixed(3)} to the overlap, now ${runningOverlap.toFixed(3)}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...metaBase, current: i, overlap: runningOverlap, loss: result.loss },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(prediction, truth, result, i, i),
+            edges: [],
+            description: `Pixel ${i}: prediction sum ${runningPred.toFixed(3)}, truth sum ${runningTruth.toFixed(3)}.`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: { ...metaBase, current: i, loss: result.loss },
+            meta: {
+                ...metaBase,
+                current: i,
+                sumPrediction: runningPred,
+                sumTruth: runningTruth,
+                loss: result.loss,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(prediction, truth, result, rows - 1, -1),
+        edges: [],
+        description: `Dice coefficient = 2 times overlap over both sums, with a smoothing epsilon: ${result.dice.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...metaBase, dice: result.dice },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(prediction, truth, result, rows - 1, -1),
+        edges: [],
+        description: `Dice loss = 1 - ${result.dice.toFixed(4)} = ${result.loss.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { ...metaBase, dice: result.dice, loss: result.loss },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

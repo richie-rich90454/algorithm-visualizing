@@ -52,7 +52,7 @@ function estimateAt(a: number, b: number, h: number): { estimate: number; nodes:
         const t = k * h;
         const u = (Math.PI / 2) * Math.sinh(t);
         const transformed = Math.tanh(u);
-        const weight = (Math.PI / 2) * Math.cosh(t) / (Math.cosh(u) * Math.cosh(u));
+        const weight = ((Math.PI / 2) * Math.cosh(t)) / (Math.cosh(u) * Math.cosh(u));
         sum += defaultFunction(midpoint + half * transformed) * weight;
     }
     return { estimate: h * sum * half, nodes: 2 * n + 1 };
@@ -77,7 +77,11 @@ function makeEntities(rows: Row[], done: boolean): VisualEntity[] {
                 type: "cell" as const,
                 label: `${name}=${fmt(value)}`,
                 value,
-                state: (done ? "sorted" : row === rows[rows.length - 1] ? "highlight" : "idle") as EntityState,
+                state: (done
+                    ? "sorted"
+                    : row === rows[rows.length - 1]
+                      ? "highlight"
+                      : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -93,9 +97,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TanhSinhInput | null) ?? {};
     const a = typeof task.a === "number" ? task.a : 0;
     const b = typeof task.b === "number" ? task.b : 1;
-    const levels = typeof task.levels === "number" && task.levels > 0
-        ? Math.trunc(task.levels)
-        : 4;
+    const levels =
+        typeof task.levels === "number" && task.levels > 0
+            ? Math.min(10, Math.trunc(task.levels))
+            : 4;
+    const exact = (b * b * b - a * a * a) / 3;
     const rows: Row[] = [];
 
     for (let level = 0; level < levels; level += 1) {
@@ -107,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(rows, false),
             edges: [],
             description: `Level ${level}: step h=${fmt(h)} over ${nodes} nodes gives integral about ${fmt(estimate)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: level < 3 ? level : 3,
             layout: "grid",
             meta: {
                 rows: rows.length,
@@ -116,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 h,
                 nodes,
                 estimate,
-                error: Math.abs(estimate - 1 / 3),
+                error: Math.abs(estimate - exact),
             },
         };
     }
@@ -133,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rows: rows.length,
             cols: 4,
             estimate: final?.estimate ?? 0,
-            error: Math.abs((final?.estimate ?? 0) - 1 / 3),
+            error: Math.abs((final?.estimate ?? 0) - exact),
         },
     };
 }
@@ -152,7 +158,7 @@ const module: AlgorithmModule = {
         "map node t to x = tanh((pi/2) sinh t) with weight (pi/2)cosh(t)/cosh(u)^2",
         "sum f(x) times weight over all nodes and multiply by h",
         "halve h and repeat to refine the estimate; done: report the integral and its error",
-        ],
+    ],
     education: {
         intuition:
             "Ordinary trapezoid rules waste points on a finite interval. Tanh-sinh quadrature first stretches the interval onto the whole real line with a double-exponential map, so the integrand and its weights fall off faster than any polynomial at the ends. A uniform trapezoid sum in the transformed variable then converges astonishingly fast, even for integrands with endpoint singularities.",

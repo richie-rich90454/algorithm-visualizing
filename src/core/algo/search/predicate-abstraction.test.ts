@@ -54,7 +54,9 @@ describe("Predicate Abstraction", () => {
                 expect(ids.has(edge.targetId)).toBe(true);
             }
         });
-        expect([...referenced].sort((a, b) => a - b)).toEqual(mod.pseudocode!.map((_, index) => index));
+        expect([...referenced].sort((a, b) => a - b)).toEqual(
+            mod.pseudocode!.map((_, index) => index),
+        );
     });
 
     it("terminates", () => {

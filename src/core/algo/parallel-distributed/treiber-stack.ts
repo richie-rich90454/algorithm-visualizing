@@ -95,7 +95,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const meta = (op: number, extra: Record<string, number | string | boolean> = {}) => ({
         op,
-        label: op >= 0 && op < ops.length ? `${ops[op]!.kind}${ops[op]!.kind === "push" ? ` ${ops[op]!.value}` : ""}` : "init",
+        label:
+            op >= 0 && op < ops.length
+                ? `${ops[op]!.kind}${ops[op]!.kind === "push" ? ` ${ops[op]!.value}` : ""}`
+                : "init",
         stack: [...stack],
         retries,
         results: [...results],
@@ -151,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: entities(stack.length - 1),
                 edges: [],
                 description: `Compare-and-swap attempt ${attempt + 1} on the top pointer.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "array",
                 meta: meta(i, { attempt }),
             };
@@ -166,7 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: entities(stack.length - 1),
                     edges: [],
                     description: `CAS failed: another thread pushed ${competitor}. Re-reading the top and retrying.`,
-                    codeLineNumber: 3,
+                    codeLineNumber: 2,
                     layout: "array",
                     meta: meta(i, { attempt, competitor }),
                 };
@@ -186,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: entities(stack.length - 1),
                 edges: [],
                 description: `CAS succeeded: the ${op.kind} is linearized at this swap.`,
-                codeLineNumber: 4,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: meta(i, { attempt }),
             };
@@ -198,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: entities(stack.length - 1),
                     edges: [],
                     description: `The popped node is retired only after the successful swap.`,
-                    codeLineNumber: 5,
+                    codeLineNumber: 3,
                     layout: "array",
                     meta: meta(i, { attempt }),
                 };
@@ -213,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities(-1),
         edges: [],
         description: `Done: stack is [${stack.join(", ")}] after ${retries} retry(ies).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: meta(-1),
     };
@@ -257,9 +260,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the current top pointer into a local copy",
-        "build the new node or choose the next pointer",
         "attempt compare-and-swap on the top pointer",
-        "if the top changed, re-read it and retry",
         "otherwise the operation is linearized at the swap",
         "retire a popped node only after the swap succeeds",
         "done: report the final stack and total retries",

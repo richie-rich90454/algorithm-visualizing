@@ -14,11 +14,19 @@ import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFram
 type Vec3 = [number, number, number];
 
 function transpose(m: number[][]): number[][] {
-    return [[m[0]![0]!, m[1]![0]!, m[2]![0]!], [m[0]![1]!, m[1]![1]!, m[2]![1]!], [m[0]![2]!, m[1]![2]!, m[2]![2]!]];
+    return [
+        [m[0]![0]!, m[1]![0]!, m[2]![0]!],
+        [m[0]![1]!, m[1]![1]!, m[2]![1]!],
+        [m[0]![2]!, m[1]![2]!, m[2]![2]!],
+    ];
 }
 
 function multiply(a: number[][], b: number[][]): number[][] {
-    const out = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const out = [
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+    ];
     for (let i = 0; i < 3; i += 1) {
         for (let j = 0; j < 3; j += 1) {
             let sum = 0;
@@ -40,12 +48,18 @@ function determinant(m: number[][]): number {
 /** One-sided Jacobi SVD of a 3x3 matrix: A = U diag(s) V^T. */
 function svd3(a: number[][]): { u: number[][]; v: number[][]; s: number[] } {
     const u = a.map((row) => row.slice());
-    const v = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const v = [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+    ];
     for (let sweep = 0; sweep < 60; sweep += 1) {
         let changed = false;
         for (let p = 0; p < 2; p += 1) {
             for (let q = p + 1; q < 3; q += 1) {
-                let alpha = 0, beta = 0, gamma = 0;
+                let alpha = 0,
+                    beta = 0,
+                    gamma = 0;
                 for (let k = 0; k < 3; k += 1) {
                     const up = u[k]![p]!;
                     const uq = u[k]![q]!;
@@ -83,6 +97,18 @@ function svd3(a: number[][]): { u: number[][]; v: number[][]; s: number[] } {
             for (let k = 0; k < 3; k += 1) u[k]![j] /= s[j]!;
         }
     }
+    // Planar data has rank 2: complete the missing axis so U stays orthonormal.
+    if (s[2]! <= 1e-14) {
+        const cx = u[1]![0]! * u[2]![1]! - u[2]![0]! * u[1]![1]!;
+        const cy = u[2]![0]! * u[0]![1]! - u[0]![0]! * u[2]![1]!;
+        const cz = u[0]![0]! * u[1]![1]! - u[1]![0]! * u[0]![1]!;
+        const len = Math.hypot(cx, cy, cz);
+        if (len > 1e-12) {
+            u[0]![2] = cx / len;
+            u[1]![2] = cy / len;
+            u[2]![2] = cz / len;
+        }
+    }
     return { u, v, s };
 }
 
@@ -101,7 +127,11 @@ function kabsch(p: Vec3[], q: Vec3[]): { rotation: number[][]; translation: Vec3
         pc[a] /= n;
         qc[a] /= n;
     }
-    const cov = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const cov = [
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+    ];
     for (let i = 0; i < n; i += 1) {
         for (let a = 0; a < 3; a += 1) {
             for (let b = 0; b < 3; b += 1) {
@@ -119,19 +149,24 @@ function kabsch(p: Vec3[], q: Vec3[]): { rotation: number[][]; translation: Vec3
         rotation = multiply(v, transpose(u));
     }
     const rpc = multiply(rotation, [[pc[0]], [pc[1]], [pc[2]]]) as number[][];
-    const translation: Vec3 = [
-        qc[0]! - rpc[0]![0]!,
-        qc[1]! - rpc[1]![0]!,
-        qc[2]! - rpc[2]![0]!,
-    ];
+    const translation: Vec3 = [qc[0]! - rpc[0]![0]!, qc[1]! - rpc[1]![0]!, qc[2]! - rpc[2]![0]!];
     return { rotation, translation };
 }
 
 function apply(rotation: number[][], translation: Vec3, p: Vec3): Vec3 {
     return [
-        rotation[0]![0]! * p[0]! + rotation[0]![1]! * p[1]! + rotation[0]![2]! * p[2]! + translation[0]!,
-        rotation[1]![0]! * p[0]! + rotation[1]![1]! * p[1]! + rotation[1]![2]! * p[2]! + translation[1]!,
-        rotation[2]![0]! * p[0]! + rotation[2]![1]! * p[1]! + rotation[2]![2]! * p[2]! + translation[2]!,
+        rotation[0]![0]! * p[0]! +
+            rotation[0]![1]! * p[1]! +
+            rotation[0]![2]! * p[2]! +
+            translation[0]!,
+        rotation[1]![0]! * p[0]! +
+            rotation[1]![1]! * p[1]! +
+            rotation[1]![2]! * p[2]! +
+            translation[1]!,
+        rotation[2]![0]! * p[0]! +
+            rotation[2]![1]! * p[1]! +
+            rotation[2]![2]! * p[2]! +
+            translation[2]!,
     ];
 }
 
@@ -141,14 +176,24 @@ function project(p: Vec3): [number, number] {
 }
 
 const DEFAULT_P: Vec3[] = [
-    [0, 0, 0], [2, 0, 0], [2, 2, 0], [0, 2, 0], [1, 1, 2], [3, 1, 1], [-1, 1, 1],
+    [0, 0, 0],
+    [2, 0, 0],
+    [2, 2, 0],
+    [0, 2, 0],
+    [1, 1, 2],
+    [3, 1, 1],
+    [-1, 1, 1],
 ];
 const TRUE_ROTATION = ((): number[][] => {
     const axis: Vec3 = [0.3, 0.6, 0.74];
     const norm = Math.hypot(...axis);
-    const ux = axis[0]! / norm, uy = axis[1]! / norm, uz = axis[2]! / norm;
+    const ux = axis[0]! / norm,
+        uy = axis[1]! / norm,
+        uz = axis[2]! / norm;
     const angle = 0.7;
-    const c = Math.cos(angle), s = Math.sin(angle), t = 1 - c;
+    const c = Math.cos(angle),
+        s = Math.sin(angle),
+        t = 1 - c;
     return [
         [t * ux * ux + c, t * ux * uy - s * uz, t * ux * uz + s * uy],
         [t * ux * uy + s * uz, t * uy * uy + c, t * uy * uz - s * ux],
@@ -164,23 +209,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const q: Vec3[] = task.pointsQ ?? p.map((v) => apply(TRUE_ROTATION, TRUE_TRANSLATION, v));
     let step = 0;
 
-    const emit = (phase: number, description: string, codeLineNumber: number, final: boolean, transform?: { rotation: number[][]; translation: Vec3 }): VisualFrame => {
+    const emit = (
+        phase: number,
+        description: string,
+        codeLineNumber: number,
+        final: boolean,
+        transform?: { rotation: number[][]; translation: Vec3 },
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         const edges: VisualEdge[] = [];
         p.forEach((v, i) => {
             const at = project(v);
             entities.push({
-                id: `p-${i}`, type: "node", label: `P${i}`, value: v, state: phase >= 3 ? "visited" : "active",
-                x: at[0], y: -at[1], width: 0, height: 0, metadata: { index: i, role: "P" },
+                id: `p-${i}`,
+                type: "node",
+                label: `P${i}`,
+                value: v,
+                state: phase >= 3 ? "visited" : "active",
+                x: at[0],
+                y: -at[1],
+                width: 0,
+                height: 0,
+                metadata: { index: i, role: "P" },
             });
         });
         q.forEach((v, i) => {
             const at = project(v);
             entities.push({
-                id: `q-${i}`, type: "node", label: `Q${i}`, value: v, state: "sorted",
-                x: at[0], y: -at[1], width: 0, height: 0, metadata: { index: i, role: "Q" },
+                id: `q-${i}`,
+                type: "node",
+                label: `Q${i}`,
+                value: v,
+                state: "sorted",
+                x: at[0],
+                y: -at[1],
+                width: 0,
+                height: 0,
+                metadata: { index: i, role: "Q" },
             });
-            edges.push({ id: `pair-${i}`, sourceId: `p-${i}`, targetId: `q-${i}`, label: "", state: "idle", directed: false });
+            edges.push({
+                id: `pair-${i}`,
+                sourceId: `p-${i}`,
+                targetId: `q-${i}`,
+                label: "",
+                state: "idle",
+                directed: false,
+            });
         });
         let aligned: number[] = [];
         let rmsd = 0;
@@ -191,15 +265,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const at = project(r);
                 aligned.push(r[0], r[1], r[2]);
                 entities.push({
-                    id: `a-${i}`, type: "node", label: `A${i}`, value: r, state: "path",
-                    x: at[0] + 0.15, y: -at[1] - 0.15, width: 0, height: 0, metadata: { index: i, role: "aligned" },
+                    id: `a-${i}`,
+                    type: "node",
+                    label: `A${i}`,
+                    value: r,
+                    state: "path",
+                    x: at[0] + 0.15,
+                    y: -at[1] - 0.15,
+                    width: 0,
+                    height: 0,
+                    metadata: { index: i, role: "aligned" },
                 });
-                edges.push({ id: `residual-${i}`, sourceId: `a-${i}`, targetId: `q-${i}`, label: "", state: "comparing", directed: false });
+                edges.push({
+                    id: `residual-${i}`,
+                    sourceId: `a-${i}`,
+                    targetId: `q-${i}`,
+                    label: "",
+                    state: "comparing",
+                    directed: false,
+                });
             });
             let squared = 0;
             for (let i = 0; i < p.length; i += 1) {
                 const r = apply(transform.rotation, transform.translation, p[i]!);
-                squared += (r[0] - q[i]![0]!) ** 2 + (r[1] - q[i]![1]!) ** 2 + (r[2] - q[i]![2]!) ** 2;
+                squared +=
+                    (r[0] - q[i]![0]!) ** 2 + (r[1] - q[i]![1]!) ** 2 + (r[2] - q[i]![2]!) ** 2;
             }
             rmsd = Math.sqrt(squared / Math.max(1, p.length));
         }
@@ -238,7 +328,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(2, "Kabsch: singular value decomposition of the covariance is ready.", 3, false);
     const transform = kabsch(p, q);
     yield emit(3, "Kabsch: recover the rotation and reject any reflection.", 4, false, transform);
-    yield emit(4, "Kabsch: translate by the difference between the two centroids.", 5, false, transform);
+    yield emit(
+        4,
+        "Kabsch: translate by the difference between the two centroids.",
+        5,
+        false,
+        transform,
+    );
     yield emit(5, "Kabsch: the rigid transform overlays P on Q.", 6, true, transform);
 }
 

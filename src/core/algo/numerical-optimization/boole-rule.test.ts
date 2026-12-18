@@ -77,7 +77,10 @@ describe("BooleRule", () => {
             const frames = [...mod.run(testCase)];
             checkFrames(frames, n);
             const final = frames[frames.length - 1]?.meta;
-            expect(final?.["approximation"] as number).toBeCloseTo(reference(a, b, n, testCase.fn), 11);
+            expect(final?.["approximation"] as number).toBeCloseTo(
+                reference(a, b, n, testCase.fn),
+                11,
+            );
             expect(final?.["a"]).toBe(a);
             expect(final?.["b"]).toBe(b);
             expect(final?.["n"]).toBe(n);

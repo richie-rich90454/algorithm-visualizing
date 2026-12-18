@@ -62,11 +62,18 @@ describe("MiniBatchGradientDescent", () => {
         };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.xs.length);
-        const trace = reference(input.xs, input.ys, input.learningRate, input.batchSize, input.epochs);
-        // frames[0] is setup, then one frame per batch update, then the summary.
-        expect(frames.length).toBe(trace.length + 2);
+        const trace = reference(
+            input.xs,
+            input.ys,
+            input.learningRate,
+            input.batchSize,
+            input.epochs,
+        );
+        // frames[0] is setup, then one summary frame per batch update, then the final summary.
+        const updates = frames.filter((frame) => frame.codeLineNumber === 3);
+        expect(updates.length).toBe(trace.length);
         trace.forEach((expected, k) => {
-            const meta = frames[k + 1]?.meta;
+            const meta = updates[k]?.meta;
             expect(meta?.["w"]).toBeCloseTo(expected.w, 9);
             expect(meta?.["b"]).toBeCloseTo(expected.b, 9);
         });
@@ -78,7 +85,9 @@ describe("MiniBatchGradientDescent", () => {
     it("converges on a perfect line with full batches", () => {
         const xs = [0, 1, 2, 3, 4, 5];
         const ys = xs.map((x) => 2 * x + 1);
-        const frames = [...mod.run({ xs, ys, learningRate: 0.05, batchSize: xs.length, epochs: 400 })];
+        const frames = [
+            ...mod.run({ xs, ys, learningRate: 0.05, batchSize: xs.length, epochs: 400 }),
+        ];
         checkFrames(frames, xs.length);
         const final = frames[frames.length - 1]?.meta;
         expect(Number(final?.["w"])).toBeCloseTo(2, 4);

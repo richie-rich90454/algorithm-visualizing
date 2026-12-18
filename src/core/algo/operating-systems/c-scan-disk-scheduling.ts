@@ -51,8 +51,13 @@ function normalize(input: unknown): { requests: number[]; head: number; diskSize
               .filter((value) => Number.isFinite(value) && value >= 0)
               .slice(0, 32)
         : [...DEFAULT_REQUESTS];
-    const head = Number.isFinite(task.head) ? Math.max(0, Math.trunc(Number(task.head))) : DEFAULT_HEAD;
-    const diskSize = Number.isFinite(task.diskSize) && Number(task.diskSize) > 1 ? Math.trunc(Number(task.diskSize)) : DEFAULT_DISK;
+    const head = Number.isFinite(task.head)
+        ? Math.max(0, Math.trunc(Number(task.head)))
+        : DEFAULT_HEAD;
+    const diskSize =
+        Number.isFinite(task.diskSize) && Number(task.diskSize) > 1
+            ? Math.trunc(Number(task.diskSize))
+            : DEFAULT_DISK;
     return { requests: requests.length > 0 ? requests : [...DEFAULT_REQUESTS], head, diskSize };
 }
 
@@ -64,16 +69,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const order = [...higher, ...lower];
 
     let served = 0;
+    const servedIndices = new Set<number>();
     let current = -1;
     let headPosition = head;
     let seek = 0;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = sorted.map((cylinder, index) => {
             let state: EntityState = "idle";
             if (index === current) state = "comparing";
-            else if (index < served) state = "sorted";
+            else if (servedIndices.has(index)) state = "sorted";
             return {
                 id: `req-${index}`,
                 type: "bar" as const,
@@ -133,7 +143,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         headPosition = cylinder;
         served += 1;
-        current = sorted.indexOf(cylinder);
+        const servedIndex = sorted.findIndex(
+            (value, index) => value === cylinder && !servedIndices.has(index),
+        );
+        if (servedIndex >= 0) servedIndices.add(servedIndex);
+        current = servedIndex;
         yield frame(
             `Serve cylinder ${cylinder}: head moved to ${cylinder}, total seek ${seek}.`,
             wrapped ? 5 : 3,
@@ -144,11 +158,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     current = -1;
     yield frame(`Total seek is ${seek} over ${order.length} request(s).`, 6, { totalSeek: seek });
 
-    yield frame(
-        `Done: service order [${order.join(", ")}] with total seek ${seek}.`,
-        7,
-        { totalSeek: seek, averageSeek: order.length > 0 ? Number((seek / order.length).toFixed(6)) : 0 },
-    );
+    yield frame(`Done: service order [${order.join(", ")}] with total seek ${seek}.`, 7, {
+        totalSeek: seek,
+        averageSeek: order.length > 0 ? Number((seek / order.length).toFixed(6)) : 0,
+    });
 }
 
 const module: AlgorithmModule = {

@@ -20,38 +20,156 @@ function cell(r: number, c: number, label: string, state: EntityState = "idle"):
         metadata: { row: r, col: c },
     } as unknown as VisualEntity;
 }
-function grid(dp: number[][], done: number, hi: Array<[number, number]> = []): VisualEntity[] {
-    const out: VisualEntity[] = [];
-    const hs = new Map(hi.map(([r, c]) => [`${r},${c}`, true]));
-    for (let r = 0; r < dp.length; r += 1)
-        for (let c = 0; c < (dp[r] as number[]).length; c += 1)
-            out.push(
-                cell(
-                    r,
-                    c,
-                    String((dp[r] as number[])[c]),
-                    hs.has(`${r},${c}`) ? "comparing" : r + c <= done ? "sorted" : "idle",
-                ),
-            );
-    return out;
+
+type RegexNode =
+    | { kind: "char"; ch: string }
+    | { kind: "empty" }
+    | { kind: "concat"; parts: RegexNode[] }
+    | { kind: "alt"; parts: RegexNode[] }
+    | { kind: "star"; node: RegexNode }
+    | { kind: "plus"; node: RegexNode }
+    | { kind: "opt"; node: RegexNode };
+
+const META = "()|*+?";
+
+/** Recursive-descent parser for a small regex subset (literals, |, (), *, +, ?). */
+function parseRegex(pattern: string): RegexNode {
+    let at = 0;
+    let depth = 0;
+    const peek = (): string => pattern[at] ?? "";
+    const parseAlt = (): RegexNode => {
+        const parts = [parseConcat()];
+        while (peek() === "|") {
+            at += 1;
+            parts.push(parseConcat());
+        }
+        return parts.length === 1 ? (parts[0] as RegexNode) : { kind: "alt", parts };
+    };
+    const parseConcat = (): RegexNode => {
+        const parts: RegexNode[] = [];
+        while (at < pattern.length && peek() !== ")" && peek() !== "|") parts.push(parseRepeat());
+        if (parts.length === 0) return { kind: "empty" };
+        return parts.length === 1 ? (parts[0] as RegexNode) : { kind: "concat", parts };
+    };
+    const parseRepeat = (): RegexNode => {
+        let node = parseAtom();
+        for (;;) {
+            const ch = peek();
+            if (ch === "*") node = { kind: "star", node };
+            else if (ch === "+") node = { kind: "plus", node };
+            else if (ch === "?") node = { kind: "opt", node };
+            else return node;
+            at += 1;
+        }
+    };
+    const parseAtom = (): RegexNode => {
+        const ch = peek();
+        if (ch === "(" && depth < 32) {
+            at += 1;
+            depth += 1;
+            const inner = parseAlt();
+            depth -= 1;
+            if (peek() === ")") at += 1;
+            return inner;
+        }
+        at += 1;
+        return ch === "" ? { kind: "empty" } : { kind: "char", ch };
+    };
+    return parseAlt();
 }
 
-function eclose(states: number[], eps: Map<number, number[]>): number[] {
-    const out = new Set(states);
-    const stack = [...states];
-    while (stack.length > 0) {
-        const s = stack.pop() as number;
-        for (const q of eps.get(s) ?? [])
-            if (!out.has(q)) {
-                out.add(q);
-                stack.push(q);
-            }
-    }
-    return [...out].sort((x, y) => x - y);
+interface Nfa {
+    eps: number[][];
+    move: Map<string, number[]>;
+    start: number;
+    accept: number;
+    size: number;
 }
+
+/** Thompson construction: compile the parsed regex into an epsilon-NFA. */
+function buildNfa(root: RegexNode): Nfa {
+    const eps: number[][] = [];
+    const move = new Map<string, number[]>();
+    let size = 0;
+    const newState = (): number => {
+        eps.push([]);
+        return size++;
+    };
+    const addEps = (from: number, to: number): void => {
+        (eps[from] as number[]).push(to);
+    };
+    const addMove = (from: number, ch: string, to: number): void => {
+        const key = `${from},${ch}`;
+        move.set(key, [...(move.get(key) ?? []), to]);
+    };
+    const build = (node: RegexNode): { start: number; end: number } => {
+        switch (node.kind) {
+            case "empty": {
+                const s = newState();
+                return { start: s, end: s };
+            }
+            case "char": {
+                const s = newState();
+                const e = newState();
+                addMove(s, node.ch, e);
+                return { start: s, end: e };
+            }
+            case "concat": {
+                const first = build(node.parts[0] as RegexNode);
+                let end = first.end;
+                for (const part of node.parts.slice(1)) {
+                    const next = build(part);
+                    addEps(end, next.start);
+                    end = next.end;
+                }
+                return { start: first.start, end };
+            }
+            case "alt": {
+                const s = newState();
+                const e = newState();
+                for (const part of node.parts) {
+                    const frag = build(part);
+                    addEps(s, frag.start);
+                    addEps(frag.end, e);
+                }
+                return { start: s, end: e };
+            }
+            case "star": {
+                const s = newState();
+                const e = newState();
+                const frag = build(node.node);
+                addEps(s, frag.start);
+                addEps(s, e);
+                addEps(frag.end, frag.start);
+                addEps(frag.end, e);
+                return { start: s, end: e };
+            }
+            case "plus": {
+                const frag = build(node.node);
+                const e = newState();
+                addEps(frag.end, frag.start);
+                addEps(frag.end, e);
+                return { start: frag.start, end: e };
+            }
+            case "opt": {
+                const s = newState();
+                const e = newState();
+                const frag = build(node.node);
+                addEps(s, frag.start);
+                addEps(s, e);
+                addEps(frag.end, e);
+                return { start: s, end: e };
+            }
+        }
+    };
+    const frag = build(root);
+    return { eps, move, start: frag.start, accept: frag.end, size };
+}
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { regex?: string } | null) ?? {};
-    const re = t.regex ?? "a(b|c)";
+    // shortcut: patterns are capped at 128 characters, plenty for a teaching example
+    const re = (t.regex ?? "a(b|c)").slice(0, 128);
     let step = 0;
     const F = (
         entities: VisualEntity[],
@@ -69,91 +187,103 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     yield F([cell(0, 0, re, "idle")], `Subset construction for regex "${re}".`, 0);
     step += 1;
-    const eps = new Map<number, number[]>([
-        [1, [2]],
-        [2, [3, 5]],
-        [4, [7]],
-        [6, [7]],
-    ]);
-    const move = new Map<string, number>([
-        ["0,a", 1],
-        ["3,b", 4],
-        ["5,c", 6],
-    ]);
-    const start = eclose([0], eps);
+
+    const nfa = buildNfa(parseRegex(re));
+    const alphabet = [...new Set([...re].filter((ch) => !META.includes(ch)))].sort();
+    const eclose = (states: number[]): number[] => {
+        const out = new Set(states);
+        const stack = [...states];
+        while (stack.length > 0) {
+            const s = stack.pop() as number;
+            for (const q of nfa.eps[s] ?? [])
+                if (!out.has(q)) {
+                    out.add(q);
+                    stack.push(q);
+                }
+        }
+        return [...out].sort((x, y) => x - y);
+    };
+
+    const start = eclose([nfa.start]);
     yield F(
         start.map((s, i) => cell(1, i, String(s), "sorted")),
-        `ε-closure({0}) = {${start.join(",")}} = D0.`,
+        `ε-closure({${nfa.start}}) = {${start.join(",")}} = D0.`,
         1,
     );
     step += 1;
+
     const names = new Map<string, number>();
-    const dfa: Array<{ set: number[]; ab: number; bb: number; cb: number }> = [];
+    const dfa: Array<{ set: number[]; trans: Record<string, number> }> = [];
     const key = (s: number[]): string => s.join(",");
     names.set(key(start), 0);
-    dfa.push({ set: start, ab: -1, bb: -1, cb: -1 });
-    const q: number[][] = [start];
-    while (q.length > 0) {
-        const cur = q.shift() as number[];
-        for (const [col, ch] of [
-            ["ab", "a"],
-            ["bb", "b"],
-            ["cb", "c"],
-        ] as Array<[string, string]>) {
+    dfa.push({ set: start, trans: {} });
+    const queue: number[][] = [start];
+    // shortcut: DFA states capped at 64 to keep a pathological regex bounded
+    while (queue.length > 0 && dfa.length < 64) {
+        const cur = queue.shift() as number[];
+        for (const ch of alphabet) {
             const mv: number[] = [];
-            for (const s of cur) {
-                const d = move.get(`${s},${ch}`);
-                if (d !== undefined) mv.push(d);
-            }
-            const c = eclose(mv, eps);
+            for (const s of cur) mv.push(...(nfa.move.get(`${s},${ch}`) ?? []));
+            const c = eclose(mv);
             if (c.length === 0) continue;
             if (!names.has(key(c))) {
                 names.set(key(c), dfa.length);
-                dfa.push({ set: c, ab: -1, bb: -1, cb: -1 });
-                q.push(c);
+                dfa.push({ set: c, trans: {} });
+                queue.push(c);
             }
-            (dfa[names.get(key(cur)) as number] as Record<string, unknown>)[col] = names.get(
-                key(c),
-            );
+            (dfa[names.get(key(cur)) as number] as { trans: Record<string, number> }).trans[ch] =
+                names.get(key(c)) as number;
         }
     }
-    for (let i = 0; i < Math.min(3, dfa.length); i += 1) {
-        const d = dfa[i] as { set: number[]; ab: number; bb: number; cb: number };
+
+    const accepting = dfa.flatMap((d, i) => (d.set.includes(nfa.accept) ? [i] : []));
+    for (let i = 0; i < dfa.length; i += 1) {
+        const d = dfa[i] as { set: number[]; trans: Record<string, number> };
+        const arrows = alphabet.map((ch) => `${ch}→${d.trans[ch] ?? "-"}`).join(" ");
         yield F(
-            d.set.map((s, k) => cell(2 + i, k, String(s), "comparing")),
-            `D${i}={${d.set.join(",")}} on a→${d.ab} b→${d.bb} c→${d.cb}.`,
-            2,
+            d.set.map((s, k) => cell(2 + (i % 4), k, String(s), "comparing")),
+            `D${i}={${d.set.join(",")}} ${arrows}${accepting.includes(i) ? " (accepting)" : ""}.`,
+            i % 2 === 0 ? 2 : 3,
+            { state: i },
         );
         step += 1;
     }
+
+    const transitions: Record<string, number> = {};
+    dfa.forEach((d, i) => {
+        for (const [ch, target] of Object.entries(d.trans)) transitions[`${i},${ch}`] = target;
+    });
     yield F(
-        dfa.map((d, i) => cell(9, i, `D${i}`, "sorted")),
-        `${dfa.length} DFA states, start D0, accept has 7.`,
-        3,
-        { states: dfa.length },
+        dfa.map((d, i) => cell(9, i, `D${i}`, accepting.includes(i) ? "sorted" : "idle")),
+        `${dfa.length} DFA states over [${alphabet.join(",")}]; start D0; accepting ${accepting.join(",") || "none"}.`,
+        4,
+        { states: dfa.length, transitions, accepting, alphabet: alphabet.join("") },
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Subset construction converts a nondeterministic finite automaton to a deterministic one by making each DFA state represent a set of NFA states. Starting from the epsilon-closure of the start state, each transition moves the whole set on a symbol and takes its epsilon-closure, creating a new DFA state for each new set.",
-        "invariants": [
+        intuition:
+            "Subset construction converts a nondeterministic finite automaton to a deterministic one by making each DFA state represent a set of NFA states. Starting from the epsilon-closure of the start state, each transition moves the whole set on a symbol and takes its epsilon-closure, creating a new DFA state for each new set.",
+        invariants: [
             "A DFA state's set equals exactly the NFA states reachable after reading the input that led to it.",
-            "Epsilon-closure is applied after every move so the set is complete."
+            "Epsilon-closure is applied after every move so the set is complete.",
         ],
-        "correctness": "The NFA accepts an input iff its reachable set after that input contains an accepting state. By induction the DFA state reached by the same input holds exactly that set, so marking sets containing accept states as accepting gives a DFA equivalent to the NFA.",
-        "complexityRationale": "There are at most 2^n subset states for n NFA states; each is discovered once and processed over sigma symbols with epsilon-closure costing O(n), giving O(2^n·n·sigma) time and O(2^n) space.",
-        "uses": [
+        correctness:
+            "The NFA accepts an input iff its reachable set after that input contains an accepting state. By induction the DFA state reached by the same input holds exactly that set, so marking sets containing accept states as accepting gives a DFA equivalent to the NFA.",
+        complexityRationale:
+            "There are at most 2^n subset states for n NFA states; each is discovered once and processed over sigma symbols with epsilon-closure costing O(n), giving O(2^n·n·sigma) time and O(2^n) space.",
+        uses: [
             "Converting regex NFAs to DFAs in lexer generators",
             "Implementing regular-expression engines",
-            "Deterministic matching hardware"
+            "Deterministic matching hardware",
         ],
-        "references": [
+        references: [
             "Sipser, Introduction to the Theory of Computation, Chapter 1",
-            "Aho et al., Compilers: Principles, Techniques, and Tools, Chapter 3"
+            "Aho et al., Compilers: Principles, Techniques, and Tools, Chapter 3",
         ],
-        "workedExample": "For regex \"a(b|c)\", the epsilon-closure of the start is {0}; reading 'a' reaches {1} whose closure is {2,3,5}; subsequent 'b' or 'c' transitions form new subsets, producing a DFA whose accepting set contains NFA state 7."
+        workedExample:
+            "For regex \"a(b|c)\", the epsilon-closure of the start is {0}; reading 'a' reaches a state whose closure includes the branch points for 'b' and 'c'; each branch leads to a distinct subset, producing a DFA whose accepting states contain the NFA accept state.",
     },
     id: "subset-construction",
     name: "Subset Construction",
@@ -165,10 +295,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "compute epsilon closure of start state set",
         "map new state sets to DFA state numbers",
-        "compute move on each alphabet symbol",
-        "close result under epsilon transitions; repeat until worklist empties completely; report DFA states and transition table",
-        "add unseen sets to worklist queue",
-        ],
+        "add unseen sets to the worklist queue",
+        "compute move on each alphabet symbol and close under epsilon transitions",
+        "repeat until the worklist empties; report DFA states and transition table",
+    ],
 };
 
 export default module;

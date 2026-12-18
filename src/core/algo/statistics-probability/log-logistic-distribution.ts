@@ -43,17 +43,19 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { scale?: number; shape?: number; points?: number; xMax?: number } | null) ?? {};
+    const task =
+        (input as { scale?: number; shape?: number; points?: number; xMax?: number } | null) ?? {};
     const scale = typeof task.scale === "number" && task.scale > 0 ? task.scale : 1;
     const k = typeof task.shape === "number" && task.shape > 0 ? task.shape : 2;
-    const points = typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 80;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 80;
     const xMax = typeof task.xMax === "number" && task.xMax > 0 ? task.xMax : scale * 20;
     const xs = Array.from({ length: points + 1 }, (_, i) => (xMax * i) / points);
 
     const pdfAt = (x: number): number => {
         if (x <= 0) return 0;
         const u = x / scale;
-        return (k / scale) * Math.pow(u, k - 1) / Math.pow(1 + Math.pow(u, k), 2);
+        return ((k / scale) * Math.pow(u, k - 1)) / Math.pow(1 + Math.pow(u, k), 2);
     };
     const cdfAt = (x: number): number => {
         if (x <= 0) return 0;
@@ -73,9 +75,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Evaluating the log-logistic density with scale ${scale} and shape ${k}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { scale, k, points, xs, pdf: [], cdf: [], quantiles: [], mean, median: scale, complete: false },
+        meta: {
+            scale,
+            k,
+            points,
+            xs,
+            pdf: [],
+            cdf: [],
+            quantiles: [],
+            mean,
+            median: scale,
+            complete: false,
+        },
     };
     let step = 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Build a grid from zero to the right endpoint ${(xs[points] ?? 0).toFixed(3)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            scale,
+            k,
+            points,
+            xs,
+            pdf: [],
+            cdf: [],
+            quantiles: [],
+            mean,
+            median: scale,
+            complete: false,
+        },
+    };
+    step += 1;
 
     for (let i = 0; i < xs.length; i += 1) {
         const x = xs[i] as number;
@@ -90,12 +125,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `At x = ${x.toFixed(3)}: density ${density.toFixed(5)}, cumulative ${cumulative.toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { scale, k, points, xs, pdf: [...pdf], cdf: [...cdf], quantiles: [], mean, median: scale, complete: false },
+            meta: {
+                scale,
+                k,
+                points,
+                xs,
+                pdf: [...pdf],
+                cdf: [...cdf],
+                quantiles: [],
+                mean,
+                median: scale,
+                complete: false,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars([...pdf, ...new Array<number>(points - i).fill(0)], i, false),
+            edges: [],
+            description: `Density k/s times (x/s)^(k-1) over (1+(x/s)^k)^2 at x = ${x.toFixed(3)} is ${density.toFixed(5)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                scale,
+                k,
+                points,
+                xs,
+                pdf: [...pdf],
+                cdf: [...cdf],
+                quantiles: [],
+                mean,
+                median: scale,
+                complete: false,
+            },
         };
         step += 1;
     }
 
     const quantiles = [0.1, 0.5, 0.9].map(quantileAt);
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(pdf, points + 1, false),
+        edges: [],
+        description: `Quantiles s times (p/(1-p))^(1/k) at 0.1, 0.5, 0.9: ${quantiles.map((value) => value.toFixed(4)).join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { scale, k, points, xs, pdf, cdf, quantiles, mean, median: scale, complete: false },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,

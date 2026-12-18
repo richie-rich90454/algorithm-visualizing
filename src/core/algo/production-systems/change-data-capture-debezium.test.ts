@@ -6,7 +6,12 @@ import { describe, expect, it } from "vitest";
 import mod from "./change-data-capture-debezium";
 import type { VisualFrame } from "@/types";
 
-interface Change { table: string; op: number; key: number; value: number }
+interface Change {
+    table: string;
+    op: number;
+    key: number;
+    value: number;
+}
 
 function checkFrames(frames: VisualFrame[], rows: number): void {
     expect(frames.length).toBeGreaterThan(0);

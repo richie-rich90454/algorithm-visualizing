@@ -35,8 +35,10 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("Effective Sample Size", () => {
     it("recomputes autocorrelations independently and checks tau and ESS", () => {
-        const series = Array.from({ length: 80 }, (_, t) =>
-            Math.sin((2 * Math.PI * t) / 13) + 0.2 * t / 80);
+        const series = Array.from(
+            { length: 80 },
+            (_, t) => Math.sin((2 * Math.PI * t) / 13) + (0.2 * t) / 80,
+        );
         const frames = [...mod.run({ series })];
         checkFrames(frames);
         const final = frames[frames.length - 1]!.meta;
@@ -49,7 +51,10 @@ describe("Effective Sample Size", () => {
         const pairs = final["pairs"] as number[];
         const tau = 1 + 2 * pairs.reduce((a, b) => a + b, 0);
         expect(Number(final["tau"])).toBeCloseTo(tau, 12);
-        expect(Number(final["ess"])).toBeCloseTo(Math.min(series.length, Math.max(1, series.length / tau)), 10);
+        expect(Number(final["ess"])).toBeCloseTo(
+            Math.min(series.length, Math.max(1, series.length / tau)),
+            10,
+        );
     });
 
     it("returns the full chain length for an alternating anticorrelated series", () => {
@@ -65,7 +70,7 @@ describe("Effective Sample Size", () => {
         const inputs = [
             Array.from({ length: 100 }, (_, t) => Math.cos(t * 0.1)),
             Array.from({ length: 100 }, (_, t) => Math.sin(t * 0.6)),
-            Array.from({ length: 100 }, (_, t) => (t * 37 % 101) / 101),
+            Array.from({ length: 100 }, (_, t) => ((t * 37) % 101) / 101),
         ];
         for (const series of inputs) {
             const frames = [...mod.run({ series })];

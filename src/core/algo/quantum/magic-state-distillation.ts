@@ -128,7 +128,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 1,
         entities: makeBars(0b000000000000111, "sorted"),
         edges: [],
-        description: "Inputs 1, 2, and 3 have index vectors 1, 2, and 3, which XOR to zero: a weight-three logical error.",
+        description:
+            "Inputs 1, 2, and 3 have index vectors 1, 2, and 3, which XOR to zero: a weight-three logical error.",
         codeLineNumber: 1,
         layout: "array",
         meta: { ...metaBase, syndrome: 0, accepted: true },
@@ -138,7 +139,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 2,
         entities: makeBars(1, "error"),
         edges: [],
-        description: "A single error has syndrome equal to its index, which is nonzero, so this round is rejected.",
+        description:
+            "A single error has syndrome equal to its index, which is nonzero, so this round is rejected.",
         codeLineNumber: 2,
         layout: "array",
         meta: { ...metaBase, syndrome: 1, accepted: false },
@@ -148,7 +150,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 3,
         entities: makeBars(0b11, "comparing"),
         edges: [],
-        description: "Two errors on inputs 1 and 2 give syndrome 3, also nonzero, so the round is rejected again.",
+        description:
+            "Two errors on inputs 1 and 2 give syndrome 3, also nonzero, so the round is rejected again.",
         codeLineNumber: 3,
         layout: "array",
         meta: { ...metaBase, syndrome: 3, accepted: false },

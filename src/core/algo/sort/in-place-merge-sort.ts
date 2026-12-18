@@ -130,7 +130,9 @@ function mergeRange(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const arr: number[] = Array.isArray(input) ? [...(input as number[])] : [5, 1, 4, 2, 8, 3, 7, 6];
+    const arr: number[] = Array.isArray(input)
+        ? [...(input as number[])]
+        : [5, 1, 4, 2, 8, 3, 7, 6];
     const original = [...arr];
     const events: MergeEvent[] = [];
     let step = 0;

@@ -34,13 +34,45 @@ function valueFor(edges: Array<[string, string]>): number {
 
 describe("Fractional Chromatic Number", () => {
     it("gives 5/2 on the five-cycle", () => {
-        expect(valueFor([["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "A"]])).toBeCloseTo(2.5, 6);
+        expect(
+            valueFor([
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+                ["D", "E"],
+                ["E", "A"],
+            ]),
+        ).toBeCloseTo(2.5, 6);
     });
 
     it("matches the chromatic number on complete and bipartite graphs", () => {
-        expect(valueFor([["A", "B"], ["A", "C"], ["A", "D"], ["B", "C"], ["B", "D"], ["C", "D"]])).toBeCloseTo(4, 6);
-        expect(valueFor([["A", "B"], ["B", "C"], ["C", "D"]])).toBeCloseTo(2, 6);
-        expect(valueFor([["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "F"], ["F", "A"]])).toBeCloseTo(2, 6);
+        expect(
+            valueFor([
+                ["A", "B"],
+                ["A", "C"],
+                ["A", "D"],
+                ["B", "C"],
+                ["B", "D"],
+                ["C", "D"],
+            ]),
+        ).toBeCloseTo(4, 6);
+        expect(
+            valueFor([
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+            ]),
+        ).toBeCloseTo(2, 6);
+        expect(
+            valueFor([
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+                ["D", "E"],
+                ["E", "F"],
+                ["F", "A"],
+            ]),
+        ).toBeCloseTo(2, 6);
     });
 
     it("gives one on an edgeless graph", () => {
@@ -57,10 +89,14 @@ describe("Fractional Chromatic Number", () => {
         for (let a = 0; a < labels.length; a += 1) {
             for (let b = a + 1; b < labels.length; b += 1) {
                 const adjacent = input.edges.some(
-                    ([x, y]) => (x === labels[a] && y === labels[b]) || (x === labels[b] && y === labels[a]),
+                    ([x, y]) =>
+                        (x === labels[a] && y === labels[b]) ||
+                        (x === labels[b] && y === labels[a]),
                 );
                 if (!adjacent) {
-                    expect((meta.weights![a] ?? 0) + (meta.weights![b] ?? 0)).toBeLessThanOrEqual(1 + 1e-6);
+                    expect((meta.weights![a] ?? 0) + (meta.weights![b] ?? 0)).toBeLessThanOrEqual(
+                        1 + 1e-6,
+                    );
                 }
             }
         }

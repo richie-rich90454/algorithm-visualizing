@@ -59,12 +59,14 @@ function makeBars(residuals: number[], current: number, done: boolean): VisualEn
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RatioInput | null) ?? {};
     const pairs: Array<[number, number]> = (task.pairs ?? []).filter(
-        (p) => Array.isArray(p) && typeof p[0] === "number" && typeof p[1] === "number" && p[0] !== 0,
+        (p) =>
+            Array.isArray(p) && typeof p[0] === "number" && typeof p[1] === "number" && p[0] !== 0,
     );
     const populationX = typeof task.populationX === "number" ? task.populationX : 0;
-    const finiteCorrection = typeof task.finiteCorrection === "number"
-        ? Math.min(1, Math.max(0, task.finiteCorrection))
-        : 0;
+    const finiteCorrection =
+        typeof task.finiteCorrection === "number"
+            ? Math.min(1, Math.max(0, task.finiteCorrection))
+            : 0;
     const n = pairs.length;
 
     if (n === 0) {
@@ -87,7 +89,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const total = ratio * populationX;
     const residuals = pairs.map((p) => p[1] - ratio * p[0]);
     const meanResidual = residuals.reduce((a, b) => a + b, 0) / n;
-    const ssResidual = n > 1 ? residuals.reduce((acc, v) => acc + (v - meanResidual) ** 2, 0) / (n - 1) : 0;
+    const ssResidual =
+        n > 1 ? residuals.reduce((acc, v) => acc + (v - meanResidual) ** 2, 0) / (n - 1) : 0;
     const variance = n > 1 ? ((1 - finiteCorrection) / n) * ssResidual : 0;
 
     yield {
@@ -100,25 +103,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ratio, total, variance, xbar, sumX, sumY, residuals, count: n },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(residuals, -1, false),
+        edges: [],
+        description: `Sampled totals: x ${sumX.toFixed(2)}, y ${sumY.toFixed(2)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ratio, total, variance, xbar, sumX, sumY, residuals, count: n },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(residuals, -1, false),
+        edges: [],
+        description: `Ratio R = y total / x total = ${ratio.toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { ratio, total, variance, xbar, sumX, sumY, residuals, count: n },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(residuals, -1, false),
+        edges: [],
+        description: `Estimated population total = R * population x total = ${total.toFixed(3)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { ratio, total, variance, xbar, sumX, sumY, residuals, count: n },
+    };
 
     for (let i = 0; i < n; i += 1) {
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(residuals, i, false),
             edges: [],
-            description: `Unit ${i}: x ${pairs[i]![0].toFixed(2)}, y ${pairs[i]![1].toFixed(2)}, residual ${residuals[i]!.toFixed(3)}.`,
-            codeLineNumber: 3,
+            description: `Unit ${i}: x ${pairs[i]![0].toFixed(2)}, y ${pairs[i]![1].toFixed(2)}, residual y - R x ${residuals[i]!.toFixed(3)}.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { ratio, total, variance, xbar, sumX, sumY, residuals, count: n, revealed: i + 1 },
+            meta: {
+                ratio,
+                total,
+                variance,
+                xbar,
+                sumX,
+                sumY,
+                residuals,
+                count: n,
+                revealed: i + 1,
+            },
         };
-        step += 1;
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(residuals, -1, false),
+        edges: [],
+        description: `Residual spread ${ssResidual.toFixed(4)} with finite correction ${finiteCorrection} gives variance ${variance.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { ratio, total, variance, xbar, sumX, sumY, residuals, count: n },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(residuals, -1, true),
         edges: [],
-        description: `Ratio ${ratio.toFixed(4)} gives total ${total.toFixed(3)} with approximate variance ${variance.toFixed(4)}.`,
+        description: `Done: ratio ${ratio.toFixed(4)} gives total ${total.toFixed(3)} with approximate variance ${variance.toFixed(4)}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: { ratio, total, variance, xbar, sumX, sumY, residuals, count: n },
@@ -156,7 +204,13 @@ const module: AlgorithmModule = {
     category: "statistics-probability",
     complexity: { time: "O(n)", space: "O(n)" },
     defaultInput: {
-        pairs: [[2, 480], [3, 760], [1, 240], [4, 1010], [2, 510]],
+        pairs: [
+            [2, 480],
+            [3, 760],
+            [1, 240],
+            [4, 1010],
+            [2, 510],
+        ],
         populationX: 400,
         finiteCorrection: 0.1,
     },

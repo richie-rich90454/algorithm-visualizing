@@ -72,7 +72,12 @@ describe("Timestamp Ordering", () => {
         ];
         const frames = [...mod.run({ items, operations })];
         const verdicts = frames[frames.length - 1]?.meta["verdicts"] as string[];
-        expect(verdicts).toEqual(["T25:read:A=ok", "T10:write:A=reject", "T30:write:A=ok", "T20:read:A=reject"]);
+        expect(verdicts).toEqual([
+            "T25:read:A=ok",
+            "T10:write:A=reject",
+            "T30:write:A=ok",
+            "T20:read:A=reject",
+        ]);
     });
 
     it("terminates cleanly", () => {

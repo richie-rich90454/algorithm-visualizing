@@ -24,7 +24,9 @@ function mulberry32(seed: number) {
 }
 
 function pseudoIndex(seed: number, index: number): number {
-    return Math.floor(mulberry32((seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0)() * 4294967296) >>> 0;
+    return (
+        Math.floor(mulberry32((seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0)() * 4294967296) >>> 0
+    );
 }
 
 function checkFrames(frames: VisualFrame[], expectedCount: number): void {
@@ -46,7 +48,7 @@ describe("Argon2id toy model", () => {
     it("fills every block with the exact rotate-xor recurrence", () => {
         const input = { memoryBlocks: 16, seed: 5, passes: 1 };
         const frames = [...mod.run(input)];
-        checkFrames(frames, 1 + 15 + 1);
+        checkFrames(frames, 1 + 15 * 2 + 2);
         const memory: number[][] = [];
         memory[0] = Array.from({ length: 4 }, (_, j) =>
             rotl((input.seed + j * 0x9e3779b9) >>> 0, 3 + 5 * j),
@@ -55,25 +57,27 @@ describe("Argon2id toy model", () => {
         expect(initialWords).toEqual(
             memory[0]!.map((value) => (value >>> 0).toString(16).padStart(8, "0")),
         );
-        frames.slice(1, -1).forEach((frame, position) => {
-            const i = position + 1;
+        frames.slice(1, -2).forEach((frame, position) => {
+            const i = Math.floor(position / 2) + 1;
             const previous = memory[i - 1]!;
             const slice = Math.floor((i * 4) / input.memoryBlocks);
             const dataDependent = slice >= 2;
-            const reference = dataDependent
-                ? previous[0]! % i
-                : pseudoIndex(input.seed, i) % i;
+            const reference = dataDependent ? previous[0]! % i : pseudoIndex(input.seed, i) % i;
             const refBlock = memory[reference]!;
             const expected = previous.map((_value, j) =>
                 rotl(previous[(j + 1) % 4]! ^ refBlock[j]!, 5 + 3 * j),
             );
             memory[i] = expected;
-            expect(frame.meta["reference"]).toBe(reference);
-            expect(frame.meta["dataDependent"]).toBe(dataDependent);
-            expect(frame.meta["slice"]).toBe(slice);
-            const emitted = frame.meta["words"] as string[];
-            for (let j = 0; j < 4; j += 1) {
-                expect(emitted[j]).toBe((expected[j]! >>> 0).toString(16).padStart(8, "0"));
+            if (position % 2 === 0) {
+                // Every block emits a reference-choice frame, then a fill frame.
+                expect(frame.meta["reference"]).toBe(reference);
+                expect(frame.meta["dataDependent"]).toBe(dataDependent);
+                expect(frame.meta["slice"]).toBe(slice);
+            } else {
+                const emitted = frame.meta["words"] as string[];
+                for (let j = 0; j < 4; j += 1) {
+                    expect(emitted[j]).toBe((expected[j]! >>> 0).toString(16).padStart(8, "0"));
+                }
             }
         });
         const expectedTag = [0, 1, 2, 3]
@@ -85,8 +89,10 @@ describe("Argon2id toy model", () => {
 
     it("alternates data-independent and data-dependent slices as specified", () => {
         const frames = [...mod.run({ memoryBlocks: 16, seed: 9, passes: 1 })];
-        checkFrames(frames, 17);
-        const modes = frames.slice(1, -1).map((frame) => frame.meta["dataDependent"]);
+        checkFrames(frames, 33);
+        const referenceFrames = frames.slice(1, -2).filter((_frame, index) => index % 2 === 0);
+        expect(referenceFrames.length).toBe(15);
+        const modes = referenceFrames.map((frame) => frame.meta["dataDependent"]);
         expect(modes.slice(0, 7).every((m) => m === false)).toBe(true);
         expect(modes.slice(7).every((m) => m === true)).toBe(true);
     });
@@ -94,7 +100,7 @@ describe("Argon2id toy model", () => {
     it("is deterministic and handles multiple passes", () => {
         const input = { memoryBlocks: 8, seed: 3, passes: 2 };
         const frames = [...mod.run(input)];
-        checkFrames(frames, 1 + 7 * 2 + 1);
+        checkFrames(frames, 31);
         expect(frames.map((f) => f.meta["words"])).toEqual(
             [...mod.run(input)].map((f) => f.meta["words"]),
         );

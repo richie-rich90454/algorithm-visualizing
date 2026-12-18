@@ -140,6 +140,14 @@ describe("Radial Tree Layout", () => {
         expect(lines.size).toBe(mod.pseudocode?.length);
     });
 
+    it("terminates on a cyclic parent map", () => {
+        const frames = [...mod.run({ parentMap: { A: "B", B: "A" }, ids: ["A", "B"] })];
+        expect(frames.length).toBeGreaterThan(0);
+        expect(JSON.stringify(frames)).toBe(
+            JSON.stringify([...mod.run({ parentMap: { A: "B", B: "A" }, ids: ["A", "B"] })]),
+        );
+    });
+
     it("terminates and is deterministic", () => {
         const first = [...mod.run(mod.defaultInput)];
         expect(first.length).toBeLessThan(500);

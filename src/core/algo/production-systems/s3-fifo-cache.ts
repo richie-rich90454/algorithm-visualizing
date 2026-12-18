@@ -54,9 +54,10 @@ function makeBars(requests: number[], decisions: boolean[], current: number): Vi
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { capacity?: number; requests?: number[] } | null) ?? {};
     const capacity = Math.max(1, Math.min(12, Math.floor(task.capacity ?? 3)));
-    const requests = Array.isArray(task.requests) && task.requests.length > 0
-        ? task.requests.map((r) => Math.floor(r))
-        : [1, 2, 3, 1, 1, 1, 1, 4, 2, 1, 5, 2, 6, 1, 2];
+    const requests =
+        Array.isArray(task.requests) && task.requests.length > 0
+            ? task.requests.map((r) => Math.floor(r))
+            : [1, 2, 3, 1, 1, 1, 1, 4, 2, 1, 5, 2, 6, 1, 2];
     const smallLimit = Math.max(1, Math.floor(capacity * 0.2));
     const ghostLimit = capacity;
 
@@ -116,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(requests, decisions, i),
                 edges: [],
                 description: `Key ${key} is cached in ${inSmall ? "small" : "main"}: hit, frequency now ${frequency.get(key)}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "array",
                 meta: meta({ requestIndex: i, key, result: "hit" }),
             };
@@ -129,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(requests, decisions, i),
                 edges: [],
                 description: `Key ${key} is not cached: miss.`,
-                codeLineNumber: 3,
+                codeLineNumber: 1,
                 layout: "array",
                 meta: meta({ requestIndex: i, key, result: "miss" }),
             };
@@ -144,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeBars(requests, decisions, i),
                     edges: [],
                     description: `Key ${key} was in the ghost queue, so it re-enters at the head of main.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: 1,
                     layout: "array",
                     meta: meta({ requestIndex: i, key, inserted: "main" }),
                 };
@@ -156,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeBars(requests, decisions, i),
                     edges: [],
                     description: `Key ${key} enters the head of small with frequency zero.`,
-                    codeLineNumber: 5,
+                    codeLineNumber: 1,
                     layout: "array",
                     meta: meta({ requestIndex: i, key, inserted: "small" }),
                 };
@@ -170,7 +171,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(requests, decisions, i),
                 edges: [],
                 description: `Cache holds ${small.length + main.length} keys over capacity ${capacity}; eviction starts.`,
-                codeLineNumber: 6,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: meta({ requestIndex: i, key }),
             };
@@ -192,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeBars(requests, decisions, i),
                     edges: [],
                     description: `Small tail ${victim} has frequency ${f}: ${f > 0 ? "demote to main" : "evict to ghost"}.`,
-                    codeLineNumber: 7,
+                    codeLineNumber: 3,
                     layout: "array",
                     meta: meta({ requestIndex: i, key, victim, victimFreq: f }),
                 };
@@ -210,7 +211,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeBars(requests, decisions, i),
                     edges: [],
                     description: `Main tail ${victim} has frequency ${f}: ${f > 0 ? "reinsert with lower frequency" : "evict"}.`,
-                    codeLineNumber: 8,
+                    codeLineNumber: 4,
                     layout: "array",
                     meta: meta({ requestIndex: i, key, victim, victimFreq: f }),
                 };
@@ -224,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(requests, decisions, -1),
         edges: [],
         description: `Done: ${hits} hit(s), ${misses} miss(s); small [${small.join(", ")}], main [${main.join(", ")}], ghost [${ghost.join(", ")}].`,
-        codeLineNumber: 9,
+        codeLineNumber: 5,
         layout: "array",
         meta: meta({ hitRate: requests.length === 0 ? 0 : hits / requests.length }),
     };
@@ -265,11 +266,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with empty small, main, and ghost queues",
-        "for each requested key",
-        "if the key is cached count a hit and raise its frequency",
-        "otherwise count a miss",
-        "if the key waits in the ghost queue move it to main",
-        "otherwise insert it at the head of small",
+        "for each requested key; if the key is cached count a hit and raise its frequency; otherwise count a miss; if the key waits in the ghost queue move it to main; otherwise insert it at the head of small",
         "while the cache holds more than its capacity",
         "take the tail of small and demote or evict it",
         "or take the tail of main and demote or evict it",

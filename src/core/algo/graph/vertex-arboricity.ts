@@ -32,10 +32,17 @@ interface Input {
 }
 
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["A", "C"], ["A", "E"], ["A", "F"],
-    ["B", "C"], ["B", "D"], ["B", "F"],
-    ["C", "D"], ["C", "E"],
-    ["D", "E"], ["D", "F"],
+    ["A", "B"],
+    ["A", "C"],
+    ["A", "E"],
+    ["A", "F"],
+    ["B", "C"],
+    ["B", "D"],
+    ["B", "F"],
+    ["C", "D"],
+    ["C", "E"],
+    ["D", "E"],
+    ["D", "F"],
     ["E", "F"],
 ];
 
@@ -45,7 +52,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = [a, b].sort().join("|");
@@ -125,10 +133,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const empty = new Array<number>(n).fill(-1);
-    yield snap(`Read ${pairs.length} edge(s) over ${n} vertex(s) and build the adjacency.`, 0, empty, {
-        vertices: n,
-        edges: pairs.length,
-    });
+    yield snap(
+        `Read ${pairs.length} edge(s) over ${n} vertex(s) and build the adjacency.`,
+        0,
+        empty,
+        {
+            vertices: n,
+            edges: pairs.length,
+        },
+    );
 
     const isForest = (members: number[]): boolean => {
         if (members.length === 0) return true;
@@ -202,20 +215,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
     const upper = Math.max(1, greedyUsed);
-    yield snap(`Greedy partition uses ${upper} forest color(s), giving an upper bound.`, 2, greedy, {
-        upper,
-        used: upper,
-    });
+    yield snap(
+        `Greedy partition uses ${upper} forest color(s), giving an upper bound.`,
+        2,
+        greedy,
+        {
+            upper,
+            used: upper,
+        },
+    );
 
     let tries = 0;
+    // shortcut: the partition search is k^V, so cap the number of tries.
+    const MAX_TRIES = 20000;
+    let exhausted = false;
     const exactColors = new Array<number>(n).fill(-1);
     let solution: number[] | null = null;
     let provenK = upper;
 
-    function* search(vertex: number, colors: number[], used: number, k: number): Generator<VisualFrame, number[] | null, unknown> {
+    function* search(
+        vertex: number,
+        colors: number[],
+        used: number,
+        k: number,
+    ): Generator<VisualFrame, number[] | null, unknown> {
+        if (exhausted) return null;
         if (vertex === n) return colors.slice();
         const limit = Math.min(k, used + 1);
         for (let color = 0; color < limit; color += 1) {
+            if (tries >= MAX_TRIES) {
+                exhausted = true;
+                return null;
+            }
             colors[vertex] = color;
             tries += 1;
             if (isForest(membersOf(colors, color))) {
@@ -251,16 +282,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             provenK = k;
             break;
         }
-        yield snap(`No valid partition with ${k} color(s); raise k.`, 4, exactColors, { k, tries, failed: true });
+        if (exhausted) {
+            yield snap(`Search budget exhausted while trying k=${k}.`, 4, exactColors, {
+                k,
+                tries,
+            });
+            break;
+        }
+        yield snap(`No valid partition with ${k} color(s); raise k.`, 4, exactColors, {
+            k,
+            tries,
+            failed: true,
+        });
     }
 
     const finalColors = solution ?? greedy;
     for (const node of nodes) node.state = "sorted";
     yield snap(
-        `Done: vertex arboricity ${provenK}; partition ${finalColors.map((color, v) => `${labels[v]}=c${color}`).join(", ")}.`,
+        `Done: ${exhausted && !solution ? "upper bound on the" : ""} vertex arboricity ${provenK}; partition ${finalColors.map((color, v) => `${labels[v]}=c${color}`).join(", ")}.`,
         5,
         finalColors,
-        { arboricity: provenK, colors: [...finalColors], tries },
+        {
+            arboricity: provenK,
+            exact: !exhausted || solution !== null,
+            colors: [...finalColors],
+            tries,
+        },
     );
 }
 
@@ -295,10 +342,17 @@ const module: AlgorithmModule = {
     complexity: { time: "O(k^V (V + E))", space: "O(V + E)" },
     defaultInput: {
         edges: [
-            ["A", "B"], ["A", "C"], ["A", "E"], ["A", "F"],
-            ["B", "C"], ["B", "D"], ["B", "F"],
-            ["C", "D"], ["C", "E"],
-            ["D", "E"], ["D", "F"],
+            ["A", "B"],
+            ["A", "C"],
+            ["A", "E"],
+            ["A", "F"],
+            ["B", "C"],
+            ["B", "D"],
+            ["B", "F"],
+            ["C", "D"],
+            ["C", "E"],
+            ["D", "E"],
+            ["D", "F"],
             ["E", "F"],
         ],
     },

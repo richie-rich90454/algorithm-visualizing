@@ -64,10 +64,18 @@ describe("Citation-kNN (Multiple-Instance Learning)", () => {
             .sort((a, b) => a - b);
         const citers: number[] = [];
         for (let i = 0; i < n; i += 1) {
-            const neighbors = [{ value: oracleDistance(input.bags[i]?.points ?? [], input.testBag), index: -1 }];
+            const neighbors = [
+                { value: oracleDistance(input.bags[i]?.points ?? [], input.testBag), index: -1 },
+            ];
             for (let j = 0; j < n; j += 1) {
                 if (j !== i) {
-                    neighbors.push({ value: oracleDistance(input.bags[i]?.points ?? [], input.bags[j]?.points ?? []), index: j });
+                    neighbors.push({
+                        value: oracleDistance(
+                            input.bags[i]?.points ?? [],
+                            input.bags[j]?.points ?? [],
+                        ),
+                        index: j,
+                    });
                 }
             }
             neighbors.sort((a, b) => a.value - b.value || a.index - b.index);
@@ -76,12 +84,23 @@ describe("Citation-kNN (Multiple-Instance Learning)", () => {
             }
         }
         const final = frames[frames.length - 1];
-        const reportedReferences = String(final?.meta["references"]).split(",").filter((value) => value.length > 0).map(Number).sort((a, b) => a - b);
-        const reportedCiters = String(final?.meta["citers"]).split(",").filter((value) => value.length > 0).map(Number).sort((a, b) => a - b);
+        const reportedReferences = String(final?.meta["references"])
+            .split(",")
+            .filter((value) => value.length > 0)
+            .map(Number)
+            .sort((a, b) => a - b);
+        const reportedCiters = String(final?.meta["citers"])
+            .split(",")
+            .filter((value) => value.length > 0)
+            .map(Number)
+            .sort((a, b) => a - b);
         expect(reportedReferences).toEqual(references);
         expect(reportedCiters).toEqual(citers);
-        const participants = [...references, ...citers];
-        const vote = participants.reduce((sum, index) => sum + (input.bags[index]?.label === 1 ? 1 : -1), 0);
+        const participants = [...new Set([...references, ...citers])];
+        const vote = participants.reduce(
+            (sum, index) => sum + (input.bags[index]?.label === 1 ? 1 : -1),
+            0,
+        );
         expect(Number(final?.meta["vote"])).toBe(vote);
         expect(Number(final?.meta["prediction"])).toBe(vote >= 0 ? 1 : 0);
     });
@@ -95,5 +114,18 @@ describe("Citation-kNN (Multiple-Instance Learning)", () => {
             // drain
         }
         expect(generator.next().done).toBe(true);
+    });
+
+    it("counts a bag that is both a reference and a citer only once in the vote", () => {
+        const bags: Bag[] = [
+            { points: [[0, 0]], label: 0 },
+            { points: [[0.1, 0]], label: 1 },
+            { points: [[0.2, 0]], label: 0 },
+        ];
+        const frames = [...mod.run({ bags, testBag: [[0.05, 0]], k: 1 })];
+        const final = frames[frames.length - 1]!;
+        expect(String(final.meta["references"]).split(",")).toContain("0");
+        expect(String(final.meta["citers"]).split(",")).toContain("0");
+        expect(Number(final.meta["vote"])).toBe(0);
     });
 });

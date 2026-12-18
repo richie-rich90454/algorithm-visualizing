@@ -34,7 +34,10 @@ function rankData(values: number[]): number[] {
     let i = 0;
     while (i < indexed.length) {
         let j = i + 1;
-        while (j < indexed.length && (indexed[j] as { value: number }).value === (indexed[i] as { value: number }).value) {
+        while (
+            j < indexed.length &&
+            (indexed[j] as { value: number }).value === (indexed[i] as { value: number }).value
+        ) {
             j += 1;
         }
         const averageRank = (i + 1 + j) / 2;
@@ -75,8 +78,13 @@ function exactPValue(ranks: number[], n1: number, observedU: number): number {
 /** Abramowitz-Stegun approximation to the standard normal CDF. */
 function normalCdf(z: number): number {
     const t = 1 / (1 + 0.2316419 * Math.abs(z));
-    const poly = 0.319381530 * t - 0.356563782 * t ** 2 + 1.781477937 * t ** 3 - 1.821255978 * t ** 4 + 1.330274429 * t ** 5;
-    const upper = Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI) * poly;
+    const poly =
+        0.31938153 * t -
+        0.356563782 * t ** 2 +
+        1.781477937 * t ** 3 -
+        1.821255978 * t ** 4 +
+        1.330274429 * t ** 5;
+    const upper = (Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)) * poly;
     return z >= 0 ? 1 - upper : upper;
 }
 
@@ -89,7 +97,7 @@ function approxPValue(ranks: number[], n1: number, observedU: number): number {
     for (const r of ranks) counts.set(r, (counts.get(r) ?? 0) + 1);
     let tieTerm = 0;
     for (const size of counts.values()) tieTerm += size ** 3 - size;
-    const variance = (n1 * n2 / 12) * (n + 1 - tieTerm / (n * (n - 1)));
+    const variance = ((n1 * n2) / 12) * (n + 1 - tieTerm / (n * (n - 1)));
     if (variance <= 0) return 1;
     const z = (observedU - mean + 0.5) / Math.sqrt(variance);
     return Math.min(1, 2 * normalCdf(z));
@@ -115,7 +123,8 @@ function makeCells(
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
                 label,
-                value: row === 0 ? entry.value : row === 1 ? entry.rank : entry.group === "x" ? 1 : 0,
+                value:
+                    row === 0 ? entry.value : row === 1 ? entry.rank : entry.group === "x" ? 1 : 0,
                 state,
                 x: 0,
                 y: 0,
@@ -138,7 +147,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const all = [...x, ...y];
     const ranks = rankData(all);
     const pooled = all
-        .map((value, index) => ({ value, rank: ranks[index] as number, group: index < n1 ? "x" : "y" }))
+        .map((value, index) => ({
+            value,
+            rank: ranks[index] as number,
+            group: index < n1 ? "x" : "y",
+        }))
         .sort((a, b) => a.value - b.value);
 
     let r1 = 0;
@@ -157,7 +170,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Pool ${n} observations from samples of size ${n1} and ${n2}, then rank them from smallest to largest.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 3, cols: n, n1, n2, u1: 0, u2: 0, u: 0, pValue: 1, method: exact ? "exact" : "normal" },
+        meta: {
+            rows: 3,
+            cols: n,
+            n1,
+            n2,
+            u1: 0,
+            u2: 0,
+            u: 0,
+            pValue: 1,
+            method: exact ? "exact" : "normal",
+        },
     };
     let step = 1;
     for (let i = 0; i < n; i += 1) {
@@ -168,19 +191,76 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Ranked observation ${i + 1} of ${n}: value ${(pooled[i] as { value: number }).value} has rank ${(pooled[i] as { rank: number }).rank.toFixed(1)} in sample ${(pooled[i] as { group: string }).group}.`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: 3, cols: n, n1, n2, u1: 0, u2: 0, u: 0, pValue: 1, method: exact ? "exact" : "normal" },
+            meta: {
+                rows: 3,
+                cols: n,
+                n1,
+                n2,
+                u1: 0,
+                u2: 0,
+                u: 0,
+                pValue: 1,
+                method: exact ? "exact" : "normal",
+            },
         };
         step += 1;
     }
 
+    const finalMeta = {
+        rows: 3,
+        cols: n,
+        n1,
+        n2,
+        u1,
+        u2,
+        u,
+        pValue,
+        method: exact ? "exact" : "normal",
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(pooled, n),
+        edges: [],
+        description: `Rank sum of sample x: ${r1.toFixed(1)}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(pooled, n),
+        edges: [],
+        description: `U1 = rank sum - n1 (n1 + 1) / 2 = ${u1.toFixed(1)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(pooled, n),
+        edges: [],
+        description: `U2 = n1 n2 - U1 = ${u2.toFixed(1)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: finalMeta,
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(pooled, n),
+        edges: [],
+        description: `U = min(U1, U2) = ${u.toFixed(1)}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: finalMeta,
+    };
     yield {
         stepNumber: step,
         entities: makeCells(pooled, n),
         edges: [],
-        description: `U1=${u1.toFixed(1)}, U2=${u2.toFixed(1)}, U=${u.toFixed(1)}; ${exact ? "exact" : "normal-approximation"} p-value ${pValue.toFixed(4)}.`,
-        codeLineNumber: 4,
+        description: `${exact ? "Exact enumeration" : "Tie-corrected normal approximation"} gives p-value ${pValue.toFixed(4)} for U=${u.toFixed(1)}.`,
+        codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: 3, cols: n, n1, n2, u1, u2, u, pValue, method: exact ? "exact" : "normal" },
+        meta: finalMeta,
     };
 }
 

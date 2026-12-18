@@ -22,4 +22,14 @@ describe("BHeapExternal", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("paginates and reports the minimum independently", () => {
+        const frames = [...mod.run({ keys: [9, 4, 7, 1] })];
+        // Two pages of at most three: [1,4,7] and [9].
+        expect(frames.at(-1)?.meta.pages).toBe(2);
+        expect(frames.at(-1)?.description).toContain("minimum 1");
+        const empty = [...mod.run({ keys: [] })];
+        expect(empty.at(-1)?.meta.pages).toBe(0);
+        expect(empty.at(-1)?.description).toContain("minimum -1");
+    });
 });

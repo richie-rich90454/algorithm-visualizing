@@ -43,8 +43,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
-    const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
-    const edges = makeGraphEdges(adjacency);
+    const nodes = makeGraphNodes(labels);
+    const neighborSets = new Map<string, Set<string>>(labels.map((l) => [l, new Set<string>()]));
+    for (const [u, vs] of Object.entries(adjacency)) {
+        for (const v of vs) {
+            if (u === v) continue;
+            neighborSets.get(u)?.add(v);
+            neighborSets.get(v)?.add(u);
+        }
+    }
+    const edges = makeGraphEdges(
+        Object.fromEntries([...neighborSets].map(([l, s]) => [l, [...s]])),
+    );
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const setN = (v: string, s: EntityState): void => {
         const n = byId.get(`node-${v}`);
@@ -85,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const q = [s];
         while (q.length > 0) {
             const u = q.shift() as string;
-            for (const v of adjacency[u] ?? []) {
+            for (const v of neighborSets.get(u) ?? []) {
                 if ((dist.get(v) as number) === Infinity) {
                     dist.set(v, (dist.get(u) as number) + 1);
                     q.push(v);
@@ -114,30 +124,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         3,
         { radius, diameter },
     );
+    step += 1;
     yield snap(`Done: center and periphery identified.`, 4, { radius, diameter });
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The eccentricity of a vertex is the distance to its farthest neighbor. The smallest eccentricity is the radius and the vertices achieving it form the center; the largest eccentricity is the diameter and the vertices achieving it form the periphery. One breadth-first search per vertex fills the table.",
-        "invariants": [
+        intuition:
+            "The eccentricity of a vertex is the distance to its farthest neighbor. The smallest eccentricity is the radius and the vertices achieving it form the center; the largest eccentricity is the diameter and the vertices achieving it form the periphery. One breadth-first search per vertex fills the table.",
+        invariants: [
             "BFS from a vertex gives exact distances to all others.",
             "Eccentricity is the maximum of those distances.",
-            "Radius is the minimum eccentricity and diameter is the maximum."
+            "Radius is the minimum eccentricity and diameter is the maximum.",
         ],
-        "correctness": "Because BFS distances are shortest-path distances, the farthest distance is exactly the eccentricity. Taking the minimum over vertices gives the radius by definition, and taking the maximum gives the diameter, so the reported center and periphery are correct.",
-        "complexityRationale": "V breadth-first searches cost O(V(V + E)) time, and distance and eccentricity arrays use O(V) space per search.",
-        "uses": [
+        correctness:
+            "Because BFS distances are shortest-path distances, the farthest distance is exactly the eccentricity. Taking the minimum over vertices gives the radius by definition, and taking the maximum gives the diameter, so the reported center and periphery are correct.",
+        complexityRationale:
+            "V breadth-first searches cost O(V(V + E)) time, and distance and eccentricity arrays use O(V) space per search.",
+        uses: [
             "Choosing optimal locations for facilities such as hospitals or servers",
             "Measuring the size and shape of a network",
-            "Summarizing graph topology in network analysis"
+            "Summarizing graph topology in network analysis",
         ],
-        "references": [
+        references: [
             "Harary, Graph Theory",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, breadth-first search"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, breadth-first search",
         ],
-        "workedExample": "On the path A-B-C-D-E, BFS from C reaches the ends in 2 hops so eccentricity is 2, the minimum, making C the center and radius 2. BFS from A or E reaches the far end in 4 hops, the maximum, so A and E form the periphery with diameter 4."
+        workedExample:
+            "On the path A-B-C-D-E, BFS from C reaches the ends in 2 hops so eccentricity is 2, the minimum, making C the center and radius 2. BFS from A or E reaches the far end in 4 hops, the maximum, so A and E form the periphery with diameter 4.",
     },
     id: "graph-center-periphery-eccentricity",
     name: "Center / Periphery (Eccentricity)",

@@ -192,7 +192,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     if (popped.length === 1) {
                         blockKind = "bridge";
                         blockValid = true;
-                    } else if (popped.length === vertices.size && [...degree.values()].every((d) => d === 2)) {
+                    } else if (
+                        popped.length === vertices.size &&
+                        [...degree.values()].every((d) => d === 2)
+                    ) {
                         blockKind = "cycle";
                         blockValid = true;
                     } else {
@@ -235,7 +238,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         5,
         { blocks },
     );
-    yield snap(cactus ? "The graph is a cactus." : "The graph is not a cactus.", 6, { cactus }, true);
+    yield snap(
+        cactus ? "The graph is a cactus." : "The graph is not a cactus.",
+        6,
+        { cactus },
+        true,
+    );
 }
 
 const module: AlgorithmModule = {

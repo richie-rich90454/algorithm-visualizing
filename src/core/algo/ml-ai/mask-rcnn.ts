@@ -133,38 +133,50 @@ function makeCells(aligned: number[][], mask: number[][]): VisualEntity[] {
             });
         }
     }
-    mask.forEach((row, r) => row.forEach((cls, c) => {
-        entities.push({
-            id: `mask-${r}-${c}`,
-            type: "cell",
-            label: `${cls}`,
-            value: cls,
-            state: "sorted",
-            x: 0,
-            y: 0,
-            width: 0,
-            height: 0,
-            metadata: { row: r, col: c, kind: "mask" },
-        });
-    }));
+    mask.forEach((row, r) =>
+        row.forEach((cls, c) => {
+            entities.push({
+                id: `mask-${r}-${c}`,
+                type: "cell",
+                label: `${cls}`,
+                value: cls,
+                state: "sorted",
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: { row: r, col: c, kind: "mask" },
+            });
+        }),
+    );
     return entities;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MaskInput | null) ?? {};
-    const featureMap = (task.featureMap ?? [
-        [1, 2, 3, 4],
-        [5, 6, 7, 8],
-        [9, 10, 11, 12],
-        [13, 14, 15, 16],
-    ]).map((row) => [...row]);
+    const featureMap = (
+        task.featureMap ?? [
+            [1, 2, 3, 4],
+            [5, 6, 7, 8],
+            [9, 10, 11, 12],
+            [13, 14, 15, 16],
+        ]
+    ).map((row) => [...row]);
     const roi: Box = [...(task.roi ?? [0, 0, 4, 4])] as Box;
     const [outH, outW] = task.alignedSize ?? [2, 2];
     const samplingRatio = Math.max(1, Math.floor(task.samplingRatio ?? 2));
-    const maskLogits = (task.maskLogits ?? [
-        [[0.1, 0.2], [1.5, 0.3]],
-        [[0.9, 1.2], [0.1, 2.0]],
-    ]).map((cls) => cls.map((row) => [...row]));
+    const maskLogits = (
+        task.maskLogits ?? [
+            [
+                [0.1, 0.2],
+                [1.5, 0.3],
+            ],
+            [
+                [0.9, 1.2],
+                [0.1, 2.0],
+            ],
+        ]
+    ).map((cls) => cls.map((row) => [...row]));
     const { aligned, samples } = roiAlign(featureMap, roi, outH, outW, samplingRatio);
     const { mask } = maskArgmax(maskLogits);
     const rows = outH * 2;
@@ -173,27 +185,123 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(aligned, mask.map((row) => row.map(() => -1))),
+        entities: makeCells(
+            aligned,
+            mask.map((row) => row.map(() => -1)),
+        ),
         edges: [],
         description: `Mask R-CNN: RoIAlign over ${(roi ?? []).join(",")} into ${outH} by ${outW} with ${samplingRatio} samples per axis.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows, cols, featureMap, roi, outH, outW, samplingRatio, aligned: [], samples, maskLogits },
+        meta: {
+            rows,
+            cols,
+            featureMap,
+            roi,
+            outH,
+            outW,
+            samplingRatio,
+            aligned: [],
+            samples,
+            maskLogits,
+        },
     };
     step += 1;
 
     for (let r = 0; r < outH; r += 1) {
+        const rowStates = mask.map((row) => row.map(() => -1));
         yield {
             stepNumber: step,
-            entities: makeCells(aligned.slice(0, r + 1), mask.map((row) => row.map(() => -1))),
+            entities: makeCells(aligned.slice(0, r + 1), rowStates),
             edges: [],
-            description: `Aligned row ${r}: ${(aligned[r] ?? []).map((v) => v.toFixed(2)).join(",")} from bilinear samples.`,
-            codeLineNumber: r === 0 ? 2 : 4,
+            description: `Row ${r}: divide region ${(roi ?? []).join(",")} into ${outW} fractional bins.`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows, cols, roi, outH, outW, aligned: aligned.slice(0, r + 1), samples, maskLogits },
+            meta: {
+                rows,
+                cols,
+                roi,
+                outH,
+                outW,
+                aligned: aligned.slice(0, r + 1),
+                samples,
+                maskLogits,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(aligned.slice(0, r + 1), rowStates),
+            edges: [],
+            description: `Row ${r}: place ${samplingRatio} sampling point(s) per axis at fractional bin centers.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows,
+                cols,
+                roi,
+                outH,
+                outW,
+                samplingRatio,
+                aligned: aligned.slice(0, r + 1),
+                samples,
+                maskLogits,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(aligned.slice(0, r + 1), rowStates),
+            edges: [],
+            description: `Row ${r}: bilinearly interpolate the feature map at each sampling point.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows,
+                cols,
+                roi,
+                outH,
+                outW,
+                aligned: aligned.slice(0, r + 1),
+                samples,
+                maskLogits,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(aligned.slice(0, r + 1), rowStates),
+            edges: [],
+            description: `Row ${r}: average the samples into aligned cell [${(aligned[r] ?? []).map((v) => v.toFixed(2)).join(",")}].`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows,
+                cols,
+                roi,
+                outH,
+                outW,
+                aligned: aligned.slice(0, r + 1),
+                samples,
+                maskLogits,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            aligned,
+            mask.map((row) => row.map(() => -1)),
+        ),
+        edges: [],
+        description: `Feed the aligned grid to the mask branch with ${maskLogits.length} class logit map(s).`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows, cols, roi, outH, outW, aligned, samples, maskLogits },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -236,13 +344,24 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(ph * pw * s^2)", space: "O(ph * pw * classes)" },
     defaultInput: {
-        featureMap: [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16]],
+        featureMap: [
+            [1, 2, 3, 4],
+            [5, 6, 7, 8],
+            [9, 10, 11, 12],
+            [13, 14, 15, 16],
+        ],
         roi: [0, 0, 4, 4],
         alignedSize: [2, 2],
         samplingRatio: 2,
         maskLogits: [
-            [[0.1, 0.2], [1.5, 0.3]],
-            [[0.9, 1.2], [0.1, 2.0]],
+            [
+                [0.1, 0.2],
+                [1.5, 0.3],
+            ],
+            [
+                [0.9, 1.2],
+                [0.1, 2.0],
+            ],
         ],
     },
     visualType: "grid",

@@ -59,7 +59,8 @@ describe("CudaThreadHierarchy", () => {
                 const first = result.warp * warpSize;
                 const last = Math.min((result.warp + 1) * warpSize, blockDim);
                 let sum = 0;
-                for (let thread = first; thread < last; thread += 1) sum += values[result.block * blockDim + thread] ?? 0;
+                for (let thread = first; thread < last; thread += 1)
+                    sum += values[result.block * blockDim + thread] ?? 0;
                 expect(result.sum).toBe(sum);
             }
         }

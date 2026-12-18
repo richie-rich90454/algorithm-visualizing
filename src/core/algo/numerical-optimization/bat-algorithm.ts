@@ -72,13 +72,27 @@ function makeBars(best: number[], changed: number): VisualEntity[] {
 /** The bat algorithm generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BatInput | null) ?? {};
-    const dimension = typeof task.dimension === "number" && task.dimension >= 1 ? Math.min(4, Math.floor(task.dimension)) : 2;
-    const populationSize = typeof task.population === "number" && task.population >= 2 ? Math.min(40, Math.floor(task.population)) : 12;
-    const generations = typeof task.generations === "number" && task.generations >= 1 ? Math.min(400, Math.floor(task.generations)) : 80;
+    const dimension =
+        typeof task.dimension === "number" && task.dimension >= 1
+            ? Math.min(4, Math.floor(task.dimension))
+            : 2;
+    const populationSize =
+        typeof task.population === "number" && task.population >= 2
+            ? Math.min(40, Math.floor(task.population))
+            : 12;
+    const generations =
+        typeof task.generations === "number" && task.generations >= 1
+            ? Math.min(400, Math.floor(task.generations))
+            : 80;
     const frequencyMin = typeof task.frequencyMin === "number" ? task.frequencyMin : 0;
-    const frequencyMax = typeof task.frequencyMax === "number" && task.frequencyMax > frequencyMin ? task.frequencyMax : 1;
-    const loudness0 = typeof task.loudness === "number" && task.loudness > 0 ? Math.min(1, task.loudness) : 0.9;
-    const pulse0 = typeof task.pulse === "number" && task.pulse > 0 ? Math.min(1, task.pulse) : 0.15;
+    const frequencyMax =
+        typeof task.frequencyMax === "number" && task.frequencyMax > frequencyMin
+            ? task.frequencyMax
+            : 1;
+    const loudness0 =
+        typeof task.loudness === "number" && task.loudness > 0 ? Math.min(1, task.loudness) : 0.9;
+    const pulse0 =
+        typeof task.pulse === "number" && task.pulse > 0 ? Math.min(1, task.pulse) : 0.15;
     const lower = typeof task.lower === "number" ? task.lower : -5;
     const upper = typeof task.upper === "number" && task.upper > lower ? task.upper : 5;
     const random = makeRandom(typeof task.seed === "number" ? task.seed : 23);
@@ -86,7 +100,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let positions: number[][] = Array.from({ length: populationSize }, () =>
         Array.from({ length: dimension }, () => lower + random() * (upper - lower)),
     );
-    const velocities: number[][] = Array.from({ length: populationSize }, () => new Array<number>(dimension).fill(0));
+    const velocities: number[][] = Array.from({ length: populationSize }, () =>
+        new Array<number>(dimension).fill(0),
+    );
     const loudness = new Array<number>(populationSize).fill(loudness0);
     const pulse = new Array<number>(populationSize).fill(pulse0);
     let values = positions.map(objective);
@@ -125,7 +141,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const frequency = frequencyMin + (frequencyMax - frequencyMin) * random();
             const candidate: number[] = new Array<number>(dimension).fill(0);
             for (let k = 0; k < dimension; k += 1) {
-                const velocity = (velocities[i]![k] ?? 0) + ((positions[i]![k] ?? 0) - (best[k] ?? 0)) * frequency;
+                const velocity =
+                    (velocities[i]![k] ?? 0) +
+                    ((positions[i]![k] ?? 0) - (best[k] ?? 0)) * frequency;
                 velocities[i]![k] = velocity;
                 candidate[k] = (positions[i]![k] ?? 0) + velocity;
             }
@@ -149,13 +167,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
-        const changed = best.findIndex((value, k) => Math.abs(value - (previousBest[k] ?? 0)) > 1e-12);
+        const changed = best.findIndex(
+            (value, k) => Math.abs(value - (previousBest[k] ?? 0)) > 1e-12,
+        );
         yield {
             stepNumber: step++,
             entities: makeBars(best, changed),
             edges: [],
             description: `Generation ${generation + 1}: best bat objective ${bestValue.toFixed(6)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: generation < 5 ? [1, 2, 4, 5, 6][generation]! : 3,
             layout: "array",
             meta: meta(generation + 1, changed, false),
         };

@@ -61,9 +61,11 @@ function normalize(input: unknown): Record<string, string[]> {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const adjacency = normalize(input);
     const labels = Object.keys(adjacency).slice(0, 10);
+    const allLabels = Object.keys(adjacency);
     const keep = new Set(labels);
     const restricted: Record<string, string[]> = {};
-    for (const label of labels) restricted[label] = (adjacency[label] ?? []).filter((v) => keep.has(v));
+    for (const label of labels)
+        restricted[label] = (adjacency[label] ?? []).filter((v) => keep.has(v));
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
@@ -140,7 +142,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const subsetStates = (mask: number, current = -1): Map<string, EntityState> => {
         const states = new Map<string, EntityState>();
         labels.forEach((label, i) => {
-            states.set(label, i === current ? "comparing" : ((mask >> i) & 1) === 1 ? "visited" : "unvisited");
+            states.set(
+                label,
+                i === current ? "comparing" : ((mask >> i) & 1) === 1 ? "visited" : "unvisited",
+            );
         });
         return states;
     };
@@ -150,6 +155,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: pairs.length,
     });
     step += 1;
+    if (allLabels.length > labels.length) {
+        yield snapshot(
+            `Input has ${allLabels.length} vertices; the exact subset DP is capped at ${labels.length}, so the minimum sum cut is undecided.`,
+            7,
+            new Map(),
+            { bestCost: "undecided", capped: true },
+        );
+        return;
+    }
 
     yield snapshot(`Cut sizes δ(S) computed for all ${size} subsets.`, 1, new Map(), {
         subsets: size,
@@ -196,20 +210,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let prefix = "";
     for (let i = 0; i < order.length; i += 1) {
         prefix = prefix.length === 0 ? (order[i] as string) : `${prefix},${order[i]}`;
-        const mask = order.slice(0, i + 1).reduce((acc, label) => acc | (1 << (index.get(label) ?? 0)), 0);
-        yield snapshot(`Recover ${prefix} (cut ${cut[mask]}).`, 6, subsetStates(mask, index.get(order[i] as string)), {
-            prefix,
-            cut: cut[mask] ?? 0,
-        });
+        const mask = order
+            .slice(0, i + 1)
+            .reduce((acc, label) => acc | (1 << (index.get(label) ?? 0)), 0);
+        yield snapshot(
+            `Recover ${prefix} (cut ${cut[mask]}).`,
+            6,
+            subsetStates(mask, index.get(order[i] as string)),
+            {
+                prefix,
+                cut: cut[mask] ?? 0,
+            },
+        );
         step += 1;
     }
 
     const finalStates = new Map<string, EntityState>(labels.map((label) => [label, "sorted"]));
-    yield snapshot(`Minimum sum cut is ${dp[full]} for order ${order.join(" -> ")}.`, 7, finalStates, {
-        bestOrder: order.join(","),
-        bestCost: dp[full] ?? 0,
-        cutSequence: cutSequence.join(","),
-    });
+    yield snapshot(
+        `Minimum sum cut is ${dp[full]} for order ${order.join(" -> ")}.`,
+        7,
+        finalStates,
+        {
+            bestOrder: order.join(","),
+            bestCost: dp[full] ?? 0,
+            cutSequence: cutSequence.join(","),
+        },
+    );
 }
 
 const module: AlgorithmModule = {

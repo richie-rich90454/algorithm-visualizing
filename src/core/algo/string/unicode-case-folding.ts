@@ -36,32 +36,38 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 const FULL_FOLD: Record<string, string> = {
-    "ß": "ss",
-    "ẞ": "ss",
-    "İ": "i\u0307",
-    "ſ": "s",
-    "ς": "σ",
-    "Σ": "σ",
-    "Ϲ": "ϲ",
-    "Ϻ": "ϻ",
-    "ﬀ": "ff",
-    "ﬁ": "fi",
-    "ﬂ": "fl",
-    "ﬃ": "ffi",
-    "ﬄ": "ffl",
-    "ﬅ": "st",
-    "ﬆ": "st",
-    "ŉ": "\u02BCn",
-    "ǰ": "j\u030C",
-    "և": "եւ",
-    "ẖ": "h\u0331",
-    "ẗ": "t\u0308",
-    "ẘ": "w\u030A",
-    "ẙ": "y\u030A",
-    "ẚ": "a\u02BE",
+    ß: "ss",
+    ẞ: "ss",
+    İ: "i\u0307",
+    ſ: "s",
+    ς: "σ",
+    Σ: "σ",
+    Ϲ: "ϲ",
+    Ϻ: "ϻ",
+    ﬀ: "ff",
+    ﬁ: "fi",
+    ﬂ: "fl",
+    ﬃ: "ffi",
+    ﬄ: "ffl",
+    ﬅ: "st",
+    ﬆ: "st",
+    ŉ: "\u02BCn",
+    ǰ: "j\u030C",
+    և: "եւ",
+    ẖ: "h\u0331",
+    ẗ: "t\u0308",
+    ẘ: "w\u030A",
+    ẙ: "y\u030A",
+    ẚ: "a\u02BE",
 };
 
-function character(id: string, label: string, row: number, col: number, state: EntityState): VisualEntity {
+function character(
+    id: string,
+    label: string,
+    row: number,
+    col: number,
+    state: EntityState,
+): VisualEntity {
     return {
         id,
         type: "character" as const,
@@ -112,10 +118,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "text",
             meta: {
                 index,
-                source: index >= 0 ? source[index] ?? "" : "",
+                source: index >= 0 ? (source[index] ?? "") : "",
                 mapping: currentMapped,
                 folded,
-                fromTable: output.length > 0 ? output[output.length - 1]?.fromTable === true : false,
+                fromTable:
+                    output.length > 0 ? output[output.length - 1]?.fromTable === true : false,
                 inputLength: source.length,
                 outputLength: output.length,
             },
@@ -128,11 +135,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (index = 0; index < source.length; index += 1) {
         const char = source[index] as string;
-        yield frame(1, `Visit code point ${index + 1}: "${char}".`);
+        yield frame(3, `Visit code point ${index + 1}: "${char}".`);
 
         const expansion = FULL_FOLD[char];
         yield frame(
-            2,
+            4,
             expansion === undefined
                 ? `"${char}" has no full-folding entry.`
                 : `"${char}" has the full-folding entry "${expansion}".`,
@@ -143,16 +150,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (expansion !== undefined) {
             mapped = expansion;
             fromTable = true;
-            yield frame(3, `Append the table expansion "${mapped}".`, mapped);
+            yield frame(5, `Append the table expansion "${mapped}".`, mapped);
         } else {
             mapped = char.toLowerCase();
             fromTable = false;
-            yield frame(4, `Append the simple lowercase form "${mapped}".`, mapped);
+            yield frame(1, `Append the simple lowercase form "${mapped}".`, mapped);
         }
 
         output.push({ source: char, mapped, fromTable });
         folded += mapped;
-        yield frame(5, `Result so far: "${folded}".`, mapped);
+        yield frame(2, `Result so far: "${folded}".`, mapped);
     }
 
     index = -1;
@@ -169,11 +176,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the input text and an empty result",
+        "otherwise append the simple lowercase form",
+        "advance to the next code point",
         "for each code point in the input",
         "look up its full case-folding entry",
         "if an entry exists, append the expansion",
-        "otherwise append the simple lowercase form",
-        "advance to the next code point",
         "done: the result is the folded string",
     ],
     education: {

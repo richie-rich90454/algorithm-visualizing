@@ -93,32 +93,36 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             clauses?: number[][];
             variables?: number;
             maxFlips?: number;
             restarts?: number;
             seed?: number;
             noise?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const clauses: number[][] = Array.isArray(task.clauses)
         ? task.clauses.map((c) => [...c])
         : [
-              [1, 2],
-              [-1, 3],
-              [-2, -3],
-              [1, -3],
+              [-3, 1, 4],
+              [-4, 2, -1],
+              [2, -4, -3],
+              [-1, 4, -3],
+              [1, 4, 2],
+              [-1, 3, 4],
+              [-4, -3, -2],
+              [-1, -4, -2],
           ];
     const variables =
         typeof task.variables === "number"
             ? Math.max(1, Math.floor(task.variables))
             : Math.max(1, ...clauses.flat().map((l) => Math.abs(l)));
-    const maxFlips = typeof task.maxFlips === "number" ? Math.max(1, Math.floor(task.maxFlips)) : 30;
+    const maxFlips =
+        typeof task.maxFlips === "number" ? Math.max(1, Math.floor(task.maxFlips)) : 30;
     const restarts = typeof task.restarts === "number" ? Math.max(1, Math.floor(task.restarts)) : 3;
-    const seed = typeof task.seed === "number" ? task.seed : 11;
-    const noise = typeof task.noise === "number" ? Math.min(0.5, Math.max(0, task.noise)) : 0.1;
+    const seed = typeof task.seed === "number" ? task.seed : 4;
+    const noise = typeof task.noise === "number" ? Math.min(0.5, Math.max(0, task.noise)) : 0.3;
     const rand = lcg(seed);
     let step = 0;
 
@@ -165,7 +169,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let chosen = -1;
             const useNoise = unsatisfied.length > 0 && rand() < noise;
             if (useNoise) {
-                const clause = clauses[unsatisfied[Math.floor(rand() * unsatisfied.length)] as number] ?? [];
+                const clause =
+                    clauses[unsatisfied[Math.floor(rand() * unsatisfied.length)] as number] ?? [];
                 chosen = Math.abs(clause[Math.floor(rand() * clause.length)] as number);
             } else {
                 let bestGain = Number.NEGATIVE_INFINITY;
@@ -270,16 +275,20 @@ const module: AlgorithmModule = {
     complexity: { time: "O(restarts * flips * vars * clauses)", space: "O(vars + clauses)" },
     defaultInput: {
         clauses: [
-            [1, 2],
-            [-1, 3],
-            [-2, -3],
-            [1, -3],
+            [-3, 1, 4],
+            [-4, 2, -1],
+            [2, -4, -3],
+            [-1, 4, -3],
+            [1, 4, 2],
+            [-1, 3, 4],
+            [-4, -3, -2],
+            [-1, -4, -2],
         ],
-        variables: 3,
+        variables: 4,
         maxFlips: 30,
         restarts: 3,
-        seed: 11,
-        noise: 0.1,
+        seed: 4,
+        noise: 0.3,
     },
     visualType: "grid",
     run,

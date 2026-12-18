@@ -142,6 +142,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i + 1 < base.path.length; i += 1) {
         const a = base.path[i] as string;
         const b = base.path[i + 1] as string;
+        yield snap(`Forbid ${a}→${b} and rerun Dijkstra from ${start}.`, 1, {
+            settled: i,
+            visits: i,
+        });
+        step += 1;
         const alt = shortest(`${a}|${b}`);
         clr();
         setE(a, b, "swapped");
@@ -150,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const v of alt.path) setN(v, "comparing");
             yield snap(
                 `Without edge ${a} to ${b} of the base path: detour ${alt.path.join(" → ")} costs ${alt.cost}.`,
-                3,
+                2,
                 {
                     detour: alt.cost,
                     settled: i + 1,
@@ -160,15 +165,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             yield snap(
                 `Without edge ${a} to ${b}: no detour exists and ${target} is disconnected.`,
-                3,
+                2,
                 { detour: -1, settled: i + 1, visits: i + 1 },
             );
         }
         step += 1;
     }
     yield snap(
+        `All ${base.path.length - 1} path edge(s) restored; replacement table complete.`,
+        3,
+        {
+            settled: base.path.length,
+            visits: reps.length,
+        },
+    );
+    step += 1;
+    yield snap(
         `Replacement costs from ${start} to ${target}: ${reps.map((r) => `${r.edge} needs ${r.cost}`).join(", ")}.`,
-        6,
+        4,
         {
             replacements: reps.map((r) => `${r.edge}↦${r.cost}`),
             baseCost: base.cost,
@@ -181,26 +195,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "For each edge on the shortest path, replacement paths find the best route that avoids that edge. This measures how critical each hop is. The straightforward method forbids one path edge at a time and reruns Dijkstra, recording the resulting detour cost.",
-        "invariants": [
+        intuition:
+            "For each edge on the shortest path, replacement paths find the best route that avoids that edge. This measures how critical each hop is. The straightforward method forbids one path edge at a time and reruns Dijkstra, recording the resulting detour cost.",
+        invariants: [
             "The original path is a shortest path before any edge is forbidden.",
             "Forbidding one edge and rerunning gives the true best avoiding path.",
-            "Restoring the edge before the next test keeps trials independent."
+            "Restoring the edge before the next test keeps trials independent.",
         ],
-        "correctness": "The best path that avoids a forbidden edge is exactly the shortest path in the graph with that edge removed, which Dijkstra computes. Trying every edge on the original path therefore yields the correct avoidance cost for each hop, and a disconnected result correctly marks the edge as essential.",
-        "complexityRationale": "One Dijkstra per path edge costs O(E (E log V)) naively; specialized methods do better, and the working graph uses O(V + E) space.",
-        "uses": [
+        correctness:
+            "The best path that avoids a forbidden edge is exactly the shortest path in the graph with that edge removed, which Dijkstra computes. Trying every edge on the original path therefore yields the correct avoidance cost for each hop, and a disconnected result correctly marks the edge as essential.",
+        complexityRationale:
+            "One Dijkstra per path edge costs O(E (E log V)) naively; specialized methods do better, and the working graph uses O(V + E) space.",
+        uses: [
             "Assessing link vulnerability and backup route quality",
             "Network resilience and failure analysis",
-            "A step toward fast replacement path algorithms"
+            "A step toward fast replacement path algorithms",
         ],
-        "references": [
+        references: [
             "Nsenkyire, Replacement Paths (research literature)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, shortest paths"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, shortest paths",
         ],
-        "workedExample": "The shortest path A-B-C-D is tested by forbidding each of its three edges in turn. Each rerun finds a detour of cost 6, indicating that every hop has an equally good backup in this graph."
+        workedExample:
+            "The shortest path A-B-C-D is tested by forbidding each of its three edges in turn. Each rerun finds a detour of cost 6, indicating that every hop has an equally good backup in this graph.",
     },
     id: "replacement-paths",
     name: "Replacement Paths",
@@ -226,11 +243,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute shortest path P from s to t via Dijkstra",
-        "for each edge e on path P in order",
-        "forbid e and rerun Dijkstra from source s",
-        "record detour cost or mark target disconnected",
-        "restore e before testing the next edge",
-        "repeat until every edge of P is tested",
+        "for each edge e on P in order: forbid it and rerun Dijkstra",
+        "record the detour cost, or mark the target disconnected",
+        "restore e; repeat until every edge of P is tested",
         "done: table of best avoidance cost per edge",
     ],
 };

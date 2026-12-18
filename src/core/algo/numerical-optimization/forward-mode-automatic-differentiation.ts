@@ -100,7 +100,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (current.op === "const") {
             const id = nodes.length;
-            nodes.push({ id, op: "const", left: -1, right: -1, parent: -1, depth, label: `${current.value}` });
+            nodes.push({
+                id,
+                op: "const",
+                left: -1,
+                right: -1,
+                parent: -1,
+                depth,
+                label: `${current.value}`,
+            });
             return id;
         }
         if (current.op === "add" || current.op === "sub" || current.op === "mul") {
@@ -114,7 +122,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const child = build("arg" in current ? current.arg : current.left, depth + 1);
         const id = nodes.length;
-        nodes.push({ id, op: current.op, left: child, right: -1, parent: -1, depth, label: current.op });
+        nodes.push({
+            id,
+            op: current.op,
+            left: child,
+            right: -1,
+            parent: -1,
+            depth,
+            label: current.op,
+        });
         nodes[child]!.parent = id;
         return id;
     };
@@ -126,18 +142,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const drawing = (current: number): { entities: VisualEntity[]; edges: VisualEdge[] } => {
         const entities: VisualEntity[] = nodes.map((node) => {
             const evaluated = node.id < current;
-            const state: EntityState = node.id === current ? "active" : evaluated ? "path" : "unvisited";
+            const state: EntityState =
+                node.id === current ? "active" : evaluated ? "path" : "unvisited";
             return {
                 id: `node-${node.id}`,
                 type: "node",
-                label: evaluated || node.id === current ? `${node.label} ${values[node.id]?.toFixed(3)} / ${derivs[node.id]?.toFixed(3)}` : node.label,
+                label:
+                    evaluated || node.id === current
+                        ? `${node.label} ${values[node.id]?.toFixed(3)} / ${derivs[node.id]?.toFixed(3)}`
+                        : node.label,
                 value: node.id,
                 state,
                 x: 0,
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { parentId: node.parent >= 0 ? `node-${node.parent}` : "", depth: node.depth, op: node.op },
+                metadata: {
+                    parentId: node.parent >= 0 ? `node-${node.parent}` : "",
+                    depth: node.depth,
+                    op: node.op,
+                },
             };
         });
         const edges: VisualEdge[] = nodes
@@ -167,18 +191,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 x,
                 nodes: nodes.length,
                 nodeId: current,
-                op: current >= 0 ? nodes[current]?.op ?? "" : "",
-                value: current >= 0 ? values[current] ?? 0 : 0,
-                derivative: current >= 0 ? derivs[current] ?? 0 : 0,
+                op: current >= 0 ? (nodes[current]?.op ?? "") : "",
+                value: current >= 0 ? (values[current] ?? 0) : 0,
+                derivative: current >= 0 ? (derivs[current] ?? 0) : 0,
                 values: [...values],
                 derivs: [...derivs],
             },
         };
     };
 
-    yield frame(0, `Expression with ${nodes.length} nodes: evaluate it at x = ${x} while carrying derivatives.`, -1);
+    yield frame(
+        0,
+        `Expression with ${nodes.length} nodes: evaluate it at x = ${x} while carrying derivatives.`,
+        -1,
+    );
     step += 1;
-    yield frame(3, "Children come before parents in post-order, so each node's inputs are ready when it is visited.", -1);
+    yield frame(
+        3,
+        "Children come before parents in post-order, so each node's inputs are ready when it is visited.",
+        -1,
+    );
     step += 1;
 
     for (const node of nodes) {
@@ -217,11 +249,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             line = 6;
         }
-        yield frame(line, `Node ${node.id} (${node.op}) evaluates to ${values[node.id]?.toFixed(4)} with derivative ${derivs[node.id]?.toFixed(4)}.`, node.id);
+        yield frame(
+            line,
+            `Node ${node.id} (${node.op}) evaluates to ${values[node.id]?.toFixed(4)} with derivative ${derivs[node.id]?.toFixed(4)}.`,
+            node.id,
+        );
         step += 1;
     }
 
-    yield frame(7, `Done: the root gives value ${values[root]?.toFixed(4)} and derivative ${derivs[root]?.toFixed(4)}.`, root);
+    yield frame(
+        7,
+        `Done: the root gives value ${values[root]?.toFixed(4)} and derivative ${derivs[root]?.toFixed(4)}.`,
+        root,
+    );
 }
 
 /** The forward-mode AD module. */

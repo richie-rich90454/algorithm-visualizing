@@ -37,7 +37,9 @@ function oracle(problem: CongruenceProblem): { satisfiable: boolean; equal: bool
         collect(right, table);
     }
     const terms = [...table.values()];
-    const index = new Map<string, number>([...table.keys()].map((termKey, position) => [termKey, position]));
+    const index = new Map<string, number>(
+        [...table.keys()].map((termKey, position) => [termKey, position]),
+    );
 
     const partitions = (count: number): number[][] => {
         const blocks = new Array<number>(count).fill(0);
@@ -118,12 +120,21 @@ describe("Congruence Closure", () => {
         for (const constant of constants) pool.push(apply("f", apply("f", leaf(constant))));
         for (let trial = 0; trial < 60; trial += 1) {
             const pick = (): Term => pool[Math.floor(rng() * pool.length)] as Term;
-            const equalities = Array.from({ length: Math.floor(rng() * 3) }, () => [pick(), pick()] as [Term, Term]);
+            const equalities = Array.from(
+                { length: Math.floor(rng() * 3) },
+                () => [pick(), pick()] as [Term, Term],
+            );
             const disequalities = rng() < 0.25 ? [[pick(), pick()] as [Term, Term]] : [];
-            const problem: CongruenceProblem = { equalities, disequalities, query: [pick(), pick()] };
+            const problem: CongruenceProblem = {
+                equalities,
+                disequalities,
+                query: [pick(), pick()],
+            };
             const solution = solveCongruence(problem);
             const reference = oracle(problem);
-            expect(solution.satisfiable, `trial ${trial} satisfiability`).toBe(reference.satisfiable);
+            expect(solution.satisfiable, `trial ${trial} satisfiability`).toBe(
+                reference.satisfiable,
+            );
             if (reference.satisfiable) {
                 expect(solution.queryEqual, `trial ${trial} query`).toBe(reference.equal);
             }

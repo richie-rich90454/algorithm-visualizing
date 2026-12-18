@@ -16,12 +16,12 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 function rotl8(value: number, shift: number): number {
     const s = ((shift % 8) + 8) % 8;
-    return (((value << s) | (value >>> (8 - s))) & 0xff);
+    return ((value << s) | (value >>> (8 - s))) & 0xff;
 }
 
 function rotr8(value: number, shift: number): number {
     const s = ((shift % 8) + 8) % 8;
-    return (((value >>> s) | (value << (8 - s))) & 0xff);
+    return ((value >>> s) | (value << (8 - s))) & 0xff;
 }
 
 function keySchedule(key: number, rounds: number): Array<[number, number]> {
@@ -87,7 +87,8 @@ function makeCells(states: Array<[number, number]>, activeRow: number): VisualEn
             (y ?? 0) & 0xf,
         ];
         for (let col = 0; col < 4; col += 1) {
-            const state: EntityState = row === activeRow ? "active" : row === states.length - 1 ? "sorted" : "idle";
+            const state: EntityState =
+                row === activeRow ? "active" : row === states.length - 1 ? "sorted" : "idle";
             const value = nibbles[col] ?? 0;
             entities.push({
                 id: `cell-${row}-${col}`,
@@ -117,8 +118,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const recovered = decrypt(ciphertext, key, rounds);
     const base = { rows: states.length, cols: 4, rounds };
 
+    let step = 0;
+    const [x0, y0] = states[0] ?? [0, 0];
     yield {
-        stepNumber: 0,
+        stepNumber: step++,
         entities: makeCells(states, 0),
         edges: [],
         description: "Each ARX round rotates, adds, rotates, and xors two eight-bit words.",
@@ -126,25 +129,80 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { ...base, phase: "start", ciphertext: ciphertext.toString(16) },
     };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(states, 0),
+        edges: [],
+        description: `Split block 0x${block.toString(16)} into x=0x${(x0 ?? 0).toString(16)} and y=0x${(y0 ?? 0).toString(16)}; key is 0x${key.toString(16)}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...base, phase: "split", ciphertext: ciphertext.toString(16) },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(states, 0),
+        edges: [],
+        description: `Derived ${rounds} round-key pair(s) from the key words.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { ...base, phase: "schedule", ciphertext: ciphertext.toString(16) },
+    };
     for (let r = 1; r < states.length; r += 1) {
         yield {
-            stepNumber: r,
+            stepNumber: step++,
             entities: makeCells(states, r),
             edges: [],
-            description: `Round ${r}: the two words after the add-rotate-xor round and key mixing.`,
+            description: `Round ${r}: rotate the first word right by three.`,
             codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...base, phase: "round", ciphertext: ciphertext.toString(16) },
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(states, r),
+            edges: [],
+            description: `Round ${r}: add the second word to the first modulo 256.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { ...base, phase: "round", ciphertext: ciphertext.toString(16) },
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(states, r),
+            edges: [],
+            description: `Round ${r}: rotate left, xor, and mix with the round-key pair.`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: { ...base, phase: "round", ciphertext: ciphertext.toString(16) },
         };
     }
     yield {
-        stepNumber: states.length,
+        stepNumber: step++,
         entities: makeCells(states, states.length - 1),
         edges: [],
-        description: `Ciphertext 0x${ciphertext.toString(16).toUpperCase()}; reversing the ARX rounds restores 0x${recovered.toString(16).toUpperCase()}.`,
+        description: `Reverse rounds with subtraction and opposite rotations recover 0x${recovered.toString(16).toUpperCase()}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "verify",
+            ciphertext: ciphertext.toString(16),
+            plaintext: recovered.toString(16),
+        },
+    };
+    yield {
+        stepNumber: step,
+        entities: makeCells(states, states.length - 1),
+        edges: [],
+        description: `Done: ciphertext 0x${ciphertext.toString(16).toUpperCase()}, recovered block 0x${recovered.toString(16).toUpperCase()}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { ...base, phase: "done", ciphertext: ciphertext.toString(16), plaintext: recovered.toString(16) },
+        meta: {
+            ...base,
+            phase: "done",
+            ciphertext: ciphertext.toString(16),
+            plaintext: recovered.toString(16),
+        },
     };
 }
 
@@ -185,8 +243,7 @@ const module: AlgorithmModule = {
         "derive one round-key pair per round from the key words",
         "for each round rotate the first word right by three",
         "add the second word to the first modulo 256",
-        "rotate the second word left by two and xor the first",
-        "xor both words with the round-key pair",
+        "rotate the second word left by two, xor the first, then xor both with the round keys",
         "to decrypt subtract, rotate the other way, and xor in reverse",
         "done: report ciphertext and recovered block",
     ],

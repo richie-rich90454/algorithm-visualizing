@@ -59,7 +59,8 @@ function lcg(seed: number): () => number {
 }
 
 function clampInt(value: unknown, fallback: number, low: number, high: number): number {
-    const number = typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
+    const number =
+        typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
     return Math.max(low, Math.min(high, number));
 }
 
@@ -123,7 +124,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         new Map<number, EntityState>([[bestIndex(), "sorted"]]),
-        `Evaluated every particle; the best starts at f = ${bestValue.toFixed(3)}.`,        1,
+        `Evaluated every particle; the best starts at f = ${bestValue.toFixed(3)}.`,
+        1,
         { bestIndex: bestIndex() },
     );
     step += 1;
@@ -147,23 +149,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
 
-        const rawMass = values.map((value) =>
-            (value - worstValue) / (currentBest - worstValue + 1e-12),
+        const rawMass = values.map(
+            (value) => (value - worstValue) / (currentBest - worstValue + 1e-12),
         );
         const rawSum = rawMass.reduce((total, value) => total + value, 0);
         const mass =
-            rawSum > 1e-12
-                ? rawMass.map((value) => value / rawSum)
-                : rawMass.map(() => 1 / agents);
+            rawSum > 1e-12 ? rawMass.map((value) => value / rawSum) : rawMass.map(() => 1 / agents);
         yield frame(
             new Map<number, EntityState>([[heavy, "sorted"]]),
             `Normalized the masses; the heaviest particle is #${heavy} with M = ${(mass[heavy] ?? 0).toFixed(3)}.`,
-            3,
+            2,
             { heaviest: heavy },
         );
         step += 1;
 
-        yield frame(new Map(), "Resetting every acceleration to zero.", 4);
+        yield frame(new Map(), "Resetting every acceleration to zero.", 3);
         step += 1;
 
         for (let i = 0; i < agents; i += 1) {
@@ -173,8 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     continue;
                 }
                 const gap = (positions[j] as number) - (positions[i] as number);
-                acceleration +=
-                    (gravitational * (mass[j] ?? 0) * gap) / (gap * gap + epsilon);
+                acceleration += (gravitational * (mass[j] ?? 0) * gap) / (gap * gap + epsilon);
             }
             yield frame(
                 new Map<number, EntityState>([
@@ -182,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     [heavy, "highlight"],
                 ]),
                 `Particle #${i} feels a net acceleration of ${acceleration.toFixed(3)} toward the heavy particles.`,
-                5,
+                4,
                 { acceleration: Math.round(acceleration * 1000) / 1000 },
             );
             step += 1;
@@ -195,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 new Map<number, EntityState>([[i, improved ? "swapped" : "active"]]),
                 `Particle #${i} moved from ${before.toFixed(2)} to ${(positions[i] as number).toFixed(2)}.`,
-                6,
+                5,
                 { particle: i },
             );
             step += 1;
@@ -210,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             new Map<number, EntityState>([[roundBest, "sorted"]]),
             `Iteration ${iteration} complete; best so far is x = ${bestPosition.toFixed(2)}, f = ${bestValue.toFixed(3)}.`,
-            7,
+            5,
         );
         step += 1;
     }
@@ -219,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         new Map<number, EntityState>(positions.map((_, index) => [index, "sorted"])),
         `Finished after ${evaluations} evaluations; best is x = ${bestPosition.toFixed(2)}, f = ${bestValue.toFixed(3)}.`,
-        8,
+        6,
     );
 }
 
@@ -258,12 +257,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize N agents with random positions in [lo, hi] and zero velocity",
         "evaluate fitness f(x_i) for every agent",
-        "best ← argmin f, worst ← argmax f; G ← G0 · e^(-α·t/T)",
-        "mass[i] ← (f[i] - f[worst]) / (f[best] - f[worst] + ε); normalize the masses",
+        "best ← argmin f, worst ← argmax f; G ← G0 · e^(-α·t/T); mass[i] ← (f[i] - f[worst]) / (f[best] - f[worst] + ε), normalized",
         "for each agent i: acceleration ← 0",
         "for each other agent j: R ← |x_j - x_i|; acceleration ← acceleration + G·mass[j]·(x_j - x_i)/(R² + ε)",
-        "velocity[i] ← 0.8·velocity[i] + acceleration; position[i] ← clamp(position[i] + velocity[i])",
-        "next iteration t ← t + 1",
+        "velocity[i] ← 0.8·velocity[i] + acceleration; position[i] ← clamp(position[i] + velocity[i]); repeat with t ← t + 1",
         "done: return the best position found",
     ],
 };

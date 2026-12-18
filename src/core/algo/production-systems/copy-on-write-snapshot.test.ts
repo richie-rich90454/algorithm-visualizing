@@ -6,9 +6,7 @@ import { describe, expect, it } from "vitest";
 import mod from "./copy-on-write-snapshot";
 import type { VisualFrame } from "@/types";
 
-type Operation =
-    | { op: "snapshot"; label: string }
-    | { op: "write"; page: number; value: number };
+type Operation = { op: "snapshot"; label: string } | { op: "write"; page: number; value: number };
 
 interface Input {
     initial: number[];
@@ -30,7 +28,10 @@ function reference(input: Input) {
     return { live, snapshots };
 }
 
-function unpackSnapshots(meta: VisualFrame["meta"] | undefined, pages: number): Record<string, number[]> {
+function unpackSnapshots(
+    meta: VisualFrame["meta"] | undefined,
+    pages: number,
+): Record<string, number[]> {
     const labels = (meta?.["snapshotLabels"] as string[]) ?? [];
     const flat = (meta?.["snapshotFlat"] as number[]) ?? [];
     const result: Record<string, number[]> = {};
@@ -67,7 +68,9 @@ describe("CopyOnWriteSnapshot", () => {
         expect(unpackSnapshots(final, input.initial.length)).toEqual(expected.snapshots);
         expect(Number(final?.["copies"])).toBe(3);
         expect(Number(final?.["physicalPages"])).toBe(7);
-        expect(Number(final?.["totalRefs"])).toBe(input.initial.length * (1 + Object.keys(expected.snapshots).length));
+        expect(Number(final?.["totalRefs"])).toBe(
+            input.initial.length * (1 + Object.keys(expected.snapshots).length),
+        );
     });
 
     it("matches the copy model across randomized workloads", () => {
@@ -100,7 +103,9 @@ describe("CopyOnWriteSnapshot", () => {
             const final = frames[frames.length - 1]?.meta;
             expect(final?.["currentValues"]).toEqual(expected.live);
             expect(unpackSnapshots(final, pages)).toEqual(expected.snapshots);
-            expect(Number(final?.["totalRefs"])).toBe(pages * (1 + Object.keys(expected.snapshots).length));
+            expect(Number(final?.["totalRefs"])).toBe(
+                pages * (1 + Object.keys(expected.snapshots).length),
+            );
         }
     });
 

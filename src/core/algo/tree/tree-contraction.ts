@@ -125,7 +125,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             alive.delete(node);
             compressions += 1;
         }
-        frames.push(snapshot(currentUnary, `Round ${rounds}: compressed ${currentUnary.length} degree-one node(s) out of the chain.`, 5, { compressed: currentUnary.length }));
+        frames.push(snapshot(currentUnary, `Round ${rounds}: compressed ${currentUnary.length} degree-one node(s) out of the chain.`, 3, { compressed: currentUnary.length }));
         step += 1;
 
         for (const leaf of currentLeaves) {
@@ -140,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             alive.delete(leaf);
             rakes += 1;
         }
-        frames.push(snapshot(currentLeaves, `Round ${rounds}: raked ${currentLeaves.length} leaf value(s) into their parents.`, 3, { raked: currentLeaves.length }));
+        frames.push(snapshot(currentLeaves, `Round ${rounds}: raked ${currentLeaves.length} leaf value(s) into their parents.`, rounds % 2 === 0 ? 1 : 2, { raked: currentLeaves.length }));
         step += 1;
 
         if (currentLeaves.length === 0 && currentUnary.length === 0) {
@@ -148,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    frames.push(snapshot([root], `Contraction finished with value ${values[root] ?? 0} after ${rounds} round(s).`, 7, {
+    frames.push(snapshot([root], `Contraction finished with value ${values[root] ?? 0} after ${rounds} round(s).`, 4, {
         result: values[root] ?? 0,
         rounds,
     }));
@@ -169,13 +169,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build child lists and mark every node alive",
-        "while more than one node remains",
         "rake every leaf into its parent using the parent operator",
         "remove the raked leaves from the live tree",
         "compress each degree-one node by linking its child to its parent",
-        "remove the compressed node from the live tree",
-        "repeat until a single root value remains",
-        "report the evaluated expression",
+        "repeat until a single root value remains and report it",
     ],
     education: {
         intuition:

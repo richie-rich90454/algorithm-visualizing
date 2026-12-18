@@ -94,7 +94,10 @@ function integral(a: number[]): number[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { coeffs?: number[] } | null) ?? {};
-    const coeffs = task.coeffs ?? [1, 1, 0, 1];
+    const raw = Array.isArray(task.coeffs)
+        ? task.coeffs.filter((v) => typeof v === "number" && Number.isFinite(v)).slice(0, 64)
+        : [];
+    const coeffs = raw.length > 0 ? raw : [1, 1, 0, 1];
 
     let step = 0;
 
@@ -105,6 +108,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Formal log and exp of A(x) = ${coeffs.map((c, i) => `${c}x^${i}`).join(" + ")}.`,
         codeLineNumber: 0,
+        layout: "array",
+        meta: { step },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(coeffs),
+        edges: [],
+        description:
+            "Plan: differentiate A, invert A, multiply, integrate for ln A, then exponentiate.",
+        codeLineNumber: 1,
         layout: "array",
         meta: { step },
     };
@@ -155,12 +170,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    // exp: iterate E ← E + (A − ln(E))·E a few times (naive Newton).
+    // exp: Newton iteration E ← E·(1 + A − ln E) on A − A(0), doubling precision.
+    const shift = coeffs[0] ?? 0;
+    const reduced = [0, ...coeffs.slice(1)];
     let exp = [1];
-    for (let round = 0; round < 3; round += 1) {
-        // Approximate ln(exp) by its first few terms.
-        const lenE = Math.min(exp.length, coeffs.length);
-        const eInv = [1 / (exp[0] ?? 1)];
+    while (exp.length < coeffs.length) {
+        const lenE = Math.min(exp.length * 2, coeffs.length);
+        // Inverse of exp truncated to lenE.
+        let eInv = [1 / (exp[0] ?? 1)];
         let el = 1;
         while (el < lenE) {
             el = Math.min(el * 2, lenE);
@@ -170,16 +187,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const EB = multiply(exp.slice(0, el), B);
             const twoMinus = [2 - (EB[0] ?? 0), ...EB.slice(1).map((v) => -v)];
-            eInv.length = 0;
-            eInv.push(...multiply(B, twoMinus).slice(0, el));
+            eInv = multiply(B, twoMinus).slice(0, el);
         }
-        const lnE = integral(multiply(derivative(exp.slice(0, lenE)), eInv).slice(0, lenE)).slice(
-            0,
-            lenE,
-        );
-        const diff = coeffs.slice(0, lenE).map((c, i) => c - (lnE[i] ?? 0));
-        exp = multiply(exp, [1, ...diff.slice(1)]).slice(0, lenE);
+        const lnE = integral(multiply(derivative(exp), eInv).slice(0, lenE)).slice(0, lenE);
+        const diff = reduced.slice(0, lenE).map((c, i) => c - (lnE[i] ?? 0));
+        exp = multiply(exp, [1 + (diff[0] ?? 0), ...diff.slice(1)]).slice(0, lenE);
     }
+    const scale = Math.exp(shift);
+    exp = exp.map((value) => value * scale);
 
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < exp.length; i += 1) {
@@ -187,7 +202,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
-        entities: makeBars([...exp, ...new Array(coeffs.length - exp.length).fill(0)], finalStates),
+        entities: makeBars(
+            [...exp, ...new Array(Math.max(0, coeffs.length - exp.length)).fill(0)],
+            finalStates,
+        ),
         edges: [],
         description: `exp(A(x)) ≈ ${exp.map((c, i) => `${c.toFixed(2)}x^${i}`).join(" + ")}.`,
         codeLineNumber: 4,
@@ -198,26 +216,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Polynomial Log/Exp module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The formal logarithm and exponential of a power series extend the familiar functions to polynomials. The log is computed as the integral of A'(x)/A(x), using differentiation, the polynomial inverse, and integration. The exponential is obtained from an iteration that solves a differential equation, so both operations are built from a small set of primitives.",
-        "invariants": [
+        intuition:
+            "The formal logarithm and exponential of a power series extend the familiar functions to polynomials. The log is computed as the integral of A'(x)/A(x), using differentiation, the polynomial inverse, and integration. The exponential is obtained from an iteration that solves a differential equation, so both operations are built from a small set of primitives.",
+        invariants: [
             "The formal derivative and integral are inverse operations up to a constant.",
             "ln(A) satisfies the identity built from A' times the inverse of A.",
-            "exp(A) satisfies the differential equation (exp A)' = A' * exp A with zero constant term correction."
+            "exp(A) satisfies the differential equation (exp A)' = A' * exp A with zero constant term correction.",
         ],
-        "correctness": "Integrating A'/A computes the unique series with zero constant term whose derivative matches that of the logarithm, so it is ln(A). The exponential iteration forces the derivative relation and fixes the constant term to 1, uniquely determining exp(A) among series with that constant. Hence the constructed series are the formal log and exp.",
-        "complexityRationale": "With naive polynomial arithmetic each primitive costs O(n^2), giving O(n^2) time; replacing multiplication by NTT reduces it to O(n log n). The series arrays occupy O(n) space.",
-        "uses": [
+        correctness:
+            "Integrating A'/A computes the unique series with zero constant term whose derivative matches that of the logarithm, so it is ln(A). The exponential iteration forces the derivative relation and fixes the constant term to 1, uniquely determining exp(A) among series with that constant. Hence the constructed series are the formal log and exp.",
+        complexityRationale:
+            "With naive polynomial arithmetic each primitive costs O(n^2), giving O(n^2) time; replacing multiplication by NTT reduces it to O(n log n). The series arrays occupy O(n) space.",
+        uses: [
             "Fast polynomial exponentiation and powering",
             "Computing generating functions in combinatorics",
-            "Building blocks for symbolic integration and computer algebra"
+            "Building blocks for symbolic integration and computer algebra",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 2, Section 4.7",
-            "von zur Gathen and Gerhard, Modern Computer Algebra, Chapter 9"
+            "von zur Gathen and Gerhard, Modern Computer Algebra, Chapter 9",
         ],
-        "workedExample": "For A(x) = 1 + x + x^3, differentiate to 1 + 3x^2, multiply by the inverse of A, and integrate term by term to get ln(A). With zero constant term, exp(A) is then recovered by the differential-equation iteration."
+        workedExample:
+            "For A(x) = 1 + x + x^3, differentiate to 1 + 3x^2, multiply by the inverse of A, and integrate term by term to get ln(A). With zero constant term, exp(A) is then recovered by the differential-equation iteration.",
     },
     id: "polynomial-log-exp",
     name: "Polynomial Log/Exp",

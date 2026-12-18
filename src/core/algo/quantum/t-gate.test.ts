@@ -23,7 +23,8 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 function amplitudes(frame: VisualFrame): [number, number, number, number] {
-    const value = (id: string): number => Number(frame.entities.find((entity) => entity.id === id)?.value ?? 0);
+    const value = (id: string): number =>
+        Number(frame.entities.find((entity) => entity.id === id)?.value ?? 0);
     return [value("re-0"), value("im-0"), value("re-1"), value("im-1")];
 }
 
@@ -32,7 +33,7 @@ describe("T Gate", () => {
         for (let k = 0; k <= 8; k += 1) {
             const frames = [...mod.run({ basis: 1, repeats: k })];
             checkFrames(frames);
-            const [re0, im0, re1, im1] = amplitudes(frames[k] ?? frames[frames.length - 1]!);
+            const [re0, im0, re1, im1] = amplitudes(frames[k + 1] ?? frames[frames.length - 1]!);
             expect(re0).toBeCloseTo(0, 9);
             expect(im0).toBeCloseTo(0, 9);
             expect(re1).toBeCloseTo(Math.cos((k * Math.PI) / 4), 9);
@@ -44,11 +45,11 @@ describe("T Gate", () => {
         const full = [...mod.run({ superposed: true, repeats: 8 })];
         checkFrames(full);
         const start = amplitudes(full[0]!).slice();
-        const end = amplitudes(full[8]!);
+        const end = amplitudes(full[9]!);
         end.forEach((value, index) => expect(value).toBeCloseTo(start[index] ?? 0, 9));
 
         const squared = [...mod.run({ superposed: true, repeats: 2 })];
-        const half = amplitudes(squared[2]!);
+        const half = amplitudes(squared[3]!);
         expect(half[0]).toBeCloseTo(Math.SQRT1_2, 9);
         expect(half[1]).toBeCloseTo(0, 9);
         expect(half[2]).toBeCloseTo(0, 9);
@@ -59,7 +60,7 @@ describe("T Gate", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(10);
+        expect(count).toBe(12);
         expect(generator.next().done).toBe(true);
     });
 });

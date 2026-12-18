@@ -16,4 +16,20 @@ describe("BinaryGcdStein", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("matches Euclid's gcd, including pairs needing many subtractions", () => {
+        const euclid = (x: number, y: number): number => (y === 0 ? x : euclid(y, x % y));
+        const pairs: Array<[number, number]> = [
+            [48, 36],
+            [3, 1000000],
+            [1, 999983],
+            [270, 192],
+            [17, 5],
+            [100000, 99999],
+        ];
+        for (const [a, b] of pairs) {
+            const frames = [...mod.run({ a, b })];
+            const final = frames[frames.length - 1]!;
+            expect(final.meta["gcd"]).toBe(euclid(a, b));
+        }
+    });
 });

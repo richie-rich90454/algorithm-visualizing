@@ -50,12 +50,7 @@ function thomas(a: number[], b: number[], c: number[], d: number[]): number[] {
 }
 
 /** Evaluate a natural cubic spline at t using knots and second derivatives. */
-function evaluate(
-    xs: number[],
-    ys: number[],
-    m: number[],
-    t: number,
-): number {
+function evaluate(xs: number[], ys: number[], m: number[], t: number): number {
     const n = xs.length;
     let i = 0;
     while (i < n - 2 && (xs[i + 1] ?? 0) < t) {
@@ -71,10 +66,10 @@ function evaluate(
     const a = (xi1 - t) / h;
     const b = (t - xi) / h;
     return (
-        mi * a * a * a * h * h / 6 +
-        mi1 * b * b * b * h * h / 6 +
-        (yi - mi * h * h / 6) * a +
-        (yi1 - mi1 * h * h / 6) * b
+        (mi * a * a * a * h * h) / 6 +
+        (mi1 * b * b * b * h * h) / 6 +
+        (yi - (mi * h * h) / 6) * a +
+        (yi1 - (mi1 * h * h) / 6) * b
     );
 }
 
@@ -85,7 +80,11 @@ function makeBars(values: number[], filled: number): VisualEntity[] {
         type: "bar" as const,
         label: index < filled ? value.toFixed(4) : "",
         value: index < filled ? value : 0,
-        state: (index < filled ? "sorted" : index === filled ? "comparing" : "unvisited") as EntityState,
+        state: (index < filled
+            ? "sorted"
+            : index === filled
+              ? "comparing"
+              : "unvisited") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -96,9 +95,7 @@ function makeBars(values: number[], filled: number): VisualEntity[] {
 
 /** The natural cubic spline generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: Array<[number, number]>; samples?: number } | null
-    ) ?? {};
+    const task = (input as { points?: Array<[number, number]>; samples?: number } | null) ?? {};
     const raw = Array.isArray(task.points) ? task.points : [];
     const points: Array<[number, number]> =
         raw.length >= 2
@@ -116,10 +113,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const h: number[] = [];
     for (let i = 0; i < n - 1; i += 1) {
-        h.push((xs[i + 1] ?? 0) - (xs[i] ?? 0));
+        h.push((xs[i + 1] ?? 0) - (xs[i] ?? 0) || 1);
     }
 
     const m = Array.from({ length: n }, () => 0);
+    let systemInfo: { diag: number[]; rhs: number[]; inner: number[] } | null = null;
     if (n >= 3) {
         const lower = Array.from({ length: n - 2 }, (_, i) => h[i] ?? 1);
         const diag = Array.from({ length: n - 2 }, (_, i) => 2 * ((h[i] ?? 1) + (h[i + 1] ?? 1)));
@@ -130,6 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return 6 * (right - left);
         });
         const inner = thomas(lower, diag, upper, rhs);
+        systemInfo = { diag, rhs, inner };
         for (let i = 0; i < n - 2; i += 1) {
             m[i + 1] = inner[i] ?? 0;
         }
@@ -161,13 +160,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    if (systemInfo) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(sampleValues, 0),
+            edges: [],
+            description: `Tridiagonal system for ${n - 2} interior second derivative(s): diagonal [${systemInfo.diag.map((v) => v.toFixed(2)).join(", ")}], right-hand side [${systemInfo.rhs.map((v) => v.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                xs,
+                ys,
+                secondDerivatives: [...m],
+                samples,
+                sampleXs,
+                sampleValues: Array.from({ length: samples }, () => 0),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(sampleValues, 0),
+            edges: [],
+            description: `Thomas algorithm solved the system: interior second derivatives [${systemInfo.inner.map((v) => v.toFixed(4)).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                xs,
+                ys,
+                secondDerivatives: [...m],
+                samples,
+                sampleXs,
+                sampleValues: Array.from({ length: samples }, () => 0),
+            },
+        };
+        step += 1;
+    }
+
     for (let k = 0; k < sampleValues.length; k += 1) {
         yield {
             stepNumber: step,
             entities: makeBars(sampleValues, k + 1),
             edges: [],
-            description: `Evaluate the spline at x = ${(sampleXs[k] ?? 0).toFixed(3)}: value ${(sampleValues[k] ?? 0).toFixed(4)}.`,
-            codeLineNumber: k < n - 1 ? 2 : 4,
+            description: `Locate the interval containing x = ${(sampleXs[k] ?? 0).toFixed(3)} and evaluate the cubic: value ${(sampleValues[k] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 xs,
@@ -185,8 +221,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(sampleValues, sampleValues.length),
         edges: [],
-        description: "The finished spline passes through every knot with matching first and second derivatives and zero curvature at the ends.",
-        codeLineNumber: 6,
+        description:
+            "The finished spline passes through every knot with matching first and second derivatives and zero curvature at the ends.",
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             xs,
@@ -241,12 +278,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "compute the interval widths between consecutive knots",
-        "set the endpoint second derivatives to zero",
+        "compute the interval widths between consecutive knots and set the endpoint second derivatives to zero",
         "build the tridiagonal system for interior second derivatives",
-        "solve the system with the Thomas algorithm",
-        "for each sample locate the containing interval",
-        "evaluate the cubic polynomial on that interval",
+        "solve the system with the Thomas algorithm and fill the interior second derivatives",
+        "for each sample locate the containing interval and evaluate the cubic polynomial on it",
         "done: report the smooth curve and sampled values",
     ],
 };

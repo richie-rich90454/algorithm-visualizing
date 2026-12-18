@@ -32,7 +32,7 @@
  *   - A triangle needs 2 bicliques, and an odd cycle C(2k+1) needs k + 1.
  */
 
-import type { AlgorithmModule, VisualFrame } from "@/types";
+import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
 import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 type Adjacency = Record<string, string[]>;
@@ -109,28 +109,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const edge of edges) edge.state = "idle";
     };
 
-    const paint = (biclique: Biclique, coveredMask: number, chosen: boolean): void => {
-        reset();
-        for (let e = 0; e < edges.length; e += 1) {
-            if ((coveredMask >> e) & 1) edges[e].state = "sorted";
-        }
-        for (let v = 0; v < n; v += 1) {
-            if (((biclique.aMask | biclique.bMask) >> v) & 1) {
-                const node = byId.get(`node-${labels[v]}`);
-                if (node) node.state = "comparing";
-            }
-        }
-        if (!chosen) return;
-        for (let e = 0; e < edges.length; e += 1) {
-            if ((biclique.edgeMask >> e) & 1) edges[e].state = "active";
-        }
-    };
-
-    yield snap("Bipartite dimension: cover the edges with complete bipartite subgraphs.", 0, {
-        vertices: n,
-    });
-    step += 1;
-
     const edgeList: Array<[number, number]> = [];
     for (let u = 0; u < n; u += 1) {
         for (let v = u + 1; v < n; v += 1) {
@@ -138,6 +116,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const m = edgeList.length;
+
+    const paint = (biclique: Biclique, coveredMask: number, chosen: boolean): void => {
+        reset();
+        const mark = (mask: number, state: EntityState): void => {
+            for (let e = 0; e < m; e += 1) {
+                if (!((mask >> e) & 1)) continue;
+                const [u, v] = edgeList[e] as [number, number];
+                for (const edge of edges) {
+                    const from = edge.sourceId;
+                    const to = edge.targetId;
+                    if (
+                        (from === `node-${labels[u]}` && to === `node-${labels[v]}`) ||
+                        (from === `node-${labels[v]}` && to === `node-${labels[u]}`)
+                    ) {
+                        edge.state = state;
+                    }
+                }
+            }
+        };
+        mark(coveredMask, "sorted");
+        for (let v = 0; v < n; v += 1) {
+            if (((biclique.aMask | biclique.bMask) >> v) & 1) {
+                const node = byId.get(`node-${labels[v]}`);
+                if (node) node.state = "comparing";
+            }
+        }
+        if (chosen) mark(biclique.edgeMask, "active");
+    };
+
+    yield snap("Bipartite dimension: cover the edges with complete bipartite subgraphs.", 0, {
+        vertices: n,
+    });
+    step += 1;
 
     if (n === 0 || m === 0) {
         reset();
@@ -175,8 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let edgeMask = 0;
         edgeList.forEach(([u, v], e) => {
             const hit =
-                (((aMask >> u) & 1) && ((bMask >> v) & 1)) ||
-                (((aMask >> v) & 1) && ((bMask >> u) & 1));
+                ((aMask >> u) & 1 && (bMask >> v) & 1) || ((aMask >> v) & 1 && (bMask >> u) & 1);
             if (hit) edgeMask |= 1 << e;
         });
         if (edgeMask === 0 || seen.has(edgeMask)) continue;
@@ -186,11 +196,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     candidates.sort((a, b) => b.size - a.size || a.edgeMask - b.edgeMask);
 
     const fullEdgeMask = (1 << m) - 1;
-    yield snap(
-        `Enumerated ${candidates.length} distinct bicliques over ${m} edges.`,
-        1,
-        { bicliques: candidates.length, edges: m },
-    );
+    yield snap(`Enumerated ${candidates.length} distinct bicliques over ${m} edges.`, 1, {
+        bicliques: candidates.length,
+        edges: m,
+    });
     step += 1;
 
     let remaining = fullEdgeMask;
@@ -234,7 +243,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let e = 0; e < m; e += 1) {
                 if (!((rest >> e) & 1)) continue;
                 let covering = 0;
-                for (const candidate of candidates) if ((candidate.edgeMask >> e) & 1) covering += 1;
+                for (const candidate of candidates)
+                    if ((candidate.edgeMask >> e) & 1) covering += 1;
                 if (covering < fewest) {
                     fewest = covering;
                     pick = e;

@@ -40,10 +40,7 @@ const DEFAULT_UNARY = [
     [6, 3, 2, 4, 1],
 ];
 
-function makeCells(
-    dp: number[][],
-    states: Map<string, EntityState> = new Map(),
-): VisualEntity[] {
+function makeCells(dp: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < dp.length; row += 1) {
         const line = dp[row];
@@ -70,8 +67,11 @@ function makeCells(
 
 function normalize(input: unknown): { unary: number[][]; spring: number } {
     const task = (input as Input | null) ?? {};
-    const unary = Array.isArray(task.unary) && task.unary.length > 0 ? task.unary : DEFAULT_UNARY;
-    const spring = typeof task.spring === "number" ? task.spring : 1;
+    const unary = (Array.isArray(task.unary) && task.unary.length > 0 ? task.unary : DEFAULT_UNARY)
+        .slice(0, 15)
+        .map((row) => (Array.isArray(row) ? row : []).slice(0, 15).map((v) => Number(v) || 0));
+    const spring =
+        typeof task.spring === "number" && Number.isFinite(task.spring) ? task.spring : 1;
     return { unary, spring };
 }
 
@@ -79,8 +79,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const { unary, spring } = normalize(input);
     const parts = unary.length;
     const positions = Math.max(...unary.map((row) => row.length));
-    const dp: number[][] = Array.from({ length: parts }, () => new Array<number>(positions).fill(-1));
-    const prev: number[][] = Array.from({ length: parts }, () => new Array<number>(positions).fill(-1));
+    const dp: number[][] = Array.from({ length: parts }, () =>
+        new Array<number>(positions).fill(-1),
+    );
+    const prev: number[][] = Array.from({ length: parts }, () =>
+        new Array<number>(positions).fill(-1),
+    );
     let step = 0;
 
     yield {

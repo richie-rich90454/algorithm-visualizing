@@ -26,6 +26,8 @@
  */
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
+const MAX_VERTICES = 16;
+
 function edgeKey(a: string, b: string): string {
     return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
@@ -36,6 +38,7 @@ function undirected(adjacency: Record<string, string[]>): Map<string, Set<string
     for (const vertex of vertices) graph.set(vertex, new Set());
     for (const [source, targets] of Object.entries(adjacency)) {
         for (const target of targets) {
+            if (source === target) continue;
             graph.get(source)?.add(target);
             graph.get(target)?.add(source);
         }
@@ -66,18 +69,26 @@ function maximumCardinalityOrder(graph: Map<string, Set<string>>, vertices: stri
 
 function maximalCliques(graph: Map<string, Set<string>>, vertices: string[]): string[][] {
     const cliques: string[][] = [];
-    const expand = (current: string[], candidates: Set<string>): void => {
-        if (candidates.size === 0) {
+    const expand = (current: string[], candidates: Set<string>, excluded: Set<string>): void => {
+        if (candidates.size === 0 && excluded.size === 0) {
             if (current.length > 0) cliques.push([...current].sort());
             return;
         }
-        for (const vertex of [...candidates]) {
-            const next = new Set([...candidates].filter((other) => (graph.get(vertex)?.has(other) ?? false) || other === vertex));
-            next.delete(vertex);
-            expand([...current, vertex], next);
+        const pivot = [...candidates, ...excluded][0];
+        const pivotNeighbors =
+            pivot === undefined ? new Set<string>() : (graph.get(pivot) ?? new Set());
+        for (const vertex of [...candidates].filter((v) => !pivotNeighbors.has(v))) {
+            const neighbors = graph.get(vertex) ?? new Set<string>();
+            expand(
+                [...current, vertex],
+                new Set([...candidates].filter((w) => neighbors.has(w))),
+                new Set([...excluded].filter((w) => neighbors.has(w))),
+            );
+            candidates.delete(vertex);
+            excluded.add(vertex);
         }
     };
-    expand([], new Set(vertices));
+    expand([], new Set(vertices), new Set());
     return cliques;
 }
 
@@ -114,12 +125,14 @@ function buildEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
-    const original = undirected(task.graph ?? {
-        A: ["B", "D"],
-        B: ["A", "C"],
-        C: ["B", "D"],
-        D: ["C", "A"],
-    });
+    const original = undirected(
+        task.graph ?? {
+            A: ["B", "D"],
+            B: ["A", "C"],
+            C: ["B", "D"],
+            D: ["C", "A"],
+        },
+    );
     const vertices = [...original.keys()];
     let step = 0;
 
@@ -148,13 +161,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(new Map(), "", "Empty graph - there is nothing to triangulate.", 0, [], 0, 0);
         return;
     }
+    if (vertices.length > MAX_VERTICES) {
+        const capped = emit(
+            new Map(),
+            "",
+            `Input has ${vertices.length} vertices; the exact triangulation is capped at ${MAX_VERTICES}.`,
+            0,
+            [],
+            0,
+            0,
+        );
+        capped.meta = { ...capped.meta, capped: true, cliques: "undecided" };
+        yield capped;
+        return;
+    }
 
     const order = maximumCardinalityOrder(original, vertices);
     const edges = new Map<string, boolean>();
     for (const [a, neighbors] of original) {
         for (const b of neighbors) edges.set(edgeKey(a, b), false);
     }
-    yield emit(edges, "", `Maximum-cardinality order: ${order.join(" -> ")}.`, 1, order, 0, 0);
+    yield emit(edges, "", `Maximum-cardinality order: ${order.join(" -> ")}.`, 0, order, 0, 0);
+    step += 1;
+    yield emit(
+        edges,
+        "",
+        `Copied ${edges.size} original undirected edge(s) into the working set.`,
+        1,
+        order,
+        0,
+        0,
+    );
     step += 1;
 
     const chordal = new Map<string, Set<string>>();
@@ -164,6 +201,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = order.length - 1; i >= 0; i -= 1) {
         const vertex = order[i] ?? "";
         const later = [...(chordal.get(vertex) ?? [])].filter((n) => (rank.get(n) ?? -1) > i);
+        yield emit(
+            edges,
+            vertex,
+            `Processing ${vertex} at position ${i}: ${later.length} later neighbor(s).`,
+            2,
+            order,
+            fills.length,
+            0,
+        );
+        step += 1;
+        const fillsBefore = fills.length;
         for (let a = 0; a < later.length; a += 1) {
             for (let b = a + 1; b < later.length; b += 1) {
                 const first = later[a] ?? "";
@@ -175,19 +223,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edges.set(key, true);
                 fills.push(key);
                 if (step < 200) {
-                    yield emit(edges, key, `Fill edge ${first}-${second} makes later neighbors of ${vertex} a clique.`, 3, order, fills.length, 0);
+                    yield emit(
+                        edges,
+                        key,
+                        `Fill edge ${first}-${second} makes later neighbors of ${vertex} a clique.`,
+                        3,
+                        order,
+                        fills.length,
+                        0,
+                    );
                     step += 1;
                 }
             }
         }
+        yield emit(
+            edges,
+            vertex,
+            `Later neighbors of ${vertex} need ${fills.length - fillsBefore} fill edge(s); running total ${fills.length}.`,
+            3,
+            order,
+            fills.length,
+            0,
+        );
+        step += 1;
     }
 
     const cliques = maximalCliques(chordal, vertices);
     yield emit(
         edges,
         "",
-        `Chordal graph has ${fills.length} fill edge(s) and ${cliques.length} maximal clique(s); clique tree satisfies the running intersection property.`,
-        6,
+        `Enumerated ${cliques.length} maximal clique(s) of the chordal graph.`,
+        4,
+        order,
+        fills.length,
+        cliques.length,
+    );
+    step += 1;
+    yield emit(
+        edges,
+        "",
+        `Done: chordal completion with ${fills.length} fill edge(s) and ${cliques.length} maximal clique(s).`,
+        5,
         order,
         fills.length,
         cliques.length,
@@ -232,8 +308,7 @@ const module: AlgorithmModule = {
         "process vertices from last numbered to first",
         "connect every pair of later neighbors with a fill edge",
         "enumerate the maximal cliques of the chordal graph",
-        "join cliques by largest separators into a tree",
-        "done: report the chordal graph and join tree",
+        "done: report the chordal completion and its cliques",
     ],
 };
 

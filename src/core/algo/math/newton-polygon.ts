@@ -46,7 +46,10 @@ function lowerHull(points: Point[]): Point[] {
         (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
     const hull: Point[] = [];
     for (const point of sorted) {
-        while (hull.length >= 2 && cross(hull[hull.length - 2] as Point, hull[hull.length - 1] as Point, point) <= 0) {
+        while (
+            hull.length >= 2 &&
+            cross(hull[hull.length - 2] as Point, hull[hull.length - 1] as Point, point) <= 0
+        ) {
             hull.pop();
         }
         hull.push(point);
@@ -54,21 +57,33 @@ function lowerHull(points: Point[]): Point[] {
     return hull;
 }
 
-function build(points: Point[], hull: Point[], phase: "points" | "scan" | "done", activeIndex: number) {
+function build(
+    points: Point[],
+    hull: Point[],
+    phase: "points" | "scan" | "done",
+    activeIndex: number,
+) {
     const hullKeys = new Set(hull.map((p) => `${p[0]}:${p[1]}`));
     const entities: VisualEntity[] = points.map((point, index) => ({
         id: `point-${index}`,
         type: "node",
         label: `(${point[0]}, ${point[1]})`,
         value: point,
-        state: hullKeys.has(`${point[0]}:${point[1]}`) && phase !== "points" ? "sorted" : phase === "scan" && index === activeIndex ? "active" : "idle",
+        state:
+            hullKeys.has(`${point[0]}:${point[1]}`) && phase !== "points"
+                ? "sorted"
+                : phase === "scan" && index === activeIndex
+                  ? "active"
+                  : "idle",
         x: point[0],
         y: point[1],
         width: 0,
         height: 0,
         metadata: { index: point[0], valuation: point[1] },
     }));
-    const ids = new Map(points.map((point, index) => [`${point[0]}:${point[1]}`, `point-${index}`]));
+    const ids = new Map(
+        points.map((point, index) => [`${point[0]}:${point[1]}`, `point-${index}`]),
+    );
     const edges: VisualEdge[] = [];
     if (phase !== "points") {
         for (let i = 0; i + 1 < hull.length; i += 1) {
@@ -91,8 +106,13 @@ function build(points: Point[], hull: Point[], phase: "points" | "scan" | "done"
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { prime?: number; coefficients?: number[] } | null) ?? {};
-    const p = task.prime ?? 2;
-    const coefficients = task.coefficients ?? [8, 0, 2, 1];
+    const p =
+        typeof task.prime === "number" && Number.isInteger(task.prime) && task.prime >= 2
+            ? task.prime
+            : 2;
+    const coefficients = (Array.isArray(task.coefficients) ? task.coefficients : [8, 0, 2, 1])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 32);
     const points: Point[] = [];
     coefficients.forEach((coefficient, index) => {
         if (coefficient !== 0) points.push([index, valuation(coefficient, p)]);
@@ -111,6 +131,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { prime: p, points, hull: [], slopes: [] },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: initial.entities,
+        edges: [],
+        description: `Valuations computed: ${points.map((point) => `(${point[0]}, ${point[1]})`).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { prime: p, points, hull: [], slopes: [] },
+    };
+
+    const sorted = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    yield {
+        stepNumber: step++,
+        entities: build(sorted, hull, "points", -1).entities,
+        edges: [],
+        description: `Points sorted by index: ${sorted.map((point) => `(${point[0]}, ${point[1]})`).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { prime: p, points: sorted, hull: [], slopes: [] },
+    };
+
     for (let i = 0; i < points.length; i += 1) {
         const scan = build(points, hull, "scan", i);
         yield {
@@ -118,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: scan.entities,
             edges: [],
             description: `Scanning point (${points[i]?.[0]}, ${points[i]?.[1]}); discard it when it bends above the lower chain.`,
-            codeLineNumber: 1,
+            codeLineNumber: 3,
             layout: "point",
             meta: { prime: p, points, hull: [], active: points[i] },
         };
@@ -134,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: done.entities,
         edges: done.edges,
         description: `Newton polygon has ${hull.length} vertex/vertices with slopes ${slopes.join(", ") || "none"}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "point",
         meta: { prime: p, points, hull, slopes },
     };
@@ -178,7 +219,7 @@ const module: AlgorithmModule = {
         "sort the points by their index coordinate",
         "build the lower convex hull with a monotone chain; pop the middle point while the chain bends upward",
         "report the hull vertices and their side slopes",
-        ],
+    ],
 };
 
 export default module;

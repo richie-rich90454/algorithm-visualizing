@@ -18,4 +18,12 @@ describe("EuclidsGame", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reaches the terminal (1,0) with First winning from (12,7)", () => {
+        const frames = [...euclidsGame.run(euclidsGame.defaultInput)];
+        const last = frames.at(-1)!;
+        expect(last.meta?.terminal).toBe(true);
+        expect([last.meta?.a, last.meta?.b]).toEqual([1, 0]);
+        expect(last.meta?.winner).toBe("First");
+    });
 });

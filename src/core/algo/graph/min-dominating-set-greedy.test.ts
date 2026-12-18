@@ -45,7 +45,13 @@ function bruteForceMinimum(graph: Graph): number {
         };
         combine(0, []);
         for (const combo of combinations) {
-            if (dominates(graph, combo.map((i) => vertices[i]!))) return size;
+            if (
+                dominates(
+                    graph,
+                    combo.map((i) => vertices[i]!),
+                )
+            )
+                return size;
         }
     }
     return vertices.length === 0 ? 0 : vertices.length;
@@ -91,7 +97,9 @@ describe("MinDominatingSetGreedy", () => {
             }
             const frames = collect({ graph });
             const last = frames.at(-1)!;
-            const chosen = (last.meta.chosen as string[]).filter((v): v is string => typeof v === "string");
+            const chosen = (last.meta.chosen as string[]).filter(
+                (v): v is string => typeof v === "string",
+            );
             expect(dominates(graph, chosen)).toBe(true);
             expect(last.meta.size).toBe(chosen.length);
             expect(chosen.length).toBeGreaterThanOrEqual(bruteForceMinimum(graph));

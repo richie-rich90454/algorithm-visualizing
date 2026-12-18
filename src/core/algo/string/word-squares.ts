@@ -67,7 +67,12 @@ function hasPrefix(root: TrieNode, prefix: string): boolean {
 }
 
 /** Build the letter cells for the rows placed so far plus an optional candidate. */
-function makeCells(rows: string[], candidate: string | null, size: number, currentRow: number): VisualEntity[] {
+function makeCells(
+    rows: string[],
+    candidate: string | null,
+    size: number,
+    currentRow: number,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     const paint = (word: string, row: number, state: EntityState): void => {
         for (let col = 0; col < size; col += 1) {
@@ -98,7 +103,9 @@ function makeCells(rows: string[], candidate: string | null, size: number, curre
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { words?: string[] } | null) ?? {};
     const words = Array.isArray(task.words)
-        ? [...new Set(task.words.filter((word) => typeof word === "string" && word.length > 0))].sort()
+        ? [
+              ...new Set(task.words.filter((word) => typeof word === "string" && word.length > 0)),
+          ].sort()
         : ["area", "ball", "lady", "lead", "wall"];
 
     const root = node();
@@ -151,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sortedLengths = [...byLength.keys()].sort((a, b) => a - b);
     for (const length of sortedLengths) {
         const group = byLength.get(length) ?? [];
-        if (group.length < length) continue;
+        if (group.length === 0) continue;
 
         size = length;
         rows = [];
@@ -161,7 +168,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const place = function* place(row: number): Generator<VisualFrame, void, unknown> {
             if (row === length) {
                 squares.push(rows.slice());
-                yield frame(`Complete square: ${rows.join(" / ")}.`, 7, null, row - 1, { complete: true });
+                yield frame(`Complete square: ${rows.join(" / ")}.`, 7, null, row - 1, {
+                    complete: true,
+                });
                 step += 1;
                 return;
             }
@@ -190,10 +199,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
                 let valid = true;
                 for (let col = 0; col < length; col += 1) {
-                    const columnPrefix = rows.map((placed) => placed[col] ?? "").join("") + (word[col] ?? "");
+                    const columnPrefix =
+                        rows.map((placed) => placed[col] ?? "").join("") + (word[col] ?? "");
                     if (!hasPrefix(root, columnPrefix)) {
                         valid = false;
-                        yield frame(`Reject "${word}": column ${col} prefix "${columnPrefix}" is impossible.`, 6, word, row);
+                        yield frame(
+                            `Reject "${word}": column ${col} prefix "${columnPrefix}" is impossible.`,
+                            6,
+                            word,
+                            row,
+                        );
                         step += 1;
                         break;
                     }
@@ -238,7 +253,7 @@ const module: AlgorithmModule = {
             "LeetCode, Problem 425: Word Squares",
         ],
         workedExample:
-            'With area, lead, wall, lady, and ball, the rows wall / area / lead / lady form a square: the first column reads w-a-l-l and matches the first row, and every other column matches its row as well.',
+            "With area, lead, wall, lady, and ball, the rows wall / area / lead / lady form a square: the first column reads w-a-l-l and matches the first row, and every other column matches its row as well.",
     },
     id: "word-squares",
     name: "Word Squares",

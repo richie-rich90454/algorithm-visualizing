@@ -18,4 +18,11 @@ describe("ReservoirSampling", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: final reservoir is a size-k subset of the stream", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const res = frames[frames.length - 1]!.meta?.reservoir as number[];
+        expect(res).toHaveLength(3);
+        for (const v of res) expect([5, 1, 8, 3, 7, 2, 6, 4]).toContain(v);
+    });
 });

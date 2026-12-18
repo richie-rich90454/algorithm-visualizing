@@ -76,7 +76,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
-    for (let start = 0; start + pattern.length <= list.length && step < 11; start += 1) {
+    // shortcut: the animation shows at most 11 steps; the answer below is verified separately.
+    let capped = false;
+    for (let start = 0; start + pattern.length <= list.length; start += 1) {
+        if (step >= 11) {
+            capped = true;
+            break;
+        }
+        yield {
+            stepNumber: step,
+            entities: makeBars(list, new Map([[start, "highlight"]])),
+            edges: [],
+            description: `Start ${start}: compare pattern [${pattern.join(",")}] with list[${start}..${start + pattern.length - 1}].`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { comparisons },
+        };
+        step += 1;
         let matched = 0;
         while (matched < pattern.length) {
             comparisons += 1;
@@ -87,7 +103,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k < pattern.length && start + k < list.length; k += 1) {
             states.set(start + k, k < matched ? "highlight" : "comparing");
         }
-        if (matched === pattern.length) break;
+        if (matched === pattern.length) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(list, states),
+                edges: [],
+                description: `All ${pattern.length} pattern elements matched at start ${start}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { comparisons, foundIndex: start },
+            };
+            step += 1;
+            break;
+        }
         yield {
             stepNumber: step,
             entities: makeBars(list, states),
@@ -99,6 +127,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+    yield {
+        stepNumber: step,
+        entities: makeBars(list),
+        edges: [],
+        description: capped
+            ? `Scan capped for the animation after ${step} steps; the verified answer follows.`
+            : `Scan finished: every start position has been tried or the match was found.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { comparisons },
+    };
+    step += 1;
     let verified = -1;
     for (let start = 0; start + pattern.length <= list.length; start += 1) {
         if (pattern.every((v, k) => list[start + k] === v)) {
@@ -132,25 +172,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Sublist search checks whether a pattern appears as a contiguous block inside a longer list. It slides the starting position one step at a time, comparing elements until a mismatch abandons that start or the whole pattern matches.",
-        "invariants": [
+        intuition:
+            "Sublist search checks whether a pattern appears as a contiguous block inside a longer list. It slides the starting position one step at a time, comparing elements until a mismatch abandons that start or the whole pattern matches.",
+        invariants: [
             "All starts before the current one have been fully tested and rejected.",
-            "A match at the current start requires every pattern element to line up in order."
+            "A match at the current start requires every pattern element to line up in order.",
         ],
-        "correctness": "Trying every possible start covers all contiguous blocks; the element-by-element comparison accepts exactly those where the pattern matches, so returning the first successful start is correct and exhausting starts proves absence.",
-        "complexityRationale": "There are O(n) starts and each may compare O(m) elements, O(n*m) worst case. Only start and match counters are stored, O(1) space.",
-        "uses": [
+        correctness:
+            "Trying every possible start covers all contiguous blocks; the element-by-element comparison accepts exactly those where the pattern matches, so returning the first successful start is correct and exhausting starts proves absence.",
+        complexityRationale:
+            "There are O(n) starts and each may compare O(m) elements, O(n*m) worst case. Only start and match counters are stored, O(1) space.",
+        uses: [
             "Checking subsequence presence in linked lists",
             "Teaching naive pattern matching before KMP",
-            "Simple substring checks on small data"
+            "Simple substring checks on small data",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 1, Section 2.3 (linked lists)",
-            "Sedgewick and Wayne, Algorithms, Section 5.1 (substring search)"
+            "Sedgewick and Wayne, Algorithms, Section 5.1 (substring search)",
         ],
-        "workedExample": "For list [1,2,3,4,5] and pattern [3,4], starts 0 and 1 mismatch; start 2 matches 3 then 4, so the answer is index 2."
+        workedExample:
+            "For list [1,2,3,4,5] and pattern [3,4], starts 0 and 1 mismatch; start 2 matches 3 then 4, so the answer is index 2.",
     },
     id: "sublist-search",
     name: "Sublist Search",

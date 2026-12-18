@@ -48,15 +48,15 @@ function split(text: string): Outcome {
 
     while (pos < text.length) {
         const ch = text[pos] as string;
-        record(1, `Read ${JSON.stringify(ch)} at position ${pos}.`);
+        record(3, `Read ${JSON.stringify(ch)} at position ${pos}.`);
 
         if (quote === "'") {
             if (ch === "'") {
                 quote = null;
-                record(3, "Close the single quote.");
+                record(2, "Close the single quote.");
             } else {
                 word += ch;
-                record(3, `Copy ${JSON.stringify(ch)} literally inside single quotes.`);
+                record(2, `Copy ${JSON.stringify(ch)} literally inside single quotes.`);
             }
             pos += 1;
             continue;
@@ -65,16 +65,16 @@ function split(text: string): Outcome {
         if (quote === '"') {
             if (ch === '"') {
                 quote = null;
-                record(4, "Close the double quote.");
+                record(5, "Close the double quote.");
                 pos += 1;
             } else if (ch === "\\" && ['"', "\\", "$", "`"].includes(text[pos + 1] ?? "")) {
                 const next = text[pos + 1] as string;
                 word += next;
-                record(5, `A backslash escapes ${JSON.stringify(next)} inside double quotes.`);
+                record(6, `A backslash escapes ${JSON.stringify(next)} inside double quotes.`);
                 pos += 2;
             } else {
                 word += ch;
-                record(4, `Copy ${JSON.stringify(ch)} inside double quotes.`);
+                record(5, `Copy ${JSON.stringify(ch)} inside double quotes.`);
                 pos += 1;
             }
             continue;
@@ -83,39 +83,39 @@ function split(text: string): Outcome {
         if (ch === " " || ch === "\t" || ch === "\n") {
             if (started) {
                 words.push(word);
-                record(2, `Whitespace finishes word ${words.length}: ${JSON.stringify(word)}.`);
+                record(1, `Whitespace finishes word ${words.length}: ${JSON.stringify(word)}.`);
                 word = "";
                 started = false;
             } else {
-                record(2, "Skip whitespace between words.");
+                record(1, "Skip whitespace between words.");
             }
             pos += 1;
         } else if (ch === "'") {
             quote = "'";
             started = true;
-            record(3, "Open a single quote.");
+            record(2, "Open a single quote.");
             pos += 1;
         } else if (ch === '"') {
             quote = '"';
             started = true;
-            record(4, "Open a double quote.");
+            record(5, "Open a double quote.");
             pos += 1;
         } else if (ch === "\\") {
             const next = text[pos + 1];
             if (next !== undefined) {
                 word += next;
                 pos += 2;
-                record(5, `A backslash escapes ${JSON.stringify(next)}.`);
+                record(6, `A backslash escapes ${JSON.stringify(next)}.`);
             } else {
                 word += ch;
                 pos += 1;
-                record(5, "A trailing backslash is kept literally.");
+                record(6, "A trailing backslash is kept literally.");
             }
             started = true;
         } else {
             word += ch;
             started = true;
-            record(6, `Append ${JSON.stringify(ch)} to the current word.`);
+            record(4, `Append ${JSON.stringify(ch)} to the current word.`);
             pos += 1;
         }
     }
@@ -185,12 +185,12 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty word and an empty list",
-        "read the next character",
         "unquoted whitespace finishes the current word",
         "single quotes copy characters literally until the closing quote",
+        "read the next character",
+        "otherwise append the character to the current word",
         "double quotes copy characters and honor escapes until the closing quote",
         "a backslash takes the next character literally",
-        "otherwise append the character to the current word",
         "done: return the words",
     ],
     education: {

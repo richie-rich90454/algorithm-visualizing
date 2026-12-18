@@ -55,26 +55,65 @@ function checkFrames(frames: VisualFrame[], flowCount: number): void {
 describe("FQ-CoDel Queue Management", () => {
     it("matches an independent reference event for event", () => {
         const cases = [
-            { flows: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], target: 4, interval: 3, ticks: 12 },
-            { flows: [[0, 1, 2], [3, 4, 5]], target: 2, interval: 2, ticks: 10 },
-            { flows: [[5, 5], [0, 0], [2, 3, 4]], target: 3, interval: 1, ticks: 9 },
+            {
+                flows: [
+                    [0, 0, 0, 0],
+                    [0, 0, 0, 0],
+                    [0, 0, 0, 0],
+                ],
+                target: 4,
+                interval: 3,
+                ticks: 12,
+            },
+            {
+                flows: [
+                    [0, 1, 2],
+                    [3, 4, 5],
+                ],
+                target: 2,
+                interval: 2,
+                ticks: 10,
+            },
+            {
+                flows: [
+                    [5, 5],
+                    [0, 0],
+                    [2, 3, 4],
+                ],
+                target: 3,
+                interval: 1,
+                ticks: 9,
+            },
             { flows: [[0]], target: 0, interval: 1, ticks: 4 },
         ];
         for (const testCase of cases) {
-            const got = simulate(testCase).events.map((e) => ({ flow: e.flow, sojourn: e.sojourn, dropped: e.dropped }));
-            expect(got).toEqual(reference(testCase.flows, testCase.target, testCase.interval, testCase.ticks));
+            const got = simulate(testCase).events.map((e) => ({
+                flow: e.flow,
+                sojourn: e.sojourn,
+                dropped: e.dropped,
+            }));
+            expect(got).toEqual(
+                reference(testCase.flows, testCase.target, testCase.interval, testCase.ticks),
+            );
         }
     });
 
     it("never drops fresh packets when the target is very large", () => {
-        const flows = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+        const flows = [
+            [0, 0, 0],
+            [0, 0, 0],
+            [0, 0, 0],
+        ];
         const result = simulate({ flows, target: 1000, interval: 3, ticks: 20 });
         expect(result.dropped).toBe(0);
         expect(result.events.every((event) => !event.dropped)).toBe(true);
     });
 
     it("shares service fairly among flows with equal fresh queues", () => {
-        const flows = [[0, 0, 0, 0], [0, 0, 0, 0]];
+        const flows = [
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+        ];
         const result = simulate({ flows, target: 100, interval: 3, ticks: 20 });
         const perFlow = [0, 0];
         for (const event of result.events) perFlow[event.flow] = (perFlow[event.flow] ?? 0) + 1;

@@ -114,34 +114,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
     for (let f = 0; f <= R; f += 1) {
-        clr();
+        const visualize = step <= 12;
+        if (visualize) {
+            clr();
+            yield snap(`Fuel layer ${f}: expanding vertices reachable with exactly ${f} fuel.`, 1, {
+                fuel: f,
+                settled: f,
+                visits: f,
+            });
+            step += 1;
+        }
         let any = false;
-        for (const u of labels) {
-            const base = (dp.get(u) as number[])[f] as number;
-            if (base === Infinity) continue;
-            setN(u, "comparing");
-            for (const [v, cost, fuel] of wadj[u] ?? []) {
-                const nf = f + fuel;
-                if (nf > R) continue;
-                if (base + cost < ((dp.get(v) as number[])[nf] as number)) {
-                    (dp.get(v) as number[])[nf] = base + cost;
-                    (par.get(v) as Array<string | null>)[nf] = u;
-                    setE(u, v, "active");
-                    any = true;
+        // Zero-fuel edges stay inside the layer, so relax to a fixed point.
+        for (let pass = 0; pass <= labels.length; pass += 1) {
+            let changed = false;
+            for (const u of labels) {
+                const base = (dp.get(u) as number[])[f] as number;
+                if (base === Infinity) continue;
+                if (visualize) setN(u, "comparing");
+                for (const [v, cost, fuel] of wadj[u] ?? []) {
+                    const nf = f + fuel;
+                    if (nf > R) continue;
+                    if (base + cost < ((dp.get(v) as number[])[nf] as number)) {
+                        (dp.get(v) as number[])[nf] = base + cost;
+                        (par.get(v) as Array<string | null>)[nf] = u;
+                        if (visualize) setE(u, v, "active");
+                        any = true;
+                        changed = true;
+                    }
                 }
             }
+            if (!changed) break;
         }
         const bestT = Math.min(...(dp.get(target) as number[]));
-        yield snap(
-            any
-                ? `Fuel layer ${f}: relaxing all affordable edges from vertices reachable on fuel ${f}.`
-                : `Fuel layer ${f}: no vertex is reachable on this fuel level.`,
-            3,
-            { fuel: f, settled: f + 1, visits: f + 1 },
-        );
-        step += 1;
-        void bestT;
-        if (step > 12) break;
+        if (visualize) {
+            yield snap(
+                any
+                    ? `Fuel layer ${f}: relaxing all affordable edges from vertices reachable on fuel ${f}.`
+                    : `Fuel layer ${f}: no vertex is reachable on this fuel level.`,
+                2,
+                { fuel: f, settled: f + 1, visits: f + 1 },
+            );
+            step += 1;
+            if (any) {
+                yield snap(
+                    `Layer ${f} improved dp entries; best cost to ${target} is ${bestT}.`,
+                    3,
+                    {
+                        fuel: f,
+                        settled: f + 1,
+                        visits: f + 1,
+                    },
+                );
+                step += 1;
+            }
+        }
     }
     let bf = 0;
     let bc = Infinity;
@@ -157,12 +184,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let cf = bf;
         while (cv !== null) {
             path.unshift(cv);
-            const pv = (par.get(cv) as Array<string | null>)[cf];
-            if (pv !== null && pv !== undefined && cv !== start) {
-                const e = (wadj[pv] ?? []).find(([t]) => t === cv) as [string, number, number];
-                cf -= e[2];
-            }
-            cv = pv as string | null;
+            if (cv === start) break;
+            const pv: string | null | undefined = (par.get(cv) as Array<string | null>)[cf];
+            if (pv === null || pv === undefined) break;
+            const e = (wadj[pv] ?? []).find(([t]) => t === cv);
+            cf -= e ? e[2] : 0;
+            cv = pv;
         }
     }
     clr();
@@ -171,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         bc < Infinity
             ? `Best feasible route ${path.join(" → ")} costs ${bc} on fuel ${bf} within budget ${R}.`
             : `No path from ${start} to ${target} fits inside fuel budget ${R}.`,
-        6,
+        4,
         {
             cost: bc < Infinity ? bc : -1,
             distance: bc < Infinity ? bc : -1,
@@ -183,26 +210,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "This finds the cheapest route that also fits a resource budget such as fuel. Dynamic programming tracks dp[v][f], the least cost to reach vertex v having used exactly f units of resource. Edges are relaxed only when the resulting resource use stays within the budget.",
-        "invariants": [
+        intuition:
+            "This finds the cheapest route that also fits a resource budget such as fuel. Dynamic programming tracks dp[v][f], the least cost to reach vertex v having used exactly f units of resource. Edges are relaxed only when the resulting resource use stays within the budget.",
+        invariants: [
             "dp[v][f] is the minimum cost reaching v with resource use f.",
             "Only transitions with f + edge resource at most the budget are allowed.",
-            "Processing resource levels in order makes each state's value final."
+            "Processing resource levels in order makes each state's value final.",
         ],
-        "correctness": "Every feasible path corresponds to a sequence of resource-increasing transitions, so the DP considers it. Taking minima over all transitions into a state yields the cheapest cost for that vertex and resource level, and minimizing over levels at the target gives the cheapest feasible route.",
-        "complexityRationale": "Expanding R resource levels over V and E costs O(R(V + E)) time with O(R V) space for the cost table and predecessors.",
-        "uses": [
+        correctness:
+            "Every feasible path corresponds to a sequence of resource-increasing transitions, so the DP considers it. Taking minima over all transitions into a state yields the cheapest cost for that vertex and resource level, and minimizing over levels at the target gives the cheapest feasible route.",
+        complexityRationale:
+            "Expanding R resource levels over V and E costs O(R(V + E)) time with O(R V) space for the cost table and predecessors.",
+        uses: [
             "Routing electric vehicles with battery constraints",
             "Scheduling with limited budget or fuel",
-            "Any shortest path with an additive side constraint"
+            "Any shortest path with an additive side constraint",
         ],
-        "references": [
+        references: [
             "Desrochers and Soumis, A Generalized Label Correcting Method for Shortest Path Problems with Time Windows (1988)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, dynamic programming"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, dynamic programming",
         ],
-        "workedExample": "With budget 3, route A-B-D needs 4 fuel and is rejected, while A-C-D uses only 2 fuel and costs 5. The DP records both states but reports A-C-D as the cheapest feasible path."
+        workedExample:
+            "With budget 3, route A-B-D needs 4 fuel and is rejected, while A-C-D uses only 2 fuel and costs 5. The DP records both states but reports A-C-D as the cheapest feasible path.",
     },
     id: "resource-constrained-shortest-path",
     name: "Resource Constrained Shortest Path",
@@ -225,13 +255,11 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "dp[s][0] ← 0, all other dp entries ← infinite",
-        "for fuel f ← 0 to budget R in order",
-        "for each vertex u reachable on fuel f",
-        "for each edge u→v needing fuel q: relax edge",
+        "dp[s][0] ← 0, all other dp entries ← ∞",
+        "for fuel f ← 0 to budget R in order: for each vertex u reachable on fuel f",
+        "for each edge u→v needing fuel q: relax the edge",
         "if f+q ≤ R: dp[v][f+q] ← min cost via u",
-        "repeat until every fuel layer is expanded",
-        "done: cheapest feasible cost to t over all fuel",
+        "done: cheapest feasible cost to t over all fuel levels",
     ],
 };
 

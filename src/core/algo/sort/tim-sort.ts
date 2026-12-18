@@ -188,15 +188,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lo = 0;
 
     while (lo < n) {
-        // Scan forward while the sequence is non-decreasing.
         let hi = lo + 1;
-        while (hi < n) {
-            const prev = arr[hi - 1];
-            const curr = arr[hi];
-            if (prev === undefined || curr === undefined || curr < prev) {
-                break;
+        if (hi < n && (arr[hi] as number) < (arr[hi - 1] as number)) {
+            // Strictly descending: extend, then reverse into ascending order.
+            while (hi < n && (arr[hi] as number) < (arr[hi - 1] as number)) hi += 1;
+            const segment = arr.slice(lo, hi).reverse();
+            for (let k = 0; k < segment.length; k += 1) arr[lo + k] = segment[k] as number;
+            const reversedStates = new Map<number, EntityState>();
+            for (let k = lo; k < hi; k += 1) reversedStates.set(k, "swapped");
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr, reversedStates),
+                edges: [],
+                description: `Descending run [${lo}..${hi - 1}] reversed into ascending order.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { run: [lo, hi] },
+            };
+            step += 1;
+        } else {
+            // Scan forward while the sequence is non-decreasing.
+            while (hi < n) {
+                const prev = arr[hi - 1];
+                const curr = arr[hi];
+                if (prev === undefined || curr === undefined || curr < prev) {
+                    break;
+                }
+                hi += 1;
             }
-            hi += 1;
         }
 
         {
@@ -255,25 +274,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Tim Sort module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Scan the input for short already ordered runs, extend descending runs by reversing them, then merge the runs with rules that keep natural order and balance merge sizes. Insertion sort finishes very short runs.",
-        "invariants": [
+        intuition:
+            "Scan the input for short already ordered runs, extend descending runs by reversing them, then merge the runs with rules that keep natural order and balance merge sizes. Insertion sort finishes very short runs.",
+        invariants: [
             "Every run on the stack is sorted internally.",
-            "Run lengths obey the merge invariants, so merges stay balanced."
+            "Run lengths obey the merge invariants, so merges stay balanced.",
         ],
-        "correctness": "Each run is sorted by insertion sort or by reversal of a descending run. Merging two sorted runs yields a sorted run, so when all runs collapse into one the array is sorted.",
-        "complexityRationale": "Runs take O(n) to detect and extend. Balanced merges give O(n log n) worst case; naturally ordered data can finish in O(n). Space is O(n) for merge buffers.",
-        "uses": [
+        correctness:
+            "Each run is sorted by insertion sort or by reversal of a descending run. Merging two sorted runs yields a sorted run, so when all runs collapse into one the array is sorted.",
+        complexityRationale:
+            "Runs take O(n) to detect and extend. Balanced merges give O(n log n) worst case; naturally ordered data can finish in O(n). Space is O(n) for merge buffers.",
+        uses: [
             "Default sort in Python and Java object arrays",
             "Real-world data that contains existing ordered runs",
-            "Adaptive sorting where best case matters"
+            "Adaptive sorting where best case matters",
         ],
-        "references": [
+        references: [
             "Peters, Timsort description, 2002",
-            "Macilotti and Odersky, On the Worst-Case Complexity of TimSort, 2015"
+            "Macilotti and Odersky, On the Worst-Case Complexity of TimSort, 2015",
         ],
-        "workedExample": "Input [1, 2, 3, 9, 5, 4] has an ascending run [1, 2, 3, 9] and a descending run [5, 4], which is reversed to [4, 5]. The two sorted runs merge into [1, 2, 3, 4, 5, 9]."
+        workedExample:
+            "Input [1, 2, 3, 9, 5, 4] has an ascending run [1, 2, 3, 9] and a descending run [5, 4], which is reversed to [4, 5]. The two sorted runs merge into [1, 2, 3, 4, 5, 9].",
     },
     id: "tim-sort",
     name: "Tim Sort",

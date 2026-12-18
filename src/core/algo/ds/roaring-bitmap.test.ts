@@ -18,4 +18,12 @@ describe("Roaring Bitmap", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches a plain Set oracle for membership and cardinality", () => {
+        const input = mod.defaultInput as { values: number[]; query: number };
+        const last = [...mod.run(input)].at(-1)!;
+        const set = new Set(input.values);
+        expect(last.meta.size).toBe(set.size);
+        expect(last.meta.hit).toBe(set.has(input.query));
+    });
 });

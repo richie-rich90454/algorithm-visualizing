@@ -52,7 +52,8 @@ describe("MagicStateDistillation", () => {
             const expected = bruteForce(p);
             expect(meta?.["acceptProbability"] as number).toBeCloseTo(expected.accept, 12);
             expect(meta?.["outputErrorProbability"] as number).toBeCloseTo(
-                expected.accept > 0 ? expected.logical / expected.accept : 0, 12,
+                expected.accept > 0 ? expected.logical / expected.accept : 0,
+                12,
             );
             expect(meta?.["weightThreeCodewords"]).toBe(expected.weight3);
             expect(expected.weight3).toBe(35);

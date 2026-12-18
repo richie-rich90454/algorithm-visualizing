@@ -32,13 +32,7 @@
  *   - Each level is threaded left to right by the level links.
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    VisualEdge,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
 const MAX_KEYS = 3;
 
@@ -223,9 +217,7 @@ class LevelLinkedTree {
             const index = parent.children.indexOf(node);
             const left = index > 0 ? (parent.children[index - 1] as Node) : null;
             const right =
-                index < parent.children.length - 1
-                    ? (parent.children[index + 1] as Node)
-                    : null;
+                index < parent.children.length - 1 ? (parent.children[index + 1] as Node) : null;
             if (left && left.keys.length > 1) {
                 node.keys.unshift(parent.keys[index - 1] as number);
                 parent.keys[index - 1] = left.keys.pop() as number;
@@ -417,8 +409,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (kind === "insert") {
             const added = tree.insert(a);
             yield frame(
-                added ? `Inserted ${a} and split any overflowing node.` : `${a} is already present.`,
-                3,
+                added
+                    ? `Inserted ${a} and split any overflowing node.`
+                    : `${a} is already present.`,
+                2,
                 { inserted: added },
             );
         } else if (kind === "delete") {
@@ -427,35 +421,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 removed
                     ? `Deleted ${a}, borrowing or merging when a node underflowed.`
                     : `${a} is not in the tree.`,
-                4,
+                2,
                 { deleted: removed },
             );
         } else if (kind === "search") {
             const found = tree.search(a);
-            yield frame(
-                found ? `Search found ${a}.` : `Search did not find ${a}.`,
-                2,
-                { found },
-            );
+            yield frame(found ? `Search found ${a}.` : `Search did not find ${a}.`, 2, { found });
         } else {
             const lo = Math.min(a, b as number);
             const hi = Math.max(a, b as number);
             const reported = tree.range(lo, hi);
             yield frame(
                 `Range [${lo}, ${hi}] reported ${reported.length} keys by pruning the in-order traversal.`,
-                5,
+                2,
                 { range: reported },
             );
         }
         step += 1;
 
-        yield frame("Level links rebuilt so every level is threaded left to right.", 6);
+        yield frame("Level links rebuilt so every level is threaded left to right.", 3);
         step += 1;
     }
 
     yield frame(
         `Done – ${tree.keys().length} keys stored at height ${tree.height()}: ${tree.keys().join(", ")}.`,
-        7,
+        4,
     );
 }
 
@@ -506,10 +496,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize an empty (2,4) tree with level links between siblings",
         "for each operation (insert, delete, search, range) do:",
-        "    search: descend from the root, comparing the key at every node",
-        "    insert: place the key in its leaf; split any node holding four keys",
-        "    delete: remove the key; borrow or merge when a node drops below one key",
-        "    range: prune the in-order traversal to the query interval",
+        "    route it: search descends, range prunes, insert splits, delete borrows or merges",
         "    rebuild level links so each level is threaded left to right",
         "done: every key is stored once and each level is a sorted chain",
     ],

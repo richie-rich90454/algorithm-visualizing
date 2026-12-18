@@ -110,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((n) => ({ ...n })),
             edges: edges.map((e) => ({ ...e })),
             description: `Enqueued ${value} at the rear – queue is [${queue.join(", ")}].`,
-            codeLineNumber: 2,
+            codeLineNumber: queue.length === 1 ? 1 : 2,
             layout: "tree",
             meta: { size: queue.length },
         };
@@ -132,30 +132,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    const final = buildQueue(queue);
+    yield {
+        stepNumber: step,
+        entities: final.nodes.map((n) => ({ ...n })),
+        edges: final.edges.map((e) => ({ ...e })),
+        description: `Final linked queue [${queue.join(", ")}] with size ${queue.length}.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { size: queue.length },
+    };
 }
 
 /** The Queue (linked) module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A linked queue keeps both a head and a tail pointer. Enqueue appends a node after the tail and dequeue removes the head; tracking the tail explicitly makes both operations constant time with no resizing.",
-        "invariants": [
+        intuition:
+            "A linked queue keeps both a head and a tail pointer. Enqueue appends a node after the tail and dequeue removes the head; tracking the tail explicitly makes both operations constant time with no resizing.",
+        invariants: [
             "Nodes are chained in arrival order from head to tail.",
             "Head is the oldest surviving element and tail the newest.",
-            "Empty-queue transitions clear both pointers consistently."
+            "Empty-queue transitions clear both pointers consistently.",
         ],
-        "correctness": "Appending at the tail places new items behind all existing ones, and removing at the head returns the item that waited longest, giving FIFO order. Updating head and tail on empty transitions keeps the chain consistent after the last node leaves.",
-        "complexityRationale": "Both operations relink a constant number of pointers, O(1). Each element occupies one node, O(n) space, with no resizing cost.",
-        "uses": [
+        correctness:
+            "Appending at the tail places new items behind all existing ones, and removing at the head returns the item that waited longest, giving FIFO order. Updating head and tail on empty transitions keeps the chain consistent after the last node leaves.",
+        complexityRationale:
+            "Both operations relink a constant number of pointers, O(1). Each element occupies one node, O(n) space, with no resizing cost.",
+        uses: [
             "Breadth-first search",
             "Task and job queues",
-            "Event loops where queue length varies widely"
+            "Event loops where queue length varies widely",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 10",
-            "Knuth, The Art of Computer Programming, Vol. 1, Section 2.2.2"
+            "Knuth, The Art of Computer Programming, Vol. 1, Section 2.2.2",
         ],
-        "workedExample": "Enqueue 5, 3, 8 builds head to 5 to 3 to 8 at the tail; dequeue returns 5 then 3 by detaching the head, leaving 8 as both head and tail."
+        workedExample:
+            "Enqueue 5, 3, 8 builds head to 5 to 3 to 8 at the tail; dequeue returns 5 then 3 by detaching the head, leaving 8 as both head and tail.",
     },
     id: "queue-linked",
     name: "Queue (Linked)",
@@ -166,12 +180,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty linked queue with null front and rear",
-        "enqueue value: link a new node after the rear node",
-        "move the rear pointer to the new tail node",
+        "enqueue value: link a new node after the rear",
         "repeat until every value is chained in arrival order",
         "dequeue: detach the front node and return its value (FIFO)",
-        "advance front, clearing both pointers when the last node leaves",
-        "done: dequeued values left in FIFO order and the chain state holds",
+        "done: the chain holds the remaining values in arrival order",
     ],
 };
 

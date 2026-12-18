@@ -23,7 +23,7 @@ describe("Cubesort", () => {
         };
         for (let t = 0; t < 80; t += 1) {
             const len = rand() % 26;
-            const arr = Array.from({ length: len }, () => rand() % 50 - 25);
+            const arr = Array.from({ length: len }, () => (rand() % 50) - 25);
             const expected = [...arr].sort((a, b) => a - b);
             expect(finalValues(arr)).toEqual(expected);
         }

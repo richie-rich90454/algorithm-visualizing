@@ -17,11 +17,7 @@ export function linearScore(input: number[], weights: number[], bias: number): n
 }
 
 /** Clip each coordinate into the L-infinity ball of radius epsilon around x. */
-export function projectToBall(
-    candidate: number[],
-    original: number[],
-    epsilon: number,
-): number[] {
+export function projectToBall(candidate: number[], original: number[], epsilon: number): number[] {
     return candidate.map((x, i) => {
         const center = original[i] ?? 0;
         return Math.min(center + epsilon, Math.max(center - epsilon, x));
@@ -78,29 +74,30 @@ function makeBars(perturbation: number[], weights: number[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             input?: number[];
             weights?: number[];
             bias?: number;
             epsilon?: number;
             stepSize?: number;
             iterations?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const sample: number[] = task.input ?? [0.2, -0.4, 0.1, 0.5];
     const weights: number[] = task.weights ?? [1, -2, 0.5, 1.5];
     const bias = typeof task.bias === "number" ? task.bias : 0;
     const epsilon = typeof task.epsilon === "number" && task.epsilon >= 0 ? task.epsilon : 0.3;
-    const stepSize =
-        typeof task.stepSize === "number" && task.stepSize > 0 ? task.stepSize : 0.1;
+    const stepSize = typeof task.stepSize === "number" && task.stepSize > 0 ? task.stepSize : 0.1;
     const iterations =
         typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 6;
 
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeBars(sample.map(() => 0), weights),
+        entities: makeBars(
+            sample.map(() => 0),
+            weights,
+        ),
         edges: [],
         description: `PGD attack with L-infinity budget ${epsilon} and step ${stepSize}; initial classifier score ${linearScore(sample, weights, bias).toFixed(3)}.`,
         codeLineNumber: 0,
@@ -110,22 +107,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const result = pgdAttack(sample, weights, bias, epsilon, stepSize, iterations);
+    let current = [...sample];
     for (let i = 0; i < iterations; i += 1) {
-        // Recompute the intermediate perturbation to show progress frame by frame.
-        let current = [...sample];
-        for (let k = 0; k <= i; k += 1) {
-            const candidate = current.map((x, j) => x + stepSize * Math.sign(weights[j] ?? 0));
-            current = projectToBall(candidate, sample, epsilon);
-        }
-        const perturbation = current.map((x, j) => x - (sample[j] ?? 0));
         yield {
             stepNumber: step,
-            entities: makeBars(perturbation, weights),
+            entities: makeBars(
+                current.map((x, j) => x - (sample[j] ?? 0)),
+                weights,
+            ),
             edges: [],
-            description: `Iteration ${i + 1}: move along the gradient sign and clip to the ball, score now ${result.scores[i + 1]!.toFixed(3)}.`,
-            codeLineNumber: i % 2 === 0 ? 2 : 3,
+            description: `Iteration ${i + 1}: current score ${result.scores[i]!.toFixed(3)}.`,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { iteration: i + 1, epsilon, score: result.scores[i + 1]!, perturbation },
+            meta: {
+                iteration: i + 1,
+                epsilon,
+                score: result.scores[i]!,
+                perturbation: current.map((x, j) => x - (sample[j] ?? 0)),
+            },
+        };
+        step += 1;
+
+        const candidate = current.map((x, j) => x + stepSize * Math.sign(weights[j] ?? 0));
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                candidate.map((x, j) => x - (sample[j] ?? 0)),
+                weights,
+            ),
+            edges: [],
+            description: `Move by ${stepSize} along the gradient sign [${weights.map((w) => Math.sign(w)).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                iteration: i + 1,
+                epsilon,
+                score: result.scores[i]!,
+                perturbation: candidate.map((x, j) => x - (sample[j] ?? 0)),
+            },
+        };
+        step += 1;
+
+        current = projectToBall(candidate, sample, epsilon);
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                current.map((x, j) => x - (sample[j] ?? 0)),
+                weights,
+            ),
+            edges: [],
+            description: `Clip every coordinate into the epsilon ball; score now ${result.scores[i + 1]!.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                iteration: i + 1,
+                epsilon,
+                score: result.scores[i + 1]!,
+                perturbation: current.map((x, j) => x - (sample[j] ?? 0)),
+            },
         };
         step += 1;
     }
@@ -135,9 +174,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(result.perturbation, weights),
         edges: [],
         description: `Attack raised the score from ${result.initialScore.toFixed(3)} to ${result.finalScore.toFixed(3)}, reaching the budget limit at every coordinate.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { converged: true, epsilon, initialScore: result.initialScore, finalScore: result.finalScore, perturbation: result.perturbation },
+        meta: {
+            converged: true,
+            epsilon,
+            initialScore: result.initialScore,
+            finalScore: result.finalScore,
+            perturbation: result.perturbation,
+        },
     };
 }
 
@@ -183,8 +228,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start from the original input and set a perturbation budget epsilon",
         "for each attack iteration",
-        "compute the sign of the gradient of the loss at the current input",
-        "move the input by step size times that sign",
+        "compute the gradient sign and move the input by step size times it",
         "clip every coordinate into an epsilon ball around the original input",
         "done: report the worst-case perturbation and the final score",
     ],

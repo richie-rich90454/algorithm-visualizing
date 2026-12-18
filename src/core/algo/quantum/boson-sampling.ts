@@ -41,7 +41,10 @@ interface Complex {
 }
 
 const cAdd = (a: Complex, b: Complex): Complex => ({ re: a.re + b.re, im: a.im + b.im });
-const cMul = (a: Complex, b: Complex): Complex => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
+const cMul = (a: Complex, b: Complex): Complex => ({
+    re: a.re * b.re - a.im * b.im,
+    im: a.re * b.im + a.im * b.re,
+});
 const cAbsSquared = (a: Complex): number => a.re * a.re + a.im * a.im;
 
 /** The m by m discrete Fourier unitary, U[j][k] = exp(2 pi i jk / m) / sqrt(m). */
@@ -93,7 +96,11 @@ export interface OutputOutcome {
 }
 
 /** Enumerate output occupations and compute their exact probabilities. */
-export function bosonDistribution(unitary: Complex[][], inputModes: number[], photons: number): OutputOutcome[] {
+export function bosonDistribution(
+    unitary: Complex[][],
+    inputModes: number[],
+    photons: number,
+): OutputOutcome[] {
     const m = unitary.length;
     const outcomes: OutputOutcome[] = [];
     const occupancy = Array.from({ length: m }, () => 0);
@@ -102,7 +109,7 @@ export function bosonDistribution(unitary: Complex[][], inputModes: number[], ph
         const submatrix: Complex[][] = [];
         for (let mode = 0; mode < m; mode += 1) {
             for (let copy = 0; copy < (occupancy[mode] as number); copy += 1) {
-                submatrix.push(inputModes.map((input) => (unitary[mode]?.[input] as Complex)));
+                submatrix.push(inputModes.map((input) => unitary[mode]?.[input] as Complex));
             }
         }
         const permanentValue = permanent(submatrix);
@@ -174,25 +181,59 @@ function makeCells(outcomes: OutputOutcome[], sampled: number, visible: number):
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: 0, col: index, occupancy: outcome.occupancy.join(","), probability: outcome.probability },
+            metadata: {
+                row: 0,
+                col: index,
+                occupancy: outcome.occupancy.join(","),
+                probability: outcome.probability,
+            },
         };
     });
 }
 
 /** The boson-sampling generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { modes?: number; photons?: number; inputModes?: number[]; seed?: number } | null) ?? {};
+    const task =
+        (input as {
+            modes?: number;
+            photons?: number;
+            inputModes?: number[];
+            seed?: number;
+        } | null) ?? {};
     const modes = Math.min(6, Math.max(2, Math.floor(Number(task.modes ?? 4)) || 4));
-    const photons = Math.min(5, Math.max(1, Math.floor(Number(task.photons ?? 2)) || 2));
-    const inputModes: number[] = Array.isArray(task.inputModes) && task.inputModes.length === photons
-        ? [...task.inputModes]
-        : Array.from({ length: photons }, (_, index) => index % modes);
+    const photons = Math.min(
+        modes,
+        Math.min(5, Math.max(1, Math.floor(Number(task.photons ?? 2)) || 2)),
+    );
+    const inputModes: number[] = [];
+    if (Array.isArray(task.inputModes)) {
+        for (const raw of task.inputModes) {
+            const mode = Math.floor(Number(raw));
+            if (
+                Number.isInteger(mode) &&
+                mode >= 0 &&
+                mode < modes &&
+                !inputModes.includes(mode) &&
+                inputModes.length < photons
+            )
+                inputModes.push(mode);
+        }
+    }
+    while (inputModes.length < photons) {
+        let mode = 0;
+        while (inputModes.includes(mode)) mode += 1;
+        inputModes.push(mode);
+    }
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 11;
     const unitary = fourierUnitary(modes);
     const outcomes = bosonDistribution(unitary, inputModes, photons);
     const probabilitySum = outcomes.reduce((sum, outcome) => sum + outcome.probability, 0);
     const sampled = sampleOutcome(outcomes, seed);
-    const mostLikely = outcomes.reduce((best, outcome, index) => (outcome.probability > (outcomes[best]?.probability ?? -1) ? index : best), 0);
+    const mostLikely = outcomes.reduce(
+        (best, outcome, index) =>
+            outcome.probability > (outcomes[best]?.probability ?? -1) ? index : best,
+        0,
+    );
 
     let step = 0;
     yield {
@@ -202,7 +243,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Boson sampling: ${photons} photons in input modes [${inputModes.join(", ")}] through a ${modes}-mode Fourier interferometer; ${outcomes.length} possible outcomes.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: outcomes.length, modes, photons, sampled: "", probabilitySum: 0, probability: 0 },
+        meta: {
+            rows: 1,
+            cols: outcomes.length,
+            modes,
+            photons,
+            sampled: "",
+            probabilitySum: 0,
+            probability: 0,
+        },
     };
 
     for (let index = 0; index < outcomes.length; index += 1) {
@@ -212,18 +261,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(outcomes, sampled, index),
             edges: [],
             description: `Outcome ${outcome.label}: squared permanent ${outcome.probability.toFixed(6)}${index === mostLikely ? " (most likely)" : ""}.`,
-            codeLineNumber: index === mostLikely ? 4 : 3,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: 1, cols: outcomes.length, modes, photons, sampled: "", probabilitySum: 0, probability: outcome.probability, label: outcome.label },
+            meta: {
+                rows: 1,
+                cols: outcomes.length,
+                modes,
+                photons,
+                sampled: "",
+                probabilitySum: 0,
+                probability: outcome.probability,
+                label: outcome.label,
+            },
         };
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeCells(outcomes, sampled, -1),
+        edges: [],
+        description: `The probabilities over all ${outcomes.length} occupations sum to ${probabilitySum.toFixed(9)}, confirming the distribution is normalized.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: 1, cols: outcomes.length, modes, photons, sampled: "", probabilitySum },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: makeCells(outcomes, sampled, sampled),
+        edges: [],
+        description: `Drawing from the distribution with the seed gives ${outcomes[sampled]?.label} at probability ${outcomes[sampled]?.probability.toFixed(6)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: outcomes.length,
+            modes,
+            photons,
+            sampled: outcomes[sampled]?.label ?? "",
+            probability: outcomes[sampled]?.probability ?? 0,
+            probabilitySum,
+        },
+    };
 
     yield {
         stepNumber: step,
         entities: makeCells(outcomes, sampled, outcomes.length - 1),
         edges: [],
-        description: `Probabilities sum to ${probabilitySum.toFixed(9)}. Seeded sample: ${outcomes[sampled]?.label} with probability ${outcomes[sampled]?.probability.toFixed(6)}.`,
-        codeLineNumber: 6,
+        description: `Done: the sampled occupation is ${outcomes[sampled]?.label} with probability ${outcomes[sampled]?.probability.toFixed(6)}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: 1,
@@ -234,7 +320,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sampledOccupancy: outcomes[sampled]?.occupancy ?? [],
             probability: outcomes[sampled]?.probability ?? 0,
             probabilitySum,
-            distribution: outcomes.map((outcome) => `${outcome.label}:${outcome.probability.toFixed(6)}`),
+            distribution: outcomes.map(
+                (outcome) => `${outcome.label}:${outcome.probability.toFixed(6)}`,
+            ),
             note: "exact small simulation: brute-force permanents, at most 5 photons and 6 modes",
         },
     };
@@ -274,14 +362,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "build an m by m unitary for the interferometer",
-        "place n indistinguishable photons in distinct input modes",
-        "enumerate every output occupation summing to n",
-        "repeat each unitary row once per photon in that mode",
-        "compute the submatrix permanent by summing permutations",
-        "divide the squared permanent by the mode factorials",
-        "verify the probabilities sum to one",
-        "draw one outcome from the distribution with a seed",
+        "build the interferometer unitary and place the photons in input modes",
+        "enumerate each output occupation and compute its submatrix permanent",
+        "normalize the squared permanents into probabilities",
+        "verify the probabilities sum to one and draw a seeded sample",
         "done: report the sampled occupation",
     ],
 };

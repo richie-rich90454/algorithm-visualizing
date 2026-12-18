@@ -48,11 +48,15 @@ function multiply(A: Matrix, B: Matrix): Matrix {
 /** Gauss-Jordan inverse with partial pivoting; null when singular. */
 function inverse(A: Matrix): Matrix | null {
     const n = A.length;
-    const augmented: Matrix = A.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+    const augmented: Matrix = A.map((row, i) => [
+        ...row,
+        ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    ]);
     for (let col = 0; col < n; col += 1) {
         let pivot = col;
         for (let row = col + 1; row < n; row += 1) {
-            if (Math.abs(augmented[row]?.[col] ?? 0) > Math.abs(augmented[pivot]?.[col] ?? 0)) pivot = row;
+            if (Math.abs(augmented[row]?.[col] ?? 0) > Math.abs(augmented[pivot]?.[col] ?? 0))
+                pivot = row;
         }
         const pivotValue = augmented[pivot]?.[col] ?? 0;
         if (Math.abs(pivotValue) < 1e-12) return null;
@@ -65,14 +69,17 @@ function inverse(A: Matrix): Matrix | null {
             if (row === col) continue;
             const factor = augmented[row]?.[col] ?? 0;
             const target = augmented[row] as number[];
-            for (let j = 0; j < 2 * n; j += 1) target[j] = (target[j] ?? 0) - factor * (rowPivot[j] ?? 0);
+            for (let j = 0; j < 2 * n; j += 1)
+                target[j] = (target[j] ?? 0) - factor * (rowPivot[j] ?? 0);
         }
     }
     return augmented.map((row) => row.slice(n));
 }
 
 function frobenius(A: Matrix): number {
-    return Math.sqrt(A.reduce((sum, row) => sum + row.reduce((rowSum, value) => rowSum + value * value, 0), 0));
+    return Math.sqrt(
+        A.reduce((sum, row) => sum + row.reduce((rowSum, value) => rowSum + value * value, 0), 0),
+    );
 }
 
 function difference(A: Matrix, B: Matrix): Matrix {
@@ -81,7 +88,8 @@ function difference(A: Matrix, B: Matrix): Matrix {
 
 function determinant(A: Matrix): number {
     if (A.length === 1) return A[0]?.[0] ?? 0;
-    if (A.length === 2) return (A[0]?.[0] ?? 0) * (A[1]?.[1] ?? 0) - (A[0]?.[1] ?? 0) * (A[1]?.[0] ?? 0);
+    if (A.length === 2)
+        return (A[0]?.[0] ?? 0) * (A[1]?.[1] ?? 0) - (A[0]?.[1] ?? 0) * (A[1]?.[0] ?? 0);
     let total = 0;
     for (let col = 0; col < A.length; col += 1) {
         const minor = A.slice(1).map((row) => row.filter((_, j) => j !== col));
@@ -126,7 +134,9 @@ function readMatrix(input: unknown): Matrix {
         const n = raw.length;
         const rows = raw.map((row) =>
             Array.isArray(row) && row.length === n
-                ? row.map((value) => (typeof value === "number" && Number.isFinite(value) ? value : 0))
+                ? row.map((value) =>
+                      typeof value === "number" && Number.isFinite(value) ? value : 0,
+                  )
                 : null,
         );
         if (rows.every((row) => row !== null)) return rows as Matrix;
@@ -149,7 +159,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let iteration = 0;
     let step = 0;
 
-    const metaFor = (phase: string, extra: Record<string, number | boolean | string | number[]> = {}) => {
+    const metaFor = (
+        phase: string,
+        extra: Record<string, number | boolean | string | number[]> = {},
+    ) => {
         const H = multiply(transpose(X), A);
         return {
             phase,
@@ -196,8 +209,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeCells(X, multiply(transpose(X), A), false),
                 edges: [],
-                description: "The iterate is singular, so the inverse transpose does not exist; stopping without a factor.",
-                codeLineNumber: 5,
+                description:
+                    "The iterate is singular, so the inverse transpose does not exist; stopping without a factor.",
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: metaFor("singular"),
             };
@@ -221,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(next, multiply(transpose(next), A), false),
             edges: [],
             description: "Average the iterate with its inverse transpose to get the next iterate.",
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: metaFor("update", { next: flatten(next) }),
         };
@@ -234,7 +248,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(X, multiply(transpose(X), A), false),
             edges: [],
             description: `Frobenius change between successive iterates is ${change.toExponential(3)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: metaFor("change"),
         };
@@ -248,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: converged
                 ? `Change ${change.toExponential(3)} is below the tolerance; stop iterating.`
                 : `Change ${change.toExponential(3)} is above the tolerance; continue.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: metaFor("check"),
         };
@@ -262,7 +276,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(X, H, true),
         edges: [],
         description: `Symmetric factor H = U transpose A; the orthogonal factor U is the final iterate.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: metaFor("factors"),
     };
@@ -273,7 +287,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(X, H, true),
         edges: [],
         description: `Done after ${iteration} iteration(s): residual ${frobenius(difference(multiply(X, H), A)).toExponential(3)}, converged ${converged}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "grid",
         meta: metaFor("done"),
     };
@@ -309,14 +323,18 @@ const module: AlgorithmModule = {
     name: "Polar Decomposition",
     category: "numerical-optimization",
     complexity: { time: "O(iterations * n^3)", space: "O(n^2)" },
-    defaultInput: { matrix: [[4, 2], [1, 3]] },
+    defaultInput: {
+        matrix: [
+            [4, 2],
+            [1, 3],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "read the square matrix A and set X to A",
         "repeat for a bounded number of iterations",
-        "invert X and transpose the result",
-        "replace X by the average of X and its inverse transpose",
+        "invert X and transpose the result; replace X by the average of X and its inverse transpose",
         "measure the Frobenius change between successive iterates",
         "stop when the change falls below the tolerance",
         "compute the symmetric factor H as X transpose times A",

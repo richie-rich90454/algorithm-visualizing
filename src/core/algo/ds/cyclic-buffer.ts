@@ -37,7 +37,10 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { capacity?: number; writes?: number[] } | null) ?? {};
-    const capacity = typeof task.capacity === "number" ? task.capacity : 5;
+    const capacity =
+        typeof task.capacity === "number" && Number.isInteger(task.capacity) && task.capacity > 0
+            ? task.capacity
+            : 5;
     const writes = task.writes ?? [1, 2, 3, 4, 5, 6, 7];
 
     let step = 0;
@@ -87,47 +90,86 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells((head - 1 + capacity) % capacity, read),
             edges: [],
-            description: `Wrote ${value} at slot ${(head - 1 + capacity) % capacity} – head wraps to ${head}.`,
-            codeLineNumber: 2,
+            description: `Wrote ${value} at slot ${(head - 1 + capacity) % capacity} – head advances to ${head}.`,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { capacity, count, head },
         };
         step += 1;
+        if (head === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells((head - 1 + capacity) % capacity, read),
+                edges: [],
+                description: `Index wrapped around the end back to 0 without shifting elements.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { capacity, count, head, wrapped: true },
+            };
+            step += 1;
+        }
+        if (count === capacity) {
+            yield {
+                stepNumber: step,
+                entities: makeCells((head - 1 + capacity) % capacity, read),
+                edges: [],
+                description: `Buffer is full: count ${count} equals capacity ${capacity}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { capacity, count, head, full: true },
+            };
+            step += 1;
+        }
     }
 
     yield {
         stepNumber: step,
         entities: makeCells(),
         edges: [],
-        description: "Cyclic buffer wrapped around without shifting a single element.",
-        codeLineNumber: 6,
+        description: `Count stored items from head to tail: ${count} of ${capacity}.`,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { capacity, count },
+        meta: { capacity, count, head },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(),
+        edges: [],
+        description:
+            "Done: cyclic buffer holds values in FIFO order; it wrapped without shifting a single element.",
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { capacity, count, head },
     };
 }
 
 /** The Cyclic Buffer module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A cyclic buffer, or ring buffer, is a fixed-size array whose read and write positions wrap around modulo the capacity. Writing past the end reuses slots that have been read, so elements never shift. This gives O(1) enqueue and dequeue with no allocation, making it the standard FIFO for streams.",
-        "invariants": [
+        intuition:
+            "A cyclic buffer, or ring buffer, is a fixed-size array whose read and write positions wrap around modulo the capacity. Writing past the end reuses slots that have been read, so elements never shift. This gives O(1) enqueue and dequeue with no allocation, making it the standard FIFO for streams.",
+        invariants: [
             "head points to the oldest unread element and tail to the next write slot.",
             "Indices are taken modulo capacity.",
-            "A count or reserved slot distinguishes full from empty."
+            "A count or reserved slot distinguishes full from empty.",
         ],
-        "correctness": "Writing at tail and advancing modulo capacity overwrites only freed slots, so live FIFO data is preserved. Reading at head and advancing returns elements in insertion order. Distinguishing full from empty by a count or reserved slot guarantees correct state reporting.",
-        "complexityRationale": "Both ends are updated by one index increment and a modulo, O(1) time. The backing array is fixed at capacity slots, O(capacity) space, with no per-element allocation.",
-        "uses": [
+        correctness:
+            "Writing at tail and advancing modulo capacity overwrites only freed slots, so live FIFO data is preserved. Reading at head and advancing returns elements in insertion order. Distinguishing full from empty by a count or reserved slot guarantees correct state reporting.",
+        complexityRationale:
+            "Both ends are updated by one index increment and a modulo, O(1) time. The backing array is fixed at capacity slots, O(capacity) space, with no per-element allocation.",
+        uses: [
             "Audio and video streaming buffers",
             "Kernel pipes and serial I/O queues",
-            "Lock-free producer-consumer rings"
+            "Lock-free producer-consumer rings",
         ],
-        "references": [
+        references: [
             "Robert Sedgewick and Kevin Wayne, Algorithms, Section 1.3 queue exercises",
-            "Donald Knuth, The Art of Computer Programming, Vol. 1, Section 2.2"
+            "Donald Knuth, The Art of Computer Programming, Vol. 1, Section 2.2",
         ],
-        "workedExample": "With capacity 5 and writes 1 through 7, slots fill then wrap: after 1,2,3,4,5, writing 6 uses slot 0 and 7 uses slot 1 once those are freed. After dequeuing 1 and 2, head advances to slot 2; tail wraps to the same slot when the ring is empty again, illustrating the modulo arithmetic."
+        workedExample:
+            "With capacity 5 and writes 1 through 7, slots fill then wrap: after 1,2,3,4,5, writing 6 uses slot 0 and 7 uses slot 1 once those are freed. After dequeuing 1 and 2, head advances to slot 2; tail wraps to the same slot when the ring is empty again, illustrating the modulo arithmetic.",
     },
     id: "cyclic-buffer",
     name: "Cyclic Buffer",
@@ -140,7 +182,6 @@ const module: AlgorithmModule = {
         "initialize ring buffer with fixed capacity and head at 0",
         "write value at tail and advance tail modulo capacity",
         "compare tail against head to detect full buffer",
-        "read value from head and advance head modulo capacity",
         "wrap indices around end back to start",
         "count stored items from head to tail distance",
         "done: ring holds values in FIFO order with head and tail",

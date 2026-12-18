@@ -59,7 +59,8 @@ const chain = (seed: number, steps: number): number => {
     return v >>> 0;
 };
 const seedOf = (tree: number, leaf: number): number => toyHash(tree * 1000 + leaf * 17 + 3);
-const publicLeaf = (tree: number, leaf: number): number => chain(seedOf(tree, leaf), LEAVES - 1 - leaf);
+const publicLeaf = (tree: number, leaf: number): number =>
+    chain(seedOf(tree, leaf), LEAVES - 1 - leaf);
 const hex = (v: number): string => (v >>> 0).toString(16).padStart(8, "0");
 
 /** Merkle root of four leaves and the two sibling hashes for a given index. */
@@ -67,19 +68,22 @@ function treeRootWithPath(leaves: number[], index: number) {
     const n0 = combine(leaves[0] ?? 0, leaves[1] ?? 0);
     const n1 = combine(leaves[2] ?? 0, leaves[3] ?? 0);
     const root = combine(n0, n1);
-    const bottom = index % 2 === 0 ? leaves[index + 1] ?? 0 : leaves[index - 1] ?? 0;
+    const bottom = index % 2 === 0 ? (leaves[index + 1] ?? 0) : (leaves[index - 1] ?? 0);
     const top = index < 2 ? n1 : n0;
     return { root, path: [bottom, top] };
 }
 
 /** Recompute a tree root from a claimed leaf hash and its authentication path. */
 function rootFromPath(leafHash: number, index: number, path: number[]): number {
-    const bottom = index % 2 === 0 ? combine(leafHash, path[0] ?? 0) : combine(path[0] ?? 0, leafHash);
+    const bottom =
+        index % 2 === 0 ? combine(leafHash, path[0] ?? 0) : combine(path[0] ?? 0, leafHash);
     return index < 2 ? combine(bottom, path[1] ?? 0) : combine(path[1] ?? 0, bottom);
 }
 
 function digestChunks(message: string): number[] {
-    const h = toyHash(Array.from(message).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7));
+    const h = toyHash(
+        Array.from(message).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7),
+    );
     return [h & 3, (h >>> 2) & 3];
 }
 
@@ -96,7 +100,13 @@ function forPublicKey(): { leaves: number[][]; roots: number[]; pk: number } {
 
 function sign(chunks: number[]) {
     const sig = chunks.map((chunk, t) => seedOf(t, chunk));
-    const paths = chunks.map((chunk, t) => treeRootWithPath(Array.from({ length: LEAVES }, (_, j) => publicLeaf(t, j)), chunk).path);
+    const paths = chunks.map(
+        (chunk, t) =>
+            treeRootWithPath(
+                Array.from({ length: LEAVES }, (_, j) => publicLeaf(t, j)),
+                chunk,
+            ).path,
+    );
     return { sig, paths };
 }
 
@@ -136,9 +146,10 @@ function makeCells(leaves: number[][], signed: number[], focus: number): VisualE
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const supplied = task.chunks;
-    const chunks = supplied && supplied.length === K && supplied.every((c) => c >= 0 && c < LEAVES)
-        ? supplied.slice()
-        : digestChunks(String(task.message ?? "hello"));
+    const chunks =
+        supplied && supplied.length === K && supplied.every((c) => c >= 0 && c < LEAVES)
+            ? supplied.slice()
+            : digestChunks(String(task.message ?? "hello"));
     const forPk = forPublicKey();
     const { sig, paths } = sign(chunks);
     const verified = verify(sig, chunks, paths, forPk.pk);
@@ -154,7 +165,80 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `FORS teaching model: ${K} trees of ${LEAVES} leaves; FORS public root ${hex(forPk.pk)}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: K, cols: LEAVES, K, A, leaves: LEAVES, chunks: [], pk: hex(forPk.pk), verified: "pending", tamperedVerified: "pending" },
+        meta: {
+            rows: K,
+            cols: LEAVES,
+            K,
+            A,
+            leaves: LEAVES,
+            chunks: [],
+            pk: hex(forPk.pk),
+            verified: "pending",
+            tamperedVerified: "pending",
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(forPk.leaves, [], -1),
+        edges: [],
+        description: `Build each FORS tree of ${LEAVES} public leaves.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: K,
+            cols: LEAVES,
+            K,
+            A,
+            leaves: LEAVES,
+            chunks: [],
+            pk: hex(forPk.pk),
+            verified: "pending",
+            tamperedVerified: "pending",
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(forPk.leaves, [], -1),
+        edges: [],
+        description: `Hash the ${LEAVES} leaves together into a tree root.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: K,
+            cols: LEAVES,
+            K,
+            A,
+            leaves: LEAVES,
+            chunks: [],
+            pk: hex(forPk.pk),
+            verified: "pending",
+            tamperedVerified: "pending",
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(forPk.leaves, [], -1),
+        edges: [],
+        description: `Combine the ${K} tree roots into the FORS public key ${hex(forPk.pk)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: K,
+            cols: LEAVES,
+            K,
+            A,
+            leaves: LEAVES,
+            chunks: [],
+            pk: hex(forPk.pk),
+            verified: "pending",
+            tamperedVerified: "pending",
+        },
     };
     step += 1;
 
@@ -164,7 +248,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(forPk.leaves, chunks, t),
             edges: [],
             description: `Digest chunk ${t} equals ${chunks[t]}; reveal secret at leaf ${chunks[t]} and hash it ${LEAVES - 1 - (chunks[t] ?? 0)} time(s).`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows: K,
@@ -200,6 +284,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             pk: hex(forPk.pk),
             sig: sig.map(hex),
             paths: paths.flat().map(hex),
+            verified,
+            tamperedVerified: "pending",
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(forPk.leaves, chunks, -1),
+        edges: [],
+        description: `Rebuild both roots through their sibling paths and recombine to ${hex(forPk.pk)}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: K,
+            cols: LEAVES,
+            K,
+            A,
+            leaves: LEAVES,
+            chunks,
+            pk: hex(forPk.pk),
             verified,
             tamperedVerified: "pending",
         },

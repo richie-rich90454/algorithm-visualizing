@@ -25,7 +25,9 @@ function popcount(value: number): number {
 
 /** Independent oracle: exhaustively try every binary split, no memoization. */
 function oracle(adjacency: Adj): number {
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const index = new Map(vertices.map((v, i) => [v, i]));
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];

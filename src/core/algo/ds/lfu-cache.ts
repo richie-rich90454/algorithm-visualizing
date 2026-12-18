@@ -84,36 +84,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 evicted !== ""
                     ? `Miss on ${k} – evicted least-frequent ${evicted}.`
                     : `Miss on ${k} – cached.`,
-                2,
+                evicted !== "" ? 2 : 3,
                 evicted,
             );
         }
         step += 1;
     }
-    yield snap("", `${hits} hit(s) – survivors ${[...freq.keys()].join(",")}.`, 3, "");
+    yield snap("", `${hits} hit(s) – survivors ${[...freq.keys()].join(",")}.`, 4, "");
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An LFU cache evicts the least frequently used entry. It groups keys into frequency buckets and a hit moves the key to the next higher bucket. On a miss at capacity, the cache drops the least recently used entry from the lowest nonempty bucket.",
-        "invariants": [
+        intuition:
+            "An LFU cache evicts the least frequently used entry. It groups keys into frequency buckets and a hit moves the key to the next higher bucket. On a miss at capacity, the cache drops the least recently used entry from the lowest nonempty bucket.",
+        invariants: [
             "A key in bucket f has been accessed f times since insertion.",
             "A pointer tracks the current minimum frequency.",
-            "Total cached keys never exceeds capacity."
+            "Total cached keys never exceeds capacity.",
         ],
-        "correctness": "Moving a hit to the next bucket accurately raises its frequency, so bucket membership always reflects access counts. Evicting from the lowest bucket removes a least-frequently-used key, with recency as a tie-break. Therefore the cache retains the most frequently used entries.",
-        "complexityRationale": "Hash lookup plus constant-time list moves give O(1) per access. Storing keys, frequencies, and buckets uses O(capacity) space.",
-        "uses": [
+        correctness:
+            "Moving a hit to the next bucket accurately raises its frequency, so bucket membership always reflects access counts. Evicting from the lowest bucket removes a least-frequently-used key, with recency as a tie-break. Therefore the cache retains the most frequently used entries.",
+        complexityRationale:
+            "Hash lookup plus constant-time list moves give O(1) per access. Storing keys, frequencies, and buckets uses O(capacity) space.",
+        uses: [
             "Caches where access frequency matters more than recency",
             "CDN and database buffer policies",
-            "Query-result caching"
+            "Query-result caching",
         ],
-        "references": [
+        references: [
             "Alan Jay Smith, survey of cache memory design and evaluation, 1982",
-            "Nimrod Megiddo and Dharmendra Modha, \"ARC\" paper, FAST 2003, for comparison"
+            'Nimrod Megiddo and Dharmendra Modha, "ARC" paper, FAST 2003, for comparison',
         ],
-        "workedExample": "With capacity 2 and accesses a, b, a, c, c: a and b start at frequency 1; the second a moves to bucket 2. Inserting c evicts b from bucket 1. The second c moves to bucket 2, leaving a and c cached with frequencies 2 and 2."
+        workedExample:
+            "With capacity 2 and accesses a, b, a, c, c: a and b start at frequency 1; the second a moves to bucket 2. Inserting c evicts b from bucket 1. The second c moves to bucket 2, leaving a and c cached with frequencies 2 and 2.",
     },
     id: "lfu-cache",
     name: "LFU Cache",
@@ -124,11 +127,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize LFU cache with empty frequency lists",
-        "request key and check map for hit",
-        "on hit increment frequency and move to next list",
-        "compare frequencies to track minimum frequency",
-        "on miss evict least-frequent least-recent entry",
-        "insert missed key with frequency 1",
+        "on hit check the map, increment frequency and move to next list",
+        "on miss compare frequencies and evict the least-frequent entry",
+        "insert the missed key with frequency 1",
         "done: cache holds keys with hit count and frequencies",
     ],
 };

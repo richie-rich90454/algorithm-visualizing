@@ -81,7 +81,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const { vertices, adjacency } = normalizeGraph(graph);
     const nodes = makeGraphNodes(vertices.length > 0 ? vertices : ["A"]);
-    const edgePairs = undirectedEdges(vertices, adjacency);
+    // shortcut: the include/exclude search is exponential, so only the first 14 edges are
+    // searched; lift this when the engine can stream unbounded frames.
+    const allEdgePairs = undirectedEdges(vertices, adjacency);
+    const edgePairs = allEdgePairs.slice(0, 14);
     const edges: VisualEdge[] = edgePairs.map(([u, v]) => ({
         id: `edge-${u}-${v}`,
         sourceId: `node-${u}`,
@@ -154,6 +157,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         bestSize: Number.isFinite(best) ? best : -1,
     });
     step += 1;
+    if (allEdgePairs.length > edgePairs.length) {
+        yield snap(
+            `Input has ${allEdgePairs.length} edge(s); the exact search is capped at ${edgePairs.length}, so the minimum maximal matching size is undecided.`,
+            5,
+            { bestSize: "undecided", capped: true },
+        );
+        return;
+    }
 
     function* search(): Generator<VisualFrame, void, unknown> {
         if (matching.length >= best) return;
@@ -174,16 +185,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (allDominated && matching.length < best) {
                 best = matching.length;
                 bestMatching = [...matching];
-                yield snap(`Maximal matching of size ${best}: [${matching.map(edgeLabel).join(", ")}].`, 2, {
-                    matching: matching.map(edgeLabel),
-                    bestSize: best,
-                    bestMatching: bestMatching.map(edgeLabel),
-                });
+                yield snap(
+                    `Maximal matching of size ${best}: [${matching.map(edgeLabel).join(", ")}].`,
+                    2,
+                    {
+                        matching: matching.map(edgeLabel),
+                        bestSize: best,
+                        bestMatching: bestMatching.map(edgeLabel),
+                    },
+                );
             } else {
-                yield snap("No undominated edge remains unexcluded, but some edge is uncovered.", 2, {
-                    matching: matching.map(edgeLabel),
-                    bestSize: Number.isFinite(best) ? best : -1,
-                });
+                yield snap(
+                    "No undominated edge remains unexcluded, but some edge is uncovered.",
+                    2,
+                    {
+                        matching: matching.map(edgeLabel),
+                        bestSize: Number.isFinite(best) ? best : -1,
+                    },
+                );
             }
             step += 1;
             return;

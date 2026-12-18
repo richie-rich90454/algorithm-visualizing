@@ -12,7 +12,11 @@ const THRESHOLD = 50;
 const BATCH = 4;
 
 /** Scalar row-at-a-time reference: filter then group. */
-function scalarOracle(amounts: number[], regions: number[], threshold: number): Record<string, number> {
+function scalarOracle(
+    amounts: number[],
+    regions: number[],
+    threshold: number,
+): Record<string, number> {
     const groups: Record<string, number> = {};
     for (let i = 0; i < Math.min(amounts.length, regions.length); i += 1) {
         if (amounts[i]! >= threshold) {
@@ -63,10 +67,13 @@ describe("VectorizedExecution", () => {
     it("takes the fast path exactly when the mask is uniform", () => {
         const frames = [...mod.run(mod.defaultInput)];
         for (const frame of frames.filter((f) => f.meta["stage"] === "fast")) {
-            const maskFrame = frames.find((f) => f.meta["stage"] === "mask" && f.meta["batch"] === frame.meta["batch"])!;
+            const maskFrame = frames.find(
+                (f) => f.meta["stage"] === "mask" && f.meta["batch"] === frame.meta["batch"],
+            )!;
             const mask = maskFrame.meta["mask"] as number[];
             const selected = mask.reduce((sum, bit) => sum + bit, 0);
-            const expected = selected === 0 ? "all-false" : selected === mask.length ? "all-true" : "mixed";
+            const expected =
+                selected === 0 ? "all-false" : selected === mask.length ? "all-true" : "mixed";
             expect(frame.meta["fastPath"]).toBe(expected);
         }
     });

@@ -47,7 +47,9 @@ export function gemma3n(
     const perLayer: number[][] = [a.map((v, i) => v + b[i])];
 
     for (let layer = 0; layer < layers; layer += 1) {
-        const emb = Array.from({ length: d }, (_, i) => Math.sin((tokenId + 1) * (i + 1) + layer * 0.5));
+        const emb = Array.from({ length: d }, (_, i) =>
+            Math.sin((tokenId + 1) * (i + 1) + layer * 0.5),
+        );
         const u = Array.from({ length: d }, (_, i) => Math.sin(layer + i) * rankScale);
         const v = Array.from({ length: d }, (_, i) => Math.cos(layer + i));
         const dot = b.reduce((sum, value, i) => sum + value * (v[i] ?? 0), 0);
@@ -83,8 +85,8 @@ function bars(values: number[], state: EntityState): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GemmaInput | null) ?? {};
     const tokenId = typeof task.tokenId === "number" ? Math.floor(task.tokenId) : 3;
-    const layers = Math.max(1, Math.floor(task.layers ?? 4));
-    const dim = Math.max(1, Math.floor(task.dim ?? 4));
+    const layers = Math.min(100, Math.max(1, Math.floor(task.layers ?? 4)));
+    const dim = Math.min(64, Math.max(1, Math.floor(task.dim ?? 4)));
     const rankScale = task.rankScale ?? 1;
     const { embeddings, perLayer, output } = gemma3n(tokenId, { layers, dim, rankScale });
     let step = 0;
@@ -100,16 +102,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: bars(new Array(dim).fill(0), "idle"),
+        edges: [],
+        description: "Initialize the two residual streams to zero.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { phase: "init", tokenId, layers, dim, rankScale },
+    };
+    step += 1;
+
     for (let layer = 0; layer < layers; layer += 1) {
         const values = perLayer[layer + 1] ?? [];
+        const even = layer % 2 === 0;
         yield {
             stepNumber: step,
             entities: bars(values, "comparing"),
             edges: [],
-            description: `Layer ${layer + 1}: ${layer % 2 === 0 ? "AltUp updates stream A" : "AltUp updates stream B"} with a low-rank residual.`,
-            codeLineNumber: layer % 2 === 0 ? 1 : 2,
+            description: `Layer ${layer + 1}: build its own token embedding [${(embeddings[layer] ?? []).map((v) => v.toFixed(2)).join(",")}].`,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { phase: "layer", layer: layer + 1, stream: layer % 2 === 0 ? "A" : "B", values, embedding: embeddings[layer] },
+            meta: {
+                phase: "layer",
+                layer: layer + 1,
+                stream: even ? "A" : "B",
+                values,
+                embedding: embeddings[layer],
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: bars(values, "comparing"),
+            edges: [],
+            description: `Layer ${layer + 1}: AltUp updates stream ${even ? "A" : "B"} with embedding plus a low-rank residual from the other stream.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                phase: "layer",
+                layer: layer + 1,
+                stream: even ? "A" : "B",
+                values,
+                embedding: embeddings[layer],
+            },
         };
         step += 1;
     }
@@ -119,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(output, "sorted"),
         edges: [],
         description: `Done: the two alternating streams combine into a width-${dim} output.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", output, perLayer, tokenId },
     };
@@ -161,9 +197,8 @@ const module: AlgorithmModule = {
         "read the token id, layer count, width, and rank scale",
         "initialize two residual streams to zero",
         "for each layer build its own token embedding",
-        "form a rank-one residual from the other stream; then report the combined two-stream output",
-        "on even layers add embedding and residual to stream A",
-        "on odd layers add them to stream B",
+        "form a rank-one residual from the other stream and add embedding plus residual to the stream selected by parity",
+        "done: report the combined two-stream output",
     ],
 };
 

@@ -73,7 +73,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const rows = Math.max(1, Math.floor(task.rows ?? 5));
     const cols = Math.max(1, Math.floor(task.cols ?? 5));
-    const blocked = new Set((task.blocked ?? [[2, 1], [2, 2], [2, 3]]).map(([r, c]) => `${r},${c}`));
+    const blocked = new Set(
+        (
+            task.blocked ?? [
+                [2, 1],
+                [2, 2],
+                [2, 3],
+            ]
+        ).map(([r, c]) => `${r},${c}`),
+    );
     const agents: Agent[] = task.agents ?? [
         { id: "a1", start: [0, 0], goal: [4, 4] },
         { id: "a2", start: [4, 0], goal: [0, 4] },
@@ -165,7 +173,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         expanded = 0;
         activePath = [];
 
-        yield frame(`Plan ${currentAgent} from (${agent.start.join(",")}) to (${agent.goal.join(",")}).`, 1);
+        yield frame(
+            `Plan ${currentAgent} from (${agent.start.join(",")}) to (${agent.goal.join(",")}).`,
+            1,
+        );
         step += 1;
 
         yield frame(`Run space-time A* for ${currentAgent}, respecting the reservation tables.`, 2);
@@ -173,8 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const [sr, sc] = agent.start;
         const [gr, gc] = agent.goal;
-        const heuristic = (r: number, c: number): number =>
-            Math.abs(r - gr) + Math.abs(c - gc);
+        const heuristic = (r: number, c: number): number => Math.abs(r - gr) + Math.abs(c - gc);
 
         const startNode: SearchNode = {
             r: sr,
@@ -221,7 +231,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
 
-            const successors: Array<[number, number]> = [[node.r, node.c], ...MOVES.map(([dr, dc]) => [node.r + dr, node.c + dc] as [number, number])];
+            const successors: Array<[number, number]> = [
+                [node.r, node.c],
+                ...MOVES.map(([dr, dc]) => [node.r + dr, node.c + dc] as [number, number]),
+            ];
             for (const [nr, nc] of successors) {
                 if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || blocked.has(`${nr},${nc}`)) {
                     continue;
@@ -231,13 +244,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     continue;
                 }
                 const isWait = nr === node.r && nc === node.c;
-                if (reservations.get(`${nt}|${nr},${nc}`) && reservations.get(`${nt}|${nr},${nc}`) !== currentAgent) {
+                if (
+                    reservations.get(`${nt}|${nr},${nc}`) &&
+                    reservations.get(`${nt}|${nr},${nc}`) !== currentAgent
+                ) {
                     continue;
                 }
                 if (!isWait) {
-                    const forward = edgeReservations.get(`${node.t}|${node.r},${node.c}|${nr},${nc}`);
-                    const backward = edgeReservations.get(`${node.t}|${nr},${nc}|${node.r},${node.c}`);
-                    if ((forward && forward !== currentAgent) || (backward && backward !== currentAgent)) {
+                    const forward = edgeReservations.get(
+                        `${node.t}|${node.r},${node.c}|${nr},${nc}`,
+                    );
+                    const backward = edgeReservations.get(
+                        `${node.t}|${nr},${nc}|${node.r},${node.c}`,
+                    );
+                    if (
+                        (forward && forward !== currentAgent) ||
+                        (backward && backward !== currentAgent)
+                    ) {
                         continue;
                     }
                 }
@@ -293,6 +316,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let t = 0; t < path.length; t += 1) {
             const [r, c] = path[t] as [number, number];
             reservations.set(`${t}|${r},${c}`, currentAgent);
+        }
+        // An agent parks at its goal, so hold that cell for every later time too.
+        const [goalR, goalC] = path[path.length - 1] as [number, number];
+        for (let t = path.length - 1; t <= maxTime; t += 1) {
+            if (!reservations.has(`${t}|${goalR},${goalC}`)) {
+                reservations.set(`${t}|${goalR},${goalC}`, currentAgent);
+            }
         }
         for (let t = 0; t < path.length - 1; t += 1) {
             const [r, c] = path[t] as [number, number];

@@ -38,12 +38,24 @@ function hashKey(key: number): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { buckets?: number; stripes?: number; threads?: ThreadSpec[] } | null) ?? {};
+    const task =
+        (input as { buckets?: number; stripes?: number; threads?: ThreadSpec[] } | null) ?? {};
     const buckets = Math.max(2, Math.min(8, Math.round(task.buckets ?? 4)));
     const stripes = Math.max(1, Math.min(buckets, Math.round(task.stripes ?? 2)));
     const fallbackThreads: ThreadSpec[] = [
-        { ops: [{ op: "put", key: 1, value: 10 }, { op: "get", key: 1 }, { op: "put", key: 3, value: 30 }] },
-        { ops: [{ op: "put", key: 2, value: 20 }, { op: "get", key: 2 }] },
+        {
+            ops: [
+                { op: "put", key: 1, value: 10 },
+                { op: "get", key: 1 },
+                { op: "put", key: 3, value: 30 },
+            ],
+        },
+        {
+            ops: [
+                { op: "put", key: 2, value: 20 },
+                { op: "get", key: 2 },
+            ],
+        },
     ];
     const threads: Op[][] = (task.threads ?? fallbackThreads).map((t) => t.ops ?? []);
 
@@ -147,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 state = "error";
                 yield frame(
                     `Thread T${t} waits for stripe L${stripe} (held by T${owner}) to ${op.op} key ${op.key}.`,
-                    2,
+                    1,
                     {
                         phase: "blocked",
                         thread: t,
@@ -170,6 +182,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (acquired) {
                 locks[stripe] = t;
                 acquisitions += 1;
+                yield frame(
+                    `Thread T${t} acquires stripe L${stripe} to ${op.op} key ${op.key}.`,
+                    1,
+                    {
+                        phase: "acquired",
+                        thread: t,
+                        op: op.op,
+                        key: op.key,
+                        stripe,
+                        acquisitions,
+                        blocks,
+                        size: table.reduce((sum, row) => sum + row.length, 0),
+                        content: table.flat().map(([k, v]) => `${k}=${v}`),
+                    },
+                );
+                step += 1;
             }
             const row = table[bucket] ?? [];
             let outcome = "";
@@ -197,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 outcome = at >= 0 ? `removed ${op.key}` : `key ${op.key} absent`;
             }
             lastMessage = `T${t} ${op.op} on key ${op.key} in bucket ${bucket} via L${stripe}: ${outcome}.`;
-            yield frame(lastMessage, 3, {
+            yield frame(lastMessage, 2, {
                 phase: "executed",
                 thread: t,
                 op: op.op,
@@ -215,6 +243,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             if (acquired) {
                 locks[stripe] = null;
+                yield frame(
+                    `Thread T${t} releases stripe L${stripe} and advances to its next operation.`,
+                    3,
+                    {
+                        phase: "released",
+                        thread: t,
+                        op: op.op,
+                        key: op.key,
+                        stripe,
+                        acquisitions,
+                        blocks,
+                        size: table.reduce((sum, row) => sum + row.length, 0),
+                        content: table.flat().map(([k, v]) => `${k}=${v}`),
+                    },
+                );
+                step += 1;
             }
             activeBucket = -1;
             activeStripe = -1;
@@ -230,7 +274,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         acquisitions,
         blocks,
         size: table.reduce((sum, row) => sum + row.length, 0),
-        content: table.flat().map(([k, v]) => `${k}=${v}`).sort(),
+        content: table
+            .flat()
+            .map(([k, v]) => `${k}=${v}`)
+            .sort(),
     });
 
     return;
@@ -290,11 +337,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "hash the key to a bucket and map the bucket to a stripe",
-        "if the stripe lock is held by another thread, wait",
-        "otherwise acquire the stripe lock",
+        "acquire the stripe lock, waiting while another thread holds it",
         "perform put, get or remove on the bucket chain",
-        "release the stripe lock after the operation completes",
-        "advance the thread to its next operation",
+        "release the stripe lock and advance the thread to its next operation",
         "done: report the final table and lock statistics",
     ],
 };

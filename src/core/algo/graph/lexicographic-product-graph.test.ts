@@ -59,9 +59,15 @@ describe("LexicographicProductOfGraphs", () => {
     it("builds exactly the edges required by the definition (independent oracle)", () => {
         const input = {
             left: ["1", "2", "3"],
-            leftEdges: [["1", "2"], ["2", "3"]] as Array<[string, string]>,
+            leftEdges: [
+                ["1", "2"],
+                ["2", "3"],
+            ] as Array<[string, string]>,
             right: ["a", "b", "c"],
-            rightEdges: [["a", "b"], ["b", "c"]] as Array<[string, string]>,
+            rightEdges: [
+                ["a", "b"],
+                ["b", "c"],
+            ] as Array<[string, string]>,
         };
         const frames = collect(input);
         const final = frames[frames.length - 1];
@@ -97,7 +103,8 @@ describe("LexicographicProductOfGraphs", () => {
     });
 
     it("is deterministic across repeated runs", () => {
-        expect(JSON.stringify(collect(lexicographicProduct.defaultInput)))
-            .toBe(JSON.stringify(collect(lexicographicProduct.defaultInput)));
+        expect(JSON.stringify(collect(lexicographicProduct.defaultInput))).toBe(
+            JSON.stringify(collect(lexicographicProduct.defaultInput)),
+        );
     });
 });

@@ -181,6 +181,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let g = 0; g < gates.length; g += 1) {
         const instruction = gates[g]!;
         const name = instruction.gate;
+        yield {
+            stepNumber: step,
+            entities: makeBars(state, n, "idle"),
+            edges: [],
+            description: `Read gate ${g + 1} of ${gates.length}: ${name}${name === "CNOT" ? ` (control ${instruction.control}, target ${instruction.target})` : ` on qubit ${instruction.target}`}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: snapshot(state, g),
+        };
+        step += 1;
         if (name === "CNOT") {
             const control = Math.max(0, Math.min(n - 1, instruction.control ?? 0));
             const target = Math.max(0, Math.min(n - 1, instruction.target));
@@ -196,7 +206,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(state, n, "comparing"),
             edges: [],
             description: `Applied ${name}${name === "CNOT" ? ` (control ${instruction.control}, target ${instruction.target})` : ` to qubit ${instruction.target}`}.`,
-            codeLineNumber: 2,
+            codeLineNumber: name === "CNOT" ? 3 : 2,
             layout: "array",
             meta: snapshot(state, g + 1),
         };
@@ -205,10 +215,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(state, n, "idle"),
+        edges: [],
+        description: `Recorded the probability of every basis state after ${gates.length} gate(s).`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: snapshot(state, gates.length),
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(state, n, "sorted"),
         edges: [],
         description: `Circuit complete: ${gates.length} gate(s), total probability ${snapshot(state, gates.length).norm.toFixed(6)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...snapshot(state, gates.length), done: true },
     };
@@ -255,11 +276,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "allocate 2 to the n complex amplitudes and set the zero state to one",
-        "read the next gate from the circuit description",
+        "read the next gate, repeating until all are applied",
         "for a single-qubit gate multiply each amplitude pair by the gate matrix",
         "for a controlled NOT swap the pair where control is one and target is zero",
         "record the probability of every basis state",
-        "repeat until all gates are applied",
         "done: report the final amplitudes and measurement probabilities",
     ],
 };

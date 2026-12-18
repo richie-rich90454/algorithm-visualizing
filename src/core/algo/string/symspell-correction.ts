@@ -13,7 +13,13 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 const DEFAULT_DICTIONARY = ["hello", "help", "hell", "hero", "halo"];
-const DEFAULT_FREQUENCIES: Record<string, number> = { hello: 100, help: 50, hell: 20, hero: 10, halo: 5 };
+const DEFAULT_FREQUENCIES: Record<string, number> = {
+    hello: 100,
+    help: 50,
+    hell: 20,
+    hero: 10,
+    halo: 5,
+};
 const NO_FREQUENCIES: Record<string, number> = {};
 
 /**
@@ -84,17 +90,20 @@ function cell(row: number, col: number, label: string, state: EntityState): Visu
  * @param input `{ word, dictionary, frequencies, maxDistance }`.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        word?: string;
-        dictionary?: string[];
-        frequencies?: Record<string, number>;
-        maxDistance?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            word?: string;
+            dictionary?: string[];
+            frequencies?: Record<string, number>;
+            maxDistance?: number;
+        } | null) ?? {};
     const query = typeof task.word === "string" ? task.word : "helo";
-    const words = Array.isArray(task.dictionary) && task.dictionary.length > 0
-        ? task.dictionary.map((word) => String(word))
-        : DEFAULT_DICTIONARY;
-    const frequencies = task.frequencies ?? (words === DEFAULT_DICTIONARY ? DEFAULT_FREQUENCIES : NO_FREQUENCIES);
+    const words =
+        Array.isArray(task.dictionary) && task.dictionary.length > 0
+            ? task.dictionary.map((word) => String(word))
+            : DEFAULT_DICTIONARY;
+    const frequencies =
+        task.frequencies ?? (words === DEFAULT_DICTIONARY ? DEFAULT_FREQUENCIES : NO_FREQUENCIES);
     const requested = typeof task.maxDistance === "number" ? Math.trunc(task.maxDistance) : 2;
     const maxDistance = Math.max(0, Math.min(4, requested));
 
@@ -106,11 +115,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestFrequency = -1;
     let step = 0;
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"] = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         query.split("").forEach((char, col) => entities.push(cell(0, col, char, "active")));
         words.forEach((word, row) => {
-            const state: EntityState = row === activeRow ? "comparing" : row === bestRow ? "sorted" : "idle";
+            const state: EntityState =
+                row === activeRow ? "comparing" : row === bestRow ? "sorted" : "idle";
             word.split("").forEach((char, col) => entities.push(cell(row + 1, col, char, state)));
         });
         return {
@@ -131,9 +145,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const word = words[row] ?? "";
         activeRow = row;
         const variants = allDeletes(word, maxDistance);
-        yield frame(`List ${variants.length} variant(s) of "${word}" within ${maxDistance} deletion(s).`, 1, {
-            variants: variants.slice(),
-        });
+        yield frame(
+            `List ${variants.length} variant(s) of "${word}" within ${maxDistance} deletion(s).`,
+            1,
+            {
+                variants: variants.slice(),
+            },
+        );
         step += 1;
 
         for (const variant of variants) {
@@ -141,7 +159,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!bucket.includes(word)) bucket.push(word);
             index.set(variant, bucket);
         }
-        yield frame(`Index "${word}" under its ${variants.length} variant key(s).`, 2, { indexSize: index.size });
+        yield frame(`Index "${word}" under its ${variants.length} variant key(s).`, 2, {
+            indexSize: index.size,
+        });
         step += 1;
     }
     activeRow = -1;
@@ -156,11 +176,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const variant of queryVariants) {
         const bucket = index.get(variant) ?? [];
         for (const word of bucket) candidateSet.add(word);
-        yield frame(`Look up "${variant || "(empty)"}" and find ${bucket.length} candidate(s).`, 4, {
-            variant,
-            bucket: bucket.slice(),
-            candidates: [...candidateSet],
-        });
+        yield frame(
+            `Look up "${variant || "(empty)"}" and find ${bucket.length} candidate(s).`,
+            4,
+            {
+                variant,
+                bucket: bucket.slice(),
+                candidates: [...candidateSet],
+            },
+        );
         step += 1;
     }
 
@@ -168,18 +192,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const candidate of candidates) {
         const distance = editDistance(query, candidate);
         const frequency = frequencies[candidate] ?? 1;
-        yield frame(`"${candidate}" is at edit distance ${distance} with frequency ${frequency}.`, 5, {
-            candidate,
-            distance,
-            candidates: candidates.slice(),
-        });
+        yield frame(
+            `"${candidate}" is at edit distance ${distance} with frequency ${frequency}.`,
+            5,
+            {
+                candidate,
+                distance,
+                candidates: candidates.slice(),
+            },
+        );
         step += 1;
 
-        const improves = best === null
-            ? true
-            : distance < bestDistance
-                || (distance === bestDistance && frequency > bestFrequency)
-                || (distance === bestDistance && frequency === bestFrequency && candidate < best);
+        // A shared deletion variant only bounds the distance by 2d, so a
+        // candidate can still exceed the edit budget and must be discarded.
+        const improves =
+            distance <= maxDistance &&
+            (best === null
+                ? true
+                : distance < bestDistance ||
+                  (distance === bestDistance && frequency > bestFrequency) ||
+                  (distance === bestDistance && frequency === bestFrequency && candidate < best));
         if (improves) {
             best = candidate;
             bestDistance = distance;

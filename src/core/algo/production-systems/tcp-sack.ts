@@ -65,8 +65,9 @@ function buildEntities(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { total?: number; cumulativeAck?: number; sackBlocks?: Block[] } | null) ?? {};
-    const total = Math.max(1, Math.floor(task.total ?? 10));
+    const task =
+        (input as { total?: number; cumulativeAck?: number; sackBlocks?: Block[] } | null) ?? {};
+    const total = Math.min(200, Math.max(1, Math.floor(task.total ?? 10)));
     const cumulative = Math.max(0, Math.min(total, Math.floor(task.cumulativeAck ?? 2)));
     const blocks: Block[] = Array.isArray(task.sackBlocks)
         ? task.sackBlocks.map(([lo, hi]) => [Math.max(1, lo), Math.min(total, hi)] as Block)
@@ -84,7 +85,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Tracking ${total} outstanding packet(s) with a SACK scoreboard.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: total, total, cumulativeAck: cumulative, sackBlocks: blocks, retransmit: [], phase: "start" },
+        meta: {
+            rows: 1,
+            cols: total,
+            total,
+            cumulativeAck: cumulative,
+            sackBlocks: blocks,
+            retransmit: [],
+            phase: "start",
+        },
     };
 
     yield {
@@ -94,7 +103,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Cumulative ACK ${cumulative}: packets 1 through ${cumulative} arrived in order.`,
         codeLineNumber: 1,
         layout: "grid",
-        meta: { rows: 1, cols: total, total, cumulativeAck: cumulative, sackBlocks: blocks, retransmit: [], phase: "cumulative" },
+        meta: {
+            rows: 1,
+            cols: total,
+            total,
+            cumulativeAck: cumulative,
+            sackBlocks: blocks,
+            retransmit: [],
+            phase: "cumulative",
+        },
     };
 
     for (let i = 0; i < blocks.length; i += 1) {
@@ -132,7 +149,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Scoreboard complete: ${holes.length} hole(s) need retransmission (${holes.join(", ") || "none"}).`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { rows: 1, cols: total, total, cumulativeAck: cumulative, sackBlocks: blocks, retransmit: holes.slice(), phase: "holes" },
+        meta: {
+            rows: 1,
+            cols: total,
+            total,
+            cumulativeAck: cumulative,
+            sackBlocks: blocks,
+            retransmit: holes.slice(),
+            phase: "holes",
+        },
     };
 
     for (const seq of holes) {
@@ -164,7 +189,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `All ${total} packet(s) are now accounted for after ${holes.length} retransmission(s).`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: 1, cols: total, total, cumulativeAck: cumulative, sackBlocks: blocks, retransmit: holes, phase: "done" },
+        meta: {
+            rows: 1,
+            cols: total,
+            total,
+            cumulativeAck: cumulative,
+            sackBlocks: blocks,
+            retransmit: holes,
+            phase: "done",
+        },
     };
 }
 
@@ -197,7 +230,14 @@ const module: AlgorithmModule = {
     name: "TCP Selective Acknowledgment (SACK)",
     category: "production-systems",
     complexity: { time: "O(n + k)", space: "O(n)" },
-    defaultInput: { total: 10, cumulativeAck: 2, sackBlocks: [[4, 5], [8, 9]] },
+    defaultInput: {
+        total: 10,
+        cumulativeAck: 2,
+        sackBlocks: [
+            [4, 5],
+            [8, 9],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

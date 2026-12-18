@@ -84,7 +84,13 @@ function nodes(points: P3[], hullVertices: Set<number>, current: number): Visual
     return points.map((p, i) => {
         const [x, y] = project(p);
         const state: EntityState =
-            i === current ? "active" : hullVertices.has(i) ? "sorted" : i < current ? "visited" : "unvisited";
+            i === current
+                ? "active"
+                : hullVertices.has(i)
+                  ? "sorted"
+                  : i < current
+                    ? "visited"
+                    : "unvisited";
         return {
             id: `p-${i}`,
             type: "node",
@@ -121,7 +127,16 @@ function initialTetra(points: P3[]): Face[] {
         for (let b = a + 1; b < points.length; b += 1) {
             for (let c = b + 1; c < points.length; c += 1) {
                 for (let d = c + 1; d < points.length; d += 1) {
-                    if (Math.abs(orient3(points[a] as P3, points[b] as P3, points[c] as P3, points[d] as P3)) > 1e-9) {
+                    if (
+                        Math.abs(
+                            orient3(
+                                points[a] as P3,
+                                points[b] as P3,
+                                points[c] as P3,
+                                points[d] as P3,
+                            ),
+                        ) > 1e-9
+                    ) {
                         tetra = [a, b, c, d];
                         break outer;
                     }
@@ -200,7 +215,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             (f) => orient3(points[f.a] as P3, points[f.b] as P3, points[f.c] as P3, point) > 1e-9,
         );
         if (visibleFaces.length === 0) {
-            yield frame(p, new Set(), `Point ${p} sees no face, so it lies inside the hull.`, 6, { point: p });
+            yield frame(p, new Set(), `Point ${p} sees no face, so it lies inside the hull.`, 3, {
+                point: p,
+            });
             continue;
         }
         const visibleKeys = new Set(visibleFaces.map(faceKey));
@@ -252,7 +269,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     }
 
-    yield frame(-1, new Set(), "Done: the remaining faces form the convex hull.", 7, {
+    yield frame(-1, new Set(), "Done: the remaining faces form the convex hull.", 6, {
         hullFaces: faces.map((f) => [f.a, f.b, f.c]),
     });
 }
@@ -294,10 +311,9 @@ const module: AlgorithmModule = {
         "start with a tetrahedron of four points",
         "orient every face outward",
         "take the next point p",
-        "find the faces visible from p",
+        "find the faces visible from p (none means p is inside: skip)",
         "delete them and collect the horizon",
         "cone p to every horizon edge",
-        "if p sees no face, it is inside: skip",
         "done: the remaining faces form the hull",
     ],
 };

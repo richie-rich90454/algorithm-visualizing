@@ -117,7 +117,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let guard = 0;
     for (;;) {
         guard += 1;
-        if (guard > 12) break;
+        // Safety cap far above any natural run: the buckets always drain first.
+        if (guard > 100000) break;
         const keys = [...buckets.keys()].filter((k) => (buckets.get(k) as Set<string>).size > 0);
         if (keys.length === 0) break;
         const b = Math.min(...keys);
@@ -125,6 +126,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         buckets.set(b, new Set());
         clr();
         for (const v of bucket) setN(v, "comparing");
+        yield snap(
+            `Bucket ${b} is the smallest nonempty one – its vertices relax in parallel.`,
+            1,
+            { bucket: b, settled: 0, visits: b + 1 },
+        );
+        step += 1;
         const light = [...bucket];
         for (const u of light) {
             for (const [v, w] of wadj[u] ?? []) {
@@ -139,6 +146,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
+        yield snap(`Light edges (weight ≤ ${delta}) relaxed inside bucket ${b}.`, 2, {
+            bucket: b,
+            settled: 0,
+            visits: b + 1,
+        });
+        step += 1;
         for (const u of light) {
             for (const [v, w] of wadj[u] ?? []) {
                 if (w <= delta) continue;
@@ -153,9 +166,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         for (const v of bucket) setN(v, "sorted");
+        yield snap(`Heavy edges relaxed into later buckets; bucket ${b} settles.`, 3, {
+            bucket: b,
+            settled: labels.length - [...buckets.values()].reduce((n, s) => n + s.size, 0),
+            visits: b + 1,
+        });
+        step += 1;
         yield snap(
-            `Bucket ${b} covering distances [${b * delta}, ${(b + 1) * delta}): relaxing light edges in parallel, then heavy edges.`,
-            3,
+            `Bucket ${b} covering distances [${b * delta}, ${(b + 1) * delta}) is settled; continue until every bucket is empty.`,
+            4,
             {
                 bucket: b,
                 settled: labels.length - [...buckets.values()].reduce((n, s) => n + s.size, 0),
@@ -177,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ok
             ? `Shortest path ${start} to ${target} costs ${dist.get(target)} via ${path.join(" → ")} with delta=${delta}.`
             : `${target} is unreachable from ${start}.`,
-        6,
+        5,
         {
             distance: ok ? (dist.get(target) as number) : -1,
             path: ok ? path.join("→") : "",
@@ -188,26 +207,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Delta-Stepping partitions vertices into buckets by distance so that whole buckets can be relaxed in parallel. With bucket width delta, light edges of weight at most delta stay within a bucket and are processed first, while heavy edges jump to later buckets, allowing independent work within each bucket.",
-        "invariants": [
+        intuition:
+            "Delta-Stepping partitions vertices into buckets by distance so that whole buckets can be relaxed in parallel. With bucket width delta, light edges of weight at most delta stay within a bucket and are processed first, while heavy edges jump to later buckets, allowing independent work within each bucket.",
+        invariants: [
             "Bucket k holds tentative distances in the interval [k*delta, (k+1)*delta).",
             "Light-edge relaxations within a bucket are settled before moving on.",
-            "A vertex is removed from its bucket exactly once when finalized."
+            "A vertex is removed from its bucket exactly once when finalized.",
         ],
-        "correctness": "Because light edges cannot skip ahead more than one bucket and are processed to a fixed point before the bucket closes, every vertex in the bucket has its final distance. Heavy edges only insert vertices into later buckets, so processing buckets in order is equivalent to Dijkstra's ordering, giving correct shortest distances.",
-        "complexityRationale": "The bound is O(E + V (L/delta)) for maximum edge weight L, with O(V + E) space for buckets and distance labels.",
-        "uses": [
+        correctness:
+            "Because light edges cannot skip ahead more than one bucket and are processed to a fixed point before the bucket closes, every vertex in the bucket has its final distance. Heavy edges only insert vertices into later buckets, so processing buckets in order is equivalent to Dijkstra's ordering, giving correct shortest distances.",
+        complexityRationale:
+            "The bound is O(E + V (L/delta)) for maximum edge weight L, with O(V + E) space for buckets and distance labels.",
+        uses: [
             "Parallel and GPU single-source shortest paths",
             "Large graph processing where Dijkstra's priority queue is a bottleneck",
-            "A bridge between Dijkstra and Bellman-Ford style relaxation"
+            "A bridge between Dijkstra and Bellman-Ford style relaxation",
         ],
-        "references": [
+        references: [
             "Meyer and Sanders, Delta-Stepping: A Parallel Single Source Shortest Path Algorithm (1998)",
-            "Dijkstra, A Note on Two Problems in Connexion with Graphs (1959)"
+            "Dijkstra, A Note on Two Problems in Connexion with Graphs (1959)",
         ],
-        "workedExample": "With delta 2, bucket 0 starts with A at 0. Relaxing light edges settles A then B at 2; C at 3 lands in bucket 1, and D at 4 in bucket 2. Processing buckets in order finalizes distances 0, 2, 3, 4."
+        workedExample:
+            "With delta 2, bucket 0 starts with A at 0. Relaxing light edges settles A then B at 2; C at 3 lands in bucket 1, and D at 4 in bucket 2. Processing buckets in order finalizes distances 0, 2, 3, 4.",
     },
     id: "delta-stepping-parallel-sssp",
     name: "Delta-Stepping (Parallel SSSP)",
@@ -237,8 +259,7 @@ const module: AlgorithmModule = {
         "take smallest nonempty bucket k for parallel work",
         "relax light edges with weight at most delta first",
         "relax heavy edges jumping to later buckets",
-        "settle bucket k once no light edge still improves",
-        "repeat until every bucket is empty",
+        "settle bucket k; repeat until every bucket is empty",
         "done: reconstruct path to t via predecessors",
     ],
 };

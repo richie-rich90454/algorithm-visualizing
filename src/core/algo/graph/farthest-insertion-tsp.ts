@@ -26,7 +26,14 @@
  *   - The final closed tour is GREEN (sorted).
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 type Point = [number, number];
 
@@ -48,7 +55,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw = Array.isArray(task.points) ? task.points : [];
     const cleaned: Point[] = [];
     for (const item of raw) {
-        if (Array.isArray(item) && item.length >= 2 && Number.isFinite(item[0]) && Number.isFinite(item[1])) {
+        if (
+            Array.isArray(item) &&
+            item.length >= 2 &&
+            Number.isFinite(item[0]) &&
+            Number.isFinite(item[1])
+        ) {
             cleaned.push([Number(item[0]), Number(item[1])]);
         }
     }
@@ -156,14 +168,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     while (tour.length < n) {
-        yield snap(
-            `${n - tour.length} city(ies) remain outside the tour.`,
-            2,
-            tour,
-            -1,
-            -1,
-            { cities: n, inserted: tour.length },
-        );
+        yield snap(`${n - tour.length} city(ies) remain outside the tour.`, 2, tour, -1, -1, {
+            cities: n,
+            inserted: tour.length,
+        });
         step += 1;
 
         let candidate = -1;

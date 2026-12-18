@@ -86,7 +86,11 @@ describe("Ramsey Number R(3,3)", () => {
         for (let i = 0; i < labels.length; i += 1) {
             for (let j = i + 1; j < labels.length; j += 1) {
                 for (let k = j + 1; k < labels.length; k += 1) {
-                    const colors = [colorOf(labels[i]!, labels[j]!), colorOf(labels[j]!, labels[k]!), colorOf(labels[i]!, labels[k]!)];
+                    const colors = [
+                        colorOf(labels[i]!, labels[j]!),
+                        colorOf(labels[j]!, labels[k]!),
+                        colorOf(labels[i]!, labels[k]!),
+                    ];
                     expect(colors.some((c) => c === undefined)).toBe(false);
                     expect(new Set(colors).size).toBeGreaterThan(1);
                 }

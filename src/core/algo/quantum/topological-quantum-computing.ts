@@ -57,16 +57,22 @@ function cScale(a: Complex, s: number): Complex {
 
 function matMul(a: Matrix, b: Matrix): Matrix {
     return [
-        [cAdd(cMul(a[0][0], b[0][0]), cMul(a[0][1], b[1][0])),
-         cAdd(cMul(a[0][0], b[0][1]), cMul(a[0][1], b[1][1]))],
-        [cAdd(cMul(a[1][0], b[0][0]), cMul(a[1][1], b[1][0])),
-         cAdd(cMul(a[1][0], b[0][1]), cMul(a[1][1], b[1][1]))],
+        [
+            cAdd(cMul(a[0][0], b[0][0]), cMul(a[0][1], b[1][0])),
+            cAdd(cMul(a[0][0], b[0][1]), cMul(a[0][1], b[1][1])),
+        ],
+        [
+            cAdd(cMul(a[1][0], b[0][0]), cMul(a[1][1], b[1][0])),
+            cAdd(cMul(a[1][0], b[0][1]), cMul(a[1][1], b[1][1])),
+        ],
     ];
 }
 
 function applyMatrix(m: Matrix, v: [Complex, Complex]): [Complex, Complex] {
-    return [cAdd(cMul(m[0][0], v[0]), cMul(m[0][1], v[1])),
-            cAdd(cMul(m[1][0], v[0]), cMul(m[1][1], v[1]))];
+    return [
+        cAdd(cMul(m[0][0], v[0]), cMul(m[0][1], v[1])),
+        cAdd(cMul(m[1][0], v[0]), cMul(m[1][1], v[1])),
+    ];
 }
 
 function phase(angle: number): Complex {
@@ -77,12 +83,24 @@ function phase(angle: number): Complex {
 function rMatrix(): Matrix {
     const r1 = phase((-4 * Math.PI) / 5);
     const rt = phase((3 * Math.PI) / 5);
-    return [[r1, [0, 0]], [[0, 0], rt]];
+    return [
+        [r1, [0, 0]],
+        [[0, 0], rt],
+    ];
 }
 
 /** F matrix relating the two fusion orders of three anyons. */
 function fMatrix(): Matrix {
-    return [[[INV_PHI, 0], [INV_SQRT_PHI, 0]], [[INV_SQRT_PHI, 0], [-INV_PHI, 0]]];
+    return [
+        [
+            [INV_PHI, 0],
+            [INV_SQRT_PHI, 0],
+        ],
+        [
+            [INV_SQRT_PHI, 0],
+            [-INV_PHI, 0],
+        ],
+    ];
 }
 
 function generators(): { s1: Matrix; s2: Matrix } {
@@ -105,18 +123,27 @@ function makeBars(state: [Complex, Complex], active: number, done: boolean): Vis
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, channel: index === 0 ? "vacuum" : "tau", re: amplitude[0], im: amplitude[1] },
+            metadata: {
+                index,
+                channel: index === 0 ? "vacuum" : "tau",
+                re: amplitude[0],
+                im: amplitude[1],
+            },
         };
     });
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BraidInput | null) ?? {};
-    const raw = Array.isArray(task.braidWord) && task.braidWord.length > 0
-        ? task.braidWord.slice(0, 16).map((value) => (value === 2 ? 2 : 1))
-        : [1, 2, 1, 2];
+    const raw =
+        Array.isArray(task.braidWord) && task.braidWord.length > 0
+            ? task.braidWord.slice(0, 16).map((value) => (value === 2 ? 2 : 1))
+            : [1, 2, 1, 2];
     const { s1, s2 } = generators();
-    let state: [Complex, Complex] = [[1, 0], [0, 0]];
+    let state: [Complex, Complex] = [
+        [1, 0],
+        [0, 0],
+    ];
 
     const metaOf = (step: number) => ({
         braidWord: [...raw],
@@ -130,31 +157,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
         entities: makeBars(state, -1, false),
         edges: [],
-        description: "Three Fibonacci anyons with total charge tau give a two-dimensional fusion space.",
+        description:
+            "Three Fibonacci anyons with total charge tau give a two-dimensional fusion space.",
         codeLineNumber: 0,
         layout: "array",
         meta: metaOf(0),
     };
 
+    yield {
+        stepNumber: 1,
+        entities: makeBars(state, -1, false),
+        edges: [],
+        description:
+            "Set sigma1 to the R matrix and sigma2 to F R F^-1 from the Fibonacci category.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: metaOf(0),
+    };
+
+    yield {
+        stepNumber: 2,
+        entities: makeBars(state, 0, false),
+        edges: [],
+        description: "Initialized the fusion state to the vacuum channel [1, 0].",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: metaOf(0),
+    };
+
     for (let i = 0; i < raw.length; i += 1) {
-        state = applyMatrix(raw[i] === 2 ? s2 : s1, state);
         yield {
-            stepNumber: i + 1,
+            stepNumber: 2 * i + 3,
             entities: makeBars(state, 0, false),
             edges: [],
-            description: `Braid step ${i + 1}: exchanging anyons ${raw[i]} and ${raw[i] === 1 ? 2 : 3} applies sigma${raw[i]}.`,
-            codeLineNumber: 1,
+            description: `Read generator ${raw[i]} of the braid word.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: metaOf(i),
+        };
+        state = applyMatrix(raw[i] === 2 ? s2 : s1, state);
+        yield {
+            stepNumber: 2 * i + 4,
+            entities: makeBars(state, 0, false),
+            edges: [],
+            description: `Applied sigma${raw[i]} (${raw[i] === 1 ? "R" : "F R F^-1"}); recorded channel probabilities ${state.map((z) => (z[0] * z[0] + z[1] * z[1]).toFixed(4)).join(", ")}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: metaOf(i + 1),
         };
     }
 
     yield {
-        stepNumber: raw.length + 1,
+        stepNumber: 2 * raw.length + 3,
         entities: makeBars(state, -1, true),
         edges: [],
         description: `Braid word ${raw.join(" ")} maps the fusion state to the amplitudes shown; braiding is unitary.`,
-        codeLineNumber: 2,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...metaOf(raw.length + 1), done: true },
     };
@@ -194,11 +252,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build F and R matrices of the Fibonacci category",
-        "set sigma1 to R and sigma2 to F R F",
+        "set sigma1 to R and sigma2 to F R F inverse",
         "initialize the fusion state to the vacuum channel",
         "for each generator in the braid word",
-        "apply the matching two-by-two unitary",
-        "record the channel probabilities after each braid",
+        "apply the matching two-by-two unitary and record the channel probabilities",
         "done: report the final fusion amplitudes",
     ],
 };

@@ -53,7 +53,8 @@ function vertices(constraints: Constraint[]): Array<[number, number]> {
             if (Math.abs(d) < 1e-12) continue;
             const x = (l.b * r.a[1] - r.b * l.a[1]) / d;
             const y = (l.a[0] * r.b - r.a[0] * l.b) / d;
-            if (constraints.every((c) => c.a[0] * x + c.a[1] * y <= c.b + 1e-9)) points.push([x, y]);
+            if (constraints.every((c) => c.a[0] * x + c.a[1] * y <= c.b + 1e-9))
+                points.push([x, y]);
         }
     }
     return points;
@@ -92,7 +93,11 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 }
 
 describe("ellipsoid method", () => {
-    const input = mod.defaultInput as { constraints: Constraint[]; radius: number; iterations: number };
+    const input = mod.defaultInput as {
+        constraints: Constraint[];
+        radius: number;
+        iterations: number;
+    };
 
     it("matches a reference sequence of cuts", () => {
         const frames = [...mod.run(input)];
@@ -113,7 +118,9 @@ describe("ellipsoid method", () => {
         }
         for (const frame of frames) {
             const d = Number(frame.meta["determinant"]);
-            const match = expected.findIndex((value) => Math.abs(value - d) < Math.max(1e-6, Math.abs(value) * 1e-9));
+            const match = expected.findIndex(
+                (value) => Math.abs(value - d) < Math.max(1e-6, Math.abs(value) * 1e-9),
+            );
             expect(match).toBeGreaterThanOrEqual(0);
         }
         const final = frames[frames.length - 1]!.meta;

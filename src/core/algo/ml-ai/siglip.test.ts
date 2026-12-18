@@ -70,7 +70,9 @@ describe("Sigmoid Language-Image Pretraining", () => {
     });
 
     it("gives every pair a loss of log two when the logit is zero", () => {
-        const frames = [...mod.run({ ...input, images: [[1, 0]], texts: [[0, 1]], bias: 0, logScale: -100 })];
+        const frames = [
+            ...mod.run({ ...input, images: [[1, 0]], texts: [[0, 1]], bias: 0, logScale: -100 }),
+        ];
         const final = frames[frames.length - 1]!.meta;
         expect(Number(final["loss"])).toBeCloseTo(Math.log(2), 8);
         expect((final["logits"] as number[])[0]!).toBeCloseTo(0, 8);

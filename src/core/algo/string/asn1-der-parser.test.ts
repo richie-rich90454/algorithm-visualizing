@@ -33,7 +33,9 @@ describe("ASN.1 DER Parser", () => {
         expect(meta["valid"]).toBe(true);
         expect(meta["errorAt"]).toBe(-1);
         expect(meta["nodeCount"]).toBe(4);
-        expect(meta["structure"]).toEqual([{ SEQUENCE: ["INTEGER", "OCTET STRING", "UTF8String"] }]);
+        expect(meta["structure"]).toEqual([
+            { SEQUENCE: ["INTEGER", "OCTET STRING", "UTF8String"] },
+        ]);
         checkFrames([...mod.run(mod.defaultInput)], true);
     });
 
@@ -41,7 +43,9 @@ describe("ASN.1 DER Parser", () => {
         const meta = lastMeta("300730053003020101");
         expect(meta["valid"]).toBe(true);
         expect(meta["nodeCount"]).toBe(4);
-        expect(meta["structure"]).toEqual([{ SEQUENCE: [{ SEQUENCE: [{ SEQUENCE: ["INTEGER"] }] }] }]);
+        expect(meta["structure"]).toEqual([
+            { SEQUENCE: [{ SEQUENCE: [{ SEQUENCE: ["INTEGER"] }] }] },
+        ]);
     });
 
     it("rejects truncated, indefinite, and trailing-byte inputs", () => {
@@ -50,6 +54,17 @@ describe("ASN.1 DER Parser", () => {
             expect(meta["valid"]).toBe(false);
             expect(Number(meta["errorAt"])).toBeGreaterThanOrEqual(0);
         }
+    });
+
+    it("stops on pathologically deep nesting instead of overflowing the stack", () => {
+        let hex = "3000";
+        for (let level = 0; level < 40; level += 1) {
+            const length = (hex.length / 2).toString(16).padStart(2, "0");
+            hex = `30${length}${hex}`;
+        }
+        const meta = lastMeta(hex);
+        expect(meta["valid"]).toBe(false);
+        expect(Number(meta["errorAt"])).toBeGreaterThanOrEqual(0);
     });
 
     it("is deterministic and terminates", () => {

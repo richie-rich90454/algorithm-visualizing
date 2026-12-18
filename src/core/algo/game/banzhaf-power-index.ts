@@ -12,10 +12,13 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function solve(weights: number[], quota: number): { swings: number[]; normalized: number[]; total: number } {
+function solve(
+    weights: number[],
+    quota: number,
+): { swings: number[]; normalized: number[]; total: number } {
     const n = weights.length;
     const value = (coalition: number[]): number =>
-        (coalition.reduce((s, i) => s + (weights[i] ?? 0), 0) >= quota ? 1 : 0);
+        coalition.reduce((s, i) => s + (weights[i] ?? 0), 0) >= quota ? 1 : 0;
     const swings = new Array<number>(n).fill(0);
 
     for (let i = 0; i < n; i += 1) {
@@ -34,9 +37,12 @@ function solve(weights: number[], quota: number): { swings: number[]; normalized
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { weights?: number[]; quota?: number } | null) ?? {};
-    const weights = Array.isArray(task.weights) && task.weights.length >= 2 && task.weights.length <= 6
-        ? task.weights.map((w) => (typeof w === "number" && Number.isFinite(w) ? Math.max(0, w) : 0))
-        : [4, 3, 2];
+    const weights =
+        Array.isArray(task.weights) && task.weights.length >= 2 && task.weights.length <= 6
+            ? task.weights.map((w) =>
+                  typeof w === "number" && Number.isFinite(w) ? Math.max(0, w) : 0,
+              )
+            : [4, 3, 2];
     const quota = typeof task.quota === "number" ? task.quota : 5;
     const n = weights.length;
     const result = solve(weights, quota);
@@ -47,9 +53,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "bar" as const,
             label: `P${i} w${w} ${result.normalized[i]?.toFixed(3) ?? "0.000"}`,
             value: result.normalized[i] ?? 0,
-            state: (i === highlight ? "comparing" : (result.swings[i] ?? 0) > 0 ? "sorted" : "idle") as EntityState,
-            x: 0, y: 0, width: 0, height: 0,
-            metadata: { index: i, weight: w, swings: result.swings[i] ?? 0, normalized: result.normalized[i] ?? 0 },
+            state: (i === highlight
+                ? "comparing"
+                : (result.swings[i] ?? 0) > 0
+                  ? "sorted"
+                  : "idle") as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: {
+                index: i,
+                weight: w,
+                swings: result.swings[i] ?? 0,
+                normalized: result.normalized[i] ?? 0,
+            },
         }));
 
     let step = 0;
@@ -60,22 +78,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Weighted voting game with weights ${weights.join("/")} and quota ${quota}; scanning every coalition for pivotal players.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { weights: [...weights], quota, players: n, swings: [...result.swings], normalized: [...result.normalized], total: result.total },
+        meta: {
+            weights: [...weights],
+            quota,
+            players: n,
+            swings: [...result.swings],
+            normalized: [...result.normalized],
+            total: result.total,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: bars(-1),
+        edges: [],
+        description: `For each player, enumerate the ${2 ** (n - 1)} coalitions of the other ${n - 1} players.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { weights: [...weights], quota, players: n },
     };
     step += 1;
 
     for (let i = 0; i < n; i += 1) {
+        const line = i % 3;
+        const descriptions = [
+            `Player ${i}: test each coalition of the others for total weight below the quota ${quota}.`,
+            `Player ${i}: add weight ${weights[i]} and check whether the coalition then reaches the quota - that is a swing.`,
+            `Player ${i} is pivotal in ${result.swings[i]} coalitions, giving a raw Banzhaf weight of ${result.swings[i]}.`,
+        ];
         yield {
             stepNumber: step,
             entities: bars(i),
             edges: [],
-            description: `Player ${i} is pivotal in ${result.swings[i]} coalitions, giving a raw Banzhaf weight of ${result.swings[i]}.`,
-            codeLineNumber: 3,
+            description: descriptions[line] ?? "",
+            codeLineNumber: 2 + line,
             layout: "array",
-            meta: { player: i, swings: result.swings[i] ?? 0, normalized: result.normalized[i] ?? 0, total: result.total, weights: [...weights], quota },
+            meta: {
+                player: i,
+                swings: result.swings[i] ?? 0,
+                normalized: result.normalized[i] ?? 0,
+                total: result.total,
+                weights: [...weights],
+                quota,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: bars(-1),
+        edges: [],
+        description: `All ${result.total} swings are counted; divide each player's count by the total to normalize.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { weights: [...weights], quota, swings: [...result.swings], total: result.total },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -85,8 +144,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 6,
         layout: "array",
         meta: {
-            weights: [...weights], quota, swings: [...result.swings], normalized: [...result.normalized],
-            total: result.total, sum: result.normalized.reduce((a, b) => a + b, 0),
+            weights: [...weights],
+            quota,
+            swings: [...result.swings],
+            normalized: [...result.normalized],
+            total: result.total,
+            sum: result.normalized.reduce((a, b) => a + b, 0),
         },
     };
 }

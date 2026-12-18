@@ -40,7 +40,10 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 const INF = Number.POSITIVE_INFINITY;
 
-function makeCells(matrix: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    matrix: number[][],
+    states: Map<string, EntityState> = new Map(),
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < matrix.length; row += 1) {
         const matrixRow = matrix[row];
@@ -75,7 +78,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pegs = Math.max(3, Math.min(6, Math.trunc(task.pegs ?? 4)));
     let step = 0;
 
-    const table: number[][] = Array.from({ length: pegs + 1 }, () => new Array<number>(disks + 1).fill(INF));
+    const table: number[][] = Array.from({ length: pegs + 1 }, () =>
+        new Array<number>(disks + 1).fill(INF),
+    );
     for (let p = 3; p <= pegs; p += 1) {
         table[p]![0] = 0;
     }
@@ -116,16 +121,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(0, `Base cases: T[3][n] = 2^n - 1 and T[p][0] = 0.`, baseStates, { disks, pegs });
 
     for (let p = 4; p <= pegs; p += 1) {
-        yield frame(1, `Allow ${p} pegs: the extra peg can only reduce the move count.`, new Map<string, EntityState>([[`${p - 3},0`, "active"]]), {
-            p,
-        });
+        yield frame(
+            1,
+            `Allow ${p} pegs: the extra peg can only reduce the move count.`,
+            new Map<string, EntityState>([[`${p - 3},0`, "active"]]),
+            {
+                p,
+            },
+        );
         for (let n = 1; n <= disks; n += 1) {
             const current = new Map<string, EntityState>([[`${p - 3},${n}`, "comparing"]]);
             yield frame(2, `Solve ${n} disk(s) on ${p} pegs.`, current, { p, n });
             if (n === 1) {
                 yield frame(3, "One disk needs exactly one move.", current, { p, n });
                 table[p]![n] = 1;
-                yield frame(6, `T[${p}][1] = 1.`, new Map<string, EntityState>([[`${p - 3},${n}`, "sorted"]]), { p, n, best: 1 });
+                yield frame(
+                    2,
+                    `T[${p}][1] = 1.`,
+                    new Map<string, EntityState>([[`${p - 3},${n}`, "sorted"]]),
+                    { p, n, best: 1 },
+                );
                 continue;
             }
             yield frame(3, `Try every split k = 1..${n - 1}.`, current, { p, n });
@@ -149,30 +164,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (candidate < best) {
                     best = candidate;
                     bestK = k;
-                    yield frame(5, `New best ${best} with split k = ${k}.`, new Map<string, EntityState>([[`${p - 3},${n}`, "highlight"]]), {
-                        p,
-                        n,
-                        k,
-                        best,
-                    });
+                    yield frame(
+                        5,
+                        `New best ${best} with split k = ${k}.`,
+                        new Map<string, EntityState>([[`${p - 3},${n}`, "highlight"]]),
+                        {
+                            p,
+                            n,
+                            k,
+                            best,
+                        },
+                    );
                 }
             }
             table[p]![n] = best;
-            yield frame(6, `T[${p}][${n}] = ${best} (best split k = ${bestK}).`, new Map<string, EntityState>([[`${p - 3},${n}`, "sorted"]]), {
-                p,
-                n,
-                best,
-                bestK,
-            });
+            yield frame(
+                2,
+                `T[${p}][${n}] = ${best} (best split k = ${bestK}).`,
+                new Map<string, EntityState>([[`${p - 3},${n}`, "sorted"]]),
+                {
+                    p,
+                    n,
+                    best,
+                    bestK,
+                },
+            );
         }
     }
 
     const answer = table[pegs]?.[disks] ?? INF;
-    yield frame(7, `Answer: ${answer} moves for ${disks} disks on ${pegs} pegs.`, new Map<string, EntityState>([[`${pegs - 3},${disks}`, "pivot"]]), {
-        answer,
-        disks,
-        pegs,
-    });
+    yield frame(
+        6,
+        `Answer: ${answer} moves for ${disks} disks on ${pegs} pegs.`,
+        new Map<string, EntityState>([[`${pegs - 3},${disks}`, "pivot"]]),
+        {
+            answer,
+            disks,
+            pegs,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -186,11 +216,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set T[p][0] <- 0 and T[3][n] <- 2^n - 1",
         "for p <- 4 to pegs",
-        "for n <- 1 to disks",
+        "for n <- 1 to disks, then T[p][n] <- best",
         "if n = 1 then T[p][1] <- 1 else try every split k <- 1 to n-1",
         "candidate <- 2*T[p][k] + T[p-1][n-k]",
         "if candidate < best then best <- candidate and bestSplit <- k",
-        "T[p][n] <- best",
         "answer <- T[pegs][disks]",
     ],
     education: {

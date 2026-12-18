@@ -172,8 +172,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
                 arr[lo + leftIndex + rightIndex - 1] = next;
                 writes += 1;
-                const states = new Map<number, EntityState>([[lo + leftIndex + rightIndex - 1, "swapped"]]);
-                yield* emit(states, `Write ${next} at position ${lo + leftIndex + rightIndex - 1}.`, 2);
+                const states = new Map<number, EntityState>([
+                    [lo + leftIndex + rightIndex - 1, "swapped"],
+                ]);
+                yield* emit(
+                    states,
+                    `Write ${next} at position ${lo + leftIndex + rightIndex - 1}.`,
+                    2,
+                );
             }
         }
     }

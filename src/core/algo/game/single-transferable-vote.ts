@@ -64,7 +64,10 @@ function solve(ballots: number[][], m: number, requestedSeats: number): StvResul
 
     const advance = (index: number): void => {
         const ballot = ballots[index] ?? [];
-        while (pointer[index]! < ballot.length && status[ballot[pointer[index]!] ?? 0] !== "running") {
+        while (
+            pointer[index]! < ballot.length &&
+            status[ballot[pointer[index]!] ?? 0] !== "running"
+        ) {
             pointer[index] = (pointer[index] ?? 0) + 1;
         }
     };
@@ -111,7 +114,9 @@ function solve(ballots: number[][], m: number, requestedSeats: number): StvResul
             continue;
         }
 
-        const running = Array.from({ length: m }, (_, c) => c).filter((c) => status[c] === "running");
+        const running = Array.from({ length: m }, (_, c) => c).filter(
+            (c) => status[c] === "running",
+        );
         if (running.length <= seats - elected.length) {
             for (const c of running) {
                 status[c] = "elected";
@@ -174,19 +179,33 @@ function bars(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { ballots?: number[][]; candidates?: number; seats?: number } | null) ?? {};
+    const task =
+        (input as { ballots?: number[][]; candidates?: number; seats?: number } | null) ?? {};
     const ballots: number[][] = Array.isArray(task.ballots)
         ? task.ballots
               .filter((b) => Array.isArray(b))
               .map((b) => b.filter((x) => Number.isInteger(x) && x >= 0))
-        : [[0, 1, 2], [0, 2, 1], [1, 2, 0], [1, 0, 2], [2, 0, 1], [2, 1, 0]];
+        : [
+              [0, 1, 2],
+              [0, 2, 1],
+              [1, 2, 0],
+              [1, 0, 2],
+              [2, 0, 1],
+              [2, 1, 0],
+          ];
     let maxSeen = -1;
     for (const ballot of ballots) {
         for (const c of ballot) {
             maxSeen = Math.max(maxSeen, c);
         }
     }
-    const m = Math.max(2, typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1);
+    const m = Math.max(
+        2,
+        Math.min(
+            12,
+            typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1,
+        ),
+    );
     const seats = typeof task.seats === "number" ? Math.floor(task.seats) : 2;
     const result = solve(ballots, m, seats);
     const zero = new Array<number>(m).fill(0);
@@ -210,14 +229,76 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: bars(zero, [], [], -1, false),
+        edges: [],
+        description: "Give each ballot unit weight and a pointer to its first choice.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { candidates: m, weight: 1, pointer: 0 },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: bars(result.rounds[0]?.tally ?? zero, [], [], -1, false),
+        edges: [],
+        description: `Tally the weighted first choice of every ballot: ${(result.rounds[0]?.tally ?? zero).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { candidates: m, quota: result.quota, tally: [...(result.rounds[0]?.tally ?? zero)] },
+    };
+
     for (let round = 0; round < result.rounds.length; round += 1) {
         const info = result.rounds[round];
         if (!info) {
             continue;
         }
-        const electedSoFar = result.elected.slice(0, round + (info.action === "elect" || info.action === "fill" ? 1 : 0));
-        const eliminatedSoFar = result.eliminated.slice(0, round + (info.action === "eliminate" ? 1 : 0));
-        const verb = info.action === "elect" ? "reaches the quota and is elected" : info.action === "eliminate" ? "is eliminated and transfers at full weight" : "fills the remaining seat";
+        const electedSoFar = result.elected.slice(
+            0,
+            round + (info.action === "elect" || info.action === "fill" ? 1 : 0),
+        );
+        const eliminatedSoFar = result.eliminated.slice(
+            0,
+            round + (info.action === "eliminate" ? 1 : 0),
+        );
+        const verb =
+            info.action === "elect"
+                ? "reaches the quota and is elected"
+                : info.action === "eliminate"
+                  ? "is eliminated and transfers at full weight"
+                  : "fills the remaining seat";
+        if (info.action === "elect") {
+            const total = info.tally[info.candidate] ?? 0;
+            const surplus = Math.max(0, total - result.quota);
+            const factor = total > EPS ? surplus / total : 0;
+            yield {
+                stepNumber: step++,
+                entities: bars(info.tally, electedSoFar, eliminatedSoFar, info.candidate, false),
+                edges: [],
+                description: `Transfer ${surplus.toFixed(2)} surplus vote(s) from candidate ${info.candidate} at reduced weight factor ${factor.toFixed(3)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { candidates: m, round: round + 1, quota: result.quota, surplus, factor },
+            };
+        }
+        if (info.action === "fill") {
+            yield {
+                stepNumber: step++,
+                entities: bars(info.tally, electedSoFar, eliminatedSoFar, info.candidate, false),
+                edges: [],
+                description:
+                    "No candidate exceeds the quota, so there is no surplus to transfer at a reduced weight.",
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    candidates: m,
+                    round: round + 1,
+                    quota: result.quota,
+                    action: "no-surplus",
+                },
+            };
+        }
         yield {
             stepNumber: step++,
             entities: bars(info.tally, electedSoFar, eliminatedSoFar, info.candidate, false),
@@ -288,7 +369,14 @@ const module: AlgorithmModule = {
     category: "game",
     complexity: { time: "O((m + s) * v * m)", space: "O(v + m)" },
     defaultInput: {
-        ballots: [[0, 1, 2], [0, 2, 1], [1, 2, 0], [1, 0, 2], [2, 0, 1], [2, 1, 0]],
+        ballots: [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 2, 0],
+            [1, 0, 2],
+            [2, 0, 1],
+            [2, 1, 0],
+        ],
         candidates: 3,
         seats: 2,
     },

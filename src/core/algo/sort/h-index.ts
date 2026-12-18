@@ -72,7 +72,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let h = 0;
 
-    const frame = (description: string, line: number, states: Map<number, EntityState>, extra: Record<string, number | number[]>): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        states: Map<number, EntityState>,
+        extra: Record<string, number | number[]>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(citations, states),
         edges: [],
@@ -131,7 +136,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `Done: h-index is ${h}.`,
         5,
-        new Map<number, EntityState>(citations.map((cited, index) => [index, cited >= h ? "sorted" : "idle"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            citations.map(
+                (cited, index) => [index, cited >= h ? "sorted" : "idle"] as [number, EntityState],
+            ),
+        ),
         {},
     );
 }

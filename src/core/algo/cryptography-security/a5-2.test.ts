@@ -8,7 +8,7 @@ import mod, { a52Init, a52Keystream, a52Step, clockLfsr } from "./a5-2";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], bits: number): void {
-    expect(frames.length).toBe(bits + 2);
+    expect(frames.length).toBe(2 * bits + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -57,7 +57,9 @@ describe("A5/2 Stream Cipher", () => {
         const frames = [...mod.run({ key, bits })];
         checkFrames(frames, bits);
         const expected = a52Keystream(key, bits);
-        frames.slice(1, -1).forEach((frame, index) => {
+        const emitted = frames.filter((frame) => frame.codeLineNumber === 3);
+        expect(emitted.length).toBe(bits);
+        emitted.forEach((frame, index) => {
             expect(frame.entities[index]?.value).toBe(expected[index]);
         });
     });

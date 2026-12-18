@@ -61,6 +61,12 @@ describe("Introselect", () => {
         expect(frames[frames.length - 1]?.meta["answer"]).toBeNull();
     });
 
+    it("clamps a missing or out-of-range k to the array length", () => {
+        expect(answerFor([5], 0)).toBe(5);
+        expect(answerFor([4, 7, 1], 99)).toBe(7);
+        expect(answerFor([4, 7, 1], 2)).toBe(4);
+    });
+
     it("every frame is well formed and the generator terminates", () => {
         const frames = [...mod.run(mod.defaultInput)];
         expect(frames.length).toBeGreaterThan(1);

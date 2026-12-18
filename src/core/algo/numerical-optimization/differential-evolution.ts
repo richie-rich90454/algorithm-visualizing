@@ -70,11 +70,23 @@ function makeBars(best: number[], changed: number): VisualEntity[] {
 /** The differential evolution generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DifferentialEvolutionInput | null) ?? {};
-    const dimension = typeof task.dimension === "number" && task.dimension >= 1 ? Math.min(6, Math.floor(task.dimension)) : 3;
-    const populationSize = typeof task.population === "number" && task.population >= 4 ? Math.floor(task.population) : 20;
-    const generations = typeof task.generations === "number" && task.generations >= 1 ? Math.floor(task.generations) : 200;
+    const dimension =
+        typeof task.dimension === "number" && task.dimension >= 1
+            ? Math.min(6, Math.floor(task.dimension))
+            : 3;
+    const populationSize =
+        typeof task.population === "number" && task.population >= 4
+            ? Math.floor(task.population)
+            : 20;
+    const generations =
+        typeof task.generations === "number" && task.generations >= 1
+            ? Math.floor(task.generations)
+            : 200;
     const scale = typeof task.scale === "number" && task.scale > 0 ? task.scale : 0.8;
-    const crossover = typeof task.crossover === "number" && task.crossover >= 0 && task.crossover <= 1 ? task.crossover : 0.9;
+    const crossover =
+        typeof task.crossover === "number" && task.crossover >= 0 && task.crossover <= 1
+            ? task.crossover
+            : 0.9;
     const lower = typeof task.lower === "number" ? task.lower : -5;
     const upper = typeof task.upper === "number" && task.upper > lower ? task.upper : 5;
     const random = makeRandom(typeof task.seed === "number" ? task.seed : 12345);
@@ -111,10 +123,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, -1, false),
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(best, -1),
+        edges: [],
+        description: `Initialized ${populationSize} random vectors in [${lower}, ${upper}]^${dimension}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: meta(0, -1, false),
+    };
+
     for (let generation = 0; generation < generations; generation += 1) {
         const previousBest = [...best];
         const next = population.map((row) => [...row]);
         const nextValues = [...values];
+        if (generation === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, -1),
+                edges: [],
+                description: `Generation loop: for each target vector choose three distinct others r1, r2, r3.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: meta(0, -1, false),
+            };
+        }
         for (let i = 0; i < populationSize; i += 1) {
             let r1 = Math.floor(random() * populationSize);
             while (r1 === i) r1 = Math.floor(random() * populationSize);
@@ -124,7 +157,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             while (r3 === i || r3 === r1 || r3 === r2) r3 = Math.floor(random() * populationSize);
             const jrand = Math.floor(random() * dimension);
             const trial = Array.from({ length: dimension }, (_, j) => {
-                const donor = (population[r1]![j] ?? 0) + scale * ((population[r2]![j] ?? 0) - (population[r3]![j] ?? 0));
+                const donor =
+                    (population[r1]![j] ?? 0) +
+                    scale * ((population[r2]![j] ?? 0) - (population[r3]![j] ?? 0));
                 return j === jrand || random() < crossover ? donor : (population[i]![j] ?? 0);
             });
             const clamped = trial.map((value) => Math.max(lower, Math.min(upper, value)));
@@ -136,18 +171,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         population = next;
         values = nextValues;
+        if (generation === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, -1),
+                edges: [],
+                description: `Mutation complete: donor vectors r1 + ${scale.toFixed(2)} * (r2 - r3).`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: meta(0, -1, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, -1),
+                edges: [],
+                description: `Binomial crossover with probability ${crossover.toFixed(2)} mixed donor and target coordinates.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: meta(0, -1, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, -1),
+                edges: [],
+                description: `Selection kept a trial whenever it was no worse; population best ${Math.min(...values).toFixed(6)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: meta(0, -1, false),
+            };
+        }
         const newBestIndex = values.indexOf(Math.min(...values));
         if ((values[newBestIndex] ?? Infinity) < bestValue) {
             bestValue = values[newBestIndex]!;
             best = [...population[newBestIndex]!];
         }
-        const changed = best.findIndex((value, j) => Math.abs(value - (previousBest[j] ?? 0)) > 1e-12);
+        const changed = best.findIndex(
+            (value, j) => Math.abs(value - (previousBest[j] ?? 0)) > 1e-12,
+        );
         yield {
             stepNumber: step++,
             entities: makeBars(best, changed),
             edges: [],
             description: `Generation ${generation + 1}: best objective ${bestValue.toFixed(6)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 6,
             layout: "array",
             meta: meta(generation + 1, changed, false),
         };

@@ -28,7 +28,7 @@ export const ENTRIES: CatalogEntry[] = [
         id: "addition-chain-brauer-star",
         name: "Addition Chain (Brauer Star)",
         category: "math" as const,
-        complexity: { time: "O(e)", space: "O(e)" },
+        complexity: { time: "O(log e)", space: "O(log e)" },
         visualType: "grid" as const,
         load: () => import("../algo/math/addition-chain-brauer-star"),
     },

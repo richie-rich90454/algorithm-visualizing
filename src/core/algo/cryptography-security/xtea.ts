@@ -39,12 +39,7 @@ function mix(word: number, sum: number, keyWord: number): number {
 }
 
 /** Build the data and key cells for a step. */
-function makeCells(
-    v0: number,
-    v1: number,
-    key: number[],
-    updated: 0 | 1 | null,
-): VisualEntity[] {
+function makeCells(v0: number, v1: number, key: number[], updated: 0 | 1 | null): VisualEntity[] {
     const data: Array<[string, number]> = [
         ["v0", v0],
         ["v1", v1],
@@ -82,7 +77,9 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CipherInput | null) ?? {};
     const words = Array.isArray(task.words) ? [...task.words] : [0x8e73b0f7, 0xda0e6452];
-    const key = Array.isArray(task.key) ? [...task.key] : [0x03020100, 0x07060504, 0x0b0a0908, 0x0f0e0d0c];
+    const key = Array.isArray(task.key)
+        ? [...task.key]
+        : [0x03020100, 0x07060504, 0x0b0a0908, 0x0f0e0d0c];
     const rounds = typeof task.rounds === "number" ? Math.max(1, Math.floor(task.rounds)) : 32;
     let v0 = (words[0] ?? 0) >>> 0;
     let v1 = (words[1] ?? 0) >>> 0;
@@ -104,6 +101,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(v0, v1, key, null),
+        edges: [],
+        description: `Set the running sum to zero.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 2, cols: 4, round: 0, rounds, sum: 0, v0, v1, ciphertext: "" },
+    };
+    step += 1;
+
     const keyWords = [k0, k1, k2, k3];
     for (let round = 0; round < rounds; round += 1) {
         v0 = (v0 + mix(v1, sum, key[sum & 3] ?? k0)) >>> 0;
@@ -114,6 +122,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: [],
             description: `Round ${round + 1}: updated v0 using sum ${sum}, got ${v0.toString(16)}.`,
             codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows: 2, cols: 4, round: round + 1, rounds, sum, v0, v1, ciphertext: "" },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(v0, v1, key, 0),
+            edges: [],
+            description: `Advance the sum by the delta constant: ${sum.toString(16)}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { rows: 2, cols: 4, round: round + 1, rounds, sum, v0, v1, ciphertext: "" },
         };
@@ -131,6 +150,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { rows: 2, cols: 4, round: round + 1, rounds, sum, v0, v1, ciphertext: "" },
         };
         step += 1;
+        if (round === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(v0, v1, key, null),
+                edges: [],
+                description: `Repeat for the chosen number of rounds: ${rounds}.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: { rows: 2, cols: 4, round: round + 1, rounds, sum, v0, v1, ciphertext: "" },
+            };
+            step += 1;
+        }
     }
 
     const hex = `${v0.toString(16).padStart(8, "0")}${v1.toString(16).padStart(8, "0")}`;
@@ -140,6 +171,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Ciphertext after ${rounds} rounds is 0x${hex}.`,
         codeLineNumber: 6,
+        layout: "grid",
+        meta: { rows: 2, cols: 4, round: rounds, rounds, sum, v0, v1, ciphertext: hex },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(v0, v1, key, null),
+        edges: [],
+        description: `Done: output v0 and v1 as the ciphertext 0x${hex}.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: { rows: 2, cols: 4, round: rounds, rounds, sum, v0, v1, ciphertext: hex },
     };

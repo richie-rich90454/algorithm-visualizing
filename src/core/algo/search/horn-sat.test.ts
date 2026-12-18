@@ -17,13 +17,18 @@ function collect(input: unknown): VisualFrame[] {
 
 function satisfies(clauses: number[][], assignment: boolean[]): boolean {
     return clauses.every((clause) =>
-        clause.some((literal) => (literal > 0 ? assignment[literal - 1] === true : assignment[-literal - 1] === false)),
+        clause.some((literal) =>
+            literal > 0 ? assignment[literal - 1] === true : assignment[-literal - 1] === false,
+        ),
     );
 }
 
 function bruteForce(variables: number, clauses: number[][]): boolean[] | null {
     for (let mask = 0; mask < 1 << variables; mask += 1) {
-        const assignment = Array.from({ length: variables }, (_, index) => (mask & (1 << index)) !== 0);
+        const assignment = Array.from(
+            { length: variables },
+            (_, index) => (mask & (1 << index)) !== 0,
+        );
         if (satisfies(clauses, assignment)) {
             return assignment;
         }
@@ -64,7 +69,13 @@ describe("Horn-SAT", () => {
         const formulas: Formula[] = [
             { variables: 4, clauses: [[1], [-1, 2], [-2, 3], [-1, -4]] },
             { variables: 1, clauses: [[1], [-1]] },
-            { variables: 2, clauses: [[-1, 2], [-2, 1]] },
+            {
+                variables: 2,
+                clauses: [
+                    [-1, 2],
+                    [-2, 1],
+                ],
+            },
             { variables: 2, clauses: [[1], [2], [-1, -2]] },
             { variables: 2, clauses: [] },
             { variables: 1, clauses: [[-1]] },

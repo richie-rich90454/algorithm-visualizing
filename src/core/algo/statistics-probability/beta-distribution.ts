@@ -33,12 +33,8 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 const COF = [
-    76.18009172947146,
-    -86.50532032941677,
-    24.01409824083091,
-    -1.231739572450155,
-    0.001208650973866179,
-    -0.000005395239384953,
+    76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,
+    0.001208650973866179, -0.000005395239384953,
 ];
 
 /** Log-gamma via the Lanczos approximation, valid for positive arguments. */
@@ -52,7 +48,7 @@ function logGamma(xx: number): number {
         y += 1;
         ser += COF[j]! / y;
     }
-    return -tmp + Math.log(2.5066282746310005 * ser / x);
+    return -tmp + Math.log((2.5066282746310005 * ser) / x);
 }
 
 /** Continued fraction for the incomplete beta function (Lentz method). */
@@ -129,11 +125,21 @@ function betaPdf(a: number, b: number, x: number): number {
 }
 
 /** Build the density and distribution table cells. */
-function makeCells(xs: number[], pdfs: number[], cdfs: number[], active: number, done: boolean): VisualEntity[] {
+function makeCells(
+    xs: number[],
+    pdfs: number[],
+    cdfs: number[],
+    active: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < xs.length; i += 1) {
         const values = [xs[i] ?? 0, pdfs[i] ?? 0, cdfs[i] ?? 0];
-        const labels = [(xs[i] ?? 0).toFixed(3), (pdfs[i] ?? 0).toFixed(5), (cdfs[i] ?? 0).toFixed(5)];
+        const labels = [
+            (xs[i] ?? 0).toFixed(3),
+            (pdfs[i] ?? 0).toFixed(5),
+            (cdfs[i] ?? 0).toFixed(5),
+        ];
         for (let col = 0; col < 3; col += 1) {
             entities.push({
                 id: `cell-${i}-${col}`,
@@ -197,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(xs, pdfs, cdfs, i, false),
             edges: [],
             description: `At x = ${(xs[i] ?? 0).toFixed(3)}: density ${(pdfs[i] ?? 0).toFixed(5)}, cumulative probability ${(cdfs[i] ?? 0).toFixed(5)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1 + ((i + 2) % 4),
             layout: "grid",
             meta: meta(i + 1, false),
         };
@@ -254,9 +260,7 @@ const module: AlgorithmModule = {
         "at each grid point compute the density from the power kernel",
         "evaluate the incomplete-beta continued fraction for the CDF",
         "use the symmetry identity when x is past the switch point",
-        "report the closed-form mean, variance, and mode",
-        "repeat across the grid of x values",
-        "done: report the density and cumulative probability table",
+        "done: report the moments and the density and CDF table",
     ],
 };
 

@@ -90,7 +90,9 @@ describe("Two Stacks in Series Sortable Permutations", () => {
             const expectedSortable = oracleSortable(values);
             expect(last.meta["sortable"]).toBe(expectedSortable);
             if (expectedSortable) {
-                expect(last.entities.map((entity) => entity.value as number)).toEqual(multiset(values));
+                expect(last.entities.map((entity) => entity.value as number)).toEqual(
+                    multiset(values),
+                );
             }
         }
     });
@@ -117,7 +119,9 @@ describe("Two Stacks in Series Sortable Permutations", () => {
         const copy = [...values];
         const frames = collect(values);
         for (const frame of frames) {
-            expect(multiset(frame.entities.map((entity) => entity.value as number))).toEqual(multiset(values));
+            expect(multiset(frame.entities.map((entity) => entity.value as number))).toEqual(
+                multiset(values),
+            );
         }
         expect(values).toEqual(copy);
     });

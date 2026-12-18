@@ -80,7 +80,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rawIds = Array.isArray(task.ids)
         ? task.ids.filter((id): id is string => typeof id === "string")
         : [];
-    const ids = [...new Set([...rawIds, ...(rawIds.length === 0 ? DEFAULT_IDS : []), ...pairs.flat()])];
+    const ids = [
+        ...new Set([...rawIds, ...(rawIds.length === 0 ? DEFAULT_IDS : []), ...pairs.flat()]),
+    ];
     const n = ids.length;
     const index = new Map(ids.map((id, i) => [id, i]));
     const adjacency = Array.from({ length: n }, () => new Set<number>());
@@ -150,6 +152,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let frameBudget = 180;
     let witness: number[] | null = null;
+    // shortcut: subset enumeration is 2^n, so cap how many subsets are tested.
+    const MAX_SUBSETS = 4096;
+    let examined = 0;
+    let exhausted = false;
 
     const snap = (
         mask: number,
@@ -197,24 +203,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     push(
-        snap(
-            0,
-            0,
-            `Read ${n} vertex/vertices and ${edges.length / 2} undirected edge(s).`,
-            { vertices: n },
-        ),
+        snap(0, 0, `Read ${n} vertex/vertices and ${edges.length / 2} undirected edge(s).`, {
+            vertices: n,
+        }),
     );
 
-    for (let mask = 0; mask < 1 << n && witness === null; mask += 1) {
+    const maskLimit = n >= 31 ? Number.POSITIVE_INFINITY : 1 << n;
+    for (let mask = 0; mask < maskLimit && witness === null; mask += 1) {
         const size = popcount(mask);
         if (size < 5) {
             continue;
         }
-        push(snap(mask, 1, `Test subset {${verticesOf(mask).map((i) => ids[i]).join(", ")}} of size ${size}.`));
+        if (examined >= MAX_SUBSETS || n >= 31) {
+            exhausted = true;
+            break;
+        }
+        examined += 1;
+        push(
+            snap(
+                mask,
+                1,
+                `Test subset {${verticesOf(mask)
+                    .map((i) => ids[i])
+                    .join(", ")}} of size ${size}.`,
+            ),
+        );
         const hole = isCycle(mask, false);
-        push(snap(mask, 2, `Induced subgraph is ${hole ? "" : "not "}a chordless cycle.`, { hole }));
+        push(
+            snap(mask, 2, `Induced subgraph is ${hole ? "" : "not "}a chordless cycle.`, { hole }),
+        );
         const antihole = isCycle(mask, true);
-        push(snap(mask, 3, `Complement on the subset is ${antihole ? "" : "not "}a chordless cycle.`, { antihole }));
+        push(
+            snap(
+                mask,
+                3,
+                `Complement on the subset is ${antihole ? "" : "not "}a chordless cycle.`,
+                { antihole },
+            ),
+        );
         push(
             snap(
                 mask,
@@ -235,24 +261,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: nodes.map((node, i) => ({
             ...node,
-            state: ((witnessMask === 0
+            state: (witnessMask === 0
                 ? "sorted"
                 : (witnessMask & (1 << i)) !== 0
                   ? "error"
-                  : "unvisited") as EntityState),
+                  : "unvisited") as EntityState,
         })),
         edges: edges.map((edge) => ({
             ...edge,
             state: (witnessMask === 0 ? "idle" : "path") as EntityState,
         })),
         description:
-            witness === null
-                ? "Done: no hole or antihole of length at least five, so the graph is weakly chordal."
-                : `Done: {${witness.map((i) => ids[i]).join(", ")}} is a witness, so the graph is not weakly chordal.`,
+            witness !== null
+                ? `Done: {${witness.map((i) => ids[i]).join(", ")}} is a witness, so the graph is not weakly chordal.`
+                : exhausted
+                  ? `Search capped after ${examined} subset(s): no witness so far, weak chordality is undecided.`
+                  : "Done: no hole or antihole of length at least five, so the graph is weakly chordal.",
         codeLineNumber: 5,
         layout: "graph",
         meta: {
-            weaklyChordal: witness === null,
+            weaklyChordal: witness === null && !exhausted,
+            exhausted,
             witness: witness === null ? [] : witness.map((i) => ids[i] as string),
         },
     });

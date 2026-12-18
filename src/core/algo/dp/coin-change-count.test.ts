@@ -18,4 +18,9 @@ describe("CoinChangeCount", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("counts the four ways to make 5 from [1, 2, 5]", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(4);
+    });
 });

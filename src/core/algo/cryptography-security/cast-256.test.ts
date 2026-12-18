@@ -37,7 +37,7 @@ function reference(input: Input): number[] {
         const c = (rotated >>> 8) & 0xff;
         const d = rotated & 0xff;
         const first = sboxes[0]![a]! ^ sboxes[1]![b]!;
-        return ((((first - sboxes[2]![c]!) >>> 0) + sboxes[3]![d]!) >>> 0);
+        return (((first - sboxes[2]![c]!) >>> 0) + sboxes[3]![d]!) >>> 0;
     };
     let left = 0;
     let right = 0;
@@ -113,7 +113,10 @@ describe("Cast256", () => {
 
     it("recovers the plaintext on decryption for many blocks", () => {
         for (let variant = 0; variant < 8; variant += 1) {
-            const block = Array.from({ length: 8 }, (_, index) => (variant * 47 + index * 29) & 0xff);
+            const block = Array.from(
+                { length: 8 },
+                (_, index) => (variant * 47 + index * 29) & 0xff,
+            );
             const ciphertext = outputOf({ ...base, block });
             expect(outputOf({ ...base, block: ciphertext, mode: "decrypt" })).toEqual(block);
         }
@@ -122,7 +125,7 @@ describe("Cast256", () => {
     it("changes the ciphertext when the key changes and terminates", () => {
         expect(outputOf({ ...base, key: [0xff, 0x02, 0x03, 0x04] })).not.toEqual(outputOf(base));
         const generator = mod.run(base);
-        expect([...generator].length).toBe(base.rounds + 2);
+        expect([...generator].length).toBe(2 * base.rounds + 4);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -73,6 +73,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     for (const item of stream) {
         const cells = cellsOf(item);
+        yield snap(
+            new Set(cells.map(([r, c]) => `${r}:${c}`)),
+            `Hash "${item}" to one counter per row with signed updates.`,
+            1,
+            0,
+        );
+        step += 1;
         for (const [r, col, sign] of cells) {
             const row = table[r];
             if (row !== undefined) {
@@ -82,7 +89,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             new Set(cells.map(([r, c]) => `${r}:${c}`)),
             `Update "${item}" – signed counters shift.`,
-            1,
+            2,
             0,
         );
         step += 1;
@@ -94,32 +101,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         new Set(cellsOf(query).map(([r, c]) => `${r}:${c}`)),
         `Query "${query}": row reads [${perRow.join(",")}], median ${estimate} (true ${truth}).`,
-        2,
+        3,
+        estimate,
+    );
+    step += 1;
+    yield snap(
+        new Set(),
+        `Done: sketch summarizes ${stream.length} updates; "${query}" estimated ${estimate}.`,
+        4,
         estimate,
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A count sketch is a probabilistic frequency summary built from several rows of counters. Each item hashes to one counter per row and receives a random plus or minus sign. Collisions add noise, but because signs are symmetric the noise has mean zero, and taking the median of the row estimates gives an unbiased answer.",
-        "invariants": [
+        intuition:
+            "A count sketch is a probabilistic frequency summary built from several rows of counters. Each item hashes to one counter per row and receives a random plus or minus sign. Collisions add noise, but because signs are symmetric the noise has mean zero, and taking the median of the row estimates gives an unbiased answer.",
+        invariants: [
             "Each update touches exactly one counter per row.",
             "Signs are chosen independently per item and row.",
-            "The estimate is the median of signed counter values."
+            "The estimate is the median of signed counter values.",
         ],
-        "correctness": "A queried item contributes its true frequency plus a sum of colliding items' signed contributions. Because those signs are random, the expected contribution of collisions is zero, so each row is an unbiased estimator. The median of several independent rows concentrates around the true frequency, keeping error small.",
-        "complexityRationale": "Update and query touch one counter in each of r rows, O(r) time. The table has r rows of w counters, O(r w) space, independent of the stream length.",
-        "uses": [
+        correctness:
+            "A queried item contributes its true frequency plus a sum of colliding items' signed contributions. Because those signs are random, the expected contribution of collisions is zero, so each row is an unbiased estimator. The median of several independent rows concentrates around the true frequency, keeping error small.",
+        complexityRationale:
+            "Update and query touch one counter in each of r rows, O(r) time. The table has r rows of w counters, O(r w) space, independent of the stream length.",
+        uses: [
             "Heavy-hitter detection in network traffic",
             "Frequency estimation in streaming databases",
-            "Approximate query answering at scale"
+            "Approximate query answering at scale",
         ],
-        "references": [
-            "Moses Charikar, Kevin Chen, and Martin Farach-Colton, \"Finding Frequent Items in Data Streams\", ICALP 2002",
-            "Graham Cormode, \"Sketch Techniques for Approximate Algorithms\", Foundations and Trends 2009"
+        references: [
+            'Moses Charikar, Kevin Chen, and Martin Farach-Colton, "Finding Frequent Items in Data Streams", ICALP 2002',
+            'Graham Cormode, "Sketch Techniques for Approximate Algorithms", Foundations and Trends 2009',
         ],
-        "workedExample": "Stream a, b, a, c, a with two rows and signs: a hits counters with + in row 1 and - in row 2. After all updates the signed row estimates for a are each 3 plus or minus collision noise; the median is near 3, the true count. A never-seen key produces estimates around zero."
+        workedExample:
+            "Stream a, b, a, c, a with two rows and signs: a hits counters with + in row 1 and - in row 2. After all updates the signed row estimates for a are each 3 plus or minus collision noise; the median is near 3, the true count. A never-seen key produces estimates around zero.",
     },
     id: "count-sketch",
     name: "Count Sketch",
@@ -131,10 +148,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize Count-Sketch table of counters with hash functions",
         "hash item to one counter per row with random sign",
-        "update by adding signed count to each hashed counter",
-        "compare signs to keep estimate unbiased",
+        "update by adding the signed count to each hashed counter",
         "estimate query by median of signed counters",
-        "count total updates processed",
         "done: sketch summarizes stream with frequency estimate",
     ],
 };

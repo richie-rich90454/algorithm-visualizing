@@ -45,10 +45,7 @@ function solve2(m: Mat2, rhs: [number, number]): [number, number] {
     if (det === 0) {
         return [0, 0];
     }
-    return [
-        (rhs[0] * m[3] - m[1] * rhs[1]) / det,
-        (m[0] * rhs[1] - rhs[0] * m[2]) / det,
-    ];
+    return [(rhs[0] * m[3] - m[1] * rhs[1]) / det, (m[0] * rhs[1] - rhs[0] * m[2]) / det];
 }
 
 function makeBars(x: number, y: number, converged: boolean): VisualEntity[] {
@@ -73,7 +70,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let x = typeof task.x0 === "number" ? task.x0 : 0;
     let y = typeof task.y0 === "number" ? task.y0 : 0;
     const iterations =
-        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 12;
+        typeof task.iterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.iterations)))
+            : 12;
 
     let j: Mat2 = [1, 0, 0, 1];
     let r = residual(x, y);
@@ -89,6 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    let walk = 0;
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         const stepVec = solve2(j, [-r[0], -r[1]]);
         const sx = stepVec[0];
@@ -117,12 +117,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, y, converged),
             edges: [],
             description: `Iteration ${iteration}: quasi-Newton step reaches (${x.toFixed(6)}, ${y.toFixed(6)}) with residual ${norm(r).toExponential(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: walk < 4 ? walk + 1 : 2,
             layout: "array",
             meta: { x, y, residual: norm(r), iteration },
         };
         step += 1;
+        walk += 1;
         if (converged) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(x, y, true),
+                edges: [],
+                description: `Residual ${norm(r).toExponential(2)} is below tolerance; stop.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { x, y, residual: norm(r), iteration },
+            };
+            step += 1;
             break;
         }
     }

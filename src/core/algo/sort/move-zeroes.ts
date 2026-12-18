@@ -63,10 +63,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { writes, read, write, ...extra },
     });
 
-    yield frame(new Map(), `Move zeros to the end of [${arr.join(", ")}] while keeping the order of the rest.`, 0);
+    yield frame(
+        new Map(),
+        `Move zeros to the end of [${arr.join(", ")}] while keeping the order of the rest.`,
+        0,
+    );
     step += 1;
 
-    yield frame(new Map<number, EntityState>([[0, "highlight"]]), "The write pointer starts at position 0.", 1);
+    yield frame(
+        new Map<number, EntityState>([[0, "highlight"]]),
+        "The write pointer starts at position 0.",
+        1,
+    );
     step += 1;
 
     for (read = 0; read < arr.length; read += 1) {

@@ -67,7 +67,12 @@ export function schnorrProve(secret: number, label: string, nonce: number): Schn
     const key = publicValue(secret);
     const commitment = modPow(GENERATOR, ((nonce % ORDER) + ORDER) % ORDER, PRIME);
     const c = challenge(label, commitment, key);
-    return { commitment, challenge: c, response: ((nonce + c * secret) % ORDER + ORDER) % ORDER, key };
+    return {
+        commitment,
+        challenge: c,
+        response: (((nonce + c * secret) % ORDER) + ORDER) % ORDER,
+        key,
+    };
 }
 
 /** Verify that the response is consistent with the commitment and public key. */
@@ -89,7 +94,13 @@ export interface JPakeResult {
 }
 
 /** Run the algebraic core of J-PAKE for four secret exponents. */
-export function jPake(a1: number, a2: number, b1: number, b2: number, nonces: number[] = [3, 5, 7, 11]): JPakeResult {
+export function jPake(
+    a1: number,
+    a2: number,
+    b1: number,
+    b2: number,
+    nonces: number[] = [3, 5, 7, 11],
+): JPakeResult {
     const proofs = [
         schnorrProve(a1, "alice-1", nonces[0] ?? 3),
         schnorrProve(a2, "alice-2", nonces[1] ?? 5),
@@ -100,14 +111,25 @@ export function jPake(a1: number, a2: number, b1: number, b2: number, nonces: nu
     const x2 = proofs[1]!.key;
     const y1 = proofs[2]!.key;
     const y2 = proofs[3]!.key;
-    const proofsValid = proofs.every((proof, i) => schnorrVerify(proof, ["alice-1", "alice-2", "bob-1", "bob-2"][i] ?? ""));
-    const aliceSecret = modPow(((y1 * y2) % PRIME), ((a1 + a2) % ORDER + ORDER) % ORDER, PRIME);
-    const bobSecret = modPow(((x1 * x2) % PRIME), ((b1 + b2) % ORDER + ORDER) % ORDER, PRIME);
+    const proofsValid = proofs.every((proof, i) =>
+        schnorrVerify(proof, ["alice-1", "alice-2", "bob-1", "bob-2"][i] ?? ""),
+    );
+    const aliceSecret = modPow((y1 * y2) % PRIME, (((a1 + a2) % ORDER) + ORDER) % ORDER, PRIME);
+    const bobSecret = modPow((x1 * x2) % PRIME, (((b1 + b2) % ORDER) + ORDER) % ORDER, PRIME);
     return { x1, x2, y1, y2, aliceSecret, bobSecret, proofsValid };
 }
 
 function bytesOf(value: number): number[] {
-    return [(value >>> 24) & 0xff, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff, 0, 0, 0, 0];
+    return [
+        (value >>> 24) & 0xff,
+        (value >>> 16) & 0xff,
+        (value >>> 8) & 0xff,
+        value & 0xff,
+        0,
+        0,
+        0,
+        0,
+    ];
 }
 
 function rowCells(row: number, value: number, state: EntityState): VisualEntity[] {
@@ -126,10 +148,17 @@ function rowCells(row: number, value: number, state: EntityState): VisualEntity[
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { aliceSecrets?: number[]; bobSecrets?: number[]; nonces?: number[] } | null) ?? {};
-    const alice = Array.isArray(task.aliceSecrets) && task.aliceSecrets.length >= 2 ? task.aliceSecrets : [13, 29];
-    const bob = Array.isArray(task.bobSecrets) && task.bobSecrets.length >= 2 ? task.bobSecrets : [17, 23];
-    const nonces = Array.isArray(task.nonces) && task.nonces.length >= 4 ? task.nonces : [3, 5, 7, 11];
+    const task =
+        (input as { aliceSecrets?: number[]; bobSecrets?: number[]; nonces?: number[] } | null) ??
+        {};
+    const alice =
+        Array.isArray(task.aliceSecrets) && task.aliceSecrets.length >= 2
+            ? task.aliceSecrets
+            : [13, 29];
+    const bob =
+        Array.isArray(task.bobSecrets) && task.bobSecrets.length >= 2 ? task.bobSecrets : [17, 23];
+    const nonces =
+        Array.isArray(task.nonces) && task.nonces.length >= 4 ? task.nonces : [3, 5, 7, 11];
 
     const result = jPake(alice[0] ?? 0, alice[1] ?? 0, bob[0] ?? 0, bob[1] ?? 0, nonces);
     let step = 0;
@@ -141,7 +170,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ...rowCells(1, phase >= 1 ? result.x2 : 0, phase >= 1 ? "active" : "unvisited"),
             ...rowCells(2, phase >= 2 ? result.y1 : 0, phase >= 2 ? "pivot" : "unvisited"),
             ...rowCells(3, phase >= 2 ? result.y2 : 0, phase >= 2 ? "pivot" : "unvisited"),
-            ...rowCells(4, phase >= 3 ? result.aliceSecret : 0, phase >= 3 ? (result.aliceSecret === result.bobSecret ? "sorted" : "error") : "unvisited"),
+            ...rowCells(
+                4,
+                phase >= 3 ? result.aliceSecret : 0,
+                phase >= 3
+                    ? result.aliceSecret === result.bobSecret
+                        ? "sorted"
+                        : "error"
+                    : "unvisited",
+            ),
         ],
         edges: [],
         description,
@@ -161,7 +198,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(0, "Agree on a prime field and generator for the exchange.", 0);
     yield frame(1, "Alice publishes two public values with Schnorr proofs of knowledge.", 1);
     yield frame(2, "Bob publishes two public values with Schnorr proofs of knowledge.", 2);
-    yield frame(3, `Both sides combine the values; ${result.aliceSecret === result.bobSecret ? "the shared secret agrees" : "the secrets differ"}.`, 3);
+    yield frame(
+        3,
+        `Both sides combine the values; ${result.aliceSecret === result.bobSecret ? "the shared secret agrees" : "the secrets differ"}.`,
+        3,
+    );
+    yield frame(
+        3,
+        `Done: proofs ${result.proofsValid ? "valid" : "invalid"}; the shared secret is mixed with the password for the session key.`,
+        4,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -173,13 +219,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "Alice chooses secrets x1 and x2 and publishes g to x1 and g to x2 with proofs",
-        "Bob chooses secrets y1 and y2 and publishes g to y1 and g to y2 with proofs",
-        "each party verifies the other party's Schnorr proofs",
-        "Alice computes (g to y1 times g to y2) raised to x1 plus x2",
-        "Bob computes (g to x1 times g to x2) raised to y1 plus y2",
-        "both obtain g to (x1+x2)(y1+y2), the shared secret",
-        "mix the shared secret with the password to form the session key",
+        "agree on a prime field and generator for the exchange",
+        "Alice publishes two public values with Schnorr proofs of knowledge",
+        "Bob publishes two public values with Schnorr proofs of knowledge",
+        "each party verifies the proofs and combines the values",
+        "both obtain the shared secret and mix it with the password for the session key",
     ],
     education: {
         intuition:

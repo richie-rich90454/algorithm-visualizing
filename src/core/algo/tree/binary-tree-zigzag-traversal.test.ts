@@ -3,8 +3,17 @@ import type { VisualFrame } from "@/types";
 import zigzag from "./binary-tree-zigzag-traversal";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 interface Node {
@@ -90,6 +99,13 @@ describe("BinaryTreeZigzagTraversal", () => {
         for (let line = 0; line < zigzag.pseudocode!.length; line += 1) {
             expect(seen.has(line)).toBe(true);
         }
+    });
+
+    it("terminates on a cyclic id graph", () => {
+        const root: Node = { id: "A", left: { id: "B", left: { id: "A" } } };
+        const frames = [...zigzag.run({ root })];
+        expect(frames.length).toBeGreaterThan(0);
+        expect(frames[frames.length - 1]!.meta.order).toEqual(["A", "B"]);
     });
 
     it("terminates and is deterministic", () => {

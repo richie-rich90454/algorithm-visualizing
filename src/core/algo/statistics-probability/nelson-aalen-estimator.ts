@@ -44,12 +44,16 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { times?: number[]; events?: number[] } | null) ?? {};
-    const rawTimes: number[] = Array.isArray(task.times) ? task.times.filter((t) => Number.isFinite(t)) : [1, 2, 2, 3, 4, 5, 5, 8];
+    const rawTimes: number[] = Array.isArray(task.times)
+        ? task.times.filter((t) => Number.isFinite(t))
+        : [1, 2, 2, 3, 4, 5, 5, 8];
     const rawEvents: number[] = Array.isArray(task.events) ? task.events : [1, 1, 0, 1, 0, 1, 1, 0];
     const records = rawTimes
         .map((time, index) => ({ time, event: rawEvents[index] === 1 ? 1 : 0 }))
         .sort((left, right) => left.time - right.time);
-    const distinctTimes = [...new Set(records.map((record) => record.time))].sort((left, right) => left - right);
+    const distinctTimes = [...new Set(records.map((record) => record.time))].sort(
+        (left, right) => left - right,
+    );
 
     const atRisk: number[] = [];
     const eventsAt: number[] = [];
@@ -64,28 +68,103 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Estimating cumulative hazard from ${records.length} observation(s) at ${distinctTimes.length} distinct time(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { distinctTimes, atRisk: [], eventsAt: [], cumulativeHazard: [], survival: [], finalHazard: 0, finalSurvival: 1, complete: false },
+        meta: {
+            distinctTimes,
+            atRisk: [],
+            eventsAt: [],
+            cumulativeHazard: [],
+            survival: [],
+            finalHazard: 0,
+            finalSurvival: 1,
+            complete: false,
+        },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(distinctTimes.length).fill(0), -1, false),
+        edges: [],
+        description: `Sorted ${records.length} record(s); distinct times are ${distinctTimes.join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            distinctTimes,
+            atRisk: [],
+            eventsAt: [],
+            cumulativeHazard: [],
+            survival: [],
+            finalHazard: 0,
+            finalSurvival: 1,
+            complete: false,
+        },
+    };
 
     for (const time of distinctTimes) {
         const n = records.filter((record) => record.time >= time).length;
         const d = records.filter((record) => record.time === time && record.event === 1).length;
+        const frameMeta = () => ({
+            distinctTimes,
+            atRisk: [...atRisk],
+            eventsAt: [...eventsAt],
+            cumulativeHazard: [...cumulativeHazard],
+            survival: [...survival],
+            finalHazard: hazard,
+            finalSurvival: Math.exp(-hazard),
+            complete: false,
+        });
+        yield {
+            stepNumber: step++,
+            entities: makeBars(
+                [
+                    ...cumulativeHazard,
+                    ...new Array<number>(distinctTimes.length - cumulativeHazard.length).fill(0),
+                ],
+                cumulativeHazard.length,
+                false,
+            ),
+            edges: [],
+            description: `At t = ${time}: ${n} subject(s) still at risk.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: frameMeta(),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(
+                [
+                    ...cumulativeHazard,
+                    ...new Array<number>(distinctTimes.length - cumulativeHazard.length).fill(0),
+                ],
+                cumulativeHazard.length,
+                false,
+            ),
+            edges: [],
+            description: `At t = ${time}: ${d} event(s) occurred.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: frameMeta(),
+        };
         if (n > 0 && d > 0) hazard += d / n;
         atRisk.push(n);
         eventsAt.push(d);
         cumulativeHazard.push(hazard);
         survival.push(Math.exp(-hazard));
         yield {
-            stepNumber: step,
-            entities: makeBars([...cumulativeHazard, ...new Array<number>(distinctTimes.length - cumulativeHazard.length).fill(0)], cumulativeHazard.length - 1, false),
+            stepNumber: step++,
+            entities: makeBars(
+                [
+                    ...cumulativeHazard,
+                    ...new Array<number>(distinctTimes.length - cumulativeHazard.length).fill(0),
+                ],
+                cumulativeHazard.length - 1,
+                false,
+            ),
             edges: [],
-            description: `At t = ${time}: ${d} event(s) among ${n} at risk, cumulative hazard ${hazard.toFixed(4)}.`,
-            codeLineNumber: 2,
+            description: `Add ${d}/${n} to the hazard: cumulative hazard ${hazard.toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { distinctTimes, atRisk: [...atRisk], eventsAt: [...eventsAt], cumulativeHazard: [...cumulativeHazard], survival: [...survival], finalHazard: hazard, finalSurvival: Math.exp(-hazard), complete: false },
+            meta: frameMeta(),
         };
-        step += 1;
     }
 
     yield {
@@ -95,7 +174,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Nelson-Aalen estimate complete: final hazard ${hazard.toFixed(4)}, survival ${Math.exp(-hazard).toFixed(4)}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { distinctTimes, atRisk, eventsAt, cumulativeHazard, survival, finalHazard: hazard, finalSurvival: Math.exp(-hazard), complete: true },
+        meta: {
+            distinctTimes,
+            atRisk,
+            eventsAt,
+            cumulativeHazard,
+            survival,
+            finalHazard: hazard,
+            finalSurvival: Math.exp(-hazard),
+            complete: true,
+        },
     };
 }
 

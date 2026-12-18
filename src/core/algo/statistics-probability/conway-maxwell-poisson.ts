@@ -52,7 +52,8 @@ function makeBars(probabilities: number[], active: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ConwayInput | null) ?? {};
-    const lambda = typeof task.lambda === "number" && task.lambda > 0 ? task.lambda : 2.5;
+    const lambda =
+        typeof task.lambda === "number" && task.lambda > 0 ? Math.min(100, task.lambda) : 2.5;
     const nu = typeof task.nu === "number" && task.nu > 0 ? Math.min(10, task.nu) : 0.7;
     const maxX =
         typeof task.maxX === "number" ? Math.max(3, Math.min(40, Math.floor(task.maxX))) : 10;

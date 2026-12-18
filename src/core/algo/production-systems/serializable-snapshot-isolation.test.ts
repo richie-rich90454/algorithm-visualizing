@@ -44,7 +44,11 @@ function reference(txns: Transaction[]): { aborted: string[]; remaining: string[
         const out: Array<[string, string]> = [];
         for (const r of list) {
             for (const w of list) {
-                if (r.id !== w.id && concurrent(r, w) && r.reads.some((k) => w.writes.includes(k))) {
+                if (
+                    r.id !== w.id &&
+                    concurrent(r, w) &&
+                    r.reads.some((k) => w.writes.includes(k))
+                ) {
                     out.push([r.id, w.id]);
                 }
             }

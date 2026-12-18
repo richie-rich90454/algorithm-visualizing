@@ -46,7 +46,7 @@ export interface MinorityResult {
 
 /** Deterministic linear congruential generator used to seed the strategies. */
 function makeRandom(seed: number): () => number {
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return () => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         return state >>> 31;
@@ -86,7 +86,8 @@ export function simulateMinorityGame(
         for (let agent = 0; agent < agentCount; agent += 1) {
             let best = 0;
             for (let strategy = 1; strategy < strategyCount; strategy += 1) {
-                if ((scores[agent]?.[strategy] ?? 0) > (scores[agent]?.[best] ?? 0)) best = strategy;
+                if ((scores[agent]?.[strategy] ?? 0) > (scores[agent]?.[best] ?? 0))
+                    best = strategy;
             }
             chosen.push(best);
             actions.push(strategies[agent]?.[best]?.[history] ?? 0);
@@ -96,7 +97,8 @@ export function simulateMinorityGame(
         for (let agent = 0; agent < agentCount; agent += 1) {
             for (let strategy = 0; strategy < strategyCount; strategy += 1) {
                 const predicted = strategies[agent]?.[strategy]?.[history] ?? 0;
-                scores[agent]![strategy] = (scores[agent]?.[strategy] ?? 0) + (predicted === minority ? 1 : -1);
+                scores[agent]![strategy] =
+                    (scores[agent]?.[strategy] ?? 0) + (predicted === minority ? 1 : -1);
             }
         }
         roundLog.push({ round, history, chosen, actions, attendance, minority });
@@ -106,9 +108,16 @@ export function simulateMinorityGame(
 
     const meanAttendance = attendances.reduce((a, b) => a + b, 0) / attendances.length;
     const variance =
-        attendances.reduce((total, value) => total + (value - meanAttendance) ** 2, 0) / attendances.length;
+        attendances.reduce((total, value) => total + (value - meanAttendance) ** 2, 0) /
+        attendances.length;
 
-    return { strategies, scores, rounds: roundLog, volatility: Math.sqrt(variance), meanAttendance };
+    return {
+        strategies,
+        scores,
+        rounds: roundLog,
+        volatility: Math.sqrt(variance),
+        meanAttendance,
+    };
 }
 
 function makeBars(result: MinorityResult, revealed: number): VisualEntity[] {
@@ -118,10 +127,10 @@ function makeBars(result: MinorityResult, revealed: number): VisualEntity[] {
         const state: EntityState = !shown
             ? "idle"
             : index === revealed
-                ? "active"
-                : Math.abs(entry.attendance - half) > half / 2
-                    ? "error"
-                    : "visited";
+              ? "active"
+              : Math.abs(entry.attendance - half) > half / 2
+                ? "error"
+                : "visited";
         return {
             id: `round-${index}`,
             type: "bar" as const,
@@ -147,7 +156,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             seed?: number;
         } | null) ?? {};
     const agents = Math.min(31, Math.max(3, Math.floor(Number(task.agents ?? 9)) || 9));
-    const strategiesPerAgent = Math.min(6, Math.max(1, Math.floor(Number(task.strategies ?? 2)) || 2));
+    const strategiesPerAgent = Math.min(
+        6,
+        Math.max(1, Math.floor(Number(task.strategies ?? 2)) || 2),
+    );
     const memory = Math.min(6, Math.max(1, Math.floor(Number(task.memory ?? 3)) || 3));
     const rounds = Math.min(40, Math.max(1, Math.floor(Number(task.rounds ?? 12)) || 12));
     const seed = Math.floor(Number(task.seed ?? 12345)) || 12345;
@@ -176,12 +188,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: makeBars(result, -1),
         edges: [],
-        description: "Every strategy score starts at zero and the shared history starts at all zeros.",
+        description:
+            "Every strategy score starts at zero and the shared history starts at all zeros.",
         codeLineNumber: 1,
         layout: "array",
         meta: { ...base, round: -1, stage: "initialize", history: 0 },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(result, -1),
+        edges: [],
+        description: `Play ${result.rounds.length} round(s), one history-driven step each.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { ...base, round: 0, stage: "round" },
+    };
     for (const entry of result.rounds) {
         const partial = {
             ...base,
@@ -196,16 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: makeBars(result, entry.round),
             edges: [],
-            description: `Round ${entry.round} begins with history ${entry.history}.`,
-            codeLineNumber: 2,
-            layout: "array",
-            meta: { ...partial, stage: "round" },
-        };
-        yield {
-            stepNumber: step++,
-            entities: makeBars(result, entry.round),
-            edges: [],
-            description: `Agents play their best strategies: ${entry.actions.filter((a) => a === 1).length} choose one and ${entry.actions.filter((a) => a === 0).length} choose zero.`,
+            description: `Round ${entry.round} begins with history ${entry.history}; agents play their best strategies: ${entry.actions.filter((a) => a === 1).length} choose one and ${entry.actions.filter((a) => a === 0).length} choose zero.`,
             codeLineNumber: 3,
             layout: "array",
             meta: { ...partial, stage: "actions" },
@@ -254,13 +267,12 @@ const module: AlgorithmModule = {
     education: {
         intuition:
             "Everyone wants the quiet bar, the uncrowded road, or the winning trade, so a crowd that all follows the same signal cancels itself out. Agents hedge by keeping several rules and trusting the ones that have been right lately. The population oscillates around the balanced point rather than settling, and the size of those swings is the volatility that the model is famous for.",
-        invariants:
-            [
-                "Every strategy's score equals its wins minus its losses over the rounds it has seen.",
-                "Attendance is the number of agents that chose side one in a round.",
-                "The minority side is the one with at most half of the agents.",
-                "History is the last memory outcomes packed into a binary number.",
-            ],
+        invariants: [
+            "Every strategy's score equals its wins minus its losses over the rounds it has seen.",
+            "Attendance is the number of agents that chose side one in a round.",
+            "The minority side is the one with at most half of the agents.",
+            "History is the last memory outcomes packed into a binary number.",
+        ],
         correctness:
             "Scores are updated by adding one when a strategy's prediction equals the minority and subtracting one otherwise, so after t rounds a score is exactly the count of correct predictions minus incorrect ones. The best strategy per agent is the argmax of those scores with ties broken toward the lower index, and attendance is the sum of the played actions. The tests replay the recorded history and minority sequence independently and recompute every final score by brute force.",
         complexityRationale:
@@ -280,7 +292,10 @@ const module: AlgorithmModule = {
     id: "minority-game",
     name: "Minority Game",
     category: "game",
-    complexity: { time: "O(rounds * agents * strategies)", space: "O(agents * strategies * 2^memory)" },
+    complexity: {
+        time: "O(rounds * agents * strategies)",
+        space: "O(agents * strategies * 2^memory)",
+    },
     defaultInput: { agents: 9, strategies: 2, memory: 3, rounds: 12, seed: 12345 },
     visualType: "array",
     run,

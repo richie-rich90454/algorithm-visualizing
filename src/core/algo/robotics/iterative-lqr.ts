@@ -89,7 +89,11 @@ function finalCost(x: Vector2, model: Model): number {
     return model.qf * x[0] * x[0] + model.qvf * x[1] * x[1];
 }
 
-function rollout(x0: Vector2, controls: number[], model: Model): { states: Vector2[]; cost: number } {
+function rollout(
+    x0: Vector2,
+    controls: number[],
+    model: Model,
+): { states: Vector2[]; cost: number } {
     const states: Vector2[] = [x0];
     let cost = 0;
     for (let t = 0; t < controls.length; t += 1) {
@@ -168,7 +172,10 @@ function backwardPass(states: Vector2[], controls: number[], model: Model): Back
         ];
         const luu = 2 * model.r;
 
-        const qx: Vector2 = [lx[0] + a[0]![0]! * vx[0] + a[1]![0]! * vx[1], lx[1] + a[0]![1]! * vx[0] + a[1]![1]! * vx[1]];
+        const qx: Vector2 = [
+            lx[0] + a[0]![0]! * vx[0] + a[1]![0]! * vx[1],
+            lx[1] + a[0]![1]! * vx[0] + a[1]![1]! * vx[1],
+        ];
         const qu = lu + b[0] * vx[0] + b[1] * vx[1];
         const qxx = [
             [
@@ -206,7 +213,14 @@ function backwardPass(states: Vector2[], controls: number[], model: Model): Back
                 b[1] * vxx[1]![0]! * a[0]![1]! +
                 b[1] * vxx[1]![1]! * a[1]![1]!,
         ];
-        const quu = Math.max(1e-6, luu + b[0] * vxx[0]![0]! * b[0] + b[0] * vxx[0]![1]! * b[1] + b[1] * vxx[1]![0]! * b[0] + b[1] * vxx[1]![1]! * b[1]);
+        const quu = Math.max(
+            1e-6,
+            luu +
+                b[0] * vxx[0]![0]! * b[0] +
+                b[0] * vxx[0]![1]! * b[1] +
+                b[1] * vxx[1]![0]! * b[0] +
+                b[1] * vxx[1]![1]! * b[1],
+        );
         minQuu = Math.min(minQuu, quu);
 
         const kt = -qu / quu;
@@ -214,10 +228,7 @@ function backwardPass(states: Vector2[], controls: number[], model: Model): Back
         k[t] = kt;
         gain[t] = kx;
 
-        vx = [
-            qx[0] + qux[0] * kt,
-            qx[1] + qux[1] * kt,
-        ];
+        vx = [qx[0] + qux[0] * kt, qx[1] + qux[1] * kt];
         const ktQuuK = [
             [kx[0] * quu * kx[0], kx[0] * quu * kx[1]],
             [kx[1] * quu * kx[0], kx[1] * quu * kx[1]],
@@ -325,12 +336,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
 
-        const linearization = states.slice(0, -1).map((x, t) => linearize(x, controls[t] ?? 0, model));
-        const aNorm = Math.sqrt(linearization.reduce((s, l) => s + l.a[0]![0]! ** 2 + l.a[0]![1]! ** 2 + l.a[1]![0]! ** 2 + l.a[1]![1]! ** 2, 0));
+        const linearization = states
+            .slice(0, -1)
+            .map((x, t) => linearize(x, controls[t] ?? 0, model));
+        const aNorm = Math.sqrt(
+            linearization.reduce(
+                (s, l) =>
+                    s + l.a[0]![0]! ** 2 + l.a[0]![1]! ** 2 + l.a[1]![0]! ** 2 + l.a[1]![1]! ** 2,
+                0,
+            ),
+        );
         const bNorm = Math.sqrt(linearization.reduce((s, l) => s + l.b[0] ** 2 + l.b[1] ** 2, 0));
         yield snap(
             `Linearized the dynamics along the trajectory: ||A|| ${aNorm.toFixed(2)}, ||B|| ${bNorm.toFixed(2)}.`,
-            2,
+            1,
             states,
             controls,
             { iteration: iter, aNorm, bNorm },
@@ -342,7 +361,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const kxNorm = Math.sqrt(backward.gain.reduce((s, g) => s + g[0] ** 2 + g[1] ** 2, 0));
         yield snap(
             `Backward pass: ||k|| ${kNorm.toFixed(3)}, ||K|| ${kxNorm.toFixed(3)}, min Quu ${backward.minQuu.toFixed(3)}.`,
-            3,
+            2,
             states,
             controls,
             { iteration: iter, kNorm, kxNorm, minQuu: backward.minQuu },
@@ -357,7 +376,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const improves = trial.cost < baseCost - 1e-12;
             yield snap(
                 `Line search alpha ${alpha}: trial cost ${trial.cost.toFixed(3)}${improves ? " (improves)" : ""}.`,
-                4,
+                3,
                 trial.states,
                 trial.controls,
                 { iteration: iter, alpha, candidateCost: trial.cost, improved: improves },
@@ -376,7 +395,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         current = candidate;
         yield snap(
             `Accept the step: cost falls from ${baseCost.toFixed(3)} to ${current.cost.toFixed(3)}.`,
-            5,
+            4,
             current.states,
             controls,
             { iteration: iter, accepted: true },
@@ -386,7 +405,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Done: optimized cost ${current.cost.toFixed(4)} after ${iterations} iterations.`,
-        6,
+        5,
         current.states,
         controls,
         {
@@ -422,8 +441,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up the pendulum model, horizon, cost weights, and initial controls",
-        "roll out the current controls to get the state trajectory and cost",
-        "linearize the dynamics along the trajectory",
+        "roll out the current controls to get the state trajectory and cost; linearize the dynamics along the trajectory",
         "run the backward Riccati pass to get feedforward k and feedback K",
         "forward pass: try step sizes alpha and evaluate u + alpha k",
         "accept the lower-cost trajectory and repeat",

@@ -25,7 +25,7 @@ function referenceExtrapolation(values: number[]): number {
 }
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(6);
+    expect(frames.length).toBe(9);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -36,7 +36,7 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
         expect(frame.meta).toBeDefined();
-        expect((frame.meta["scales"] as number[])).toEqual([1, 2, 3]);
+        expect(frame.meta["scales"] as number[]).toEqual([1, 2, 3]);
     });
 }
 
@@ -53,9 +53,15 @@ describe("ZeroNoiseExtrapolation", () => {
             const final = frames[frames.length - 1]?.meta;
             const expectations = final?.["expectations"] as number[];
             [1, 2, 3].forEach((scale, i) => {
-                expect(expectations[i]).toBeCloseTo(referenceExpectation(input.theta, input.noise, input.gates, scale), 12);
+                expect(expectations[i]).toBeCloseTo(
+                    referenceExpectation(input.theta, input.noise, input.gates, scale),
+                    12,
+                );
             });
-            expect(final?.["extrapolated"] as number).toBeCloseTo(referenceExtrapolation(expectations), 12);
+            expect(final?.["extrapolated"] as number).toBeCloseTo(
+                referenceExtrapolation(expectations),
+                12,
+            );
         }
     });
 
@@ -80,7 +86,7 @@ describe("ZeroNoiseExtrapolation", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(6);
+        expect(count).toBe(9);
         expect(generator.next().done).toBe(true);
     });
 });

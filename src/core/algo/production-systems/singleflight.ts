@@ -78,13 +78,14 @@ function makeBars(effective: number[], current: number, followers: boolean[]): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SingleflightInput | null) ?? {};
-    const requests: Request[] = Array.isArray(task.requests) && task.requests.length > 0
-        ? task.requests.map((r) => ({
-              key: String(r.key ?? "k"),
-              start: Math.max(0, Math.floor(Number(r.start ?? 0)) || 0),
-              duration: Math.max(1, Math.floor(Number(r.duration ?? 1)) || 1),
-          }))
-        : DEFAULT_REQUESTS.map((r) => ({ ...r }));
+    const requests: Request[] =
+        Array.isArray(task.requests) && task.requests.length > 0
+            ? task.requests.map((r) => ({
+                  key: String(r.key ?? "k"),
+                  start: Math.max(0, Math.floor(Number(r.start ?? 0)) || 0),
+                  duration: Math.max(1, Math.floor(Number(r.duration ?? 1)) || 1),
+              }))
+            : DEFAULT_REQUESTS.map((r) => ({ ...r }));
     requests.sort((a, b) => a.start - b.start);
 
     const effective: number[] = new Array<number>(requests.length).fill(0);
@@ -127,10 +128,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const [key, end] of [...inFlight.entries()]) {
             if (end <= request.start) {
                 inFlight.delete(key);
-                yield emit(`The call for ${key} finished at ${end} ms; clear it from the table.`, 2, i, {
-                    index: i,
-                    expired: key,
-                });
+                yield emit(
+                    `The call for ${key} finished at ${end} ms; clear it from the table.`,
+                    2,
+                    i,
+                    {
+                        index: i,
+                        expired: key,
+                    },
+                );
             }
         }
 
@@ -149,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             effective[i] = leaderEnd;
             yield emit(
                 `Join the leader as a follower; reuse its result at ${leaderEnd} ms.`,
-                4,
+                3,
                 i,
                 { index: i, key: request.key, effective: leaderEnd },
             );
@@ -160,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             effective[i] = end;
             yield emit(
                 `Become the leader for ${request.key} and call the backend once; it ends at ${end} ms.`,
-                5,
+                3,
                 i,
                 { index: i, key: request.key, effective: end },
             );
@@ -169,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(
         `Done: ${backendCalls} backend call(s) for ${requests.length} request(s); followers shared a leader's result.`,
-        6,
+        4,
         -1,
         { effective: effective.slice(), followers: followers.map((f) => (f ? 1 : 0)).join("") },
     );
@@ -211,9 +217,7 @@ const module: AlgorithmModule = {
         "start with the request stream and an empty in-flight table",
         "for each request in arrival order",
         "expire finished calls and clear their keys",
-        "if the same key is already in flight",
-        "join it as a follower and reuse the leader's result",
-        "otherwise become the leader and call the backend once",
+        "if the same key is already in flight, join it as a follower and reuse the leader's result; otherwise become the leader and call the backend once",
         "done: report backend calls versus total requests",
     ],
 };

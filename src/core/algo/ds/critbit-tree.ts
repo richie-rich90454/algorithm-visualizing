@@ -40,10 +40,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let root: Node | null = null;
+    let distinct = 0;
 
-    const insert = (key: number): boolean => {
+    const insert = function* (key: number): Generator<VisualFrame, boolean, unknown> {
         if (root === null) {
             root = makeLeaf(key);
+            distinct = 1;
+            yield frame(`Empty trie – ${key} becomes the root leaf.`, new Set([`leaf-${key}`]), 2, {
+                size: distinct,
+                width,
+                last: key,
+            });
             return true;
         }
         let node = root;
@@ -51,21 +58,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let cameFromLeft = true;
         while (node.kind === "internal") {
             const goLeft = bitAt(key, node.bit) === 0;
+            yield frame(
+                `At critical bit ${node.bit}, key ${key} goes ${goLeft ? "left (0)" : "right (1)"}.`,
+                new Set([node.id]),
+                1,
+                { size: distinct, width, last: key },
+            );
             parent = node;
             cameFromLeft = goLeft;
             node = goLeft ? node.left : node.right;
         }
+        yield frame(`Reached leaf ${node.key} through the bit tests.`, new Set([node.id]), 2, {
+            size: distinct,
+            width,
+            last: key,
+        });
         if (node.key === key) {
+            yield frame(
+                `Leaf ${node.key} equals ${key} – duplicate ignored.`,
+                new Set([node.id]),
+                2,
+                {
+                    size: distinct,
+                    width,
+                    last: key,
+                },
+            );
             return false;
         }
         const bit = firstDiff(key, node.key);
         const fresh = makeLeaf(key);
-        let branch: Internal;
-        if (bitAt(key, bit) === 0) {
-            branch = makeInternal(bit, fresh, node);
-        } else {
-            branch = makeInternal(bit, node, fresh);
-        }
+        const branch =
+            bitAt(key, bit) === 0 ? makeInternal(bit, fresh, node) : makeInternal(bit, node, fresh);
+        distinct += 1;
+        yield frame(
+            `First differing bit is ${bit} – create branch with 0-child ${branch.left.id} and 1-child ${branch.right.id}.`,
+            new Set([branch.id]),
+            3,
+            { size: distinct, width, last: key },
+        );
         if (parent === null) {
             root = branch;
         } else if (cameFromLeft) {
@@ -73,6 +104,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             parent.right = branch;
         }
+        yield frame(
+            `Link the new branch under ${parent === null ? "the root" : parent.id}.`,
+            new Set([branch.id]),
+            3,
+            {
+                size: distinct,
+                width,
+                last: key,
+            },
+        );
         return true;
     };
 
@@ -186,22 +227,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     for (const key of keys) {
-        const added = insert(key);
-        yield frame(
-            `Inserted ${key} (${added ? "new leaf created" : "already present, ignored"}).`,
-            new Set([`leaf-${key}`]),
-            added ? 4 : 2,
-            { size: new Set(keys.slice(0, keys.indexOf(key) + 1)).size, width, last: key },
-        );
+        yield* insert(key);
     }
 
     const found = keys.map((key) => search(key));
     const sorted: number[] = [];
     collect(root, sorted);
     yield frame(
-        `Trie complete with ${sorted.length} distinct keys; inorder order is ${sorted.join(", ")}.`,
+        `Search each key by following bits to its leaf: ${keys.map((key, i) => `${key}:${found[i] ? "found" : "missing"}`).join(", ")}. Inorder order is ${sorted.join(", ")}.`,
         new Set(),
-        6,
+        4,
         { size: sorted.length, width, keys: sorted, found: found.map((value) => (value ? 1 : 0)) },
     );
 }
@@ -239,15 +274,11 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "set root to null and choose the key width w",
-        "for each key to insert",
+        "start with a null root and choose the key width w",
         "descend internal nodes using the key bit at each critical position",
-        "stop at the leaf reached by those bit tests",
-        "if leaf key equals the key then ignore the duplicate",
-        "otherwise find the first bit where the keys differ",
-        "create a node on that bit and attach old and new leaves by their bit",
-        "link the new node where the descent left the tree",
-        "done: search any key by following bits to its leaf and comparing",
+        "stop at the leaf and ignore the key if it is already there",
+        "split at the first differing bit: create a branch and link it into place",
+        "done: search a key by following bits to its leaf and comparing",
     ],
 };
 

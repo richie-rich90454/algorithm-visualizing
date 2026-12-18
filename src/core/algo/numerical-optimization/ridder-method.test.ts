@@ -19,7 +19,7 @@ function bisection(f: (x: number) => number, a: number, b: number): number {
     for (let i = 0; i < 200; i += 1) {
         const mid = (a + b) / 2;
         const fm = f(mid);
-        if ((fa < 0) === (fm < 0)) {
+        if (fa < 0 === fm < 0) {
             a = mid;
             fa = fm;
         } else {

@@ -101,7 +101,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [0, 0.3, 0.7],
           ];
     const n = transition.length;
-    const rewards = Array.isArray(task.rewards) && task.rewards.length === n ? [...task.rewards] : new Array<number>(n).fill(1);
+    const rewards =
+        Array.isArray(task.rewards) && task.rewards.length === n
+            ? [...task.rewards]
+            : new Array<number>(n).fill(1);
     const gamma = typeof task.gamma === "number" ? Math.min(0.999, Math.max(0, task.gamma)) : 0.9;
     const horizon = Math.max(1, Math.min(500, Math.floor(task.horizon ?? 40)));
 
@@ -111,7 +114,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const M: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
 
     let step = 0;
-    const emit = (revealed: number, current: number, description: string, codeLineNumber: number, extra: Record<string, number | number[] | boolean>): VisualFrame => ({
+    const emit = (
+        revealed: number,
+        current: number,
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | number[] | boolean>,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(M, revealed, current),
         edges: [],
@@ -123,36 +132,70 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             gamma,
             rewards,
             matrix: M.flat(),
-            values: M.map((row) => row.reduce((sum, value, j) => sum + value * (rewards[j] ?? 0), 0)),
+            values: M.map((row) =>
+                row.reduce((sum, value, j) => sum + value * (rewards[j] ?? 0), 0),
+            ),
             ...extra,
         },
     });
 
-    yield emit(0, -1, `Successor representation for ${n} states with discount ${gamma}.`, 0, { seriesResidual: 0 });
+    yield emit(0, -1, `Successor representation for ${n} states with discount ${gamma}.`, 0, {
+        seriesResidual: 0,
+    });
     yield emit(0, -1, `Formed A = I - gamma T.`, 1, { seriesResidual: 0 });
 
     for (let column = 0; column < n; column += 1) {
         const solved = inverseColumn(A, column);
-        yield emit(column, column, `Solving A x = e${column} by elimination with partial pivoting.`, 2, { column, solved, seriesResidual: 0 });
+        yield emit(
+            column,
+            column,
+            `Solving A x = e${column} by elimination with partial pivoting.`,
+            2,
+            { column, solved, seriesResidual: 0 },
+        );
         solved.forEach((value, row) => {
             M[row]![column] = value;
         });
-        yield emit(column + 1, column, `Column ${column} is the discounted visitation from state ${column}: [${solved.map((v) => v.toFixed(4)).join(", ")}].`, 3, { column, solved, seriesResidual: 0 });
+        yield emit(
+            column + 1,
+            column,
+            `Column ${column} is the discounted visitation from state ${column}: [${solved.map((v) => v.toFixed(4)).join(", ")}].`,
+            3,
+            { column, solved, seriesResidual: 0 },
+        );
     }
 
-    const values = M.map((row) => row.reduce((sum, value, j) => sum + value * (rewards[j] ?? 0), 0));
-    yield emit(n, -1, `State values M r = [${values.map((v) => v.toFixed(4)).join(", ")}].`, 4, { seriesResidual: 0, values });
+    const values = M.map((row) =>
+        row.reduce((sum, value, j) => sum + value * (rewards[j] ?? 0), 0),
+    );
+    yield emit(n, -1, `State values M r = [${values.map((v) => v.toFixed(4)).join(", ")}].`, 4, {
+        seriesResidual: 0,
+        values,
+    });
 
     let series = new Array<number>(n).fill(0);
     let term = [...rewards];
     for (let t = 0; t <= horizon; t += 1) {
         series = series.map((value, i) => value + (term[i] ?? 0));
-        term = transition.map((row) => gamma * row.reduce((sum, p, j) => sum + p * (term[j] ?? 0), 0));
+        term = transition.map(
+            (row) => gamma * row.reduce((sum, p, j) => sum + p * (term[j] ?? 0), 0),
+        );
     }
-    const seriesResidual = Math.max(...values.map((value, i) => Math.abs(value - (series[i] ?? 0))));
-    yield emit(n, -1, `Truncated series after ${horizon} terms differs by ${seriesResidual.toExponential(3)}.`, 5, { seriesResidual, series });
+    const seriesResidual = Math.max(
+        ...values.map((value, i) => Math.abs(value - (series[i] ?? 0))),
+    );
+    yield emit(
+        n,
+        -1,
+        `Truncated series after ${horizon} terms differs by ${seriesResidual.toExponential(3)}.`,
+        5,
+        { seriesResidual, series },
+    );
 
-    yield emit(n, -1, `Done: (I - gamma T) M is the identity up to rounding, and V = M r.`, 6, { seriesResidual, done: true });
+    yield emit(n, -1, `Done: (I - gamma T) M is the identity up to rounding, and V = M r.`, 6, {
+        seriesResidual,
+        done: true,
+    });
 }
 
 const module: AlgorithmModule = {
@@ -179,7 +222,7 @@ const module: AlgorithmModule = {
             "Barreto et al., Successor Features for Transfer in Reinforcement Learning, NeurIPS 2017",
         ],
         workedExample:
-            "For a two-state chain that stays put with probability 0.9 and switches with 0.1, and gamma 0.9, the first column of M is about (5.26, 0.53). With rewards (1, 0) the first state is worth about 5.26, and the Bellman residual of that value is near zero.",
+            "For a two-state chain that stays put with probability 0.9 and switches with 0.1, and gamma 0.9, the first column of M is about (6.79, 3.21). With rewards (1, 0) the first state is worth about 6.79, and the Bellman residual of that value is near zero.",
     },
     id: "successor-representation",
     name: "Successor Representation",

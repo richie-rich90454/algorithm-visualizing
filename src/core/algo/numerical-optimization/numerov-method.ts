@@ -69,7 +69,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const values: number[] = [y0, y1];
     let step = 0;
 
-    const emit = (description: string, codeLineNumber: number, current: number, extra: Record<string, number> = {}): VisualFrame => ({
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        current: number,
+        extra: Record<string, number> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeBars(values, steps, current),
         edges: [],
@@ -85,22 +90,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(`Start at y0 = ${y0.toFixed(4)} and y1 = ${y1.toFixed(4)} with h = ${h} and k = ${k}.`, 0, 0);
+    yield emit(
+        `Start at y0 = ${y0.toFixed(4)} and y1 = ${y1.toFixed(4)} with h = ${h} and k = ${k}.`,
+        0,
+        0,
+    );
 
     for (let i = 1; i < steps; i += 1) {
         yield emit(`Step ${i}: look at the points ${i - 1}, ${i}, and ${i + 1}.`, 1, i);
         const alpha = 1 + (k * k * h * h) / 12;
-        yield emit(`Compute alpha = 1 + k squared h squared over twelve = ${alpha.toFixed(6)}.`, 2, i, { alpha });
+        yield emit(
+            `Compute alpha = 1 + k squared h squared over twelve = ${alpha.toFixed(6)}.`,
+            2,
+            i,
+            { alpha },
+        );
         const beta = 1 - (5 * k * k * h * h) / 12;
-        yield emit(`Compute beta = 1 - five k squared h squared over twelve = ${beta.toFixed(6)}.`, 3, i, { beta });
+        yield emit(
+            `Compute beta = 1 - five k squared h squared over twelve = ${beta.toFixed(6)}.`,
+            3,
+            i,
+            { beta },
+        );
         const yPrev = values[i - 1] ?? 0;
         const yCurr = values[i] ?? 0;
         const yNext = (2 * beta * yCurr - alpha * yPrev) / alpha;
         values.push(yNext);
-        yield emit(`Update y[${i + 1}] = ${yNext.toFixed(6)} at x = ${((i + 1) * h).toFixed(3)}.`, 4, i + 1, { alpha, beta });
+        yield emit(
+            `Update y[${i + 1}] = ${yNext.toFixed(6)} at x = ${((i + 1) * h).toFixed(3)}.`,
+            4,
+            i + 1,
+            { alpha, beta },
+        );
     }
 
-    yield emit(`Done: ${values.length} grid points from x = 0 to x = ${((values.length - 1) * h).toFixed(3)}.`, 5, -1);
+    yield emit(
+        `Done: ${values.length} grid points from x = 0 to x = ${((values.length - 1) * h).toFixed(3)}.`,
+        5,
+        -1,
+    );
 }
 
 const module: AlgorithmModule = {

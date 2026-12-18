@@ -27,7 +27,11 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 /** Build one bar per value with the given per-index state overrides. */
-function makeBars(values: number[], states: Map<number, EntityState>, done: boolean): VisualEntity[] {
+function makeBars(
+    values: number[],
+    states: Map<number, EntityState>,
+    done: boolean,
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -44,7 +48,9 @@ function makeBars(values: number[], states: Map<number, EntityState>, done: bool
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; sample?: boolean } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) ? task.values.map((v) => Number(v) || 0) : [2, 4, 4, 4, 5, 5, 7, 9];
+    const values: number[] = Array.isArray(task.values)
+        ? task.values.slice(0, 500).map((v) => Number(v) || 0)
+        : [2, 4, 4, 4, 5, 5, 7, 9];
     const sample = task.sample === true;
     const n = values.length;
     let step = 0;
@@ -62,7 +68,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber,
         layout: "array",
-        meta: { n, sum: 0, mean: 0, squaredDeviations: 0, variance: 0, std: 0, cv: 0, sample, ...extra },
+        meta: {
+            n,
+            sum: 0,
+            mean: 0,
+            squaredDeviations: 0,
+            variance: 0,
+            std: 0,
+            cv: 0,
+            sample,
+            ...extra,
+        },
     });
 
     yield frame(new Map(), false, `Computing the coefficient of variation for ${n} value(s).`, 0);
@@ -71,19 +87,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let sum = 0;
     for (let i = 0; i < n; i += 1) {
         sum += values[i] ?? 0;
-        yield frame(new Map([[i, "comparing"]]), false, `Added value ${values[i] ?? 0} to the running sum; sum is now ${sum}.`, 2, { sum });
+        yield frame(
+            new Map([[i, "comparing"]]),
+            false,
+            `Added value ${values[i] ?? 0} to the running sum; sum is now ${sum}.`,
+            1,
+            { sum },
+        );
         step += 1;
     }
 
     const mean = n === 0 ? 0 : sum / n;
-    yield frame(new Map(), false, `Mean is ${mean} (sum ${sum} over ${n} value(s)).`, 3, { sum, mean });
+    yield frame(new Map(), false, `Mean is ${mean} (sum ${sum} over ${n} value(s)).`, 2, {
+        sum,
+        mean,
+    });
     step += 1;
 
     let squaredDeviations = 0;
     for (let i = 0; i < n; i += 1) {
         const deviation = (values[i] ?? 0) - mean;
         squaredDeviations += deviation * deviation;
-        yield frame(new Map([[i, "comparing"]]), false, `Value ${values[i] ?? 0} deviates from the mean by ${deviation}; running squared sum ${squaredDeviations}.`, 5, { sum, mean, squaredDeviations });
+        yield frame(
+            new Map([[i, "comparing"]]),
+            false,
+            `Value ${values[i] ?? 0} deviates from the mean by ${deviation}; running squared sum ${squaredDeviations}.`,
+            3,
+            { sum, mean, squaredDeviations },
+        );
         step += 1;
     }
 
@@ -98,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meanIsZero
             ? `Mean is zero, so the coefficient of variation is undefined; standard deviation is ${std}.`
             : `Standard deviation ${std} over absolute mean ${Math.abs(mean)} gives coefficient of variation ${cv}.`,
-        7,
+        4,
         { sum, mean, squaredDeviations, variance, std, cv, meanIsZero },
     );
 }
@@ -137,13 +168,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the numeric values and the sample flag",
-        "set the running sum to zero",
+        "read the numeric values and the sample flag; set the running sum to zero",
         "add each value to the running sum",
-        "set the mean to the sum divided by the count",
-        "set the squared-deviation sum to zero",
-        "add each squared deviation from the mean",
-        "divide by the count, take the square root to get the standard deviation",
+        "set the mean to the sum divided by the count; set the squared-deviation sum to zero",
+        "add each squared deviation from the mean; divide by the count, take the square root to get the standard deviation",
         "set the coefficient of variation to standard deviation over absolute mean; then report the coefficient of variation",
     ],
 };

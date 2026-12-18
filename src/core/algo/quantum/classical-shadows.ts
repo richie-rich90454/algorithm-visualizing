@@ -17,7 +17,7 @@
  * Space: O(dim^2)
  */
 
-import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 type C = [number, number];
 type Matrix = C[][];
@@ -53,17 +53,69 @@ function kron2(a: Matrix, b: Matrix): Matrix {
     return out;
 }
 
-const I2: Matrix = [[[1, 0], [0, 0]], [[0, 0], [1, 0]]];
-const PX: Matrix = [[[0, 0], [1, 0]], [[1, 0], [0, 0]]];
-const PY: Matrix = [[[0, 0], [0, -1]], [[0, 1], [0, 0]]];
-const PZ: Matrix = [[[1, 0], [0, 0]], [[0, 0], [-1, 0]]];
+const I2: Matrix = [
+    [
+        [1, 0],
+        [0, 0],
+    ],
+    [
+        [0, 0],
+        [1, 0],
+    ],
+];
+const PX: Matrix = [
+    [
+        [0, 0],
+        [1, 0],
+    ],
+    [
+        [1, 0],
+        [0, 0],
+    ],
+];
+const PY: Matrix = [
+    [
+        [0, 0],
+        [0, -1],
+    ],
+    [
+        [0, 1],
+        [0, 0],
+    ],
+];
+const PZ: Matrix = [
+    [
+        [1, 0],
+        [0, 0],
+    ],
+    [
+        [0, 0],
+        [-1, 0],
+    ],
+];
 const PAULI: Record<Basis, Matrix> = { X: PX, Y: PY, Z: PZ };
 
 function eigen(basis: Basis, sign: number): C[] {
-    if (basis === "Z") return sign > 0 ? [[1, 0], [0, 0]] : [[0, 0], [1, 0]];
+    if (basis === "Z")
+        return sign > 0
+            ? [
+                  [1, 0],
+                  [0, 0],
+              ]
+            : [
+                  [0, 0],
+                  [1, 0],
+              ];
     const r = Math.SQRT1_2;
-    if (basis === "X") return [[r, 0], [sign * r, 0]];
-    return [[r, 0], [0, sign * r]];
+    if (basis === "X")
+        return [
+            [r, 0],
+            [sign * r, 0],
+        ];
+    return [
+        [r, 0],
+        [0, sign * r],
+    ];
 }
 
 function kronVec(a: C[], b: C[]): C[] {
@@ -95,7 +147,9 @@ function shadowFactor(v: C[]): Matrix {
 
 /** Bell state density matrix (|00> + |11>)(bra)/2. */
 function bellState(): Matrix {
-    const rho: Matrix = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => [0, 0] as C));
+    const rho: Matrix = Array.from({ length: 4 }, () =>
+        Array.from({ length: 4 }, () => [0, 0] as C),
+    );
     const h = 0.5;
     rho[0]![0] = [h, 0];
     rho[0]![3] = [h, 0];
@@ -167,10 +221,77 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     void input;
     const rho = bellState();
     const trueExpectations = expectationVector(rho);
-    const basisContributions: Matrix[] = [];
+    const total = BASES.length * BASES.length;
+    const sum = zeroMatrix();
+    let maxError = 0;
+    let step = 0;
 
+    const matrixError = (matrix: Matrix): number => {
+        let worst = 0;
+        for (let i = 0; i < 4; i += 1) {
+            for (let j = 0; j < 4; j += 1) {
+                worst = Math.max(
+                    worst,
+                    Math.abs(matrix[i]![j]![0] - rho[i]![j]![0]),
+                    Math.abs(matrix[i]![j]![1] - rho[i]![j]![1]),
+                );
+            }
+        }
+        return worst;
+    };
+
+    const frame = (
+        codeLineNumber: number,
+        description: string,
+        values: number[],
+        active: number,
+        extra: Record<string, MetaValue>,
+    ): VisualFrame => ({
+        stepNumber: step++,
+        entities: makeBars(values, active),
+        edges: [],
+        description,
+        codeLineNumber,
+        layout: "array",
+        meta: {
+            bases: [...BASES],
+            trueExpectation: trueExpectations,
+            estimate: sum.map((row) => row.map((z) => [z[0], z[1]])),
+            maxError,
+            ...extra,
+        },
+    });
+
+    yield frame(
+        0,
+        "Prepare the two-qubit Bell density matrix; its Pauli expectations are the target.",
+        [0, 0, 0, 0],
+        -1,
+        {
+            basisIndex: -1,
+            currentBasis: "",
+            expectation: [0, 0, 0, 0],
+            done: false,
+        },
+    );
+
+    let pairIndex = 0;
     for (const b0 of BASES) {
         for (const b1 of BASES) {
+            maxError = matrixError(sum);
+            yield frame(
+                1,
+                `Measure in the Pauli basis ${b0}${b1} and enumerate its four outcomes.`,
+                expectationVector(sum),
+                -1,
+                {
+                    basisIndex: pairIndex,
+                    currentBasis: `${b0}${b1}`,
+                    expectation: expectationVector(sum),
+                    done: false,
+                },
+            );
+
             const contribution = zeroMatrix();
             for (const s0 of SIGNS) {
                 for (const s1 of SIGNS) {
@@ -178,83 +299,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const v1 = eigen(b1, s1);
                     const psi = kronVec(v0, v1);
                     const p = born(rho, psi);
+                    if (pairIndex === 0) {
+                        yield frame(
+                            2,
+                            `Outcome signs (${s0}, ${s1}) has Born probability ${p.toFixed(4)}.`,
+                            [p, 0, 0, 0],
+                            0,
+                            {
+                                basisIndex: pairIndex,
+                                currentBasis: `${b0}${b1}`,
+                                expectation: expectationVector(sum),
+                                outcome: [s0, s1],
+                                probability: p,
+                                done: false,
+                            },
+                        );
+                    }
                     const estimator = kron2(shadowFactor(v0), shadowFactor(v1));
                     addScaled(contribution, estimator, p);
+                    if (pairIndex === 0) {
+                        yield frame(
+                            3,
+                            `Built the single-shot estimator and added it weighted by ${p.toFixed(4)}.`,
+                            expectationVector(contribution),
+                            0,
+                            {
+                                basisIndex: pairIndex,
+                                currentBasis: `${b0}${b1}`,
+                                expectation: expectationVector(sum),
+                                outcome: [s0, s1],
+                                probability: p,
+                                done: false,
+                            },
+                        );
+                    }
                 }
             }
-            basisContributions.push(contribution);
+
+            addScaled(sum, contribution, 1 / total);
+            maxError = matrixError(sum);
+            const values = expectationVector(sum);
+            yield frame(
+                4,
+                `Averaged ${pairIndex + 1} of ${total} Pauli bases; shadow estimate of ZZ is ${values[3]!.toFixed(4)} and matrix error is ${maxError.toExponential(2)}.`,
+                values,
+                pairIndex % 4,
+                {
+                    basisIndex: pairIndex,
+                    currentBasis: "average",
+                    expectation: values,
+                    done: false,
+                },
+            );
+            pairIndex += 1;
         }
     }
 
-    let sum = zeroMatrix();
-    let maxError = 0;
-
-    yield {
-        stepNumber: 0,
-        entities: makeBars([0, 0, 0, 0], -1),
-        edges: [],
-        description: "Enumerate all two-qubit Pauli bases and Born outcomes to build the classical shadow estimator of the Bell state.",
-        codeLineNumber: 0,
-        layout: "array",
-        meta: {
-            bases: [...BASES],
-            basisIndex: -1,
-            currentBasis: "",
-            expectation: [0, 0, 0, 0],
-            trueExpectation: trueExpectations,
-            estimate: [],
-            maxError: 0,
-            done: false,
-        },
-    };
-
-    for (let index = 0; index < basisContributions.length; index += 1) {
-        addScaled(sum, basisContributions[index]!, 1 / basisContributions.length);
-        maxError = 0;
-        for (let i = 0; i < 4; i += 1) {
-            for (let j = 0; j < 4; j += 1) {
-                maxError = Math.max(maxError, Math.abs(sum[i]![j]![0] - rho[i]![j]![0]), Math.abs(sum[i]![j]![1] - rho[i]![j]![1]));
-            }
-        }
-        const values = expectationVector(sum);
-        yield {
-            stepNumber: index + 1,
-            entities: makeBars(values, index % 4),
-            edges: [],
-            description: `Averaged ${index + 1} of ${basisContributions.length} Pauli bases; shadow estimate of ZZ is ${values[3]!.toFixed(4)} and matrix error is ${maxError.toExponential(2)}.`,
-            codeLineNumber: index === 0 ? 2 : 4,
-            layout: "array",
-            meta: {
-                bases: [...BASES],
-                basisIndex: index,
-                currentBasis: `${BASES[Math.floor(index / 3)]}${BASES[index % 3]}`,
-                expectation: values,
-                trueExpectation: trueExpectations,
-                estimate: sum.map((row) => row.map((z) => [z[0], z[1]])),
-                maxError,
-                done: false,
-            },
-        };
-    }
-
-    yield {
-        stepNumber: basisContributions.length + 1,
-        entities: makeBars(expectationVector(sum), -1),
-        edges: [],
-        description: `Classical shadow reconstructs the Bell state exactly; largest matrix entry error ${maxError.toExponential(2)}.`,
-        codeLineNumber: 6,
-        layout: "array",
-        meta: {
-            bases: [...BASES],
-            basisIndex: basisContributions.length - 1,
+    yield frame(
+        5,
+        `Done: the classical shadow reconstructs the Bell state; largest matrix entry error ${maxError.toExponential(2)}.`,
+        expectationVector(sum),
+        -1,
+        {
+            basisIndex: total - 1,
             currentBasis: "average",
             expectation: expectationVector(sum),
-            trueExpectation: trueExpectations,
-            estimate: sum.map((row) => row.map((z) => [z[0], z[1]])),
-            maxError,
             done: true,
         },
-    };
+    );
 }
 
 const module: AlgorithmModule = {
@@ -292,12 +404,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "prepare the two-qubit Bell density matrix",
         "for each pair of single-qubit Pauli bases",
-        "for each pair of measurement outcomes",
-        "compute the product outcome state and its Born probability",
-        "build the tensor-product single-shot shadow estimator",
-        "add the estimator weighted by that probability",
-        "divide by the number of basis pairs to average",
-        "compare the reconstruction with the true density matrix",
+        "for each pair of measurement outcomes compute its Born probability",
+        "build the single-shot shadow estimator and add it weighted by that probability",
+        "average the contributions over all basis pairs",
         "done: report the reconstructed observable expectations",
     ],
 };

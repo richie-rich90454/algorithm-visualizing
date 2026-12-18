@@ -270,7 +270,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: cells(clauses, threshold, new Set()),
                 edges: [],
                 description: `Recorded the example: running accuracy ${((correct / processed) * 100).toFixed(1)}% over ${processed} examples.`,
-                codeLineNumber: 5,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: {
                     rows: clauses.length,
@@ -302,7 +302,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(clauses, threshold, new Set()),
         edges: [],
         description: `Done after ${epochs} epochs: training accuracy ${(accuracy * 100).toFixed(1)}% with ${clauses.filter((c) => c.states.some((s) => s > threshold)).length} clauses that include at least one literal.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: clauses.length,
@@ -367,8 +367,7 @@ const module: AlgorithmModule = {
         "for each training example, evaluate every clause against its included literals",
         "sum the firing positive clauses and subtract the firing negative clauses to get the vote",
         "reward the firing clauses that agree with the label and penalize the ones that disagree",
-        "move each automaton toward inclusion when its literal is rewarded and toward exclusion when it is penalized",
-        "record the clause outputs, the vote, and the automaton states",
+        "move each automaton toward inclusion or exclusion and record the clause outputs and vote",
         "done: report the learned clauses and the training accuracy",
     ],
 };

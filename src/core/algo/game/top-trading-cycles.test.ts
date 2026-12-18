@@ -55,7 +55,8 @@ function paretoEfficient(allocation: number[], rank: number[][]): boolean {
         let better = false;
         let worse = false;
         for (let i = 0; i < n; i += 1) {
-            const delta = (rank[i]![candidate[i]!] as number) - (rank[i]![allocation[i]!] as number);
+            const delta =
+                (rank[i]![candidate[i]!] as number) - (rank[i]![allocation[i]!] as number);
             if (delta < 0) better = true;
             if (delta > 0) worse = true;
         }
@@ -65,7 +66,9 @@ function paretoEfficient(allocation: number[], rank: number[][]): boolean {
 }
 
 function individuallyRational(allocation: number[], rank: number[][]): boolean {
-    return allocation.every((house, agent) => (rank[agent]![house] as number) <= (rank[agent]![agent] as number));
+    return allocation.every(
+        (house, agent) => (rank[agent]![house] as number) <= (rank[agent]![agent] as number),
+    );
 }
 
 function makeRandom(seed: number): () => number {
@@ -102,7 +105,9 @@ describe("Top Trading Cycles", () => {
                 const frames = [...mod.run({ preferences, agents: n })];
                 checkFrames(frames, n);
                 const allocation = frames[frames.length - 1]!.meta["assignment"] as number[];
-                expect([...allocation].sort((a, b) => a - b)).toEqual(Array.from({ length: n }, (_, i) => i));
+                expect([...allocation].sort((a, b) => a - b)).toEqual(
+                    Array.from({ length: n }, (_, i) => i),
+                );
                 const rank = ranks(preferences);
                 expect(individuallyRational(allocation, rank)).toBe(true);
                 expect(paretoEfficient(allocation, rank)).toBe(true);

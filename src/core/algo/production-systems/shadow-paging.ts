@@ -69,7 +69,8 @@ export function simulateShadowPaging(ops: ShadowOp[], config: ShadowConfig = {})
     const steps: ShadowStep[] = [];
 
     const durable = (): string[] => committedRoot.map((q) => pages[q]?.value ?? "");
-    const pending = (): string[] | null => (currentRoot ? currentRoot.map((q) => pages[q]?.value ?? "") : null);
+    const pending = (): string[] | null =>
+        currentRoot ? currentRoot.map((q) => pages[q]?.value ?? "") : null;
     const record = (opIndex: number, phase: ShadowStep["phase"]): void => {
         steps.push({
             opIndex,
@@ -101,6 +102,10 @@ export function simulateShadowPaging(ops: ShadowOp[], config: ShadowConfig = {})
                 const used = referenced();
                 const free = pages.find((candidate) => !used.has(candidate.id));
                 if (!free) {
+                    shadow.forEach((physicalId) => {
+                        const page = pages[physicalId];
+                        if (page) page.kind = "free";
+                    });
                     currentRoot = null;
                     shadow.clear();
                     record(opIndex, "abort");
@@ -108,7 +113,11 @@ export function simulateShadowPaging(ops: ShadowOp[], config: ShadowConfig = {})
                 }
                 target = free.id;
                 shadow.set(page, target);
-                pages[target] = { id: target, value: pages[committedRoot[page] ?? 0]?.value ?? "", kind: "shadow" };
+                pages[target] = {
+                    id: target,
+                    value: pages[committedRoot[page] ?? 0]?.value ?? "",
+                    kind: "shadow",
+                };
                 currentRoot[page] = target;
                 record(opIndex, "allocate");
             }
@@ -156,23 +165,28 @@ const PHASE_LINE: Record<ShadowStep["phase"], number> = {
 };
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { ops?: ShadowOp[]; logicalPages?: number; physicalPages?: number } | null) ?? {};
-    const ops: ShadowOp[] = Array.isArray(task.ops) && task.ops.length > 0
-        ? task.ops
-        : [
-            { type: "begin" },
-            { type: "write", page: 0, value: "A" },
-            { type: "write", page: 1, value: "B" },
-            { type: "commit" },
-            { type: "begin" },
-            { type: "write", page: 0, value: "Z" },
-            { type: "abort" },
-            { type: "begin" },
-            { type: "write", page: 2, value: "C" },
-            { type: "write", page: 0, value: "D" },
-            { type: "commit" },
-        ];
-    const steps = simulateShadowPaging(ops, { logicalPages: task.logicalPages, physicalPages: task.physicalPages });
+    const task =
+        (input as { ops?: ShadowOp[]; logicalPages?: number; physicalPages?: number } | null) ?? {};
+    const ops: ShadowOp[] =
+        Array.isArray(task.ops) && task.ops.length > 0
+            ? task.ops
+            : [
+                  { type: "begin" },
+                  { type: "write", page: 0, value: "A" },
+                  { type: "write", page: 1, value: "B" },
+                  { type: "commit" },
+                  { type: "begin" },
+                  { type: "write", page: 0, value: "Z" },
+                  { type: "abort" },
+                  { type: "begin" },
+                  { type: "write", page: 2, value: "C" },
+                  { type: "write", page: 0, value: "D" },
+                  { type: "commit" },
+              ];
+    const steps = simulateShadowPaging(ops, {
+        logicalPages: task.logicalPages,
+        physicalPages: task.physicalPages,
+    });
     const physical = steps[0]?.pages.length ?? Math.max(3, task.physicalPages ?? 6);
 
     const entities = (step: ShadowStep | null): VisualEntity[] => {
@@ -180,7 +194,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let id = 0; id < physical; id += 1) {
             const page = step?.pages[id];
             const kind = page?.kind ?? "free";
-            const state: EntityState = kind === "committed" ? "sorted" : kind === "shadow" ? "active" : "idle";
+            const state: EntityState =
+                kind === "committed" ? "sorted" : kind === "shadow" ? "active" : "idle";
             out.push({
                 id: `page-${id}`,
                 type: "cell",
@@ -198,7 +213,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let frameStep = 0;
-    const push = (codeLineNumber: number, description: string, step: ShadowStep | null): VisualFrame => {
+    const push = (
+        codeLineNumber: number,
+        description: string,
+        step: ShadowStep | null,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: frameStep,
             entities: entities(step),
@@ -223,21 +242,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield push(0, "The committed page table points at the last durable root.", steps[0] ?? null);
     for (const step of steps) {
-        const description = step.phase === "begin"
-            ? `Transaction begins by copying the committed root ${step.committedRoot.join(",")}.`
-            : step.phase === "allocate"
-                ? "A write allocates a free page and copies the old page content into it."
-                : step.phase === "write"
+        const description =
+            step.phase === "begin"
+                ? `Transaction begins by copying the committed root ${step.committedRoot.join(",")}.`
+                : step.phase === "allocate"
+                  ? "A write allocates a free page and copies the old page content into it."
+                  : step.phase === "write"
                     ? `The shadow page is updated; pending values are ${(step.pending ?? []).join(",")}.`
                     : step.phase === "commit"
-                        ? `Commit atomically switches the root to ${step.committedRoot.join(",")}.`
-                        : step.phase === "release"
-                            ? "Pages the old root no longer references are released."
-                            : "The transaction aborts and its shadow pages are discarded; the committed root is untouched.";
+                      ? `Commit atomically switches the root to ${step.committedRoot.join(",")}.`
+                      : step.phase === "release"
+                        ? "Pages the old root no longer references are released."
+                        : "The transaction aborts and its shadow pages are discarded; the committed root is untouched.";
         yield push(PHASE_LINE[step.phase], description, step);
     }
     const final = steps[steps.length - 1] ?? null;
-    yield push(7, `Done: recovery yields the durable values ${(final?.durable ?? []).join(",")}.`, final);
+    yield push(
+        7,
+        `Done: recovery yields the durable values ${(final?.durable ?? []).join(",")}.`,
+        final,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -257,11 +281,11 @@ const module: AlgorithmModule = {
         uses: [
             "Embedded databases that need simple atomic commits",
             "Copy-on-write file systems and versioned stores",
-            "Teaching the alternative to write-ahead logging"
+            "Teaching the alternative to write-ahead logging",
         ],
         references: [
             "Gray and Reuter, Transaction Processing: Concepts and Techniques, 1992",
-            "Silberschatz, Korth and Sudarshan, Database System Concepts, chapter on recovery"
+            "Silberschatz, Korth and Sudarshan, Database System Concepts, chapter on recovery",
         ],
         workedExample:
             "With three logical pages and six physical pages, a transaction rewrites page zero into physical page three and page one into page four. Commit switches the root to [3,4,2]; pages zero and one become free. A later transaction that writes page zero into a shadow page and then aborts leaves the durable values at [D,B,C] unchanged.",

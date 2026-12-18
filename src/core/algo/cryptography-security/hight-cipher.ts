@@ -61,7 +61,9 @@ function forwardRound(bytes: number[], keys: number[], round: number): number[] 
     for (let index = 0; index < 4; index += 1) {
         right.push((bytes[4 + index] - (left[index] ^ keys[4 + index])) & MASK);
     }
-    const mixed = [...left, ...right].map((value, index) => value ^ keys[8 + index] ^ (round & MASK));
+    const mixed = [...left, ...right].map(
+        (value, index) => value ^ keys[8 + index] ^ (round & MASK),
+    );
     return Array.from({ length: 8 }, (_, index) => mixed[(index + 7) % 8] ?? 0);
 }
 
@@ -126,6 +128,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(bytes, "visited"),
+        edges: [],
+        description: `Load the eight block bytes as eight branches.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { step, mode, rounds, bytes, output: [...bytes] },
+    };
+    step += 1;
+
     if (mode === "encrypt") {
         for (let round = 0; round < rounds; round += 1) {
             const keys = subkeys[round] ?? [];
@@ -160,10 +173,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(bytes, "visited"),
+        edges: [],
+        description: `Decryption undoes rotation, XOR, subtraction, then addition.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { step, mode, rounds, bytes, output: [...bytes] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(bytes, "sorted"),
         edges: [],
-        description: `Finished HIGHT-style ${mode}; output ${bytes.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
-        codeLineNumber: 5,
+        description: `Emit the eight output bytes ${bytes.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { step, mode, rounds, output: [...bytes], done: true },
     };
@@ -209,10 +233,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "expand the key into sixteen subkey bytes per round",
         "load the eight block bytes as eight branches",
-        "for each round add a keyed right-branch value into each left branch",
-        "subtract a keyed left-branch value from each right branch",
-        "XOR every branch with its subkey and the round constant",
-        "rotate the eight branch positions by one place",
+        "each round: add keyed right into left, subtract keyed left from right, XOR subkey and constant, rotate",
         "decryption undoes rotation, XOR, subtraction, then addition",
         "emit the eight output bytes",
     ],

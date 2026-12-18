@@ -55,16 +55,25 @@ interface ShadowInput {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ShadowInput | null) ?? {};
-    const occluders: Occluder[] = (task.occluders ?? [
-        { row: 1, col: 5, height: 0.8 },
-        { row: 2, col: 2, height: 0.5 },
-        { row: 4, col: 6, height: 1 },
-        { row: 3, col: 3, height: 0.3 },
-    ]).map((o) => ({ row: Number(o.row), col: Number(o.col), height: Number(o.height) }));
+    const occluders: Occluder[] = (
+        task.occluders ?? [
+            { row: 1, col: 5, height: 0.8 },
+            { row: 2, col: 2, height: 0.5 },
+            { row: 4, col: 6, height: 1 },
+            { row: 3, col: 3, height: 0.3 },
+        ]
+    ).map((o) => ({ row: Number(o.row), col: Number(o.col), height: Number(o.height) }));
     const rows = Math.max(1, Math.floor(task.height ?? 6));
     const cols = Math.max(1, Math.floor(task.width ?? 8));
-    const [shiftX, shiftY] = task.lightShift ?? [0.4, 0.4];
-    const lightMap: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(Infinity));
+    const shiftInput =
+        Array.isArray(task.lightShift) && task.lightShift.length >= 2
+            ? task.lightShift
+            : [0.4, 0.4];
+    const shiftX = Number.isFinite(Number(shiftInput[0])) ? Number(shiftInput[0]) : 0.4;
+    const shiftY = Number.isFinite(Number(shiftInput[1])) ? Number(shiftInput[1]) : 0.4;
+    const lightMap: number[][] = Array.from({ length: rows }, () =>
+        new Array<number>(cols).fill(Infinity),
+    );
     const shadow: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
     let step = 0;
 
@@ -110,7 +119,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rows,
             cols,
             lightShift: [shiftX, shiftY],
-            lightMap: lightMap.map((line) => line.map((d) => (Number.isFinite(d) ? Number(d.toFixed(4)) : 999))),
+            lightMap: lightMap.map((line) =>
+                line.map((d) => (Number.isFinite(d) ? Number(d.toFixed(4)) : 999)),
+            ),
             shadow: shadow.map((line) => [...line]),
             shadowed: shadow.reduce((sum, line) => sum + line.reduce((a, b) => a + b, 0), 0),
             ...meta,

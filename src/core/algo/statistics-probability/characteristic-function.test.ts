@@ -8,7 +8,7 @@ import mod from "./characteristic-function";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], steps: number): void {
-    expect(frames.length).toBe(steps + 2);
+    expect(frames.length).toBe(steps + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -63,7 +63,15 @@ describe("CharacteristicFunction", () => {
     });
 
     it("keeps phi(0) at one, modulus at most one, real part even and imaginary odd", () => {
-        const frames = [...mod.run({ values: [-2, 0, 3], probabilities: [0.2, 0.5, 0.3], tMin: -4, tMax: 4, steps: 17 })];
+        const frames = [
+            ...mod.run({
+                values: [-2, 0, 3],
+                probabilities: [0.2, 0.5, 0.3],
+                tMin: -4,
+                tMax: 4,
+                steps: 17,
+            }),
+        ];
         checkFrames(frames, 17);
         const { ts, real, imaginary } = curve(frames);
         const center = Math.floor(ts.length / 2);
@@ -81,7 +89,9 @@ describe("CharacteristicFunction", () => {
         const grid = { tMin: -3, tMax: 3, steps: 9 };
         const phiX = curve([...mod.run({ values: [0, 1], probabilities: [0.5, 0.5], ...grid })]);
         const phiY = curve([...mod.run({ values: [0, 1], probabilities: [0.5, 0.5], ...grid })]);
-        const phiSum = curve([...mod.run({ values: [0, 1, 2], probabilities: [0.25, 0.5, 0.25], ...grid })]);
+        const phiSum = curve([
+            ...mod.run({ values: [0, 1, 2], probabilities: [0.25, 0.5, 0.25], ...grid }),
+        ]);
         for (let i = 0; i < grid.steps; i += 1) {
             const a = phiX.real[i]!;
             const b = phiX.imaginary[i]!;

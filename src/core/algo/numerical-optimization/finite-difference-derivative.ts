@@ -43,11 +43,7 @@ const FUNCTIONS: Record<FuncName, DemoFunc> = {
 };
 
 /** Build the five bars for a frame. */
-function makeBars(
-    values: number[],
-    estimateIndex: number,
-    final: boolean,
-): VisualEntity[] {
+function makeBars(values: number[], estimateIndex: number, final: boolean): VisualEntity[] {
     const labels = ["f(x-h)", "f(x)", "f(x+h)", "estimate", "true slope"];
     return values.map((value, index) => {
         let state: EntityState = "idle";
@@ -73,16 +69,15 @@ function makeBars(
 
 /** The finite-difference generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { func?: string; x?: number; h?: number; method?: string } | null
-    ) ?? {};
+    const task = (input as { func?: string; x?: number; h?: number; method?: string } | null) ?? {};
     const name: FuncName = (task.func as FuncName) in FUNCTIONS ? (task.func as FuncName) : "x2";
     const demo = FUNCTIONS[name];
     const x = typeof task.x === "number" ? task.x : 1;
     const h = Math.abs(Number(task.h ?? 0.1)) || 0.1;
-    const exclude = task.method === "forward" || task.method === "backward" || task.method === "central"
-        ? task.method
-        : null;
+    const exclude =
+        task.method === "forward" || task.method === "backward" || task.method === "central"
+            ? task.method
+            : null;
 
     const fMinus = demo.f(x - h);
     const fAt = demo.f(x);
@@ -108,9 +103,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const formulas: Array<{ name: string; value: number; line: number }> = [
-        { name: "forward", value: forward, line: 2 },
-        { name: "backward", value: backward, line: 3 },
-        { name: "central", value: central, line: 4 },
+        { name: "forward", value: forward, line: 1 },
+        { name: "backward", value: backward, line: 2 },
+        { name: "central", value: central, line: 3 },
     ];
     for (const formula of formulas) {
         if (exclude !== null && formula.name !== exclude) {
@@ -144,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([fMinus, fAt, fPlus, richardson, analytic], 3, true),
         edges: [],
         description: `Richardson extrapolation of two centered estimates gives ${richardson.toFixed(9)}, error ${Math.abs(richardson - analytic).toExponential(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             func: name,
@@ -197,13 +192,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "evaluate the function at x minus h, x, and x plus h",
+        "evaluate the function at x minus h, x, and x plus h; note the true slope",
         "compute the forward difference from x and x plus h",
         "compute the backward difference from x minus h and x",
         "compute the centered difference from the two outer points",
-        "repeat the centered difference with half the step",
-        "apply Richardson extrapolation to cancel leading error",
-        "done: report the estimate and its absolute error",
+        "repeat the centered difference with half the step, apply Richardson extrapolation, and report the estimate with its absolute error",
     ],
 };
 

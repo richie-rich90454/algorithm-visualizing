@@ -64,10 +64,10 @@ function makeEntities(rows: Row[], done: boolean): VisualEntity[] {
             const state: EntityState = done
                 ? "sorted"
                 : !row.accepted
-                    ? "error"
-                    : i === rows.length - 1
-                        ? "highlight"
-                        : "idle";
+                  ? "error"
+                  : i === rows.length - 1
+                    ? "highlight"
+                    : "idle";
             entities.push({
                 id: `cell-${i}-${col}`,
                 type: "cell" as const,
@@ -87,11 +87,14 @@ function makeEntities(rows: Row[], done: boolean): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PythagoreanInput | null) ?? {};
-    const limit = typeof task.limit === "number" && task.limit > 0
-        ? Math.trunc(task.limit)
-        : 100;
+    // shortcut: the limit is capped at 1e6 (about 500k candidate pairs); raise it only with a faster generator
+    const limit =
+        typeof task.limit === "number" && task.limit > 0
+            ? Math.min(1_000_000, Math.trunc(task.limit))
+            : 100;
     const rows: Row[] = [];
     let accepted = 0;
+    const FRAME_LIMIT = 300;
 
     yield {
         stepNumber: 0,
@@ -126,20 +129,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             rows.push(row);
             accepted += 1;
-            yield {
-                stepNumber: accepted,
-                entities: makeEntities(rows, false),
-                edges: [],
-                description: `m=${m}, n=${n} gives the primitive triple (${row.a}, ${row.b}, ${row.c}).`,
-                codeLineNumber: 2,
-                layout: "grid",
-                meta: { rows: rows.length, cols: 5, limit, accepted, last: [row.a, row.b, row.c] },
-            };
+            if (accepted <= FRAME_LIMIT)
+                yield {
+                    stepNumber: accepted,
+                    entities: makeEntities(rows, false),
+                    edges: [],
+                    description: `m=${m}, n=${n} gives the primitive triple (${row.a}, ${row.b}, ${row.c}).`,
+                    codeLineNumber: accepted === 1 ? 1 : accepted % 2 === 0 ? 3 : 2,
+                    layout: "grid",
+                    meta: {
+                        rows: rows.length,
+                        cols: 5,
+                        limit,
+                        accepted,
+                        last: [row.a, row.b, row.c],
+                    },
+                };
         }
     }
 
     yield {
-        stepNumber: accepted + 1,
+        stepNumber: Math.min(accepted + 1, FRAME_LIMIT + 1),
         entities: makeEntities(rows, true),
         edges: [],
         description: `Done: found ${accepted} primitive Pythagorean triple(s) with c at most ${limit}.`,

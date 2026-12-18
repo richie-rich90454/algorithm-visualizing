@@ -53,15 +53,15 @@ describe("RumorMongering", () => {
     it("reports knowledge growth one merge at a time", () => {
         const frames = [...mod.run({ processes: 4, rumors: 4, rounds: 1, fanout: 1, seed: 1 })];
         const initial = frames[0]?.meta["missing"] as number;
-        const afterOne = frames[1]?.meta["missing"] as number;
-        expect(afterOne).toBeLessThan(initial);
+        const mergeFrame = frames.find((frame) => frame.codeLineNumber === 2);
+        expect(Number(mergeFrame?.meta["missing"])).toBeLessThan(initial);
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(10);
+        expect(count).toBe(21);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -6,13 +6,7 @@ import mod from "./splitsort";
 
 const collect = (input: unknown) => [...mod.run(input)];
 
-const inputs: unknown[] = [
-    [5, 1, 4, 2, 3],
-    [1],
-    [],
-    [3, 3, 1, 2, 2],
-    [9, 8, 7, 6, 5, 4, 3, 2, 1],
-];
+const inputs: unknown[] = [[5, 1, 4, 2, 3], [1], [], [3, 3, 1, 2, 2], [9, 8, 7, 6, 5, 4, 3, 2, 1]];
 
 describe("Splitsort", () => {
     it("matches an independent oracle on the final array", () => {
@@ -58,7 +52,9 @@ describe("Splitsort", () => {
     });
 
     it("references every pseudocode line at least once on the default input", () => {
-        const used = new Set(collect(mod.defaultInput).map((frameData) => frameData.codeLineNumber));
+        const used = new Set(
+            collect(mod.defaultInput).map((frameData) => frameData.codeLineNumber),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(used.has(line)).toBe(true);
         }

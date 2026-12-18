@@ -30,13 +30,21 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 type Equation = "stiff" | "decay" | "linear";
 
 /** Right-hand side and the exact solution used for verification. */
-function problem(equation: Equation, lambda: number, y0: number): {
+function problem(
+    equation: Equation,
+    lambda: number,
+    y0: number,
+): {
     f: (t: number, y: number) => number;
     jac: number;
     exact: (t: number) => number;
 } {
     if (equation === "decay") {
-        return { f: (_t, y) => -lambda * y, jac: -lambda, exact: (t) => y0 * Math.exp(-lambda * t) };
+        return {
+            f: (_t, y) => -lambda * y,
+            jac: -lambda,
+            exact: (t) => y0 * Math.exp(-lambda * t),
+        };
     }
     if (equation === "linear") {
         return { f: () => 1, jac: 0, exact: (t) => y0 + t };
@@ -66,15 +74,17 @@ function buildEntity(y: number, state: EntityState): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        equation?: Equation;
-        lambda?: number;
-        y0?: number;
-        t0?: number;
-        tEnd?: number;
-        h?: number;
-    } | null) ?? {};
-    const equation: Equation = task.equation === "decay" || task.equation === "linear" ? task.equation : "stiff";
+    const task =
+        (input as {
+            equation?: Equation;
+            lambda?: number;
+            y0?: number;
+            t0?: number;
+            tEnd?: number;
+            h?: number;
+        } | null) ?? {};
+    const equation: Equation =
+        task.equation === "decay" || task.equation === "linear" ? task.equation : "stiff";
     const lambda = typeof task.lambda === "number" ? task.lambda : 50;
     const y0 = typeof task.y0 === "number" ? task.y0 : 1;
     const t0 = typeof task.t0 === "number" ? task.t0 : 0;
@@ -102,11 +112,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const steps = Math.max(0, Math.round((tEnd - t0) / h));
     for (let i = 0; i < steps; i += 1) {
+        const detailed = i === 0;
         const den = 1 - h * gamma * jac;
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: buildEntity(y, "active"),
+                edges: [],
+                description: `Common matrix M = 1 - h*gamma*J = ${den.toFixed(6)}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { equation, t, y, den, phase: "matrix" },
+            };
+        }
         const k1 = f(t, y) / den;
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: buildEntity(y, "active"),
+                edges: [],
+                description: `Solved M k1 = f(t, y) for k1 = ${k1.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { equation, t, y, k1, phase: "k1" },
+            };
+        }
         const secondValue = f(t + h, y + h * a21 * k1);
         const k2 = (secondValue + h * jac * c21 * k1) / den;
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: buildEntity(y, "active"),
+                edges: [],
+                description: `Solved M k2 = f(t + h, y + h a21 k1) + h c21 J k1 for k2 = ${k2.toFixed(6)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { equation, t, y, k2, phase: "k2" },
+            };
+        }
         y = y + h * (b1 * k1 + b2 * k2);
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: buildEntity(y, "active"),
+                edges: [],
+                description: `Advanced y by h(b1 k1 + b2 k2) to ${y.toFixed(6)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { equation, t, y, phase: "advance-y" },
+            };
+        }
         t = t0 + (i + 1) * h;
         const reference = exact(t);
         yield {
@@ -114,9 +169,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: buildEntity(y, "active"),
             edges: [],
             description: `Step ${i + 1}: t=${t.toFixed(3)}, y=${y.toFixed(6)}, error ${Math.abs(y - reference).toExponential(2)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { equation, t, y, k1, k2, exact: reference, error: Math.abs(y - reference), phase: "step" },
+            meta: {
+                equation,
+                t,
+                y,
+                k1,
+                k2,
+                exact: reference,
+                error: Math.abs(y - reference),
+                phase: "step",
+            },
         };
     }
 
@@ -128,7 +192,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `ROS2 finished at t=${t.toFixed(3)}: y=${y.toFixed(6)}, exact ${finalExact.toFixed(6)}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { equation, t, y, exact: finalExact, error: Math.abs(y - finalExact), steps, phase: "done" },
+        meta: {
+            equation,
+            t,
+            y,
+            exact: finalExact,
+            error: Math.abs(y - finalExact),
+            steps,
+            phase: "done",
+        },
     };
 }
 

@@ -35,8 +35,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ["D", "F"],
     ];
     const seeds: string[] = task.seeds ?? ["A"];
-    const alpha = task.alpha ?? 0.15;
-    const epsilon = task.epsilon ?? 0.02;
+    const rawAlpha = task.alpha ?? 0.15;
+    const alpha = Number.isFinite(rawAlpha) && rawAlpha > 0 && rawAlpha < 1 ? rawAlpha : 0.15;
+    const rawEpsilon = task.epsilon ?? 0.02;
+    const epsilon = Number.isFinite(rawEpsilon) && rawEpsilon > 0 ? rawEpsilon : 0.02;
 
     const index = new Map(vertices.map((vertex, position) => [vertex, position]));
     const adjacency: number[][] = vertices.map(() => []);

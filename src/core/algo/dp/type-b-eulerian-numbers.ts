@@ -109,29 +109,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(0, "Row 0: the empty signed permutation has no descents, so B(0,0) = 1.", 0, 0);
 
     for (let row = 1; row <= n; row += 1) {
-        yield frame(
-            1,
-            `Extend the triangle to signed permutations of size ${row}.`,
-            row,
-            0,
-        );
+        yield frame(1, `Extend the triangle to signed permutations of size ${row}.`, row, 0);
         for (let col = 0; col <= row; col += 1) {
-            yield frame(
-                2,
-                `Compute B(${row}, ${col}) from the two entries above it.`,
-                row,
-                col,
-            );
+            yield frame(2, `Compute B(${row}, ${col}) from the two entries above it.`, row, col);
             const above = table[row - 1]?.[col] ?? 0;
             const left = table[row - 1]?.[col - 1] ?? 0;
             const leftTerm = (2 * col + 1) * above;
-            yield frame(
-                3,
-                `Left term: (2*${col}+1) * ${above} = ${leftTerm}.`,
-                row,
-                col,
-                { above, leftTerm },
-            );
+            yield frame(3, `Left term: (2*${col}+1) * ${above} = ${leftTerm}.`, row, col, {
+                above,
+                leftTerm,
+            });
             const rightTerm = (2 * row - 2 * col + 1) * left;
             yield frame(
                 4,

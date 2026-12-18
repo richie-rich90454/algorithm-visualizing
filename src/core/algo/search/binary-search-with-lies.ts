@@ -140,7 +140,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // The truthful insertion point, used only to simulate the oracle.
     const truthPosition = lowerBound(arr, target);
 
-    const activeCount = (): number => lies.reduce((count, value) => count + (value <= 1 ? 1 : 0), 0);
+    const activeCount = (): number =>
+        lies.reduce((count, value) => count + (value <= 1 ? 1 : 0), 0);
 
     // With a strictly increasing array the weighted split always makes
     // progress. The cap keeps malformed (duplicate-heavy) inputs finite.
@@ -179,7 +180,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const m = queryIndexAt;
 
         comparisons += 1;
-        yield frame(new Map<number, EntityState>([[m, "comparing"]]), `Query index ${m}: is ${target} ≤ ${arr[m]}?`, 2);
+        yield frame(
+            new Map<number, EntityState>([[m, "comparing"]]),
+            `Query index ${m}: is ${target} ≤ ${arr[m]}?`,
+            2,
+        );
 
         const truthful = truthPosition <= m;
         const lieHere = queryIndex === lieAt;
@@ -198,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (count > 1) {
                 continue;
             }
-            const consistent = (i <= m) === answer;
+            const consistent = i <= m === answer;
             if (!consistent) {
                 lies[i] = count + 1;
                 contradicted += 1;
@@ -217,16 +222,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         queryIndex += 1;
     }
 
+    const undecided = activeCount() > 1;
     const survivor = lies.findIndex((count) => count <= 1);
-    const found = survivor >= 0 && arr[survivor] === target;
+    const found = !undecided && survivor >= 0 && arr[survivor] === target;
 
     yield frame(
-        survivor >= 0 ? new Map<number, EntityState>([[survivor, "sorted"]]) : new Map(),
-        found
-            ? `Found ${target} at index ${survivor} after ${comparisons} comparisons.`
-            : `${target} is not in the array after ${comparisons} comparisons.`,
+        !undecided && survivor >= 0
+            ? new Map<number, EntityState>([[survivor, "sorted"]])
+            : new Map(),
+        undecided
+            ? `Query cap reached with ${activeCount()} candidates still possible – result undecided.`
+            : found
+              ? `Found ${target} at index ${survivor} after ${comparisons} comparisons.`
+              : `${target} is not in the array after ${comparisons} comparisons.`,
         6,
-        { found, foundIndex: found ? survivor : -1 },
+        { found, foundIndex: found ? survivor : -1, undecided },
     );
 }
 

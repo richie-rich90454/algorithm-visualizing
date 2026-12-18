@@ -109,8 +109,13 @@ function makeBars(values: number[], active: number): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { func?: string; a?: number; b?: number; tol?: number; iterations?: number } | null) ??
-        {};
+        (input as {
+            func?: string;
+            a?: number;
+            b?: number;
+            tol?: number;
+            iterations?: number;
+        } | null) ?? {};
     const name: FuncName = (task.func as FuncName) in FUNCTIONS ? (task.func as FuncName) : "x2-2";
     const f = FUNCTIONS[name];
     let lo = typeof task.a === "number" ? task.a : 0;
@@ -121,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         hi = swap;
     }
     const rtol = Math.max(0, task.tol ?? 1e-12);
-    const maxIter = Math.max(1, Math.floor(task.iterations ?? 40));
+    const maxIter = Math.max(1, Math.min(200, Math.floor(task.iterations ?? 40)));
 
     let a = lo;
     let b = hi;
@@ -172,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(`Find a root of ${name} on [${lo}, ${hi}].`, 0, 0, { fa, fb });
 
     if (fa * fb > 0) {
-        yield emit("The endpoints share a sign, so no root is bracketed.", 8, 3, {
+        yield emit("The endpoints share a sign, so no root is bracketed.", 5, 3, {
             converged: false,
         });
         return;
@@ -189,10 +194,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (candidate !== null) {
                 yield emit(`Inverse cubic interpolation gives ${candidate.toFixed(10)}.`, 2, 2);
             } else {
-                yield emit("The interpolation points are degenerate; use the secant step.", 3, 2);
+                yield emit("The interpolation points are degenerate; use the secant step.", 2, 2);
             }
         } else {
-            yield emit("Not enough history for cubic interpolation; use the secant step.", 3, 2);
+            yield emit("Not enough history for cubic interpolation; use the secant step.", 2, 2);
         }
 
         // Secant fallback (or midpoint when the secant is flat).
@@ -210,15 +215,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const right = b - tau * (b - a);
         const x = Math.min(right, Math.max(left, candidate));
         probe = x;
-        yield emit(
-            `Clamped the step into [${left.toFixed(8)}, ${right.toFixed(8)}].`,
-            4,
-            2,
-            { clamped: x !== candidate },
-        );
+        yield emit(`Clamped the step into [${left.toFixed(8)}, ${right.toFixed(8)}].`, 3, 2, {
+            clamped: x !== candidate,
+        });
 
         const fx = f(x);
-        yield emit(`Evaluated f(${x.toFixed(10)}) = ${fx.toExponential(4)}.`, 5, 2, { fx });
+        yield emit(`Evaluated f(${x.toFixed(10)}) = ${fx.toExponential(4)}.`, 4, 2, { fx });
 
         // Replace the endpoint on the same side of the root.
         if (fa * fx <= 0) {
@@ -228,7 +230,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             a = x;
             fa = fx;
         }
-        yield emit(`Kept the sign-changing bracket [${a.toFixed(8)}, ${b.toFixed(8)}].`, 6, 0);
+        yield emit(`Kept the sign-changing bracket [${a.toFixed(8)}, ${b.toFixed(8)}].`, 4, 0);
 
         // Remember the four most recent points for the next interpolant.
         history.push({ x, fx });
@@ -242,7 +244,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         converged = Math.abs(b - a) <= tolerance || Math.abs(fx) <= 1e-300;
         yield emit(
             `Bracket width ${Math.abs(b - a).toExponential(3)} against tolerance ${tolerance.toExponential(3)}.`,
-            7,
+            4,
             3,
             { converged, tolerance },
         );
@@ -254,7 +256,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const chosen = best();
     yield emit(
         `Done: root ${chosen.x.toFixed(12)} with residual ${Math.abs(chosen.fx).toExponential(3)}.`,
-        8,
+        5,
         3,
         { converged },
     );
@@ -272,12 +274,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with a sign-changing bracket [a, b]",
         "keep the four most recent points and their values",
-        "try inverse cubic interpolation through those points",
-        "fall back to the secant step when the points are not usable",
+        "try inverse cubic interpolation through those points, falling back to the secant step when the points are not usable",
         "clamp the step inside the TOMS 748 fraction of the bracket",
-        "evaluate f at the new point",
-        "replace the endpoint on the same side of the root",
-        "stop when the bracket is within tolerance",
+        "evaluate f at the new point, replace the endpoint on the same side of the root, and stop when the bracket is within tolerance",
         "done: report the best estimate",
     ],
     education: {

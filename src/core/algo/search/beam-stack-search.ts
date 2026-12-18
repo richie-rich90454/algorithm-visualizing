@@ -91,7 +91,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const start = task.start ?? "A";
     const target = task.target ?? "I";
-    const beamWidth = typeof task.beamWidth === "number" ? Math.max(1, Math.floor(task.beamWidth)) : 2;
+    const beamWidth =
+        typeof task.beamWidth === "number" ? Math.max(1, Math.floor(task.beamWidth)) : 2;
 
     let step = 0;
 
@@ -107,9 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
     }
-    const nodes = Array.from(
-        new Set([...edges.flatMap((e) => [e.u, e.v]), start, target]),
-    ).sort();
+    const nodes = Array.from(new Set([...edges.flatMap((e) => [e.u, e.v]), start, target])).sort();
     const adjacency = new Map<string, AdjEntry[]>();
     for (const node of nodes) {
         adjacency.set(node, []);
@@ -214,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const seen = new Set<string>([start]);
     let expansions = 0;
 
-    while (stack.length > 0 && expansions < 2000) {
+    while (stack.length > 0 && step < 4000) {
         const frontier = stack.pop() as Entry[];
         if (frontier.length === 0) {
             continue;
@@ -289,6 +288,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const goalCost = best.get(target) as number;
     const found = Number.isFinite(goalCost);
+    const capped = stack.length > 0;
     const pathNodes = new Set<string>();
     const pathEdges = new Set<string>();
     if (found) {
@@ -307,11 +307,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Set(),
         pathNodes,
         pathEdges,
-        found
-            ? `Optimal path ${start} to ${target} has cost ${goalCost.toFixed(2)} after ${expansions} expansion(s).`
-            : `${target} is unreachable from ${start}.`,
+        capped
+            ? `Stopped after the step cap with best known cost ${found ? goalCost.toFixed(2) : "infinity"}; the result is undecided.`
+            : found
+              ? `Optimal path ${start} to ${target} has cost ${goalCost.toFixed(2)} after ${expansions} expansion(s).`
+              : `${target} is unreachable from ${start}.`,
         4,
-        { beamWidth, expansions, stackDepth: stack.length, found, pathCost: found ? goalCost : -1 },
+        {
+            beamWidth,
+            expansions,
+            stackDepth: stack.length,
+            found: found && !capped,
+            pathCost: found ? goalCost : -1,
+        },
     );
 }
 

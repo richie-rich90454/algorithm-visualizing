@@ -100,8 +100,8 @@ function makeBars(values: number[], stage: string, active: boolean): VisualEntit
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<SwinInput> | null) ?? {};
     const grid: number[] = task.grid ?? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
-    const size = typeof task.size === "number" ? task.size : 4;
-    const window = typeof task.window === "number" ? task.window : 2;
+    const size = Math.min(64, Math.max(1, typeof task.size === "number" ? Math.floor(task.size) : 4));
+    const window = Math.min(size, Math.max(1, typeof task.window === "number" ? Math.floor(task.window) : 2));
     const shift = Math.floor(window / 2);
 
     const regular = partition(grid, size, window);

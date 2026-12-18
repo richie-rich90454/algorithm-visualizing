@@ -57,9 +57,10 @@ function makeCells(results: SwishResult[], revealed: number, current: number): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0
-        ? task.values
-        : [-4, -3, -2, -1, -0.5, 0, 0.5, 1, 2, 3];
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values
+            : [-4, -3, -2, -1, -0.5, 0, 0.5, 1, 2, 3];
     const results = values.map((x) => swishFor(x));
     const metaBase = { rows: results.length, cols: 4 };
 
@@ -77,12 +78,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < results.length; i += 1) {
         const r = results[i];
+        const x = r?.x ?? 0;
+        const sig = r?.sigmoid ?? 0;
         yield {
             stepNumber: step,
             entities: makeCells(results, i, i),
             edges: [],
-            description: `x=${(r?.x ?? 0).toFixed(2)}: sigmoid=${(r?.sigmoid ?? 0).toFixed(4)}, Swish=${(r?.value ?? 0).toFixed(4)}, slope ${(r?.derivative ?? 0).toFixed(4)}.`,
-            codeLineNumber: r && r.x < 0 ? 2 : 3,
+            description: `x=${x.toFixed(2)}: sigmoid gate ${sig.toFixed(4)} = 1 / (1 + exp(-x)).`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { ...metaBase, current: i, values: results.map((v) => v.value) },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
+            description: `x=${x.toFixed(2)}: Swish = x times sigmoid = ${(r?.value ?? 0).toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...metaBase, current: i, values: results.map((v) => v.value) },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
+            description: `x=${x.toFixed(2)}: slope = sigmoid + Swish times (1 - sigmoid) = ${(r?.derivative ?? 0).toFixed(4)}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { ...metaBase, current: i, values: results.map((v) => v.value) },
         };
@@ -93,7 +116,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(results, results.length - 1, -1),
         edges: [],
-        description: "Done: Swish is nearly linear for positive inputs and smoothly approaches zero for negative ones.",
+        description: "Stored the Swish value and slope of every input for the visualization.",
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { ...metaBase, values: results.map((r) => r.value) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(results, results.length - 1, -1),
+        edges: [],
+        description:
+            "Done: Swish is nearly linear for positive inputs and smoothly approaches zero for negative ones.",
         codeLineNumber: 5,
         layout: "grid",
         meta: { ...metaBase, values: results.map((r) => r.value), done: true },

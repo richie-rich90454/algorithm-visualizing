@@ -69,10 +69,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [1, 0, 3, 2],
         [2, 0, 1, 3],
     ];
-    const items = Math.max(
-        2,
-        Math.floor(typeof task.items === "number" ? task.items : 4),
-    );
+    const items = Math.max(2, Math.floor(typeof task.items === "number" ? task.items : 4));
     const iterations = Math.max(
         1,
         Math.floor(typeof task.iterations === "number" ? task.iterations : 8),
@@ -88,7 +85,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Plackett-Luce over ${items} items and ${rankings.length} rankings, starting from equal strengths.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { items, rankings: rankings.length, iterations, theta: theta.slice(), logLikelihood: Number(logLikelihood(theta, stages).toFixed(6)) },
+        meta: {
+            items,
+            rankings: rankings.length,
+            iterations,
+            theta: theta.slice(),
+            logLikelihood: Number(logLikelihood(theta, stages).toFixed(6)),
+        },
     };
     step += 1;
 
@@ -135,7 +138,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Accumulated each item's inverse-denominator weight.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { iteration, accum: accum.map((value) => Number(value.toFixed(6))), theta: theta.slice() },
+            meta: {
+                iteration,
+                accum: accum.map((value) => Number(value.toFixed(6))),
+                theta: theta.slice(),
+            },
         };
         step += 1;
 
@@ -144,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(theta, -1, false),
             edges: [],
             description: `Counted how often each item was chosen: ${wins.join(", ")}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "array",
             meta: { iteration, wins: wins.slice(), theta: theta.slice() },
         };
@@ -161,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(theta, -1, false),
             edges: [],
             description: `Iteration ${iteration}: updated every strength to wins over accumulated weight.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { iteration, theta: theta.slice() },
         };
@@ -173,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(theta, -1, false),
             edges: [],
             description: `Log-likelihood after the update is ${logLik.toFixed(6)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "array",
             meta: { iteration, logLikelihood: Number(logLik.toFixed(6)), theta: theta.slice() },
         };
@@ -185,7 +192,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, -1, false),
         edges: [],
         description: `The strengths have settled after ${iterations} MM updates.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "array",
         meta: { theta: theta.slice(), logLikelihood: Number(logLik.toFixed(6)) },
     };
@@ -196,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(theta, -1, true),
         edges: [],
         description: `Final strengths ${theta.map((value) => value.toFixed(4)).join(", ")} with log-likelihood ${logLik.toFixed(4)}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 7,
         layout: "array",
         meta: { theta: theta.slice(), logLikelihood: Number(logLik.toFixed(6)) },
     };
@@ -251,7 +258,6 @@ const module: AlgorithmModule = {
         "collect the rankings and set every item strength to one",
         "expand each ranking into the choice sets it implies",
         "sum the strengths of the items still available in each set",
-        "add one over that sum to every item in the set",
         "count how often each item is chosen",
         "set each strength to its chosen count over its accumulated weight",
         "recompute the log-likelihood",

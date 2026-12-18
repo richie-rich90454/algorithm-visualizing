@@ -69,9 +69,8 @@ function makeRingEdges(ring: number[]): VisualEdge[] {
 
 /** Ring leader election generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { processIds?: number[]; initiator?: number; down?: number[] } | null
-    ) ?? {};
+    const task =
+        (input as { processIds?: number[]; initiator?: number; down?: number[] } | null) ?? {};
     const ids = Array.isArray(task.processIds) ? [...task.processIds] : [0, 1, 2, 3, 4];
     const down = new Set<number>(Array.isArray(task.down) ? task.down : [2]);
     const initiator = typeof task.initiator === "number" ? task.initiator : 1;
@@ -120,32 +119,64 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let k = 0; k < ring.length; k += 1) {
         const holder = ring[(startIndex + k) % ring.length];
         if (holder === undefined) continue;
-        token = Math.max(token, holder);
         const visited = new Map<number, EntityState>();
         visited.set(holder, "comparing");
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeNodes(ids, down, visited),
             edges: edges.map((edge) => ({ ...edge })),
-            description: `Process ${holder} sees the token ${token} and keeps the larger of its id and the token.`,
+            description: `Hand the token holding ${token} to process ${holder}.`,
+            codeLineNumber: 1,
+            layout: "graph",
+            meta: { ...baseMeta, token, holder, visits: k + 1 },
+        };
+        token = Math.max(token, holder);
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(ids, down, visited),
+            edges: edges.map((edge) => ({ ...edge })),
+            description: `Process ${holder} keeps the larger of its id and the token: ${token}.`,
             codeLineNumber: 2,
             layout: "graph",
             meta: { ...baseMeta, token, holder, visits: k + 1 },
         };
-        step += 1;
     }
 
     const leader = token;
     const leaderStates = new Map<number, EntityState>([[leader, "sorted"]]);
     yield {
+        stepNumber: step++,
+        entities: makeNodes(ids, down, leaderStates),
+        edges: edges.map((edge) => ({ ...edge })),
+        description: `The token returned to the initiator holding ${token}, after one full lap.`,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { ...baseMeta, token, holder: initiator, leader },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(ids, down, leaderStates),
+        edges: edges.map((edge) => ({ ...edge })),
+        description: `The token value ${leader} is the largest alive id, so it is the leader.`,
+        codeLineNumber: 4,
+        layout: "graph",
+        meta: { ...baseMeta, token, holder: initiator, leader },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(ids, down, leaderStates),
+        edges: edges.map((edge) => ({ ...edge })),
+        description: `The leader announces ${leader} around the ring once.`,
+        codeLineNumber: 5,
+        layout: "graph",
+        meta: { ...baseMeta, token, holder: initiator, leader, announced: true },
+    };
+    yield {
         stepNumber: step,
         entities: makeNodes(ids, down, leaderStates),
         edges: edges.map((edge) => ({ ...edge })),
-        description:
-            leader === initiator
-                ? `The token returned with ${leader}, the initiator's own id, so ${leader} is the leader.`
-                : `The token returned with ${leader}, so ${leader} is the leader and announces it around the ring.`,
-        codeLineNumber: 5,
+        description: `Done: every process learns the leader ${leader}.`,
+        codeLineNumber: 6,
         layout: "graph",
         meta: { ...baseMeta, token, holder: initiator, leader, announced: true },
     };

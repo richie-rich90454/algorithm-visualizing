@@ -10,8 +10,19 @@ import type { VisualFrame } from "@/types";
 const SIDE = 3;
 const SITES = SIDE * SIDE;
 const QUBITS = 2 * SITES;
-const A: Array<[number, number]> = [[0, 0], [1, 0], [0, 1]];
-const B: Array<[number, number]> = [[0, 0], [0, 1], [1, 1], [1, 2], [2, 0], [2, 2]];
+const A: Array<[number, number]> = [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+];
+const B: Array<[number, number]> = [
+    [0, 0],
+    [0, 1],
+    [1, 1],
+    [1, 2],
+    [2, 0],
+    [2, 2],
+];
 
 /** Build checks as sets of qubit indices, an independent representation. */
 function supports(terms: Array<[number, number]>): Set<number>[] {

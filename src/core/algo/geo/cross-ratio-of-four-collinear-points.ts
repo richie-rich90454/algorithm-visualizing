@@ -42,7 +42,10 @@ const PAIRS: Array<[number, number, string]> = [
     [1, 3, "BD"],
 ];
 
-function makeNodes(points: Array<[number, number]>, states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeNodes(
+    points: Array<[number, number]>,
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return points.map(([x, y], index) => ({
         id: `p-${index}`,
         type: "node" as const,
@@ -79,7 +82,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [3, 0],
                   [6, 0],
               ];
-    const x = points.map((p) => p[0]);
+    // Use the coordinate the points actually vary in, so vertical lines work too.
+    const xs = points.map((p) => p[0]);
+    const ys = points.map((p) => p[1]);
+    const axis = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys) ? 0 : 1;
+    const x = points.map((p) => p[axis]);
     const xa = x[0] ?? 0;
     const xb = x[1] ?? 0;
     const xc = x[2] ?? 0;
@@ -114,7 +121,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         entities: makeNodes(points),
-        edges: makeEdges(new Map([[0, "comparing"], [1, "comparing"]])),
+        edges: makeEdges(
+            new Map([
+                [0, "comparing"],
+                [1, "comparing"],
+            ]),
+        ),
         description: `Left ratio AC / BC = ${left.toFixed(4)}.`,
         codeLineNumber: 2,
         layout: "point",
@@ -125,7 +137,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         entities: makeNodes(points),
-        edges: makeEdges(new Map([[2, "comparing"], [3, "comparing"]])),
+        edges: makeEdges(
+            new Map([
+                [2, "comparing"],
+                [3, "comparing"],
+            ]),
+        ),
         description: `Right ratio AD / BD = ${right.toFixed(4)}.`,
         codeLineNumber: 3,
         layout: "point",
@@ -196,10 +213,7 @@ const module: AlgorithmModule = {
             "Describing a point's position relative to a segment",
             "Classifying configurations in projective geometry",
         ],
-        references: [
-            "Coxeter, Projective Geometry",
-            "Hartshorne, Geometry: Euclid and Beyond",
-        ],
+        references: ["Coxeter, Projective Geometry", "Hartshorne, Geometry: Euclid and Beyond"],
         workedExample:
             "For A=0, B=1, C=3, D=6 the lengths are AC=3, BC=2, AD=6, BD=5, so the cross ratio is (3/2)/(6/5) = 1.25.",
     },

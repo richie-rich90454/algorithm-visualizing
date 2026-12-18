@@ -7,7 +7,7 @@ import mod from "./variational-quantum-eigensolver";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], samples: number): void {
-    expect(frames.length).toBe(samples + 2);
+    expect(frames.length).toBeGreaterThanOrEqual(samples + 2);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");

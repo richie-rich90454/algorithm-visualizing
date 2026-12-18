@@ -46,13 +46,21 @@ const CLASS_LABEL: Record<ClassName, string> = {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DmInput | null) ?? {};
-    const left = Array.isArray(task.left) && task.left.length > 0 ? task.left : ["A", "B", "C", "D"];
-    const right = Array.isArray(task.right) && task.right.length > 0 ? task.right : ["1", "2", "3", "4"];
+    const left =
+        Array.isArray(task.left) && task.left.length > 0 ? task.left : ["A", "B", "C", "D"];
+    const right =
+        Array.isArray(task.right) && task.right.length > 0 ? task.right : ["1", "2", "3", "4"];
     const edgeList: Array<[string, string]> = Array.isArray(task.edges)
         ? task.edges
         : [
-              ["A", "1"], ["A", "2"], ["B", "1"], ["B", "3"],
-              ["C", "2"], ["C", "4"], ["D", "3"], ["D", "4"],
+              ["A", "1"],
+              ["A", "2"],
+              ["B", "1"],
+              ["B", "3"],
+              ["C", "2"],
+              ["C", "4"],
+              ["D", "3"],
+              ["D", "4"],
           ];
 
     const nodes: VisualEntity[] = [
@@ -186,22 +194,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Maximum matching has ${result.matchingSize} edge(s); orient matched edges right-to-left, others left-to-right.`,
         0,
         -1,
-        { matchingSize: result.matchingSize, left: left.length, right: right.length, edges: edgeList.length },
+        {
+            matchingSize: result.matchingSize,
+            left: left.length,
+            right: right.length,
+            edges: edgeList.length,
+        },
+    );
+    step += 1;
+
+    yield frame("Oriented matched edges right-to-left and unmatched edges left-to-right.", 1, -1, {
+        matchingSize: result.matchingSize,
+        vertices: vertices.length,
+    });
+    step += 1;
+    yield frame(
+        `Alternating reachability from free left vertices marks ${underdetermined.size} vertex(es) underdetermined.`,
+        2,
+        -1,
+        { underdetermined: underdetermined.size },
+    );
+    step += 1;
+    yield frame(
+        `${overdetermined.size} vertex(es) can reach a free right vertex (overdetermined side).`,
+        3,
+        -1,
+        { overdetermined: overdetermined.size },
+    );
+    step += 1;
+    yield frame(
+        `Checking ${classes.length} matched edge(s) for alternating cycles and reachability.`,
+        4,
+        -1,
+        { matchedEdges: classes.length },
     );
     step += 1;
 
     for (const entry of classes) {
         const [l, r] = entry.pair;
-        yield frame(
-            `Matched edge ${l}-${r} is ${CLASS_LABEL[entry.name]}.`,
-            entry.name === "forced" ? 4 : 3,
-            entry.index,
-            { matchingSize: result.matchingSize, classification: entry.name, leftVertex: l, rightVertex: r },
-        );
+        yield frame(`Matched edge ${l}-${r} is ${CLASS_LABEL[entry.name]}.`, 5, entry.index, {
+            matchingSize: result.matchingSize,
+            classification: entry.name,
+            leftVertex: l,
+            rightVertex: r,
+        });
         step += 1;
     }
 
-    const counts: Record<ClassName, number> = { forced: 0, underdetermined: 0, overdetermined: 0, cyclic: 0 };
+    const counts: Record<ClassName, number> = {
+        forced: 0,
+        underdetermined: 0,
+        overdetermined: 0,
+        cyclic: 0,
+    };
     for (const entry of classes) {
         counts[entry.name] += 1;
     }
@@ -216,7 +261,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return { ...edge, state: entry ? stateFor(entry.name) : ("idle" as EntityState) };
         }),
         description: `Dulmage-Mendelsohn: ${counts.forced} forced, ${counts.underdetermined} underdetermined, ${counts.overdetermined} overdetermined, ${counts.cyclic} cyclic matched edge(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "graph",
         meta: {
             matchingSize: result.matchingSize,
@@ -263,8 +308,14 @@ const module: AlgorithmModule = {
         left: ["A", "B", "C", "D"],
         right: ["1", "2", "3", "4"],
         edges: [
-            ["A", "1"], ["A", "2"], ["B", "1"], ["B", "3"],
-            ["C", "2"], ["C", "4"], ["D", "3"], ["D", "4"],
+            ["A", "1"],
+            ["A", "2"],
+            ["B", "1"],
+            ["B", "3"],
+            ["C", "2"],
+            ["C", "4"],
+            ["D", "3"],
+            ["D", "4"],
         ],
     },
     visualType: "graph",

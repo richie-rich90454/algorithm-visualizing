@@ -26,22 +26,25 @@ export function nextUniform(state: { value: number }): number {
 
 /** Deterministic Bernoulli mask for a flat set of weights. */
 export function dropConnectMask(seed: number, size: number, keepProb: number): number[] {
-    const generator = { value: (seed >>> 0) || 1 };
+    const generator = { value: seed >>> 0 || 1 };
     return Array.from({ length: size }, () => (nextUniform(generator) < keepProb ? 1 : 0));
 }
 
 function makeCells(weights: number[][], mask: number[], revealedRows: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
+    const stride = weights[0]?.length ?? 0;
     for (let r = 0; r < weights.length; r += 1) {
         for (let cIdx = 0; cIdx < (weights[r]?.length ?? 0); cIdx += 1) {
-            const index = r * (weights[r]?.length ?? 0) + cIdx;
+            const index = r * stride + cIdx;
             const shown = r <= revealedRows;
             const kept = mask[index] === 1;
             const state: EntityState = shown ? (kept ? "sorted" : "error") : "idle";
             entities.push({
                 id: `cell-${r}-${cIdx}`,
                 type: "cell" as const,
-                label: shown ? `w ${(weights[r]![cIdx] ?? 0).toFixed(2)} ${kept ? "kept" : "dropped"}` : "?",
+                label: shown
+                    ? `w ${(weights[r]![cIdx] ?? 0).toFixed(2)} ${kept ? "kept" : "dropped"}`
+                    : "?",
                 value: shown ? (weights[r]![cIdx] ?? 0) : 0,
                 state,
                 x: 0,
@@ -57,23 +60,35 @@ function makeCells(weights: number[][], mask: number[], revealedRows: number): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<DropConnectInput> | null) ?? {};
-    const weights: number[][] = Array.isArray(task.weights) && task.weights.length > 0
-        ? task.weights.map((row) => row.slice())
-        : [[0.5, -1, 0.8], [1.2, 0.3, -0.6]];
+    const weights: number[][] =
+        Array.isArray(task.weights) && task.weights.length > 0
+            ? task.weights.map((row) => row.slice())
+            : [
+                  [0.5, -1, 0.8],
+                  [1.2, 0.3, -0.6],
+              ];
     const cols = weights[0]?.length ?? 0;
-    const inputVector: number[] = Array.isArray(task.inputVector) && task.inputVector.length === cols
-        ? task.inputVector.slice()
-        : [1, 0.5, -0.5];
+    const inputVector: number[] =
+        Array.isArray(task.inputVector) && task.inputVector.length === cols
+            ? task.inputVector.slice()
+            : [1, 0.5, -0.5];
     const keepProb = Math.min(1, Math.max(1e-6, task.keepProb ?? 0.7));
     const seed = Math.floor(task.seed ?? 7);
     const rows = weights.length;
     const size = rows * cols;
     const mask = dropConnectMask(seed, size, keepProb);
     const kept = mask.reduce((sum, value) => sum + value, 0);
-    const output = weights.map((row, r) =>
-        (1 / keepProb) * row.reduce((sum, w, cIdx) => sum + w * (mask[r * cols + cIdx] ?? 0) * (inputVector[cIdx] ?? 0), 0),
+    const output = weights.map(
+        (row, r) =>
+            (1 / keepProb) *
+            row.reduce(
+                (sum, w, cIdx) => sum + w * (mask[r * cols + cIdx] ?? 0) * (inputVector[cIdx] ?? 0),
+                0,
+            ),
     );
-    const expectedOutput = weights.map((row) => row.reduce((sum, w, cIdx) => sum + w * (inputVector[cIdx] ?? 0), 0));
+    const expectedOutput = weights.map((row) =>
+        row.reduce((sum, w, cIdx) => sum + w * (inputVector[cIdx] ?? 0), 0),
+    );
     const base = { rows, cols, keepProb, seed, size, kept };
 
     let step = 0;
@@ -93,8 +108,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(weights, mask, r),
             edges: [],
-            description: `Row ${r}: ${mask.slice(r * cols, (r + 1) * cols).filter((v) => v === 1).length} of ${cols} weights survived the mask.`,
-            codeLineNumber: r === rows - 1 ? 4 : 3,
+            description: `Row ${r}: ${mask.slice(r * cols, (r + 1) * cols).filter((v) => v === 1).length} of ${cols} weights survived the seeded mask draw.`,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { ...base, rows, cols, mask, output, expectedOutput, revealed: r },
         };
@@ -105,8 +120,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(weights, mask, rows - 1),
         edges: [],
+        description: `Scale every surviving weight by one over ${keepProb}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { ...base, rows, cols, mask, output, expectedOutput, scale: 1 / keepProb },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(weights, mask, rows - 1),
+        edges: [],
+        description: `Multiply the masked matrix by the input: output [${output.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...base, rows, cols, mask, output, expectedOutput },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(weights, mask, rows - 1),
+        edges: [],
         description: `Done: ${kept} of ${size} weights kept; scaled outputs preserve the expected prediction.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...base, rows, cols, mask, output, expectedOutput, done: true },
     };
@@ -142,7 +179,10 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(rows * cols)", space: "O(rows * cols)" },
     defaultInput: {
-        weights: [[0.5, -1, 0.8], [1.2, 0.3, -0.6]],
+        weights: [
+            [0.5, -1, 0.8],
+            [1.2, 0.3, -0.6],
+        ],
         inputVector: [1, 0.5, -0.5],
         keepProb: 0.7,
         seed: 7,
@@ -151,11 +191,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the weight matrix, input vector, keep probability, and seed",
-        "for each weight draw a seeded uniform value",
-        "keep the weight when the draw is below the keep probability, else drop it",
+        "for each weight draw a seeded uniform and keep it when below the keep probability, else drop it",
         "scale every surviving weight by one over the keep probability",
         "multiply the masked matrix by the input vector to get the output",
-        "repeat with other seeds so the average matches the unmasked output; then report the mask, kept count, and resulting outputs",
+        "repeat with other seeds so the average matches the unmasked output; then report the mask, kept count, and outputs",
     ],
 };
 

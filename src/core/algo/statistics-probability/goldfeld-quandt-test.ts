@@ -97,12 +97,8 @@ function betaContinuedFraction(a: number, b: number, x: number): number {
 /** Lanczos approximation of the log gamma function. */
 function logGamma(z: number): number {
     const coefficients = [
-        76.18009172947146,
-        -86.50532032941677,
-        24.01409824083091,
-        -1.231739572450155,
-        0.1208650973866179e-2,
-        -0.5395239384953e-5,
+        76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,
+        0.1208650973866179e-2, -0.5395239384953e-5,
     ];
     const x = z;
     let y = z;
@@ -159,17 +155,23 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<GoldfeldQuandtInput> | null) ?? {};
-    const x = Array.isArray(task.x) && task.x.length >= 6
-        ? task.x.map((value) => Number(value) || 0)
-        : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-    const y = Array.isArray(task.y) && task.y.length === x.length
-        ? task.y.map((value) => Number(value) || 0)
-        : [2.2, 2.8, 3.5, 3.1, 4.9, 4.4, 6.3, 5.7, 8.2, 7.3, 9.8, 9.0];
+    const x =
+        Array.isArray(task.x) && task.x.length >= 6
+            ? task.x.map((value) => Number(value) || 0)
+            : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const y =
+        Array.isArray(task.y) && task.y.length === x.length
+            ? task.y.map((value) => Number(value) || 0)
+            : [2.2, 2.8, 3.5, 3.1, 4.9, 4.4, 6.3, 5.7, 8.2, 7.3, 9.8, 9.0];
     const n = x.length;
     const drop = Math.min(n - 4, Math.max(0, Math.floor(Number(task.drop ?? 2))));
 
     let step = 0;
-    const initial = makeEntities(x.map((value, index) => ({ x: value, y: y[index] ?? 0 })), new Array(n).fill(false), 0);
+    const initial = makeEntities(
+        x.map((value, index) => ({ x: value, y: y[index] ?? 0 })),
+        new Array(n).fill(false),
+        0,
+    );
     yield {
         stepNumber: step,
         entities: initial,
@@ -181,8 +183,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const order = x.map((value, index) => ({ value, index })).sort((a, b) => a.value - b.value || a.index - b.index);
-    const sorted = order.map((entry) => ({ x: entry.value, y: y[entry.index] ?? 0, original: entry.index }));
+    const order = x
+        .map((value, index) => ({ value, index }))
+        .sort((a, b) => a.value - b.value || a.index - b.index);
+    const sorted = order.map((entry) => ({
+        x: entry.value,
+        y: y[entry.index] ?? 0,
+        original: entry.index,
+    }));
     yield {
         stepNumber: step,
         entities: makeEntities(sorted, new Array(n).fill(false), 0),
@@ -212,7 +220,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const lowFit = ols(lowPoints.map((point) => point.x), lowPoints.map((point) => point.y));
+    const lowFit = ols(
+        lowPoints.map((point) => point.x),
+        lowPoints.map((point) => point.y),
+    );
     yield {
         stepNumber: step,
         entities: makeEntities(sorted, actualDropped, lowPoints.length),
@@ -224,7 +235,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const highFit = ols(highPoints.map((point) => point.x), highPoints.map((point) => point.y));
+    const highFit = ols(
+        highPoints.map((point) => point.x),
+        highPoints.map((point) => point.y),
+    );
     yield {
         stepNumber: step,
         entities: makeEntities(sorted, actualDropped, lowPoints.length),
@@ -238,7 +252,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const df1 = Math.max(1, highPoints.length - 2);
     const df2 = Math.max(1, lowPoints.length - 2);
-    const f = lowFit.rss > 1e-12 ? (highFit.rss / df1) / (lowFit.rss / df2) : 0;
+    const f =
+        lowFit.rss > 1e-12
+            ? highFit.rss / df1 / (lowFit.rss / df2)
+            : highFit.rss > 1e-12
+              ? 1e300
+              : 1;
     yield {
         stepNumber: step,
         entities: makeEntities(sorted, actualDropped, lowPoints.length),

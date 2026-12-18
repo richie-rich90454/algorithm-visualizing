@@ -59,12 +59,16 @@ const DEFAULT_LISTS: Entry[][] = [
 function normalize(input: unknown): Task {
     const task = (input as { k?: unknown; lists?: unknown } | null) ?? {};
     const k = Number.isFinite(task.k) ? Math.max(1, Math.min(6, Math.floor(Number(task.k)))) : 2;
-    const rawLists = Array.isArray(task.lists) && task.lists.length > 0 ? task.lists : DEFAULT_LISTS;
+    const rawLists =
+        Array.isArray(task.lists) && task.lists.length > 0 ? task.lists : DEFAULT_LISTS;
     const lists: Entry[][] = (rawLists as unknown[][]).map((raw) => {
         const entries: Entry[] = Array.isArray(raw)
             ? (raw as Array<{ id?: unknown; score?: unknown }>)
                   .filter((entry) => typeof entry?.id === "string" && entry.id.length > 0)
-                  .map((entry) => ({ id: entry.id as string, score: Number.isFinite(entry.score) ? Number(entry.score) : 0 }))
+                  .map((entry) => ({
+                      id: entry.id as string,
+                      score: Number.isFinite(entry.score) ? Number(entry.score) : 0,
+                  }))
             : [];
         const sorted = entries.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
         const seen = new Set<string>();
@@ -77,9 +81,10 @@ function normalize(input: unknown): Task {
     const nonEmpty = lists.filter((list) => list.length > 0);
     return {
         k,
-        lists: nonEmpty.length > 0
-            ? nonEmpty
-            : DEFAULT_LISTS.map((list) => list.map((entry) => ({ ...entry }))),
+        lists:
+            nonEmpty.length > 0
+                ? nonEmpty
+                : DEFAULT_LISTS.map((list) => list.map((entry) => ({ ...entry }))),
     };
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -93,16 +98,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
 
     const threshold = (): number =>
-        lists.reduce((sum, list, index) => sum + (pointers[index]! < list.length ? list[pointers[index]!]!.score : 0), 0);
+        lists.reduce(
+            (sum, list, index) =>
+                sum + (pointers[index]! < list.length ? list[pointers[index]!]!.score : 0),
+            0,
+        );
 
-    const kth = (): number => (topk.length >= k ? topk[topk.length - 1]!.score : Number.NEGATIVE_INFINITY);
+    const kth = (): number =>
+        topk.length >= k ? topk[topk.length - 1]!.score : Number.NEGATIVE_INFINITY;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         lists.forEach((list, row) => {
             list.forEach((entry, col) => {
                 let state: EntityState = "idle";
-                if (current && current.list === row && current.position === col) state = "comparing";
+                if (current && current.list === row && current.position === col)
+                    state = "comparing";
                 else if (col < pointers[row]!) state = "sorted";
                 entities.push({
                     id: `L${row}-${col}`,
@@ -114,7 +129,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     y: 0,
                     width: 0,
                     height: 0,
-                    metadata: { row, col, object: entry.id, score: entry.score, consumed: col < pointers[row]! },
+                    metadata: {
+                        row,
+                        col,
+                        object: entry.id,
+                        score: entry.score,
+                        consumed: col < pointers[row]!,
+                    },
                 });
             });
         });
@@ -133,7 +154,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 threshold: threshold(),
                 kth: kth(),
                 topk: topk.map((entry) => `${entry.id}:${entry.score}`),
-                scores: [...scores.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([id, score]) => `${id}:${score}`),
+                scores: [...scores.entries()]
+                    .sort(([a], [b]) => a.localeCompare(b))
+                    .map(([id, score]) => `${id}:${score}`),
                 seenCount: scores.size,
                 ...extra,
             },
@@ -158,9 +181,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         if (topk.length >= k && kth() >= threshold()) {
-            yield frame(`The k-th best ${kth()} is at least the threshold ${threshold()}, so no unseen object can beat it.`, 7, {
-                stop: "threshold reached",
-            });
+            yield frame(
+                `The k-th best ${kth()} is at least the threshold ${threshold()}, so no unseen object can beat it.`,
+                7,
+                {
+                    stop: "threshold reached",
+                },
+            );
             break;
         }
 
@@ -176,37 +203,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         nextList = (nextList + 1) % m;
         current = { list: listIndex, position, id: entry.id };
 
-        yield frame(`Read ${entry.id} (score ${entry.score}) from source ${listIndex} at rank ${position}.`, 3, {
-            object: entry.id,
-            source: listIndex,
-        });
+        yield frame(
+            `Read ${entry.id} (score ${entry.score}) from source ${listIndex} at rank ${position}.`,
+            3,
+            {
+                object: entry.id,
+                source: listIndex,
+            },
+        );
 
         if (scores.has(entry.id)) {
-            yield frame(`${entry.id} was already scored; skip the random accesses.`, 4, { repeated: true });
+            yield frame(`${entry.id} was already scored; skip the random accesses.`, 4, {
+                repeated: true,
+            });
         } else {
-            const perList = lists.map((list) => list.find((candidate) => candidate.id === entry.id)?.score ?? 0);
+            const perList = lists.map(
+                (list) => list.find((candidate) => candidate.id === entry.id)?.score ?? 0,
+            );
             const total = perList.reduce((sum, value) => sum + value, 0);
             scores.set(entry.id, total);
-            yield frame(
-                `Random access ${entry.id}: [${perList.join(", ")}] sums to ${total}.`,
-                4,
-                { object: entry.id, total, perList: perList.join(",") },
-            );
+            yield frame(`Random access ${entry.id}: [${perList.join(", ")}] sums to ${total}.`, 4, {
+                object: entry.id,
+                total,
+                perList: perList.join(","),
+            });
 
             topk = [...topk, { id: entry.id, score: total }]
                 .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
                 .slice(0, k);
-            yield frame(`Insert ${entry.id} into the top-k set: {${topk.map((e) => `${e.id}:${e.score}`).join(", ")}}.`, 5, {
-                topkSize: topk.length,
-            });
+            yield frame(
+                `Insert ${entry.id} into the top-k set: {${topk.map((e) => `${e.id}:${e.score}`).join(", ")}}.`,
+                5,
+                {
+                    topkSize: topk.length,
+                },
+            );
         }
 
-        yield frame(`Threshold is now ${threshold()}: the sum of the head scores still reachable.`, 6, {
-            threshold: threshold(),
-        });
+        yield frame(
+            `Threshold is now ${threshold()}: the sum of the head scores still reachable.`,
+            6,
+            {
+                threshold: threshold(),
+            },
+        );
 
         if (topk.length >= k && kth() >= threshold()) {
-            yield frame(`Stop: k-th best ${kth()} is at least the threshold ${threshold()}.`, 7, { stop: "threshold reached" });
+            yield frame(`Stop: k-th best ${kth()} is at least the threshold ${threshold()}.`, 7, {
+                stop: "threshold reached",
+            });
             break;
         }
         current = null;

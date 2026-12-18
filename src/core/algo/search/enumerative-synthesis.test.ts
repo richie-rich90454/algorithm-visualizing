@@ -133,8 +133,22 @@ describe("Enumerative Program Synthesis", () => {
         expect(evaluate(solution, 2)).toBe(5);
     });
 
+    it("returns a terminal that already matches the examples", () => {
+        const examples = [
+            { x: 0, y: 0 },
+            { x: 1, y: 1 },
+            { x: 2, y: 2 },
+        ];
+        const frames = collect({ examples, maxSize: 5 });
+        const solution = (frames[frames.length - 1] as VisualFrame).meta["solution"] as string;
+        expect(solution).toBe("x");
+        expect(examples.every((example) => evaluate(solution, example.x) === example.y)).toBe(true);
+    });
+
     it("references every pseudocode line on the default input", () => {
-        const lines = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number));
+        const lines = new Set(
+            collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(lines.has(line)).toBe(true);
         }

@@ -41,25 +41,49 @@ interface Candidate {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { vertices?: Array<string | number>; edges?: Array<[string | number, string | number]> } | null) ?? {};
-    const vertices = (task.vertices ?? [0, 1, 2, 3, 4, 5]).map((v) => Number(v));
-    const incoming = (task.edges ?? [
-        [0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3], [0, 3],
-    ]).map(([a, b]) => [Number(a), Number(b)] as [number, number]);
+    const task =
+        (input as {
+            vertices?: Array<string | number>;
+            edges?: Array<[string | number, string | number]>;
+        } | null) ?? {};
+    const vertices = [...new Set((task.vertices ?? [0, 1, 2, 3, 4, 5]).map((v) => Number(v)))];
+    const vertexSet = new Set(vertices);
+    const seenEdges = new Set<string>();
+    const incoming: Array<[number, number]> = [];
+    for (const raw of task.edges ?? [
+        [0, 1],
+        [1, 2],
+        [2, 0],
+        [2, 3],
+        [3, 4],
+        [4, 5],
+        [5, 3],
+        [0, 3],
+    ]) {
+        const a = Number(raw[0]);
+        const b = Number(raw[1]);
+        if (a === b || !vertexSet.has(a) || !vertexSet.has(b)) continue;
+        const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+        if (seenEdges.has(key)) continue;
+        seenEdges.add(key);
+        incoming.push([a, b]);
+    }
 
     const indexOf = new Map<number, number>();
     vertices.forEach((v, i) => indexOf.set(v, i));
+    const edges = incoming.filter(([a, b]) => indexOf.has(a) && indexOf.has(b));
     const n = vertices.length;
-    const m = incoming.length;
-    const endA = incoming.map(([a]) => indexOf.get(a) as number);
-    const endB = incoming.map(([, b]) => indexOf.get(b) as number);
+    const m = edges.length;
+    const endA = edges.map(([a]) => indexOf.get(a) as number);
+    const endB = edges.map(([, b]) => indexOf.get(b) as number);
     const adjacency: number[][] = Array.from({ length: n }, () => []);
     for (let e = 0; e < m; e += 1) {
         adjacency[endA[e] as number]?.push(e);
         adjacency[endB[e] as number]?.push(e);
     }
 
-    const otherEnd = (edge: number, node: number): number => (endA[edge] === node ? (endB[edge] as number) : (endA[edge] as number));
+    const otherEnd = (edge: number, node: number): number =>
+        endA[edge] === node ? (endB[edge] as number) : (endA[edge] as number);
 
     const shortestPaths = (source: number): { dist: number[]; parent: number[] } => {
         const dist = new Array<number>(n).fill(Infinity);
@@ -105,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const pu = pathMask(source, u, dist, parent);
             const pv = pathMask(source, v, dist, parent);
-            const mask = (pu ^ pv) ^ (1n << BigInt(edge));
+            const mask = pu ^ pv ^ (1n << BigInt(edge));
             if (mask === 0n) {
                 continue;
             }
@@ -171,7 +195,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sourceId: `node-${a}`,
             targetId: `node-${b}`,
             label: "",
-            state: acceptedEdges.has(e) ? ("path" as const) : viewing.includes(e) ? ("comparing" as const) : ("idle" as const),
+            state: acceptedEdges.has(e)
+                ? ("path" as const)
+                : viewing.includes(e)
+                  ? ("comparing" as const)
+                  : ("idle" as const),
             directed: false,
         }));
         return {
@@ -202,22 +230,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return false;
     };
 
-    yield frame(`Generated ${ordered.length} candidate cycles; basis needs ${target}.`, 0);
+    yield frame(`Started with the graph and an empty cycle basis over ${n} vertex/vertices.`, 0);
+    yield frame(`Ran shortest paths from all ${n} source(s).`, 1);
+    yield frame(
+        `Combined two source paths per edge into ${candidates.size} distinct candidate cycle(s).`,
+        2,
+    );
+    yield frame(`Sorted ${ordered.length} candidate cycles by total weight.`, 3);
 
     for (const candidate of ordered) {
         viewing = candidate.edges;
         if (!addIndependent(candidate.mask)) {
-            yield frame(`Candidate of weight ${candidate.weight} is dependent; skipped.`, 3);
+            yield frame(`Candidate of weight ${candidate.weight} is dependent; skipped.`, 4);
             continue;
         }
+        yield frame(
+            `Candidate of weight ${candidate.weight} is independent of the current basis.`,
+            4,
+        );
         accepted.push(candidate.edges);
         totalWeight += candidate.weight;
         for (const e of candidate.edges) {
             acceptedEdges.add(e);
         }
         yield frame(
-            `Accepted cycle of weight ${candidate.weight}; ${accepted.length} of ${target} found.`,
-            4,
+            `Added cycle of weight ${candidate.weight} to the basis; ${accepted.length} of ${target} found.`,
+            5,
         );
         if (accepted.length >= target) {
             break;
@@ -225,9 +263,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     viewing = [];
+    yield frame(`Cycle-space dimension ${target} reached; stopping.`, 6);
     yield frame(
-        `Minimum cycle basis has ${accepted.length} cycle(s) with total weight ${totalWeight}.`,
-        6,
+        `Done: minimum cycle basis has ${accepted.length} cycle(s) with total weight ${totalWeight}.`,
+        7,
     );
 }
 
@@ -262,7 +301,16 @@ const module: AlgorithmModule = {
     complexity: { time: "O(V E + E^3 / w)", space: "O(E^2 / w)" },
     defaultInput: {
         vertices: [0, 1, 2, 3, 4, 5],
-        edges: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3], [0, 3]],
+        edges: [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+            [2, 3],
+            [3, 4],
+            [4, 5],
+            [5, 3],
+            [0, 3],
+        ],
     },
     visualType: "graph",
     run,

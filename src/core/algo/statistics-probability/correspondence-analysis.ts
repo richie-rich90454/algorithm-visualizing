@@ -32,17 +32,23 @@ type Matrix = number[][];
 function jacobiEigen(input: Matrix): { values: number[]; vectors: Matrix } {
     const n = input.length;
     const a = input.map((row) => [...row]);
-    const v: Matrix = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+    const v: Matrix = Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    );
     for (let sweep = 0; sweep < 100; sweep += 1) {
         let off = 0;
-        for (let i = 0; i < n; i += 1) for (let j = i + 1; j < n; j += 1) off += (a[i]?.[j] as number) * (a[i]?.[j] as number);
+        for (let i = 0; i < n; i += 1)
+            for (let j = i + 1; j < n; j += 1) off += (a[i]?.[j] as number) * (a[i]?.[j] as number);
         if (off < 1e-22) break;
         for (let i = 0; i < n - 1; i += 1) {
             for (let j = i + 1; j < n; j += 1) {
                 const aij = a[i]?.[j] as number;
                 if (Math.abs(aij) < 1e-16) continue;
                 const theta = ((a[j]?.[j] as number) - (a[i]?.[i] as number)) / (2 * aij);
-                const t = theta === 0 ? 1 : Math.sign(theta) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+                const t =
+                    theta === 0
+                        ? 1
+                        : Math.sign(theta) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
                 const cosine = 1 / Math.sqrt(t * t + 1);
                 const sine = t * cosine;
                 for (let k = 0; k < n; k += 1) {
@@ -66,7 +72,9 @@ function jacobiEigen(input: Matrix): { values: number[]; vectors: Matrix } {
             }
         }
     }
-    const order = Array.from({ length: n }, (_, i) => i).sort((i, j) => (a[j]?.[j] as number) - (a[i]?.[i] as number));
+    const order = Array.from({ length: n }, (_, i) => i).sort(
+        (i, j) => (a[j]?.[j] as number) - (a[i]?.[i] as number),
+    );
     return {
         values: order.map((i) => Math.max(0, a[i]?.[i] as number)),
         vectors: order.map((i) => v.map((row) => row[i] as number)),
@@ -97,37 +105,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const rows = table.length;
     const cols = table[0]?.length ?? 0;
-    const grand = table.reduce((sum, row) => sum + row.reduce((a, b) => a + Math.max(0, b), 0), 0) || 1;
+    const grand =
+        table.reduce((sum, row) => sum + row.reduce((a, b) => a + Math.max(0, b), 0), 0) || 1;
     const p = table.map((row) => row.map((value) => Math.max(0, value) / grand));
     const r = p.map((row) => row.reduce((a, b) => a + b, 0));
-    const c = Array.from({ length: cols }, (_, j) => p.reduce((sum, row) => sum + (row[j] as number), 0));
+    const c = Array.from({ length: cols }, (_, j) =>
+        p.reduce((sum, row) => sum + (row[j] as number), 0),
+    );
     const s: Matrix = Array.from({ length: rows }, (_, i) =>
         Array.from({ length: cols }, (_, j) => {
             const denom = Math.sqrt((r[i] as number) * (c[j] as number));
-            return denom > 0 ? ((p[i]?.[j] as number) - (r[i] as number) * (c[j] as number)) / denom : 0;
+            return denom > 0
+                ? ((p[i]?.[j] as number) - (r[i] as number) * (c[j] as number)) / denom
+                : 0;
         }),
     );
     const gram: Matrix = Array.from({ length: cols }, (_, j) =>
-        Array.from({ length: cols }, (_, l) => s.reduce((sum, row) => sum + (row[j] as number) * (row[l] as number), 0)),
+        Array.from({ length: cols }, (_, l) =>
+            s.reduce((sum, row) => sum + (row[j] as number) * (row[l] as number), 0),
+        ),
     );
     const { values, vectors } = jacobiEigen(gram);
     const dimensions = cols;
     const rowCoords: Matrix = Array.from({ length: rows }, (_, i) =>
         Array.from({ length: dimensions }, (_, d) => {
             let sum = 0;
-            for (let j = 0; j < cols; j += 1) sum += (s[i]?.[j] as number) * (vectors[d]?.[j] as number);
+            for (let j = 0; j < cols; j += 1)
+                sum += (s[i]?.[j] as number) * (vectors[d]?.[j] as number);
             return sum / Math.sqrt(r[i] || 1);
         }),
     );
     const colCoords: Matrix = Array.from({ length: cols }, (_, j) =>
-        Array.from({ length: dimensions }, (_, d) => (Math.sqrt(values[d] as number) * (vectors[d]?.[j] as number)) / Math.sqrt(c[j] || 1)),
+        Array.from(
+            { length: dimensions },
+            (_, d) =>
+                (Math.sqrt(values[d] as number) * (vectors[d]?.[j] as number)) /
+                Math.sqrt(c[j] || 1),
+        ),
     );
     let chiSquare = 0;
     for (let i = 0; i < rows; i += 1) {
         for (let j = 0; j < cols; j += 1) {
             const expected = (r[i] as number) * (c[j] as number);
             const denom = expected;
-            if (denom > 0) chiSquare += grand * Math.pow((p[i]?.[j] as number) - expected, 2) / denom;
+            if (denom > 0)
+                chiSquare += (grand * Math.pow((p[i]?.[j] as number) - expected, 2)) / denom;
         }
     }
     const totalInertia = values.reduce((a, b) => a + b, 0);
@@ -139,23 +161,104 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Preparing correspondence analysis of a ${rows} by ${cols} contingency table.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { rows, cols, dimensions, inertia: [], rowCoords: [], colCoords: [], chiSquare, totalInertia, complete: false },
+        meta: {
+            rows,
+            cols,
+            dimensions,
+            inertia: [],
+            rowCoords: [],
+            colCoords: [],
+            chiSquare,
+            totalInertia,
+            complete: false,
+        },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(dimensions).fill(0), -1, false),
+        edges: [],
+        description: `Standardized residuals form a ${rows} by ${cols} matrix with entries (P - r c) / sqrt(r c).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            rows,
+            cols,
+            dimensions,
+            inertia: [],
+            rowCoords: [],
+            colCoords: [],
+            chiSquare,
+            totalInertia,
+            complete: false,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, -1, false),
+        edges: [],
+        description: `Jacobi rotations diagonalized the Gram matrix into eigenvalues ${values.map((v) => v.toFixed(5)).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            rows,
+            cols,
+            dimensions,
+            inertia: values,
+            rowCoords: [],
+            colCoords: [],
+            chiSquare,
+            totalInertia,
+            complete: false,
+        },
+    };
     const shown: number[] = [];
     for (let d = 0; d < dimensions; d += 1) {
         shown.push(values[d] as number);
         yield {
             stepNumber: step,
-            entities: makeBars([...shown, ...new Array<number>(dimensions - d - 1).fill(0)], d, false),
+            entities: makeBars(
+                [...shown, ...new Array<number>(dimensions - d - 1).fill(0)],
+                d,
+                false,
+            ),
             edges: [],
             description: `Dimension ${d}: principal inertia ${(values[d] as number).toFixed(5)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { rows, cols, dimensions, inertia: [...shown], rowCoords: [], colCoords: [], chiSquare, totalInertia, complete: false },
+            meta: {
+                rows,
+                cols,
+                dimensions,
+                inertia: [...shown],
+                rowCoords: [],
+                colCoords: [],
+                chiSquare,
+                totalInertia,
+                complete: false,
+            },
         };
         step += 1;
     }
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, dimensions, false),
+        edges: [],
+        description: `Coordinates scale the singular vectors by the inverse square root of the masses: row ${rowCoords[0]?.map((v) => v.toFixed(4)).join(", ")} and column ${colCoords[0]?.map((v) => v.toFixed(4)).join(", ")} on the first dimension.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            rows,
+            cols,
+            dimensions,
+            inertia: values,
+            rowCoords,
+            colCoords,
+            chiSquare,
+            totalInertia,
+            complete: false,
+        },
+    };
 
     yield {
         stepNumber: step,
@@ -164,7 +267,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Analysis complete: total inertia ${totalInertia.toFixed(5)} equals chi-square ${chiSquare.toFixed(5)} over the grand total.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { rows, cols, dimensions, inertia: values, rowCoords, colCoords, chiSquare, totalInertia, complete: true },
+        meta: {
+            rows,
+            cols,
+            dimensions,
+            inertia: values,
+            rowCoords,
+            colCoords,
+            chiSquare,
+            totalInertia,
+            complete: true,
+        },
     };
 }
 
@@ -207,9 +320,7 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the contingency table and compute its grand total",
-        "divide by the grand total to get correspondence matrix P",
-        "compute row masses r and column masses c from P",
+        "read the contingency table, its grand total, the correspondence matrix P, and the row and column masses",
         "form standardized matrix S with entries (P - r c) / sqrt(r c)",
         "diagonalize the Gram matrix S transpose S by Jacobi rotations",
         "set each principal inertia to the corresponding eigenvalue",

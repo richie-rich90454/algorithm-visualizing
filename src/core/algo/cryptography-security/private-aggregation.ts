@@ -65,9 +65,10 @@ function makeCells(values: number[], masked: number[], stage: number): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AggregationInput | null) ?? {};
-    const values = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
-        : [12, 7, 20, 5];
+    const values =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
+            : [12, 7, 20, 5];
     const mod = Math.max(1, Math.floor(Number(task.mod) || 256));
     const seed = Math.floor(Number(task.seed) || 13) >>> 0 || 1;
     let rng = seed;
@@ -85,19 +86,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, masked, 0),
+        edges: [],
+        description: `For every pair of ${values.length} parties, generate one shared random mask.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 1, cols: values.length, mod, seed, values, masked, masks, aggregate: -1 },
+    };
+    step += 1;
+
     for (let i = 0; i < values.length; i += 1) {
         for (let j = i + 1; j < values.length; j += 1) {
             rng = (Math.imul(1103515245, rng) + 12345) >>> 1;
             const mask = rng % mod;
             masks.push(mask);
-            masked[i] = ((masked[i] ?? 0) + mask) % mod;
-            masked[j] = (((masked[j] ?? 0) - mask) % mod + mod) % mod;
             yield {
                 stepNumber: step,
                 entities: makeCells(values, masked, 1),
                 edges: [],
-                description: `Pair (${i}, ${j}): party ${i} adds mask ${mask} and party ${j} subtracts it.`,
+                description: `Pair (${i}, ${j}): generate shared random mask ${mask}.`,
                 codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: values.length,
+                    mod,
+                    seed,
+                    values,
+                    masked: [...masked],
+                    masks: [...masks],
+                    aggregate: -1,
+                    pair: [i, j],
+                },
+            };
+            step += 1;
+            masked[i] = ((masked[i] ?? 0) + mask) % mod;
+            masked[j] = ((((masked[j] ?? 0) - mask) % mod) + mod) % mod;
+            yield {
+                stepNumber: step,
+                entities: makeCells(values, masked, 1),
+                edges: [],
+                description: `Pair (${i}, ${j}): party ${i} adds ${mask} and party ${j} subtracts it.`,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: {
                     rows: 1,
@@ -117,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const plainSum = values.reduce((sum, value) => sum + value, 0);
     for (let i = 0; i < masked.length; i += 1) {
-        masked[i] = (((masked[i] ?? 0) + (values[i] ?? 0)) % mod + mod) % mod;
+        masked[i] = ((((masked[i] ?? 0) + (values[i] ?? 0)) % mod) + mod) % mod;
     }
     const aggregate = masked.reduce((sum, value) => (sum + value) % mod, 0);
     yield {
@@ -146,6 +178,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `All pairwise masks cancel; the collector sums masked shares to get ${aggregate}, which equals the true sum ${plainSum} modulo ${mod}.`,
         codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: values.length + 1,
+            mod,
+            seed,
+            values,
+            masked,
+            masks,
+            aggregate,
+            plainSum,
+            correct: aggregate === plainSum % mod,
+            done: true,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, masked, 3),
+        edges: [],
+        description: `The pairwise masks cancel, leaving the sum of the true values.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: values.length + 1,
+            mod,
+            seed,
+            values,
+            masked,
+            masks,
+            aggregate,
+            plainSum,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(values, masked, 3),
+        edges: [],
+        description: `Done: aggregate ${aggregate} and masked shares [${masked.join(", ")}].`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: 1,

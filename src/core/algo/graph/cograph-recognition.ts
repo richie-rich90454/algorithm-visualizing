@@ -155,6 +155,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Done – the empty graph is a cograph.", 6, 0, { cograph: true, cotree: "" });
         return;
     }
+    if (n > 30) {
+        // Vertex subsets are stored in 32-bit masks, so larger graphs are refused.
+        yield snap(
+            `The graph has ${n} vertices, more than the 30 the bitmask representation supports – result undecided.`,
+            6,
+            (1 << 30) - 1,
+            { undecided: true },
+        );
+        return;
+    }
 
     const full = (1 << n) - 1;
     const build = function* (subset: number): Generator<VisualFrame, Cotree | null, unknown> {

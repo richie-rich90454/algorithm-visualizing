@@ -54,7 +54,13 @@ function reference(input: Input) {
         const q2 = qValue(w2, action, input.state);
         const noise = clamp(gaussian(random) * input.noiseStd, 0.5);
         const targetAction = thetaTarget * input.nextState + noise;
-        const y = input.reward + input.gamma * Math.min(qValue(w1Target, targetAction, input.nextState), qValue(w2Target, targetAction, input.nextState));
+        const y =
+            input.reward +
+            input.gamma *
+                Math.min(
+                    qValue(w1Target, targetAction, input.nextState),
+                    qValue(w2Target, targetAction, input.nextState),
+                );
         w1[0] = (w1[0] ?? 0) + input.criticRate * (y - q1) * action;
         w1[1] = (w1[1] ?? 0) + input.criticRate * (y - q1) * input.state;
         w2[0] = (w2[0] ?? 0) + input.criticRate * (y - q2) * action;
@@ -91,8 +97,38 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("TD3", () => {
     it("matches an independent replay of twin critics and delayed updates", () => {
         const cases: Input[] = [
-            { state: 1, nextState: 0.8, reward: 1, gamma: 0.99, criticRate: 0.1, actorRate: 0.1, tau: 0.05, policyDelay: 2, noiseStd: 0.2, steps: 8, w1: [0.5, 0.2], w2: [0.4, 0.3], theta: 0.3, seed: 11 },
-            { state: -1, nextState: 1.5, reward: -1, gamma: 0.5, criticRate: 0.2, actorRate: 0.15, tau: 0.3, policyDelay: 3, noiseStd: 0.5, steps: 10, w1: [1, -1], w2: [-0.5, 0.7], theta: 0.2, seed: 42 },
+            {
+                state: 1,
+                nextState: 0.8,
+                reward: 1,
+                gamma: 0.99,
+                criticRate: 0.1,
+                actorRate: 0.1,
+                tau: 0.05,
+                policyDelay: 2,
+                noiseStd: 0.2,
+                steps: 8,
+                w1: [0.5, 0.2],
+                w2: [0.4, 0.3],
+                theta: 0.3,
+                seed: 11,
+            },
+            {
+                state: -1,
+                nextState: 1.5,
+                reward: -1,
+                gamma: 0.5,
+                criticRate: 0.2,
+                actorRate: 0.15,
+                tau: 0.3,
+                policyDelay: 3,
+                noiseStd: 0.5,
+                steps: 10,
+                w1: [1, -1],
+                w2: [-0.5, 0.7],
+                theta: 0.2,
+                seed: 42,
+            },
             mod.defaultInput as Input,
         ];
         for (const input of cases) {
@@ -100,10 +136,18 @@ describe("TD3", () => {
             checkFrames(frames);
             const expected = reference(input);
             const final = frames[frames.length - 1]?.meta;
-            (final?.["w1"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.w1[i]!, 5));
-            (final?.["w2"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.w2[i]!, 5));
-            (final?.["w1Target"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.w1Target[i]!, 5));
-            (final?.["w2Target"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.w2Target[i]!, 5));
+            (final?.["w1"] as number[]).forEach((v, i) =>
+                expect(v).toBeCloseTo(expected.w1[i]!, 5),
+            );
+            (final?.["w2"] as number[]).forEach((v, i) =>
+                expect(v).toBeCloseTo(expected.w2[i]!, 5),
+            );
+            (final?.["w1Target"] as number[]).forEach((v, i) =>
+                expect(v).toBeCloseTo(expected.w1Target[i]!, 5),
+            );
+            (final?.["w2Target"] as number[]).forEach((v, i) =>
+                expect(v).toBeCloseTo(expected.w2Target[i]!, 5),
+            );
             expect(final?.["theta"]).toBeCloseTo(expected.theta, 5);
             expect(final?.["thetaTarget"]).toBeCloseTo(expected.thetaTarget, 5);
         }
@@ -112,8 +156,8 @@ describe("TD3", () => {
     it("updates the actor only on delayed steps", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
-        const step1 = frames[1]?.meta;
-        const step2 = frames[2]?.meta;
+        const step1 = frames.find((f) => f.meta["delayed"] === false)?.meta;
+        const step2 = frames.find((f) => f.meta["delayed"] === true)?.meta;
         expect(step1?.["delayed"]).toBe(false);
         expect(step2?.["delayed"]).toBe(true);
         expect(step1?.["theta"]).toBeCloseTo(input.theta, 6);

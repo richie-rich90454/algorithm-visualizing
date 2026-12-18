@@ -22,7 +22,10 @@ describe("Proportional Fair Scheduling", () => {
     it("picks the brute-force maximum ratio on random inputs", () => {
         for (let trial = 0; trial < 200; trial += 1) {
             const users = 2 + (trial % 6);
-            const rates = Array.from({ length: users }, (_, i) => ((trial * (i + 3) + i * i) % 17) + 1);
+            const rates = Array.from(
+                { length: users },
+                (_, i) => ((trial * (i + 3) + i * i) % 17) + 1,
+            );
             const averages = Array.from({ length: users }, (_, i) => ((trial + i * 5) % 9) + 1);
             let expected = 0;
             for (let i = 1; i < users; i += 1) {
@@ -37,10 +40,16 @@ describe("Proportional Fair Scheduling", () => {
             const window = 2 + (trial % 6);
             let averages = Array.from({ length: 4 }, (_, i) => i + 1);
             for (let slot = 0; slot < 15; slot += 1) {
-                const rates = Array.from({ length: 4 }, (_, i) => 1 + ((trial * i + slot * (i + 2)) % 11));
+                const rates = Array.from(
+                    { length: 4 },
+                    (_, i) => 1 + ((trial * i + slot * (i + 2)) % 11),
+                );
                 const expectedServed = pfArgmax(rates, averages);
-                const expectedNext = averages.map((a, i) =>
-                    (1 - 1 / window) * a + (i === expectedServed ? (1 / window) * rates[i]! : 0));
+                const expectedNext = averages.map(
+                    (a, i) =>
+                        (1 - 1 / window) * a +
+                        (i === expectedServed ? (1 / window) * rates[i]! : 0),
+                );
                 const result = pfStep(slot, rates, averages, window);
                 expect(result.step.served).toBe(expectedServed);
                 result.averages.forEach((a, i) => expect(a).toBeCloseTo(expectedNext[i]!, 10));

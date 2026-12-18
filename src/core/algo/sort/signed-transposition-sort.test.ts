@@ -51,9 +51,9 @@ describe("Signed Transposition Sort", () => {
             expect(frames.at(-1)?.entities.map((e) => e.value)).toEqual(expected);
             const absolute = input.map((v) => Math.abs(v)).sort((a, b) => a - b);
             for (const frame of frames) {
-                expect(frame.entities.map((e) => Math.abs(e.value as number)).sort((a, b) => a - b)).toEqual(
-                    absolute,
-                );
+                expect(
+                    frame.entities.map((e) => Math.abs(e.value as number)).sort((a, b) => a - b),
+                ).toEqual(absolute);
             }
         }
     });
@@ -94,6 +94,8 @@ describe("Signed Transposition Sort", () => {
     });
 
     it("is deterministic: running twice returns identical frames", () => {
-        expect(framesFor(signedTransposition.defaultInput)).toEqual(framesFor(signedTransposition.defaultInput));
+        expect(framesFor(signedTransposition.defaultInput)).toEqual(
+            framesFor(signedTransposition.defaultInput),
+        );
     });
 });

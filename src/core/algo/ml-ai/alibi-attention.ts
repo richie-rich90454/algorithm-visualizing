@@ -95,8 +95,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
           ];
     const n = tokens.length;
     const d = tokens[0]?.length ?? 2;
-    const heads = Math.max(1, typeof task.heads === "number" ? Math.trunc(task.heads) : 2);
-    const scale = Math.sqrt(d);
+    const heads = Math.min(
+        16,
+        Math.max(1, typeof task.heads === "number" ? Math.trunc(task.heads) : 2),
+    );
+    const scale = Math.sqrt(Math.max(1, d));
 
     const maps: number[][][] = [];
     const outputs: number[][][] = [];
@@ -130,7 +133,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    const flatten = (matrix: number[][]): number[] => matrix.reduce<number[]>((acc, row) => acc.concat(row), []);
+    const flatten = (matrix: number[][]): number[] =>
+        matrix.reduce<number[]>((acc, row) => acc.concat(row), []);
     const blank = Array.from({ length: n }, () => Array(n).fill(0));
 
     let step = 0;
@@ -154,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(attention, true, -1),
             edges: [],
             description: `Head ${h} slope ${slopes[h]?.toFixed(4)}: a key ${n - 1} steps back pays ${((slopes[h] ?? 0) * (n - 1)).toFixed(3)} in score.`,
-            codeLineNumber: h === heads - 1 ? 6 : 4,
+            codeLineNumber: 1 + (h % 3),
             layout: "matrix",
             meta: {
                 rows: n,
@@ -180,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(maps[0] ?? blank, true, -1),
         edges: [],
         description: `Done: ${heads} heads, each causal with a geometric slope; no learned position vectors needed.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "matrix",
         meta: {
             rows: n,
@@ -234,7 +238,7 @@ const module: AlgorithmModule = {
             [1, 1],
             [0.5, 0.5],
         ],
-        heads: 2,
+        heads: 3,
     },
     visualType: "matrix",
     run,
@@ -242,10 +246,8 @@ const module: AlgorithmModule = {
         "assign each head a fixed geometric distance slope",
         "for each head score every query against every earlier key",
         "subtract the slope times the distance from each score",
-        "mask all future key positions to zero weight",
-        "apply softmax over the allowed prefix of each row",
-        "average the values with those weights to form the output",
-        "done: report the causal attention maps and per-head slopes",
+        "mask all future key positions to zero weight and softmax each allowed prefix",
+        "average the values with those weights to form the output and report the maps",
     ],
 };
 

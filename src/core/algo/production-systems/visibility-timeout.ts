@@ -252,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(messages, event.message),
                     edges: [],
                     description: `Consumer C${message.consumer} acknowledges message ${event.message}; it is deleted permanently.`,
-                    codeLineNumber: 5,
+                    codeLineNumber: 4,
                     layout: "grid",
                     meta: snapshot(event.message, event.time, "ack"),
                 };
@@ -269,7 +269,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(messages, event.message),
                     edges: [],
                     description: `Visibility timeout expires for message ${event.message} without an acknowledge; it becomes visible again.`,
-                    codeLineNumber: 6,
+                    codeLineNumber: 5,
                     layout: "grid",
                     meta: snapshot(event.message, event.time, "expiry"),
                 };
@@ -298,7 +298,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(messages, event.message),
                     edges: [],
                     description: `Message ${event.message} has reached ${maxReceives} deliveries; the receive moves it to the dead-letter queue.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: 3,
                     layout: "grid",
                     meta: snapshot(event.message, event.time, "dead-letter"),
                 };
@@ -341,7 +341,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(messages, -1),
         edges: [],
         description: `Done: ${acked} acknowledged, ${dead} dead-lettered, ${messages.filter((message) => message.state !== "acked" && message.state !== "dead").length} still in the queue.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "grid",
         meta: {
             ...snapshot(-1, events.length > 0 ? events[events.length - 1]!.time : 0, "done"),
@@ -389,8 +389,7 @@ const module: AlgorithmModule = {
         "start with every message visible and zero deliveries",
         "order receive, acknowledge, and expiry events by time",
         "on receive, hide the message until now plus the visibility timeout",
-        "ignore a receive while the message is still hidden",
-        "move a message to the dead-letter queue after the maximum deliveries",
+        "ignore a receive while the message is still hidden; move a message to the dead-letter queue after the maximum deliveries",
         "on acknowledge, delete the message permanently",
         "on expiry without an acknowledge, make it visible again",
         "done: report acknowledged, dead-lettered, and still-visible messages",

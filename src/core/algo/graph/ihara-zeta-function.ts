@@ -55,6 +55,8 @@ const DEFAULT_GRAPH: Adjacency = {
     D: ["A", "B", "C"],
 };
 
+const MAX_VISITS = 200_000;
+
 function normalize(source: Adjacency): Adjacency {
     const labels = [...new Set([...Object.keys(source), ...Object.values(source).flat()])].sort();
     const sets = new Map(labels.map((label) => [label, new Set<string>()]));
@@ -186,11 +188,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap("Build both orientations of every edge as directed arcs.", 0);
 
     const path: number[] = [];
+    let visits = 0;
+    let capped = false;
     function* walk(
         start: number,
         current: number,
         depth: number,
     ): Generator<VisualFrame, void, unknown> {
+        visits += 1;
+        if (visits > MAX_VISITS) {
+            capped = true;
+            return;
+        }
         const arc = arcs[current] as { from: string; to: string; id: string };
         const first = arcs[start] as { from: string; to: string; id: string };
         if (depth >= 3 && arc.to === first.from && arc.from !== first.to) {
@@ -244,6 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             path.push(next);
             yield* walk(start, next, depth + 1);
             path.pop();
+            if (capped) return;
         }
     }
 
@@ -251,6 +261,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         path.push(start);
         yield* walk(start, start, 1);
         path.pop();
+        if (capped) break;
+    }
+
+    if (capped) {
+        yield snap(
+            `Walk enumeration exceeded ${MAX_VISITS} prefixes; prime cycles and coefficients are undecided.`,
+            5,
+            { coefficients: "undecided", primeCounts: "undecided", capped: true },
+        );
+        return;
     }
 
     const coefficients = new Array<number>(maxLength + 1).fill(0);

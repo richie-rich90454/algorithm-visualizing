@@ -17,7 +17,12 @@ interface Node {
     id: number;
 }
 
-function makeCells(rows: number, cols: number, cells: Array<[string, string]>, states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    rows: number,
+    cols: number,
+    cells: Array<[string, string]>,
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     const out: VisualEntity[] = [];
     for (let k = 0; k < rows * cols; k += 1) {
         const [label, value] = cells[k] ?? ["", ""];
@@ -45,7 +50,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rows = 4;
     const cols = 4;
 
-    const push = (cells: Array<[string, string]>, desc: string, line: number, states?: Map<number, EntityState>, encoded = ""): void => {
+    const push = (
+        cells: Array<[string, string]>,
+        desc: string,
+        line: number,
+        states?: Map<number, EntityState>,
+        encoded = "",
+    ): void => {
         frames.push({
             stepNumber: frames.length,
             entities: makeCells(rows, cols, cells, states),
@@ -85,7 +96,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (nodes.length === 1) {
         const only = nodes[0]!;
         codes[only.sym!] = "0";
-        push([[only.sym!, "0"]], "Single symbol - assigned code 0.", 4, new Map([[0, "sorted"]]));
+        push([[only.sym!, "0"]], "Single symbol - assigned code 0.", 3, new Map([[0, "sorted"]]));
     } else {
         while (nodes.length > 1) {
             nodes.sort((a, b) => a.freq - b.freq || a.id - b.id);
@@ -96,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             push(
                 nodes.slice(0, rows * cols).map((n) => [n.sym ?? `*${n.id}`, String(n.freq)]),
                 `Merging the two least frequent nodes into weight ${merged.freq}.`,
-                2,
+                1,
             );
         }
         const lengths = new Map<string, number>();
@@ -108,7 +119,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         };
         walk(nodes[0]!, 0);
-        const ordered = [...lengths.entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+        push(
+            [...lengths.entries()].map(([s, len]) => [s, String(len)]),
+            "Leaf depths give each symbol's code length.",
+            2,
+        );
+        const ordered = [...lengths.entries()].sort(
+            (a, b) => a[1] - b[1] || a[0].localeCompare(b[0]),
+        );
         let code = 0;
         let prevLen = 0;
         for (const [sym, len] of ordered) {
@@ -120,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         push(
             ordered.map(([s, len]) => [s, `${len} ${codes[s]}`]),
             "Assigned canonical codes sorted by length then symbol.",
-            4,
+            3,
             new Map(ordered.map((_, k) => [k, "sorted" as EntityState])),
         );
     }
@@ -128,9 +146,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let encoded = "";
     for (const ch of text) encoded += codes[ch];
     push(
-        [["bit string", encoded.slice(0, rows * cols * 6)], ["bits", String(encoded.length)], ["symbols", String(Object.keys(codes).length)], ["avg", (encoded.length / Math.max(1, text.length)).toFixed(2)]],
+        [
+            ["bit string", encoded.slice(0, rows * cols * 6)],
+            ["bits", String(encoded.length)],
+            ["symbols", String(Object.keys(codes).length)],
+            ["avg", (encoded.length / Math.max(1, text.length)).toFixed(2)],
+        ],
         `Encoded message uses ${encoded.length} bit(s).`,
-        5,
+        4,
         new Map([[0, "sorted"]]),
         encoded,
     );
@@ -139,12 +162,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const last = frames[frames.length - 1]!;
     yield {
         stepNumber: frames.length,
-        entities: makeCells(rows, cols, [["bit string", (last.meta.encoded as string).slice(0, 60)], ["bits", String(last.meta.totalBits)], ["symbols", String(last.meta.symbolCount)], ["done", "canonical"]], new Map([[3, "sorted"]])),
+        entities: makeCells(
+            rows,
+            cols,
+            [
+                ["bit string", (last.meta.encoded as string).slice(0, 60)],
+                ["bits", String(last.meta.totalBits)],
+                ["symbols", String(last.meta.symbolCount)],
+                ["done", "canonical"],
+            ],
+            new Map([[3, "sorted"]]),
+        ),
         edges: [],
         description: `Done: canonical Huffman code with ${Object.keys(codes).length} symbol(s) and ${encoded.length} bit(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
-        meta: { codes: { ...codes }, encoded, totalBits: encoded.length, symbolCount: Object.keys(codes).length, text, rows, cols },
+        meta: {
+            codes: { ...codes },
+            encoded,
+            totalBits: encoded.length,
+            symbolCount: Object.keys(codes).length,
+            text,
+            rows,
+            cols,
+        },
     };
 }
 
@@ -183,9 +224,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "count the frequency of every symbol",
         "repeatedly merge the two least frequent nodes into a Huffman tree",
-        "record each symbol's code length from its leaf depth",
-        "sort symbols by length and then alphabetically",
-        "give each symbol the next binary number of its length",
+        "walk the tree to record each symbol's code length",
+        "sort symbols by length then symbol and assign consecutive binary numbers",
         "concatenate the codes to encode the message",
         "done: report the canonical codebook and bit string",
     ],

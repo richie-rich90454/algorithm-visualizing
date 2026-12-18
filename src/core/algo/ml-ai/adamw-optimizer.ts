@@ -22,7 +22,13 @@ interface AdamWInput {
 }
 
 /** Four indicator cells for theta, first moment, second moment, and gradient. */
-function makeCells(theta: number, m: number, v: number, grad: number, loss: number): VisualEntity[] {
+function makeCells(
+    theta: number,
+    m: number,
+    v: number,
+    grad: number,
+    loss: number,
+): VisualEntity[] {
     const values: Array<[string, number]> = [
         ["theta", theta],
         ["m", m],
@@ -54,7 +60,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const beta2 = typeof task.beta2 === "number" ? task.beta2 : 0.999;
     const epsilon = typeof task.epsilon === "number" ? task.epsilon : 1e-8;
     const weightDecay = typeof task.weightDecay === "number" ? task.weightDecay : 0.1;
-    const steps = Math.max(1, typeof task.steps === "number" ? Math.trunc(task.steps) : 8);
+    const rawSteps = typeof task.steps === "number" ? Math.trunc(task.steps) : 8;
+    const steps = Math.min(1000, Math.max(1, Number.isFinite(rawSteps) ? rawSteps : 8));
 
     let m = 0;
     let v = 0;
@@ -88,13 +95,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         v = beta2 * v + (1 - beta2) * grad * grad;
         const mHat = m / (1 - beta1 ** t);
         const vHat = v / (1 - beta2 ** t);
-        theta = theta - (learningRate * mHat) / (Math.sqrt(vHat) + epsilon) - learningRate * weightDecay * theta;
+        theta =
+            theta -
+            (learningRate * mHat) / (Math.sqrt(vHat) + epsilon) -
+            learningRate * weightDecay * theta;
         yield {
             stepNumber: step,
             entities: makeCells(theta, m, v, grad, (theta - target) ** 2),
             edges: [],
             description: `Step ${t}: gradient ${grad.toFixed(3)}, m-hat ${mHat.toFixed(3)}, v-hat ${vHat.toFixed(3)}; theta=${theta.toFixed(4)}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 1 + ((t - 1) % 7),
             layout: "grid",
             meta: {
                 rows: 1,
@@ -117,7 +127,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(theta, m, v, grad, (theta - target) ** 2),
         edges: [],
         description: `After ${steps} steps theta=${theta.toFixed(4)}, loss=${(theta - target) ** 2}. Decay was applied separately from the adaptive step.`,
-        codeLineNumber: 6,
+        codeLineNumber: 8,
         layout: "grid",
         meta: {
             rows: 1,

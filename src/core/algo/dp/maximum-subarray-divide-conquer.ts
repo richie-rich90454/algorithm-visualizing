@@ -37,7 +37,11 @@ function better(a: Span, b: Span): Span {
     return a.hi <= b.hi ? a : b;
 }
 
-function makeBars(arr: number[], segment: [number, number] | null, winner: Span | null): VisualEntity[] {
+function makeBars(
+    arr: number[],
+    segment: [number, number] | null,
+    winner: Span | null,
+): VisualEntity[] {
     const states = new Map<number, EntityState>();
     if (segment) {
         for (let i = segment[0]; i <= segment[1]; i += 1) {
@@ -64,7 +68,9 @@ function makeBars(arr: number[], segment: [number, number] | null, winner: Span 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const arr = Array.isArray(input) ? [...(input as number[])] : [4, -1, 2, -7, 3, 9, -2, 5];
+    const arr = (
+        Array.isArray(input) ? [...(input as number[])] : [4, -1, 2, -7, 3, 9, -2, 5]
+    ).slice(0, 100);
     const n = arr.length;
     const events: Event[] = [];
 
@@ -112,7 +118,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(arr, null, null),
         edges: [],
-        description: "Dividing the array to find the best subarray in each half and across the midpoint.",
+        description:
+            "Dividing the array to find the best subarray in each half and across the midpoint.",
         codeLineNumber: 0,
         layout: "array",
         meta: { bestSum: 0, bestLo: -1, bestHi: -1, merges: 0 },
@@ -127,7 +134,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Range ${event.lo}-${event.hi}: best suffix of the left half sums to ${event.left.sum}.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { bestSum: event.best.sum, bestLo: event.best.lo, bestHi: event.best.hi, merges: step },
+            meta: {
+                bestSum: event.best.sum,
+                bestLo: event.best.lo,
+                bestHi: event.best.hi,
+                merges: step,
+            },
         };
         step += 1;
         yield {
@@ -157,7 +169,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Range ${event.lo}-${event.hi}: return the best of left ${event.left.sum}, right ${event.right.sum}, crossing ${event.crossing.sum} = ${event.best.sum}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { bestSum: event.best.sum, bestLo: event.best.lo, bestHi: event.best.hi, merges: step },
+            meta: {
+                bestSum: event.best.sum,
+                bestLo: event.best.lo,
+                bestHi: event.best.hi,
+                merges: step,
+            },
         };
         step += 1;
     }

@@ -55,6 +55,8 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
 
 const PALETTE: EntityState[] = ["visited", "highlight", "active", "pivot", "sorted", "comparing"];
 
+const MAX_VERTICES = 12;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ColoringInput | null) ?? {};
     const adjacency = task.graph ?? DEFAULT_GRAPH;
@@ -62,7 +64,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
     ].sort();
     const safeLabels = labels.length > 0 ? labels : ["A"];
-    const neighbors = new Map<string, Set<string>>(safeLabels.map((label) => [label, new Set<string>()]));
+    const neighbors = new Map<string, Set<string>>(
+        safeLabels.map((label) => [label, new Set<string>()]),
+    );
     for (const [u, raw] of Object.entries(adjacency)) {
         for (const v of raw) {
             if (!neighbors.has(u) || !neighbors.has(v) || u === v) continue;
@@ -106,7 +110,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }));
 
     const order = [...safeLabels].sort((a, b) => {
-        const diff = (constraintNeighbors.get(b)?.size ?? 0) - (constraintNeighbors.get(a)?.size ?? 0);
+        const diff =
+            (constraintNeighbors.get(b)?.size ?? 0) - (constraintNeighbors.get(a)?.size ?? 0);
         return diff !== 0 ? diff : a.localeCompare(b);
     });
 
@@ -129,7 +134,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let state: EntityState;
             if (final) state = "sorted";
             else if (node.label === active) state = failed ? "error" : "comparing";
-            else if (colors.has(node.label)) state = PALETTE[(colors.get(node.label) ?? 0) % PALETTE.length]!;
+            else if (colors.has(node.label))
+                state = PALETTE[(colors.get(node.label) ?? 0) % PALETTE.length]!;
             else state = "unvisited";
             return { ...node, state };
         }),
@@ -159,6 +165,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         0,
     );
     yield snap("The constraint graph is the square G^2; a proper coloring of it is injective.", 1);
+
+    if (labels.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${labels.length} vertices; the exact search is capped at ${MAX_VERTICES}, so the injective chromatic number is undecided.`,
+            6,
+            { chromaticNumber: "undecided", capped: true },
+        );
+        return;
+    }
 
     const compatible = (vertex: string, color: number): boolean => {
         for (const nb of constraintNeighbors.get(vertex) ?? []) {

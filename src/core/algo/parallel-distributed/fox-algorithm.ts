@@ -94,9 +94,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     let step = 0;
-    const cells = (activeA: [number, number], activeB: [number, number], activeC: [number, number]): VisualEntity[] => {
+    const cells = (
+        activeA: [number, number],
+        activeB: [number, number],
+        activeC: [number, number],
+    ): VisualEntity[] => {
         const entities: VisualEntity[] = [];
-        const push = (prefix: string, row: number, col: number, value: number, offset: number, state: EntityState): void => {
+        const push = (
+            prefix: string,
+            row: number,
+            col: number,
+            value: number,
+            offset: number,
+            state: EntityState,
+        ): void => {
             entities.push({
                 id: `${prefix}-${row}-${col}`,
                 type: "cell" as const,
@@ -112,9 +123,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         for (let r = 0; r < side; r += 1) {
             for (let col = 0; col < side; col += 1) {
-                const inA = Math.floor(r / block) === activeA[0] && Math.floor(col / block) === activeA[1];
-                const inB = Math.floor(r / block) === activeB[0] && Math.floor(col / block) === activeB[1];
-                const inC = Math.floor(r / block) === activeC[0] && Math.floor(col / block) === activeC[1];
+                const inA =
+                    Math.floor(r / block) === activeA[0] && Math.floor(col / block) === activeA[1];
+                const inB =
+                    Math.floor(r / block) === activeB[0] && Math.floor(col / block) === activeB[1];
+                const inC =
+                    Math.floor(r / block) === activeC[0] && Math.floor(col / block) === activeC[1];
                 push("a", r, col, matrixA[r]?.[col] ?? 0, 0, inA ? "comparing" : "unvisited");
                 push("b", r, col, matrixB[r]?.[col] ?? 0, side, inB ? "comparing" : "unvisited");
                 push("c", r, col, c[r]?.[col] ?? 0, 2 * side, inC ? "active" : "unvisited");
@@ -145,7 +159,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(`Fox multiplication on a ${grid}x${grid} processor grid with ${block}x${block} blocks.`, 0);
+    yield frame(
+        `Fox multiplication on a ${grid}x${grid} processor grid with ${block}x${block} blocks.`,
+        0,
+    );
 
     for (let k = 0; k < grid; k += 1) {
         const edges: VisualEdge[] = [];
@@ -166,12 +183,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         yield frame(
-            `Step ${k + 1}: each row broadcasts its next A block, multiplies it by the held B block, and accumulates into C.`,
-            2,
+            `Step ${k + 1}: each row broadcasts its next A block along the row.`,
+            1,
             [0, k],
             [0, k],
             [0, 0],
             edges,
+        );
+        yield frame(
+            `Step ${k + 1}: the broadcast A block multiplies the held B block and accumulates into C.`,
+            2,
+            [0, k],
+            [0, k],
+            [0, 0],
         );
 
         const shifted: Block[][] = [];
@@ -183,10 +207,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         bCurrent.length = 0;
         bCurrent.push(...shifted);
-        yield frame(`Step ${k + 1}: every processor shifts its B block one row up for the next round.`, 4);
+        yield frame(
+            `Step ${k + 1}: every processor shifts its B block one row up for the next round.`,
+            3,
+        );
     }
 
-    yield frame(`Multiplication complete; each processor has accumulated its ${block}x${block} block of C.`, 6);
+    yield frame(
+        `Multiplication complete; each processor has accumulated its ${block}x${block} block of C.`,
+        4,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -222,13 +252,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "split A and B into sqrt(p) by sqrt(p) blocks",
-        "give processor (i,j) blocks A[i][j] and B[i][j]",
-        "for step k from 0 to sqrt(p)-1",
-        "broadcast A[i][(i+k) mod sqrt(p)] along row i",
-        "multiply it by B[(i+k) mod sqrt(p)][j] and add into C[i][j]",
+        "split A and B into blocks and give processor (i,j) blocks A[i][j] and B[i][j]",
+        "for step k broadcast A[i][(i+k) mod sqrt(p)] along row i",
+        "multiply it by the held B block and add into C[i][j]",
         "shift every B block one row up cyclically",
-        "repeat until all steps are done",
         "done: each processor owns one block of the product C",
     ],
 };

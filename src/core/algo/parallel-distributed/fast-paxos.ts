@@ -96,10 +96,14 @@ function makeCells(data: FastPaxosData, states: EntityState[]): VisualEntity[] {
 
 /** The Fast Paxos generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        acceptors?: number; fastQuorum?: number; value?: number;
-        accepts?: number; conflictValues?: number[];
-    } | null) ?? {};
+    const task =
+        (input as {
+            acceptors?: number;
+            fastQuorum?: number;
+            value?: number;
+            accepts?: number;
+            conflictValues?: number[];
+        } | null) ?? {};
     const data = simulateFastPaxos(
         task.acceptors ?? 5,
         task.fastQuorum ?? 4,
@@ -108,8 +112,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.isArray(task.conflictValues) ? task.conflictValues : [9],
     );
 
+    let step = 0;
     yield {
-        stepNumber: 0,
+        stepNumber: step++,
         entities: makeCells(data, Array<EntityState>(data.acceptors).fill("idle")),
         edges: [],
         description: `Fast Paxos with ${data.acceptors} acceptors; a value needs ${data.fastQuorum} matching fast accepts to be chosen in one round trip.`,
@@ -118,15 +123,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { acceptors: data.acceptors, fastQuorum: data.fastQuorum, phase: "setup", chosen: 0 },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(data, Array<EntityState>(data.acceptors).fill("idle")),
+        edges: [],
+        description: `Each acceptor accepts the first value it sees: ${data.held.map((v) => (v === -1 ? "silent" : v)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            acceptors: data.acceptors,
+            fastQuorum: data.fastQuorum,
+            phase: "accept",
+            chosen: 0,
+        },
+    };
+
     const fastStates: EntityState[] = data.held.map((value) =>
         value === -1 ? "idle" : value === data.value ? "sorted" : "comparing",
     );
     yield {
-        stepNumber: 1,
+        stepNumber: step++,
         entities: makeCells(data, fastStates),
         edges: [],
         description: `Fast round: ${data.accepts} accept(s) for ${data.value}, ${data.conflicts} conflicting value(s), and ${data.silent} silent acceptor(s).`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "grid",
         meta: {
             acceptors: data.acceptors,
@@ -139,30 +159,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     if (!data.fastChosen) {
-        const recoveryStates: EntityState[] = data.held.map((value) => (value === -1 ? "unvisited" : "active"));
+        const recoveryStates: EntityState[] = data.held.map((value) =>
+            value === -1 ? "unvisited" : "active",
+        );
         yield {
-            stepNumber: 2,
+            stepNumber: step++,
             entities: makeCells(data, recoveryStates),
             edges: [],
             description: `Fast quorum not reached; a coordinator collects the highest accepted value, ${data.recoveryValue}, in a classic recovery round.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { acceptors: data.acceptors, phase: "recovery", recoveryValue: data.recoveryValue, chosen: 0 },
+            meta: {
+                acceptors: data.acceptors,
+                phase: "recovery",
+                recoveryValue: data.recoveryValue,
+                chosen: 0,
+            },
         };
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeCells(data, fastStates),
+        edges: [],
+        description: data.fastChosen
+            ? `${data.accepts} matching accept(s) reach the fast quorum of ${data.fastQuorum}: value ${data.value} is chosen.`
+            : `Recovery proposes the highest accepted value ${data.recoveryValue}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            acceptors: data.acceptors,
+            phase: "decide",
+            fastChosen: data.fastChosen ? 1 : 0,
+            recoveryValue: data.recoveryValue,
+            chosen: 1,
+        },
+    };
 
     const finalStates: EntityState[] = data.held.map((value) => {
         if (value === data.finalValue) return "sorted";
         return value === -1 ? "unvisited" : "active";
     });
     yield {
-        stepNumber: data.fastChosen ? 2 : 3,
+        stepNumber: step,
         entities: makeCells(data, finalStates),
         edges: [],
         description: data.fastChosen
             ? `Fast path succeeded: value ${data.finalValue} is chosen with ${data.accepts} matching accepts.`
             : `Recovery decided: value ${data.finalValue} is chosen after the fallback round.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             acceptors: data.acceptors,
@@ -211,10 +256,7 @@ const module: AlgorithmModule = {
         "client broadcasts value v to all acceptors in a fast round",
         "each acceptor accepts the first value it sees",
         "count matching accepts for v",
-        "if the count reaches the fast quorum declare v chosen",
-        "otherwise start a classic recovery round",
-        "collect the highest value accepted by a majority",
-        "propose and choose that highest value",
+        "if the count reaches the fast quorum declare v chosen, otherwise recover the highest accepted value",
         "done: report the chosen value and which path decided it",
     ],
 };

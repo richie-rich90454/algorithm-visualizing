@@ -165,17 +165,14 @@ function makeCells(
 
 /** Alternating least squares on a sparse explicit rating matrix. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as
-            | {
-                  ratings?: number[][];
-                  rank?: number;
-                  iterations?: number;
-                  lambda?: number;
-                  seed?: number;
-              }
-            | null
-    ) ?? {};
+    const task =
+        (input as {
+            ratings?: number[][];
+            rank?: number;
+            iterations?: number;
+            lambda?: number;
+            seed?: number;
+        } | null) ?? {};
     const ratings: number[][] = task.ratings ?? [
         [5, 3, 0, 1, 0],
         [4, 0, 0, 1, 2],
@@ -184,7 +181,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const userCount = ratings.length;
     const itemCount = ratings[0]?.length ?? 0;
-    const rank = Math.max(1, Math.min(task.rank ?? 2, Math.max(1, Math.min(userCount, itemCount))));
+    const rank = Math.max(
+        1,
+        Math.min(
+            Number.isFinite(task.rank) ? Math.floor(task.rank as number) : 2,
+            Math.max(1, Math.min(userCount, itemCount)),
+        ),
+    );
     const iterations = Math.max(1, Math.min(25, Math.floor(task.iterations ?? 3)));
     const lambda = Math.max(0, task.lambda ?? 0.1);
     const seed = Math.floor(task.seed ?? 5);

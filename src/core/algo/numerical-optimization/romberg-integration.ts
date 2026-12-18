@@ -61,7 +61,12 @@ export function exactIntegral(name: FunctionName, a: number, b: number): number 
 }
 
 /** Build the full Romberg table; entry [k][j] is valid for j <= k. */
-export function rombergTable(f: (x: number) => number, a: number, b: number, levels: number): number[][] {
+export function rombergTable(
+    f: (x: number) => number,
+    a: number,
+    b: number,
+    levels: number,
+): number[][] {
     const table: number[][] = [];
     for (let k = 0; k < levels; k += 1) {
         const h = (b - a) / Math.pow(2, k);
@@ -80,7 +85,10 @@ export function rombergTable(f: (x: number) => number, a: number, b: number, lev
         for (let j = 1; j <= k; j += 1) {
             const previousRow = table[k - 1] as number[];
             const factor = Math.pow(4, j) - 1;
-            row.push((row[j - 1] as number) + ((row[j - 1] as number) - (previousRow[j - 1] as number)) / factor);
+            row.push(
+                (row[j - 1] as number) +
+                    ((row[j - 1] as number) - (previousRow[j - 1] as number)) / factor,
+            );
         }
         table.push(row);
     }
@@ -116,8 +124,10 @@ function makeCells(table: number[][], visible: number, activeColumn: number): Vi
 
 /** The Romberg integration generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { func?: FunctionName; a?: number; b?: number; levels?: number } | null) ?? {};
-    const name: FunctionName = task.func && ["x^2", "sin", "exp", "cos"].includes(task.func) ? task.func : "x^2";
+    const task =
+        (input as { func?: FunctionName; a?: number; b?: number; levels?: number } | null) ?? {};
+    const name: FunctionName =
+        task.func && ["x^2", "sin", "exp", "cos"].includes(task.func) ? task.func : "x^2";
     const a = typeof task.a === "number" ? task.a : 0;
     const b = typeof task.b === "number" ? task.b : 1;
     const levels = Math.min(10, Math.max(1, Math.floor(Number(task.levels ?? 5)) || 5));
@@ -145,9 +155,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(table, k, 0),
             edges: [],
             description: `Level ${k}: composite trapezoid with ${Math.pow(2, k)} panel(s) gives R[${k}][0] = ${trapezoid.toFixed(9)}.`,
-            codeLineNumber: k === 0 ? 1 : 3,
+            codeLineNumber: k === 0 ? 1 : 2,
             layout: "grid",
-            meta: { rows: levels, cols, level: k, estimate: trapezoid, exact, error: Math.abs(trapezoid - exact), func: name },
+            meta: {
+                rows: levels,
+                cols,
+                level: k,
+                estimate: trapezoid,
+                exact,
+                error: Math.abs(trapezoid - exact),
+                func: name,
+            },
         };
 
         for (let j = 1; j <= k; j += 1) {
@@ -157,9 +175,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(table, k, j),
                 edges: [],
                 description: `Richardson step R[${k}][${j}] = ${value.toFixed(9)} cancels the leading error using R[${k - 1}][${j - 1}].`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "grid",
-                meta: { rows: levels, cols, level: k, column: j, estimate: value, exact, error: Math.abs(value - exact), func: name },
+                meta: {
+                    rows: levels,
+                    cols,
+                    level: k,
+                    column: j,
+                    estimate: value,
+                    exact,
+                    error: Math.abs(value - exact),
+                    func: name,
+                },
             };
         }
     }
@@ -169,9 +196,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(table, levels - 1, levels - 1),
         edges: [],
         description: `Romberg estimate ${estimate.toFixed(12)} for ${name} on [${a}, ${b}]; exact value ${exact.toFixed(12)}, error ${Math.abs(estimate - exact).toExponential(2)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: levels, cols, level: levels, estimate, exact, error: Math.abs(estimate - exact), func: name, bottomRow: table[levels - 1] ?? [] },
+        meta: {
+            rows: levels,
+            cols,
+            level: levels,
+            estimate,
+            exact,
+            error: Math.abs(estimate - exact),
+            func: name,
+            bottomRow: table[levels - 1] ?? [],
+        },
     };
 }
 
@@ -210,12 +246,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute the single-panel trapezoid R zero zero",
-        "for each level k halve the step size",
-        "sum new midpoint values for the refined trapezoid",
-        "store the refined trapezoid in column zero",
-        "for each later column j up to k extrapolate",
-        "subtract the previous row and divide by four to the j minus one",
-        "add that correction to the current entry",
+        "for each level k halve the step size; sum new midpoint values for the refined trapezoid",
+        "store the refined trapezoid in column zero; for each later column j up to k extrapolate",
+        "subtract the previous row and divide by four to the j minus one; add that correction to the current entry",
         "done: report the bottom-right estimate and its error",
     ],
 };

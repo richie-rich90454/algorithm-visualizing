@@ -21,4 +21,13 @@ describe("MarchingSquaresIsocontour", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("extracts the eight crossings of the single-peak field", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        // Hand count: each of the four cells has exactly two sign changes.
+        const tally = frames.find((frame) => frame.meta.crossings !== undefined)!;
+        expect(tally.meta.crossings).toBe(8);
+        expect(tally.meta.segments).toBe(4);
+        expect(frames[frames.length - 1]!.meta.segments).toBe(4);
+    });
 });

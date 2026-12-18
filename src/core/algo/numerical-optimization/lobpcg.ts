@@ -108,7 +108,9 @@ function orthonormalize(vectors: number[][]): number[][] {
         for (let pass = 0; pass < 2; pass += 1) {
             for (const column of basis) {
                 const projection = dot(candidate, column);
-                candidate = candidate.map((value, index) => value - projection * (column[index] ?? 0));
+                candidate = candidate.map(
+                    (value, index) => value - projection * (column[index] ?? 0),
+                );
             }
         }
         const length = norm(candidate);
@@ -119,7 +121,12 @@ function orthonormalize(vectors: number[][]): number[][] {
     return basis;
 }
 
-function makeBars(vector: number[], rho: number, residual: number, converged: boolean): VisualEntity[] {
+function makeBars(
+    vector: number[],
+    rho: number,
+    residual: number,
+    converged: boolean,
+): VisualEntity[] {
     const bars: VisualEntity[] = vector.map((value, index) => ({
         id: `x-${index}`,
         type: "bar",
@@ -170,14 +177,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [0, 1, 2],
           ];
     const n = matrix.length;
-    const start = Array.isArray(task.start) && task.start.length === n ? task.start.map(Number) : new Array<number>(n).fill(1);
+    const start =
+        Array.isArray(task.start) && task.start.length === n
+            ? task.start.map(Number)
+            : new Array<number>(n).fill(1);
     const iterations = Math.min(200, Math.max(1, Math.floor(task.iterations ?? 30)));
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-8;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-8;
     const usePreconditioner = task.precondition !== false;
 
     let x = [...start];
     let length = norm(x);
-    x = length > 1e-12 ? x.map((value) => value / length) : new Array<number>(n).fill(0).map((_, i) => (i === 0 ? 1 : 0));
+    x =
+        length > 1e-12
+            ? x.map((value) => value / length)
+            : new Array<number>(n).fill(0).map((_, i) => (i === 0 ? 1 : 0));
     let p: number[] | null = null;
     let rho = 0;
     let residual = Number.POSITIVE_INFINITY;
@@ -213,6 +227,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
+    // Seed the Rayleigh quotient and residual so the opening frame is finite.
+    {
+        const ax = matVec(matrix, x);
+        rho = dot(x, ax);
+        residual = norm(ax.map((value, index) => value - rho * (x[index] ?? 0)));
+    }
     yield emit(`Minimize the Rayleigh quotient of a ${n} by ${n} symmetric matrix.`, 0, 0);
 
     for (let k = 0; k < iterations && !converged; k += 1) {
@@ -227,7 +247,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         if (residual < tolerance) {
             converged = true;
-            yield emit(`Residual below tolerance, stop with eigenvalue ${rho.toFixed(8)}.`, 2, p ? 3 : 2);
+            yield emit(
+                `Residual below tolerance, stop with eigenvalue ${rho.toFixed(8)}.`,
+                2,
+                p ? 3 : 2,
+            );
             break;
         }
 

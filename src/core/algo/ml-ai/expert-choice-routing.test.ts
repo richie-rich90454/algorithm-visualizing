@@ -8,7 +8,7 @@ import mod, { chooseTokens } from "./expert-choice-routing";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number, experts: number): void {
-    expect(frames.length).toBe(experts + 2);
+    expect(frames.length).toBe(3 * experts + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("matrix");
@@ -43,7 +43,7 @@ describe("Expert-Choice Routing", () => {
             }
         }
         for (let expert = 0; expert < experts; expert += 1) {
-            const frame = frames[expert + 1];
+            const frame = frames[expert * 3 + 3];
             const selected = frame?.meta["selected"] as number[];
             expect(selected).toEqual(expectedByExpert[expert]);
             expect(selected.length).toBe(input.k);

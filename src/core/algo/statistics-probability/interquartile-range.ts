@@ -49,9 +49,7 @@ function medianOfSorted(sorted: number[]): number {
         return 0;
     }
     const mid = Math.floor(n / 2);
-    return n % 2 === 1
-        ? (sorted[mid] ?? 0)
-        : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
+    return n % 2 === 1 ? (sorted[mid] ?? 0) : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
 }
 
 /** Split sorted data into quartiles via the median-of-halves convention. */
@@ -188,8 +186,6 @@ const module: AlgorithmModule = {
         "split the sorted values into equal lower and upper halves",
         "set Q1 to the median of the lower half",
         "set Q3 to the median of the upper half",
-        "set IQR to Q3 minus Q1 and form the 1.5 IQR fences",
-        "done: report the interquartile range and flagged values",
     ],
 };
 

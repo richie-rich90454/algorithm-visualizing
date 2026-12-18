@@ -92,7 +92,13 @@ function majority(rows: Row[], target: string): string {
     return best;
 }
 
-function buildTree(rows: Row[], attrs: string[], target: string, depth: number, maxDepth: number): TreeNode {
+function buildTree(
+    rows: Row[],
+    attrs: string[],
+    target: string,
+    depth: number,
+    maxDepth: number,
+): TreeNode {
     if (rows.length === 0) return { leaf: "" };
     if (entropy(rows, target) < 1e-12 || attrs.length === 0 || depth >= maxDepth) {
         return { leaf: majority(rows, target) };
@@ -131,7 +137,14 @@ function countLeaves(tree: TreeNode): number {
     return total;
 }
 
-function makeBars(attrs: string[], gains: number[], splits: number[], ratios: number[], revealed: number, chosen: number): VisualEntity[] {
+function makeBars(
+    attrs: string[],
+    gains: number[],
+    splits: number[],
+    ratios: number[],
+    revealed: number,
+    chosen: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const kinds = ["gain", "split", "ratio"];
     const all = [gains, splits, ratios];
@@ -181,7 +194,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const gains = attributes.map((attr) => informationGain(rows, attr, target));
     const splits = attributes.map((attr) => splitInformation(rows, attr));
-    const ratios = attributes.map((attr, i) => (splits[i] ?? 0) > 1e-12 ? (gains[i] ?? 0) / (splits[i] ?? 0) : 0);
+    const ratios = attributes.map((attr, i) =>
+        (splits[i] ?? 0) > 1e-12 ? (gains[i] ?? 0) / (splits[i] ?? 0) : 0,
+    );
     let chosen = 0;
     for (let i = 1; i < ratios.length; i += 1) {
         if ((ratios[i] ?? 0) > (ratios[chosen] ?? 0)) chosen = i;
@@ -189,7 +204,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const tree = buildTree(rows, attributes, target, 0, maxDepth);
     const correct = rows.filter((row) => predict(tree, row) === (row[target] ?? "")).length;
     const accuracy = correct / Math.max(1, rows.length);
-    const base = { attributes: attributes.slice(), gains: gains.slice(), splits: splits.slice(), ratios: ratios.slice(), chosen, accuracy, rowCount: rows.length };
+    const base = {
+        attributes: attributes.slice(),
+        gains: gains.slice(),
+        splits: splits.slice(),
+        ratios: ratios.slice(),
+        chosen,
+        accuracy,
+        rowCount: rows.length,
+    };
 
     let step = 0;
     yield {
@@ -208,8 +231,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(attributes, gains, splits, ratios, a, -1),
             edges: [],
-            description: `Attribute ${attributes[a]}: information gain ${(gains[a] ?? 0).toFixed(4)}, split information ${(splits[a] ?? 0).toFixed(4)}, gain ratio ${(ratios[a] ?? 0).toFixed(4)}.`,
-            codeLineNumber: a === attributes.length - 1 ? 4 : 2,
+            description: `Attribute ${attributes[a]}: information gain ${(gains[a] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { ...base, phase: a + 1 },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(attributes, gains, splits, ratios, a, -1),
+            edges: [],
+            description: `Attribute ${attributes[a]}: split information ${(splits[a] ?? 0).toFixed(4)}, gain ratio ${(ratios[a] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 2,
             layout: "array",
             meta: { ...base, phase: a + 1 },
         };
@@ -221,9 +254,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(attributes, gains, splits, ratios, attributes.length - 1, chosen),
         edges: [],
         description: `Split on ${attributes[chosen]} with the highest gain ratio ${(ratios[chosen] ?? 0).toFixed(4)}; training accuracy ${(accuracy * 100).toFixed(1)} percent.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
         layout: "array",
-        meta: { ...base, phase: attributes.length + 1, chosenAttribute: attributes[chosen], leafCount: countLeaves(tree) },
+        meta: {
+            ...base,
+            phase: attributes.length + 1,
+            chosenAttribute: attributes[chosen],
+            leafCount: countLeaves(tree),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(attributes, gains, splits, ratios, attributes.length - 1, chosen),
+        edges: [],
+        description: `Recursively split until every branch is pure: the tree has ${countLeaves(tree)} leaves.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { ...base, phase: attributes.length + 2, leafCount: countLeaves(tree) },
     };
     step += 1;
 
@@ -232,7 +281,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(attributes, gains, splits, ratios, attributes.length - 1, chosen),
         edges: [],
         description: `Done: tree has ${countLeaves(tree)} leaves and classifies ${correct} of ${rows.length} training rows correctly.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { ...base, phase: attributes.length + 2, correct, done: true },
     };
@@ -285,8 +334,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the training rows and candidate attributes",
         "for each attribute compute the information gain",
-        "compute the split information of that attribute",
-        "divide gain by split information to get the gain ratio",
+        "compute its split information and gain ratio",
         "choose the attribute with the largest gain ratio",
         "split there and recurse until a branch is pure",
         "done: report the tree and its training accuracy",

@@ -18,4 +18,9 @@ describe("SosDpSumOverSubsets", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("sums every subset to 36", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(36);
+    });
 });

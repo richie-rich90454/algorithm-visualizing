@@ -50,7 +50,8 @@ export const GRU_PARAMS = {
 };
 
 const sigmoid = (v: number): number => 1 / (1 + Math.exp(-v));
-const dot = (row: number[], v: number[]): number => row.reduce((sum, w, i) => sum + w * (v[i] ?? 0), 0);
+const dot = (row: number[], v: number[]): number =>
+    row.reduce((sum, w, i) => sum + w * (v[i] ?? 0), 0);
 
 /** One GRU cell update: reset, candidate, update, and blend. */
 export function gruStep(hPrev: number[], x: number[]) {
@@ -59,12 +60,15 @@ export function gruStep(hPrev: number[], x: number[]) {
     const r = GRU_PARAMS.Wr.map((row, i) => sigmoid(dot(row, concat) + (GRU_PARAMS.br[i] ?? 0)));
     const resetState = hPrev.map((value, i) => value * (r[i] ?? 0));
     const candidateInput = [...resetState, ...x];
-    const hTilde = GRU_PARAMS.Wh.map((row, i) => Math.tanh(dot(row, candidateInput) + (GRU_PARAMS.bh[i] ?? 0)));
+    const hTilde = GRU_PARAMS.Wh.map((row, i) =>
+        Math.tanh(dot(row, candidateInput) + (GRU_PARAMS.bh[i] ?? 0)),
+    );
     const h = hPrev.map((value, i) => (1 - (z[i] ?? 0)) * value + (z[i] ?? 0) * (hTilde[i] ?? 0));
     return { h, z, r, hTilde };
 }
 
-const flatten = (rows: number[][]): number[] => rows.reduce<number[]>((acc, row) => acc.concat(row), []);
+const flatten = (rows: number[][]): number[] =>
+    rows.reduce<number[]>((acc, row) => acc.concat(row), []);
 
 function makeCells(state: number[]): VisualEntity[] {
     return state.map((value, i) => ({
@@ -119,7 +123,98 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let t = 0; t < sequence.length; t += 1) {
-        const result = gruStep(h, sequence[t] ?? []);
+        const first = t === 0;
+        const x = sequence[t] ?? [];
+        const hPrev = h.slice();
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(h),
+                edges: [],
+                description: `Step 0: concatenate the previous state [${hPrev.map((v) => v.toFixed(2)).join(", ")}] with the input [${x.map((v) => v.toFixed(2)).join(", ")}].`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: h.length,
+                    d: h.length,
+                    steps: sequence.length,
+                    phase: "step",
+                    t,
+                    trajectory: flatten(trajectory),
+                    gates: [],
+                    resets: [],
+                    candidates: [],
+                },
+            };
+            step += 1;
+        }
+        const result = gruStep(hPrev, x);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(h),
+                edges: [],
+                description: `Update gate z = sigmoid(Wz [h, x]) = [${result.z.map((v) => v.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: h.length,
+                    d: h.length,
+                    steps: sequence.length,
+                    phase: "step",
+                    t,
+                    trajectory: flatten(trajectory),
+                    gates: result.z,
+                    resets: [],
+                    candidates: [],
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(h),
+                edges: [],
+                description: `Reset gate r = sigmoid(Wr [h, x]) = [${result.r.map((v) => v.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: h.length,
+                    d: h.length,
+                    steps: sequence.length,
+                    phase: "step",
+                    t,
+                    trajectory: flatten(trajectory),
+                    gates: result.z,
+                    resets: result.r,
+                    candidates: [],
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(h),
+                edges: [],
+                description: `Candidate h~ = tanh(Wh [r * h, x]) = [${result.hTilde.map((v) => v.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: h.length,
+                    d: h.length,
+                    steps: sequence.length,
+                    phase: "step",
+                    t,
+                    trajectory: flatten(trajectory),
+                    gates: result.z,
+                    resets: result.r,
+                    candidates: result.hTilde,
+                },
+            };
+            step += 1;
+        }
         h = result.h;
         trajectory.push(h.slice());
         gates.push(result.z);
@@ -129,8 +224,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(h),
             edges: [],
-            description: `Step ${t}: update gate [${result.z.map((v) => v.toFixed(2)).join(", ")}], reset gate [${result.r.map((v) => v.toFixed(2)).join(", ")}], hidden [${h.map((v) => v.toFixed(2)).join(", ")}].`,
-            codeLineNumber: 3,
+            description: `Step ${t}: blend (1 - z) * h_prev + z * h~: update gate [${result.z.map((v) => v.toFixed(2)).join(", ")}], reset gate [${result.r.map((v) => v.toFixed(2)).join(", ")}], hidden [${h.map((v) => v.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -200,7 +295,14 @@ const module: AlgorithmModule = {
     name: "GRU Cell Step",
     category: "ml-ai",
     complexity: { time: "O(T * d_h * (d_h + d_x))", space: "O(T * d_h)" },
-    defaultInput: { h0: [0, 0], sequence: [[1, 0], [0, 1], [-1, 0.5]] },
+    defaultInput: {
+        h0: [0, 0],
+        sequence: [
+            [1, 0],
+            [0, 1],
+            [-1, 0.5],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [

@@ -50,7 +50,10 @@ function ringDistance(from: number, to: number, size: number): number {
  * @param states Optional `row,col` → state overrides.
  * @returns Cell entities for the grid layout.
  */
-function makeCells(matrix: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    matrix: number[][],
+    states: Map<string, EntityState> = new Map(),
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < matrix.length; row += 1) {
         const r = matrix[row];
@@ -82,8 +85,9 @@ function makeCells(matrix: number[][], states: Map<string, EntityState> = new Ma
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { ring?: string; key?: string } | null) ?? {};
-    const ring = task.ring ?? "godding";
-    const key = task.key ?? "gd";
+    // shortcut: frame count is quadratic in ring length, cap the input for display
+    const ring = String(task.ring ?? "godding").slice(0, 12);
+    const key = String(task.key ?? "gd").slice(0, 12);
     const m = ring.length;
     let step = 0;
 
@@ -125,7 +129,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(matrix, new Map(firstPositions.map((p) => [`0,${p}`, "active" as EntityState]))),
+        entities: makeCells(
+            matrix,
+            new Map(firstPositions.map((p) => [`0,${p}`, "active" as EntityState])),
+        ),
         edges: [],
         description: `Ring "${ring}". Typing the first key from position 0 costs distance plus one press.`,
         codeLineNumber: 0,
@@ -238,7 +245,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     if (!Number.isFinite(answer)) answer = 0;
 
-    const finalStates = new Map<string, EntityState>([[`${matrix.length - 1},${bestCol}`, "sorted"]]);
+    const finalStates = new Map<string, EntityState>([
+        [`${matrix.length - 1},${bestCol}`, "sorted"],
+    ]);
     yield {
         stepNumber: step,
         entities: makeCells(matrix, finalStates),

@@ -83,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lo = 0;
     let hi = a.length - 1;
     let pos = a.length;
-    while (lo <= hi && step < 9) {
+    while (lo <= hi) {
         const mid = Math.floor((lo + hi) / 2);
         const v = a[mid] as number;
         comparisons += 1;
@@ -103,25 +103,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             hi = mid - 1;
         }
     }
-    const bridge = Math.min(pos, b.length - 1);
+    // Bridge: the target is above A[pos-1] (when pos > 0), so no B entry at or
+    // below that anchor can match and the walk may start past it.
+    const anchor = pos > 0 ? (a[pos - 1] as number) : Number.NEGATIVE_INFINITY;
+    let start = 0;
+    while (start < b.length && (b[start] as number) <= anchor) start += 1;
     yield {
         stepNumber: step,
         entities: makeBars(
             labels,
             new Map<number, EntityState>([
-                [pos < a.length ? pos : 0, "highlight"],
-                [a.length + Math.max(bridge, 0), "comparing"],
+                [pos < a.length ? pos : Math.max(a.length - 1, 0), "highlight"],
+                ...(a.length + start < labels.length
+                    ? ([[a.length + start, "comparing"]] as Array<[number, EntityState]>)
+                    : []),
             ]),
         ),
         edges: [],
-        description: `Bridge from A position ${pos} into B at index ${Math.max(bridge, 0)}.`,
+        description: `Bridge from A position ${pos} into B at index ${start}.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { comparisons, target },
+        meta: { comparisons, target, bridge: start },
     };
     step += 1;
     let verified = -1;
-    for (let i = Math.max(bridge - 1, 0); i < b.length && step < 12; i += 1) {
+    for (let i = start; i < b.length; i += 1) {
         comparisons += 1;
         const hit = b[i] === target;
         yield {
@@ -138,6 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             verified = a.length + i;
             break;
         }
+        if ((b[i] as number) > target) break;
     }
     if (verified < 0) {
         const inA = a.indexOf(target);
@@ -167,25 +174,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Fractional cascading speeds up searching for the same key across multiple sorted lists. After one binary search in the first list, precomputed bridge pointers tell roughly where to look in the next list, so the follow-up is a short walk rather than a fresh search.",
-        "invariants": [
+        intuition:
+            "Fractional cascading speeds up searching for the same key across multiple sorted lists. After one binary search in the first list, precomputed bridge pointers tell roughly where to look in the next list, so the follow-up is a short walk rather than a fresh search.",
+        invariants: [
             "Each bridge pointer maps a position in one list to a nearby position in the next.",
-            "The target's true position is within a bounded number of steps of the bridged position."
+            "The target's true position is within a bounded number of steps of the bridged position.",
         ],
-        "correctness": "Sortedness plus the bridge construction guarantees the target lies in the short scanned window, so descending the lists in order finds it in every list that contains it.",
-        "complexityRationale": "The first search costs O(log n) and each of the k remaining lists needs only O(1) walking, so O(log n + k) total. Augmenting lists with bridges uses O(n) space.",
-        "uses": [
+        correctness:
+            "Sortedness plus the bridge construction guarantees the target lies in the short scanned window, so descending the lists in order finds it in every list that contains it.",
+        complexityRationale:
+            "The first search costs O(log n) and each of the k remaining lists needs only O(1) walking, so O(log n + k) total. Augmenting lists with bridges uses O(n) space.",
+        uses: [
             "Point location in geometric subdivisions",
             "Multi-index database lookups",
-            "Searching the same key in layered indexes"
+            "Searching the same key in layered indexes",
         ],
-        "references": [
+        references: [
             "Chazelle and Guibas, Fractional Cascading: I. A Data Structuring Technique, Algorithmica, 1986",
-            "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 2"
+            "de Berg et al., Computational Geometry: Algorithms and Applications, Chapter 2",
         ],
-        "workedExample": "Search 6 in A [1,3,5,7,9] and B [2,4,6,8,10]: binary search in A lands near 5 and 7; a bridge points into B near 4, and a short walk finds 6 without searching B from scratch."
+        workedExample:
+            "Search 6 in A [1,3,5,7,9] and B [2,4,6,8,10]: binary search in A lands near 5 and 7; a bridge points into B near 4, and a short walk finds 6 without searching B from scratch.",
     },
     id: "fractional-cascading",
     name: "Fractional Cascading",

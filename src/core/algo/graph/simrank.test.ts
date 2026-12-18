@@ -44,7 +44,9 @@ function adjacencyOf(graph: Record<string, string[]>, labels: string[]): number[
 function reference(adj: number[][], damping: number, maxIterations: number): number[][] {
     const n = adj.length;
     const eps = 1e-9;
-    let s: number[][] = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+    let s: number[][] = Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    );
     for (let t = 1; t <= maxIterations; t += 1) {
         const next: number[][] = Array.from({ length: n }, (_, i) =>
             Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
@@ -60,7 +62,8 @@ function reference(adj: number[][], damping: number, maxIterations: number): num
                         sum += s[x]?.[y] ?? 0;
                     }
                 }
-                const value = na.length && nb.length ? (damping * sum) / (na.length * nb.length) : 0;
+                const value =
+                    na.length && nb.length ? (damping * sum) / (na.length * nb.length) : 0;
                 next[a]![b] = value;
                 next[b]![a] = value;
                 delta = Math.max(delta, Math.abs(value - (s[a]?.[b] ?? 0)));

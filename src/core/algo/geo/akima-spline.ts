@@ -90,6 +90,11 @@ function akimaData(points: Pt[]): AkimaData {
         const dx = x1 - x0;
         secants.push(dx === 0 ? 0 : (y1 - y0) / dx);
     }
+    if (n === 2) {
+        // With one secant the reflections are circular; the line slope is the only sane choice.
+        const t = secants[0] ?? 0;
+        return { secants, extended: [t, t, t, t, t], derivatives: [t, t] };
+    }
     // extended[j] holds t_{j-2}, so indices 0 and 1 are the reflected slopes
     // before the first knot and the last two entries are beyond the last knot.
     const extended = new Array<number>(n + 3).fill(0);
@@ -106,7 +111,9 @@ function akimaData(points: Pt[]): AkimaData {
         const weightRight = Math.abs((extended[i + 3] ?? 0) - right);
         const weightLeft = Math.abs(left - (extended[i] ?? 0));
         const total = weightRight + weightLeft;
-        derivatives.push(total === 0 ? (left + right) / 2 : (weightRight * left + weightLeft * right) / total);
+        derivatives.push(
+            total === 0 ? (left + right) / 2 : (weightRight * left + weightLeft * right) / total,
+        );
     }
     return { secants, extended, derivatives };
 }
@@ -132,12 +139,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Pt[] } | null) ?? {};
     const raw = Array.isArray(task.points) ? task.points : DEFAULT_POINTS;
     const points = raw
-        .filter((p): p is Pt => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]))
+        .filter(
+            (p): p is Pt =>
+                Array.isArray(p) &&
+                p.length === 2 &&
+                Number.isFinite(p[0]) &&
+                Number.isFinite(p[1]),
+        )
         .map(([x, y]) => [x, y] as Pt)
         .sort((a, b) => a[0] - b[0]);
 
     let step = 0;
-    const knotEntities: VisualEntity[] = points.map((p, i) => makeNode(`k-${i}`, String(i), p, "sorted", { index: i }));
+    const knotEntities: VisualEntity[] = points.map((p, i) =>
+        makeNode(`k-${i}`, String(i), p, "sorted", { index: i }),
+    );
     const sampleEntities: VisualEntity[] = [];
     const edges: VisualFrame["edges"] = [];
 
@@ -149,7 +164,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => ({
         stepNumber: step++,
         entities: [
-            ...knotEntities.map((entity) => ({ ...entity, state: states.get(entity.id) ?? entity.state })),
+            ...knotEntities.map((entity) => ({
+                ...entity,
+                state: states.get(entity.id) ?? entity.state,
+            })),
             ...sampleEntities.map((entity) => ({ ...entity })),
         ],
         edges: edges.map((edge) => ({ ...edge })),
@@ -160,7 +178,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (points.length < 2) {
-        yield frame(0, "Need at least two knots to interpolate; showing the single point.", { count: points.length });
+        yield frame(0, "Need at least two knots to interpolate; showing the single point.", {
+            count: points.length,
+        });
         return;
     }
 
@@ -173,9 +193,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ys: points.map((p) => p[1]),
     });
 
-    yield frame(1, `Secant slopes t_i between neighboring knots: ${data.secants.map((t) => t.toFixed(3)).join(", ")}.`, {
-        secants: [...data.secants],
-    });
+    yield frame(
+        1,
+        `Secant slopes t_i between neighboring knots: ${data.secants.map((t) => t.toFixed(3)).join(", ")}.`,
+        {
+            secants: [...data.secants],
+        },
+    );
 
     yield frame(2, "Reflect the end slopes so every knot sees two secants on each side.", {
         extended: [...data.extended],

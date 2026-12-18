@@ -68,13 +68,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SpectralInput | null) ?? {};
     const keys = Array.isArray(task.keys) ? task.keys.slice(0, 12) : [5, 17, 9];
     const removes = Array.isArray(task.removes) ? task.removes.slice(0, 12) : [];
-    const queries = Array.isArray(task.queries)
-        ? task.queries.slice(0, 12)
-        : [5, 17, 9, 42];
+    const queries = Array.isArray(task.queries) ? task.queries.slice(0, 12) : [5, 17, 9, 42];
 
     const counters = new Array<number>(M).fill(0);
     let step = 0;
-    const frame = (description: string, line: number, states: Map<number, EntityState>, meta: VisualFrame["meta"]): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        states: Map<number, EntityState>,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: cells(counters, states),
         edges: [],
@@ -84,29 +87,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame("Spectral Bloom Filter: empty counters; estimates use the minimum of k buckets.", 0, new Map(), {
-        operations: 0,
-        frequencies: [],
-    });
+    yield frame(
+        "Spectral Bloom Filter: empty counters; estimates use the minimum of k buckets.",
+        0,
+        new Map(),
+        {
+            operations: 0,
+            frequencies: [],
+        },
+    );
     step += 1;
 
     for (const key of keys) {
         const pos = positions(key);
         for (const j of pos) counters[j] = (counters[j] ?? 0) + 1;
-        yield frame(`Add ${key}: increment buckets ${pos.join(", ")}.`, 1, new Map(pos.map((j) => [j, "comparing" as EntityState])), {
-            operations: step,
-            added: key,
-        });
+        yield frame(
+            `Add ${key}: increment buckets ${pos.join(", ")}.`,
+            1,
+            new Map(pos.map((j) => [j, "comparing" as EntityState])),
+            {
+                operations: step,
+                added: key,
+            },
+        );
         step += 1;
     }
 
     for (const key of removes) {
         const pos = positions(key);
         for (const j of pos) counters[j] = Math.max(0, (counters[j] ?? 0) - 1);
-        yield frame(`Remove ${key}: decrement buckets ${pos.join(", ")}.`, 2, new Map(pos.map((j) => [j, "comparing" as EntityState])), {
-            operations: step,
-            removed: key,
-        });
+        yield frame(
+            `Remove ${key}: decrement buckets ${pos.join(", ")}.`,
+            2,
+            new Map(pos.map((j) => [j, "comparing" as EntityState])),
+            {
+                operations: step,
+                removed: key,
+            },
+        );
         step += 1;
     }
 
@@ -118,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             `Query ${key}: buckets ${pos.join(", ")} -> minimum counter ${estimate} (${estimate > 0 ? "possibly present" : "definitely absent"}).`,
             3,
-            new Map(pos.map((j) => [j, estimate > 0 ? "sorted" : "error" as EntityState])),
+            new Map(pos.map((j) => [j, estimate > 0 ? "sorted" : ("error" as EntityState)])),
             { operations: step, queried: key, estimate },
         );
         step += 1;
@@ -162,16 +180,14 @@ const module: AlgorithmModule = {
     name: "Spectral Bloom Filter",
     category: "data-structures",
     complexity: { time: "O(k)", space: "O(m)" },
-    defaultInput: { keys: [5, 17, 9], removes: [], queries: [5, 17, 9, 42] },
+    defaultInput: { keys: [5, 17, 9], removes: [9], queries: [5, 17, 9, 42] },
     visualType: "grid",
     run,
     pseudocode: [
         "initialize m counters to zero and choose k hash functions",
         "to add key: increment all k buckets of the key",
         "to remove key: decrement all k buckets, never below zero",
-        "to query key: let e be the minimum of its k buckets",
-        "report e as the estimated frequency of the key",
-        "if e is zero the key is definitely absent; otherwise maybe present",
+        "to query key: report the minimum of its k buckets as the estimate",
         "done: estimates are upper bounds and never underestimate",
     ],
 };

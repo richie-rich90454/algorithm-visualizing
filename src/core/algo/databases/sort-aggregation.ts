@@ -46,9 +46,16 @@ function parseRows(value: unknown): Row[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rows?: unknown } | null) ?? {};
     const parsed = parseRows(task.rows);
-    const rows: Row[] = parsed.length > 0
-        ? parsed
-        : [{ group: "b", value: 2 }, { group: "a", value: 3 }, { group: "b", value: 4 }, { group: "a", value: 1 }, { group: "c", value: 5 }];
+    const rows: Row[] =
+        parsed.length > 0
+            ? parsed
+            : [
+                  { group: "b", value: 2 },
+                  { group: "a", value: 3 },
+                  { group: "b", value: 4 },
+                  { group: "a", value: 1 },
+                  { group: "c", value: 5 },
+              ];
 
     const results: string[] = [];
     let cursor = -1;
@@ -61,7 +68,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "bar" as const,
             label: `${row.group}:${row.value}`,
             value: row.value,
-            state: (index === cursor ? "comparing" : index < emitted ? "sorted" : "idle") as EntityState,
+            state: (index === cursor
+                ? "comparing"
+                : index < emitted
+                  ? "sorted"
+                  : "idle") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -75,7 +86,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber: line,
             layout: "array",
-            meta: { order: sorted.map((row) => `${row.group}:${row.value}`), results: [...results], cursor },
+            meta: {
+                order: sorted.map((row) => `${row.group}:${row.value}`),
+                results: [...results],
+                cursor,
+            },
         };
     };
 
@@ -83,7 +98,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const sorted = [...rows].sort((a, b) => a.group.localeCompare(b.group) || a.value - b.value);
-    yield snap(`Sort by group key: ${sorted.map((row) => `${row.group}:${row.value}`).join(", ")}.`, 1, sorted);
+    yield snap(
+        `Sort by group key: ${sorted.map((row) => `${row.group}:${row.value}`).join(", ")}.`,
+        1,
+        sorted,
+    );
     step += 1;
 
     let runKey = sorted[0]?.group ?? "";
@@ -104,7 +123,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             results.push(`${runKey}=${runSum}`);
             emitted = index;
-            yield snap(`Key changed; emit ${runKey}=${runSum} and start "${row.group}".`, 5, sorted);
+            yield snap(
+                `Key changed; emit ${runKey}=${runSum} and start "${row.group}".`,
+                5,
+                sorted,
+            );
             runKey = row.group;
             runSum = row.value;
         }

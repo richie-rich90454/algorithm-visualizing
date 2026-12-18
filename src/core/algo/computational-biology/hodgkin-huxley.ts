@@ -139,8 +139,12 @@ const round6 = (value: number): number => Number(value.toFixed(6));
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const current = Number.isFinite(task.current) ? Number(task.current) : DEFAULTS.current;
-    const dt = Number.isFinite(task.dt) ? Math.max(0.001, Math.min(0.2, Number(task.dt))) : DEFAULTS.dt;
-    const steps = Number.isFinite(task.steps) ? Math.max(1, Math.min(400, Math.floor(Number(task.steps)))) : DEFAULTS.steps;
+    const dt = Number.isFinite(task.dt)
+        ? Math.max(0.001, Math.min(0.2, Number(task.dt)))
+        : DEFAULTS.dt;
+    const steps = Number.isFinite(task.steps)
+        ? Math.max(1, Math.min(400, Math.floor(Number(task.steps))))
+        : DEFAULTS.steps;
     const hold = Number.isFinite(task.hold) ? Number(task.hold) : DEFAULTS.hold;
 
     let state = resting(hold);
@@ -150,7 +154,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let peak = state.v;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = Array.from({ length: steps }, (_unused, index) => {
             let stateName: EntityState = "idle";
             if (index === currentStep) stateName = "comparing";
@@ -166,7 +174,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 y: 0,
                 width: 0,
                 height: Math.abs(value),
-                metadata: { index, voltage: value, m: gates[index]?.[0] ?? 0, h: gates[index]?.[1] ?? 0, n: gates[index]?.[2] ?? 0 },
+                metadata: {
+                    index,
+                    voltage: value,
+                    m: gates[index]?.[0] ?? 0,
+                    h: gates[index]?.[1] ?? 0,
+                    n: gates[index]?.[2] ?? 0,
+                },
             };
         });
         const ion = currents(state);
@@ -213,36 +227,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const bn = betaN(state.v);
         yield frame(
             `Rates at V = ${state.v.toFixed(2)}: alphaM = ${am.toFixed(3)}, betaM = ${bm.toFixed(3)}, alphaH = ${ah.toFixed(3)}, betaH = ${bh.toFixed(3)}, alphaN = ${an.toFixed(3)}, betaN = ${bn.toFixed(3)}.`,
-            2,
+            1,
         );
 
         yield frame(
             `Gate derivatives: dm = ${(am * (1 - state.m) - bm * state.m).toFixed(4)}, dh = ${(ah * (1 - state.h) - bh * state.h).toFixed(4)}, dn = ${(an * (1 - state.n) - bn * state.n).toFixed(4)}.`,
-            3,
+            1,
         );
 
         const ion = currents(state);
         yield frame(
             `Ionic currents: sodium ${ion.na.toFixed(3)}, potassium ${ion.k.toFixed(3)}, leak ${ion.l.toFixed(3)}.`,
-            4,
+            1,
         );
-        yield frame(`Membrane slope dV/dt = (I - I_Na - I_K - I_L) / C = ${((current - ion.na - ion.k - ion.l) / C_MEMBRANE).toFixed(4)}.`, 5);
+        yield frame(
+            `Membrane slope dV/dt = (I - I_Na - I_K - I_L) / C = ${((current - ion.na - ion.k - ion.l) / C_MEMBRANE).toFixed(4)}.`,
+            1,
+        );
 
         state = rk4(state, current, dt / 2);
         state = rk4(state, current, dt / 2);
-        yield frame(`RK4 step: V = ${state.v.toFixed(3)}, m = ${state.m.toFixed(4)}, h = ${state.h.toFixed(4)}, n = ${state.n.toFixed(4)}.`, 6);
+        yield frame(
+            `RK4 step: V = ${state.v.toFixed(3)}, m = ${state.m.toFixed(4)}, h = ${state.h.toFixed(4)}, n = ${state.n.toFixed(4)}.`,
+            2,
+        );
 
         voltage.push(state.v);
         gates.push([state.m, state.h, state.n]);
         peak = Math.max(peak, state.v);
-        yield frame(`Record sample ${index + 1}: V = ${state.v.toFixed(3)} mV.`, 7);
+        yield frame(`Record sample ${index + 1}: V = ${state.v.toFixed(3)} mV.`, 3);
     }
 
     currentStep = steps;
-    yield frame(`Done: peak voltage ${peak.toFixed(2)} mV after ${steps} step(s); final V = ${state.v.toFixed(2)} mV.`, 8, {
-        peak: round6(peak),
-        final: round6(state.v),
-    });
+    yield frame(
+        `Done: peak voltage ${peak.toFixed(2)} mV after ${steps} step(s); final V = ${state.v.toFixed(2)} mV.`,
+        4,
+        {
+            peak: round6(peak),
+            final: round6(state.v),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -255,13 +279,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set the membrane constants and initial V, m, h, n at rest",
-        "for each time step",
-        "  compute alpha_x(V) and beta_x(V) for x in m, h, n",
-        "  dx/dt <- alpha_x (1 - x) - beta_x x for each gate",
-        "  I_ion <- gNa m^3 h (V - ENa) + gK n^4 (V - EK) + gL (V - EL)",
-        "  dV/dt <- (I - I_ion) / C",
-        "  advance (V, m, h, n) by one RK4 step",
-        "  record the voltage and the gates",
+        "for each time step: rates, gate derivatives, ionic current, and dV/dt",
+        "advance (V, m, h, n) by one RK4 step",
+        "record the voltage and the gates",
         "done: report the peak voltage and the final state",
     ],
     education: {

@@ -7,7 +7,19 @@ import { describe, expect, it } from "vitest";
 import mod, { gemma3n } from "./gemma-3n";
 import type { VisualFrame } from "@/types";
 
-const STATES = new Set(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]);
+const STATES = new Set([
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
+]);
 
 function reference(tokenId: number, layers: number, d: number, rankScale: number) {
     let a = new Array(d).fill(0);
@@ -15,7 +27,9 @@ function reference(tokenId: number, layers: number, d: number, rankScale: number
     const embeddings: number[][] = [];
     const perLayer = [a.map((v, i) => v + b[i])];
     for (let layer = 0; layer < layers; layer += 1) {
-        const emb = Array.from({ length: d }, (_, i) => Math.sin((tokenId + 1) * (i + 1) + layer * 0.5));
+        const emb = Array.from({ length: d }, (_, i) =>
+            Math.sin((tokenId + 1) * (i + 1) + layer * 0.5),
+        );
         const u = Array.from({ length: d }, (_, i) => Math.sin(layer + i) * rankScale);
         const v = Array.from({ length: d }, (_, i) => Math.cos(layer + i));
         const dotB = b.reduce((s, val, i) => s + val * v[i], 0);
@@ -48,7 +62,12 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Gemma 3n core", () => {
     it("matches an independent per-layer computation", () => {
         for (let seed = 0; seed < 12; seed += 1) {
-            const params = { tokenId: seed % 5, layers: 2 + (seed % 5), dim: 2 + (seed % 4), rankScale: 0.5 + seed / 10 };
+            const params = {
+                tokenId: seed % 5,
+                layers: 2 + (seed % 5),
+                dim: 2 + (seed % 4),
+                rankScale: 0.5 + seed / 10,
+            };
             const got = gemma3n(params.tokenId, params);
             const ref = reference(params.tokenId, params.layers, params.dim, params.rankScale);
             for (let i = 0; i < got.embeddings.length; i += 1) {
@@ -68,7 +87,8 @@ describe("Gemma 3n core", () => {
     it("removes the low-rank residual at scale zero and keeps layers distinct", () => {
         const plain = gemma3n(3, { layers: 4, dim: 4, rankScale: 0 });
         const noRank = reference(3, 4, 4, 0);
-        for (let i = 0; i < plain.output.length; i += 1) expect(plain.output[i]).toBeCloseTo(noRank.output[i], 10);
+        for (let i = 0; i < plain.output.length; i += 1)
+            expect(plain.output[i]).toBeCloseTo(noRank.output[i], 10);
         expect(plain.embeddings[0]).not.toEqual(plain.embeddings[1]);
     });
 
@@ -76,7 +96,7 @@ describe("Gemma 3n core", () => {
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames);
         const input = mod.defaultInput as { layers: number };
-        expect(frames.length).toBe(2 + input.layers);
+        expect(frames.length).toBe(3 + 2 * input.layers);
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;

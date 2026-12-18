@@ -62,7 +62,7 @@ describe("Montgomery Ladder", () => {
         const frames = [...mod.run({ base: 3, exponent: 255, modulus: 1000 })];
         const steps = Number(frames[frames.length - 1]?.meta["steps"]);
         expect(steps).toBe(8);
-        expect(frames.length).toBe(steps + 2);
+        expect(frames.length).toBe(steps * 2 + 3);
     });
 
     it("terminates cleanly on the default input", () => {

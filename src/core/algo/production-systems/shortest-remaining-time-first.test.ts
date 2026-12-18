@@ -54,7 +54,9 @@ function reference(processes: Proc[]) {
             if (
                 candidateLeft < currentLeft ||
                 (candidateLeft === currentLeft && candidate.arrival < current.arrival) ||
-                (candidateLeft === currentLeft && candidate.arrival === current.arrival && index < best)
+                (candidateLeft === currentLeft &&
+                    candidate.arrival === current.arrival &&
+                    index < best)
             ) {
                 best = index;
             }
@@ -134,7 +136,7 @@ describe("ShortestRemainingTimeFirst", () => {
             { id: "B", burst: 3, arrival: 0 },
         ];
         const generator = mod.run({ processes });
-        expect([...generator].length).toBe(2 + 3 + 2);
+        expect([...generator].length).toBe(2 + 3 + 6);
         expect(generator.next().done).toBe(true);
     });
 });

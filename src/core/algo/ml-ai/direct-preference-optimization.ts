@@ -63,19 +63,20 @@ function makeEntities(history: number[], current: number): VisualEntity[] {
 
 /** The DPO generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             beta?: number;
             refLogOdds?: number;
             startLogOdds?: number;
             iterations?: number;
             learningRate?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const beta = typeof task.beta === "number" ? task.beta : 0.1;
     const refZ = typeof task.refLogOdds === "number" ? task.refLogOdds : 0;
     let z = typeof task.startLogOdds === "number" ? task.startLogOdds : 0;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 40;
+    const iterations = Number.isFinite(task.iterations)
+        ? Math.min(1000, Math.max(1, Math.floor(task.iterations as number)))
+        : 40;
     const rate = typeof task.learningRate === "number" ? task.learningRate : 0.5;
 
     const refLog = logProbs(refZ);
@@ -98,12 +99,82 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
+        const first = iteration === 1;
+        const frameMeta = () => ({
+            iteration,
+            z,
+            margin,
+            loss,
+            accuracy: sigmoid(margin),
+            refZ,
+            beta,
+        });
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Iteration ${iteration}: start from policy log-odds ${z.toFixed(3)} and reference ${refZ}.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: frameMeta(),
+            };
+            step += 1;
+        }
         const policyLog = logProbs(z);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Policy log probabilities: chosen ${(policyLog[0] ?? 0).toFixed(4)}, rejected ${(policyLog[1] ?? 0).toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { ...frameMeta(), policyLog: policyLog.slice() },
+            };
+            step += 1;
+        }
         const rChosen = beta * ((policyLog[0] ?? 0) - refChosen);
         const rRejected = beta * ((policyLog[1] ?? 0) - refRejected);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Implicit rewards: chosen ${rChosen.toFixed(4)}, rejected ${rRejected.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { ...frameMeta(), rChosen, rRejected },
+            };
+            step += 1;
+        }
         margin = rChosen - rRejected;
         loss = softplus(-margin);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Reward margin ${margin.toFixed(4)} gives DPO loss ${loss.toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: frameMeta(),
+            };
+            step += 1;
+        }
         const gradient = -beta * sigmoid(-margin);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(history, history.length - 1),
+                edges: [],
+                description: `Gradient with respect to the policy log-odds: ${gradient.toFixed(4)}.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: { ...frameMeta(), gradient },
+            };
+            step += 1;
+        }
         z -= rate * gradient;
         history.push(loss);
         yield {

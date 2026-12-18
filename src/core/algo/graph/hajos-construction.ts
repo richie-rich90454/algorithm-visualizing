@@ -41,6 +41,8 @@ import { makeGraphNodes } from "./graph-util";
 type Adjacency = Record<string, string[]>;
 type Meta = Record<string, number | string | boolean | Array<number | string>>;
 
+const MAX_INPUT_VERTICES = 7;
+
 interface HajosInput {
     graphA?: Adjacency;
     graphB?: Adjacency;
@@ -223,6 +225,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta,
         };
     };
+
+    if (
+        Object.keys(graphA).length > MAX_INPUT_VERTICES ||
+        Object.keys(graphB).length > MAX_INPUT_VERTICES
+    ) {
+        yield snap(
+            `Inputs have ${Object.keys(graphA).length} and ${Object.keys(graphB).length} vertices; the exact chromatic certificate is capped at ${MAX_INPUT_VERTICES} per input.`,
+            0,
+            { chromaticResult: "undecided", capped: true },
+        );
+        return;
+    }
 
     const chromaticA = chromaticNumber(
         new Map(Object.entries(graphA).map(([u, ns]) => [u, new Set(ns)])),

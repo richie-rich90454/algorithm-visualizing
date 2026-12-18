@@ -77,23 +77,25 @@ function makeCells(
 /** The timestamp ordering generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { items?: string[]; operations?: Access[] } | null) ?? {};
-    const items: string[] = Array.isArray(task.items) && task.items.length > 0
-        ? task.items.map((item) => String(item))
-        : ["X", "Y"];
-    const operations: Access[] = Array.isArray(task.operations) && task.operations.length > 0
-        ? task.operations.map((access) => ({
-              tx: Math.floor(access.tx),
-              op: access.op === "write" ? ("write" as const) : ("read" as const),
-              item: String(access.item),
-          }))
-        : [
-              { tx: 10, op: "read", item: "X" },
-              { tx: 20, op: "write", item: "X" },
-              { tx: 15, op: "write", item: "X" },
-              { tx: 5, op: "read", item: "X" },
-              { tx: 30, op: "write", item: "Y" },
-              { tx: 20, op: "read", item: "Y" },
-          ];
+    const items: string[] =
+        Array.isArray(task.items) && task.items.length > 0
+            ? task.items.map((item) => String(item))
+            : ["X", "Y"];
+    const operations: Access[] =
+        Array.isArray(task.operations) && task.operations.length > 0
+            ? task.operations.map((access) => ({
+                  tx: Math.floor(access.tx),
+                  op: access.op === "write" ? ("write" as const) : ("read" as const),
+                  item: String(access.item),
+              }))
+            : [
+                  { tx: 10, op: "read", item: "X" },
+                  { tx: 20, op: "write", item: "X" },
+                  { tx: 15, op: "write", item: "X" },
+                  { tx: 5, op: "read", item: "X" },
+                  { tx: 30, op: "write", item: "Y" },
+                  { tx: 20, op: "read", item: "Y" },
+              ];
 
     const clocks: Record<string, ItemClock> = {};
     for (const item of items) {
@@ -121,7 +123,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let accepted = 0;
     let rejected = 0;
     let step = 1;
+    let firstOp = true;
+    let firstRead = true;
+    let firstWrite = true;
     for (const access of operations) {
+        if (firstOp) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(items, clocks, -1, false),
+                edges: [],
+                description: `Processing operation T${access.tx} ${access.op} ${access.item} against its timestamp pair.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: items.length,
+                    readTS: items.map((item) => clocks[item]?.read ?? 0),
+                    writeTS: items.map((item) => clocks[item]?.write ?? 0),
+                    accepted,
+                    rejected,
+                    verdicts: verdicts.slice(),
+                },
+            };
+            step += 1;
+        }
         const allowed = verdict(clocks, access);
         const index = items.indexOf(access.item);
         if (allowed) {
@@ -158,8 +183,87 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (allowed && access.op === "read" && firstRead) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(items, clocks, index, false),
+                edges: [],
+                description: `Advanced ${access.item}'s read timestamp to max of prior and ${access.tx}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: items.length,
+                    readTS: items.map((item) => clocks[item]?.read ?? 0),
+                    writeTS: items.map((item) => clocks[item]?.write ?? 0),
+                    accepted,
+                    rejected,
+                },
+            };
+            step += 1;
+            firstRead = false;
+        }
+        if (allowed && access.op === "write" && firstWrite) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(items, clocks, index, false),
+                edges: [],
+                description: `Set ${access.item}'s write timestamp to ${access.tx}.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: items.length,
+                    readTS: items.map((item) => clocks[item]?.read ?? 0),
+                    writeTS: items.map((item) => clocks[item]?.write ?? 0),
+                    accepted,
+                    rejected,
+                },
+            };
+            step += 1;
+            firstWrite = false;
+        }
+        if (firstOp) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(items, clocks, index, !allowed),
+                edges: [],
+                description: `Recorded verdict ${tag}; rejected transactions would restart.`,
+                codeLineNumber: 6,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: items.length,
+                    readTS: items.map((item) => clocks[item]?.read ?? 0),
+                    writeTS: items.map((item) => clocks[item]?.write ?? 0),
+                    accepted,
+                    rejected,
+                    verdicts: verdicts.slice(),
+                },
+            };
+            step += 1;
+            firstOp = false;
+        }
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(items, clocks, -1, false),
+        edges: [],
+        description: `Final timestamp table: ${items.map((item) => `${item} r=${clocks[item]?.read ?? 0} w=${clocks[item]?.write ?? 0}`).join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: items.length,
+            readTS: items.map((item) => clocks[item]?.read ?? 0),
+            writeTS: items.map((item) => clocks[item]?.write ?? 0),
+            accepted,
+            rejected,
+            verdicts,
+        },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeCells(items, clocks, -1, false),

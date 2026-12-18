@@ -33,7 +33,8 @@ describe("Complete Pivoting", () => {
         expect(x.length).toBe(3);
         for (let i = 0; i < input.matrix.length; i += 1) {
             let sum = 0;
-            for (let j = 0; j < input.matrix.length; j += 1) sum += (input.matrix[i]?.[j] as number) * (x[j] as number);
+            for (let j = 0; j < input.matrix.length; j += 1)
+                sum += (input.matrix[i]?.[j] as number) * (x[j] as number);
             expect(sum).toBeCloseTo(input.rhs[i] as number, 6);
         }
     });
@@ -57,7 +58,9 @@ describe("Complete Pivoting", () => {
             return (seed / 0x7fffffff) * 2 - 1;
         };
         for (let trial = 0; trial < 20; trial += 1) {
-            const a = Array.from({ length: 3 }, () => Array.from({ length: 3 }, () => Math.round(rand() * 10)));
+            const a = Array.from({ length: 3 }, () =>
+                Array.from({ length: 3 }, () => Math.round(rand() * 10)),
+            );
             const xTrue = Array.from({ length: 3 }, () => Math.round(rand() * 10));
             const b = a.map((row) => row.reduce((s, v, j) => s + v * (xTrue[j] as number), 0));
             const meta = finalMeta([...mod.run({ matrix: a, rhs: b })]);
@@ -65,16 +68,30 @@ describe("Complete Pivoting", () => {
             for (let j = 0; j < 3; j += 1) expect(x[j]).toBeCloseTo(xTrue[j] as number, 5);
 
             const [p, q, r] = [
-                (a[0]?.[0] as number) * ((a[1]?.[1] as number) * (a[2]?.[2] as number) - (a[1]?.[2] as number) * (a[2]?.[1] as number)),
-                -(a[0]?.[1] as number) * ((a[1]?.[0] as number) * (a[2]?.[2] as number) - (a[1]?.[2] as number) * (a[2]?.[0] as number)),
-                (a[0]?.[2] as number) * ((a[1]?.[0] as number) * (a[2]?.[1] as number) - (a[1]?.[1] as number) * (a[2]?.[0] as number)),
+                (a[0]?.[0] as number) *
+                    ((a[1]?.[1] as number) * (a[2]?.[2] as number) -
+                        (a[1]?.[2] as number) * (a[2]?.[1] as number)),
+                -(a[0]?.[1] as number) *
+                    ((a[1]?.[0] as number) * (a[2]?.[2] as number) -
+                        (a[1]?.[2] as number) * (a[2]?.[0] as number)),
+                (a[0]?.[2] as number) *
+                    ((a[1]?.[0] as number) * (a[2]?.[1] as number) -
+                        (a[1]?.[1] as number) * (a[2]?.[0] as number)),
             ];
             expect(meta?.["determinant"]).toBeCloseTo(p + q + r, 3);
         }
     });
 
     it("reports a singular matrix and terminates", () => {
-        const frames = [...mod.run({ matrix: [[1, 2], [2, 4]], rhs: [1, 2] })];
+        const frames = [
+            ...mod.run({
+                matrix: [
+                    [1, 2],
+                    [2, 4],
+                ],
+                rhs: [1, 2],
+            }),
+        ];
         expect(finalMeta(frames)?.["singular"]).toBe(true);
         const generator = mod.run(mod.defaultInput);
         let count = 0;

@@ -115,7 +115,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     state:
                         key === lastToggled
                             ? "path"
-                            : current !== null && (u === current[0] || u === current[1] || v === current[0] || v === current[1])
+                            : current !== null &&
+                                (u === current[0] ||
+                                    u === current[1] ||
+                                    v === current[0] ||
+                                    v === current[1])
                               ? "highlight"
                               : "idle",
                     directed: false,
@@ -153,10 +157,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let u = 0; u < n; u += 1) {
         for (let v = u + 1; v < n; v += 1) {
             if (inSwitch[u] === inSwitch[v]) continue;
-            yield snap(`Exactly one of ${labels[u]} and ${labels[v]} lies in S.`, 2, {
-                pair: `${labels[u]}-${labels[v]}`,
-                before: switched[u][v],
-            }, [u, v]);
+            yield snap(
+                `Exactly one of ${labels[u]} and ${labels[v]} lies in S.`,
+                2,
+                {
+                    pair: `${labels[u]}-${labels[v]}`,
+                    before: switched[u][v],
+                },
+                [u, v],
+            );
             step += 1;
 
             switched[u][v] = !switched[u][v];
@@ -165,7 +174,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap(
                 `${labels[u]}–${labels[v]} was ${switched[u][v] ? "added" : "removed"}.`,
                 3,
-                { pair: `${labels[u]}-${labels[v]}`, present: switched[u][v], toggled: toggledCount },
+                {
+                    pair: `${labels[u]}-${labels[v]}`,
+                    present: switched[u][v],
+                    toggled: toggledCount,
+                },
                 [u, v],
                 `${u}-${v}`,
             );

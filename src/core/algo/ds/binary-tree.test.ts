@@ -22,4 +22,18 @@ describe("BinaryTree", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("emits hand-computed preorder, inorder and postorder sequences", () => {
+        const frames = [...binaryTree.run({ values: [8, 3, 10, 1, 6, 9, 14] })];
+        const sequence = (order: string): number[] =>
+            frames
+                .map((frame) =>
+                    frame.description.match(new RegExp(`Visited node (\\d+) \\(${order}\\)`)),
+                )
+                .filter((match): match is RegExpMatchArray => match !== null)
+                .map((match) => Number(match[1]));
+        expect(sequence("pre-order")).toEqual([8, 3, 1, 6, 10, 9, 14]);
+        expect(sequence("in-order")).toEqual([1, 3, 6, 8, 9, 10, 14]);
+        expect(sequence("post-order")).toEqual([1, 6, 3, 9, 14, 10, 8]);
+    });
 });

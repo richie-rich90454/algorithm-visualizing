@@ -12,19 +12,62 @@ type C = [number, number];
 const S = Math.SQRT1_2;
 
 function initial(name: string): [C, C] {
-    if (name === "1") return [[0, 0], [1, 0]];
-    if (name === "+") return [[S, 0], [S, 0]];
-    if (name === "-") return [[S, 0], [-S, 0]];
-    return [[1, 0], [0, 0]];
+    if (name === "1")
+        return [
+            [0, 0],
+            [1, 0],
+        ];
+    if (name === "+")
+        return [
+            [S, 0],
+            [S, 0],
+        ];
+    if (name === "-")
+        return [
+            [S, 0],
+            [-S, 0],
+        ];
+    return [
+        [1, 0],
+        [0, 0],
+    ];
 }
 
 /** Reference: full two-by-two complex matrix-vector multiplication. */
 function reference(state: [C, C], gate: Gate): [C, C] {
-    const matrix: C[][] = gate === "X"
-        ? [[[0, 0], [1, 0]], [[1, 0], [0, 0]]]
-        : gate === "Z"
-            ? [[[1, 0], [0, 0]], [[0, 0], [-1, 0]]]
-            : [[[0, 0], [0, -1]], [[0, 1], [0, 0]]];
+    const matrix: C[][] =
+        gate === "X"
+            ? [
+                  [
+                      [0, 0],
+                      [1, 0],
+                  ],
+                  [
+                      [1, 0],
+                      [0, 0],
+                  ],
+              ]
+            : gate === "Z"
+              ? [
+                    [
+                        [1, 0],
+                        [0, 0],
+                    ],
+                    [
+                        [0, 0],
+                        [-1, 0],
+                    ],
+                ]
+              : [
+                    [
+                        [0, 0],
+                        [0, -1],
+                    ],
+                    [
+                        [0, 1],
+                        [0, 0],
+                    ],
+                ];
     const mul = (a: C, b: C): C => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
     const add = (a: C, b: C): C => [a[0] + b[0], a[1] + b[1]];
     return [

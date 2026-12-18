@@ -34,7 +34,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [43, 50],
     ];
     let step = 0;
-    const frame = (r: number[], diff: number[], t: number, desc: string): VisualFrame => {
+    const frame = (
+        r: number[],
+        diff: number[],
+        t: number,
+        desc: string,
+        line: number,
+    ): VisualFrame => {
         const vals = [...r, ...diff];
         const entities: VisualEntity[] = vals.map((v, i) => ({
             id: `v-${i}`,
@@ -54,16 +60,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities,
             edges: [],
             description: desc,
-            codeLineNumber: Math.min(t, 6),
+            codeLineNumber: Math.min(line, 4),
             layout: "grid",
             meta: { trial: t, match },
         };
     };
-    yield frame([0, 0], [0, 0], 0, "Claim: A·B=C for 2×2 matrices; each trial tests A(Br) vs Cr.");
+    yield frame(
+        [0, 0],
+        [0, 0],
+        0,
+        "Claim: A·B=C for 2×2 matrices; each trial tests A(Br) vs Cr.",
+        0,
+    );
     step += 1;
     let allMatch = true;
     for (let t = 1; t <= trials; t += 1) {
         const r = [rnd() < 0.5 ? 0 : 1, rnd() < 0.5 ? 0 : 1];
+        yield frame(r, [], t, `Trial ${t}: picked random binary vector r=[${r}].`, 1);
+        step += 1;
         const br = matVec(B, r);
         const abr = matVec(A, br);
         const cr = matVec(C, r);
@@ -74,9 +88,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             diff,
             t,
             `Trial ${t}: r=[${r}] → A(Br)-Cr=[${diff}] ${diff.every((d) => d === 0) ? "matches" : "MISMATCH"}.`,
+            2,
         );
         step += 1;
     }
+    yield frame(
+        [0, 0],
+        [0, 0],
+        trials,
+        `${trials} independent trials → false-positive chance ≤ 1/2^${trials}.`,
+        3,
+    );
+    step += 1;
     yield frame(
         [0, 0],
         [0, 0],
@@ -84,31 +107,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         allMatch
             ? `Verdict: C=A·B (probably equal; error ≤ 1/2^${trials}).`
             : "Verdict: C≠A·B (mismatch found).",
+        4,
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Freivalds' algorithm checks a claimed matrix product far faster than recomputing it. Instead of multiplying A and B, pick a random 0/1 vector r and test whether A(Br) equals Cr. If the product is wrong, a random r exposes the error with probability at least one half; repeating k independent trials drives the chance of missing it down to 2^-k.",
-        "invariants": [
+        intuition:
+            "Freivalds' algorithm checks a claimed matrix product far faster than recomputing it. Instead of multiplying A and B, pick a random 0/1 vector r and test whether A(Br) equals Cr. If the product is wrong, a random r exposes the error with probability at least one half; repeating k independent trials drives the chance of missing it down to 2^-k.",
+        invariants: [
             "A correct product passes every trial: AB=C implies A(Br)=Cr for all r.",
             "A wrong product fails precisely those trials whose r lies outside a certain proper subspace.",
-            "Each trial uses an independent random 0/1 vector."
+            "Each trial uses an independent random 0/1 vector.",
         ],
-        "correctness": "If AB differs from C, then D=AB-C is a nonzero matrix with a nonzero row, so the set of vectors r with Dr=0 is a proper subspace containing at most half of all 0/1 vectors. A random r therefore catches the error with probability at least 1/2, and k independent trials give error probability at most 2^-k. A correct product is never rejected.",
-        "complexityRationale": "Each trial computes two matrix-vector products, O(n^2) each, so k trials cost O(k·n^2), much better than the O(n^3) of direct multiplication when k is small. Storing one vector and the intermediate results uses O(n) space.",
-        "uses": [
+        correctness:
+            "If AB differs from C, then D=AB-C is a nonzero matrix with a nonzero row, so the set of vectors r with Dr=0 is a proper subspace containing at most half of all 0/1 vectors. A random r therefore catches the error with probability at least 1/2, and k independent trials give error probability at most 2^-k. A correct product is never rejected.",
+        complexityRationale:
+            "Each trial computes two matrix-vector products, O(n^2) each, so k trials cost O(k·n^2), much better than the O(n^3) of direct multiplication when k is small. Storing one vector and the intermediate results uses O(n) space.",
+        uses: [
             "Verifying large matrix products in scientific computing",
             "Checking linear-algebra kernels and numerical libraries",
             "Validating outsourced or distributed computations",
-            "Randomized verification of polynomial identities"
+            "Randomized verification of polynomial identities",
         ],
-        "references": [
+        references: [
             "Freivalds, Fast Probabilistic Algorithms for Verification of Polynomial Identities, 1977",
-            "Motwani and Raghavan, Randomized Algorithms, Chapter 7"
+            "Motwani and Raghavan, Randomized Algorithms, Chapter 7",
         ],
-        "workedExample": "For A=[[1,2],[3,4]], B=[[5,6],[7,8]] and claimed C=[[19,22],[43,50]], take r=[1,0]. Then Br=[5,7], A(Br)=[19,43] and Cr=[19,43], a match. A wrong C would fail on about half of the four possible 0/1 vectors, so three trials leave at most a 1/8 chance of a false verdict."
+        workedExample:
+            "For A=[[1,2],[3,4]], B=[[5,6],[7,8]] and claimed C=[[19,22],[43,50]], take r=[1,0]. Then Br=[5,7], A(Br)=[19,43] and Cr=[19,43], a match. A wrong C would fail on about half of the four possible 0/1 vectors, so three trials leave at most a 1/8 chance of a false verdict.",
     },
     id: "freivalds-check",
     name: "Freivalds' Check",
@@ -119,11 +146,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize matrices A, B, and claimed product C",
-        "for trial t <- 1 to trials",
-        "pick random binary vector r",
+        "pick a random binary vector r",
         "compute A(Br) and Cr by matrix-vector products",
-        "if results differ then product is wrong",
-        "repeat to drive error below 1/2^k",
+        "repeat trials to drive the error below 1/2^k",
         "done: verdict probably equal or definitely wrong",
     ],
 };

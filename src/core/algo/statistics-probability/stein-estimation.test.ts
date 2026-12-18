@@ -8,7 +8,7 @@ import mod from "./stein-estimation";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 6);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -37,7 +37,11 @@ function reference(values: number[], target: number[], positivePart: boolean) {
 
 describe("SteinEstimation", () => {
     it("matches an independent James-Stein reference", () => {
-        const input = mod.defaultInput as { values: number[]; target: number[]; positivePart: boolean };
+        const input = mod.defaultInput as {
+            values: number[];
+            target: number[];
+            positivePart: boolean;
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.values.length);
         const meta = frames[frames.length - 1]!.meta;
@@ -48,7 +52,12 @@ describe("SteinEstimation", () => {
     });
 
     it("dominates the raw estimator for any vector of dimension at least three", () => {
-        for (const values of [[1, 2, 3], [10, 20, 30, 40], [-5, 0, 7, 2, 9], [0.1, 0.2, 0.3]]) {
+        for (const values of [
+            [1, 2, 3],
+            [10, 20, 30, 40],
+            [-5, 0, 7, 2, 9],
+            [0.1, 0.2, 0.3],
+        ]) {
             const meta = [...mod.run({ values })].pop()!.meta;
             expect(meta["riskStein"] as number).toBeLessThan(meta["riskMean"] as number);
             const factor = meta["shrink"] as number;
@@ -58,7 +67,9 @@ describe("SteinEstimation", () => {
     });
 
     it("positive part clamps to the target when the vector is short", () => {
-        const meta = [...mod.run({ values: [0.1, 0.1, 0.1], target: [0, 0, 0], positivePart: true })].pop()!.meta;
+        const meta = [
+            ...mod.run({ values: [0.1, 0.1, 0.1], target: [0, 0, 0], positivePart: true }),
+        ].pop()!.meta;
         expect(meta["shrink"]).toBe(0);
         expect(meta["shrunk"]).toEqual([0, 0, 0]);
     });
@@ -75,7 +86,7 @@ describe("SteinEstimation", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe((mod.defaultInput as { values: number[] }).values.length + 2);
+        expect(count).toBe((mod.defaultInput as { values: number[] }).values.length + 6);
         expect(generator.next().done).toBe(true);
     });
 });

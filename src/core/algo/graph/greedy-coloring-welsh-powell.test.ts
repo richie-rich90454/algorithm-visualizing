@@ -18,4 +18,9 @@ describe("Greedy Coloring (Welsh–Powell)", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("uses the optimal three colors on the default graph", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.colors).toBe(3);
+    });
 });

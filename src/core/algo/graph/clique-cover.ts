@@ -49,7 +49,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const labels = [
-        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map((v) => String(v))]),
+        ...new Set([
+            ...Object.keys(raw),
+            ...Object.values(raw)
+                .flat()
+                .map((v) => String(v)),
+        ]),
     ].sort();
     const n = labels.length;
     const original = new Set<string>();
@@ -100,7 +105,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const nodes: VisualEntity[] = makeGraphNodes(labels);
         nodes.forEach((node, i) => {
             const c = assignment[i] ?? -1;
-            node.state = c < 0 ? "unvisited" : (COLOR_STATES[c % COLOR_STATES.length] as EntityState);
+            node.state =
+                c < 0 ? "unvisited" : (COLOR_STATES[c % COLOR_STATES.length] as EntityState);
             node.metadata = { ...node.metadata, color: c };
         });
         const edges: VisualEdge[] = [...original].sort().map((k, i) => {
@@ -131,6 +137,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     push("Minimum clique cover: color the complement graph by branch and bound.", 0, colors, 0);
+    push("No colors assigned yet; the trivial cover is one clique per vertex.", 1, colors, n);
 
     const dfs = (pos: number, used: number): void => {
         if (used >= bestCount) {
@@ -159,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             colors[v] = c;
             push(
                 `Assign ${labels[v]} complement color ${c}; tentative cover has ${Math.max(used, c + 1)} clique(s).`,
-                4,
+                2,
                 colors,
                 Math.max(used, c + 1),
             );
@@ -168,6 +175,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
     dfs(0, 0);
+    push(
+        "Search complete: branches reaching the best cover size were pruned.",
+        3,
+        colors,
+        bestCount,
+    );
 
     if (bestCount > n) {
         bestCount = 0;
@@ -175,8 +188,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const finalGroups = groupsOf(bestColors);
     push(
+        `Recorded the smallest complete coloring: ${bestCount} color(s).`,
+        4,
+        bestColors,
+        bestCount,
+    );
+    push(
         `Minimum clique cover uses ${bestCount} clique(s): ${finalGroups.map((g) => `{${g.join(", ")}}`).join(" ")}.`,
-        7,
+        5,
         bestColors,
         bestCount,
     );
@@ -227,12 +246,10 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "build the complement graph from the input adjacency",
-        "order vertices by decreasing complement degree",
+        "build the complement graph and order vertices by decreasing complement degree",
         "start with no colors and a trivial all-singletons cover",
-        "for the next vertex in the order, collect colors barred by complement neighbors",
-        "try each existing allowed color and then one fresh color",
-        "prune a branch once it reaches the current best cover size",
+        "assign the next vertex an allowed color not used by its complement neighbors",
+        "prune a branch that already reaches the current best cover size",
         "on a complete assignment, record it if it uses fewer cliques",
         "report the minimum clique cover",
     ],

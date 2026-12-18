@@ -33,7 +33,9 @@ function hadamardMatrix(n: number): Matrix {
 }
 
 function multiply(a: Matrix, b: Matrix): Matrix {
-    return a.map((row) => b[0]!.map((_value, col) => row.reduce((sum, v, k) => sum + v * (b[k]![col] ?? 0), 0)));
+    return a.map((row) =>
+        b[0]!.map((_value, col) => row.reduce((sum, v, k) => sum + v * (b[k]![col] ?? 0), 0)),
+    );
 }
 
 function apply(matrix: Matrix, vector: number[]): number[] {
@@ -54,7 +56,10 @@ function checkFrames(frames: VisualFrame[], qubits: number): void {
         expect(frame.meta).toBeDefined();
         const amps = frame.meta["amplitudes"] as number[];
         expect(amps.length).toBe(size * 2);
-        expect(amps.reduce((sum, v, i) => (i % 2 === 0 ? sum + v ** 2 : sum), 0)).toBeCloseTo(1, 10);
+        expect(amps.reduce((sum, v, i) => (i % 2 === 0 ? sum + v ** 2 : sum), 0)).toBeCloseTo(
+            1,
+            10,
+        );
     });
 }
 
@@ -104,7 +109,7 @@ describe("QuantumHadamardTransform", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(5);
+        expect(count).toBe(7);
         expect(generator.next().done).toBe(true);
     });
 });

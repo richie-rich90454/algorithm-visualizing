@@ -82,7 +82,9 @@ function normalize(input: unknown): { adjacency: WeightedAdjacency; max: Set<str
         }
         adjacency[u].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
     }
-    const maxList = Array.isArray(task.max) ? task.max.filter((v) => typeof v === "string") : DEFAULT_MAX;
+    const maxList = Array.isArray(task.max)
+        ? task.max.filter((v) => typeof v === "string")
+        : DEFAULT_MAX;
     const max = new Set(maxList.filter((v) => adjacency[v] !== undefined));
     return { adjacency, max };
 }
@@ -155,9 +157,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    const evaluate = (v: string): { next: string; weight: number; cost: number; nextValue: number } => {
+    const evaluate = (
+        v: string,
+    ): { next: string; weight: number; cost: number; nextValue: number } => {
         const targets = adjacency[v];
-        if (targets.length === 0) return { next: "", weight: 0, cost: INF, nextValue: INF };
+        if (targets.length === 0) {
+            // No move: Max cannot guarantee survival, while Min has nothing to play.
+            return isMax(v)
+                ? { next: "", weight: 0, cost: INF, nextValue: INF }
+                : { next: "", weight: 0, cost: 0, nextValue: 0 };
+        }
         let bestTarget = targets[0][0];
         let bestWeight = targets[0][1];
         let bestCost = Math.max(0, (value.get(bestTarget) ?? 0) - bestWeight);
@@ -169,7 +178,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bestCost = cost;
             }
         }
-        return { next: bestTarget, weight: bestWeight, cost: bestCost, nextValue: Math.min(bestCost, INF) };
+        return {
+            next: bestTarget,
+            weight: bestWeight,
+            cost: bestCost,
+            nextValue: Math.min(bestCost, INF),
+        };
     };
 
     yield snap(
@@ -179,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     if (n > MAX_VERTICES) {
-        yield snap(`Input has ${n} vertices; the exact game is capped at ${MAX_VERTICES}.`, 7);
+        yield snap(`Input has ${n} vertices; the exact game is capped at ${MAX_VERTICES}.`, 4);
         return;
     }
 
@@ -201,7 +215,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 costShown = true;
                 yield snap(
                     `Edge ${v} -> ${result.next} costs max(0, ${valueLabel(result.next)} - (${result.weight})) = ${result.cost}.`,
-                    4,
+                    3,
                     { meta: { vertex: v, edge: `${v}->${result.next}`, cost: result.cost } },
                 );
             }
@@ -212,16 +226,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     if (result.nextValue >= INF && old < INF) {
                         yield snap(
                             `${v} reached the cap ${INF}; no finite credit lets Max survive there, so mark it infinite.`,
-                            5,
-                            { meta: { vertex: v, edge: `${v}->${result.next}`, from: old, to: "inf" } },
+                            3,
+                            {
+                                meta: {
+                                    vertex: v,
+                                    edge: `${v}->${result.next}`,
+                                    from: old,
+                                    to: "inf",
+                                },
+                            },
                         );
                     } else {
                         yield snap(
                             isMax(v)
                                 ? `Max at ${v} takes its cheapest edge ${v} -> ${result.next}: ${old} becomes ${valueLabel(v)}.`
                                 : `Min at ${v} takes the worst edge ${v} -> ${result.next}: ${old} becomes ${valueLabel(v)}.`,
-                            isMax(v) ? 2 : 3,
-                            { meta: { vertex: v, edge: `${v}->${result.next}`, from: old, to: valueLabel(v) } },
+                            isMax(v) ? 2 : 2,
+                            {
+                                meta: {
+                                    vertex: v,
+                                    edge: `${v}->${result.next}`,
+                                    from: old,
+                                    to: valueLabel(v),
+                                },
+                            },
                         );
                     }
                 }
@@ -230,13 +258,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         current = null;
         activeEdge = null;
         if (step < MAX_FRAMES) {
-            yield snap(`Round ${round} wrote [${vertices.map((v) => `${v}:${valueLabel(v)}`).join(", ")}].`, 6);
+            yield snap(
+                `Round ${round} wrote [${vertices.map((v) => `${v}:${valueLabel(v)}`).join(", ")}].`,
+                1,
+            );
         }
     }
 
     yield snap(
         `Done: required energies are [${vertices.map((v) => `${v}:${valueLabel(v)}`).join(", ")}].`,
-        7,
+        4,
         { final: true },
     );
 }
@@ -251,12 +282,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize every vertex's required energy to 0",
-        "repeat until no value changes",
-        "for a Max vertex, take the cheapest outgoing edge",
-        "for a Min vertex, take the worst outgoing edge",
-        "an edge costs max(0, successor value minus its weight)",
-        "cap a value at infinity when it keeps growing",
-        "write the new values for this round",
+        "repeat until no value changes, writing the new values each round",
+        "for a Max vertex take the cheapest outgoing edge; for a Min vertex the worst",
+        "an edge costs max(0, successor value minus its weight), capped at infinity when it keeps growing",
         "done: each value is the least initial energy to survive",
     ],
     education: {

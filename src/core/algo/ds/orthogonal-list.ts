@@ -86,7 +86,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             new Set([`e${i}`]),
             `Linked (${r},${c}) into row ring ${r} and column ring ${c}.`,
-            1,
+            i === 0 ? 1 : 2,
             0,
             0,
         );
@@ -100,7 +100,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         new Set(rowOrder.map((i) => `e${i}`)),
         `Row-major walk visits values [${rowVals.join(",")}].`,
-        2,
+        3,
         rowOrder.length,
         0,
     );
@@ -113,33 +113,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(
         new Set(colOrder.map((i) => `e${i}`)),
         `Column-major walk visits values [${colVals.join(",")}].`,
-        3,
+        4,
         rowOrder.length,
         colOrder.length,
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An orthogonal list stores each nonzero of a sparse matrix as a node threaded into two circular lists, one for its row and one for its column. Row-major and column-major walks both follow pointers in index order without ever scanning zero entries.",
-        "invariants": [
+        intuition:
+            "An orthogonal list stores each nonzero of a sparse matrix as a node threaded into two circular lists, one for its row and one for its column. Row-major and column-major walks both follow pointers in index order without ever scanning zero entries.",
+        invariants: [
             "Every nonzero belongs to exactly one row ring and one column ring.",
             "Entries inside a ring are ordered by their index.",
-            "Row and column header rings anchor the two traversals."
+            "Row and column header rings anchor the two traversals.",
         ],
-        "correctness": "Splicing a node into both rings in sorted order keeps each ring ordered, so walking a row ring yields its nonzeros in column order and a column ring in row order. Every nonzero is reachable from both its row header and its column header, so neither traversal can miss an entry.",
-        "complexityRationale": "Insertion is constant time once the header and splice position are known, and traversals visit one node per nonzero, so both are O(nonzeros). Storage is one node with two links per nonzero, O(nonzeros).",
-        "uses": [
+        correctness:
+            "Splicing a node into both rings in sorted order keeps each ring ordered, so walking a row ring yields its nonzeros in column order and a column ring in row order. Every nonzero is reachable from both its row header and its column header, so neither traversal can miss an entry.",
+        complexityRationale:
+            "Insertion is constant time once the header and splice position are known, and traversals visit one node per nonzero, so both are O(nonzeros). Storage is one node with two links per nonzero, O(nonzeros).",
+        uses: [
             "Sparse adjacency representation of graphs",
             "Finite-element stiffness matrices",
-            "Sparse algebra where both row and column scans are needed"
+            "Sparse algebra where both row and column scans are needed",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 1, Section 2.2.6 on doubly linked lists",
-            "Sahni, Data Structures, Algorithms, and Applications in C++, sparse matrix chapter"
+            "Sahni, Data Structures, Algorithms, and Applications in C++, sparse matrix chapter",
         ],
-        "workedExample": "Entries (0,1,5) and (1,0,3) are threaded into row ring 0 and row ring 1 plus their column rings. A row-major walk visits 5 then 3, while a column-major walk visits 3 then 5, touching only nonzeros."
+        workedExample:
+            "Entries (0,1,5) and (1,0,3) are threaded into row ring 0 and row ring 1 plus their column rings. A row-major walk visits 5 then 3, while a column-major walk visits 3 then 5, touching only nonzeros.",
     },
     id: "orthogonal-list",
     name: "Orthogonal List",
@@ -158,10 +161,8 @@ const module: AlgorithmModule = {
         "start with empty row and column header rings",
         "insert entry (r, c, v): locate row ring r and column ring c",
         "splice the new node into both rings in sorted order",
-        "repeat until every nonzero is threaded twice",
         "row-major walk follows each row ring in order",
-        "column-major walk follows each column ring in order",
-        "done: matrix is threaded and both walks visit every nonzero",
+        "column-major walk follows each column ring; done: both walks visit every nonzero",
     ],
 };
 

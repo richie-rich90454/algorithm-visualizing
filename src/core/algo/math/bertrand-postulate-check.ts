@@ -28,12 +28,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number } | null) ?? {};
     const n = typeof t.n === "number" ? Math.trunc(t.n) : 10;
     let step = 0;
-    if (!(n >= 1)) {
+    if (!(n >= 2)) {
         yield {
             stepNumber: 0,
             entities: [C(0, 0, "bad?", 0, "highlight")],
             edges: [],
-            description: `Degenerate (needs n >= 1).`,
+            description: `Degenerate (needs n >= 2).`,
             codeLineNumber: 0,
             layout: "grid",
             meta: { step },
@@ -74,7 +74,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: [C(0, 0, `w=${w}`, w, "comparing"), C(0, 1, `d=${d}`, d, "idle")],
             edges: [],
-            description: `${w} mod ${d} = ${r} – not divisible.`,
+            description:
+                r === 0 ? `${w} is divisible by ${d}.` : `${w} mod ${d} = ${r} – not divisible.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: { step },
@@ -102,26 +103,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Bertrand's postulate says that for any n greater than 1 there is at least one prime strictly between n and 2n. This visualization checks the claim for a chosen n by scanning the candidates n+1 through 2n-1 and trial-dividing each one. The first candidate with no divisor becomes the witness prime.",
-        "invariants": [
+        intuition:
+            "Bertrand's postulate says that for any n greater than 1 there is at least one prime strictly between n and 2n. This visualization checks the claim for a chosen n by scanning the candidates n+1 through 2n-1 and trial-dividing each one. The first candidate with no divisor becomes the witness prime.",
+        invariants: [
             "Every candidate is tested only by divisors whose square is at most the candidate.",
             "A candidate with no such divisor is prime.",
-            "The witness always lies strictly between n and 2n."
+            "The witness always lies strictly between n and 2n.",
         ],
-        "correctness": "Trial division is a complete primality test: a composite number must have a factor at most its square root. Therefore the first divisor-free candidate found is genuinely prime. Finding it inside the open interval (n, 2n) directly verifies the postulate for that n.",
-        "complexityRationale": "There are O(n) candidates and each is trial-divided by up to sqrt(2n) values, giving O(n sqrt(n)) time. No auxiliary arrays are needed, so space is O(1).",
-        "uses": [
+        correctness:
+            "Trial division is a complete primality test: a composite number must have a factor at most its square root. Therefore the first divisor-free candidate found is genuinely prime. Finding it inside the open interval (n, 2n) directly verifies the postulate for that n.",
+        complexityRationale:
+            "There are O(n) candidates and each is trial-divided by up to sqrt(2n) values, giving O(n sqrt(n)) time. No auxiliary arrays are needed, so space is O(1).",
+        uses: [
             "Verifying a classic existence theorem for small n",
             "Finding a prime in a prescribed interval",
-            "Teaching the relationship between trial division and number theory proofs"
+            "Teaching the relationship between trial division and number theory proofs",
         ],
-        "references": [
+        references: [
             "Erdos, Beweis eines Satzes von Tschebyschef (1932)",
-            "Niven and Zuckerman, An Introduction to the Theory of Numbers, Chapter 2"
+            "Niven and Zuckerman, An Introduction to the Theory of Numbers, Chapter 2",
         ],
-        "workedExample": "For n = 10 the candidates are 11 through 19. Testing 11 finds no divisor among 2 and 3, so 11 is prime and lies between 10 and 20. The postulate holds at n = 10 with witness 11."
+        workedExample:
+            "For n = 10 the candidates are 11 through 19. Testing 11 finds no divisor among 2 and 3, so 11 is prime and lies between 10 and 20. The postulate holds at n = 10 with witness 11.",
     },
     id: "bertrand-postulate-check",
     name: "Bertrand Postulate Check",

@@ -62,20 +62,21 @@ describe("Multi-Query Attention", () => {
         const flatK = K.reduce<number[]>((acc, row) => acc.concat(row), []);
         const flatV = V.reduce<number[]>((acc, row) => acc.concat(row), []);
 
+        const attentionFrames = frames.filter((f) => f.meta["rowSums"] !== undefined);
         for (let h = 0; h < input.heads; h += 1) {
-            const frame = frames[h + 1];
+            const frame = attentionFrames[h];
             expect(frame?.meta["head"]).toBe(h);
             expect(frame?.meta["k"]).toEqual(flatK);
             expect(frame?.meta["v"]).toEqual(flatV);
 
             const Q = project(weights.Wq[h] ?? []);
-            expect(frame?.meta["q"]).toEqual(
-                Q.reduce<number[]>((acc, row) => acc.concat(row), []),
-            );
+            expect(frame?.meta["q"]).toEqual(Q.reduce<number[]>((acc, row) => acc.concat(row), []));
             const expected = Q.map((q) =>
                 softmax(
-                    Array.from({ length: n }, (_v, j) =>
-                        q.reduce((sum, value, k) => sum + value * (K[j]?.[k] ?? 0), 0) / scale,
+                    Array.from(
+                        { length: n },
+                        (_v, j) =>
+                            q.reduce((sum, value, k) => sum + value * (K[j]?.[k] ?? 0), 0) / scale,
                     ),
                 ),
             );
@@ -97,7 +98,7 @@ describe("Multi-Query Attention", () => {
         for (const heads of [1, 2, 3]) {
             const frames = [...mod.run({ heads, dk: 2, seed: 7 })];
             checkFrames(frames, 3);
-            expect(frames.length).toBe(heads + 2);
+            expect(frames.length).toBe(3 * heads + 4);
             const weights = JSON.parse(String(frames[0]?.meta["weights"])) as Weights;
             const final = frames[frames.length - 1]?.meta;
             const output = final?.["output"] as number[];
@@ -108,10 +109,11 @@ describe("Multi-Query Attention", () => {
             const n = 3;
             const dk = 2;
             const concat: number[][] = Array.from({ length: n }, () => Array(heads * dk).fill(0));
+            const attentionFrames = frames.filter((f) => f.meta["rowSums"] !== undefined);
             for (let h = 0; h < heads; h += 1) {
-                const attention = frames[h + 1]?.meta["attention"] as number[];
-                const Q = (frames[h + 1]?.meta["q"] as number[]).slice();
-                const V = frames[h + 1]?.meta["v"] as number[];
+                const attention = attentionFrames[h]?.meta["attention"] as number[];
+                const Q = (attentionFrames[h]?.meta["q"] as number[]).slice();
+                const V = attentionFrames[h]?.meta["v"] as number[];
                 for (let i = 0; i < n; i += 1) {
                     for (let k = 0; k < dk; k += 1) {
                         let value = 0;

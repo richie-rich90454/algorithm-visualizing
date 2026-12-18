@@ -64,14 +64,21 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rawSamples = Array.isArray(task.samples) ? task.samples.map(Number).filter(Number.isFinite) : [];
-    const samples = (rawSamples.length > 0 ? rawSamples : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).map((v) => Math.max(0, v));
-    const thresholds = Array.isArray(task.thresholds) && task.thresholds.length > 0
-        ? task.thresholds.map(Number).filter((v) => v > 0)
-        : [2, 4, 6, 8, 10, 12];
+    const rawSamples = Array.isArray(task.samples)
+        ? task.samples.map(Number).filter(Number.isFinite)
+        : [];
+    const samples = (rawSamples.length > 0 ? rawSamples : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).map((v) =>
+        Math.max(0, v),
+    );
+    const thresholds =
+        Array.isArray(task.thresholds) && task.thresholds.length > 0
+            ? task.thresholds.map(Number).filter((v) => v > 0)
+            : [2, 4, 6, 8, 10, 12];
 
     const mean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
-    const tails = thresholds.map((a) => samples.filter((value) => value >= a).length / samples.length);
+    const tails = thresholds.map(
+        (a) => samples.filter((value) => value >= a).length / samples.length,
+    );
     const bounds = thresholds.map((a) => mean / a);
     const holds = tails.map((tail, i) => (tail <= Math.min(1, bounds[i] ?? 0) + 1e-12 ? 1 : 0));
     const valid = holds.every((flag) => flag === 1);
@@ -98,8 +105,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: metaAll,
     };
+    yield {
+        stepNumber: 1,
+        entities: makeCells(thresholds, bounds, tails, holds, -1, false),
+        edges: [],
+        description: `Empirical mean ${mean.toFixed(3)} = sum of ${samples.length} samples divided by ${samples.length}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: metaAll,
+    };
 
-    let step = 1;
+    let step = 2;
     for (let i = 0; i < thresholds.length; i += 1) {
         const a = thresholds[i] ?? 0;
         const bound = bounds[i] ?? 0;
@@ -108,10 +124,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(thresholds, bounds, tails, holds, i, false),
             edges: [],
+            description: `a=${a.toFixed(2)}: ${samples.filter((value) => value >= a).length} of ${samples.length} samples are at least a.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...metaAll, current: i },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(thresholds, bounds, tails, holds, i, false),
+            edges: [],
             description: `a=${a.toFixed(2)}: observed tail ${(tail * 100).toFixed(1)}% versus Markov bound ${(Math.min(1, bound) * 100).toFixed(1)}%.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { ...metaAll, current: i, currentThreshold: a, currentBound: bound, currentTail: tail },
+            meta: {
+                ...metaAll,
+                current: i,
+                currentThreshold: a,
+                currentBound: bound,
+                currentTail: tail,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(thresholds, bounds, tails, holds, i, false),
+            edges: [],
+            description: `Markov bound at a=${a.toFixed(2)}: mean / a = ${bound.toFixed(4)} (capped at 1).`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { ...metaAll, current: i, currentBound: bound },
         };
         step += 1;
     }

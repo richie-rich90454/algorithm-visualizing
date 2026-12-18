@@ -39,7 +39,8 @@ describe("Watts-Strogatz Model", () => {
     });
 
     it("stays simple after rewiring and is deterministic", () => {
-        const run = (): Record<string, unknown> => [...mod.run({ n: 12, k: 4, p: 0.6, seed: 9 })].at(-1)!.meta;
+        const run = (): Record<string, unknown> =>
+            [...mod.run({ n: 12, k: 4, p: 0.6, seed: 9 })].at(-1)!.meta;
         const a = run();
         const b = run();
         expect(JSON.stringify(a)).toBe(JSON.stringify(b));

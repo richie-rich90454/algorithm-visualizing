@@ -108,11 +108,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const k of keys) {
         rootBuf.push(k);
         if (rootBuf.length >= BUF_CAP) {
+            yield snap(
+                new Set([k]),
+                `Buffer fill ${rootBuf.length} reached the threshold ${BUF_CAP}.`,
+                2,
+            );
+            step += 1;
             const moved = flush();
             yield snap(
                 new Set(moved.map((m) => 100 + m)),
                 `Buffer full – batch-flushed [${moved.join(",")}] to the leaves.`,
-                1,
+                3,
             );
         } else {
             yield snap(new Set([k]), `Buffered ${k} at the root (no disk touch).`, 1);
@@ -124,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             new Set(moved.map((m) => 100 + m)),
             `Final flush pushes [${moved.join(",")}] down.`,
-            2,
+            3,
         );
         step += 1;
     }
@@ -132,32 +138,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const found = all.includes(lookup);
     yield snap(
         new Set(found ? [100 + lookup, lookup] : []),
-        found ? `Lookup ${lookup} – present in the leaves.` : `Lookup ${lookup} – absent.`,
-        3,
+        found
+            ? `Search buffers along the root-to-leaf path: ${lookup} present.`
+            : `Search buffers along the root-to-leaf path: ${lookup} absent.`,
+        4,
+    );
+    step += 1;
+    yield snap(
+        new Set(),
+        `Count ${leftLeaf.length + rightLeaf.length} buffered message(s) in the leaves for I/O analysis.`,
+        5,
+    );
+    step += 1;
+    yield snap(
+        new Set(),
+        `Done: tree holds [${all.sort((a, b) => a - b).join(", ")}]; lookup ${lookup} ${found ? "hit" : "miss"}, ${leftLeaf.length + rightLeaf.length} flushed.`,
+        6,
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A fractal tree is a B-tree variant whose nodes carry message buffers. Inserts append to the root buffer instead of descending immediately, and buffers are flushed in batches when they fill. This turns many random writes into fewer sequential ones, which is faster on disk and flash.",
-        "invariants": [
+        intuition:
+            "A fractal tree is a B-tree variant whose nodes carry message buffers. Inserts append to the root buffer instead of descending immediately, and buffers are flushed in batches when they fill. This turns many random writes into fewer sequential ones, which is faster on disk and flash.",
+        invariants: [
             "Each node's buffer holds pending messages for its descendants.",
             "A message is applied to a leaf only after it has been flushed all the way down.",
-            "Buffers are flushed when they exceed a threshold."
+            "Buffers are flushed when they exceed a threshold.",
         ],
-        "correctness": "A search checks each buffer along the root-to-leaf path, so a pending message for a key is seen before the leaf's older value. Flushing a full buffer pushes messages to the appropriate children without dropping or reordering them per key. Therefore the combined view of buffers and leaves reflects all inserted keys.",
-        "complexityRationale": "Each message moves down one level per flush, and batching amortizes disk transfers to O(log_B N) per insert. Space is O(n) for keys plus buffered messages.",
-        "uses": [
+        correctness:
+            "A search checks each buffer along the root-to-leaf path, so a pending message for a key is seen before the leaf's older value. Flushing a full buffer pushes messages to the appropriate children without dropping or reordering them per key. Therefore the combined view of buffers and leaves reflects all inserted keys.",
+        complexityRationale:
+            "Each message moves down one level per flush, and batching amortizes disk transfers to O(log_B N) per insert. Space is O(n) for keys plus buffered messages.",
+        uses: [
             "Write-optimized databases",
             "Log-structured storage engines",
-            "Bulk-insert workloads on disk and SSD"
+            "Bulk-insert workloads on disk and SSD",
         ],
-        "references": [
-            "Michael A. Bender et al., \"The Buffer Tree: A New Technique for Optimal I/O-Algorithms\", WADS 1995",
-            "J. S. Vitter, \"External Memory Algorithms and Data Structures\", ACM Computing Surveys 2001"
+        references: [
+            'Michael A. Bender et al., "The Buffer Tree: A New Technique for Optimal I/O-Algorithms", WADS 1995',
+            'J. S. Vitter, "External Memory Algorithms and Data Structures", ACM Computing Surveys 2001',
         ],
-        "workedExample": "Insert 3, 1, 4, 2 into a fractal tree: all four sit in the root buffer, none has reached a leaf. Searching for 4 checks the root buffer first and finds it there. When the buffer fills, its messages flush downward in one batch to the correct child nodes."
+        workedExample:
+            "Insert 3, 1, 4, 2 into a fractal tree: all four sit in the root buffer, none has reached a leaf. Searching for 4 checks the root buffer first and finds it there. When the buffer fills, its messages flush downward in one batch to the correct child nodes.",
     },
     id: "fractal-tree",
     name: "Fractal Tree",

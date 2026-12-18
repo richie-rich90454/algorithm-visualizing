@@ -66,11 +66,13 @@ function readStrings(raw: unknown, fallback: string[]): string[] {
     return values.length > 0 ? [...new Set(values)] : fallback;
 }
 
-function readRelation(raw: unknown, objects: string[], attributes: string[]): Array<[string, string]> {
+function readRelation(
+    raw: unknown,
+    objects: string[],
+    attributes: string[],
+): Array<[string, string]> {
     if (!Array.isArray(raw)) {
-        return DEFAULT_RELATION.filter(
-            ([o, a]) => objects.includes(o) && attributes.includes(a),
-        );
+        return DEFAULT_RELATION.filter(([o, a]) => objects.includes(o) && attributes.includes(a));
     }
     const pairs: Array<[string, string]> = [];
     for (const item of raw) {
@@ -112,12 +114,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const objectHasAttribute = attributes.map(() => 0);
     const relationPairs: Array<[number, number]> = [];
+    const seenPairs = new Set<string>();
     for (const [object, attribute] of relation) {
         const i = objectIndex.get(object);
         const j = attributeIndex.get(attribute);
         if (i === undefined || j === undefined) {
             continue;
         }
+        const pairKey = `${i}|${j}`;
+        if (seenPairs.has(pairKey)) {
+            continue;
+        }
+        seenPairs.add(pairKey);
         objectHasAttribute[j] |= 1 << i;
         relationPairs.push([i, j]);
     }

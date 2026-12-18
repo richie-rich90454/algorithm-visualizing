@@ -15,8 +15,18 @@ interface Frame {
     meta: Record<string, unknown>;
 }
 
-const PAIRS: Array<[string, string]> = [["A", "B"], ["A", "C"], ["B", "C"]];
-const INCIDENCES: Array<[string, number]> = PAIRS.flatMap(([u, v], e) => [[u, e], [v, e]] as Array<[string, number]>);
+const PAIRS: Array<[string, string]> = [
+    ["A", "B"],
+    ["A", "C"],
+    ["B", "C"],
+];
+const INCIDENCES: Array<[string, number]> = PAIRS.flatMap(
+    ([u, v], e) =>
+        [
+            [u, e],
+            [v, e],
+        ] as Array<[string, number]>,
+);
 
 function frames(): Frame[] {
     return [...module.run(module.defaultInput)] as unknown as Frame[];
@@ -64,10 +74,12 @@ describe("IncidenceColoring", () => {
         const all = frames();
         const last = all[all.length - 1] as Frame;
         const entries = last.meta.coloring as string[];
-        const colors = new Map(entries.map((entry) => {
-            const [id, color] = entry.split(":") as [string, string];
-            return [id, Number(color)] as [string, number];
-        }));
+        const colors = new Map(
+            entries.map((entry) => {
+                const [id, color] = entry.split(":") as [string, string];
+                return [id, Number(color)] as [string, number];
+            }),
+        );
         expect(colors.size).toBe(INCIDENCES.length);
         const array = INCIDENCES.map(([v, e]) => colors.get(`${v}@e${e}`) as number);
         expect(array.every((c) => c !== undefined)).toBe(true);

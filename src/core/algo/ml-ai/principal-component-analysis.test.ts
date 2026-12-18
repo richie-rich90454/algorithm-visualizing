@@ -20,7 +20,9 @@ function checkFrames(frames: VisualFrame[], n: number): void {
         expect(frame.description.length).toBeGreaterThan(0);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
-        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(true);
+        expect(frame.entities.every((e) => Number.isFinite(e.x) && Number.isFinite(e.y))).toBe(
+            true,
+        );
     });
 }
 
@@ -51,25 +53,17 @@ describe("Principal Component Analysis", () => {
         expect(Number(final?.["variance"])).toBeCloseTo(expectedLambda / trace, 4);
         expect(Math.hypot(v[0] ?? 0, v[1] ?? 0)).toBeCloseTo(1, 8);
 
-        const Av = [
-            a * (v[0] ?? 0) + b * (v[1] ?? 0),
-            b * (v[0] ?? 0) + c * (v[1] ?? 0),
-        ];
+        const Av = [a * (v[0] ?? 0) + b * (v[1] ?? 0), b * (v[0] ?? 0) + c * (v[1] ?? 0)];
         expect(Av[0]).toBeCloseTo(lambda * (v[0] ?? 0), 4);
         expect(Av[1]).toBeCloseTo(lambda * (v[1] ?? 0), 4);
 
         const analytic: number[] =
-            Math.abs(b) > 1e-12
-                ? [expectedLambda - c, b]
-                : a >= c
-                  ? [1, 0]
-                  : [0, 1];
+            Math.abs(b) > 1e-12 ? [expectedLambda - c, b] : a >= c ? [1, 0] : [0, 1];
         const analyticNorm = Math.hypot(analytic[0] ?? 0, analytic[1] ?? 0);
-        const alignment =
-            Math.abs(
-                ((v[0] ?? 0) * (analytic[0] ?? 0) + (v[1] ?? 0) * (analytic[1] ?? 0)) /
-                    (analyticNorm || 1),
-            );
+        const alignment = Math.abs(
+            ((v[0] ?? 0) * (analytic[0] ?? 0) + (v[1] ?? 0) * (analytic[1] ?? 0)) /
+                (analyticNorm || 1),
+        );
         expect(alignment).toBeCloseTo(1, 4);
     });
 
@@ -98,6 +92,17 @@ describe("Principal Component Analysis", () => {
         for (let i = 1; i < lambda.length; i += 1) {
             expect(lambda[i] ?? 0).toBeGreaterThanOrEqual((lambda[i - 1] ?? 0) - 1e-9);
         }
+    });
+
+    it("finds the vertical component when the data has no horizontal variance", () => {
+        const points: Point[] = [
+            [0, 0],
+            [0, 1],
+            [0, 2],
+        ];
+        const final = [...mod.run({ points, iterations: 10 })].pop()?.meta;
+        expect(Number(final?.["variance"])).toBeCloseTo(1, 6);
+        expect(Math.abs((final?.["vector"] as number[])[1] ?? 0)).toBeCloseTo(1, 6);
     });
 
     it("terminates cleanly", () => {

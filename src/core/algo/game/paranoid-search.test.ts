@@ -24,9 +24,11 @@ function shapes(fs: VisualFrame[]): void {
 /** Independent paranoid backup: root player maximizes, all others minimize. */
 function bruteParanoid(leaves: number[], i: number, level: number, players: number): number {
     if (i >= 27) return leaves[i - 27] ?? 0;
-    const children = [bruteParanoid(leaves, i * 3, level + 1, players),
+    const children = [
+        bruteParanoid(leaves, i * 3, level + 1, players),
         bruteParanoid(leaves, i * 3 + 1, level + 1, players),
-        bruteParanoid(leaves, i * 3 + 2, level + 1, players)];
+        bruteParanoid(leaves, i * 3 + 2, level + 1, players),
+    ];
     return level % players === 0 ? Math.max(...children) : Math.min(...children);
 }
 

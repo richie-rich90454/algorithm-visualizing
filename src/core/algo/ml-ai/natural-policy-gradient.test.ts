@@ -13,7 +13,7 @@ interface Input {
 }
 
 function checkFrames(frames: VisualFrame[], rows: number, cols: number): void {
-    expect(frames.length).toBe(rows + 2);
+    expect(frames.length).toBe(2 * rows + 3);
     frames.forEach((frame, i) => {
         expect(frame.stepNumber).toBe(i);
         expect(frame.layout).toBe("grid");
@@ -32,7 +32,8 @@ function solve(A: number[][], b: number[]): number[] {
     const m = A.map((row, i) => [...row, b[i] ?? 0]);
     for (let col = 0; col < n; col += 1) {
         let p = col;
-        for (let r = col + 1; r < n; r += 1) if (Math.abs(m[r]?.[col] ?? 0) > Math.abs(m[p]?.[col] ?? 0)) p = r;
+        for (let r = col + 1; r < n; r += 1)
+            if (Math.abs(m[r]?.[col] ?? 0) > Math.abs(m[p]?.[col] ?? 0)) p = r;
         [m[col], m[p]] = [m[p] ?? [], m[col] ?? []];
         const pivot = m[col]?.[col] ?? 1;
         for (let c = col; c <= n; c += 1) m[col]![c] = (m[col]![c] ?? 0) / pivot;
@@ -64,7 +65,9 @@ describe("Natural Policy Gradient", () => {
 
     it("matches an independent Fisher construction and solve", () => {
         const result = naturalPolicyGradient(input);
-        const scores = input.features.map((f) => f.reduce((a, v, i) => a + v * (input.theta[i] ?? 0), 0));
+        const scores = input.features.map((f) =>
+            f.reduce((a, v, i) => a + v * (input.theta[i] ?? 0), 0),
+        );
         const max = Math.max(...scores);
         const exps = scores.map((s) => Math.exp(s - max));
         const sum = exps.reduce((a, b) => a + b, 0);
@@ -73,14 +76,20 @@ describe("Natural Policy Gradient", () => {
         probs.forEach((p, i) => expect(result.probs[i]).toBeCloseTo(p, 12));
         const d = input.theta.length;
         const mean = new Array(d).fill(0);
-        input.features.forEach((f, a) => f.forEach((v, i) => { mean[i] = (mean[i] ?? 0) + probs[a]! * v; }));
+        input.features.forEach((f, a) =>
+            f.forEach((v, i) => {
+                mean[i] = (mean[i] ?? 0) + probs[a]! * v;
+            }),
+        );
         const F = Array.from({ length: d }, () => new Array(d).fill(0));
         const g = new Array(d).fill(0);
         input.features.forEach((f, a) => {
             const sf = f.map((v, i) => v - mean[i]!);
             sf.forEach((si, i) => {
                 g[i] = g[i]! + probs[a]! * input.advantages[a]! * si;
-                sf.forEach((sj, j) => { F[i]![j] = F[i]![j]! + probs[a]! * si * sj; });
+                sf.forEach((sj, j) => {
+                    F[i]![j] = F[i]![j]! + probs[a]! * si * sj;
+                });
             });
         });
         for (let i = 0; i < d; i += 1) F[i]![i] += input.damping;

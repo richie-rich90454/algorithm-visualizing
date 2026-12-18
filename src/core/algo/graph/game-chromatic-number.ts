@@ -36,7 +36,11 @@ import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
 import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 const DEFAULT_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "A"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "E"],
+    ["E", "A"],
 ];
 
 function readEdges(raw: unknown): Array<[string, string]> {
@@ -44,7 +48,12 @@ function readEdges(raw: unknown): Array<[string, string]> {
     if (!Array.isArray(task.edges)) return DEFAULT_EDGES;
     const edges: Array<[string, string]> = [];
     for (const item of task.edges) {
-        if (Array.isArray(item) && typeof item[0] === "string" && typeof item[1] === "string" && item[0] !== item[1]) {
+        if (
+            Array.isArray(item) &&
+            typeof item[0] === "string" &&
+            typeof item[1] === "string" &&
+            item[0] !== item[1]
+        ) {
             edges.push([item[0], item[1]]);
         }
     }
@@ -89,13 +98,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const entities = nodes.map((node, i) => {
             const color = colors[i] ?? 0;
-            const state: EntityState = i === active ? "comparing" : color > 0 ? "sorted" : "unvisited";
-            return { ...node, label: color > 0 ? `${labels[i]}:${color}` : `${labels[i]}:–`, state };
+            const state: EntityState =
+                i === active ? "comparing" : color > 0 ? "sorted" : "unvisited";
+            return {
+                ...node,
+                label: color > 0 ? `${labels[i]}:${color}` : `${labels[i]}:–`,
+                state,
+            };
         });
         const visualEdges = edges.map((edge) => {
             const source = edge.sourceId.replace("node-", "");
             const target = edge.targetId.replace("node-", "");
-            const colored = (colors[index.get(source) ?? 0] ?? 0) > 0 && (colors[index.get(target) ?? 0] ?? 0) > 0;
+            const colored =
+                (colors[index.get(source) ?? 0] ?? 0) > 0 &&
+                (colors[index.get(target) ?? 0] ?? 0) > 0;
             return { ...edge, state: (colored ? "path" : "idle") as EntityState };
         });
         return {
@@ -138,7 +154,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     /** True when Alice can force a complete coloring with k colors. */
-    const aliceWins = (colors: number[], turn: number, k: number, memo: Map<string, boolean>): boolean => {
+    const aliceWins = (
+        colors: number[],
+        turn: number,
+        k: number,
+        memo: Map<string, boolean>,
+    ): boolean => {
         if (colors.every((color) => color > 0)) return true;
         const state: GameState = { colors, turn };
         const key = keyOf(state);
@@ -177,9 +198,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const start = new Array<number>(n).fill(0);
-    const initial = snapshot(start, -1, "Game chromatic number: the fewest colors Alice can force a full coloring with.", 0);
+    const initial = snapshot(
+        start,
+        -1,
+        "Game chromatic number: the fewest colors Alice can force a full coloring with.",
+        0,
+    );
     yield initial;
     step += 1;
+
+    const MAX_VERTICES = 10;
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            start,
+            -1,
+            `Input has ${n} vertices; the exact minimax is capped at ${MAX_VERTICES}, so the game chromatic number is undecided.`,
+            0,
+            { capped: true, gameChromaticNumber: "undecided" },
+        );
+        return;
+    }
 
     const maxColors = Math.max(1, n);
     let winningK = maxColors;
@@ -201,18 +239,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         if (wins) {
-            const keep = snapshot(start, -1, `Keep k = ${k} as the game chromatic number.`, 6, { k, keep: true });
+            const keep = snapshot(start, -1, `Keep k = ${k} as the game chromatic number.`, 6, {
+                k,
+                keep: true,
+            });
             yield keep;
             step += 1;
             winningK = k;
             break;
         }
-        const increase = snapshot(start, -1, `k = ${k} is too small, increase the palette.`, 6, { k, keep: false });
+        const increase = snapshot(start, -1, `k = ${k} is too small, increase the palette.`, 6, {
+            k,
+            keep: false,
+        });
         yield increase;
         step += 1;
     }
 
-    const replayIntro = snapshot(start, -1, "Replay Alice's winning line, alternating turns.", 3, { k: winningK });
+    const replayIntro = snapshot(start, -1, "Replay Alice's winning line, alternating turns.", 3, {
+        k: winningK,
+    });
     yield replayIntro;
     step += 1;
 
@@ -267,13 +313,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield terminal;
     step += 1;
 
-    const finalFrame = snapshot(
-        colors,
-        -1,
-        `Game chromatic number: ${winningK}.`,
-        7,
-        { gameChromaticNumber: winningK, moveLog },
-    );
+    const finalFrame = snapshot(colors, -1, `Game chromatic number: ${winningK}.`, 7, {
+        gameChromaticNumber: winningK,
+        moveLog,
+    });
     yield finalFrame;
 }
 

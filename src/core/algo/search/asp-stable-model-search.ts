@@ -47,7 +47,12 @@ function makeCells(atoms: string[], states: Map<string, EntityState> = new Map()
     return atoms.map((atom) => ({
         id: `atom-${atom}`,
         type: "cell" as const,
-        label: states.get(atom) === "sorted" ? `${atom} ✓` : states.get(atom) === "error" ? `${atom} ✗` : atom,
+        label:
+            states.get(atom) === "sorted"
+                ? `${atom} ✓`
+                : states.get(atom) === "error"
+                  ? `${atom} ✗`
+                  : atom,
         value: atom,
         state: states.get(atom) ?? "idle",
         x: 0,
@@ -81,17 +86,18 @@ function leastModel(rules: Rule[]): Set<string> {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rules?: Rule[]; atoms?: string[] } | null) ?? {};
-    const rules: Rule[] = Array.isArray(task.rules) && task.rules.length > 0
-        ? task.rules.map((rule) => ({
-              head: String(rule.head),
-              positive: Array.isArray(rule.positive) ? rule.positive.map(String) : [],
-              negative: Array.isArray(rule.negative) ? rule.negative.map(String) : [],
-          }))
-        : [
-              { head: "a", positive: [], negative: ["b"] },
-              { head: "b", positive: [], negative: ["a"] },
-              { head: "c", positive: ["a"], negative: [] },
-          ];
+    const rules: Rule[] =
+        Array.isArray(task.rules) && task.rules.length > 0
+            ? task.rules.map((rule) => ({
+                  head: String(rule.head),
+                  positive: Array.isArray(rule.positive) ? rule.positive.map(String) : [],
+                  negative: Array.isArray(rule.negative) ? rule.negative.map(String) : [],
+              }))
+            : [
+                  { head: "a", positive: [], negative: ["b"] },
+                  { head: "b", positive: [], negative: ["a"] },
+                  { head: "c", positive: ["a"], negative: [] },
+              ];
 
     const atomSet = new Set<string>(Array.isArray(task.atoms) ? task.atoms.map(String) : []);
     for (const rule of rules) {
@@ -100,7 +106,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const atoms = [...atomSet].sort();
     const a = atoms.length;
-    const guessCount = Math.min(2 ** a, 256);
+    const totalGuesses = Math.min(2 ** a, Number.MAX_SAFE_INTEGER);
+    const guessCount = Math.min(totalGuesses, 256);
+    const complete = guessCount >= totalGuesses;
 
     let step = 0;
     const stableModels: string[] = [];
@@ -124,7 +132,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    const guessStates = (guess: Set<string>, least: Set<string>, unfounded: Set<string>, stable: boolean): Map<string, EntityState> => {
+    const guessStates = (
+        guess: Set<string>,
+        least: Set<string>,
+        unfounded: Set<string>,
+        stable: boolean,
+    ): Map<string, EntityState> => {
         const states = new Map<string, EntityState>();
         for (const atom of atoms) {
             if (stable) states.set(atom, "sorted");
@@ -161,11 +174,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { guesses: mask, keptRules: kept.map(formatRule) },
         );
 
-        const horn: Rule[] = kept.map((rule) => ({ head: rule.head, positive: rule.positive, negative: [] }));
+        const horn: Rule[] = kept.map((rule) => ({
+            head: rule.head,
+            positive: rule.positive,
+            negative: [],
+        }));
         yield emit(
             guessStates(guess, new Set(), new Set(), false),
             `Remove the negative literals, leaving ${horn.length} Horn rules.`,
-            3,
+            2,
             { hornRules: horn.map(formatRule) },
         );
 
@@ -174,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             guessStates(guess, least, unfounded, false),
             `Least model of the reduct: {${[...least].join(",")}}.`,
-            4,
+            3,
             { leastModel: [...least] },
         );
 
@@ -182,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield emit(
                 guessStates(guess, least, unfounded, false),
                 `Unfounded atoms ${`{${[...unfounded].join(",")}}`}: the guess assumes them but the reduct cannot derive them.`,
-                5,
+                3,
                 { unfounded: [...unfounded] },
             );
         }
@@ -194,21 +211,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stable
                 ? `M equals the least model, so ${guessLabel} is a stable model.`
                 : `M differs from the least model, so ${guessLabel} is not stable.`,
-            6,
+            4,
             { stable, stableModels: [...stableModels] },
         );
     }
 
     yield emit(
-        new Map(stableModels.map((model) => {
-            const atomsInModel = model.slice(1, -1).split(",").filter(Boolean);
-            return atomsInModel.map((atom) => [atom, "sorted"] as [string, EntityState]);
-        }).flat()),
+        new Map(
+            stableModels
+                .map((model) => {
+                    const atomsInModel = model.slice(1, -1).split(",").filter(Boolean);
+                    return atomsInModel.map((atom) => [atom, "sorted"] as [string, EntityState]);
+                })
+                .flat(),
+        ),
         stableModels.length > 0
-            ? `Done: stable models are ${stableModels.join(" and ")}.`
-            : "Done: the program has no stable models.",
-        7,
-        { stableModels: [...stableModels] },
+            ? complete
+                ? `Done: stable models are ${stableModels.join(" and ")}.`
+                : `Undecided: ${stableModels.join(" and ")} are stable, but only ${guessCount} of ${totalGuesses} guesses were checked.`
+            : complete
+              ? "Done: the program has no stable models."
+              : `Undecided: no stable model among the first ${guessCount} of ${totalGuesses} guesses.`,
+        5,
+        { stableModels: [...stableModels], complete },
     );
 }
 
@@ -229,10 +254,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with the normal logic program and its atoms",
         "enumerate a candidate set M of atoms (a guess)",
-        "build the reduct: keep rules whose negative literals are false in M",
-        "drop the remaining negative literals from the kept rules",
-        "compute the least model of the reduct by closure",
-        "if some atom of M is missing from the least model: it is unfounded",
+        "build the reduct: keep rules whose negative literals are false in M, then drop those literals",
+        "compute the least model of the reduct by closure; atoms of M missing from it are unfounded",
         "if the least model equals M: M is a stable model",
         "done: report every stable model found",
     ],

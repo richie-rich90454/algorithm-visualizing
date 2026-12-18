@@ -51,7 +51,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         extra: Record<string, MetaValue> = {},
     ): VisualFrame => {
         const entities: VisualEntity[] = points.map((p, i) =>
-            node(`v-${i}`, p, i === activeSegment || i === activeSegment + 1 ? "active" : "idle", `V${i}`),
+            node(
+                `v-${i}`,
+                p,
+                i === activeSegment || i === activeSegment + 1 ? "active" : "idle",
+                `V${i}`,
+            ),
         );
         samples.forEach((p, index) => entities.push(node(`s-${index}`, p, "sorted", `S${index}`)));
         const edges = [];
@@ -80,14 +85,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(0, `Start from a polyline with ${n} vertices and request ${m} samples.`, -1);
 
+    if (n < 2) {
+        yield emit(0, `Need at least two vertices to measure arc length; ${n} given.`, -1);
+        return;
+    }
+
     for (let i = 1; i < n; i += 1) {
         const a = points[i - 1] as Pt;
         const b = points[i] as Pt;
         cumulative[i] = (cumulative[i - 1] as number) + Math.hypot(b[0] - a[0], b[1] - a[1]);
-        yield emit(1, `Cumulative length at V${i}: ${(cumulative[i] as number).toFixed(3)}.`, i - 1, {
-            vertex: i,
-            cumulative: cumulative[i] as number,
-        });
+        yield emit(
+            1,
+            `Cumulative length at V${i}: ${(cumulative[i] as number).toFixed(3)}.`,
+            i - 1,
+            {
+                vertex: i,
+                cumulative: cumulative[i] as number,
+            },
+        );
     }
     const total = cumulative[n - 1] as number;
     yield emit(2, `Total length L = ${total.toFixed(3)}.`, -1, { total });
@@ -110,10 +125,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const b = points[lo + 1] as Pt;
         const p: Pt = [a[0] + frac * (b[0] - a[0]), a[1] + frac * (b[1] - a[1])];
         samples.push(p);
-        yield emit(5, `Interpolate at fraction ${frac.toFixed(3)}: (${p[0].toFixed(3)}, ${p[1].toFixed(3)}).`, lo, {
-            sample: [p[0], p[1]],
-            fraction: frac,
-        });
+        yield emit(
+            5,
+            `Interpolate at fraction ${frac.toFixed(3)}: (${p[0].toFixed(3)}, ${p[1].toFixed(3)}).`,
+            lo,
+            {
+                sample: [p[0], p[1]],
+                fraction: frac,
+            },
+        );
     }
 
     yield emit(6, `Done: ${m} samples evenly spaced along ${total.toFixed(3)} units.`, -1, {

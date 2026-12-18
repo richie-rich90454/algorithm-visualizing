@@ -89,8 +89,8 @@ function table(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as JordanInput | null) ?? {};
-    const n = typeof task.n === "number" && task.n >= 1 ? Math.trunc(task.n) : 12;
-    const k = typeof task.k === "number" && task.k >= 1 ? Math.trunc(task.k) : 2;
+    const n = typeof task.n === "number" && task.n >= 1 ? Math.min(1e9, Math.trunc(task.n)) : 12;
+    const k = typeof task.k === "number" && task.k >= 1 ? Math.min(6, Math.trunc(task.k)) : 2;
     const factors = factor(n);
     let step = 0;
 
@@ -106,6 +106,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let product = 1;
+    yield {
+        stepNumber: step,
+        entities: table(n, k, factors, 0, product, false, false),
+        edges: [],
+        description: `Set the running product to ${product} before multiplying the prime terms.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 3 + factors.length, cols: 1, n, k, product },
+    };
+    step += 1;
     for (let index = 0; index < factors.length; index += 1) {
         const [p, exponent] = factors[index] ?? [2, 1];
         const term = primeTerm(p, exponent, k);
@@ -131,8 +141,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: table(n, k, factors, factors.length, product, false, true),
         edges: [],
-        description: `Done: J_${k}(${n}) = ${product}; for comparison Euler phi(${n}) = ${phi}.`,
+        description: `The product ${product} is J_${k}(${n}); for k = 1 it equals Euler's totient, here phi(${n}) = ${phi}.`,
         codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: 3 + factors.length, cols: 1, n, k, result: product, phi },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: table(n, k, factors, factors.length, product, false, true),
+        edges: [],
+        description: `Done: J_${k}(${n}) = ${product}; for comparison Euler phi(${n}) = ${phi}.`,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 3 + factors.length, cols: 1, n, k, result: product, phi },
     };
@@ -152,7 +172,7 @@ const module: AlgorithmModule = {
         "for each prime p multiply by p^(e*k) - p^((e-1)*k)",
         "the product is J_k(n), counted as coprime k-tuples; the case k = 1 equals Euler's totient phi(n)",
         "return the product",
-        ],
+    ],
     education: {
         intuition:
             "Euler's totient counts single numbers coprime to n. Jordan's function asks the same question for a whole tuple: how many k-tuples have no prime factor in common with n? Because conditions factor across primes, the answer is a product of simple local terms, one for each prime dividing n.",

@@ -45,7 +45,10 @@ function makeBars(values: number[], active: number, prefix: string): VisualEntit
 /** The arcsine law generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { steps?: number } | null) ?? {};
-    const n = Math.max(1, Math.min(12, typeof task.steps === "number" ? Math.floor(task.steps) : 8));
+    const n = Math.max(
+        1,
+        Math.min(12, typeof task.steps === "number" ? Math.floor(task.steps) : 8),
+    );
     const total = 2 ** n;
     const tally = new Array<number>(n + 1).fill(0);
     const stride = Math.max(1, Math.floor(total / 4));
@@ -115,7 +118,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Path ${mask}: ${positive} of ${n} steps are positive, a fraction of ${(positive / n).toFixed(4)}.`,
                 codeLineNumber: 2,
                 layout: "array",
-                meta: { phase: "path", mask, signs: [...signs], partial: [...partial], positive, fraction: positive / n },
+                meta: {
+                    phase: "path",
+                    mask,
+                    signs: [...signs],
+                    partial: [...partial],
+                    positive,
+                    fraction: positive / n,
+                },
             };
             step += 1;
             exampleCount += 1;
@@ -205,7 +215,7 @@ const module: AlgorithmModule = {
             "W. Feller, An Introduction to Probability Theory and Its Applications, Volume 2",
         ],
         workedExample:
-            "For n = 2 there are four paths: ++ (both steps positive, fraction 1), +- (one positive, fraction 1/2), -+ (one positive, fraction 1/2), and -- (fraction 0). The tallies are 1, 2, 1 over fractions 0, 1/2, and 1, already U-shaped. At n = 8 the ends dominate even more.",
+            "For n = 2 there are four paths: ++ (both partial sums positive, fraction 1), +- (only the first positive, fraction 1/2), -+ (neither positive, fraction 0), and -- (fraction 0). The tallies are 2, 1, 1 over fractions 0, 1/2, and 1, already piling mass at the ends. At n = 8 the U shape dominates even more.",
     },
     id: "arcsine-law",
     name: "Arcsine Law",

@@ -87,13 +87,26 @@ function walkBetween(piece: number[], a: number, b: number): number[] | null {
 
 function isConvex(piece: number[], poly: Pt[]): boolean {
     for (let i = 0; i < piece.length; i += 1) {
-        if (cross(poly[piece[i]!]!, poly[piece[(i + 1) % piece.length]!]!, poly[piece[(i + 2) % piece.length]!]!) <= 1e-12) return false;
+        if (
+            cross(
+                poly[piece[i]!]!,
+                poly[piece[(i + 1) % piece.length]!]!,
+                poly[piece[(i + 2) % piece.length]!]!,
+            ) <= 1e-12
+        )
+            return false;
     }
     return true;
 }
 
 /** Merge two pieces across a shared diagonal when the union is convex. */
-function mergePieces(p1: number[], p2: number[], a: number, b: number, poly: Pt[]): number[] | null {
+function mergePieces(
+    p1: number[],
+    p2: number[],
+    a: number,
+    b: number,
+    poly: Pt[],
+): number[] | null {
     const w1 = walkBetween(p1, a, b);
     const w2 = walkBetween(p2, a, b);
     if (!w1 || !w2) return null;
@@ -109,15 +122,29 @@ function mergePieces(p1: number[], p2: number[], a: number, b: number, poly: Pt[
 }
 
 /** Remove inessential diagonals, recording each successful merge. */
-function refine(poly: Pt[], triangles: number[][], initial: Diagonal[]): {
+function refine(
+    poly: Pt[],
+    triangles: number[][],
+    initial: Diagonal[],
+): {
     diagonals: Diagonal[];
     removed: Diagonal[];
     pieces: number[][];
-    history: Array<{ diagonals: Diagonal[]; removed: Diagonal[]; flipped: Diagonal }>;
+    history: Array<{
+        diagonals: Diagonal[];
+        removed: Diagonal[];
+        flipped: Diagonal;
+        pieces: number[][];
+    }>;
 } {
     let pieces = triangles.map((t) => [...t]);
     const removed: Diagonal[] = [];
-    const history: Array<{ diagonals: Diagonal[]; removed: Diagonal[]; flipped: Diagonal }> = [];
+    const history: Array<{
+        diagonals: Diagonal[];
+        removed: Diagonal[];
+        flipped: Diagonal;
+        pieces: number[][];
+    }> = [];
     let progress = true;
     while (progress) {
         progress = false;
@@ -133,9 +160,13 @@ function refine(poly: Pt[], triangles: number[][], initial: Diagonal[]): {
                             pieces.push(merged);
                             removed.push([a, b]);
                             history.push({
-                                diagonals: initial.filter((d) => !removed.some((r) => key(r[0], r[1]) === key(d[0], d[1]))),
+                                diagonals: initial.filter(
+                                    (d) =>
+                                        !removed.some((r) => key(r[0], r[1]) === key(d[0], d[1])),
+                                ),
                                 removed: [...removed],
                                 flipped: [a, b],
+                                pieces: pieces.map((piece) => [...piece]),
                             });
                             progress = true;
                         }
@@ -158,10 +189,24 @@ function refine(poly: Pt[], triangles: number[][], initial: Diagonal[]): {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { polygon?: Pt[] } | null) ?? {};
     const polygon: Pt[] = task.polygon ?? [
-        [0, 0], [2, -1], [4, 0], [5, 2], [4, 4], [2, 5], [0, 4], [-1, 2],
+        [0, 0],
+        [2, -1],
+        [4, 0],
+        [5, 2],
+        [4, 4],
+        [2, 5],
+        [0, 4],
+        [-1, 2],
     ];
     let step = 0;
-    const emit = (diagonals: Diagonal[], removed: Diagonal[], pieces: number[][], description: string, codeLineNumber: number, final: boolean): VisualFrame => {
+    const emit = (
+        diagonals: Diagonal[],
+        removed: Diagonal[],
+        pieces: number[][],
+        description: string,
+        codeLineNumber: number,
+        final: boolean,
+    ): VisualFrame => {
         const entities: VisualEntity[] = polygon.map((p, i) => ({
             id: `p-${i}`,
             type: "node",
@@ -187,7 +232,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const flat: number[] = [];
         for (const [a, b] of diagonals) {
-            edges.push({ id: `diag-${a}-${b}`, sourceId: `p-${a}`, targetId: `p-${b}`, label: "", state: "comparing", directed: false });
+            edges.push({
+                id: `diag-${a}-${b}`,
+                sourceId: `p-${a}`,
+                targetId: `p-${b}`,
+                label: "",
+                state: "comparing",
+                directed: false,
+            });
             flat.push(a, b);
         }
         const flatRemoved: number[] = [];
@@ -203,22 +255,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "point",
-            meta: { diagonals: flat, removed: flatRemoved, piecesFlat: flatPieces, pieceCount: pieces.length, polygon: flatPolygon },
+            meta: {
+                diagonals: flat,
+                removed: flatRemoved,
+                piecesFlat: flatPieces,
+                pieceCount: pieces.length,
+                polygon: flatPolygon,
+            },
         };
     };
     if (polygon.length < 3) {
-        yield emit([], [], [], "Hertel-Mehlhorn: fewer than three vertices cannot form a polygon.", 0, true);
+        yield emit(
+            [],
+            [],
+            [],
+            "Hertel-Mehlhorn: fewer than three vertices cannot form a polygon.",
+            0,
+            true,
+        );
         return;
     }
 
     const start = earClip(polygon);
-    yield emit(start.diagonals, [], start.triangles, `Hertel-Mehlhorn: triangulated the polygon into ${start.triangles.length} triangles.`, 0, false);
+    yield emit(
+        start.diagonals,
+        [],
+        start.triangles,
+        `Hertel-Mehlhorn: triangulated the polygon into ${start.triangles.length} triangles.`,
+        0,
+        false,
+    );
     const result = refine(polygon, start.triangles, start.diagonals);
     for (const s of result.history) {
         yield emit(
             s.diagonals,
             s.removed,
-            result.pieces,
+            s.pieces,
             `Hertel-Mehlhorn: find the two pieces sharing diagonal ${s.flipped[0]}-${s.flipped[1]}.`,
             1,
             false,
@@ -226,7 +298,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             s.diagonals,
             s.removed,
-            result.pieces,
+            s.pieces,
             `Hertel-Mehlhorn: merge the two pieces across ${s.flipped[0]}-${s.flipped[1]}.`,
             2,
             false,
@@ -234,7 +306,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             s.diagonals,
             s.removed,
-            result.pieces,
+            s.pieces,
             `Hertel-Mehlhorn: removed inessential diagonal ${s.flipped[0]}-${s.flipped[1]}.`,
             3,
             false,
@@ -242,13 +314,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             s.diagonals,
             s.removed,
-            result.pieces,
+            s.pieces,
             `Hertel-Mehlhorn: merged piece stays convex; repeat until no diagonal can be removed.`,
             4,
             false,
         );
     }
-    yield emit(result.diagonals, result.removed, result.pieces, `Hertel-Mehlhorn: ${result.pieces.length} convex pieces remain.`, 5, true);
+    yield emit(
+        result.diagonals,
+        result.removed,
+        result.pieces,
+        `Hertel-Mehlhorn: ${result.pieces.length} convex pieces remain.`,
+        5,
+        true,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -281,7 +360,16 @@ const module: AlgorithmModule = {
     category: "geometry",
     complexity: { time: "O(n^2)", space: "O(n)" },
     defaultInput: {
-        polygon: [[0, 0], [2, -1], [4, 0], [5, 2], [4, 4], [2, 5], [0, 4], [-1, 2]],
+        polygon: [
+            [0, 0],
+            [2, -1],
+            [4, 0],
+            [5, 2],
+            [4, 4],
+            [2, 5],
+            [0, 4],
+            [-1, 2],
+        ],
     },
     visualType: "point",
     run,

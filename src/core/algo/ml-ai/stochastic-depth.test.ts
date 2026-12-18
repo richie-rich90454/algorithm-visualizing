@@ -1,11 +1,7 @@
 /** stochastic-depth.test.ts - Expectation, boundary, frame, and termination checks. */
 
 import { describe, expect, it } from "vitest";
-import mod, {
-    expectedDepth,
-    stochasticDepthSample,
-    survivalSchedule,
-} from "./stochastic-depth";
+import mod, { expectedDepth, stochasticDepthSample, survivalSchedule } from "./stochastic-depth";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], bars: number): void {
@@ -15,9 +11,19 @@ function checkFrames(frames: VisualFrame[], bars: number): void {
         expect(frame.layout).toBe("array");
         expect(frame.entities.length).toBe(bars);
         expect(frame.entities.every((e) => e.type === "bar")).toBe(true);
-        expect(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]).toContain(
-            frame.entities[0]!.state,
-        );
+        expect([
+            "idle",
+            "active",
+            "comparing",
+            "swapped",
+            "sorted",
+            "pivot",
+            "visited",
+            "path",
+            "highlight",
+            "error",
+            "unvisited",
+        ]).toContain(frame.entities[0]!.state);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);

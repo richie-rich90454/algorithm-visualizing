@@ -49,6 +49,8 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
 
 const COLOR_STATES: EntityState[] = ["visited", "comparing", "highlight", "pivot", "path"];
 
+const MAX_VERTICES = 12;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const raw = task.graph ?? DEFAULT_GRAPH;
@@ -70,7 +72,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const present = new Set(vertices);
     const adjacency: Record<string, string[]> = {};
     for (const vertex of vertices) {
-        adjacency[vertex] = [...new Set((raw[vertex] ?? []).filter((target) => present.has(target)))];
+        adjacency[vertex] = [
+            ...new Set((raw[vertex] ?? []).filter((target) => present.has(target))),
+        ];
     }
     const closed = new Map<string, string[]>(
         vertices.map((vertex) => [vertex, [vertex, ...(adjacency[vertex] ?? [])]]),
@@ -121,7 +125,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    function* search(position: number, k: number, used: number): Generator<VisualFrame, boolean, unknown> {
+    function* search(
+        position: number,
+        k: number,
+        used: number,
+    ): Generator<VisualFrame, boolean, unknown> {
         if (position === vertices.length) {
             yield snap("Every vertex has a color: inspect each closed neighborhood.", 3, { k });
             for (const vertex of vertices) {
@@ -133,10 +141,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const unique = [...tally.values()].some((count) => count === 1);
                 if (!unique) {
                     inspected = vertex;
-                    yield snap(`N[${vertex}] has no color used exactly once: discard this coloring.`, 4, {
-                        k,
-                        neighborhood: vertex,
-                    });
+                    yield snap(
+                        `N[${vertex}] has no color used exactly once: discard this coloring.`,
+                        3,
+                        {
+                            k,
+                            neighborhood: vertex,
+                        },
+                    );
                     inspected = "";
                     return false;
                 }
@@ -147,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             witness = new Map(coloring);
             answer = k;
-            yield snap(`Every neighborhood is conflict-free with k = ${k} colors.`, 5, { k });
+            yield snap(`Every neighborhood is conflict-free with k = ${k} colors.`, 3, { k });
             return true;
         }
 
@@ -155,16 +167,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const limit = Math.min(k - 1, used);
         for (let color = 0; color <= limit; color += 1) {
             coloring.set(vertex, color);
-            yield snap(
-                `Assign color ${color} to ${vertex} (colors in use: ${used}).`,
-                2,
-                { k, vertex, color },
-            );
+            yield snap(`Assign color ${color} to ${vertex} (colors in use: ${used}).`, 2, {
+                k,
+                vertex,
+                color,
+            });
             if (yield* search(position + 1, k, Math.max(used, color + 1))) {
                 return true;
             }
             coloring.delete(vertex);
-            yield snap(`No completion with ${vertex} = ${color}: undo and try the next color.`, 6, {
+            yield snap(`No completion with ${vertex} = ${color}: undo and try the next color.`, 2, {
                 k,
                 vertex,
                 color,
@@ -176,6 +188,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(`Read ${vertices.length} vertices and their closed neighborhoods.`, 0, {
         vertices: vertices.length,
     });
+
+    if (vertices.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${vertices.length} vertices; the exact conflict-free search is capped at ${MAX_VERTICES}, so the chromatic number is undecided.`,
+            1,
+            { conflictFree: "undecided", capped: true },
+        );
+        return;
+    }
 
     for (let k = 1; k <= vertices.length; k += 1) {
         coloring.clear();
@@ -197,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   .map((vertex) => `${vertex}:${finalWitness.get(vertex)}`)
                   .join(", ")}.`
             : "No coloring was found.",
-        7,
+        4,
         { k: answer, coloring: Object.fromEntries(finalWitness) },
     );
 }
@@ -213,11 +234,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the graph G and its closed neighborhoods N[v]",
         "for k = 1, 2, 3, ...:",
-        "  try to color the vertices with k colors, one vertex at a time",
-        "  allow only colors 0..used, opening at most one new color (canonical names)",
-        "  when every vertex has a color, check each N[v] for a color used exactly once",
-        "  if some N[v] lacks a unique color, discard this coloring",
-        "  if every N[v] has a unique color, return k as the conflict-free chromatic number",
+        "  try to color the vertices with k colors, one vertex at a time, allowing only colors 0..used (canonical names)",
+        "  when every vertex has a color, check each N[v] for a color used exactly once; discard if some N[v] lacks one, otherwise return k",
         "done: report the minimum k and a witness coloring",
     ],
     education: {

@@ -68,11 +68,7 @@ function alphaBars(steps: number): number[] {
     return bars;
 }
 
-function bars(
-    values: number[],
-    prefix: string,
-    state: EntityState,
-): VisualEntity[] {
+function bars(values: number[], prefix: string, state: EntityState): VisualEntity[] {
     return values.map((value, index) => ({
         id: `${prefix}-${index}`,
         type: "bar" as const,
@@ -102,9 +98,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const steps = Math.max(1, Math.min(32, Math.floor(task.steps ?? 8)));
     const executeSteps = Math.max(0, Math.min(horizon, Math.floor(task.executeSteps ?? 2)));
     const total = horizon * actionDim;
-    const observation = Array.isArray(task.observation) && task.observation.length > 0
-        ? task.observation
-        : [1, -0.5];
+    const observation =
+        Array.isArray(task.observation) && task.observation.length > 0
+            ? task.observation
+            : [1, -0.5];
     const clean = Array.isArray(task.clean)
         ? padOrTruncate(task.clean, total, 0)
         : padOrTruncate(observation, total, 0);
@@ -113,26 +110,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         : deterministicNoise(total);
     const schedule = alphaBars(steps);
 
+    let step = 0;
     yield {
-        stepNumber: 0,
-        entities: bars(clean, "clean", "sorted"),
+        stepNumber: step++,
+        entities: bars(schedule, "schedule", "idle"),
         edges: [],
-        description: `Conditioned clean action sequence of length ${total} from a ${observation.length}-value observation.`,
+        description: `Variance schedule over ${steps} reverse step(s): alpha-bar from ${(schedule[0] ?? 0).toFixed(4)} down to ${(schedule[steps] ?? 0).toFixed(4)}.`,
         codeLineNumber: 0,
         layout: "array",
         meta: {
-            phase: "condition",
-            observation,
+            phase: "schedule",
             horizon,
             actionDim,
             steps,
+            observation,
             schedule: schedule.map((value) => Number(value.toFixed(6))),
         },
     };
 
-    let current = clean.map((value, i) =>
-        Math.sqrt(schedule[steps] ?? 0) * value + Math.sqrt(1 - (schedule[steps] ?? 0)) * (noise[i] ?? 0),
+    let current = clean.map(
+        (value, i) =>
+            Math.sqrt(schedule[steps] ?? 0) * value +
+            Math.sqrt(1 - (schedule[steps] ?? 0)) * (noise[i] ?? 0),
     );
+    yield {
+        stepNumber: step++,
+        entities: bars(current, "noised", "active"),
+        edges: [],
+        description:
+            "Corrupt the clean action sequence with the fixed Gaussian noise at the top noise level.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { phase: "corrupt", clean, noise, current: current.slice() },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: bars(clean, "clean", "sorted"),
+        edges: [],
+        description: `Condition the denoiser on the ${observation.length}-value observation: [${observation.join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { phase: "condition", observation, clean },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: bars(current, "noised", "active"),
+        edges: [],
+        description: "Start the reverse chain from the fully noised action sequence.",
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { phase: "start", current: current.slice(), horizon, actionDim },
+    };
+
     let worstNoiseError = 0;
 
     for (let t = steps; t >= 1; t -= 1) {
@@ -144,37 +175,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         worstNoiseError = Math.max(worstNoiseError, maxAbsDifference(epsPred, noise));
 
+        const noiseError = maxAbsDifference(epsPred, noise);
+        yield {
+            stepNumber: step++,
+            entities: bars(epsPred, `eps-${t}`, "comparing"),
+            edges: [],
+            description: `Reverse step ${t}: estimated the added noise at alpha-bar ${alphaBar.toFixed(4)} (error ${noiseError.toExponential(2)}).`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { phase: "denoise", t, alphaBar, noiseEstimateError: noiseError },
+        };
+
         const x0Pred = current.map(
             (value, i) => (value - sqrtOneMinusBar * (epsPred[i] ?? 0)) / Math.max(sqrtBar, 1e-12),
         );
         const prevBar = schedule[t - 1] ?? 1;
         const sqrtPrev = Math.sqrt(prevBar);
         const sqrtOneMinusPrev = Math.sqrt(Math.max(0, 1 - prevBar));
-        current = x0Pred.map(
-            (value, i) => sqrtPrev * value + sqrtOneMinusPrev * (epsPred[i] ?? 0),
-        );
+        current = x0Pred.map((value, i) => sqrtPrev * value + sqrtOneMinusPrev * (epsPred[i] ?? 0));
 
         yield {
-            stepNumber: steps - t + 1,
+            stepNumber: step++,
             entities: bars(current, `step-${t}`, "active"),
             edges: [],
-            description: `Reverse step ${t}: estimated noise and predicted the clean action sequence.`,
-            codeLineNumber: t === 1 ? 6 : 5,
+            description: `Reverse step ${t}: predicted the clean sequence (error ${maxAbsDifference(x0Pred, clean).toExponential(2)}) and re-noised to alpha-bar ${prevBar.toFixed(4)}.`,
+            codeLineNumber: 5,
             layout: "array",
             meta: {
                 phase: "denoise",
                 t,
-                alphaBar,
-                noiseEstimateError: maxAbsDifference(epsPred, noise),
+                alphaBar: prevBar,
                 cleanEstimateError: maxAbsDifference(x0Pred, clean),
             },
         };
     }
 
+    yield {
+        stepNumber: step++,
+        entities: bars(current, "recovered", "sorted"),
+        edges: [],
+        description: "Repeated down to zero noise: the chain has recovered the action sequence.",
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            phase: "recovered",
+            recovered: current.slice(),
+            recoveryError: maxAbsDifference(current, clean),
+        },
+    };
+
     const recoveryError = maxAbsDifference(current, clean);
     const executed = current.slice(0, executeSteps * actionDim);
     yield {
-        stepNumber: steps + 1,
+        stepNumber: step,
         entities: bars(current, "recovered", "sorted"),
         edges: [],
         description: `Recovered the action sequence with error ${recoveryError.toExponential(2)}; executing ${executed.length} action value(s).`,

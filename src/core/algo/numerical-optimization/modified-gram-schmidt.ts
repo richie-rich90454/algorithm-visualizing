@@ -99,15 +99,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let j = 0; j < n; j += 1) {
         for (let i = 0; i < j; i += 1) {
             r[i]![j] = dot(q[i] as number[], q[j] as number[]);
-            q[j] = (q[j] as number[]).map((value, k) => value - (r[i]?.[j] ?? 0) * (q[i]?.[k] ?? 0));
+            q[j] = (q[j] as number[]).map(
+                (value, k) => value - (r[i]?.[j] ?? 0) * (q[i]?.[k] ?? 0),
+            );
             yield {
                 stepNumber: step,
                 entities: makeCells(q, j, j, i),
                 edges: [],
                 description: `Vector ${j}: removed its component along basis row ${i} using the vector as updated so far.`,
-                codeLineNumber: 2,
+                codeLineNumber: j === 1 && i === 0 ? 1 : 2,
                 layout: "grid",
-                meta: { rows: n, cols: dim, n, q: flatten(q), r: flatten(r), active: j, orthError: 0 },
+                meta: {
+                    rows: n,
+                    cols: dim,
+                    n,
+                    q: flatten(q),
+                    r: flatten(r),
+                    active: j,
+                    orthError: 0,
+                },
             };
             step += 1;
         }
@@ -138,9 +148,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(q, n, -1, -1),
         edges: [],
         description: `Orthonormal basis complete; maximum deviation from Q^T Q = I is ${orthError.toExponential(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: n, cols: dim, n, q: flatten(q), r: flatten(r), active: -1, orthError, source: flatten(source) },
+        meta: {
+            rows: n,
+            cols: dim,
+            n,
+            q: flatten(q),
+            r: flatten(r),
+            active: -1,
+            orthError,
+            source: flatten(source),
+        },
     };
 }
 
@@ -185,8 +204,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "copy the input vectors into Q and allocate a zero matrix R",
         "for each vector j from zero to n minus one",
-        "for each prior basis row i compute R[i][j] as Q[i] dot the current Q[j]",
-        "subtract that projection from Q[j] immediately before continuing",
+        "for each prior basis row i, compute R[i][j] as Q[i] dot the current Q[j] and subtract that projection immediately",
         "set R[j][j] to the norm of Q[j] and divide Q[j] by it",
         "done: report the orthonormal basis Q and the triangular matrix R",
     ],

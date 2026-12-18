@@ -45,14 +45,22 @@ function moved(box: Box, t: number): Box {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { a?: Box; b?: Box; tMax?: number } | null) ?? {};
-    const a = task.a ?? DEFAULT_A;
-    const b = task.b ?? DEFAULT_B;
+    const task = (input as { a?: Box; b?: Box; tMax?: number } | null) ?? {};
+    const normBox = (box: Box): Box => ({
+        min: [box.min?.[0] ?? 0, box.min?.[1] ?? 0],
+        max: [box.max?.[0] ?? 0, box.max?.[1] ?? 0],
+        vel: [box.vel?.[0] ?? 0, box.vel?.[1] ?? 0],
+    });
+    const a = normBox(task.a ?? DEFAULT_A);
+    const b = normBox(task.b ?? DEFAULT_B);
     const tMax = task.tMax ?? 10;
 
     let step = 0;
-    const boxCells = (time: number, stateA: VisualEntity["state"], stateB: VisualEntity["state"]): VisualEntity[] => {
+    const boxCells = (
+        time: number,
+        stateA: VisualEntity["state"],
+        stateB: VisualEntity["state"],
+    ): VisualEntity[] => {
         const ma = moved(a, time);
         const mb = moved(b, time);
         const make = (id: string, box: Box, state: VisualEntity["state"]): VisualEntity => ({
@@ -216,7 +224,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: [...boxCells(toi ?? 0, "sorted", "sorted"), ...contact.entities],
         edges: contact.edges,
-        description: toi === null ? "Done: the boxes stay apart." : "Done: the boxes touch at the time of impact.",
+        description:
+            toi === null
+                ? "Done: the boxes stay apart."
+                : "Done: the boxes touch at the time of impact.",
         codeLineNumber: 7,
         layout: "point",
         meta: meta({ toi }),

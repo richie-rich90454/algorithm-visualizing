@@ -62,8 +62,7 @@ function isThresholdBrute(adjacency: Adj): boolean {
                     );
                     const sorted = [...degree].sort();
                     const isC4 = edgeCount === 4 && sorted.every((d) => d === 2);
-                    const isP4 =
-                        edgeCount === 3 && sorted.join(",") === "1,1,2,2";
+                    const isP4 = edgeCount === 3 && sorted.join(",") === "1,1,2,2";
                     const is2K2 = edgeCount === 2 && sorted.join(",") === "1,1,1,1";
                     if (isC4 || isP4 || is2K2) return false;
                 }
@@ -80,7 +79,9 @@ function randomGraph(seed: number, n: number, probability: number): Adj {
         return state / 0x100000000;
     };
     const labels = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
-    const adjacency: Adj = Object.fromEntries(labels.map((label) => [label, []] as [string, string[]]));
+    const adjacency: Adj = Object.fromEntries(
+        labels.map((label) => [label, []] as [string, string[]]),
+    );
     for (let i = 0; i < n; i += 1) {
         for (let j = i + 1; j < n; j += 1) {
             if (next() < probability) {
@@ -103,7 +104,14 @@ function verdict(adjacency: Adj): boolean {
 describe("Threshold Graph Recognition", () => {
     it("accepts threshold graphs and rejects the forbidden induced subgraphs", () => {
         expect(verdict({ A: ["B", "C", "D"], B: ["A"], C: ["A"], D: ["A"] })).toBe(true);
-        expect(verdict({ A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] })).toBe(true);
+        expect(
+            verdict({
+                A: ["B", "C", "D"],
+                B: ["A", "C", "D"],
+                C: ["A", "B", "D"],
+                D: ["A", "B", "C"],
+            }),
+        ).toBe(true);
         expect(verdict({ A: [], B: [], C: [] })).toBe(true);
         expect(verdict({ A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"] })).toBe(false);
         expect(verdict({ A: ["B", "D"], B: ["A", "C"], C: ["B", "D"], D: ["A", "C"] })).toBe(false);

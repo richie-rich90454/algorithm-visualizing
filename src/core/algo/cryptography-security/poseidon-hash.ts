@@ -93,7 +93,12 @@ export function poseidonPermutation(
 }
 
 /** Absorb one field element and squeeze the first state element. */
-export function buildPoseidon(input: number, seed: number, rounds: number, fullHalf = 1): PoseidonToy {
+export function buildPoseidon(
+    input: number,
+    seed: number,
+    rounds: number,
+    fullHalf = 1,
+): PoseidonToy {
     const mds: bigint[][] = [
         [2n, 1n],
         [1n, 3n],
@@ -118,7 +123,8 @@ function makeCells(states: number[][], revealed: number, current: number): Visua
     states.forEach((state, round) => {
         state.forEach((value, element) => {
             const shown = round <= revealed;
-            const stateName: EntityState = round === current ? "comparing" : shown ? "sorted" : "idle";
+            const stateName: EntityState =
+                round === current ? "comparing" : shown ? "sorted" : "idle";
             entities.push({
                 id: `cell-${round}-${element}`,
                 type: "cell",
@@ -140,10 +146,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { input?: number; seed?: number; rounds?: number } | null) ?? {};
     const value = typeof task.input === "number" ? Math.max(0, Math.floor(task.input)) : 17;
     const seed = typeof task.seed === "number" ? task.seed : 20261118;
-    const rounds = typeof task.rounds === "number" ? Math.max(4, Math.min(12, Math.floor(task.rounds))) : 6;
+    const rounds =
+        typeof task.rounds === "number" ? Math.max(4, Math.min(12, Math.floor(task.rounds))) : 6;
     const fullHalf = 1;
     const data = buildPoseidon(value, seed, rounds, fullHalf);
-    const metaBase = { rows: data.states.length, cols: data.states[0]?.length ?? 2, input: value, seed, rounds, fullHalf };
+    const metaBase = {
+        rows: data.states.length,
+        cols: data.states[0]?.length ?? 2,
+        input: value,
+        seed,
+        rounds,
+        fullHalf,
+    };
 
     let step = 0;
     yield {
@@ -176,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(data.states, data.states.length - 1, -1),
         edges: [],
         description: `Done: Poseidon(input ${value}) = ${data.output} (toy parameters, no security claim).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...metaBase, output: data.output, done: true },
     };
@@ -218,10 +232,8 @@ const module: AlgorithmModule = {
         "choose a prime field, state width, and round constants",
         "absorb the input into the first state element",
         "for each round add the round constants to the state",
-        "apply the x^5 S-box to all elements in full rounds, one in partial rounds",
-        "multiply the state by the MDS matrix modulo the prime",
-        "after the last round output the first state element",
-        "done: report the field digest",
+        "apply the x^5 S-box then multiply by the MDS matrix modulo the prime",
+        "after the last round output the first state element; done: report the digest",
     ],
 };
 

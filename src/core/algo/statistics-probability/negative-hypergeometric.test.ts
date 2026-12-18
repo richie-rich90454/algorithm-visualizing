@@ -68,12 +68,17 @@ describe("Negative Hypergeometric", () => {
             }
             expect(Number(final["total"])).toBeCloseTo(1, 10);
             expect(Number(final["mean"])).toBeCloseTo(
-                (input.r * (input.N - input.K)) / (input.K + 1), 10);
+                (input.r * (input.N - input.K)) / (input.K + 1),
+                10,
+            );
         }
     });
 
     it("produces a valid distribution for edge parameters", () => {
-        for (const input of [{ N: 5, K: 5, r: 5 }, { N: 8, K: 2, r: 1 }]) {
+        for (const input of [
+            { N: 5, K: 5, r: 5 },
+            { N: 8, K: 2, r: 1 },
+        ]) {
             const frames = [...mod.run(input)];
             const final = frames[frames.length - 1]!.meta;
             const pmf = final["pmf"] as number[];

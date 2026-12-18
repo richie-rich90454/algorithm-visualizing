@@ -74,10 +74,7 @@ describe("Quantum Singular Value Transformation", () => {
         for (const matrix of cases) {
             const meta = finalMeta(matrix[0]!, matrix[1]!, matrix[2]!, matrix[3]!, [0, 0, 0, 1]);
             const transformed = meta?.["transformedMatrix"] as number[];
-            const gram = matrixProduct(
-                [matrix[0]!, matrix[2]!, matrix[1]!, matrix[3]!],
-                matrix,
-            );
+            const gram = matrixProduct([matrix[0]!, matrix[2]!, matrix[1]!, matrix[3]!], matrix);
             const expected = matrixProduct(matrix, gram);
             for (let i = 0; i < 4; i += 1) {
                 near(transformed[i], expected[i]!, 1e-6);

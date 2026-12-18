@@ -83,7 +83,7 @@ function computePartition(n: number): { value: number; contributions: Contributi
     for (let k = 1; k <= K; k += 1) {
         const A = rootSum(n, k);
         const u = (C / k) * Math.sqrt(s);
-        const dphi = C * Math.cosh(u) / (2 * k * s) - Math.sinh(u) / (2 * Math.pow(s, 1.5));
+        const dphi = (C * Math.cosh(u)) / (2 * k * s) - Math.sinh(u) / (2 * Math.pow(s, 1.5));
         const scale = Math.sqrt(k) * dphi;
         const term = A.re * scale;
         sumReal += term;
@@ -122,7 +122,7 @@ function makeEntities(rows: Contribution[], done: boolean, shown: number): Visua
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PartitionInput | null) ?? {};
-    const n = typeof task.n === "number" ? Math.max(1, Math.trunc(task.n)) : 20;
+    const n = Math.min(200, typeof task.n === "number" ? Math.max(1, Math.trunc(task.n)) : 20);
     const { value, contributions } = computePartition(n);
 
     yield {
@@ -135,10 +135,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: contributions.length, cols: 3, n, shown: 0 },
     };
 
+    yield {
+        stepNumber: 1,
+        entities: [],
+        edges: [],
+        description: `Sum ${contributions.length} Rademacher terms for k = 1..${contributions.length}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: contributions.length, cols: 3, n, shown: 0, terms: contributions.length },
+    };
+
     for (let i = 0; i < contributions.length; i += 1) {
         const row = contributions[i]!;
         yield {
-            stepNumber: i + 1,
+            stepNumber: i + 2,
             entities: makeEntities(contributions, false, i + 1),
             edges: [],
             description: `Term k=${row.k}: root-of-unity magnitude ${row.magnitude.toPrecision(5)} contributes ${row.term.toPrecision(6)}.`,
@@ -148,14 +158,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     }
 
+    const total = contributions.reduce((sum, row) => sum + row.term, 0);
     yield {
-        stepNumber: contributions.length + 1,
+        stepNumber: contributions.length + 2,
+        entities: makeEntities(contributions, false, contributions.length),
+        edges: [],
+        description: `Accumulated total = ${total.toPrecision(9)}; divide by pi·sqrt(2) and round.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: contributions.length, cols: 3, n, shown: contributions.length, total },
+    };
+
+    yield {
+        stepNumber: contributions.length + 3,
         entities: makeEntities(contributions, true, contributions.length),
         edges: [],
         description: `Done: p(${n}) = ${value} from ${contributions.length} series terms.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: contributions.length, cols: 3, n, shown: contributions.length, value, terms: contributions.length },
+        meta: {
+            rows: contributions.length,
+            cols: 3,
+            n,
+            shown: contributions.length,
+            value,
+            terms: contributions.length,
+        },
     };
 }
 
@@ -170,10 +198,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set s to n minus 1/24 and C to pi times sqrt(2/3)",
         "for each series index k up to the chosen cutoff",
-        "compute the root-of-unity sum A_k from Dedekind sums",
-        "compute the derivative of sinh((C/k)sqrt(s))/sqrt(s); multiply sqrt(k), A_k and that derivative, then add to the total; divide the total by pi times sqrt(2) and round",
-        "done: report the integer as the partition number p(n)",
-        ],
+        "compute the root-of-unity sum A_k from Dedekind sums and the sinh-derivative term",
+        "add the term to the running total",
+        "done: divide by pi times sqrt(2), round, and report the partition number p(n)",
+    ],
     education: {
         intuition:
             "The partition function p(n) counts the ways to write n as a sum of positive integers. Hardy and Ramanujan found an asymptotic formula, and Rademacher made it exact by adding a sum of carefully weighted root-of-unity terms. Each term uses the modular symmetries of the generating function, and the series converges so quickly that a short prefix determines p(n) exactly.",

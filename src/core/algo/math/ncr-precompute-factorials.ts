@@ -37,9 +37,9 @@ function modPow(b: number, e: number, m: number): number {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number; k?: number; mod?: number } | null) ?? {};
-    const n = typeof t.n === "number" ? Math.trunc(t.n) : 5;
+    const n = Math.min(100000, typeof t.n === "number" ? Math.trunc(t.n) : 5);
     const k = typeof t.k === "number" ? Math.trunc(t.k) : 2;
-    const mod = typeof t.mod === "number" ? Math.trunc(t.mod) : 13;
+    const mod = Math.min(5e7, typeof t.mod === "number" ? Math.trunc(t.mod) : 13);
     let step = 0;
     if (!(n >= 0) || !(k >= 0) || k > n || !(mod >= 2) || n >= mod) {
         yield {
@@ -74,7 +74,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: f.slice(0, 3).map((v, i) => C(0, i, `${i}!=${v}`, v, "comparing")),
         edges: [],
         description: `Seed 0! = 1, 1! = 1, 2! = ${f[2]} mod ${mod}.`,
-        codeLineNumber: 0,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step },
     };
@@ -84,7 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: f.map((v, i) => C(0, i, `${i}!=${v}`, v, "idle")),
         edges: [],
         description: `Factorial table mod ${mod} up to ${n}!.`,
-        codeLineNumber: 0,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step },
     };
@@ -98,43 +98,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [],
         description: `${n}! = ${f[n]}, denom ${k}!${n - k}! = ${denom} mod ${mod}.`,
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { step },
     };
     step += 1;
-    const ans = ((f[n] as number) * modPow(denom, mod - 2, mod)) % mod;
+    const inv = modPow(denom, mod - 2, mod);
+    yield {
+        stepNumber: step,
+        entities: [C(0, 0, `inv=${inv}`, inv, "comparing")],
+        edges: [],
+        description: `Fermat inverse of ${denom} mod ${mod} is ${inv}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { inv },
+    };
+    step += 1;
+    const ans = ((f[n] as number) * inv) % mod;
     yield {
         stepNumber: step,
         entities: [C(0, 0, `C=${ans}`, ans, "sorted")],
         edges: [],
         description: `C(${n},${k}) = ${ans} mod ${mod}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ans },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Computing many binomial coefficients modulo a prime is easy if factorials are precomputed. Since C(n, k) = n! / (k!*(n-k)!), we build a table of factorials up to n and multiply by the modular inverses of the denominator terms. Fermat's theorem gives each inverse as a single exponentiation, so queries are answered in constant time after setup.",
-        "invariants": [
+        intuition:
+            "Computing many binomial coefficients modulo a prime is easy if factorials are precomputed. Since C(n, k) = n! / (k!*(n-k)!), we build a table of factorials up to n and multiply by the modular inverses of the denominator terms. Fermat's theorem gives each inverse as a single exponentiation, so queries are answered in constant time after setup.",
+        invariants: [
             "The table entry f[i] equals i! modulo p.",
             "p is prime so every nonzero factorial has an inverse.",
-            "The product f[n] times inv(f[k]) times inv(f[n-k]) equals C(n, k) mod p."
+            "The product f[n] times inv(f[k]) times inv(f[n-k]) equals C(n, k) mod p.",
         ],
-        "correctness": "By induction f[i] = f[i-1]*i = i! mod p. The algebraic definition of the binomial coefficient rewrites division as multiplication by modular inverses, which exist because p exceeds n and all factorials are nonzero mod p. The computed product is therefore C(n, k) modulo p.",
-        "complexityRationale": "Building the table costs O(n) multiplications and the two Fermat inversions cost O(log p) each, giving O(n + log p) time. The factorial table needs O(n) space.",
-        "uses": [
+        correctness:
+            "By induction f[i] = f[i-1]*i = i! mod p. The algebraic definition of the binomial coefficient rewrites division as multiplication by modular inverses, which exist because p exceeds n and all factorials are nonzero mod p. The computed product is therefore C(n, k) modulo p.",
+        complexityRationale:
+            "Building the table costs O(n) multiplications and the two Fermat inversions cost O(log p) each, giving O(n + log p) time. The factorial table needs O(n) space.",
+        uses: [
             "Answering many binomial queries modulo a prime",
             "Combinatorial counting in competitive programming",
-            "Computing coefficients in polynomial expansions"
+            "Computing coefficients in polynomial expansions",
         ],
-        "references": [
+        references: [
             "Niven and Zuckerman, An Introduction to the Theory of Numbers, Chapter 6",
-            "Cormen et al., Introduction to Algorithms, Section 31.3"
+            "Cormen et al., Introduction to Algorithms, Section 31.3",
         ],
-        "workedExample": "Modulo 13 build factorials up to 5: f[5] = 120 = 3. Then C(5,2) = 3 * inv(f[2]) * inv(f[3]) = 3 * inv(2) * inv(6) = 3 * 7 * 11 = 231 = 10 mod 13, matching 10."
+        workedExample:
+            "Modulo 13 build factorials up to 5: f[5] = 120 = 3. Then C(5,2) = 3 * inv(f[2]) * inv(f[3]) = 3 * inv(2) * inv(6) = 3 * 7 * 11 = 231 = 10 mod 13, matching 10.",
     },
     id: "ncr-precompute-factorials",
     name: "nCr via Factorial Table",
@@ -144,11 +158,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "build the factorial table 0!..n! mod p",
-        "divide out k!·(n−k)! via modular inverse",
-        "done: C(n,k) = ans mod p",
+        "start with 0! = 1 and multiply up to n! mod p",
         "each entry extends the last: f[i] = f[i−1]·i",
-        "done: one Fermat inverse handles the denominator",
+        "read n!, k! and (n−k)! from the table",
+        "divide out k!·(n−k)! via one Fermat inverse",
+        "done: C(n,k) = ans mod p",
     ],
 };
 export default module;

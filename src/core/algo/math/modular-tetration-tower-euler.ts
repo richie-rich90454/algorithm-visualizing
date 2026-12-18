@@ -49,10 +49,10 @@ function phi(v: number): number {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { a?: number; b?: number; c?: number; mod?: number } | null) ?? {};
-    const a = typeof t.a === "number" ? Math.trunc(t.a) : 2;
-    const b = typeof t.b === "number" ? Math.trunc(t.b) : 3;
-    const c = typeof t.c === "number" ? Math.trunc(t.c) : 2;
-    const m = typeof t.mod === "number" ? Math.trunc(t.mod) : 7;
+    const a = Math.min(1000, Math.max(1, typeof t.a === "number" ? Math.trunc(t.a) : 2));
+    const b = Math.min(100, Math.max(1, typeof t.b === "number" ? Math.trunc(t.b) : 3));
+    const c = Math.min(6, Math.max(1, typeof t.c === "number" ? Math.trunc(t.c) : 2));
+    const m = Math.min(100000, Math.max(2, typeof t.mod === "number" ? Math.trunc(t.mod) : 7));
     let step = 0;
     if (!(m >= 2) || !(a >= 1) || !(b >= 1) || !(c >= 1)) {
         yield {
@@ -115,38 +115,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { out },
     };
     step += 1;
-    const exact = a ** top % m;
+    const exact = modPow(a, top, m);
     yield {
         stepNumber: step,
         entities: [C(0, 0, `${out}`, out, "sorted")],
         edges: [],
-        description: `Direct ${a}^${top} mod ${m} = ${exact} – confirmed.`,
+        description: `Direct ${a}^${top} mod ${m} = ${exact} – ${out === exact ? "confirmed" : "differs because the base is not coprime to the modulus"}.`,
         codeLineNumber: 4,
         layout: "grid",
         meta: { out },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A modular tetration tower such as a^(b^c) mod m can be evaluated without ever forming the enormous exponent. Euler's theorem says exponents may be reduced modulo phi(m) when the base is coprime to m, so the tower is peeled from the top by repeatedly applying the totient. The visualization reduces the exponent and finishes with a modular exponentiation.",
-        "invariants": [
+        intuition:
+            "A modular tetration tower such as a^(b^c) mod m can be evaluated without ever forming the enormous exponent. Euler's theorem says exponents may be reduced modulo phi(m) when the base is coprime to m, so the tower is peeled from the top by repeatedly applying the totient. The visualization reduces the exponent and finishes with a modular exponentiation.",
+        invariants: [
             "Euler's theorem permits reducing exponents modulo phi(m) when gcd(a, m) = 1.",
             "Each level of the tower uses the totient of the current modulus.",
-            "The final modular power equals the tower residue modulo m."
+            "The final modular power equals the tower residue modulo m.",
         ],
-        "correctness": "Because a^phi(m) = 1 mod m for coprime a, exponents are only meaningful modulo phi(m), so replacing an exponent by its reduced value leaves a^exponent unchanged. Applying this recursively down the tower preserves the residue at each level. The final exponentiation therefore computes the true tower value modulo m.",
-        "complexityRationale": "Each reduction step computes a totient and a small power, costing O(log m) per level, so the stated bound is O(log m) for a short tower. A handful of integers are kept, giving O(1) space.",
-        "uses": [
+        correctness:
+            "Because a^phi(m) = 1 mod m for coprime a, exponents are only meaningful modulo phi(m), so replacing an exponent by its reduced value leaves a^exponent unchanged. Applying this recursively down the tower preserves the residue at each level. The final exponentiation therefore computes the true tower value modulo m.",
+        complexityRationale:
+            "Each reduction step computes a totient and a small power, costing O(log m) per level, so the stated bound is O(log m) for a short tower. A handful of integers are kept, giving O(1) space.",
+        uses: [
             "Computing the last digits of power towers",
             "Modular arithmetic with huge exponents",
-            "Teaching Euler's theorem and iterated totients"
+            "Teaching Euler's theorem and iterated totients",
         ],
-        "references": [
+        references: [
             "Niven and Zuckerman, An Introduction to the Theory of Numbers, Chapter 2",
-            "Knuth, The Art of Computer Programming, Vol. 2, Section 4.6.4"
+            "Knuth, The Art of Computer Programming, Vol. 2, Section 4.6.4",
         ],
-        "workedExample": "For 2^(3^2) mod 7 compute the top 3^2 = 9. Since phi(7) = 6, reduce 9 modulo 6 to 3. Then 2^3 = 8 = 1 mod 7, the tower residue."
+        workedExample:
+            "For 2^(3^2) mod 7 compute the top 3^2 = 9. Since phi(7) = 6, reduce 9 modulo 6 to 3. Then 2^3 = 8 = 1 mod 7, the tower residue.",
     },
     id: "modular-tetration-tower-euler",
     name: "Modular Tetration (Euler)",

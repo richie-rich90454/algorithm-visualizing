@@ -41,7 +41,10 @@ function topSingularValues(a: number[][], k: number): number[] {
             if (norm < 1e-15) break;
             v = w.map((x) => x / norm);
         }
-        const lambda = v.reduce((s, vi, i) => s + vi * M[i]!.reduce((t, x, j) => t + x * v[j]!, 0), 0);
+        const lambda = v.reduce(
+            (s, vi, i) => s + vi * M[i]!.reduce((t, x, j) => t + x * v[j]!, 0),
+            0,
+        );
         out.push(Math.sqrt(Math.max(0, lambda)));
         M = M.map((row, i) => row.map((x, j) => x - lambda * v[i]! * v[j]!));
     }
@@ -67,7 +70,9 @@ describe("RandomizedSvd", () => {
         ];
         for (const matrix of matrices) {
             const rank = 2;
-            const frames = [...mod.run({ matrix, rank, oversample: 3, powerIterations: 2, seed: 11 })];
+            const frames = [
+                ...mod.run({ matrix, rank, oversample: 3, powerIterations: 2, seed: 11 }),
+            ];
             checkFrames(frames, rank);
             const meta = frames[frames.length - 1]?.meta;
             const got = meta?.["singularValues"] as number[];
@@ -101,7 +106,9 @@ describe("RandomizedSvd", () => {
         const input = { rank: 2, oversample: 2, powerIterations: 2, seed: 42 };
         const a = [...mod.run(input)];
         const b = [...mod.run(input)];
-        expect(a[a.length - 1]?.meta["singularValues"]).toEqual(b[b.length - 1]?.meta["singularValues"]);
+        expect(a[a.length - 1]?.meta["singularValues"]).toEqual(
+            b[b.length - 1]?.meta["singularValues"],
+        );
     });
 
     it("terminates cleanly", () => {

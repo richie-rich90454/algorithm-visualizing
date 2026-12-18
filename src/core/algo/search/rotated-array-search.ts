@@ -75,7 +75,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(arr),
             edges: [],
             description: `Empty array holds nothing, so target ${target} is absent.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { comparisons, target },
         };
@@ -116,6 +116,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             hi = mid - 1;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                arr,
+                new Map<number, EntityState>([
+                    [mid, "visited"],
+                    [lo, "highlight"],
+                    [hi, "highlight"],
+                ]),
+            ),
+            edges: [],
+            description:
+                loVal <= midVal
+                    ? `Left half [${loVal}..${midVal}] is sorted; keep the half holding ${target} -> [${lo}..${hi}].`
+                    : `Right half [${midVal}..${hiVal}] is sorted; keep the half holding ${target} -> [${lo}..${hi}].`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { comparisons, target, lo, hi, mid },
+        };
+        step += 1;
     }
     const verified = arr.indexOf(target);
     if (verified >= 0) {
@@ -128,13 +148,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "array",
             meta: { comparisons, target, foundIndex: verified },
         };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr, new Map([[verified, "sorted"]])),
+            edges: [],
+            description: `Done: returning index ${verified}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { comparisons, target, foundIndex: verified },
+        };
     } else {
         yield {
             stepNumber: step,
             entities: makeBars(arr),
             edges: [],
             description: `Target ${target} is absent after ${comparisons} rotated probes.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { comparisons, target },
         };
@@ -142,25 +172,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A rotated sorted array consists of two ascending runs. At each step the algorithm checks which half around the midpoint is properly sorted, then decides whether the target can be inside it. One half is always discarded.",
-        "invariants": [
+        intuition:
+            "A rotated sorted array consists of two ascending runs. At each step the algorithm checks which half around the midpoint is properly sorted, then decides whether the target can be inside it. One half is always discarded.",
+        invariants: [
             "The target, if present, lies in the current [lo, hi] interval.",
-            "At least one of the two halves around mid is sorted."
+            "At least one of the two halves around mid is sorted.",
         ],
-        "correctness": "If the target lies within a sorted half's value range it must be searched there; otherwise it lies in the other half, which may contain the rotation pivot. This decision is correct by sortedness of the chosen half, so the search converges like binary search.",
-        "complexityRationale": "Discarding half the candidates each step gives O(log n) time; only index variables are stored, O(1) space.",
-        "uses": [
+        correctness:
+            "If the target lies within a sorted half's value range it must be searched there; otherwise it lies in the other half, which may contain the rotation pivot. This decision is correct by sortedness of the chosen half, so the search converges like binary search.",
+        complexityRationale:
+            "Discarding half the candidates each step gives O(log n) time; only index variables are stored, O(1) space.",
+        uses: [
             "Searching rotated logs and circular buffers",
             "Interview-style search problems",
-            "Teaching binary search with a monotone predicate"
+            "Teaching binary search with a monotone predicate",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 3, Section 6.2.1 (searching)",
-            "LeetCode 33, Search in Rotated Sorted Array, problem and editorial"
+            "LeetCode 33, Search in Rotated Sorted Array, problem and editorial",
         ],
-        "workedExample": "For [4,5,6,7,0,1,2] and target 0, mid at 7 sees a sorted left half [4,5,6,7] that cannot contain 0, so search the right half [0,1,2] and find 0 at index 4."
+        workedExample:
+            "For [4,5,6,7,0,1,2] and target 0, mid at 7 sees a sorted left half [4,5,6,7] that cannot contain 0, so search the right half [0,1,2] and find 0 at index 4.",
     },
     id: "rotated-array-search",
     name: "Rotated Array Search",
@@ -173,8 +206,7 @@ const module: AlgorithmModule = {
         "set lo ← 0 and hi ← n-1 over the rotated sorted array",
         "while lo ≤ hi: probe mid ← ⌊(lo+hi)/2⌋ and compare A[mid]",
         "if A[mid] = target: return mid as the match",
-        "if left half A[lo..mid] is sorted: keep the half holding target",
-        "else right half is sorted: keep the half holding target",
+        "if left half is sorted keep the half holding target, else do the same for the right half",
         "done: return found index or report target absent",
     ],
 };

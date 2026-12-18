@@ -32,7 +32,8 @@ interface InlineOutcome {
 
 const MAX_EVENTS = 200;
 const SPECIAL = "\\`*_[]";
-const DEFAULT_TEXT = "A **bold** and *em* with `code`, a [link](https://example.com), and \\*literal\\* stars.";
+const DEFAULT_TEXT =
+    "A **bold** and *em* with `code`, a [link](https://example.com), and \\*literal\\* stars.";
 
 function parseInline(text: string): InlineOutcome {
     const events: Event[] = [];
@@ -44,10 +45,10 @@ function parseInline(text: string): InlineOutcome {
     };
 
     while (pos < text.length) {
-        record(1, `Scan from position ${pos}.`);
+        record(4, `Scan from position ${pos}.`);
         const ch = text[pos] as string;
         if (ch === "\\") {
-            record(2, "Backslash: copy the next character literally.");
+            record(1, "Backslash: copy the next character literally.");
             const next = text[pos + 1];
             if (next === undefined) {
                 tokens.push({ type: "text", text: "\\" });
@@ -59,7 +60,7 @@ function parseInline(text: string): InlineOutcome {
             continue;
         }
         if (ch === "`") {
-            record(3, "Backtick: read a code span up to the next backtick.");
+            record(2, "Backtick: read a code span up to the next backtick.");
             const close = text.indexOf("`", pos + 1);
             if (close >= 0) {
                 tokens.push({ type: "code", text: text.slice(pos + 1, close) });
@@ -71,7 +72,7 @@ function parseInline(text: string): InlineOutcome {
             continue;
         }
         if (text.startsWith("**", pos) || text.startsWith("__", pos)) {
-            record(4, "Double delimiter: read a strong span.");
+            record(5, "Double delimiter: read a strong span.");
             const marker = text.slice(pos, pos + 2);
             const close = text.indexOf(marker, pos + 2);
             if (close >= 0) {
@@ -84,7 +85,7 @@ function parseInline(text: string): InlineOutcome {
             continue;
         }
         if (ch === "*" || ch === "_") {
-            record(5, "Single delimiter: read an emphasis span.");
+            record(6, "Single delimiter: read an emphasis span.");
             const close = text.indexOf(ch, pos + 1);
             if (close >= 0) {
                 tokens.push({ type: "emphasis", text: text.slice(pos + 1, close) });
@@ -96,7 +97,7 @@ function parseInline(text: string): InlineOutcome {
             continue;
         }
         if (ch === "[") {
-            record(6, "Bracket: read a link label and its URL.");
+            record(7, "Bracket: read a link label and its URL.");
             const close = text.indexOf("]", pos + 1);
             const openParen = close >= 0 ? text.indexOf("(", close + 1) : -1;
             const closeParen = openParen >= 0 ? text.indexOf(")", openParen + 1) : -1;
@@ -116,7 +117,7 @@ function parseInline(text: string): InlineOutcome {
         let end = pos;
         while (end < text.length && !SPECIAL.includes(text[end] as string)) end += 1;
         if (end === pos) end = pos + 1;
-        record(7, `Copy ${end - pos} plain character(s) into a text token.`);
+        record(3, `Copy ${end - pos} plain character(s) into a text token.`);
         tokens.push({ type: "text", text: text.slice(pos, end) });
         pos = end;
     }
@@ -134,7 +135,7 @@ function asMeta(tokens: InlineToken[]): MetaValue[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = typeof task.text === "string" ? task.text : DEFAULT_TEXT;
+    const text = (typeof task.text === "string" ? task.text : DEFAULT_TEXT).slice(0, 400);
     const outcome = parseInline(text);
 
     let step = 0;
@@ -185,13 +186,13 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "pos ← 0; tokens ← []",
-        "while pos < length:",
         "if '\\' then append the next character literally",
         "if '`' then read until the closing backtick as code",
+        "otherwise append one plain text run",
+        "while pos < length:",
         "if '**' or '__' then read until the matching delimiter as strong",
         "if '*' or '_' then read until the matching delimiter as emphasis",
         "if '[' then read link text and (url) as a link",
-        "otherwise append one plain text run",
         "done: return the token list",
     ],
     education: {

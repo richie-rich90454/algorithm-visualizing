@@ -37,7 +37,11 @@ function collect(input: unknown = mod.defaultInput): VisualFrame[] {
 }
 
 /** Independent replay: a plain page table and FIFO TLBs. */
-function oracle(task: Task): { pageTable: Record<string, number>; tlbs: string[][]; log: AccessRecord[] } {
+function oracle(task: Task): {
+    pageTable: Record<string, number>;
+    tlbs: string[][];
+    log: AccessRecord[];
+} {
     const pageTable = new Map<number, number>();
     const tlbs: TlbEntry[][] = Array.from({ length: task.cpus }, () => []);
     const log: AccessRecord[] = [];

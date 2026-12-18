@@ -20,12 +20,15 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.meta).toBeDefined();
         const amps = frame.meta["amplitudes"] as number[];
         expect(amps.length).toBe(16);
-        expect(amps.reduce((sum, v, i) => (i % 2 === 0 ? sum + v ** 2 + amps[i + 1]! ** 2 : sum), 0)).toBeCloseTo(1, 10);
+        expect(
+            amps.reduce((sum, v, i) => (i % 2 === 0 ? sum + v ** 2 + amps[i + 1]! ** 2 : sum), 0),
+        ).toBeCloseTo(1, 10);
     });
 }
 
 function classicalOverlap(alpha: number, theta: number, phi: number): number {
-    const re = Math.cos(alpha) * Math.cos(theta) + Math.sin(alpha) * Math.sin(theta) * Math.cos(phi);
+    const re =
+        Math.cos(alpha) * Math.cos(theta) + Math.sin(alpha) * Math.sin(theta) * Math.cos(phi);
     const im = Math.sin(alpha) * Math.sin(theta) * Math.sin(phi);
     return re * re + im * im;
 }

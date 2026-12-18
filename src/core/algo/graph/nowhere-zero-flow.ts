@@ -34,7 +34,12 @@ interface Input {
 }
 
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["A", "C"], ["A", "D"], ["B", "C"], ["B", "D"], ["C", "D"],
+    ["A", "B"],
+    ["A", "C"],
+    ["A", "D"],
+    ["B", "C"],
+    ["B", "D"],
+    ["C", "D"],
 ];
 
 function inverse(value: number, modulus: number): number {
@@ -64,7 +69,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = [a, b].sort().join("|");
@@ -91,7 +97,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edgeList.map((edge, e) => {
             const value = values ? values[e] : null;
             let state: VisualEdge["state"] = "idle";
-            if (attempts && value !== null && value !== undefined) state = value === 0 ? "error" : "comparing";
+            if (attempts && value !== null && value !== undefined)
+                state = value === 0 ? "error" : "comparing";
             return {
                 id: `edge-${edge.from}-${edge.to}`,
                 sourceId: `node-${edge.from}`,
@@ -170,7 +177,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const factor = reduced[row]?.[col] ?? 0;
             if (factor === 0) continue;
             for (let j = 0; j < m; j += 1) {
-                const value = ((reduced[row]?.[j] ?? 0) - factor * (reduced[pivotRow]?.[j] ?? 0)) % k;
+                const value =
+                    ((reduced[row]?.[j] ?? 0) - factor * (reduced[pivotRow]?.[j] ?? 0)) % k;
                 (reduced[row] as number[])[j] = ((value % k) + k) % k;
             }
         }
@@ -239,7 +247,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
         }
         if (show) {
-            yield snap(`Reject it: a nowhere-zero flow needs every edge nonzero.`, 5, vector, { attempt: attempts }, true);
+            yield snap(
+                `Reject it: a nowhere-zero flow needs every edge nonzero.`,
+                5,
+                vector,
+                { attempt: attempts },
+                true,
+            );
         }
     }
 
@@ -253,11 +267,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             true,
         );
     } else {
+        const total = k ** dimension;
+        const capped = limit < total;
         yield snap(
-            `No nowhere-zero Z_${k} flow exists for this graph (a bridge blocks every modulus).`,
+            capped
+                ? `No nowhere-zero flow among the first ${attempts} of ${Number.isFinite(total) ? total : "many"} combinations; the scan is capped and existence is undecided.`
+                : `No nowhere-zero Z_${k} flow exists for this graph.`,
             6,
             null,
-            { found: false, attempts, modulus: k, rank, dimension },
+            { found: false, capped, attempts, modulus: k, rank, dimension },
             false,
             true,
         );

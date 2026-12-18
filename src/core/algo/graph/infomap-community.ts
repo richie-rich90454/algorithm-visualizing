@@ -135,11 +135,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const P: number[][] = Array.from({ length: n }, () => Array<number>(n).fill(0));
     for (let i = 0; i < n; i += 1) {
         for (let j = 0; j < n; j += 1) {
-            const walk = (deg[i] as number) > 0 && (adj[vertices[i] as string] ?? []).includes(vertices[j] as string)
-                ? 1 / (deg[i] as number)
-                : (deg[i] as number) === 0
-                  ? 1 / n
-                  : 0;
+            const walk =
+                (deg[i] as number) > 0 &&
+                (adj[vertices[i] as string] ?? []).includes(vertices[j] as string)
+                    ? 1 / (deg[i] as number)
+                    : (deg[i] as number) === 0
+                      ? 1 / n
+                      : 0;
             P[i]![j] = (1 - teleport) * walk + teleport / n;
         }
     }
@@ -155,6 +157,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         pi = next;
     }
+    yield {
+        stepNumber: step,
+        entities: nodesWith(new Array(n).fill(0), -1),
+        edges: visualEdges,
+        description: "Stationary node probabilities found by 300 power iterations.",
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: { n, modules: 1, mapEquation: "pending" },
+    };
+    step += 1;
 
     function mapEquation(assign: number[]): number {
         const mass = new Map<number, number>();
@@ -176,21 +188,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             totalExit += value;
         }
         let L = 0;
-        for (const [m, flow] of exit) {
+        for (const flow of exit.values()) {
             if (totalExit > 0 && flow > 0) {
-                const f = flow / totalExit;
-                L += -flow * Math.log2(f);
+                L += -flow * Math.log2(flow / totalExit);
             }
-            const moduleMass = mass.get(m) ?? 0;
-            if (moduleMass > 0) {
-                for (let i = 0; i < n; i += 1) {
-                    if (assign[i] !== m) {
-                        continue;
-                    }
-                    const p = (pi[i] as number) / moduleMass;
-                    if (p > 0) {
-                        L += moduleMass * (-p * Math.log2(p));
-                    }
+        }
+        for (const m of new Set(assign)) {
+            const flow = exit.get(m) ?? 0;
+            const visit = (mass.get(m) ?? 0) + flow;
+            if (visit <= 0) {
+                continue;
+            }
+            if (flow > 0) {
+                L += -flow * Math.log2(flow / visit);
+            }
+            for (let i = 0; i < n; i += 1) {
+                if (assign[i] !== m) {
+                    continue;
+                }
+                const p = pi[i] as number;
+                if (p > 0) {
+                    L += -p * Math.log2(p / visit);
                 }
             }
         }
@@ -201,14 +219,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let current = mapEquation(assign);
     const initialLength = current;
     let moves = 0;
+    yield {
+        stepNumber: step,
+        entities: nodesWith(assign, -1),
+        edges: visualEdges,
+        description: "Started with every vertex in its own community.",
+        codeLineNumber: 2,
+        layout: "graph",
+        meta: { n, modules: n, mapEquation: current },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodesWith(assign, -1),
+        edges: visualEdges,
+        description: `Initial map equation is ${current.toFixed(3)} bits.`,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { n, modules: n, mapEquation: current },
+    };
+    step += 1;
 
     for (let iter = 0; iter < n * 4 && moves < 80; iter += 1) {
         let improved = false;
+        const movesBefore = moves;
         for (let i = 0; i < n; i += 1) {
             const options = new Set<number>([assign[i] as number]);
             for (const nb of adj[vertices[i] as string] ?? []) {
                 options.add(assign[index.get(nb) as number] as number);
             }
+            yield {
+                stepNumber: step,
+                entities: nodesWith(assign, i),
+                edges: visualEdges,
+                description: `Trying ${options.size} candidate community(ies) for ${vertices[i]}.`,
+                codeLineNumber: 4,
+                layout: "graph",
+                meta: { n, moves, mapEquation: current, moved: vertices[i] },
+            };
+            step += 1;
             let bestModule = assign[i] as number;
             let bestLength = current;
             for (const m of options) {
@@ -230,16 +279,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: nodesWith(assign, i),
                     edges: visualEdges,
                     description: `Moved ${vertices[i]} to community ${bestModule}; map equation is now ${current.toFixed(3)} bits.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: 5,
                     layout: "graph",
                     meta: { n, moves, mapEquation: current, moved: vertices[i] },
                 };
                 step += 1;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: nodesWith(assign, -1),
+            edges: visualEdges,
+            description: `Iteration ${iter + 1}: accepted ${moves - movesBefore} move(s); map equation ${current.toFixed(3)} bits.`,
+            codeLineNumber: 5,
+            layout: "graph",
+            meta: { n, moves, mapEquation: current },
+        };
+        step += 1;
         if (!improved) {
+            yield {
+                stepNumber: step,
+                entities: nodesWith(assign, -1),
+                edges: visualEdges,
+                description: "No vertex move helps; repeating stops.",
+                codeLineNumber: 6,
+                layout: "graph",
+                meta: { n, moves, mapEquation: current },
+            };
+            step += 1;
             break;
         }
+        yield {
+            stepNumber: step,
+            entities: nodesWith(assign, -1),
+            edges: visualEdges,
+            description: "Iteration complete with an improvement; repeating.",
+            codeLineNumber: 6,
+            layout: "graph",
+            meta: { n, moves, mapEquation: current },
+        };
+        step += 1;
     }
 
     // Renumber communities contiguously.

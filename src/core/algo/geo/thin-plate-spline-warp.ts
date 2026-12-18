@@ -107,16 +107,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [0, 4],
                   [2, 2],
               ];
-    const targets: Vec[] =
+    const fallbackTargets: Vec[] = [
+        [0.2, -0.2],
+        [4.4, 0.3],
+        [3.6, 4.5],
+        [-0.3, 3.8],
+        [2.8, 2.4],
+    ];
+    const targets: Vec[] = controls.map((point, i) =>
         Array.isArray(task.targets) && task.targets.length === controls.length
-            ? task.targets
-            : [
-                  [0.2, -0.2],
-                  [4.4, 0.3],
-                  [3.6, 4.5],
-                  [-0.3, 3.8],
-                  [2.8, 2.4],
-              ];
+            ? task.targets[i]!
+            : (fallbackTargets[i] ?? point),
+    );
     const n = controls.length;
 
     let step = 0;
@@ -149,6 +151,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { controls: controls.map((p) => [...p]), targets: targets.map((q) => [...q]) },
     };
     step += 1;
+
+    if (new Set(controls.map((p) => `${p[0]},${p[1]}`)).size < n) {
+        yield {
+            stepNumber: step,
+            ...snapshot(),
+            description: "Control points must be distinct – duplicates make the system singular.",
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { controls: n },
+        };
+        return;
+    }
 
     const K: number[][] = Array.from({ length: n }, (_, i) =>
         Array.from({ length: n }, (_, j) => {

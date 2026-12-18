@@ -184,7 +184,10 @@ function cutSpectrum(psi: number[], qubits: number, cut: number): number[] {
 }
 
 /** Contract MPS cores back into a full state vector. */
-function reconstruct(cores: Array<{ left: number; phys: number; right: number; data: number[] }>, qubits: number): number[] {
+function reconstruct(
+    cores: Array<{ left: number; phys: number; right: number; data: number[] }>,
+    qubits: number,
+): number[] {
     let T = cores[0]?.data.slice() ?? [];
     let rows = 2;
     let bond = cores[0]?.right ?? 1;
@@ -195,7 +198,10 @@ function reconstruct(cores: Array<{ left: number; phys: number; right: number; d
             Array.from({ length: bond }, (_, b) => T[i * bond + b] ?? 0),
         );
         const B: number[][] = Array.from({ length: bond }, (_, b) =>
-            Array.from({ length: core.phys * core.right }, (_, j) => core.data[b * core.phys * core.right + j] ?? 0),
+            Array.from(
+                { length: core.phys * core.right },
+                (_, j) => core.data[b * core.phys * core.right + j] ?? 0,
+            ),
         );
         const C = matmul(A, B);
         rows *= 2;
@@ -206,7 +212,13 @@ function reconstruct(cores: Array<{ left: number; phys: number; right: number; d
 }
 
 /** Build amplitude nodes and bond nodes for one frame. */
-function makeEntities(psi: number[], qubits: number, bonds: number[], entropies: number[], upto: number): VisualEntity[] {
+function makeEntities(
+    psi: number[],
+    qubits: number,
+    bonds: number[],
+    entropies: number[],
+    upto: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < psi.length; i += 1) {
         entities.push({
@@ -233,7 +245,12 @@ function makeEntities(psi: number[], qubits: number, bonds: number[], entropies:
             y: 3,
             width: 0,
             height: 0,
-            metadata: { kind: "bond", index: k, dimension: bonds[k] ?? 0, entropy: entropies[k] ?? 0 },
+            metadata: {
+                kind: "bond",
+                index: k,
+                dimension: bonds[k] ?? 0,
+                entropy: entropies[k] ?? 0,
+            },
         });
     }
     return entities;
@@ -275,7 +292,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Bond ${cut}: Schmidt rank ${bonds[cut]}, entanglement entropy ${(entropies[cut] ?? 0).toFixed(4)} bits.`,
             codeLineNumber: 2,
             layout: "point",
-            meta: { qubits, amplitudes: N, chi, bonds, entropies, currentBond: cut, dimension: bonds[cut], entropyValue: entropies[cut], doneBonds: cut + 1 },
+            meta: {
+                qubits,
+                amplitudes: N,
+                chi,
+                bonds,
+                entropies,
+                currentBond: cut,
+                dimension: bonds[cut],
+                entropyValue: entropies[cut],
+                doneBonds: cut + 1,
+            },
         };
         step += 1;
     }
@@ -288,6 +315,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let leftBond = 1;
     for (let k = 0; k < qubits; k += 1) {
         const cols = matrix[0]?.length ?? 1;
+        yield {
+            stepNumber: step,
+            entities: makeEntities(psi, qubits, bonds, entropies, k),
+            edges: [],
+            description: `Site ${k}: the reshaped matrix is ${matrix.length} by ${cols}; compute its singular-value decomposition.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: {
+                qubits,
+                amplitudes: N,
+                chi,
+                bonds,
+                entropies,
+                site: k,
+                rows: matrix.length,
+                cols,
+            },
+        };
+        step += 1;
         const dec = svd(matrix);
         const significant = dec.S.filter((s) => s > 1e-7).length;
         const rank = Math.max(1, Math.min(chi, significant));
@@ -306,6 +352,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const nextRows: number[][] = Array.from({ length: rank }, (_, r) =>
             Array.from({ length: cols }, (_, c) => (keptS[r] ?? 0) * (keptV[c]?.[r] ?? 0)),
         );
+        yield {
+            stepNumber: step,
+            entities: makeEntities(psi, qubits, bonds, entropies, k),
+            edges: [],
+            description: `Keep the ${rank} largest singular values (bond ${leftBond} to ${rank}) and store the left vectors as core ${k}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: {
+                qubits,
+                amplitudes: N,
+                chi,
+                bonds,
+                entropies,
+                site: k,
+                rank,
+                singularValues: dec.S.slice(0, rank),
+            },
+        };
+        step += 1;
         if (k === qubits - 1) break;
         const nextCols = cols / 2;
         matrix = Array.from({ length: rank * 2 }, (_, row) => {
@@ -313,8 +378,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const s = row % 2;
             return Array.from({ length: nextCols }, (_, c) => nextRows[r]?.[s * nextCols + c] ?? 0);
         });
+        yield {
+            stepNumber: step,
+            entities: makeEntities(psi, qubits, bonds, entropies, k + 1),
+            edges: [],
+            description: `Reshape the remaining factors to ${matrix.length} by ${nextCols} and move to site ${k + 1}.`,
+            codeLineNumber: 4,
+            layout: "point",
+            meta: {
+                qubits,
+                amplitudes: N,
+                chi,
+                bonds,
+                entropies,
+                site: k + 1,
+                rows: matrix.length,
+                cols: nextCols,
+            },
+        };
+        step += 1;
         leftBond = rank;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(psi, qubits, bonds, entropies, qubits - 2),
+        edges: [],
+        description: `Every site has a core (${cores.length} in total); stop the splitting loop.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { qubits, amplitudes: N, chi, bonds, entropies, coreCount: cores.length },
+    };
+    step += 1;
 
     const rebuilt = reconstruct(cores, qubits);
     let overlap = 0;
@@ -330,9 +425,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(psi, qubits, bonds, entropies, qubits - 2),
         edges: [],
         description: `Contracted the ${cores.length} MPS cores back into a state with fidelity ${fidelity.toFixed(6)} relative to the original.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "point",
-        meta: { qubits, amplitudes: N, chi, bonds, entropies, fidelity, coreCount: cores.length, coreRanks: cores.map((c) => c.right), done: true },
+        meta: {
+            qubits,
+            amplitudes: N,
+            chi,
+            bonds,
+            entropies,
+            fidelity,
+            coreCount: cores.length,
+            coreRanks: cores.map((c) => c.right),
+            done: true,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(psi, qubits, bonds, entropies, -1),
+        edges: [],
+        description: `Bond dimensions [${bonds.join(", ")}] with entanglement entropies [${entropies.map((h) => h.toFixed(3)).join(", ")}] bits.`,
+        codeLineNumber: 7,
+        layout: "point",
+        meta: { qubits, amplitudes: N, chi, bonds, entropies, fidelity, done: true },
     };
 }
 

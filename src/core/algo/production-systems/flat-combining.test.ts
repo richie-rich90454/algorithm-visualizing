@@ -17,7 +17,10 @@ interface Input {
 }
 
 function reference(input: Input): { stack: number[]; results: string[]; published: number } {
-    const pending: { kind: string; value: number }[][] = Array.from({ length: input.threads }, () => []);
+    const pending: { kind: string; value: number }[][] = Array.from(
+        { length: input.threads },
+        () => [],
+    );
     const stack: number[] = [];
     const results: string[] = [];
     let published = 0;
@@ -25,7 +28,10 @@ function reference(input: Input): { stack: number[]; results: string[]; publishe
         const thread = Math.floor(Number(event.thread));
         if (thread < 0 || thread >= input.threads) continue;
         if (event.op === "publish" && (event.kind === "push" || event.kind === "pop")) {
-            pending[thread]!.push({ kind: event.kind, value: Math.floor(Number(event.value) || 0) });
+            pending[thread]!.push({
+                kind: event.kind,
+                value: Math.floor(Number(event.value) || 0),
+            });
             published += 1;
         } else if (event.op === "combine") {
             for (let t = 0; t < input.threads; t += 1) {
@@ -78,12 +84,17 @@ describe("Flat Combining", () => {
     });
 
     it("drains slots in ascending thread order", () => {
-        const frames = [...mod.run({ threads: 3, operations: [
-            { thread: 2, op: "publish", kind: "push", value: 2 },
-            { thread: 0, op: "publish", kind: "push", value: 0 },
-            { thread: 1, op: "publish", kind: "push", value: 1 },
-            { thread: 0, op: "combine" },
-        ] })];
+        const frames = [
+            ...mod.run({
+                threads: 3,
+                operations: [
+                    { thread: 2, op: "publish", kind: "push", value: 2 },
+                    { thread: 0, op: "publish", kind: "push", value: 0 },
+                    { thread: 1, op: "publish", kind: "push", value: 1 },
+                    { thread: 0, op: "combine" },
+                ],
+            }),
+        ];
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["stack"]).toEqual([0, 1, 2]);
         expect(final?.["results"]).toEqual(["0:push=ok", "1:push=ok", "2:push=ok"]);

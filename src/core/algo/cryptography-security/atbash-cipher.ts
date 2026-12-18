@@ -65,16 +65,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
     for (let i = 0; i < chars.length; i += 1) {
-        const mapped = mirror(chars[i] ?? "");
+        const ch = chars[i] ?? "";
+        const upper = ch.toUpperCase();
+        const code = upper.charCodeAt(0) - 65;
+        const isLetter = code >= 0 && code < 26;
+        const mapped = mirror(ch);
         output.push(mapped);
+        if (!isLetter) {
+            yield {
+                stepNumber: step,
+                entities: entities(i),
+                edges: [],
+                description: `Character ${i} "${ch}" is not a letter, so it is copied unchanged.`,
+                codeLineNumber: 1,
+                layout: "text",
+                meta: { output: output.join(""), index: i, input: ch, mapped },
+            };
+            step += 1;
+            continue;
+        }
         yield {
             stepNumber: step,
             entities: entities(i),
             edges: [],
-            description: `Character ${i} "${chars[i]}" maps to "${mapped}" by 25 minus its letter index.`,
-            codeLineNumber: chars[i] === mapped ? 2 : 3,
+            description: `Letter ${i} "${ch}" is index ${code} from zero to twenty-five.`,
+            codeLineNumber: 2,
             layout: "text",
-            meta: { output: output.join(""), index: i, input: chars[i], mapped },
+            meta: { output: output.join(""), index: i, input: ch, mapped: "" },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: entities(i),
+            edges: [],
+            description: `Replace index ${code} with 25 minus ${code} = ${25 - code}, or "${mapped}", and append it.`,
+            codeLineNumber: 3,
+            layout: "text",
+            meta: { output: output.join(""), index: i, input: ch, mapped },
         };
         step += 1;
     }
@@ -83,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities(-1),
         edges: [],
         description: `Atbash conversion complete: "${output.join("")}".`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "text",
         meta: { output: output.join(""), length: chars.length },
     };
@@ -107,10 +134,7 @@ const module: AlgorithmModule = {
             "Puzzle encoding and simple reversible obfuscation",
             "Historical cryptanalysis examples",
         ],
-        references: [
-            "Kahn, The Codebreakers",
-            "Wikipedia, Atbash cipher",
-        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Atbash cipher"],
         workedExample:
             "Encoding ATBASH gives ZGZYZSH because A maps to Z, T to G, B to Y, A to Z, S to H and H to S. Encoding the result again returns ATBASH.",
     },
@@ -125,8 +149,7 @@ const module: AlgorithmModule = {
         "for each character of the message",
         "if the character is not a letter copy it unchanged",
         "convert the letter to an index from zero to twenty-five",
-        "replace it with the letter at index twenty-five minus that value",
-        "append the converted character to the output",
+        "replace it with the letter at twenty-five minus that index and append it",
         "done: return the mirrored message",
     ],
 };

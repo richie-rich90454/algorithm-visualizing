@@ -38,16 +38,36 @@ function bruteForceSum(data: number[][], p: number): number[] {
 describe("Ring All-Reduce", () => {
     it("matches the element-wise sum on varied inputs", () => {
         const cases: number[][][] = [
-            [[10, 11, 12], [20, 21, 22], [30, 31, 32]],
-            [[1, 2], [3, 4]],
-            [[5, 0, 0, 0], [-5, 0, 0, 0], [10, 0, 0, 0], [0, 0, 0, 0]],
-            [[1, 2, 3, 4], [10, 20, 30, 40], [-1, -2, -3, -4], [2, 2, 2, 2]],
+            [
+                [10, 11, 12],
+                [20, 21, 22],
+                [30, 31, 32],
+            ],
+            [
+                [1, 2],
+                [3, 4],
+            ],
+            [
+                [5, 0, 0, 0],
+                [-5, 0, 0, 0],
+                [10, 0, 0, 0],
+                [0, 0, 0, 0],
+            ],
+            [
+                [1, 2, 3, 4],
+                [10, 20, 30, 40],
+                [-1, -2, -3, -4],
+                [2, 2, 2, 2],
+            ],
         ];
         for (const data of cases) {
             const p = data.length;
             const frames = [...mod.run({ data })];
             checkFrames(frames, p, p);
-            const finalBuffers = unflatten(frames[frames.length - 1]!.meta["buffers"] as number[], p);
+            const finalBuffers = unflatten(
+                frames[frames.length - 1]!.meta["buffers"] as number[],
+                p,
+            );
             const expected = bruteForceSum(data, p);
             for (const row of finalBuffers) expect(row).toEqual(expected);
         }
@@ -61,9 +81,14 @@ describe("Ring All-Reduce", () => {
         };
         for (let trial = 0; trial < 12; trial += 1) {
             const p = 2 + (rand() % 5);
-            const data = Array.from({ length: p }, () => Array.from({ length: p }, () => (rand() % 41) - 20));
+            const data = Array.from({ length: p }, () =>
+                Array.from({ length: p }, () => (rand() % 41) - 20),
+            );
             const frames = [...mod.run({ data })];
-            const finalBuffers = unflatten(frames[frames.length - 1]!.meta["buffers"] as number[], p);
+            const finalBuffers = unflatten(
+                frames[frames.length - 1]!.meta["buffers"] as number[],
+                p,
+            );
             const expected = bruteForceSum(data, p);
             expect(finalBuffers).toEqual(Array.from({ length: p }, () => expected));
         }

@@ -111,12 +111,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const N = values.length;
     let step = 0;
 
-    if (n1 * n2 !== N || Math.abs(n1 * n2 - N) > 0 || N === 0) {
+    if (
+        !Number.isInteger(n1) ||
+        !Number.isInteger(n2) ||
+        n1 < 1 ||
+        n2 < 1 ||
+        n1 * n2 !== N ||
+        N === 0 ||
+        egcd(n1, n2).g !== 1
+    ) {
         yield {
             stepNumber: step,
             entities: [],
             edges: [],
-            description: "Transform length must equal n1 times n2 for the Good-Thomas algorithm.",
+            description:
+                "Transform length must equal n1 times n2 with n1 and n2 coprime for the Good-Thomas algorithm.",
             codeLineNumber: 0,
             layout: "grid",
             meta: { length: N, n1, n2, valid: false },
@@ -137,7 +146,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(values.map((v): C => [v, 0]), true),
+        entities: makeCells(
+            values.map((v): C => [v, 0]),
+            true,
+        ),
         edges: [],
         description: `Loading ${N} samples into a ${n1} by ${n2} CRT-indexed array.`,
         codeLineNumber: 0,
@@ -168,6 +180,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const transformed = stageTransform(stage1[c]!, n2, invN1);
         for (let d = 0; d < n2; d += 1) stage2[c]![d] = transformed[d]!;
     }
+    yield {
+        stepNumber: step,
+        entities: makeCells(stage2.flat(), true),
+        edges: [],
+        description: `Second stage: ${n1} transforms of length ${n2} along the CRT second coordinate.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { length: N, n1, n2, stage: 2 },
+    };
+    step += 1;
+
     const spectrum = new Array<C>(N).fill([0, 0]);
     for (let c = 0; c < n1; c += 1) {
         for (let d = 0; d < n2; d += 1) {
@@ -175,7 +198,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             spectrum[k] = stage2[c]![d]!;
         }
     }
-    const reference = dft(values.map((v): C => [v, 0]), -1);
+    yield {
+        stepNumber: step,
+        entities: makeCells(spectrum, false),
+        edges: [],
+        description: `Read output k = c*A + d*B = ${A}c + ${B}d modulo ${N}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { length: N, n1, n2, stage: 3 },
+    };
+    step += 1;
+    const reference = dft(
+        values.map((v): C => [v, 0]),
+        -1,
+    );
     const maxError = spectrum.reduce((err, v, i) => {
         const expected = reference[i]!;
         return Math.max(err, mag(cAdd(v, cScale(expected, -1))));
@@ -186,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(spectrum, false),
         edges: [],
         description: `Good-Thomas transform complete; ${N} spectrum values computed without twiddle factors.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             length: N,
@@ -240,7 +276,7 @@ const module: AlgorithmModule = {
         "for each column run a length n1 DFT along the first coordinate; for each row run a length n2 DFT along the second coordinate",
         "read output k from coordinates c and d using k equals c A plus d B modulo N",
         "done: return the complex spectrum",
-        ],
+    ],
 };
 
 export default module;

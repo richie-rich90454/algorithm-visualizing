@@ -47,16 +47,24 @@ function makeBars(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { coefficients?: number[]; initial?: number[]; n?: number } | null) ?? {};
-    const c = task.coefficients ?? [1, 1];
-    const initial = task.initial ?? [0, 1];
-    const n = typeof task.n === "number" ? Math.max(0, Math.floor(task.n)) : 10;
+    const task =
+        (input as { coefficients?: number[]; initial?: number[]; n?: number } | null) ?? {};
+    const c = (task.coefficients ?? [1, 1])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 32);
+    const initial = (task.initial ?? [0, 1])
+        .filter((value) => typeof value === "number" && Number.isFinite(value))
+        .slice(0, 32);
+    const n =
+        typeof task.n === "number" && Number.isFinite(task.n)
+            ? Math.min(100000, Math.max(0, Math.floor(task.n)))
+            : 10;
     const d = c.length;
 
     if (d === 0 || initial.length < d) {
         yield {
             stepNumber: 0,
-            entities: [],
+            entities: makeBars([0], new Map(), -1),
             edges: [],
             description: "Kitamasa needs recurrence coefficients and at least d initial terms.",
             codeLineNumber: 0,
@@ -113,12 +121,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             multiplications += 1;
             yield {
                 stepNumber: step,
-                entities: makeBars(acc, new Map(acc.map((_, i) => [i, "sorted" as EntityState])), -1),
+                entities: makeBars(
+                    acc,
+                    new Map(acc.map((_, i) => [i, "sorted" as EntityState])),
+                    -1,
+                ),
                 edges: [],
                 description: `Exponent bit set: accumulator becomes x raised to the running power modulo the characteristic polynomial.`,
                 codeLineNumber: 1,
                 layout: "array",
-                meta: { term: acc[0]!, n, exponent, operator: [...acc], base: [...base], multiplications },
+                meta: {
+                    term: acc[0]!,
+                    n,
+                    exponent,
+                    operator: [...acc],
+                    base: [...base],
+                    multiplications,
+                },
             };
             step += 1;
         }
@@ -132,7 +151,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Square the shift operator; exponent is now ${exponent}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { term: acc[0]!, n, exponent, operator: [...acc], base: [...base], multiplications },
+            meta: {
+                term: acc[0]!,
+                n,
+                exponent,
+                operator: [...acc],
+                base: [...base],
+                multiplications,
+            },
         };
         step += 1;
     }
@@ -145,21 +171,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let j = 1; j <= d; j += 1) next += c[j - 1]! * brute[i - j]!;
         brute.push(next);
     }
+    const bruteTerm = brute[n] ?? 0;
     yield {
         stepNumber: step,
         entities: makeBars(acc, new Map(acc.map((_, i) => [i, "sorted" as EntityState])), -1),
         edges: [],
-        description: `Kitamasa gives a_${n} = ${term}, matching direct recurrence evaluation.`,
+        description: `Dot product of the accumulator [${acc.join(", ")}] with the first ${d} term(s) gives ${term}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: {
-            term,
-            bruteTerm: brute[n] ?? 0,
-            n,
-            operator: [...acc],
-            multiplications,
-            degree: d,
-        },
+        meta: { term, bruteTerm, n, operator: [...acc], multiplications, degree: d },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(acc, new Map(acc.map((_, i) => [i, "sorted" as EntityState])), -1),
+        edges: [],
+        description: `Done: a_${n} = ${term}, matching direct recurrence evaluation (${bruteTerm}).`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { term, bruteTerm, n, operator: [...acc], multiplications, degree: d },
     };
 }
 
@@ -203,7 +233,7 @@ const module: AlgorithmModule = {
         "if the low bit is set multiply the accumulator by the operator and reduce; square the operator and reduce, then halve the exponent",
         "take the dot product of the accumulator with the first d terms",
         "done: return the n-th term of the recurrence",
-        ],
+    ],
 };
 
 export default module;

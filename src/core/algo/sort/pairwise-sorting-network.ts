@@ -47,15 +47,23 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (Array.isArray(input) ? { values: input as number[] } : (input as NetworkTask | null)) ?? {};
-    const arr = Array.isArray(task.values) ? [...(task.values as number[])] : [9, 2, 7, 1, 8, 3, 6, 4];
+    const task =
+        (Array.isArray(input) ? { values: input as number[] } : (input as NetworkTask | null)) ??
+        {};
+    const arr = Array.isArray(task.values)
+        ? [...(task.values as number[])]
+        : [9, 2, 7, 1, 8, 3, 6, 4];
     const n = arr.length;
 
     let step = 0;
     let comparators = 0;
     let layers = 0;
 
-    const frame = (states: Map<number, EntityState>, description: string, codeLineNumber: number): VisualFrame => ({
+    const frame = (
+        states: Map<number, EntityState>,
+        description: string,
+        codeLineNumber: number,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(arr, states),
         edges: [],
@@ -68,17 +76,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(new Map(), `Pairwise network on ${n} input wires.`, 0);
     step += 1;
     if (n <= 1) {
-        yield frame(new Map(arr.map((_, index) => [index, "sorted" as EntityState])), "At most one wire is already sorted.", 6);
+        yield frame(
+            new Map(arr.map((_, index) => [index, "sorted" as EntityState])),
+            "At most one wire is already sorted.",
+            6,
+        );
         return;
     }
 
     let k = 1;
     while (k < n) k *= 2;
 
-    yield frame(new Map(), `Padded network width is ${k}; gate layers follow the p and q loops.`, 1);
+    yield frame(
+        new Map(),
+        `Padded network width is ${k}; gate layers follow the p and q loops.`,
+        1,
+    );
     step += 1;
 
-    function* applyLayer(pairs: Array<[number, number]>, label: string): Generator<VisualFrame, void, unknown> {
+    function* applyLayer(
+        pairs: Array<[number, number]>,
+        label: string,
+    ): Generator<VisualFrame, void, unknown> {
         if (pairs.length === 0) return;
         const touched = new Set<number>();
         for (const [i, j] of pairs) {
@@ -173,7 +192,7 @@ const module: AlgorithmModule = {
             "Knuth, The Art of Computer Programming, Vol. 3, Section 5.3.4",
         ],
         workedExample:
-            "For eight wires [9,2,7,1,8,3,6,4], the p=4 layer compares wires (0,4),(1,5),(2,6),(3,7) and swaps 9 with 4 and 7 with 3. The later p=2 and p=1 layers finish the merge, giving [1,2,3,4,6,7,8,9].",
+            "For eight wires [9,2,7,1,8,3,6,4], the p=4 layer compares wires (0,4),(1,5),(2,6),(3,7) and swaps 9 with 8 and 7 with 6. The later p=2 and p=1 layers finish the merge, giving [1,2,3,4,6,7,8,9].",
     },
     id: "pairwise-sorting-network",
     name: "Pairwise Sorting Network",

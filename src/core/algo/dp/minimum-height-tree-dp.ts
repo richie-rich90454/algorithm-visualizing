@@ -99,9 +99,20 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { edges?: Edge[] } | null) ?? {};
-    const edges: Edge[] = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges.map((e) => [Number(e[0]), Number(e[1])] as Edge)
-        : [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]];
+    const edges: Edge[] =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges
+                  .slice(0, 100)
+                  .filter((e): e is Edge => Array.isArray(e) && e.length >= 2)
+                  .map((e) => [Number(e[0]), Number(e[1])] as Edge)
+            : [
+                  [0, 1],
+                  [0, 2],
+                  [1, 3],
+                  [1, 4],
+                  [2, 5],
+                  [2, 6],
+              ];
     const nodes: number[] = [];
     for (const [u, v] of edges) {
         if (!nodes.includes(u)) nodes.push(u);
@@ -148,7 +159,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const neighbor of adjacency.get(leaf) ?? []) {
                 if (!present.has(neighbor)) continue;
                 degree.set(neighbor, (degree.get(neighbor) ?? 0) - 1);
-                if ((degree.get(neighbor) ?? 0) <= 1 && !nextLeaves.includes(neighbor)) nextLeaves.push(neighbor);
+                if ((degree.get(neighbor) ?? 0) <= 1 && !nextLeaves.includes(neighbor))
+                    nextLeaves.push(neighbor);
             }
         }
         leaves = nextLeaves;
@@ -170,7 +182,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = heights.length > 0 ? Math.min(...heights) : 0;
     yield {
         stepNumber: step,
-        entities: makeEntities(nodes, edges, parents, present, new Set(), new Set(centers)).entities,
+        entities: makeEntities(nodes, edges, parents, present, new Set(), new Set(centers))
+            .entities,
         edges: makeEntities(nodes, edges, parents, present, new Set(), new Set(centers)).edges,
         description: `Remaining vertices [${centers.join(", ")}] are the minimum-height centers.`,
         codeLineNumber: 3,
@@ -219,7 +232,16 @@ const module: AlgorithmModule = {
     name: "Minimum Height Tree (Leaf Peeling)",
     category: "dynamic-programming",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { edges: [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]] },
+    defaultInput: {
+        edges: [
+            [0, 1],
+            [0, 2],
+            [1, 3],
+            [1, 4],
+            [2, 5],
+            [2, 6],
+        ],
+    },
     visualType: "tree",
     run,
     pseudocode: [

@@ -83,6 +83,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Start with a plain BST holding [${values.join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { size: values.length },
+    };
+    step += 1;
+
     // Simulate a splay: bring the accessed node to the root conceptually.
     const accessIndex = values.indexOf(access);
     const current = nodes.map((n) => ({ ...n }));
@@ -99,6 +110,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
 
+        yield {
+            stepNumber: step,
+            entities: current,
+            edges: edges.map((e) => ({ ...e })),
+            description: `Splay upward with zig, zig-zig, and zig-zag rotations.`,
+            codeLineNumber: 3,
+            layout: "tree",
+            meta: { size: values.length },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: current,
+            edges: edges.map((e) => ({ ...e })),
+            description: `Each step halves the access path length amortized.`,
+            codeLineNumber: 4,
+            layout: "tree",
+            meta: { size: values.length },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: current,
+            edges: edges.map((e) => ({ ...e })),
+            description: `Repeat until the accessed node becomes the root.`,
+            codeLineNumber: 5,
+            layout: "tree",
+            meta: { size: values.length },
+        };
+        step += 1;
         // Move the accessed node to index 0 (the root) in the display.
         const splayed = current.map((n) => ({ ...n }));
         splayed[accessIndex] = { ...splayed[accessIndex], state: "sorted" };
@@ -106,8 +147,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: splayed,
             edges: edges.map((e) => ({ ...e })),
-            description: `${access} is now at the root – future accesses to it are O(1).`,
-            codeLineNumber: 3,
+            description: `Done: ${access} sits at the root, so frequently used keys linger near it.`,
+            codeLineNumber: 6,
             layout: "tree",
             meta: { size: values.length },
         };
@@ -117,26 +158,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Splay Tree module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A splay tree is a BST that moves every accessed node to the root using zig, zig-zig, and zig-zag rotations. Frequently used keys stay near the root, giving O(log n) amortized operations even though a single access can cost O(n).",
-        "invariants": [
+        intuition:
+            "A splay tree is a BST that moves every accessed node to the root using zig, zig-zig, and zig-zag rotations. Frequently used keys stay near the root, giving O(log n) amortized operations even though a single access can cost O(n).",
+        invariants: [
             "Every operation ends with the accessed node at the root.",
             "Rotations preserve in-order key order.",
-            "Splaying steps move the accessed node monotonically upward."
+            "Splaying steps move the accessed node monotonically upward.",
         ],
-        "correctness": "Rotations preserve the in-order sequence so the tree stays a valid BST. The access theorem shows the splaying potential, a sum of logarithmic subtree sizes, drops enough to pay for the rotations, so any sequence of m accesses takes O((m+n) log n) total time.",
-        "complexityRationale": "Each rotation is O(1) and a splay uses a number proportional to depth, but amortized over a sequence the cost is O(log n) per operation. One node per key gives O(n) space.",
-        "uses": [
+        correctness:
+            "Rotations preserve the in-order sequence so the tree stays a valid BST. The access theorem shows the splaying potential, a sum of logarithmic subtree sizes, drops enough to pay for the rotations, so any sequence of m accesses takes O((m+n) log n) total time.",
+        complexityRationale:
+            "Each rotation is O(1) and a splay uses a number proportional to depth, but amortized over a sequence the cost is O(log n) per operation. One node per key gives O(n) space.",
+        uses: [
             "Caches and interpreters with locality of reference",
             "Self-adjusting ordered maps",
-            "Virtual memory and data compression structures"
+            "Virtual memory and data compression structures",
         ],
-        "references": [
+        references: [
             "Sleator and Tarjan, Self-Adjusting Binary Search Trees, JACM 1985",
-            "CLRS, Introduction to Algorithms, Chapter 13"
+            "CLRS, Introduction to Algorithms, Chapter 13",
         ],
-        "workedExample": "BST from 8, 3, 10, 1, 6, 14; accessing 6 splays it above 3 then above 8 with zig-zig and zig-zag rotations, ending with 6 at the root so later accesses are cheap."
+        workedExample:
+            "BST from 8, 3, 10, 1, 6, 14; accessing 6 splays it above 3 then above 8 with zig-zig and zig-zag rotations, ending with 6 at the root so later accesses are cheap.",
     },
     id: "splay-tree",
     name: "Splay Tree",

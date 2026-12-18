@@ -44,7 +44,14 @@
  *   - Numbers are totally ordered, but general games such as * are not.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Game {
     L: Game[];
@@ -62,7 +69,13 @@ type TraceEvent =
     | { kind: "domination-pass"; game: string }
     | { kind: "dominated"; side: "L" | "R"; removed: string; by: string }
     | { kind: "reversible-test"; side: "L" | "R"; option: string; through: string }
-    | { kind: "reversible-replace"; side: "L" | "R"; option: string; through: string; replacements: string[] }
+    | {
+          kind: "reversible-replace";
+          side: "L" | "R";
+          option: string;
+          through: string;
+          replacements: string[];
+      }
     | { kind: "stable"; game: string };
 
 const keyCache = new WeakMap<Game, string>();
@@ -193,7 +206,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const x of L) {
                 const through = x.R.find((xr) => leq(xr, g));
                 if (through) {
-                    trace.push({ kind: "reversible-test", side: "L", option: key(x), through: key(through) });
+                    trace.push({
+                        kind: "reversible-test",
+                        side: "L",
+                        option: key(x),
+                        through: key(through),
+                    });
                     trace.push({
                         kind: "reversible-replace",
                         side: "L",
@@ -213,7 +231,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const x of R) {
                 const through = x.L.find((xl) => leq(g, xl));
                 if (through) {
-                    trace.push({ kind: "reversible-test", side: "R", option: key(x), through: key(through) });
+                    trace.push({
+                        kind: "reversible-test",
+                        side: "R",
+                        option: key(x),
+                        through: key(through),
+                    });
                     trace.push({
                         kind: "reversible-replace",
                         side: "R",
@@ -238,7 +261,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const canonical = canon(root);
 
     let step = 0;
-    const nodeEntity = (id: string, label: string, state: EntityState, meta: Record<string, number | string | boolean>): VisualEntity => ({
+    const nodeEntity = (
+        id: string,
+        label: string,
+        state: EntityState,
+        meta: Record<string, number | string | boolean>,
+    ): VisualEntity => ({
         id,
         type: "node",
         label,
@@ -263,7 +291,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const originalEdges = (highlight: Set<string> = new Set()): VisualEdge[] => {
         const out: VisualEdge[] = [];
         for (const spec of specs) {
-            for (const [side, list] of [["L", spec.left], ["R", spec.right]] as const) {
+            for (const [side, list] of [
+                ["L", spec.left],
+                ["R", spec.right],
+            ] as const) {
                 for (const child of list) {
                     out.push({
                         id: `e-${spec.id}-${side}-${child}`,
@@ -308,34 +339,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const nodeId = keyToId.get(event.game);
             yield emit(
                 `Canonicalize ${shortKeyFromKey(event.game)} recursively.`,
-                1,
+                2,
                 nodeId ? new Map([[nodeId, "comparing"]]) : new Map(),
                 nodeId ? new Set([nodeId]) : new Set(),
                 { game: event.game },
             );
         } else if (event.kind === "domination-pass") {
             const nodeId = keyToId.get(event.game);
-            yield emit(`Domination pass on ${shortKeyFromKey(event.game)}: compare left options for a larger one and right options for a smaller one.`, 2, nodeId ? new Map([[nodeId, "active"]]) : new Map(), nodeId ? new Set([nodeId]) : new Set(), { game: event.game });
+            yield emit(
+                `Domination pass on ${shortKeyFromKey(event.game)}: compare left options for a larger one and right options for a smaller one.`,
+                3,
+                nodeId ? new Map([[nodeId, "active"]]) : new Map(),
+                nodeId ? new Set([nodeId]) : new Set(),
+                { game: event.game },
+            );
         } else if (event.kind === "dominated") {
             const removed = keyToId.get(event.removed);
             const by = keyToId.get(event.by);
             yield emit(
                 `Remove dominated ${event.side === "L" ? "left" : "right"} option ${shortKeyFromKey(event.removed)} because ${shortKeyFromKey(event.by)} is at least as good for ${event.side === "L" ? "Left" : "Right"}.`,
-                2,
-                new Map([[removed ?? "", "error"], [by ?? "", "sorted"]]),
+                3,
+                new Map([
+                    [removed ?? "", "error"],
+                    [by ?? "", "sorted"],
+                ]),
                 new Set([removed ?? "", by ?? ""]),
                 { removed: event.removed, by: event.by },
             );
         } else if (event.kind === "reversible-test") {
             const option = keyToId.get(event.option);
             const through = keyToId.get(event.through);
-            const relation = event.side === "L"
-                ? `${shortKeyFromKey(event.through)} <= G`
-                : `G <= ${shortKeyFromKey(event.through)} (so ${shortKeyFromKey(event.through)} >= G)`;
+            const relation =
+                event.side === "L"
+                    ? `${shortKeyFromKey(event.through)} <= G`
+                    : `G <= ${shortKeyFromKey(event.through)} (so ${shortKeyFromKey(event.through)} >= G)`;
             yield emit(
                 `Option ${shortKeyFromKey(event.option)} is reversible: its ${event.side === "L" ? "right" : "left"} option satisfies ${relation}.`,
-                event.side === "L" ? 3 : 5,
-                new Map([[option ?? "", "comparing"], [through ?? "", "highlight"]]),
+                event.side === "L" ? 1 : 7,
+                new Map([
+                    [option ?? "", "comparing"],
+                    [through ?? "", "highlight"],
+                ]),
                 new Set([option ?? "", through ?? ""]),
                 { option: event.option, through: event.through },
             );
@@ -345,13 +389,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield emit(
                 `Replace ${shortKeyFromKey(event.option)} with the ${event.side === "L" ? "left" : "right"} options of ${shortKeyFromKey(event.through)}: {${event.replacements.map(shortKeyFromKey).join(", ")}}.`,
                 event.side === "L" ? 4 : 6,
-                new Map([[option ?? "", "error"], [through ?? "", "sorted"]]),
+                new Map([
+                    [option ?? "", "error"],
+                    [through ?? "", "sorted"],
+                ]),
                 new Set([option ?? "", through ?? ""]),
                 { replacements: event.replacements },
             );
         } else if (event.kind === "stable") {
             const nodeId = keyToId.get(event.game);
-            yield emit(`No dominated or reversible option remains for ${shortKeyFromKey(event.game)}; it is canonical.`, 7, nodeId ? new Map([[nodeId, "visited"]]) : new Map(), nodeId ? new Set([nodeId]) : new Set(), { game: event.game });
+            yield emit(
+                `No dominated or reversible option remains for ${shortKeyFromKey(event.game)}; it is canonical.`,
+                5,
+                nodeId ? new Map([[nodeId, "visited"]]) : new Map(),
+                nodeId ? new Set([nodeId]) : new Set(),
+                { game: event.game },
+            );
         }
     }
 
@@ -359,15 +412,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const canonicalEdges: VisualEdge[] = [];
     const walk = (g: Game, path: string): void => {
         const id = `c-${path || "root"}`;
-        canonicalEntities.push(nodeEntity(id, shortKey(g), "sorted", { depth: path.length, kind: "canonical" }));
+        canonicalEntities.push(
+            nodeEntity(id, shortKey(g), "sorted", { depth: path.length, kind: "canonical" }),
+        );
         g.L.forEach((child, i) => {
             const childId = `c-${path}L${i}`;
-            canonicalEdges.push({ id: `ce-${path}-L-${i}`, sourceId: id, targetId: childId, label: "L", state: "path", directed: true });
+            canonicalEdges.push({
+                id: `ce-${path}-L-${i}`,
+                sourceId: id,
+                targetId: childId,
+                label: "L",
+                state: "path",
+                directed: true,
+            });
             walk(child, `${path}L${i}`);
         });
         g.R.forEach((child, i) => {
             const childId = `c-${path}R${i}`;
-            canonicalEdges.push({ id: `ce-${path}-R-${i}`, sourceId: id, targetId: childId, label: "R", state: "path", directed: true });
+            canonicalEdges.push({
+                id: `ce-${path}-R-${i}`,
+                sourceId: id,
+                targetId: childId,
+                label: "R",
+                state: "path",
+                directed: true,
+            });
             walk(child, `${path}R${i}`);
         });
     };
@@ -406,13 +475,13 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the game graph with left and right options",
+        "test each left option x: if some right option x^R satisfies x^R <= G, x is reversible",
         "canonicalize every option recursively in post-order",
         "remove dominated options: keep the best left options and the best right options",
-        "test each left option x: if some right option x^R satisfies x^R <= G, x is reversible",
         "replace a reversible left option x by the left options of x^R",
-        "test each right option x: if some left option x^L satisfies x^L >= G, x is reversible",
-        "replace a reversible right option x by the right options of x^L",
         "repeat the passes until no option is dominated or reversible",
+        "replace a reversible right option x by the right options of x^L",
+        "test each right option x: if some left option x^L satisfies x^L >= G, x is reversible",
         "answer: the canonical game, equivalent to the input",
     ],
     education: {

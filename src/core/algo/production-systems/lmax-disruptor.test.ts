@@ -65,8 +65,12 @@ describe("LmaxDisruptor", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
         expect(first.length).toBe(second.length);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
-        expect(first[first.length - 1]?.meta["consumed"]).toEqual(second[second.length - 1]?.meta["consumed"]);
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
+        expect(first[first.length - 1]?.meta["consumed"]).toEqual(
+            second[second.length - 1]?.meta["consumed"],
+        );
     });
 
     it("terminates cleanly", () => {

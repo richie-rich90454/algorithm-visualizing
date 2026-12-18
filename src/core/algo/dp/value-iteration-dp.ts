@@ -48,7 +48,13 @@ function makeBars(values: number[], changed: number, bestActions: number[]): Vis
     }));
 }
 
-function evaluate(transitions: Transitions, state: number, action: number, v: number[], gamma: number): number {
+function evaluate(
+    transitions: Transitions,
+    state: number,
+    action: number,
+    v: number[],
+    gamma: number,
+): number {
     const outcomes = transitions[state]?.[action] ?? [];
     let total = 0;
     for (const outcome of outcomes) {
@@ -61,28 +67,29 @@ function evaluate(transitions: Transitions, state: number, action: number, v: nu
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             states?: number;
             gamma?: number;
             transitions?: Transitions;
             iterations?: number;
             epsilon?: number;
-        } | null
-    ) ?? {};
-    const states = typeof task.states === "number" ? Math.max(0, Math.floor(task.states)) : 3;
-    const gamma = typeof task.gamma === "number" ? task.gamma : 0.5;
+        } | null) ?? {};
+    const requestedStates = Number(task.states ?? 3);
+    const states = Number.isFinite(requestedStates)
+        ? Math.max(0, Math.min(30, Math.floor(requestedStates)))
+        : 3;
+    const gamma =
+        typeof task.gamma === "number" && Number.isFinite(task.gamma)
+            ? Math.max(0, Math.min(0.999, task.gamma))
+            : 0.5;
     const transitions: Transitions = Array.isArray(task.transitions)
-        ? task.transitions
-        : [
-              [
-                  [[1, 1, 0]],
-                  [[2, 1, 5]],
-              ],
-              [[[1, 1, 2]]],
-              [[[2, 1, 0]]],
-          ];
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 60;
+        ? task.transitions.slice(0, 30)
+        : [[[[1, 1, 0]], [[2, 1, 5]]], [[[1, 1, 2]]], [[[2, 1, 0]]]];
+    const iterations =
+        typeof task.iterations === "number" && Number.isFinite(task.iterations)
+            ? Math.max(1, Math.min(200, Math.floor(task.iterations)))
+            : 60;
     const epsilon = typeof task.epsilon === "number" && task.epsilon > 0 ? task.epsilon : 1e-8;
 
     let v = new Array<number>(states).fill(0);
@@ -220,14 +227,7 @@ const module: AlgorithmModule = {
     defaultInput: {
         states: 3,
         gamma: 0.5,
-        transitions: [
-            [
-                [[1, 1, 0]],
-                [[2, 1, 5]],
-            ],
-            [[[1, 1, 2]]],
-            [[[2, 1, 0]]],
-        ],
+        transitions: [[[[1, 1, 0]], [[2, 1, 5]]], [[[1, 1, 2]]], [[[2, 1, 0]]]],
         iterations: 60,
         epsilon: 1e-8,
     },

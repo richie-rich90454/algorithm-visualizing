@@ -149,14 +149,13 @@ function pairs(keys: string[], snap: Record<string, string | null>): string[] {
 
 /** The OR-map CRDT generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { opsA?: Op[]; opsB?: Op[]; keys?: string[] } | null
-    ) ?? {};
+    const task = (input as { opsA?: Op[]; opsB?: Op[]; keys?: string[] } | null) ?? {};
     const opsA: Op[] = Array.isArray(task.opsA) ? task.opsA : [];
     const opsB: Op[] = Array.isArray(task.opsB) ? task.opsB : [];
-    const keys: string[] = Array.isArray(task.keys) && task.keys.length > 0
-        ? task.keys.map(String)
-        : ["color", "size"];
+    const keys: string[] =
+        Array.isArray(task.keys) && task.keys.length > 0
+            ? task.keys.map(String)
+            : ["color", "size"];
 
     const a = newReplica();
     const b = newReplica();
@@ -181,7 +180,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return result;
     };
 
-    yield emit(snapshot(a, keys), "Two replicas start empty. Adds get unique tags and removes mark observed tags as deleted.", 0);
+    yield emit(
+        snapshot(a, keys),
+        "Two replicas start empty. Adds get unique tags and removes mark observed tags as deleted.",
+        0,
+    );
 
     for (let i = 0; i < opsA.length; i += 1) {
         const op = opsA[i];
@@ -189,7 +192,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         applyOp(a, op, `A${i}`);
-        yield emit(snapshot(a, keys), `Replica A: ${op.type} on ${op.key} (tag A${i}). Replica B is unchanged.`, 2);
+        yield emit(
+            snapshot(a, keys),
+            `Replica A: ${op.type} on ${op.key} (tag A${i}). Replica B is unchanged.`,
+            1,
+        );
     }
     for (let i = 0; i < opsB.length; i += 1) {
         const op = opsB[i];
@@ -197,13 +204,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         applyOp(b, op, `B${i}`);
-        yield emit(snapshot(b, keys), `Replica B: ${op.type} on ${op.key} (tag B${i}). Replica A is unchanged.`, 3);
+        yield emit(
+            snapshot(b, keys),
+            `Replica B: ${op.type} on ${op.key} (tag B${i}). Replica A is unchanged.`,
+            2,
+        );
     }
 
     const merged = merge(a, b);
     const snap = snapshot(merged, keys);
-    yield emit(snap, "Merged replicas: adds and removes are unioned, so a concurrent add survives a remove (add wins).", 5);
-    yield emit(snap, "Final view is the same on both replicas because the merge is commutative and idempotent.", 6);
+    yield emit(
+        snap,
+        "Merged replicas: adds and removes are unioned, so a concurrent add survives a remove (add wins).",
+        3,
+    );
+    yield emit(
+        snap,
+        "Final view is the same on both replicas because the merge is commutative and idempotent.",
+        4,
+    );
 }
 
 /** The OR-map CRDT teaching module. */
@@ -250,11 +269,9 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "start two empty replicas of tag sets and remove sets",
-        "on add create a unique tag and record its value",
+        "start two empty replicas of tag sets and remove sets; on add create a unique tag and record its value",
         "on remove mark all observed tags of that key as removed",
-        "merge by unioning add tags and remove tags per key",
-        "discard tags that appear in the remove set",
+        "merge by unioning add tags and remove tags per key; discard tags that appear in the remove set",
         "choose the greatest surviving tag value as visible",
         "done: both replicas show the same converged values",
     ],

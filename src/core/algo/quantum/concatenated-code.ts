@@ -71,7 +71,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Encode logical ${logical} by repeating it across nine physical bits in three blocks of three.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { logical, errors, bits: [...encoded], blockValues: [], decoded: logical, done: false },
+        meta: {
+            logical,
+            errors,
+            bits: [...encoded],
+            blockValues: [],
+            decoded: logical,
+            done: false,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(encoded, -1, false),
+        edges: [],
+        description: `Each inner bit is repeated three times, giving nine physical bits in three blocks.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            logical,
+            errors,
+            bits: [...encoded],
+            blockValues: [],
+            decoded: logical,
+            done: false,
+        },
     };
     step += 1;
 
@@ -82,7 +106,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Applied bit flips at positions ${errors.join(", ") || "none"}; each inner block now votes on its value.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { logical, errors, bits: [...corrupted], blockValues: [], decoded: logical, done: false },
+        meta: {
+            logical,
+            errors,
+            bits: [...corrupted],
+            blockValues: [],
+            decoded: logical,
+            done: false,
+        },
     };
     step += 1;
 
@@ -95,6 +126,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         syndrome.push((bits[0] ?? 0) ^ (bits[1] ?? 0));
         syndrome.push((bits[1] ?? 0) ^ (bits[2] ?? 0));
         const vote = majority(bits);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(repaired, block, false),
+            edges: [],
+            description: `Inner block ${block}: bits ${bits.join("")} give the two parity syndrome bits ${syndrome.slice(-2).join("")}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                logical,
+                errors,
+                bits: [...repaired],
+                blockValues: [...decodedBlocks],
+                syndrome: [...syndrome],
+                decoded: logical,
+                done: false,
+            },
+        };
+        step += 1;
         decodedBlocks.push(vote);
         for (let offset = 0; offset < 3; offset += 1) {
             repaired[start + offset] = vote;
@@ -103,8 +152,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(repaired, block, false),
             edges: [],
-            description: `Inner block ${block}: bits ${bits.join("")} with syndrome ${syndrome.slice(-2).join("")} vote to ${vote}.`,
-            codeLineNumber: 3,
+            description: `Inner block ${block}: the majority of ${bits.join("")} is ${vote}, so the whole block is set to ${vote}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 logical,
@@ -123,10 +172,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const success = decoded === logical;
     yield {
         stepNumber: step,
-        entities: makeEntities(Array.from({ length: 9 }, () => decoded), -1, true),
+        entities: makeEntities(repaired, -1, false),
+        edges: [],
+        description: `Collect the three block values ${decodedBlocks.join("")}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            logical,
+            errors,
+            bits: [...repaired],
+            blockValues: [...decodedBlocks],
+            syndrome: [...syndrome],
+            decoded: logical,
+            done: false,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(repaired, -1, false),
+        edges: [],
+        description: `The outer majority of ${decodedBlocks.join("")} gives logical ${decoded}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            logical,
+            errors,
+            bits: [...repaired],
+            blockValues: [...decodedBlocks],
+            syndrome: [...syndrome],
+            decoded,
+            done: false,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(
+            Array.from({ length: 9 }, () => decoded),
+            -1,
+            true,
+        ),
         edges: [],
         description: `Outer vote over block values ${decodedBlocks.join("")} gives logical ${decoded}${success ? ", matching the input" : ", failing to recover the input"}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             logical,

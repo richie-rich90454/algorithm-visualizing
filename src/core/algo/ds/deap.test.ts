@@ -87,7 +87,7 @@ describe("Deap", () => {
         const gen = mod.run(input);
         let count = 0;
         for (const _ of gen) count += 1;
-        expect(count).toBe(1 + input.keys.length + input.mins + input.maxs + 1);
+        expect(count).toBe(1 + 3 * input.keys.length + 2 * (input.mins + input.maxs) + 1);
         expect(gen.next().done).toBe(true);
     });
 });

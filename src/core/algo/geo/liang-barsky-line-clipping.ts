@@ -26,7 +26,11 @@ interface ClipStep {
 }
 
 /** Liang-Barsky clipping with the four p/q tests recorded for playback. */
-function clip(p0: Pt, p1: Pt, rect: Rect): { accept: boolean; t0: number; t1: number; steps: ClipStep[]; p: number[]; q: number[] } {
+function clip(
+    p0: Pt,
+    p1: Pt,
+    rect: Rect,
+): { accept: boolean; t0: number; t1: number; steps: ClipStep[]; p: number[]; q: number[] } {
     const dx = p1[0] - p0[0];
     const dy = p1[1] - p0[1];
     const p = [-dx, dx, -dy, dy];
@@ -70,8 +74,8 @@ function rectCorners(rect: Rect): Pt[] {
 /** The Liang-Barsky generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { p0?: Pt; p1?: Pt; rect?: Partial<Rect> } | null) ?? {};
-    const p0: Pt = task.p0 ?? [-2, -1];
-    const p1: Pt = task.p1 ?? [3, 2];
+    const p0: Pt = [task.p0?.[0] ?? -2, task.p0?.[1] ?? -1];
+    const p1: Pt = [task.p1?.[0] ?? 3, task.p1?.[1] ?? 2];
     const r = task.rect ?? {};
     const rect: Rect = {
         xmin: r.xmin ?? 0,
@@ -130,9 +134,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 directed: false,
             });
         }
-        edges.push({ id: "original", sourceId: "s0", targetId: "s1", label: "", state: "idle", directed: false });
+        edges.push({
+            id: "original",
+            sourceId: "s0",
+            targetId: "s1",
+            label: "",
+            state: "idle",
+            directed: false,
+        });
 
-        const visible = shownSteps >= 4 ? result.accept : (result.steps[shownSteps - 1]?.accept ?? true);
+        const visible =
+            shownSteps >= 4 ? result.accept : (result.steps[shownSteps - 1]?.accept ?? true);
         if (shownSteps > 0 && visible) {
             const state: EntityState = final ? "sorted" : "active";
             const t0 = shownSteps >= 4 ? result.t0 : (result.steps[shownSteps - 1]?.t0 ?? 0);
@@ -140,10 +152,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const a = along(p0, p1, t0);
             const b = along(p0, p1, t1);
             entities.push(
-                { id: "c0", type: "node", label: `t=${t0.toFixed(2)}`, value: a, state, x: a[0], y: -a[1], width: 0, height: 0, metadata: { t: t0 } },
-                { id: "c1", type: "node", label: `t=${t1.toFixed(2)}`, value: b, state, x: b[0], y: -b[1], width: 0, height: 0, metadata: { t: t1 } },
+                {
+                    id: "c0",
+                    type: "node",
+                    label: `t=${t0.toFixed(2)}`,
+                    value: a,
+                    state,
+                    x: a[0],
+                    y: -a[1],
+                    width: 0,
+                    height: 0,
+                    metadata: { t: t0 },
+                },
+                {
+                    id: "c1",
+                    type: "node",
+                    label: `t=${t1.toFixed(2)}`,
+                    value: b,
+                    state,
+                    x: b[0],
+                    y: -b[1],
+                    width: 0,
+                    height: 0,
+                    metadata: { t: t1 },
+                },
             );
-            edges.push({ id: "clipped", sourceId: "c0", targetId: "c1", label: "", state: final ? "path" : "comparing", directed: false });
+            edges.push({
+                id: "clipped",
+                sourceId: "c0",
+                targetId: "c1",
+                label: "",
+                state: final ? "path" : "comparing",
+                directed: false,
+            });
         }
 
         const clipped: number[] = [];
@@ -171,7 +212,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield emit(0, `Liang-Barsky: clip segment p0-p1 to the window [${rect.xmin},${rect.xmax}] x [${rect.ymin},${rect.ymax}].`, 0, false, -1);
+    yield emit(
+        0,
+        `Liang-Barsky: clip segment p0-p1 to the window [${rect.xmin},${rect.xmax}] x [${rect.ymin},${rect.ymax}].`,
+        0,
+        false,
+        -1,
+    );
     const names = ["left", "right", "bottom", "top"];
     for (let k = 0; k < 4; k += 1) {
         const snap = result.steps[k]!;
@@ -217,7 +264,7 @@ const module: AlgorithmModule = {
             "Foley et al., Computer Graphics: Principles and Practice, Chapter 3",
         ],
         workedExample:
-            "Clip (-2, -1) to (3, 2) against [0,2] x [0,2]. The four inequalities give t >= 0.5 from the left side, t <= 1 from the right, t >= 0.5 from the bottom, and t <= 1 from the top. The surviving interval is [0.5, 1], so the visible subsegment runs from (0.5, 0) to (2, 1).",
+            "Clip (-2, -1) to (3, 2) against [0,2] x [0,2]. The four inequalities give t >= 0.4 from the left side, t <= 0.8 from the right, t >= 0.333 from the bottom, and t <= 1 from the top. The surviving interval is [0.4, 0.8], so the visible subsegment runs from (0, 0.2) to (2, 1.4).",
     },
     id: "liang-barsky-line-clipping",
     name: "Liang-Barsky Line Clipping",

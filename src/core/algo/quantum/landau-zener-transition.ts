@@ -74,10 +74,16 @@ function makeBars(p0: number, p1: number, gap: number, active: string): VisualEn
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LandauInput | null) ?? {};
     const coupling = typeof task.coupling === "number" && task.coupling > 0 ? task.coupling : 0.8;
-    const sweepRate = typeof task.sweepRate === "number" && task.sweepRate > 0 ? task.sweepRate : 0.8;
-    const halfWidth = typeof task.halfWidth === "number" && task.halfWidth > 0 ? task.halfWidth : 15;
-    const steps = Math.min(2000, Math.max(20, Math.floor(task.steps ?? 300)));
-    const sampleEvery = Math.max(1, Math.floor(task.sampleEvery ?? 12));
+    const sweepRate =
+        typeof task.sweepRate === "number" && task.sweepRate > 0 ? task.sweepRate : 0.8;
+    const halfWidth =
+        typeof task.halfWidth === "number" && task.halfWidth > 0 ? task.halfWidth : 15;
+    const steps = Number.isFinite(task.steps)
+        ? Math.min(2000, Math.max(20, Math.floor(Number(task.steps))))
+        : 300;
+    const sampleEvery = Number.isFinite(task.sampleEvery)
+        ? Math.max(1, Math.floor(Number(task.sampleEvery)))
+        : 12;
     const dt = (2 * halfWidth) / steps;
     const predicted = Math.exp((-Math.PI * coupling * coupling) / (2 * sweepRate));
 
@@ -135,7 +141,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         -halfWidth,
         "p0",
     );
-    yield emit("Initialize the state in the lower energy eigenstate far in the past.", 1, -halfWidth, "p0");
+    yield emit(
+        "Initialize the state in the lower energy eigenstate far in the past.",
+        1,
+        -halfWidth,
+        "p0",
+    );
 
     let crossed = false;
     for (let k = 0; k < steps; k += 1) {

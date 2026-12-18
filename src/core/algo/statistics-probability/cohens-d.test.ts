@@ -8,7 +8,7 @@ import mod from "./cohens-d";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 3);
+    expect(frames.length).toBe(n + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -21,7 +21,10 @@ function checkFrames(frames: VisualFrame[], n: number): void {
     });
 }
 
-function reference(g1: number[], g2: number[]): { m1: number; m2: number; pooledVariance: number; d: number } {
+function reference(
+    g1: number[],
+    g2: number[],
+): { m1: number; m2: number; pooledVariance: number; d: number } {
     const avg = (xs: number[]): number => xs.reduce((s, v) => s + v, 0) / xs.length;
     const m1 = avg(g1);
     const m2 = avg(g2);
@@ -72,7 +75,7 @@ describe("CohensD", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(11);
+        expect(count).toBe(13);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -38,8 +38,15 @@ function makeBars(amps: Complex[], highlight: number[], final: boolean): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MultiplexerInput | null) ?? {};
-    const raw = Array.isArray(task.angles) && task.angles.length === 4 ? task.angles : [0.3, 0.9, -0.5, 1.4];
-    const angles = raw.map((a) => (typeof a === "number" && Number.isFinite(a) ? Math.max(-Math.PI * 2, Math.min(Math.PI * 2, a)) : 0));
+    const raw =
+        Array.isArray(task.angles) && task.angles.length === 4
+            ? task.angles
+            : [0.3, 0.9, -0.5, 1.4];
+    const angles = raw.map((a) =>
+        typeof a === "number" && Number.isFinite(a)
+            ? Math.max(-Math.PI * 2, Math.min(Math.PI * 2, a))
+            : 0,
+    );
     const flat = (amps: Complex[]): number[] => amps.flatMap((z) => [z[0], z[1]]);
     const metaFor = (amps: Complex[], applied: number, done: boolean) => {
         const branchReal: number[] = [];
@@ -71,13 +78,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: metaFor(state, 0, false),
     };
 
-    state = Array.from({ length: 8 }, (_, i) => (i % 2 === 0 ? [0.5, 0] : [0, 0]) as Complex);
     yield {
         stepNumber: 1,
+        entities: makeBars(state, [0], false),
+        edges: [],
+        description: "Target prepared in |0> and both controls in |0>.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: metaFor(state, 0, false),
+    };
+
+    state = Array.from({ length: 8 }, (_, i) => (i % 2 === 0 ? [0.5, 0] : [0, 0]) as Complex);
+    yield {
+        stepNumber: 2,
         entities: makeBars(state, [0, 2, 4, 6], false),
         edges: [],
-        description: "Hadamards on both control qubits create an equal superposition over the four branch selectors.",
-        codeLineNumber: 1,
+        description:
+            "Hadamards on both control qubits create an equal superposition over the four branch selectors.",
+        codeLineNumber: 2,
         layout: "array",
         meta: metaFor(state, 0, false),
     };
@@ -90,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         state[2 * j] = [cosine * a[0] - sine * b[0], cosine * a[1] - sine * b[1]];
         state[2 * j + 1] = [sine * a[0] + cosine * b[0], sine * a[1] + cosine * b[1]];
         yield {
-            stepNumber: j + 2,
+            stepNumber: j + 3,
             entities: makeBars(state, [2 * j, 2 * j + 1], false),
             edges: [],
             description: `Branch ${j.toString(2).padStart(2, "0")} rotates the target by R_y with angle ${angles[j]!.toFixed(3)}; the other branches are untouched.`,
@@ -101,10 +119,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
-        stepNumber: 6,
+        stepNumber: 7,
+        entities: makeBars(state, [], false),
+        edges: [],
+        description:
+            "Each branch updated only its own block; the other three blocks stayed unchanged.",
+        codeLineNumber: 4,
+        layout: "array",
+        meta: metaFor(state, 4, false),
+    };
+
+    yield {
+        stepNumber: 8,
+        entities: makeBars(state, [], false),
+        edges: [],
+        description: `Accumulate the eight amplitudes; the total probability is ${metaFor(state, 4, false).norm.toFixed(6)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: metaFor(state, 4, false),
+    };
+
+    yield {
+        stepNumber: 9,
         entities: makeBars(state, [], true),
         edges: [],
-        description: "All four branches are applied: the multiplexed gate is unitary because each block is its own rotation.",
+        description:
+            "All four branches are applied: the multiplexed gate is unitary because each block is its own rotation.",
         codeLineNumber: 6,
         layout: "array",
         meta: metaFor(state, 4, true),

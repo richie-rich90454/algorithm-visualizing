@@ -22,7 +22,10 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.meta).toBeDefined();
         const amps = frame.meta["amplitudes"] as number[];
         expect(amps.length).toBe(16);
-        expect(amps.reduce((sum, v, i) => (i % 2 === 0 ? sum + v ** 2 : sum), 0)).toBeCloseTo(1, 10);
+        expect(amps.reduce((sum, v, i) => (i % 2 === 0 ? sum + v ** 2 : sum), 0)).toBeCloseTo(
+            1,
+            10,
+        );
     });
 }
 
@@ -49,9 +52,15 @@ describe("QuantumMultiplexer", () => {
         const angles = [0.3, 0.9, -0.5, 1.4];
         const frames = [...mod.run({ angles })];
         checkFrames(frames);
-        const before = (frames[1]!.meta["amplitudes"] as number[]).filter((_v, i) => i % 2 === 0);
+        const hadamard = frames.find((frame) => {
+            const real = frame.meta["branchReal"] as number[];
+            return real.every((v, i) => Math.abs(v - (i % 2 === 0 ? 0.5 : 0)) < 1e-12);
+        })!;
+        const before = (hadamard.meta["amplitudes"] as number[]).filter((_v, i) => i % 2 === 0);
         const expected = apply(multiplexerMatrix(angles), before);
-        const final = (frames[frames.length - 1]!.meta["amplitudes"] as number[]).filter((_v, i) => i % 2 === 0);
+        const final = (frames[frames.length - 1]!.meta["amplitudes"] as number[]).filter(
+            (_v, i) => i % 2 === 0,
+        );
         for (let i = 0; i < 8; i += 1) expect(final[i]).toBeCloseTo(expected[i]!, 11);
     });
 
@@ -76,7 +85,7 @@ describe("QuantumMultiplexer", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(7);
+        expect(count).toBe(10);
         expect(generator.next().done).toBe(true);
     });
 });

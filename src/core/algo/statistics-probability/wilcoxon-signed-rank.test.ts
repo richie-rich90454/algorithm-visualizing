@@ -10,7 +10,8 @@ function referenceRanks(values: number[]): number[] {
     let i = 0;
     while (i < order.length) {
         let j = i;
-        while (j < order.length && (order[j] as { v: number }).v === (order[i] as { v: number }).v) j += 1;
+        while (j < order.length && (order[j] as { v: number }).v === (order[i] as { v: number }).v)
+            j += 1;
         const avg = (i + 1 + j) / 2;
         for (let k = i; k < j; k += 1) out[(order[k] as { i: number }).i] = avg;
         i = j;
@@ -88,7 +89,9 @@ describe("Wilcoxon Signed-Rank Test", () => {
     });
 
     it("gives a small p-value for a one-sided split", () => {
-        const p = Number([...mod.run({ differences: [1, 2, 3, 4, 5, 6, 7, 8] })].at(-1)?.meta["pValue"]);
+        const p = Number(
+            [...mod.run({ differences: [1, 2, 3, 4, 5, 6, 7, 8] })].at(-1)?.meta["pValue"],
+        );
         expect(p).toBeLessThan(0.05);
     });
 

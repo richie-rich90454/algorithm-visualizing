@@ -69,7 +69,13 @@ function makeNodes(
             y: Math.sin((index * 2 * Math.PI) / preferences.length) * 10,
             width: 0,
             height: 0,
-            metadata: { index, color, confidence: confidence[index] ?? 0, decided: decided.has(index), beta },
+            metadata: {
+                index,
+                color,
+                confidence: confidence[index] ?? 0,
+                decided: decided.has(index),
+                beta,
+            },
         };
     });
 }
@@ -123,6 +129,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let round = 0; round < rounds; round += 1) {
         const changed = new Set<number>();
         const pollEdges: VisualEdge[] = [];
+        if (round === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeNodes(preferences, confidence, beta, new Set(), decided),
+                edges,
+                description: `Round 1 begins: repeat until all ${colors.length} nodes decide.`,
+                codeLineNumber: 1,
+                layout: "graph",
+                meta: {
+                    rounds,
+                    k,
+                    alpha,
+                    beta,
+                    decided: 0,
+                    preferences: [...preferences],
+                    round: 0,
+                },
+            };
+        }
         for (let node = 0; node < colors.length; node += 1) {
             if (decided.has(node)) {
                 continue;
@@ -163,29 +188,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
+        const roundMeta = {
+            rounds,
+            k,
+            alpha,
+            beta,
+            decided: decided.size,
+            preferences: [...preferences],
+            confidence: [...confidence],
+            round: round + 1,
+        };
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeNodes(preferences, confidence, beta, changed, decided),
             edges: pollEdges,
-            description: `Round ${round + 1}: sampled ${k} peers per node; ${changed.size} preference change(s), ${decided.size} node(s) decided.`,
-            codeLineNumber: decided.size === colors.length ? 5 : 3,
+            description: `Round ${round + 1}: every undecided node polled ${k} peer(s).`,
+            codeLineNumber: 2,
             layout: "graph",
-            meta: {
-                rounds,
-                k,
-                alpha,
-                beta,
-                decided: decided.size,
-                preferences: [...preferences],
-                confidence: [...confidence],
-                round: round + 1,
-            },
+            meta: roundMeta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(preferences, confidence, beta, changed, decided),
+            edges: pollEdges,
+            description: `Look for a sampled color with at least alpha = ${alpha} votes.`,
+            codeLineNumber: 3,
+            layout: "graph",
+            meta: roundMeta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(preferences, confidence, beta, changed, decided),
+            edges: pollEdges,
+            description:
+                changed.size > 0
+                    ? `${changed.size} node(s) adopted a new color and reset their confidence to one.`
+                    : "No node changed color, so each confirming node raised its confidence by one.",
+            codeLineNumber: changed.size > 0 ? 4 : 5,
+            layout: "graph",
+            meta: roundMeta,
+        };
         if (decided.size === colors.length) {
             break;
         }
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(preferences, confidence, beta, new Set(), decided),
+        edges: [],
+        description: `${decided.size} node(s) reached confidence beta = ${beta} and are declared final.`,
+        codeLineNumber: 6,
+        layout: "graph",
+        meta: {
+            rounds,
+            k,
+            alpha,
+            beta,
+            decided: decided.size,
+            preferences: [...preferences],
+            confidence: [...confidence],
+            round: rounds,
+        },
+    };
 
     const distinct = new Set([...decided].map((index) => preferences[index]));
     yield {
@@ -194,9 +259,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description:
             decided.size === colors.length && distinct.size === 1
-                ? `Consensus reached: all ${colors.length} nodes decided on color ${[...distinct][0]}.`
-                : `Consensus incomplete: ${decided.size} of ${colors.length} nodes decided.`,
-        codeLineNumber: 6,
+                ? `Done: consensus reached, all ${colors.length} nodes decided on color ${[...distinct][0]}.`
+                : `Done: consensus incomplete, ${decided.size} of ${colors.length} nodes decided.`,
+        codeLineNumber: 7,
         layout: "graph",
         meta: {
             rounds,

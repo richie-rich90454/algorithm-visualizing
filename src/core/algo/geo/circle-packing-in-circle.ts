@@ -57,7 +57,8 @@ function lcg(seed: number): () => number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { radius?: number; minRadius?: number; target?: number; seed?: number } | null) ?? {};
+        (input as { radius?: number; minRadius?: number; target?: number; seed?: number } | null) ??
+        {};
     const radius = Math.max(1, task.radius ?? CONTAINER_RADIUS);
     const minRadius = Math.max(0.01, task.minRadius ?? MIN_RADIUS);
     const target = Math.max(1, Math.min(200, Math.floor(task.target ?? TARGET)));
@@ -131,7 +132,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Container radius ${radius}, minimum circle radius ${minRadius}, target ${target}.`);
+    yield frame(
+        0,
+        `Container radius ${radius}, minimum circle radius ${minRadius}, target ${target}.`,
+    );
     step += 1;
 
     let attempts = 0;
@@ -152,13 +156,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const detail = attempts <= 60 || attempts % 25 === 0;
 
         if (detail) {
-            yield frame(1, `Attempt ${attempts}: sampled candidate center (${x.toFixed(2)}, ${y.toFixed(2)}).`);
+            yield frame(
+                1,
+                `Attempt ${attempts}: sampled candidate center (${x.toFixed(2)}, ${y.toFixed(2)}).`,
+            );
             step += 1;
         }
 
         let fit = radius - Math.hypot(x, y);
         if (detail) {
-            yield frame(2, `The container wall allows radius ${fit.toFixed(3)}.`, { attempt: attempts });
+            yield frame(2, `The container wall allows radius ${fit.toFixed(3)}.`, {
+                attempt: attempts,
+            });
             step += 1;
         }
 
@@ -167,33 +176,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         candidateRadius = Math.max(0, fit);
         if (detail) {
-            yield frame(3, `After clearing ${placed.length} circles the radius is ${candidateRadius.toFixed(3)}.`, {
-                attempt: attempts,
-            });
+            yield frame(
+                3,
+                `After clearing ${placed.length} circles the radius is ${candidateRadius.toFixed(3)}.`,
+                {
+                    attempt: attempts,
+                },
+            );
             step += 1;
         }
 
         if (candidateRadius >= minRadius) {
             placed.push({ x, y, r: candidateRadius });
-            yield frame(4, `Kept circle ${placed.length} with radius ${candidateRadius.toFixed(3)}.`, {
-                attempt: attempts,
-            });
+            yield frame(
+                4,
+                `Kept circle ${placed.length} with radius ${candidateRadius.toFixed(3)}.`,
+                {
+                    attempt: attempts,
+                },
+            );
             step += 1;
         } else if (detail || !rejectedOnce) {
             rejectedOnce = true;
-            yield frame(5, `Discarded the candidate: ${candidateRadius.toFixed(3)} is below the minimum.`, {
-                attempt: attempts,
-            });
+            yield frame(
+                4,
+                `Discarded the candidate: ${candidateRadius.toFixed(3)} is below the minimum.`,
+                {
+                    attempt: attempts,
+                },
+            );
             step += 1;
         }
     }
 
-    yield frame(6, `Finished after ${attempts} attempts with ${placed.length} circles.`, {
+    yield frame(5, `Finished after ${attempts} attempts with ${placed.length} circles.`, {
         attempts,
     });
     step += 1;
 
-    yield frame(7, "Done: the circles are disjoint and inside the container.", {
+    yield frame(6, "Done: the circles are disjoint and inside the container.", {
         attempts,
         finished: true,
     });
@@ -206,7 +227,7 @@ const module: AlgorithmModule = {
         invariants: [
             "Every kept circle is inside the container.",
             "No two kept circles overlap, since each new radius is at most the gap to every existing circle.",
-            "The sequence of candidates is reproducible from the seed."
+            "The sequence of candidates is reproducible from the seed.",
         ],
         correctness:
             "For a candidate center, the largest inscribed circle is bounded by the container wall, giving radius R - |p|, and by each placed circle, giving radius |p - c| - r_c. Taking the minimum over all constraints yields exactly the maximal radius. Accepting only when that radius reaches the minimum guarantees that every kept circle satisfies all constraints, so the final set is disjoint and contained.",
@@ -215,14 +236,14 @@ const module: AlgorithmModule = {
         uses: [
             "Seeding stippling and blue-noise-like point sets",
             "Generating foam, pebble, and bubble textures",
-            "Space-filling tests for packing heuristics"
+            "Space-filling tests for packing heuristics",
         ],
         references: [
             "Graham and Lubachevsky, Repeated Patterns of Dense Packings of Equal Disks in a Square, 1996",
-            "Secord, Weighted Voronoi Stippling, NPAR 2002"
+            "Secord, Weighted Voronoi Stippling, NPAR 2002",
         ],
         workedExample:
-            "In a container of radius 10, a candidate at distance 3 from the center may have radius at most 7. If an existing circle of radius 2 sits 4 units away, the gap is 4 - 2 = 2, so the candidate radius drops to 2. It is kept because 2 exceeds the minimum of 0.4."
+            "In a container of radius 10, a candidate at distance 3 from the center may have radius at most 7. If an existing circle of radius 2 sits 4 units away, the gap is 4 - 2 = 2, so the candidate radius drops to 2. It is kept because 2 exceeds the minimum of 0.4.",
     },
 
     id: "circle-packing-in-circle",
@@ -237,8 +258,7 @@ const module: AlgorithmModule = {
         "sample a candidate center uniformly inside the container",
         "shrink its radius until it fits the container boundary",
         "shrink it further until it clears every placed circle",
-        "if the radius is at least the minimum, keep the circle",
-        "otherwise discard the candidate and try again",
+        "if the radius is at least the minimum, keep the circle; otherwise discard it",
         "repeat until the requested number of circles is placed",
         "done: the circles are disjoint and inside the container",
     ],

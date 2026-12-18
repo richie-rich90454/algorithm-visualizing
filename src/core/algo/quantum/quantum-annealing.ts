@@ -45,9 +45,10 @@ function normalize(input: unknown) {
     const n = Math.min(4, Math.max(1, Math.floor(Number(task.n ?? 2)) || 2));
     const N = 1 << n;
     const h = Array.from({ length: n }, (_, i) => Number(task.h?.[i] ?? 0));
-    const couplings: Array<[number, number, number]> = Array.isArray(task.couplings) && task.couplings.length > 0
-        ? task.couplings.map(([i, j, jij]) => [i, j, Number(jij ?? 0)])
-        : [[0, 1, 1]];
+    const couplings: Array<[number, number, number]> =
+        Array.isArray(task.couplings) && task.couplings.length > 0
+            ? task.couplings.map(([i, j, jij]) => [i, j, Number(jij ?? 0)])
+            : [[0, 1, 1]];
     const steps = Math.min(1200, Math.max(1, Math.floor(Number(task.steps ?? 120)) || 120));
     const totalTime = Math.max(1, Number(task.totalTime ?? 8));
     const zOf = (x: number, q: number) => (((x >> (n - 1 - q)) & 1) === 0 ? 1 : -1);
@@ -67,7 +68,12 @@ function basisLabel(x: number, n: number): string {
     return x.toString(2).padStart(n, "0");
 }
 
-function makeBars(probabilities: number[], highlight: number, done: boolean, n: number): VisualEntity[] {
+function makeBars(
+    probabilities: number[],
+    highlight: number,
+    done: boolean,
+    n: number,
+): VisualEntity[] {
     return probabilities.map((p, index) => {
         let state: EntityState = "idle";
         if (index === highlight) state = done ? "sorted" : "highlight";
@@ -115,11 +121,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let emitted = 1;
+    yield {
+        stepNumber: emitted,
+        entities: makeBars(probabilities(), -1, false, n),
+        edges: [],
+        description: "Initialized the uniform ground state of the transverse field.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            steps,
+            schedule: 0,
+            energy: expectation(probabilities()),
+            groundEnergy: energies[ground],
+            ground,
+            groundProb: probabilities()[ground],
+            done: false,
+        },
+    };
+    emitted += 1;
+
     for (let s = 0; s < steps; s += 1) {
         const schedule = (s + 1) / steps;
         const A = 1 - schedule;
         const B = schedule;
         const angle = A * dt;
+        // Emit a readable subset of frames to keep the replay compact.
+        const emit = s === 0 || s === steps - 1 || s % Math.max(1, Math.floor(steps / 20)) === 0;
 
         // Transverse field: apply exp(i * angle * X) on each qubit.
         const cos = Math.cos(angle);
@@ -140,6 +168,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
+        if (emit) {
+            const ps = probabilities();
+            yield {
+                stepNumber: emitted,
+                entities: makeBars(ps, ground, false, n),
+                edges: [],
+                description: `Step ${s + 1}/${steps}: schedule weight ${schedule.toFixed(3)}, applied the transverse-field rotation; expectation energy ${expectation(ps).toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    n,
+                    steps,
+                    schedule,
+                    step: s + 1,
+                    energy: expectation(ps),
+                    groundEnergy: energies[ground],
+                    ground,
+                    groundProb: ps[ground],
+                },
+            };
+            emitted += 1;
+        }
+
         // Problem Hamiltonian diagonal phase exp(-i * B * dt * E_x).
         for (let x = 0; x < N; x += 1) {
             const theta = B * dt * (energies[x] ?? 0);
@@ -151,16 +202,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             im[x] = r * sn + i * c;
         }
 
-        // Emit a readable subset of frames to keep the replay compact.
-        const emit = s === 0 || s === steps - 1 || s % Math.max(1, Math.floor(steps / 20)) === 0;
         if (emit) {
             const ps = probabilities();
             yield {
                 stepNumber: emitted,
                 entities: makeBars(ps, ground, false, n),
                 edges: [],
-                description: `Step ${s + 1}/${steps}: problem weight ${schedule.toFixed(3)}, expectation energy ${expectation(ps).toFixed(4)}.`,
-                codeLineNumber: 2,
+                description: `Step ${s + 1}/${steps}: applied the diagonal phase from the problem energy; expectation energy ${expectation(ps).toFixed(4)}.`,
+                codeLineNumber: 3,
                 layout: "array",
                 meta: {
                     n,
@@ -180,10 +229,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const ps = probabilities();
     yield {
         stepNumber: emitted,
+        entities: makeBars(ps, ground, false, n),
+        edges: [],
+        description: `Completed the schedule after ${steps} steps; all problem phases are now included.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            n,
+            steps,
+            schedule: 1,
+            energy: expectation(ps),
+            groundEnergy: energies[ground],
+            ground,
+            groundProb: ps[ground],
+            done: false,
+        },
+    };
+    emitted += 1;
+
+    yield {
+        stepNumber: emitted,
         entities: makeBars(ps, ground, true, n),
         edges: [],
         description: `Measurement favors |${basisLabel(ground, n)}> with probability ${ps[ground]!.toFixed(3)}; minimum energy is ${energies[ground]!.toFixed(3)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
             n,
@@ -242,8 +311,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "compute the classical energy of every bit string",
         "initialize the uniform ground state of the transverse field",
-        "for each anneal step set the schedule weight",
-        "apply the transverse-field rotation on every qubit",
+        "for each anneal step set the schedule weight and apply the transverse-field rotation",
         "apply the diagonal phase from the problem energy",
         "repeat through the full schedule",
         "done: measure and report the favored solution",

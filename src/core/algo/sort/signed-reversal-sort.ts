@@ -91,7 +91,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, reversals, ...extra },
     });
 
-    yield frame(0, "Signed reversal sort: the goal is sorted magnitudes with positive signs.", new Map());
+    yield frame(
+        0,
+        "Signed reversal sort: the goal is sorted magnitudes with positive signs.",
+        new Map(),
+    );
     step += 1;
 
     for (let i = 0; i < n; i += 1) {
@@ -109,12 +113,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         if (at < 0) {
-            yield frame(5, `Magnitude ${want} is missing; leave position ${i} alone.`, new Map([[i, "error"]]), { i });
+            yield frame(
+                5,
+                `Magnitude ${want} is missing; leave position ${i} alone.`,
+                new Map([[i, "error"]]),
+                { i },
+            );
             step += 1;
             continue;
         }
 
-        yield frame(2, `Found magnitude ${want} at position ${at}.`, new Map([[at, "comparing"]]), { i, at });
+        yield frame(2, `Found magnitude ${want} at position ${at}.`, new Map([[at, "comparing"]]), {
+            i,
+            at,
+        });
         step += 1;
 
         if (at > i) {
@@ -131,10 +143,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if ((arr[i] as number) < 0) {
             reverseAndNegate(arr, i, i);
             reversals += 1;
-            yield frame(4, `Flip the sign of the value at position ${i}.`, new Map([[i, "active"]]), { i });
+            yield frame(
+                4,
+                `Flip the sign of the value at position ${i}.`,
+                new Map([[i, "active"]]),
+                { i },
+            );
             step += 1;
         } else {
-            yield frame(5, `Position ${i} already holds +${want}.`, new Map([[i, "sorted"]]), { i });
+            yield frame(5, `Position ${i} already holds +${want}.`, new Map([[i, "sorted"]]), {
+                i,
+            });
             step += 1;
         }
     }

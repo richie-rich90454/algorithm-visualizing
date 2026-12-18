@@ -59,7 +59,8 @@ const DEFAULT_IDS = ["A", "B", "C", "D", "E", "F"];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TreeInput | null) ?? {};
-    const ids: string[] = Array.isArray(task.ids) && task.ids.length > 0 ? task.ids : [...DEFAULT_IDS];
+    const ids: string[] =
+        Array.isArray(task.ids) && task.ids.length > 0 ? task.ids : [...DEFAULT_IDS];
     const left: Record<string, string | null> = task.left ?? DEFAULT_LEFT;
     const right: Record<string, string | null> = task.right ?? DEFAULT_RIGHT;
 
@@ -132,7 +133,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let cur: string | null = root;
     let guard = 0;
 
-    while (cur !== null && guard++ < 200) {
+    // Morris enters each node at most twice, so 4n covers any well-formed tree.
+    while (cur !== null && guard++ < 4 * ids.length + 10) {
         const lc: string | null = L.get(cur) ?? null;
         if (lc === null) {
             // No left child: visit now and follow the right link (or a thread).
@@ -150,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let hops = 0;
             while ((R.get(pred) ?? thread.get(pred)) && (R.get(pred) ?? thread.get(pred)) !== cur) {
                 const next = R.get(pred) ?? thread.get(pred);
-                if (!next || hops++ > 200) break;
+                if (!next || hops++ > ids.length) break;
                 pred = next;
             }
             const link = R.get(pred) ?? thread.get(pred) ?? null;

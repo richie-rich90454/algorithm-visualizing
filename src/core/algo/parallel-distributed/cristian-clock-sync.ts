@@ -93,6 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                       server: Number(exchange.server),
                       t1: Number(exchange.t1),
                   }))
+                  .slice(0, 8)
             : defaultExchanges.map((exchange) => ({ ...exchange }));
     const safeExchanges =
         exchanges.length > 0 ? exchanges : defaultExchanges.map((exchange) => ({ ...exchange }));

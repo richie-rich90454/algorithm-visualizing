@@ -158,16 +158,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(block, "visited"),
+        edges: [],
+        description: `Pack sixteen block bytes into eight 16-bit words.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { step, mode, rounds, words: [...words], output: block },
+    };
+    step += 1;
+
     if (mode === "encrypt") {
         for (let round = 0; round < rounds; round += 1) {
             const keys = roundKeys.slice(round * 16, round * 16 + 16);
-            words = stepB(stepA(words, keys), keys);
+            words = stepA(words, keys);
             yield {
                 stepNumber: step,
                 entities: makeBars(fromWords(words), "active"),
                 edges: [],
-                description: `Round ${round + 1}: odd words from even, then even words from odd, each rotate-left by one then add.`,
+                description: `Round ${round + 1}: update odd words from even words, rotate-left by one after a key XOR, add the keyed source.`,
                 codeLineNumber: 2,
+                layout: "array",
+                meta: { step, round: round + 1, words: [...words] },
+            };
+            step += 1;
+            words = stepB(words, keys);
+            yield {
+                stepNumber: step,
+                entities: makeBars(fromWords(words), "active"),
+                edges: [],
+                description: `Round ${round + 1}: update even words from the new odd words the same way.`,
+                codeLineNumber: 3,
                 layout: "array",
                 meta: { step, round: round + 1, words: [...words] },
             };
@@ -195,7 +217,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(output, "sorted"),
         edges: [],
-        description: `Finished CHAM-style ${mode}; output ${output.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
+        description: `Unpack the eight words into sixteen output bytes: ${output.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { step, mode, rounds, output },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(output, "sorted"),
+        edges: [],
+        description: `Emit the ${mode === "encrypt" ? "ciphertext" : "recovered plaintext"} ${output.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
         codeLineNumber: 5,
         layout: "array",
         meta: { step, mode, rounds, output, done: true },
@@ -242,12 +275,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "expand the secret key into sixteen round words per round",
         "pack sixteen block bytes into eight 16-bit words",
-        "for each round update odd words from even words",
-        "then update even words from the new odd words",
-        "each update rotates the target left by one after a key XOR",
-        "then adds the source word XORed with another key word",
-        "decryption subtracts and rotates right in reverse round order",
+        "each round: update odd words from even, rotate-left after key XOR, add the keyed source",
+        "then update even words from the new odd words; decryption subtracts and rotates right in reverse",
         "unpack the eight words into sixteen output bytes",
+        "emit the ciphertext or recovered plaintext",
     ],
 };
 

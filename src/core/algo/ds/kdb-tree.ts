@@ -71,6 +71,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let bi = 0;
     let bd = pts.length ? dist(pts[0]!, q) : Infinity;
+    yield {
+        stepNumber: step,
+        entities: nodes(pts, new Map()),
+        edges: [],
+        description: `Query (${q[0]},${q[1]}): start the range query with best distance infinite.`,
+        codeLineNumber: 2,
+        layout: "tree",
+        meta: { operations: step },
+    };
+    step += 1;
     for (let i = 1; i < pts.length; i += 1) {
         const d = dist(pts[i]!, q);
         if (d < bd) {
@@ -84,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes(pts, new Map([[bi, "highlight"]])),
             edges: [],
             description: `Query (${q[0]},${q[1]}): nearest (${pts[bi]![0]},${pts[bi]![1]}) d=${bd.toFixed(2)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "tree",
             meta: { operations: step },
         };
@@ -112,33 +122,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: pts.length
             ? `Partition invariant holds. Nearest to (${q[0]},${q[1]}) is (${pts[bi]![0]},${pts[bi]![1]}).`
             : "No points indexed.",
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { nearest: pts[bi] ?? [] },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A KDB-tree is a disk-friendly k-d tree: groups of points are stored in pages called regions, and a full region is split along the dimension with the greatest spread. The tree stays shallow because splits happen at page granularity rather than per point.",
-        "invariants": [
+        intuition:
+            "A KDB-tree is a disk-friendly k-d tree: groups of points are stored in pages called regions, and a full region is split along the dimension with the greatest spread. The tree stays shallow because splits happen at page granularity rather than per point.",
+        invariants: [
             "Each node covers a rectangular region stored on one page.",
             "A split partitions a full region into two balanced subregions.",
-            "Points belong to exactly one region."
+            "Points belong to exactly one region.",
         ],
-        "correctness": "Comparing a point with the split line selects the only region that can contain it, so insertion places it correctly. Splitting along the widest spread keeps regions balanced and the tree shallow. Range queries visit only regions whose rectangles intersect the query.",
-        "complexityRationale": "Height is O(log n) for balanced page splits, so point queries are O(log n) I/Os. Points are stored once in pages, O(n) space.",
-        "uses": [
+        correctness:
+            "Comparing a point with the split line selects the only region that can contain it, so insertion places it correctly. Splitting along the widest spread keeps regions balanced and the tree shallow. Range queries visit only regions whose rectangles intersect the query.",
+        complexityRationale:
+            "Height is O(log n) for balanced page splits, so point queries are O(log n) I/Os. Points are stored once in pages, O(n) space.",
+        uses: [
             "Disk-based spatial indexes",
             "Geographic information systems",
-            "Multidimensional database indexing"
+            "Multidimensional database indexing",
         ],
-        "references": [
-            "J. T. Robinson, \"The K-D-B-Tree: A Search Structure for Large Multidimensional Dynamic Indexes\", SIGMOD 1981",
-            "H. Samet, Foundations of Multidimensional and Metric Data Structures"
+        references: [
+            'J. T. Robinson, "The K-D-B-Tree: A Search Structure for Large Multidimensional Dynamic Indexes", SIGMOD 1981',
+            "H. Samet, Foundations of Multidimensional and Metric Data Structures",
         ],
-        "workedExample": "A page holds points (1,1), (2,2), (9,9), (8,8) in one region. On overflow, split on x at 5 into a left page for the first two and a right page for the last two. Querying x in [0,3] visits only the left page."
+        workedExample:
+            "A page holds points (1,1), (2,2), (9,9), (8,8) in one region. On overflow, split on x at 5 into a left page for the first two and a right page for the last two. Querying x in [0,3] visits only the left page.",
     },
     id: "kdb-tree",
     name: "KDB-Tree",
@@ -158,10 +171,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize KDB tree with single region covering space",
         "insert point by descending region splits",
-        "compare point against partition lines",
-        "split full region along longest spread dimension",
-        "balance splits to keep tree height low",
         "query range by visiting overlapping regions",
+        "compare best distance to update candidate",
         "done: tree holds points with range query answer",
     ],
 };

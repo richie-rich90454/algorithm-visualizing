@@ -112,7 +112,12 @@ function invariant(machine: Machine, procs: number, addresses: string[]): boolea
             if (line.state === "S" && line.value !== machine.memory[addr]) return false;
         }
         if (entry.state === "modified") {
-            if (entry.owner === null || modifiedOwners.length !== 1 || modifiedOwners[0] !== entry.owner) return false;
+            if (
+                entry.owner === null ||
+                modifiedOwners.length !== 1 ||
+                modifiedOwners[0] !== entry.owner
+            )
+                return false;
             if (sharersWithValidCopy.length !== 0 || entry.sharers.length !== 0) return false;
         } else if (entry.state === "shared") {
             if (modifiedOwners.length !== 0) return false;
@@ -134,7 +139,8 @@ function coherentView(machine: Machine, addresses: string[]): Record<string, num
     for (const addr of addresses) {
         const entry = machine.directory[addr]!;
         if (entry.state === "modified" && entry.owner !== null) {
-            view[addr] = machine.caches[String(entry.owner)]?.[addr]?.value ?? machine.memory[addr] ?? 0;
+            view[addr] =
+                machine.caches[String(entry.owner)]?.[addr]?.value ?? machine.memory[addr] ?? 0;
         } else {
             view[addr] = machine.memory[addr] ?? 0;
         }
@@ -143,7 +149,8 @@ function coherentView(machine: Machine, addresses: string[]): Record<string, num
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { procs?: number; addresses?: string[]; accesses?: Access[] } | null) ?? {};
+    const task =
+        (input as { procs?: number; addresses?: string[]; accesses?: Access[] } | null) ?? {};
     const procs = typeof task.procs === "number" ? Math.max(1, task.procs) : 3;
     const addresses = task.addresses ?? ["A", "B"];
     const accesses: Access[] = task.accesses ?? [
@@ -195,7 +202,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell",
                     label: `P${p}[${addr}]=${line.state}:${line.value}`,
                     value: line.value,
-                    state: line.state === "M" ? "swapped" : line.state === "S" ? "sorted" : "unvisited",
+                    state:
+                        line.state === "M"
+                            ? "swapped"
+                            : line.state === "S"
+                              ? "sorted"
+                              : "unvisited",
                     x: 0,
                     y: 0,
                     width: 0,
@@ -216,7 +228,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initial state: ${procs} processor(s), ${addresses.length} memory line(s), all caches invalid and directory unshared.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: addresses.length + procs, cols: Math.max(2, procs), valid: invariant(machine, procs, addresses), view: coherentView(machine, addresses) },
+        meta: {
+            rows: addresses.length + procs,
+            cols: Math.max(2, procs),
+            valid: invariant(machine, procs, addresses),
+            view: coherentView(machine, addresses),
+        },
     };
     step += 1;
 
@@ -229,7 +246,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(),
             edges: [],
             description: `Access ${i + 1}: processor ${access.proc} ${access.op}s ${access.addr}${access.op === "write" ? ` with value ${access.value ?? 0}` : ""}; coherence invariant ${valid ? "holds" : "is violated"}.`,
-            codeLineNumber: access.op === "read" ? 3 : 6,
+            codeLineNumber: access.op === "read" ? 1 : 2,
             layout: "grid",
             meta: {
                 rows: addresses.length + procs,
@@ -248,13 +265,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const valid = invariant(machine, procs, addresses);
     yield {
+        stepNumber: step++,
+        entities: makeEntities(),
+        edges: [],
+        description: `Final MSI invariant check after all accesses: ${valid ? "holds" : "is violated"}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            rows: addresses.length + procs,
+            cols: Math.max(2, procs),
+            valid,
+            memory: { ...machine.memory },
+            view: coherentView(machine, addresses),
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeEntities(),
         edges: [],
         description: `Directory coherence ${valid ? "preserved" : "broken"} across ${accesses.length} access(es).`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: addresses.length + procs, cols: Math.max(2, procs), valid, accesses: accesses.length, memory: { ...machine.memory }, view: coherentView(machine, addresses) },
+        meta: {
+            rows: addresses.length + procs,
+            cols: Math.max(2, procs),
+            valid,
+            accesses: accesses.length,
+            memory: { ...machine.memory },
+            view: coherentView(machine, addresses),
+        },
     };
 }
 
@@ -278,12 +317,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "keep memory values and a directory entry per line",
-        "on a read, if the line is modified write back the owner and downgrade it",
-        "mark the line shared and add the reader to the sharer set",
-        "supply the value from memory to the requesting cache",
-        "on a write, invalidate every other sharer of the line",
-        "write back a remote owner and clear the sharer set",
-        "make the writer the sole modified owner and store the new value",
+        "on a read, write back a modified owner, mark the line shared, add the reader, and supply the value",
+        "on a write, invalidate other sharers, write back a remote owner, and make the writer the sole owner",
         "check the MSI invariant after each access",
         "done: report whether coherence was preserved",
     ],

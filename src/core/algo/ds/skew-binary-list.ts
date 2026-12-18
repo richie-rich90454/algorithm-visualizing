@@ -109,36 +109,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield snap(0, `cons(${v}) merges the two smallest chunks – still O(1).`, 1);
         } else {
             chunks.unshift([v]);
-            yield snap(0, `cons(${v}) starts a singleton chunk.`, 1);
+            yield snap(0, `cons(${v}) starts a singleton chunk.`, 2);
         }
         step += 1;
     }
+    yield snap(
+        -1,
+        `Chunk sizes follow skew-binary numbers: ${skew(content().length).join("+")}.`,
+        3,
+    );
+    step += 1;
     const all = content();
     const answer = all[index] ?? -1;
-    yield snap(index, `Index ${index} walks chunks from the front: ${answer}.`, 2);
+    yield snap(
+        index,
+        `Index ${index} skips whole chunks from the front, then indexes inside: ${answer}.`,
+        4,
+    );
+    step += 1;
+    yield snap(
+        index,
+        `cons stays O(1) while random access walks only ${chunks.length} chunk(s).`,
+        5,
+    );
+    step += 1;
+    yield snap(
+        index,
+        `Done: chunks hold all ${all.length} value(s) and index ${index} is ${answer}.`,
+        6,
+    );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A skew binary list stores elements in chunks whose sizes follow skew binary numbers. Cons is O(1): if the two smallest chunks have equal size they merge into one chunk of size 2w+1, otherwise a new singleton is added; indexing skips whole chunks in O(log n).",
-        "invariants": [
+        intuition:
+            "A skew binary list stores elements in chunks whose sizes follow skew binary numbers. Cons is O(1): if the two smallest chunks have equal size they merge into one chunk of size 2w+1, otherwise a new singleton is added; indexing skips whole chunks in O(log n).",
+        invariants: [
             "At most one chunk of each size appears in the representation.",
             "Chunk sizes follow the skew binary sequence.",
-            "Older chunks are never mutated so versions share structure."
+            "Older chunks are never mutated so versions share structure.",
         ],
-        "correctness": "The merge rule preserves the skew binary representation and yields O(1) worst-case cons. Indexing skips chunk sizes rather than single elements, reaching the target chunk in O(log n) steps and then indexing inside it, so random access is correct and fast.",
-        "complexityRationale": "Cons merges at most a constant number of chunks, O(1); indexing skips O(log n) chunks. Storage is one node per element, O(n), with persistence sharing unchanged chunks.",
-        "uses": [
+        correctness:
+            "The merge rule preserves the skew binary representation and yields O(1) worst-case cons. Indexing skips chunk sizes rather than single elements, reaching the target chunk in O(log n) steps and then indexing inside it, so random access is correct and fast.",
+        complexityRationale:
+            "Cons merges at most a constant number of chunks, O(1); indexing skips O(log n) chunks. Storage is one node per element, O(n), with persistence sharing unchanged chunks.",
+        uses: [
             "Purely functional lists with efficient indexing",
             "Persistent random access sequences",
-            "Backtracking algorithms needing cheap versioned prepends"
+            "Backtracking algorithms needing cheap versioned prepends",
         ],
-        "references": [
+        references: [
             "Okasaki, Skew Binary Random Access Lists, Journal of Functional Programming 2000",
-            "Okasaki, Purely Functional Data Structures, Chapter 8"
+            "Okasaki, Purely Functional Data Structures, Chapter 8",
         ],
-        "workedExample": "Push 1, 2, 3, 4 into chunks of sizes 1 then 3 then a new 1; indexing position 2 skips the size-3 chunk start and reads the third element while cons stays O(1)."
+        workedExample:
+            "Push 1, 2, 3, 4 into chunks of sizes 1 then 3 then a new 1; indexing position 2 skips the size-3 chunk start and reads the third element while cons stays O(1).",
     },
     id: "skew-binary-list",
     name: "Skew Binary List",

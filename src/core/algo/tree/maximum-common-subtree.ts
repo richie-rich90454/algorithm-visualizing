@@ -244,7 +244,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const a of orderA) {
         for (const b of orderB) {
-            if (treeA.labels[a] !== treeB.labels[b] || step >= MAX_FRAMES) continue;
+            if (treeA.labels[a] !== treeB.labels[b]) continue;
+            const kidsA = childrenA.get(a) ?? [];
+            const kidsB = childrenB.get(b) ?? [];
+            const score = (x: string, y: string): number =>
+                table.get(key(x, y)) ?? table.get(key(y, x)) ?? 0;
+            const match = maximumChildMatch(kidsA, kidsB, score);
+            const value = 1 + match.total;
+            table.set(key(a, b), value);
+            const improved = value > best;
+            if (improved) {
+                best = value;
+                bestPair = `${a}:${b}`;
+            }
+            // The table is always filled; frames stop at the cap so the
+            // reported best never depends on the visualization budget.
+            if (step >= MAX_FRAMES) continue;
+
             const states = idle();
             states.set(`node-a:${a}`, "comparing");
             states.set(`node-b:${b}`, "comparing");
@@ -253,8 +269,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 label: treeA.labels[a],
             });
 
-            const kidsA = childrenA.get(a) ?? [];
-            const kidsB = childrenB.get(b) ?? [];
             const matchStates = new Map(states);
             for (const child of [...kidsA, ...kidsB]) {
                 matchStates.set(
@@ -269,9 +283,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 { pair: `${a}:${b}`, childrenA: kidsA, childrenB: kidsB },
             );
 
-            const score = (x: string, y: string): number =>
-                table.get(key(x, y)) ?? table.get(key(y, x)) ?? 0;
-            const match = maximumChildMatch(kidsA, kidsB, score);
             const matchedStates = new Map(states);
             for (const [x, y] of match.pairs) {
                 matchedStates.set(`node-a:${x}`, "visited");
@@ -288,13 +299,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 },
             );
 
-            const value = 1 + match.total;
-            table.set(key(a, b), value);
-            const improved = value > best;
-            if (improved) {
-                best = value;
-                bestPair = `${a}:${b}`;
-            }
             const assignStates = new Map(matchedStates);
             assignStates.set(`node-a:${a}`, improved ? "sorted" : "comparing");
             assignStates.set(`node-b:${b}`, improved ? "sorted" : "comparing");
@@ -304,10 +308,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
 
             if (improved) {
-                yield frame(`New best common subtree has ${best} nodes at (${bestPair}).`, 6, assignStates, {
-                    pair: bestPair,
-                    best,
-                });
+                yield frame(
+                    `New best common subtree has ${best} nodes at (${bestPair}).`,
+                    6,
+                    assignStates,
+                    {
+                        pair: bestPair,
+                        best,
+                    },
+                );
             }
         }
     }

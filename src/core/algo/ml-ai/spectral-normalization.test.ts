@@ -60,14 +60,27 @@ describe("Spectral Normalization", () => {
         const normalized = final?.["normalized"] as number[];
         expect(normalized.length).toBe(input.matrix.length * (input.matrix[0]?.length ?? 0));
         normalized.forEach((v, i) => {
-            const expectedValue = (input.matrix[Math.floor(i / (input.matrix[0]?.length ?? 1))]?.[i % (input.matrix[0]?.length ?? 1)] ?? 0) / expected;
+            const expectedValue =
+                (input.matrix[Math.floor(i / (input.matrix[0]?.length ?? 1))]?.[
+                    i % (input.matrix[0]?.length ?? 1)
+                ] ?? 0) / expected;
             expect(v).toBeCloseTo(expectedValue, 3);
         });
     });
 
     it("produces monotonically non-decreasing estimates across iterations", () => {
-        const frames = [...mod.run({ matrix: [[3, 1], [1, 2]], iterations: 8 })];
-        const estimates = frames.filter((f) => typeof f.meta["estimate"] === "number").map((f) => Number(f.meta["estimate"]));
+        const frames = [
+            ...mod.run({
+                matrix: [
+                    [3, 1],
+                    [1, 2],
+                ],
+                iterations: 8,
+            }),
+        ];
+        const estimates = frames
+            .filter((f) => f.codeLineNumber === 4)
+            .map((f) => Number(f.meta["estimate"]));
         expect(estimates.length).toBe(8);
         for (let i = 1; i < estimates.length; i += 1) {
             expect(estimates[i] ?? 0).toBeGreaterThanOrEqual((estimates[i - 1] ?? 0) - 1e-6);

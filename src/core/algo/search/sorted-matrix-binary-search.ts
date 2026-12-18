@@ -89,7 +89,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix),
             edges: [],
             description: "The matrix is empty or ragged, so a staircase search cannot start.",
-            codeLineNumber: 5,
+            codeLineNumber: 6,
             layout: "grid",
             meta: { comparisons, found: false, rows: matrix.length, cols },
         };
@@ -104,6 +104,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (row < matrix.length && col >= 0) {
         const value = matrix[row]?.[col] as number;
+        yield {
+            stepNumber: step,
+            entities: makeCells(matrix, new Map(visited)),
+            edges: [],
+            description: `Position (${row}, ${col}) is inside the matrix; continuing.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { comparisons, row, col },
+        };
+        step += 1;
         comparisons += 1;
         const states = new Map<string, EntityState>(visited);
         states.set(`${row},${col}`, value === target ? "sorted" : "comparing");
@@ -111,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(matrix, states),
             edges: [],
-            description: `At (${row}, ${col}) value ${value}: ${value === target ? "target found" : value > target ? "too large, discard this column" : "too small, discard this row"}.`,
+            description: `Compared value ${value} at (${row}, ${col}) with target ${target}.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: { comparisons, found: value === target, row, col, value },
@@ -122,13 +132,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             foundRow = row;
             foundCol = col;
             visited.set(`${row},${col}`, "sorted");
+            yield {
+                stepNumber: step,
+                entities: makeCells(matrix, new Map(visited)),
+                edges: [],
+                description: `Equal: returning row ${row}, column ${col}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { comparisons, found: true, row, col },
+            };
+            step += 1;
             break;
         }
         visited.set(`${row},${col}`, "swapped");
         if (value > target) {
             col -= 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(matrix, new Map(visited)),
+                edges: [],
+                description: `Value too large: discarded column ${col + 1}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: { comparisons, row, col: col + 1 },
+            };
+            step += 1;
         } else {
             row += 1;
+            yield {
+                stepNumber: step,
+                entities: makeCells(matrix, new Map(visited)),
+                edges: [],
+                description: `Value too small: discarded row ${row - 1}.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: { comparisons, row: row - 1, col },
+            };
+            step += 1;
         }
     }
 
@@ -140,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             foundRow >= 0
                 ? `Found ${target} at row ${foundRow}, column ${foundCol} after ${comparisons} comparison(s).`
                 : `${target} is not in the matrix after ${comparisons} comparison(s).`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { comparisons, found: foundRow >= 0, foundRow, foundCol, target },
     };

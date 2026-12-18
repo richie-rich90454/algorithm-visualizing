@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import mod, { independentCascadeRounds } from "./independent-cascade-model";
 
-function checkFrame(frame: { stepNumber: number; entities: unknown[]; edges: unknown[]; description: string; codeLineNumber?: number; layout: string; meta: object }, lines: number): void {
+function checkFrame(
+    frame: {
+        stepNumber: number;
+        entities: unknown[];
+        edges: unknown[];
+        description: string;
+        codeLineNumber?: number;
+        layout: string;
+        meta: object;
+    },
+    lines: number,
+): void {
     expect(Number.isInteger(frame.stepNumber)).toBe(true);
     expect(frame.entities.length).toBeGreaterThan(0);
     expect(Array.isArray(frame.edges)).toBe(true);
@@ -14,7 +25,11 @@ function checkFrame(frame: { stepNumber: number; entities: unknown[]; edges: unk
 
 describe("Independent Cascade Model", () => {
     const lines = mod.pseudocode?.length ?? 1;
-    const input = mod.defaultInput as { graph: Record<string, Array<[string, number]>>; seeds: string[]; seed: number };
+    const input = mod.defaultInput as {
+        graph: Record<string, Array<[string, number]>>;
+        seeds: string[];
+        seed: number;
+    };
 
     it("yields sequential, well-formed frames and terminates", () => {
         const frames = [...mod.run(mod.defaultInput)];
@@ -39,13 +54,16 @@ describe("Independent Cascade Model", () => {
                 }
             }
         }
-        expect([...(last?.meta["activeList"] as string[] ?? [])].sort()).toEqual([...reached].sort());
+        expect([...((last?.meta["activeList"] as string[]) ?? [])].sort()).toEqual(
+            [...reached].sort(),
+        );
     });
 
     it("grows the active set monotonically and is deterministic", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const sizes = frames.map((f) => (f.meta["activeList"] as string[]).length);
-        for (let i = 1; i < sizes.length; i += 1) expect(sizes[i] as number).toBeGreaterThanOrEqual(sizes[i - 1] as number);
+        for (let i = 1; i < sizes.length; i += 1)
+            expect(sizes[i] as number).toBeGreaterThanOrEqual(sizes[i - 1] as number);
         const again = [...mod.run(mod.defaultInput)].map((f) => f.meta);
         expect(frames.map((f) => f.meta)).toEqual(again);
         const rounds = independentCascadeRounds(input.graph, input.seeds, input.seed);

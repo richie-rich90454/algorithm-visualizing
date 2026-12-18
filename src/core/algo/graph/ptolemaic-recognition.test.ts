@@ -10,7 +10,9 @@ import mod from "./ptolemaic-recognition";
 type Adjacency = Record<string, string[]>;
 
 function hasEdge(adjacency: Adjacency, a: string, b: string): boolean {
-    return (adjacency[a] ?? []).map(String).includes(b) || (adjacency[b] ?? []).map(String).includes(a);
+    return (
+        (adjacency[a] ?? []).map(String).includes(b) || (adjacency[b] ?? []).map(String).includes(a)
+    );
 }
 
 /** Chordality by maximum cardinality search and a perfect elimination check. */
@@ -64,7 +66,13 @@ function hasGem(adjacency: Adjacency): boolean {
             for (let c = b + 1; c < n; c += 1) {
                 for (let d = c + 1; d < n; d += 1) {
                     for (let e = d + 1; e < n; e += 1) {
-                        const subset = [vertices[a]!, vertices[b]!, vertices[c]!, vertices[d]!, vertices[e]!];
+                        const subset = [
+                            vertices[a]!,
+                            vertices[b]!,
+                            vertices[c]!,
+                            vertices[d]!,
+                            vertices[e]!,
+                        ];
                         const degree = new Map(subset.map((v) => [v, 0]));
                         let edges = 0;
                         for (let i = 0; i < subset.length; i += 1) {
@@ -83,8 +91,7 @@ function hasGem(adjacency: Adjacency): boolean {
                         const rest = subset.filter((v) => v !== universal);
                         const restEdges = rest.reduce(
                             (acc, v) =>
-                                acc +
-                                rest.filter((w) => v < w && hasEdge(adjacency, v, w)).length,
+                                acc + rest.filter((w) => v < w && hasEdge(adjacency, v, w)).length,
                             0,
                         );
                         const restMaxDegree = Math.max(

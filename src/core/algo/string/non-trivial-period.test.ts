@@ -48,7 +48,17 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 
 describe("NonTrivialPeriod", () => {
     it("matches a brute-force period check on many strings", () => {
-        const texts = ["abababab", "aaaa", "abcabcabc", "abacaba", "banana", "aaabaaab", "x", "abcde", "mnmnmnmn"];
+        const texts = [
+            "abababab",
+            "aaaa",
+            "abcabcabc",
+            "abacaba",
+            "banana",
+            "aaabaaab",
+            "x",
+            "abcde",
+            "mnmnmnmn",
+        ];
         for (const text of texts) {
             const frames = [...mod.run({ text })];
             checkFrames(frames, text.length);
@@ -73,7 +83,9 @@ describe("NonTrivialPeriod", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         const frames = [...generator];
-        expect(frames.length).toBe(1 + 7 + 1);
+        const borderFrames = frames.filter((frame) => frame.codeLineNumber === 4).length;
+        expect(frames.length).toBe(1 + 7 + borderFrames + 1);
+        expect(borderFrames).toBe(3);
         expect(generator.next().done).toBe(true);
     });
 });

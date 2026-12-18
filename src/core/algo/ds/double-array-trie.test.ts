@@ -22,4 +22,13 @@ describe("DoubleArrayTrie", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("answers lookups by exact key membership", () => {
+        const keys = (mod.defaultInput as { keys: string[] }).keys;
+        for (const lookup of [...keys, "cab"]) {
+            const frames = [...mod.run({ keys, lookup })];
+            const last = frames[frames.length - 1]!;
+            expect(last.description.includes("found")).toBe(keys.includes(lookup));
+        }
+    });
 });

@@ -39,7 +39,9 @@ function checkFrames(frames: VisualFrame[], dim: number): void {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
         expect(frame.entities.length).toBe(2 * dim);
-        expect(frame.entities.every((e) => e.id.length > 0 && Number.isFinite(e.value as number))).toBe(true);
+        expect(
+            frame.entities.every((e) => e.id.length > 0 && Number.isFinite(e.value as number)),
+        ).toBe(true);
         expect(Array.isArray(frame.edges)).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);

@@ -112,7 +112,10 @@ function toLetter(value: number): string {
     return String.fromCharCode(65 + ((((value - 1) % 26) + 26) % 26));
 }
 
-export function solitaireEncrypt(message: string, deck: number[]): { ciphertext: string; stream: number[] } {
+export function solitaireEncrypt(
+    message: string,
+    deck: number[],
+): { ciphertext: string; stream: number[] } {
     const values = letters(message);
     const { stream } = solitaireStream(deck, values.length);
     const ciphertext = values.map((value, i) => toLetter(value + (stream[i] ?? 0))).join("");
@@ -151,10 +154,14 @@ interface SolitaireInput {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SolitaireInput | null) ?? {};
-    const message = typeof task.message === "string" && letters(task.message).length > 0 ? task.message : "ATTACKATDAWN";
-    const deckInput = Array.isArray(task.deck) && task.deck.length > 0
-        ? task.deck
-        : [...Array.from({ length: 52 }, (_, i) => i + 1), JOKER_A, JOKER_B];
+    const message =
+        typeof task.message === "string" && letters(task.message).length > 0
+            ? task.message
+            : "ATTACKATDAWN";
+    const deckInput =
+        Array.isArray(task.deck) && task.deck.length > 0
+            ? task.deck
+            : [...Array.from({ length: 52 }, (_, i) => i + 1), JOKER_A, JOKER_B];
     const values = letters(message);
     const { stream, traces } = solitaireStream(deckInput, values.length);
     const cipherValues = values.map((value, i) => value + (stream[i] ?? 0));
@@ -163,7 +170,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 0;
     let workingDeck = normalizeDeck(deckInput);
-    const push = (codeLineNumber: number, description: string, deck: number[], highlighted: number[], state: EntityState, meta: Record<string, number | string | boolean | number[] | number[][]>): VisualFrame => {
+    const push = (
+        codeLineNumber: number,
+        description: string,
+        deck: number[],
+        highlighted: number[],
+        state: EntityState,
+        meta: Record<string, number | string | boolean | number[] | number[][]>,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: deckBars(deck, highlighted, state),
@@ -177,41 +191,114 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield push(0, `Stripped the message to ${values.length} letter(s) and built a ${DECK_SIZE}-card deck with two jokers.`, workingDeck, [], "idle", {
-        phase: "init", deck: workingDeck, stream: [], message: values,
-    });
+    yield push(
+        0,
+        `Stripped the message to ${values.length} letter(s) and built a ${DECK_SIZE}-card deck with two jokers.`,
+        workingDeck,
+        [],
+        "idle",
+        {
+            phase: "init",
+            deck: workingDeck,
+            stream: [],
+            message: values,
+        },
+    );
 
     for (let i = 0; i < traces.length; i += 1) {
         const trace = traces[i];
         if (!trace) continue;
-        const stageNames = ["Joker A moved down one card.", "Joker B moved down two cards.", "Triple cut around the jokers.", "Count cut using the bottom card."];
+        const stageNames = [
+            "Joker A moved down one card.",
+            "Joker B moved down two cards.",
+            "Triple cut around the jokers.",
+            "Count cut using the bottom card.",
+        ];
+        const stageLines = [1, 1, 2, 3];
         for (let stage = 0; stage < trace.stages.length; stage += 1) {
             const snapshot = trace.stages[stage] ?? [];
             workingDeck = snapshot;
-            yield push(stage + 1, `Step ${i + 1}.${stage + 1}: ${stageNames[stage]}`, snapshot, [JOKER_A, JOKER_B], "idle", {
-                phase: "shuffle", stage: stage + 1, deck: snapshot, stream: stream.slice(0, i), message: values,
-            });
+            yield push(
+                stageLines[stage] ?? 1,
+                `Step ${i + 1}.${stage + 1}: ${stageNames[stage]}`,
+                snapshot,
+                [JOKER_A, JOKER_B],
+                "idle",
+                {
+                    phase: "shuffle",
+                    stage: stage + 1,
+                    deck: snapshot,
+                    stream: stream.slice(0, i),
+                    message: values,
+                },
+            );
         }
         if (trace.card === null) {
-            yield push(5, `The output position held a joker, so the shuffle repeats before a value is emitted.`, workingDeck, [JOKER_A, JOKER_B], "comparing", {
-                phase: "retry", deck: workingDeck, stream: stream.slice(0, i), message: values,
-            });
+            yield push(
+                4,
+                `The output position held a joker, so the shuffle repeats before a value is emitted.`,
+                workingDeck,
+                [JOKER_A, JOKER_B],
+                "comparing",
+                {
+                    phase: "retry",
+                    deck: workingDeck,
+                    stream: stream.slice(0, i),
+                    message: values,
+                },
+            );
         } else {
-            yield push(5, `Top card ${workingDeck[0]} selects position; output card ${trace.card} becomes keystream value ${stream[i]}.`, workingDeck, [trace.card], "visited", {
-                phase: "output", deck: workingDeck, card: trace.card, value: stream[i] ?? 0, stream: stream.slice(0, i + 1), message: values,
-            });
+            yield push(
+                4,
+                `Top card ${workingDeck[0]} selects position; output card ${trace.card} becomes keystream value ${stream[i]}.`,
+                workingDeck,
+                [trace.card],
+                "visited",
+                {
+                    phase: "output",
+                    deck: workingDeck,
+                    card: trace.card,
+                    value: stream[i] ?? 0,
+                    stream: stream.slice(0, i + 1),
+                    message: values,
+                },
+            );
         }
     }
 
     for (let i = 0; i < values.length; i += 1) {
-        yield push(6, `Letter ${toLetter(values[i] ?? 1)} plus keystream ${stream[i]} gives ${toLetter(cipherValues[i] ?? 1)}.`, workingDeck, [], "sorted", {
-            phase: "encrypt", deck: workingDeck, index: i, stream, ciphertext: ciphertext.slice(0, i + 1), message: values,
-        });
+        yield push(
+            5,
+            `Letter ${toLetter(values[i] ?? 1)} plus keystream ${stream[i]} gives ${toLetter(cipherValues[i] ?? 1)}.`,
+            workingDeck,
+            [],
+            "sorted",
+            {
+                phase: "encrypt",
+                deck: workingDeck,
+                index: i,
+                stream,
+                ciphertext: ciphertext.slice(0, i + 1),
+                message: values,
+            },
+        );
     }
 
-    yield push(7, `Ciphertext ${ciphertext}; decrypting with the same deck returns ${decrypted} (${decrypted === values.map(toLetter).join("")}).`, workingDeck, [], "sorted", {
-        phase: "done", deck: workingDeck, stream, ciphertext, decrypted, roundTrip: decrypted === values.map(toLetter).join(""),
-    });
+    yield push(
+        6,
+        `Ciphertext ${ciphertext}; decrypting with the same deck returns ${decrypted} (${decrypted === values.map(toLetter).join("")}).`,
+        workingDeck,
+        [],
+        "sorted",
+        {
+            phase: "done",
+            deck: workingDeck,
+            stream,
+            ciphertext,
+            decrypted,
+            roundTrip: decrypted === values.map(toLetter).join(""),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -244,13 +331,15 @@ const module: AlgorithmModule = {
     name: "Solitaire Card Cipher",
     category: "cryptography-security",
     complexity: { time: "O(m * d)", space: "O(d)" },
-    defaultInput: { message: "ATTACKATDAWN", deck: [...Array.from({ length: 52 }, (_, i) => i + 1), JOKER_A, JOKER_B] },
+    defaultInput: {
+        message: "ATTACKATDAWN",
+        deck: [...Array.from({ length: 52 }, (_, i) => i + 1), JOKER_A, JOKER_B],
+    },
     visualType: "array",
     run,
     pseudocode: [
         "strip the message to letters and build a 54-card deck with two jokers",
-        "move joker A down one card, wrapping below the top",
-        "move joker B down two cards, wrapping the same way",
+        "move joker A down one card, then joker B down two, wrapping below the top",
         "triple cut: swap the blocks above and below the jokers",
         "count cut: move the bottom-card count from the top to just above the bottom",
         "read the top card and take the card at that position, reshuffling on a joker",

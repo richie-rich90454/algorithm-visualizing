@@ -70,7 +70,11 @@ function normalize(input: unknown): IpoInput {
             };
         }
     }
-    return { ...DEFAULT_INPUT, profits: [...DEFAULT_INPUT.profits], capital: [...DEFAULT_INPUT.capital] };
+    return {
+        ...DEFAULT_INPUT,
+        profits: [...DEFAULT_INPUT.profits],
+        capital: [...DEFAULT_INPUT.capital],
+    };
 }
 
 interface Project {
@@ -79,7 +83,10 @@ interface Project {
     original: number;
 }
 
-function makeBars(projects: Project[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    projects: Project[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return projects.map((project, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -101,7 +108,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         profit,
         original: index,
     }));
-    projects.sort((a, b) => a.capital - b.capital || b.profit - a.profit || a.original - b.original);
+    projects.sort(
+        (a, b) => a.capital - b.capital || b.profit - a.profit || a.original - b.original,
+    );
 
     let step = 0;
     let capitalNow = data.w;
@@ -133,10 +142,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const left = 2 * parent + 1;
                 const right = 2 * parent + 2;
                 let largest = parent;
-                if (left < heap.length && profitOf(heap[left] as number) > profitOf(heap[largest] as number)) {
+                if (
+                    left < heap.length &&
+                    profitOf(heap[left] as number) > profitOf(heap[largest] as number)
+                ) {
                     largest = left;
                 }
-                if (right < heap.length && profitOf(heap[right] as number) > profitOf(heap[largest] as number)) {
+                if (
+                    right < heap.length &&
+                    profitOf(heap[right] as number) > profitOf(heap[largest] as number)
+                ) {
                     largest = right;
                 }
                 if (largest === parent) break;
@@ -171,11 +186,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return states;
     };
 
-    yield frame(new Map(), `IPO: start with capital ${capitalNow} and at most ${data.k} investment(s).`, 0);
+    yield frame(
+        new Map(),
+        `IPO: start with capital ${capitalNow} and at most ${data.k} investment(s).`,
+        0,
+    );
     step += 1;
 
     yield frame(
-        new Map<number, EntityState>(projects.map((_, index): [number, EntityState] => [index, "highlight"])),
+        new Map<number, EntityState>(
+            projects.map((_, index): [number, EntityState] => [index, "highlight"]),
+        ),
         "Projects sorted by required capital, then by profit.",
         1,
     );
@@ -183,26 +204,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let pointer = 0;
     for (let round = 0; round < data.k; round += 1) {
-        while (pointer < projects.length && (projects[pointer]?.capital ?? Infinity) <= capitalNow) {
+        while (
+            pointer < projects.length &&
+            (projects[pointer]?.capital ?? Infinity) <= capitalNow
+        ) {
             const index = pointer;
             pointer += 1;
             push(index);
             const states = baseStates();
             states.set(index, "comparing");
-            yield frame(states, `Project ${index} is affordable: it needs ${projects[index]?.capital} and returns ${profitOf(index)}.`, 2, {
-                round,
-                index,
-            });
+            yield frame(
+                states,
+                `Project ${index} is affordable: it needs ${projects[index]?.capital} and returns ${profitOf(index)}.`,
+                2,
+                {
+                    round,
+                    index,
+                },
+            );
             step += 1;
         }
 
         const states = baseStates();
         for (const index of heap) states.set(index, "highlight");
-        yield frame(states, `Heap holds ${heap.length} affordable project(s); the best profit is on top.`, 3, { round });
+        yield frame(
+            states,
+            `Heap holds ${heap.length} affordable project(s); the best profit is on top.`,
+            3,
+            { round },
+        );
         step += 1;
 
         if (heap.length === 0) {
-            yield frame(baseStates(), "No affordable project remains, so the search stops here.", 4, { round });
+            yield frame(
+                baseStates(),
+                "No affordable project remains, so the search stops here.",
+                4,
+                { round },
+            );
             step += 1;
             break;
         }
@@ -212,12 +251,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         chosen.add(best);
         const chosenStates = baseStates();
         chosenStates.set(best, "sorted");
-        yield frame(chosenStates, `Invest in project ${best}: capital grows to ${capitalNow}.`, 4, { round, index: best });
+        yield frame(chosenStates, `Invest in project ${best}: capital grows to ${capitalNow}.`, 4, {
+            round,
+            index: best,
+        });
         step += 1;
     }
 
     yield frame(
-        new Map<number, EntityState>(projects.map((_, index): [number, EntityState] => [index, chosen.has(index) ? "sorted" : "idle"])),
+        new Map<number, EntityState>(
+            projects.map((_, index): [number, EntityState] => [
+                index,
+                chosen.has(index) ? "sorted" : "idle",
+            ]),
+        ),
         `Done: final capital is ${capitalNow}.`,
         5,
         { result: capitalNow },

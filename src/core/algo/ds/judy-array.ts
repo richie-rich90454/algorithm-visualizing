@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: view.nodes,
                     edges: view.edges,
                     description: `Search ${operation.key}: visit byte 0x${(current.byte ?? 0).toString(16)} at depth ${i}.`,
-                    codeLineNumber: 5,
+                    codeLineNumber: i === 0 ? 4 : 5,
                     layout: "tree",
                     meta: { op: "search", key: operation.key, found },
                 };
@@ -217,7 +217,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: buildTrie(root).nodes,
                 edges: buildTrie(root).edges,
                 description: `Search ${operation.key}: ${found ? `found ${node.value}` : "not present"}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 5,
                 layout: "tree",
                 meta: { op: "search", key: operation.key, found, size, entries: entries() },
             };
@@ -228,7 +228,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (operation.op === "insert") {
             let cursor = root;
             const path: JudyNode[] = [root];
-            for (const byte of sequence) {
+            for (let depth = 0; depth < sequence.length; depth += 1) {
+                const byte = sequence[depth] ?? 0;
                 let child = cursor.children.get(byte);
                 if (!child) {
                     child = {
@@ -252,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: view.nodes,
                     edges: view.edges,
                     description: `Insert ${operation.key}: descend into byte 0x${byte.toString(16)}.`,
-                    codeLineNumber: 2,
+                    codeLineNumber: depth === 0 ? 1 : 2,
                     layout: "tree",
                     meta: { op: "insert", key: operation.key, size },
                 };
@@ -321,8 +322,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: view.nodes,
             edges: view.edges,
-            description: `Delete ${operation.key}: ${removed ? "removed and pruned empty nodes" : "key absent"}.`,
-            codeLineNumber: 8,
+            description: `Delete ${operation.key}: ${removed ? "cleared the value and pruned empty nodes" : "key absent"}.`,
+            codeLineNumber: 6,
             layout: "tree",
             meta: { op: "delete", key: operation.key, removed, size, entries: entries() },
         };
@@ -335,7 +336,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: view.nodes,
         edges: view.edges,
         description: `Done – ${size} keys stored in the compressed trie.`,
-        codeLineNumber: 8,
+        codeLineNumber: 7,
         layout: "tree",
         meta: { size, entries: entries() },
     };
@@ -393,8 +394,7 @@ const module: AlgorithmModule = {
         "  store value at the final node",
         "search(key): follow the same byte path",
         "  return the leaf value if the whole path exists",
-        "delete(key): clear the leaf value",
-        "  prune nodes with no value and no children upward",
+        "delete(key): clear the leaf value and prune empty nodes upward",
         "return the set of stored key-value pairs",
     ],
 };

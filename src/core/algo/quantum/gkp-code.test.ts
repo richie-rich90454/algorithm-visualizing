@@ -31,8 +31,10 @@ describe("GKP code (teaching model)", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const expectedFlags = input.errors.map((error) => {
-            const residualQ = error.q * DELTA - Math.round((error.q * DELTA) / (2 * DELTA)) * 2 * DELTA;
-            const residualP = error.p * DELTA - Math.round((error.p * DELTA) / (2 * DELTA)) * 2 * DELTA;
+            const residualQ =
+                error.q * DELTA - Math.round((error.q * DELTA) / (2 * DELTA)) * 2 * DELTA;
+            const residualP =
+                error.p * DELTA - Math.round((error.p * DELTA) / (2 * DELTA)) * 2 * DELTA;
             expect(Math.abs(residualQ)).toBeLessThanOrEqual(DELTA);
             expect(Math.abs(residualP)).toBeLessThanOrEqual(DELTA);
             return Math.abs(residualQ) > DELTA / 2 || Math.abs(residualP) > DELTA / 2 ? 1 : 0;

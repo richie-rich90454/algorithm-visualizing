@@ -75,9 +75,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const l = Math.max(0, Math.min(r[0], arr.length - 1));
     const rr = Math.max(l, Math.min(r[1], arr.length - 1));
+    yield {
+        stepNumber: step,
+        entities: cells(
+            arr,
+            new Map([
+                [l, "comparing"],
+                [rr, "comparing"],
+            ]),
+        ),
+        edges: [],
+        description: `Clamp the query range to [${l}, ${rr}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ops: step, left: l, right: rr },
+    };
+    step += 1;
     const slice = arr.slice(l, rr + 1);
-    const sum = slice.reduce((a, b) => a + b, 0);
-    const mn = Math.min(...slice);
     const hl = new Map<number, EntityState>(
         slice.map((_, k) => [l + k, "comparing"] as [number, EntityState]),
     );
@@ -85,44 +99,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(arr, hl),
         edges: [],
-        description: `Query [${l}, ${rr}] = [${slice.join(", ")}].`,
-        codeLineNumber: 1,
+        description: `Slice the array over the query range: [${slice.join(", ")}].`,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { ops: step },
+    };
+    step += 1;
+    const sum = slice.reduce((a, b) => a + b, 0);
+    yield {
+        stepNumber: step,
+        entities: cells(arr, hl),
+        edges: [],
+        description: `Combine the slice into a range sum: ${sum}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ops: step, sum },
+    };
+    step += 1;
+    const mn = Math.min(...slice);
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map([[l, "sorted"]])),
+        edges: [],
+        description: `Minimum over the slice: ${mn}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { sum, min: mn },
     };
     step += 1;
     yield {
         stepNumber: step,
         entities: cells(arr, new Map([[l, "sorted"]])),
         edges: [],
-        description: `Range [${l}, ${rr}]: sum=${sum}, min=${mn} verified.`,
-        codeLineNumber: 2,
+        description: `Count operations: ${step} frame(s) across one query.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { sum, min: mn, ops: step },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map([[l, "sorted"]])),
+        edges: [],
+        description: `Done: range [${l}, ${rr}] has sum ${sum} and minimum ${mn}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { sum, min: mn },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A sparse table precomputes aggregates for intervals of every power-of-two length. Any query range is covered by two overlapping power-of-two blocks, and because the operation is idempotent, such as minimum or gcd, the overlap does not change the answer.",
-        "invariants": [
+        intuition:
+            "A sparse table precomputes aggregates for intervals of every power-of-two length. Any query range is covered by two overlapping power-of-two blocks, and because the operation is idempotent, such as minimum or gcd, the overlap does not change the answer.",
+        invariants: [
             "Table level k at index i is the aggregate of the length 2^k interval starting at i.",
             "Longer intervals combine two overlapping halves.",
-            "The two query blocks cover the whole range."
+            "The two query blocks cover the whole range.",
         ],
-        "correctness": "The two chosen blocks start at the range ends and overlap in the middle, so together they cover every element of the range. For an idempotent operation, counting shared elements twice does not change the result, so the combination equals the range aggregate.",
-        "complexityRationale": "Each level holds O(n) entries and there are O(log n) levels, giving O(n log n) build time and space. A query reads two entries and combines them, O(1).",
-        "uses": [
+        correctness:
+            "The two chosen blocks start at the range ends and overlap in the middle, so together they cover every element of the range. For an idempotent operation, counting shared elements twice does not change the result, so the combination equals the range aggregate.",
+        complexityRationale:
+            "Each level holds O(n) entries and there are O(log n) levels, giving O(n log n) build time and space. A query reads two entries and combines them, O(1).",
+        uses: [
             "Static range minimum queries",
             "LCA via Euler tour plus range minimum",
-            "Range gcd and other idempotent aggregates"
+            "Range gcd and other idempotent aggregates",
         ],
-        "references": [
+        references: [
             "Bender and Farach-Colton, The LCA Problem Revisited, LATIN 2000",
-            "cp-algorithms, Sparse Table"
+            "cp-algorithms, Sparse Table",
         ],
-        "workedExample": "Array [5,2,8,1,7,3] with precomputed length-2 and length-4 minima; query [1,4] takes two overlapping blocks covering indices 1 through 4 and combines their minima to 1."
+        workedExample:
+            "Array [5,2,8,1,7,3] with precomputed length-2 and length-4 minima; query [1,4] takes two overlapping blocks covering indices 1 through 4 and combines their minima to 1.",
     },
     id: "sparse-table",
     name: "Sparse Table",
@@ -132,13 +181,13 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "start with the raw array and no preprocessed intervals",
-        "precompute interval aggregates for every power-of-two length",
-        "each longer interval combines two overlapping halves",
-        "query range: pick the largest power of two fitting inside",
-        "cover the range with two overlapping precomputed blocks",
-        "idempotent operations combine the two blocks in O(1)",
-        "done: table is built and the range min and sum verify",
+        "initialize sparse table over input array",
+        "clamp the query range to valid indices",
+        "slice the array over the query range",
+        "combine the slice into a range sum",
+        "find the minimum over the slice",
+        "count operations across the query",
+        "done: report the range sum and minimum",
     ],
 };
 export default module;

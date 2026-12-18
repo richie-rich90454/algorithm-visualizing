@@ -47,7 +47,10 @@ describe("Z-Transform", () => {
         expect(last?.["coefficients"]).toEqual(input.sequence);
         const hornerFrame = frames.find((frame) => frame.meta["hornerIndex"] === 0);
         const evaluations = last?.["evaluations"] as number[];
-        expect(hornerFrame?.meta["accumulator"] as number).toBeCloseTo(evaluations[0] as number, 10);
+        expect(hornerFrame?.meta["accumulator"] as number).toBeCloseTo(
+            evaluations[0] as number,
+            10,
+        );
     });
 
     it("obeys the shift property: shifting right prepends a zero", () => {
@@ -57,7 +60,7 @@ describe("Z-Transform", () => {
         const original = [...mod.run({ sequence: [1, 2, 3, 4], zPoints: [2] })];
         const originalEvaluations = original[original.length - 1]?.meta["evaluations"] as number[];
         const shiftedEvaluations = shifted[shifted.length - 1]?.meta["evaluations"] as number[];
-        expect(shiftedEvaluations[0]).toBeCloseTo(originalEvaluations[0] as number / 2, 10);
+        expect(shiftedEvaluations[0]).toBeCloseTo((originalEvaluations[0] as number) / 2, 10);
     });
 
     it("terminates cleanly", () => {

@@ -13,6 +13,11 @@ describe("Metaphone", () => {
         expect(Array.isArray((f.value as unknown as { entities: unknown }).entities)).toBe(true);
     });
 
+    it("codes Thompson as 0MPSN", () => {
+        const frames = [...mod.run({ word: "Thompson" })];
+        expect(frames[frames.length - 1]!.meta["code"]).toBe("0MPSN");
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const g = mod.run(mod.defaultInput);
         let n = 0;

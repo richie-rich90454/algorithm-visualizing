@@ -87,7 +87,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Integrate dz/dt = A z from t=${t0.toFixed(2)} to t=${t1.toFixed(2)} in ${steps} ${method} step(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, t: t0, state: current.slice(), trajectory: trajectory.slice(), method, error: 0 },
+        meta: {
+            step: 0,
+            t: t0,
+            state: current.slice(),
+            trajectory: trajectory.slice(),
+            method,
+            error: 0,
+        },
+    };
+
+    let frameIndex = 1;
+    yield {
+        stepNumber: frameIndex++,
+        entities: bars(current, ["idle", "idle"]),
+        edges: [],
+        description: `Step size h = (t1 - t0) / steps = ${h.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            step: 0,
+            t: t0,
+            state: current.slice(),
+            trajectory: trajectory.slice(),
+            method,
+            stepSize: h,
+            error: 0,
+        },
     };
 
     for (let step = 1; step <= steps; step += 1) {
@@ -103,16 +129,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const end = current.map((v, i) => v + h * (k3[i] ?? 0));
             const k4 = f(end);
             current = current.map(
-                (v, i) => v + (h / 6) * ((k1[i] ?? 0) + 2 * (k2[i] ?? 0) + 2 * (k3[i] ?? 0) + (k4[i] ?? 0)),
+                (v, i) =>
+                    v +
+                    (h / 6) * ((k1[i] ?? 0) + 2 * (k2[i] ?? 0) + 2 * (k3[i] ?? 0) + (k4[i] ?? 0)),
             );
         }
         trajectory.push(...current);
         yield {
-            stepNumber: step,
+            stepNumber: frameIndex++,
             entities: bars(current, ["active", "active"]),
             edges: [],
             description: `${method.toUpperCase()} step ${step}/${steps} at t=${(t0 + step * h).toFixed(3)}: state (${current[0]?.toFixed(3)}, ${current[1]?.toFixed(3)}).`,
-            codeLineNumber: method === "euler" ? 2 : 3,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                step,
+                t: t0 + step * h,
+                state: current.slice(),
+                trajectory: trajectory.slice(),
+                method,
+                error: 0,
+            },
+        };
+        yield {
+            stepNumber: frameIndex++,
+            entities: bars(current, ["sorted", "sorted"]),
+            edges: [],
+            description: `Appended the new state to the trajectory (${trajectory.length} stored values).`,
+            codeLineNumber: 3,
             layout: "array",
             meta: {
                 step,
@@ -137,13 +181,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
-        stepNumber: steps + 1,
+        stepNumber: frameIndex++,
         entities: bars(current, ["sorted", "sorted"]),
         edges: [],
-        description: `Endpoint (${current[0]?.toFixed(3)}, ${current[1]?.toFixed(3)}); diagonal-case exact error ${error.toExponential(2)}.`,
-        codeLineNumber: 6,
+        description: `Compared the endpoint with the exact diagonal solution: error ${error.toExponential(2)}.`,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { step: steps, t: t1, state: current.slice(), trajectory: trajectory.slice(), method, error },
+        meta: {
+            step: steps,
+            t: t1,
+            state: current.slice(),
+            trajectory: trajectory.slice(),
+            method,
+            error,
+        },
+    };
+
+    yield {
+        stepNumber: frameIndex,
+        entities: bars(current, ["sorted", "sorted"]),
+        edges: [],
+        description: `Done: endpoint (${current[0]?.toFixed(3)}, ${current[1]?.toFixed(3)}) with error ${error.toExponential(2)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            step: steps,
+            t: t1,
+            state: current.slice(),
+            trajectory: trajectory.slice(),
+            method,
+            error,
+        },
     };
 }
 
@@ -189,8 +257,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the initial state, matrix, time span, and step count",
         "compute the step size from the time span",
-        "for each step take one Euler tangent step when selected",
-        "otherwise combine four Runge-Kutta slope estimates",
+        "for each step take an Euler tangent step or combine four Runge-Kutta slopes",
         "append the new state to the trajectory",
         "compare the endpoint with the exact diagonal solution",
         "done: report the endpoint and integration error",

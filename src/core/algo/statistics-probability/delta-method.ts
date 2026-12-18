@@ -57,7 +57,12 @@ function gp(transform: Transform, x: number): number {
 }
 
 /** Build bars for the five reported quantities. */
-function makeBars(values: number[], labels: string[], active: number, states: EntityState[]): VisualEntity[] {
+function makeBars(
+    values: number[],
+    labels: string[],
+    active: number,
+    states: EntityState[],
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `stat-${index}`,
         type: "bar" as const,
@@ -74,14 +79,15 @@ function makeBars(values: number[], labels: string[], active: number, states: En
 
 /** Propagate the variance of a mean through a smooth transform. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        mu?: number;
-        sigma?: number;
-        n?: number;
-        xbar?: number;
-        transform?: Transform;
-        z?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            mu?: number;
+            sigma?: number;
+            n?: number;
+            xbar?: number;
+            transform?: Transform;
+            z?: number;
+        } | null) ?? {};
     const transform: Transform = task.transform ?? "log";
     const mu = typeof task.mu === "number" ? task.mu : 4;
     const sigma = typeof task.sigma === "number" ? Math.max(0, task.sigma) : 2;
@@ -89,18 +95,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const xbar = typeof task.xbar === "number" ? task.xbar : 4.2;
     const z = typeof task.z === "number" ? task.z : 1.96;
 
-    const derivative = gp(transform, mu);
-    const variance = derivative * derivative * sigma * sigma / n;
+    const inDomain = (x: number): number =>
+        transform === "log" ? Math.max(x, 1e-9) : transform === "sqrt" ? Math.max(x, 1e-9) : x;
+    const derivative = gp(transform, inDomain(mu));
+    const variance = (derivative * derivative * sigma * sigma) / n;
     const se = Math.sqrt(variance);
-    const gMu = g(transform, mu);
-    const gBar = g(transform, xbar);
+    const gMu = g(transform, inDomain(mu));
+    const gBar = g(transform, inDomain(xbar));
     const lower = gBar - z * se;
     const upper = gBar + z * se;
 
     const labels = ["g(mu)", "g(xbar)", "std error", "CI lower", "CI upper"];
     const values = [gMu, gBar, se, lower, upper];
     const statesFor = (active: number): EntityState[] =>
-        values.map((_value, index) => (index === active ? "highlight" : index < active ? "sorted" : "idle"));
+        values.map((_value, index) =>
+            index === active ? "highlight" : index < active ? "sorted" : "idle",
+        );
 
     let step = 0;
     const baseMeta = { transform, mu, sigma, n, xbar, z, derivative, variance, se, gMu, gBar };
@@ -117,10 +127,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const milestones: Array<{ code: number; text: string; extra: Record<string, number> }> = [
-        { code: 1, text: `The derivative g'(mu) is ${derivative.toFixed(5)}.`, extra: { derivative } },
+        {
+            code: 1,
+            text: `The derivative g'(mu) is ${derivative.toFixed(5)}.`,
+            extra: { derivative },
+        },
         { code: 2, text: `Propagated variance is ${variance.toFixed(6)}.`, extra: { variance } },
         { code: 3, text: `The standard error is ${se.toFixed(6)}.`, extra: { se } },
-        { code: 4, text: `g(xbar) is ${gBar.toFixed(5)} with interval [${lower.toFixed(5)}, ${upper.toFixed(5)}].`, extra: { lower, upper } },
+        {
+            code: 4,
+            text: `g(xbar) is ${gBar.toFixed(5)} with interval [${lower.toFixed(5)}, ${upper.toFixed(5)}].`,
+            extra: { lower, upper },
+        },
     ];
     for (let i = 0; i < milestones.length; i += 1) {
         const item = milestones[i];

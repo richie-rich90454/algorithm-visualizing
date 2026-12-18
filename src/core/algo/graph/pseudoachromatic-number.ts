@@ -40,6 +40,8 @@ interface GraphTask {
     edges?: Array<[string | number, string | number]>;
 }
 
+const MAX_VERTICES = 8;
+
 const DEFAULT_VERTICES = ["A", "B", "C", "D", "E"];
 const DEFAULT_EDGES: Array<[string, string]> = [
     ["A", "B"],
@@ -185,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bestColors = colors.slice();
                 yield snapshot(`All pairs appear and ${used} beats ${used - 1}; record it.`, 4);
             }
-            yield snapshot("Undo the last color and keep searching.", 5);
+            yield snapshot("Undo the last color and keep searching.", 4);
             return;
         }
         cursor = v;
@@ -205,13 +207,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: edges.length,
     });
 
+    if (n > MAX_VERTICES) {
+        yield snapshot(
+            `Input has ${n} vertices; the exhaustive partition search is capped at ${MAX_VERTICES}, so the pseudoachromatic number is undecided.`,
+            5,
+            { best: "undecided", capped: true },
+        );
+        return;
+    }
+
     yield* assign(0);
 
     cursor = -1;
     if (bestColors) {
         for (let i = 0; i < n; i += 1) colors[i] = bestColors[i] as number;
     }
-    yield snapshot(`Done: pseudoachromatic number ${best} with ${colorsText(colors)}.`, 6, {
+    yield snapshot(`Done: pseudoachromatic number ${best} with ${colorsText(colors)}.`, 5, {
         optimal: true,
     });
 }
@@ -229,8 +240,7 @@ const module: AlgorithmModule = {
         "assign colors to vertices in order, allowing one new color at a time",
         "at a full coloring, collect the color pairs seen on edges",
         "reject when some pair of used colors is missing",
-        "otherwise, if the color count beats best, record it",
-        "undo the last color and keep searching",
+        "otherwise, if the color count beats best, record it; then undo the last color and keep searching",
         "done: report the pseudoachromatic number and a best coloring",
     ],
     education: {

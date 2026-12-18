@@ -48,7 +48,7 @@ function char(alpha: Eis, pi: Eis): number {
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n * (n - 1) / 2 + 2);
+    expect(frames.length).toBe(2 * (n * (n - 1) / 2) + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

@@ -101,14 +101,12 @@ function makeCells(matrix: number[][], states: Map<string, EntityState>): Visual
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as
-            | {
-                  pattern?: number[][];
-                  graph?: number[][];
-                  patternLabels?: string[];
-                  graphLabels?: string[];
-              }
-            | null) ?? {};
+        (input as {
+            pattern?: number[][];
+            graph?: number[][];
+            patternLabels?: string[];
+            graphLabels?: string[];
+        } | null) ?? {};
 
     const pattern = sanitizeMatrix(task.pattern, [
         [0, 1, 0],
@@ -128,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels = (value: unknown, fallback: string[], size: number): string[] =>
         Array.from({ length: size }, (_, index) => {
             const candidate = Array.isArray(value) ? (value as unknown[])[index] : undefined;
-            return typeof candidate === "string" ? candidate : fallback[index] ?? "v";
+            return typeof candidate === "string" ? candidate : (fallback[index] ?? "v");
         });
 
     const patternLabels = labels(task.patternLabels, ["x", "x", "y"], p);
@@ -166,6 +164,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let placements = 0;
     const mapping: number[] = new Array<number>(p).fill(-1);
     let found = false;
+    // shortcut: bounds the exponential backtracking; raise it for larger patterns.
+    const PLACEMENT_LIMIT = 4000;
+    let aborted = false;
 
     const frame = (
         state: Map<string, EntityState>,
@@ -182,6 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             refinements,
             placements,
             found,
+            undecided: aborted,
             mapping: mapping.filter((value) => value >= 0).join(","),
         },
     });
@@ -210,7 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
                     `Checking candidate ${i} → ${j}.`,
-                    1,
+                    0,
                 );
                 step += 1;
 
@@ -236,14 +238,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     yield frame(
                         new Map<string, EntityState>([[`${i},${j}`, "error"]]),
                         `A neighbor of ${i} has no image next to ${j}; removing ${i} → ${j}.`,
-                        2,
+                        0,
                     );
                     step += 1;
                 } else {
                     yield frame(
                         new Map<string, EntityState>([[`${i},${j}`, "highlight"]]),
                         `Every neighbor of ${i} maps next to ${j}; keeping ${i} → ${j}.`,
-                        2,
+                        0,
                     );
                     step += 1;
                 }
@@ -261,11 +263,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         (total, row) => total + row.filter((value) => value === 1).length,
         0,
     );
-    yield frame(
-        new Map(),
-        `Refinement stabilized with ${remaining} candidate pairs left.`,
-        3,
-    );
+    yield frame(new Map(), `Refinement stabilized with ${remaining} candidate pairs left.`, 0);
     step += 1;
 
     /** Check that a complete mapping preserves every pattern edge. */
@@ -287,6 +285,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         for (let j = 0; j < g; j += 1) {
+            if (placements >= PLACEMENT_LIMIT) {
+                aborted = true;
+                return null;
+            }
             if (!matrix[row]?.[j]) {
                 continue;
             }
@@ -295,7 +297,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 new Map<string, EntityState>([[`${row},${j}`, "comparing"]]),
                 `Trying pattern vertex ${row} at graph vertex ${j}.`,
-                4,
+                1,
             );
             step += 1;
 
@@ -312,7 +314,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 new Map<string, EntityState>([[`${row},${j}`, "pivot"]]),
                 `Tentatively mapping ${row} → ${j}.`,
-                5,
+                2,
             );
             step += 1;
 
@@ -331,7 +333,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 feasible
                     ? `Refinement kept the branch alive after ${row} → ${j}.`
                     : `Refinement killed the branch after ${row} → ${j}.`,
-                6,
+                3,
             );
             step += 1;
 
@@ -347,11 +349,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 matrix[r] = [...(saved[r] as number[])];
             }
             mapping[row] = -1;
-            yield frame(
-                new Map<string, EntityState>(),
-                `Undoing ${row} → ${j}.`,
-                6,
-            );
+            yield frame(new Map<string, EntityState>(), `Undoing ${row} → ${j}.`, 3);
             step += 1;
         }
 
@@ -370,14 +368,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Line 7: final report.
     yield frame(
         new Map<string, EntityState>(
-            solution
-                ? solution.map((col, row) => [`${row},${col}`, "sorted"] as const)
-                : [],
+            solution ? solution.map((col, row) => [`${row},${col}`, "sorted"] as const) : [],
         ),
         solution
             ? `Embedding found: ${solution.map((col, row) => `${row} → ${col}`).join(", ")}.`
-            : "No subgraph embedding exists.",
-        7,
+            : aborted
+              ? `Stopped after ${placements} placement(s) without a verdict: undecided.`
+              : "No subgraph embedding exists.",
+        4,
     );
 }
 
@@ -428,10 +426,7 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "start: M[i][j] ← 1 when label(i) = label(j) and degree(i) ≤ degree(j)",
-        "repeat: for each M[i][j] = 1, inspect every pattern neighbor i′",
-        "if some i′ has no neighbor j′ of j with M[i′][j′] = 1: set M[i][j] ← 0",
-        "until M is stable; if a row is empty, this branch cannot embed",
+        "start: M[i][j] ← 1 when label(i) = label(j) and degree(i) ≤ degree(j); repeat: for each M[i][j] = 1 inspect every pattern neighbor i′, and if some i′ has no neighbor j′ of j with M[i′][j′] = 1 set M[i][j] ← 0, until M is stable; an empty row means this branch cannot embed",
         "pick an unassigned pattern vertex i and try each column j with M[i][j] = 1",
         "tentatively map i → j and zero the rest of row i and column j",
         "refine and recurse; undo the mapping when the branch fails",

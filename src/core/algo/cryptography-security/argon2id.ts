@@ -49,7 +49,9 @@ function rotl(value: number, bits: number): number {
 
 /** A single pseudo-random 32-bit index source derived from the seed and block. */
 function pseudoIndex(seed: number, index: number): number {
-    return Math.floor(mulberry32((seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0)() * 4294967296) >>> 0;
+    return (
+        Math.floor(mulberry32((seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0)() * 4294967296) >>> 0
+    );
 }
 
 function makeEntities(words: number[], block: number, dataDependent: boolean): VisualEntity[] {
@@ -69,9 +71,7 @@ function makeEntities(words: number[], block: number, dataDependent: boolean): V
 
 /** The toy Argon2id generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { memoryBlocks?: number; seed?: number; passes?: number } | null
-    ) ?? {};
+    const task = (input as { memoryBlocks?: number; seed?: number; passes?: number } | null) ?? {};
     const blocks =
         typeof task.memoryBlocks === "number"
             ? Math.max(1, Math.min(256, Math.floor(task.memoryBlocks)))
@@ -80,9 +80,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const passes = typeof task.passes === "number" ? Math.max(1, Math.floor(task.passes)) : 1;
 
     const memory: number[][] = [];
-    memory[0] = Array.from({ length: 4 }, (_, j) =>
-        rotl((seed + j * 0x9e3779b9) >>> 0, 3 + 5 * j),
-    );
+    memory[0] = Array.from({ length: 4 }, (_, j) => rotl((seed + j * 0x9e3779b9) >>> 0, 3 + 5 * j));
 
     yield {
         stepNumber: 0,
@@ -121,10 +119,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             yield {
                 stepNumber: step,
+                entities: makeEntities(refBlock, reference, dataDependent),
+                edges: [],
+                description: `Pass ${pass + 1}, block ${i}: slice ${slice} picks a ${dataDependent ? "data-dependent" : "data-independent"} reference block ${reference}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    blocks,
+                    seed,
+                    passes,
+                    pass: pass + 1,
+                    block: i,
+                    slice,
+                    reference,
+                    dataDependent,
+                    words: refBlock.map((value) => (value >>> 0).toString(16).padStart(8, "0")),
+                    tag: "",
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
                 entities: makeEntities(current, i, dataDependent),
                 edges: [],
-                description: `Pass ${pass + 1}, block ${i}: slice ${slice} uses a ${dataDependent ? "data-dependent" : "data-independent"} reference ${reference}. Toy rotate-xor mix, not secure.`,
-                codeLineNumber: 3,
+                description: `Pass ${pass + 1}, block ${i}: mix previous and reference words with xor and rotate. Toy mix, not secure.`,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: {
                     blocks,
@@ -143,8 +162,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const tagWords = [0, 1, 2, 3].map((j) =>
-        memory.reduce((acc, block) => acc ^ (block[j] ?? 0), 0) >>> 0,
+    const tagWords = [0, 1, 2, 3].map(
+        (j) => memory.reduce((acc, block) => acc ^ (block[j] ?? 0), 0) >>> 0,
     );
     const tag = tagWords.map((value) => (value >>> 0).toString(16).padStart(8, "0")).join("");
     yield {
@@ -152,7 +171,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(tagWords, blocks - 1, false),
         edges: [],
         description: `Toy final tag is the xor of all memory words: ${tag}. This is not a cryptographic authentication tag.`,
-        codeLineNumber: 5,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { blocks, seed, passes, block: blocks - 1, dataDependent: false, tag },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeEntities(tagWords, blocks - 1, false),
+        edges: [],
+        description:
+            "Done: this is a teaching model of Argon2id's memory mixing, not a secure password hash.",
+        codeLineNumber: 4,
         layout: "array",
         meta: { blocks, seed, passes, block: blocks - 1, dataDependent: false, tag },
     };
@@ -193,10 +223,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize block zero from the seed",
-        "for each later memory block",
-        "choose a reference from a seeded stream or the previous block",
-        "mix previous and reference words with xor and rotate",
-        "store the four resulting words as the new block",
+        "for each later block choose a reference: seeded stream or previous block",
+        "mix previous and reference words with xor and rotate, then store the block",
         "xor all memory words into a final tag",
         "done: report the toy tag with a security disclaimer",
     ],

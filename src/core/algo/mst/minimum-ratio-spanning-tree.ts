@@ -31,12 +31,14 @@ function find(parent: number[], x: number): number {
 
 /** Kruskal on adjusted edge costs; returns the chosen edge indices and totals. */
 function mstForLambda(edges: WeightedEdge[], nodes: number, lambda: number): Tree {
-    const order = edges.map((_, i) => i).sort((a, b) => {
-        const ea = edges[a];
-        const eb = edges[b];
-        if (!ea || !eb) return 0;
-        return (ea[2] - lambda * ea[3]) - (eb[2] - lambda * eb[3]);
-    });
+    const order = edges
+        .map((_, i) => i)
+        .sort((a, b) => {
+            const ea = edges[a];
+            const eb = edges[b];
+            if (!ea || !eb) return 0;
+            return ea[2] - lambda * ea[3] - (eb[2] - lambda * eb[3]);
+        });
     const parent = Array.from({ length: nodes }, (_, i) => i);
     const chosen: number[] = [];
     let cost = 0;
@@ -95,12 +97,18 @@ function makeEntities(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { nodes?: number; edges?: WeightedEdge[] } | null) ?? {};
-    const edges: WeightedEdge[] = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges.map((e) => [Number(e[0]), Number(e[1]), Number(e[2]), Number(e[3])] as WeightedEdge)
-        : [
-              [0, 1, 4, 1], [0, 2, 1, 2], [1, 2, 2, 1],
-              [1, 3, 5, 2], [2, 3, 3, 3],
-          ];
+    const edges: WeightedEdge[] =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges.map(
+                  (e) => [Number(e[0]), Number(e[1]), Number(e[2]), Number(e[3])] as WeightedEdge,
+              )
+            : [
+                  [0, 1, 4, 1],
+                  [0, 2, 1, 2],
+                  [1, 2, 2, 1],
+                  [1, 3, 5, 2],
+                  [2, 3, 3, 3],
+              ];
     const nodes = Math.max(2, Math.floor(typeof task.nodes === "number" ? task.nodes : 4));
     let low = 0;
     let high = 0;
@@ -112,10 +120,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let best: Tree | null = null;
     let step = 0;
 
+    const startPicture = makeEntities(nodes, edges, new Set(), 0);
     yield {
         stepNumber: step,
-        entities: makeEntities(nodes, edges, new Set(), 0).entities,
-        edges: makeEntities(nodes, edges, new Set(), 0).edges,
+        entities: startPicture.entities,
+        edges: startPicture.edges,
         description: `Searching for the spanning tree of minimum cost-to-weight ratio across ${nodes} vertices and ${edges.length} edges.`,
         codeLineNumber: 0,
         layout: "graph",
@@ -123,19 +132,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const bracketPicture = makeEntities(nodes, edges, new Set(), high);
+    yield {
+        stepNumber: step,
+        entities: bracketPicture.entities,
+        edges: bracketPicture.edges,
+        description: `Ratio bracket initialized to [0, ${high.toFixed(4)}], the largest edge cost per weight.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: { nodes, answer: 0, bestEdges: [], lambda: high, low, high, iterations: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bracketPicture.entities,
+        edges: bracketPicture.edges,
+        description: `Repeat the binary search for a fixed ${iterations} iteration(s).`,
+        codeLineNumber: 2,
+        layout: "graph",
+        meta: { nodes, answer: 0, bestEdges: [], lambda: high, low, high, iterations: 0 },
+    };
+    step += 1;
+
     for (let i = 0; i < iterations; i += 1) {
         const lambda = (low + high) / 2;
+        const costPicture = makeEntities(nodes, edges, new Set(), lambda);
+        yield {
+            stepNumber: step,
+            entities: costPicture.entities,
+            edges: costPicture.edges,
+            description: `Iteration ${i + 1}: set lambda to the midpoint ${lambda.toFixed(4)} of [${low.toFixed(4)}, ${high.toFixed(4)}].`,
+            codeLineNumber: 3,
+            layout: "graph",
+            meta: {
+                nodes,
+                answer: best?.ratio ?? 0,
+                bestEdges: best ? [...best.edges] : [],
+                lambda,
+                iterations: i + 1,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: costPicture.entities,
+            edges: costPicture.edges,
+            description: `Each edge now shows adjusted cost = cost - ${lambda.toFixed(4)} * weight.`,
+            codeLineNumber: 4,
+            layout: "graph",
+            meta: {
+                nodes,
+                answer: best?.ratio ?? 0,
+                bestEdges: best ? [...best.edges] : [],
+                lambda,
+                iterations: i + 1,
+            },
+        };
+        step += 1;
+
         const tree = mstForLambda(edges, nodes, lambda);
         if (best === null || tree.ratio < best.ratio) best = tree;
-        if (tree.adjusted > 0) low = lambda;
-        else high = lambda;
         const picture = makeEntities(nodes, edges, new Set(tree.edges), lambda);
         yield {
             stepNumber: step,
             entities: picture.entities,
             edges: picture.edges,
-            description: `Iteration ${i + 1}: lambda ${lambda.toFixed(4)} gives adjusted total ${tree.adjusted.toFixed(4)} and tree ratio ${tree.ratio.toFixed(4)}.`,
-            codeLineNumber: 3,
+            description: `Kruskal on adjusted costs gives adjusted total ${tree.adjusted.toFixed(4)} and tree ratio ${tree.ratio.toFixed(4)}.`,
+            codeLineNumber: 5,
             layout: "graph",
             meta: {
                 nodes,
@@ -144,6 +208,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 lambda,
                 iterations: i + 1,
                 adjusted: tree.adjusted,
+            },
+        };
+        step += 1;
+
+        const positive = tree.adjusted > 0;
+        if (positive) low = lambda;
+        else high = lambda;
+        yield {
+            stepNumber: step,
+            entities: picture.entities,
+            edges: picture.edges,
+            description: `Adjusted total is ${positive ? "positive, so raise the lower bound" : "nonpositive, so lower the upper bound"}; bracket is now [${low.toFixed(4)}, ${high.toFixed(4)}].`,
+            codeLineNumber: 6,
+            layout: "graph",
+            meta: {
+                nodes,
+                answer: best.ratio,
+                bestEdges: [...best.edges],
+                lambda,
+                low,
+                high,
+                iterations: i + 1,
             },
         };
         step += 1;
@@ -157,7 +243,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: picture.entities,
         edges: picture.edges,
         description: `Minimum ratio spanning tree has cost ${best.cost}, weight ${best.weight} and ratio ${best.ratio.toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "graph",
         meta: {
             nodes,
@@ -203,8 +289,11 @@ const module: AlgorithmModule = {
     defaultInput: {
         nodes: 4,
         edges: [
-            [0, 1, 4, 1], [0, 2, 1, 2], [1, 2, 2, 1],
-            [1, 3, 5, 2], [2, 3, 3, 3],
+            [0, 1, 4, 1],
+            [0, 2, 1, 2],
+            [1, 2, 2, 1],
+            [1, 3, 5, 2],
+            [2, 3, 3, 3],
         ],
     },
     visualType: "graph",

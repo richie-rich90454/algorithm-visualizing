@@ -62,7 +62,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
     let value =
         typeof task.n === "number" && Number.isFinite(task.n) && task.n >= 0
-            ? Math.floor(task.n)
+            ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(task.n))
             : 277777788888899;
 
     let persistence = 0;
@@ -82,7 +82,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (true) {
         const digits = digitsOf(value);
-        const comparing = new Map<number, EntityState>(digits.map((_, index) => [index, "comparing"]));
+        const comparing = new Map<number, EntityState>(
+            digits.map((_, index) => [index, "comparing"]),
+        );
 
         yield {
             stepNumber: step,
@@ -114,7 +116,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const product = digits.reduce((result, digit) => result * digit, 1);
-        const productStates = new Map<number, EntityState>(digits.map((_, index) => [index, "comparing"]));
+        const productStates = new Map<number, EntityState>(
+            digits.map((_, index) => [index, "comparing"]),
+        );
 
         yield {
             stepNumber: step,
@@ -156,13 +160,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 /** The multiplicative persistence module, registered with the engine. */
 const module: AlgorithmModule = {
     education: {
-        intuition: "Replace a number by the product of its digits and repeat. The number shrinks quickly, and the count of replacements until a single digit remains is the persistence.",
+        intuition:
+            "Replace a number by the product of its digits and repeat. The number shrinks quickly, and the count of replacements until a single digit remains is the persistence.",
         invariants: [
             "The current value is the product of the digits of the previous value.",
             "The counter equals the number of multiplications performed so far.",
         ],
-        correctness: "Each iteration applies the digit-product function exactly once and increments the counter, so when the loop stops the counter is the number of applications needed to reach one digit – the definition of multiplicative persistence. The remaining value is the multiplicative digital root.",
-        complexityRationale: "A value with d digits costs O(d) per iteration, and the value shrinks to at most 9^d, so the number of iterations is small; overall the work is O(k log n) for k iterations. Only the digit list is stored.",
+        correctness:
+            "Each iteration applies the digit-product function exactly once and increments the counter, so when the loop stops the counter is the number of applications needed to reach one digit – the definition of multiplicative persistence. The remaining value is the multiplicative digital root.",
+        complexityRationale:
+            "A value with d digits costs O(d) per iteration, and the value shrinks to at most 9^d, so the number of iterations is small; overall the work is O(k log n) for k iterations. Only the digit list is stored.",
         uses: [
             "Recreational number theory",
             "Digit-based identifiers and checksum experiments",
@@ -172,7 +179,8 @@ const module: AlgorithmModule = {
             "Sloane, OEIS A003001: Smallest number with multiplicative persistence n",
             "Guy, Unsolved Problems in Number Theory, digits section",
         ],
-        workedExample: "For 39: 3 × 9 = 27, 2 × 7 = 14, 1 × 4 = 4. Three multiplications, so the persistence is 3 and the digital root is 4.",
+        workedExample:
+            "For 39: 3 × 9 = 27, 2 × 7 = 14, 1 × 4 = 4. Three multiplications, so the persistence is 3 and the digital root is 4.",
     },
     id: "multiplicative-persistence",
     name: "Multiplicative Persistence",

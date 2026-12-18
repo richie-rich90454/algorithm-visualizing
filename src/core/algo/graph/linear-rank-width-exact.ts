@@ -34,6 +34,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Record<string, string[]>;
 
+const MAX_VERTICES = 12;
+
 const DEFAULT_ADJACENCY: Adjacency = {
     A: ["B", "E"],
     B: ["A", "C"],
@@ -164,6 +166,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap("Start with an empty prefix and dp[empty] = 0.", 0, 0, 0);
 
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact subset DP is capped at ${MAX_VERTICES}, so the linear rank-width is undecided.`,
+            5,
+            0,
+            0,
+            { width: "undecided", capped: true },
+        );
+        return;
+    }
+
     for (let subset = 1; subset <= full; subset += 1) {
         const rank = subset === full ? 0 : rankGF2(cutRows(subset));
         const members = labels.filter((_, i) => (subset & (1 << i)) !== 0);
@@ -202,9 +215,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rank,
             { best },
         );
-        yield snap(`The minimum is achieved by extending with ${labels[bestVertex]}.`, 5, subset, rank, {
-            bestVertex: labels[bestVertex],
-        });
+        yield snap(
+            `The minimum is achieved by extending with ${labels[bestVertex]}.`,
+            4,
+            subset,
+            rank,
+            {
+                bestVertex: labels[bestVertex],
+            },
+        );
     }
 
     const ordering: string[] = [];
@@ -236,7 +255,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 })),
         ),
         description: `Done: linear rank-width ${width} with ordering ${ordering.join(" -> ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "graph",
         meta: { width, ordering },
     };
@@ -255,8 +274,7 @@ const module: AlgorithmModule = {
         "for each vertex subset S in increasing size",
         "form the cut matrix between S and its complement",
         "compute its rank over GF(2)",
-        "dp[S] = min over v in S of max(dp[S - v], rank)",
-        "remember the vertex that achieved the minimum",
+        "dp[S] = min over v in S of max(dp[S - v], rank), remembering the vertex that achieved it",
         "done: reconstruct the ordering and report the minimum width",
     ],
     education: {

@@ -49,7 +49,7 @@ describe("TranspositionTable", () => {
     it("stores and probes entries and terminates", () => {
         const fs = frames(mod.defaultInput);
         shapes(fs);
-        expect(Number(fs[1]?.meta.stores)).toBeGreaterThan(0);
+        expect(Number(fs[fs.length - 1]?.meta.stores)).toBeGreaterThan(0);
         const last = fs[fs.length - 1];
         expect(last?.meta.optimal).toBe(last?.meta.value);
     });

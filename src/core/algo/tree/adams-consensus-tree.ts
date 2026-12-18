@@ -118,7 +118,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const first = trees[0] as RootedTree;
     const leafSet = first.leaves;
     const sameLeaves = trees.every(
-        (tree) => tree.leaves.size === leafSet.size && [...leafSet].every((leaf) => tree.leaves.has(leaf)),
+        (tree) =>
+            tree.leaves.size === leafSet.size &&
+            [...leafSet].every((leaf) => tree.leaves.has(leaf)),
     );
 
     let step = 0;
@@ -150,12 +152,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snapshot(first, new Set(), null, `Adams consensus of ${trees.length} tree(s) on ${leafSet.size} leaf/leaves.`, 0, {
-        sameLeaves,
-    });
+    yield snapshot(
+        first,
+        new Set(),
+        null,
+        `Adams consensus of ${trees.length} tree(s) on ${leafSet.size} leaf/leaves.`,
+        0,
+        {
+            sameLeaves,
+        },
+    );
 
     if (!sameLeaves) {
-        yield snapshot(first, new Set(), null, "Done: the input trees do not share one leaf set.", 8);
+        yield snapshot(
+            first,
+            new Set(),
+            null,
+            "Done: the input trees do not share one leaf set.",
+            8,
+        );
         return;
     }
 
@@ -195,15 +210,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (blocks.length > 0) {
         const block = blocks.pop() as Set<string>;
         const blockId = idFor(block);
-        yield snapshot(first, block, lowestCommonAncestor(first, block), `Pop block {${sortedBlock(block).join(", ")}}.`, 2, {
-            block: sortedBlock(block),
-        });
+        yield snapshot(
+            first,
+            block,
+            lowestCommonAncestor(first, block),
+            `Pop block {${sortedBlock(block).join(", ")}}.`,
+            2,
+            {
+                block: sortedBlock(block),
+            },
+        );
 
         if (block.size === 1) {
-            yield snapshot(first, block, [...block][0] ?? null, "A one-taxon block becomes a leaf.", 3, {
-                block: sortedBlock(block),
-                leaf: [...block][0] ?? "",
-            });
+            yield snapshot(
+                first,
+                block,
+                [...block][0] ?? null,
+                "A one-taxon block becomes a leaf.",
+                3,
+                {
+                    block: sortedBlock(block),
+                    leaf: [...block][0] ?? "",
+                },
+            );
             continue;
         }
 
@@ -218,11 +247,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             });
             partitions.push(part);
-            yield snapshot(tree, block, ancestor, `In ${ancestor}, block {${sortedBlock(block).join(", ")}} spans ${new Set(part.values()).size} child branch(es).`, 4, {
-                block: sortedBlock(block),
+            yield snapshot(
+                tree,
+                block,
                 ancestor,
-                branches: new Set(part.values()).size,
-            });
+                `In ${ancestor}, block {${sortedBlock(block).join(", ")}} spans ${new Set(part.values()).size} child branch(es).`,
+                4,
+                {
+                    block: sortedBlock(block),
+                    ancestor,
+                    branches: new Set(part.values()).size,
+                },
+            );
         }
 
         const groups = new Map<string, Set<string>>();
@@ -233,11 +269,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             groups.set(vector, group);
         }
 
-        yield snapshot(first, block, null, `Partition {${sortedBlock(block).join(", ")}} into ${groups.size} common block(s).`, 5, {
-            block: sortedBlock(block),
-            groups: [...groups.values()].map(sortedBlock).map((group) => group.join("")).join(" "),
-        });
+        yield snapshot(
+            first,
+            block,
+            null,
+            `Partition {${sortedBlock(block).join(", ")}} into ${groups.size} common block(s).`,
+            5,
+            {
+                block: sortedBlock(block),
+                groups: [...groups.values()]
+                    .map(sortedBlock)
+                    .map((group) => group.join(""))
+                    .join(" "),
+            },
+        );
 
+        if (groups.size <= 1) {
+            // No refinement possible: keep the block as one node instead of re-pushing it forever.
+            continue;
+        }
         const groupBlocks = [...groups.values()].sort((left, right) => {
             const leftKey = sortedBlock(left)[0] ?? "";
             const rightKey = sortedBlock(right)[0] ?? "";
@@ -246,17 +296,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const group of groupBlocks) {
             const groupId = idFor(group);
             parentMap.set(groupId, blockId);
-            yield snapshot(first, group, null, `Make {${sortedBlock(group).join(", ")}} a child of {${sortedBlock(block).join(", ")}}.`, 6, {
-                block: sortedBlock(block),
-                child: sortedBlock(group),
-            });
+            yield snapshot(
+                first,
+                group,
+                null,
+                `Make {${sortedBlock(group).join(", ")}} a child of {${sortedBlock(block).join(", ")}}.`,
+                6,
+                {
+                    block: sortedBlock(block),
+                    child: sortedBlock(group),
+                },
+            );
         }
 
         for (const group of groupBlocks) blocks.push(group);
-        yield snapshot(first, block, null, `Push ${groupBlocks.length} child block(s) for further splitting.`, 7, {
-            block: sortedBlock(block),
-            pushed: groupBlocks.length,
-        });
+        yield snapshot(
+            first,
+            block,
+            null,
+            `Push ${groupBlocks.length} child block(s) for further splitting.`,
+            7,
+            {
+                block: sortedBlock(block),
+                pushed: groupBlocks.length,
+            },
+        );
     }
 
     const consensusNodes = makeTreeNodes(parentMap, ids);
@@ -271,7 +335,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: {
             leaves: [...leafSet].sort().join(","),
             treeCount: trees.length,
-            clusters: ids.map((id) => sortedBlock(blockById.get(id) ?? new Set<string>()).join(",")),
+            clusters: ids.map((id) =>
+                sortedBlock(blockById.get(id) ?? new Set<string>()).join(","),
+            ),
             root: rootId,
         },
     };

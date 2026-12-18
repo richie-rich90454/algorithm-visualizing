@@ -31,15 +31,26 @@ interface Task {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges
-        : ([
-            ["A", "B", 1], ["A", "C", 1], ["B", "C", 1], ["C", "D", 4],
-            ["D", "E", 1], ["E", "F", 1], ["D", "F", 1], ["G", "A", 3], ["G", "B", 3],
-        ] as Array<[string, string, number?]>);
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges
+            : ([
+                  ["A", "B", 1],
+                  ["A", "C", 1],
+                  ["B", "C", 1],
+                  ["C", "D", 4],
+                  ["D", "E", 1],
+                  ["E", "F", 1],
+                  ["D", "F", 1],
+                  ["G", "A", 3],
+                  ["G", "B", 3],
+              ] as Array<[string, string, number?]>);
     const clean = rawEdges
         .filter((e) => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string")
-        .map(([a, b, w]) => [a, b, typeof w === "number" && w > 0 ? w : 1] as [string, string, number]);
+        .map(
+            ([a, b, w]) =>
+                [a, b, typeof w === "number" && w > 0 ? w : 1] as [string, string, number],
+        );
     const vertices = [...new Set(clean.flatMap(([a, b]) => [a, b]))].sort();
     const n = vertices.length;
     const index = new Map(vertices.map((v, i) => [v, i]));
@@ -80,12 +91,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return cutValue(side) / (size * (n - size));
     };
 
-    const edgeList = clean.filter(([a, b]) => a !== b).map(([a, b, w], i) => ({ a, b, w, id: `edge-${a}-${b}-${i}` }));
+    const edgeList = clean
+        .filter(([a, b]) => a !== b)
+        .map(([a, b, w], i) => ({ a, b, w, id: `edge-${a}-${b}-${i}` }));
     let bestRatio = Infinity;
     let bestSide = new Array<boolean>(n).fill(false);
     let step = 0;
 
-    const makeFrame = (description: string, codeLine: number, phase: string, side: boolean[]): VisualFrame => {
+    const makeFrame = (
+        description: string,
+        codeLine: number,
+        phase: string,
+        side: boolean[],
+    ): VisualFrame => {
         const cutIds = new Set<string>();
         for (const e of edgeList) {
             const u = index.get(e.a) as number;
@@ -131,21 +149,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bestRatio: bestRatio === Infinity ? -1 : Number(bestRatio.toFixed(6)),
                 cutValue: cutValue(bestSide),
                 bestSide: bestSide.map((x) => (x ? "1" : "0")).join(""),
-                bestCut: edgeList.filter((e) => bestCutIds.has(e.id)).map((e) => `${e.a}-${e.b}`).join(","),
+                bestCut: edgeList
+                    .filter((e) => bestCutIds.has(e.id))
+                    .map((e) => `${e.a}-${e.b}`)
+                    .join(","),
             },
         };
     };
 
-    yield makeFrame("Compute shortest-path distances; try each landmark as a line embedding.", 0, "setup", bestSide);
+    yield makeFrame("Try each landmark as a line embedding of the metric.", 0, "setup", bestSide);
+    step += 1;
+    yield makeFrame(
+        `All-pairs shortest-path distances computed for ${n} vertices.`,
+        1,
+        "metric",
+        bestSide,
+    );
     step += 1;
 
     for (let landmark = 0; landmark < n; landmark += 1) {
+        yield makeFrame(
+            `Landmark ${vertices[landmark]}: order the other vertices by distance.`,
+            2,
+            "landmark",
+            bestSide,
+        );
+        step += 1;
         const order = vertices.map((_, i) => i).filter((i) => i !== landmark);
         order.sort((a, b) => {
-            const da = Number.isFinite(dist[landmark]![a]) ? dist[landmark]![a] as number : Infinity;
-            const db = Number.isFinite(dist[landmark]![b]) ? dist[landmark]![b] as number : Infinity;
+            const da = Number.isFinite(dist[landmark]![a])
+                ? (dist[landmark]![a] as number)
+                : Infinity;
+            const db = Number.isFinite(dist[landmark]![b])
+                ? (dist[landmark]![b] as number)
+                : Infinity;
             return da - db || a - b;
         });
+        yield makeFrame(
+            `Sorted from ${vertices[landmark]}: ${order.map((i) => vertices[i]).join(", ")}.`,
+            3,
+            "sorted",
+            bestSide,
+        );
+        step += 1;
+        yield makeFrame(`Try every prefix length 1 to ${n - 1} as a cut.`, 4, "prefix", bestSide);
+        step += 1;
         for (let prefix = 1; prefix < n; prefix += 1) {
             const side = new Array<boolean>(n).fill(false);
             side[landmark] = true;
@@ -155,8 +203,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bestRatio = ratio;
                 bestSide = side;
                 const improved = makeFrame(
-                    `Landmark ${vertices[landmark]}, prefix ${prefix}: ratio ${ratio.toFixed(4)} improves the best.`,
-                    3,
+                    `Landmark ${vertices[landmark]}, prefix ${prefix}: capacity ${cutValue(side)} over ${side.filter(Boolean).length * (n - side.filter(Boolean).length)} separated pairs, ratio ${ratio.toFixed(4)}.`,
+                    5,
                     "improve",
                     side,
                 );
@@ -167,8 +215,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield makeFrame(
-        `Best sparsest-cut ratio is ${bestRatio.toFixed(4)} with cut value ${cutValue(bestSide)}.`,
+        `Keep the prefix with the smallest ratio seen: ${bestRatio.toFixed(4)}.`,
         6,
+        "keep",
+        bestSide,
+    );
+    step += 1;
+    yield makeFrame(
+        `Best sparsest-cut ratio is ${bestRatio.toFixed(4)} with cut value ${cutValue(bestSide)}.`,
+        7,
         "done",
         bestSide,
     );
@@ -204,7 +259,17 @@ const module: AlgorithmModule = {
     category: "flow",
     complexity: { time: "O(n^3)", space: "O(n^2)" },
     defaultInput: {
-        edges: [["A", "B", 1], ["A", "C", 1], ["B", "C", 1], ["C", "D", 4], ["D", "E", 1], ["E", "F", 1], ["F", "D", 1], ["G", "A", 3], ["G", "B", 3]],
+        edges: [
+            ["A", "B", 1],
+            ["A", "C", 1],
+            ["B", "C", 1],
+            ["C", "D", 4],
+            ["D", "E", 1],
+            ["E", "F", 1],
+            ["F", "D", 1],
+            ["G", "A", 3],
+            ["G", "B", 3],
+        ],
     },
     visualType: "graph",
     run,

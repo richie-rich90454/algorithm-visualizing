@@ -61,10 +61,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             adjacency.get(v)?.add(u);
         }
     }
-    const dimensions = Math.max(1, Math.min(3, typeof task.dimensions === "number" ? task.dimensions : 2));
-    const walkLength = Math.max(1, typeof task.walkLength === "number" ? task.walkLength : 8);
-    const walksPerNode = Math.max(1, typeof task.walksPerNode === "number" ? task.walksPerNode : 2);
-    const window = Math.max(1, typeof task.window === "number" ? task.window : 2);
+    const dimensions = Math.max(
+        1,
+        Math.min(3, typeof task.dimensions === "number" ? task.dimensions : 2),
+    );
+    const walkLength = Math.max(
+        1,
+        Math.min(100, typeof task.walkLength === "number" ? Math.floor(task.walkLength) : 8),
+    );
+    const walksPerNode = Math.max(
+        1,
+        Math.min(20, typeof task.walksPerNode === "number" ? Math.floor(task.walksPerNode) : 2),
+    );
+    const window = Math.max(
+        1,
+        Math.min(10, typeof task.window === "number" ? Math.floor(task.window) : 2),
+    );
     const p = typeof task.p === "number" && task.p > 0 ? task.p : 1;
     const q = typeof task.q === "number" && task.q > 0 ? task.q : 1;
     const seed = typeof task.seed === "number" ? task.seed >>> 0 : 2026;
@@ -150,13 +162,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Node2vec on ${labels.length} vertex(es) with p=${p}, q=${q} and ${dimensions} embedding dimension(s).`, 0, [], "", { seed });
+    yield frame(
+        `Node2vec on ${labels.length} vertex(es) with p=${p}, q=${q} and ${dimensions} embedding dimension(s).`,
+        0,
+        [],
+        "",
+        { seed },
+    );
     step += 1;
 
     const co = labels.map(() => labels.map(() => 0));
     for (const start of labels) {
         for (let w = 0; w < walksPerNode; w += 1) {
             const path: string[] = [start];
+            if (emitted < MAX_FRAMES) {
+                yield frame(`Walk ${walkIndex + 1} starts at ${start}.`, 1, [start], start);
+                step += 1;
+                emitted += 1;
+            }
             let previous = "";
             for (let position = 1; position < walkLength; position += 1) {
                 const current = path[path.length - 1] as string;
@@ -200,7 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (emitted < MAX_FRAMES) {
                     const walkFrame = frame(
                         `Walk ${walkIndex + 1} from ${start}: ${current} -> ${chosen}; ${previous} was the previous vertex.`,
-                        3,
+                        2,
                         path,
                         chosen,
                     );
@@ -225,15 +248,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
                 }
             }
+            if (emitted < MAX_FRAMES) {
+                yield frame(
+                    `Counted vertex pairs within the context window of walk ${walkIndex + 1}.`,
+                    3,
+                    path,
+                    "",
+                );
+                step += 1;
+                emitted += 1;
+            }
         }
     }
 
+    yield frame("Formed the symmetric co-occurrence matrix from all walks.", 4, [], "");
+    step += 1;
     const matrix = co.map((row) => [...row]);
     const embedding: number[] = [];
     for (let k = 0; k < dimensions; k += 1) {
         let vector = labels.map((_, i) => Math.cos((i + 1) * (k + 1) * 0.7) + 0.01);
         for (let iteration = 0; iteration < 40; iteration += 1) {
-            const next = matrix.map((row) => row.reduce((sum, value, j) => sum + value * (vector[j] as number), 0));
+            const next = matrix.map((row) =>
+                row.reduce((sum, value, j) => sum + value * (vector[j] as number), 0),
+            );
             const norm = Math.sqrt(next.reduce((sum, value) => sum + value * value, 0));
             if (norm < 1e-12) {
                 break;
@@ -241,7 +278,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             vector = next.map((value) => value / norm);
         }
         const lambda = vector.reduce(
-            (sum, vi, i) => sum + vi * ((matrix[i] ?? []).reduce((inner, value, j) => inner + value * (vector[j] as number), 0)),
+            (sum, vi, i) =>
+                sum +
+                vi *
+                    (matrix[i] ?? []).reduce(
+                        (inner, value, j) => inner + value * (vector[j] as number),
+                        0,
+                    ),
             0,
         );
         for (const value of vector) {
@@ -249,9 +292,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         for (let i = 0; i < labels.length; i += 1) {
             for (let j = 0; j < labels.length; j += 1) {
-                matrix[i][j] = (matrix[i][j] as number) - lambda * (vector[i] as number) * (vector[j] as number);
+                matrix[i][j] =
+                    (matrix[i][j] as number) -
+                    lambda * (vector[i] as number) * (vector[j] as number);
             }
         }
+        yield frame(
+            `Extracted eigenvector ${k + 1} of ${dimensions} by power iteration with deflation.`,
+            5,
+            [],
+            "",
+        );
+        step += 1;
     }
 
     const final = frame(

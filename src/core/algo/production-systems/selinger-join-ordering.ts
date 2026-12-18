@@ -67,10 +67,16 @@ function makeBars(costs: number[], current: number, done: boolean): VisualEntity
 /** The Selinger join-ordering generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as JoinInput | null) ?? {};
-    const card = Array.isArray(task.cardinalities) && task.cardinalities.length >= 1 && task.cardinalities.length <= 8
-        ? task.cardinalities.map(Number).map((c) => Math.max(1, c))
-        : [100, 40, 25, 15];
-    const selectivity = typeof task.selectivity === "number" ? Math.min(1, Math.max(0.0001, task.selectivity)) : 0.1;
+    const card =
+        Array.isArray(task.cardinalities) &&
+        task.cardinalities.length >= 1 &&
+        task.cardinalities.length <= 8
+            ? task.cardinalities.map(Number).map((c) => Math.max(1, c))
+            : [100, 40, 25, 15];
+    const selectivity =
+        typeof task.selectivity === "number"
+            ? Math.min(1, Math.max(0.0001, task.selectivity))
+            : 0.1;
     const n = card.length;
     const limit = 1 << n;
 
@@ -99,7 +105,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (sub > 0) {
             const other = mask ^ sub;
             if (other > 0) {
-                const cost = (costs[sub] as number) + (costs[other] as number) + (cardinality[mask] as number);
+                const cost =
+                    (costs[sub] as number) +
+                    (costs[other] as number) +
+                    (cardinality[mask] as number);
                 if (cost < best) {
                     best = cost;
                     bestLeft = sub;
@@ -139,22 +148,123 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Selinger join ordering for ${n} relations with selectivity ${selectivity}; enumerate all ${limit - 1} nonempty subsets.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, subsets: limit - 1, bestCost, bestOrder: order, subsetMasks, subsetCosts, cardinalityTable: cardinality, currentMask: 0 },
+        meta: {
+            n,
+            subsets: limit - 1,
+            bestCost,
+            bestOrder: order,
+            subsetMasks,
+            subsetCosts,
+            cardinalityTable: cardinality,
+            currentMask: 0,
+        },
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(costs, -1, false),
+        edges: [],
+        description: `Estimated cardinalities for all ${limit - 1} subset(s), applying selectivity ${selectivity} per join.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            subsets: limit - 1,
+            bestCost,
+            bestOrder: order,
+            subsetMasks,
+            subsetCosts,
+            cardinalityTable: cardinality,
+            currentMask: 0,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(costs, -1, false),
+        edges: [],
+        description: "Initialized every subset cost to infinity before solving.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            n,
+            subsets: limit - 1,
+            bestCost,
+            bestOrder: order,
+            subsetMasks,
+            subsetCosts,
+            cardinalityTable: cardinality,
+            currentMask: 0,
+        },
+    };
+    step += 1;
+
+    let detailedSplit = true;
     for (let mask = 1; mask < limit; mask += 1) {
         const size = popcount(mask);
+        if (size >= 2 && detailedSplit) {
+            detailedSplit = false;
+            yield {
+                stepNumber: step,
+                entities: makeBars(costs, mask, false),
+                edges: [],
+                description: `Enumerated every split of subset ${mask.toString(2)} into two nonempty parts.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    n,
+                    subsets: limit - 1,
+                    bestCost,
+                    bestOrder: order,
+                    subsetMasks,
+                    subsetCosts,
+                    cardinalityTable: cardinality,
+                    currentMask: mask,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(costs, mask, false),
+                edges: [],
+                description: `Kept the split ${(bestSplit[mask] as number).toString(2)} with the minimum combined cost ${(costs[mask] as number).toFixed(0)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    n,
+                    subsets: limit - 1,
+                    bestCost,
+                    bestOrder: order,
+                    subsetMasks,
+                    subsetCosts,
+                    cardinalityTable: cardinality,
+                    currentMask: mask,
+                },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeBars(costs, mask, false),
             edges: [],
-            description: size < 2
-                ? `Subset ${mask.toString(2)} is a single relation with cost 0 and cardinality ${cardinality[mask]}.`
-                : `Solved subset ${mask.toString(2)}: best split ${(bestSplit[mask] as number).toString(2)}, minimum cost ${(costs[mask] as number).toFixed(0)}.`,
+            description:
+                size < 2
+                    ? `Subset ${mask.toString(2)} is a single relation with cost 0 and cardinality ${cardinality[mask]}.`
+                    : `Solved subset ${mask.toString(2)}: best split ${(bestSplit[mask] as number).toString(2)}, minimum cost ${(costs[mask] as number).toFixed(0)}.`,
             codeLineNumber: size < 2 ? 1 : 3,
             layout: "array",
-            meta: { n, subsets: limit - 1, bestCost, bestOrder: order, subsetMasks, subsetCosts, cardinalityTable: cardinality, currentMask: mask },
+            meta: {
+                n,
+                subsets: limit - 1,
+                bestCost,
+                bestOrder: order,
+                subsetMasks,
+                subsetCosts,
+                cardinalityTable: cardinality,
+                currentMask: mask,
+            },
         };
         step += 1;
     }
@@ -163,10 +273,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(costs, limit, true),
         edges: [],
-        description: `Optimal join order ${order.map((i) => `R${i}`).join(" then ")} with total cost ${bestCost.toFixed(0)}.`,
+        description: `Reconstructed the join order recursively from the stored splits: ${order.map((i) => `R${i}`).join(" then ")}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { n, subsets: limit - 1, bestCost, bestOrder: order, subsetMasks, subsetCosts, cardinalityTable: cardinality, currentMask: limit - 1, complete: true },
+        meta: {
+            n,
+            subsets: limit - 1,
+            bestCost,
+            bestOrder: order,
+            subsetMasks,
+            subsetCosts,
+            cardinalityTable: cardinality,
+            currentMask: limit - 1,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(costs, limit, true),
+        edges: [],
+        description: `Optimal join order ${order.map((i) => `R${i}`).join(" then ")} with total cost ${bestCost.toFixed(0)}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            n,
+            subsets: limit - 1,
+            bestCost,
+            bestOrder: order,
+            subsetMasks,
+            subsetCosts,
+            cardinalityTable: cardinality,
+            currentMask: limit - 1,
+            complete: true,
+        },
     };
 }
 

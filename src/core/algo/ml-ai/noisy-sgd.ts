@@ -115,15 +115,14 @@ const fitEdge: VisualEdge = {
 
 /** The noisy-SGD generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             points?: Point[];
             learningRate?: number;
             sigma?: number;
             seed?: number;
             epochs?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -158,12 +157,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let epoch = 1; epoch <= epochs; epoch += 1) {
+        const first = epoch === 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Epoch ${epoch}: one noisy gradient step of the fitted line.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { epoch, w, b, loss, noiseW: 0, noiseB: 0, initialLoss },
+            };
+            step += 1;
+        }
         const grad = gradient(points, w, b);
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Mean gradient over ${points.length} points: dw = ${grad.dw.toFixed(4)}, db = ${grad.db.toFixed(4)}.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: {
+                    epoch,
+                    w,
+                    b,
+                    loss,
+                    noiseW: 0,
+                    noiseB: 0,
+                    initialLoss,
+                    dw: grad.dw,
+                    db: grad.db,
+                },
+            };
+            step += 1;
+        }
         noiseW = sigma * gaussian(rng);
         noiseB = sigma * gaussian(rng);
+        yield {
+            stepNumber: step,
+            entities: makeEntities(points, w, b),
+            edges: [fitEdge],
+            description: `Epoch ${epoch}: drew Gaussian noise ${noiseW.toFixed(3)}/${noiseB.toFixed(3)} with standard deviation ${sigma}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: { epoch, w, b, loss, noiseW, noiseB, initialLoss },
+        };
+        step += 1;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Noisy gradient: (${(grad.dw + noiseW).toFixed(4)}, ${(grad.db + noiseB).toFixed(4)}).`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { epoch, w, b, loss, noiseW, noiseB, initialLoss },
+            };
+            step += 1;
+        }
         w -= learningRate * (grad.dw + noiseW);
         b -= learningRate * (grad.db + noiseB);
         loss = gradient(points, w, b).loss;
+        if (first) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(points, w, b),
+                edges: [fitEdge],
+                description: `Moved opposite the noisy gradient times ${learningRate}: w = ${w.toFixed(4)}, b = ${b.toFixed(4)}.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: { epoch, w, b, loss, noiseW, noiseB, initialLoss },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
             entities: makeEntities(points, w, b),

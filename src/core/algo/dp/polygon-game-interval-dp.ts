@@ -80,8 +80,12 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; ops?: string[] } | null) ?? {};
-    const values = task.values ?? [1, 2, 3, 4];
-    const ops = task.ops ?? ["+", "*", "+", "*"];
+    const values = (Array.isArray(task.values) ? task.values : [1, 2, 3, 4])
+        .slice(0, 12)
+        .map((v) => Number(v) || 0);
+    const ops = (Array.isArray(task.ops) ? task.ops : ["+", "*", "+", "*"])
+        .slice(0, 12)
+        .map((op) => String(op));
     const n = values.length;
     const total = 2 * n;
     const val = Array.from({ length: total }, (_, i) => values[i % n] ?? 0);
@@ -93,10 +97,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const display = (): Array<Array<number | string>> => {
         const rows: Array<Array<number | string>> = [];
         for (let i = 0; i < n; i += 1) {
-            rows.push(Array.from({ length: n }, (_, j) => (j >= i && j < i + n ? (max[i]?.[j] ?? 0) : "\u00b7")));
+            rows.push(
+                Array.from({ length: n }, (_, j) =>
+                    j >= i && j < i + n ? (max[i]?.[j] ?? 0) : "\u00b7",
+                ),
+            );
         }
         for (let i = 0; i < n; i += 1) {
-            rows.push(Array.from({ length: n }, (_, j) => (j >= i && j < i + n ? (min[i]?.[j] ?? 0) : "\u00b7")));
+            rows.push(
+                Array.from({ length: n }, (_, j) =>
+                    j >= i && j < i + n ? (min[i]?.[j] ?? 0) : "\u00b7",
+                ),
+            );
         }
         return rows;
     };
@@ -129,7 +141,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield frame(
         1,
-        new Map(Array.from({ length: n }, (_, i) => [`${i},${i}`, "sorted"] as [string, EntityState])),
+        new Map(
+            Array.from({ length: n }, (_, i) => [`${i},${i}`, "sorted"] as [string, EntityState]),
+        ),
         "Every single vertex is both its own maximum and minimum.",
         { n },
     );
@@ -218,7 +232,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = Math.max(...Array.from({ length: n }, (_, i) => max[i]?.[i + n - 1] ?? 0));
     yield frame(
         6,
-        new Map(Array.from({ length: n }, (_, i) => [`${i},${i + n - 1}`, "sorted"] as [string, EntityState])),
+        new Map(
+            Array.from(
+                { length: n },
+                (_, i) => [`${i},${i + n - 1}`, "sorted"] as [string, EntityState],
+            ),
+        ),
         `Done: removing the right edge and merging optimally reaches ${answer}.`,
         { answer },
     );

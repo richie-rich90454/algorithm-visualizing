@@ -80,7 +80,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         (input as { lambda?: number; mu?: number; customers?: number; seed?: number } | null) ?? {};
     const lambda = typeof task.lambda === "number" && task.lambda > 0 ? task.lambda : 0.8;
     const mu = typeof task.mu === "number" && task.mu > 0 ? task.mu : 1;
-    const customers = typeof task.customers === "number" ? Math.max(1, Math.floor(task.customers)) : 6;
+    // shortcut: cap simulated customers so a huge count cannot blow the frame budget
+    const customers =
+        typeof task.customers === "number"
+            ? Math.min(200, Math.max(1, Math.floor(task.customers)))
+            : 6;
     const seed = typeof task.seed === "number" ? task.seed : 7;
     const random = mulberry32(seed);
     const rho = lambda / mu;
@@ -124,11 +128,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Schedule the first arrival at time ${nextArrival.toFixed(4)} from an exponential with rate ${lambda}.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { ...stats(), lambda, mu, customers, seed, nextArrival, nextDeparture },
+        meta: {
+            ...stats(),
+            lambda,
+            mu,
+            customers,
+            seed,
+            nextArrival,
+            nextDeparture: Number.isFinite(nextDeparture) ? nextDeparture : null,
+        },
     };
     step += 1;
 
-    while (departures < customers) {
+    // shortcut: bound simulated events so a runaway arrival rate cannot emit unbounded frames
+    let events = 0;
+    while (departures < customers && events < 500) {
+        events += 1;
         yield {
             stepNumber: step,
             entities: makeBars(time, inService, queue),
@@ -136,7 +151,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Next event: arrival at ${nextArrival.toFixed(3)} versus departure at ${Number.isFinite(nextDeparture) ? nextDeparture.toFixed(3) : "none"}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { ...stats(), lambda, mu, customers, seed, nextArrival, nextDeparture },
+            meta: {
+                ...stats(),
+                lambda,
+                mu,
+                customers,
+                seed,
+                nextArrival,
+                nextDeparture: Number.isFinite(nextDeparture) ? nextDeparture : null,
+            },
         };
         step += 1;
 
@@ -157,7 +180,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Arrival at t=${time.toFixed(3)}: queue length ${queue.length}, server ${inService === time ? "starts" : "busy"}.`,
                 codeLineNumber: 3,
                 layout: "array",
-                meta: { ...stats(), lambda, mu, customers, seed, nextArrival, nextDeparture },
+                meta: {
+                    ...stats(),
+                    lambda,
+                    mu,
+                    customers,
+                    seed,
+                    nextArrival,
+                    nextDeparture: Number.isFinite(nextDeparture) ? nextDeparture : null,
+                },
             };
             step += 1;
         } else {
@@ -175,7 +206,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Departure at t=${time.toFixed(3)}: ${departures} served, ${queue.length} still queued.`,
                 codeLineNumber: 4,
                 layout: "array",
-                meta: { ...stats(), lambda, mu, customers, seed, nextArrival, nextDeparture },
+                meta: {
+                    ...stats(),
+                    lambda,
+                    mu,
+                    customers,
+                    seed,
+                    nextArrival,
+                    nextDeparture: Number.isFinite(nextDeparture) ? nextDeparture : null,
+                },
             };
             step += 1;
         }

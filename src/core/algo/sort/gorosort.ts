@@ -127,13 +127,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Trial ${attempts}: moved ${value} from position ${from} to ${to}; disorder ${disorder} -> ${candidate} - ${keep ? "kept" : "reverted"}.`,
             codeLineNumber: keep ? 2 : 3,
             layout: "array",
-            meta: { attempts, accepted, inversions: disorder, movedValue: value, from, to, kept: keep },
+            meta: {
+                attempts,
+                accepted,
+                inversions: disorder,
+                movedValue: value,
+                from,
+                to,
+                kept: keep,
+            },
         };
         step += 1;
     }
 
     const done = disorder === 0;
-    const finalStates = new Map<number, EntityState>(arr.map((_, i) => [i, done ? "sorted" : "idle"]));
+    const finalStates = new Map<number, EntityState>(
+        arr.map((_, i) => [i, done ? "sorted" : "idle"]),
+    );
     yield {
         stepNumber: step,
         entities: makeBars(arr, finalStates),

@@ -30,7 +30,12 @@ function popcount(value: number): number {
     return count;
 }
 
-function makeBars(values: number[], highlight: number, final: boolean, signed: boolean): VisualEntity[] {
+function makeBars(
+    values: number[],
+    highlight: number,
+    final: boolean,
+    signed: boolean,
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `index-${index}`,
         type: "bar" as const,
@@ -64,8 +69,11 @@ function inverseFourier(state: Complex[]): Complex[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as WeightInput | null) ?? {};
-    const bits = Math.max(0, Math.min(15, typeof task.bits === "number" ? Math.floor(task.bits) : 5));
-    const signs = [0, 1, 2, 3].map((j) => ((bits >> j) & 1) === 1 ? -1 : 1);
+    const bits = Math.max(
+        0,
+        Math.min(15, typeof task.bits === "number" ? Math.floor(task.bits) : 5),
+    );
+    const signs = [0, 1, 2, 3].map((j) => (((bits >> j) & 1) === 1 ? -1 : 1));
     const weight = popcount(bits);
     const flat = (amps: Complex[]): number[] => amps.flatMap((z) => [z[0], z[1]]);
     const metaFor = (amps: Complex[], done: boolean) => ({
@@ -88,13 +96,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Prepared a uniform superposition; the phase oracle for ${bits.toString(2).padStart(4, "0")} will flip the sign of indices whose bit is set.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { ...metaFor([[0.5, 0], [0.5, 0], [0.5, 0], [0.5, 0]], false), signs },
+        meta: {
+            ...metaFor(
+                [
+                    [0.5, 0],
+                    [0.5, 0],
+                    [0.5, 0],
+                    [0.5, 0],
+                ],
+                false,
+            ),
+            signs,
+        },
     };
 
-    let state: Complex[] = [[0.5, 0], [0.5, 0], [0.5, 0], [0.5, 0]];
+    let state: Complex[] = [
+        [0.5, 0],
+        [0.5, 0],
+        [0.5, 0],
+        [0.5, 0],
+    ];
     yield {
         stepNumber: 1,
-        entities: makeBars(state.map((z) => z[0]), -1, false, false),
+        entities: makeBars(
+            state.map((z) => z[0]),
+            -1,
+            false,
+            false,
+        ),
         edges: [],
         description: "Prepared a uniform superposition over the four oracle input indices.",
         codeLineNumber: 1,
@@ -105,9 +134,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     state = state.map((z, index) => [z[0] * signs[index]!, z[1] * signs[index]!]);
     yield {
         stepNumber: 2,
-        entities: makeBars(state.map((z) => z[0]), signs.findIndex((v) => v < 0), false, true),
+        entities: makeBars(
+            state.map((z) => z[0]),
+            signs.findIndex((v) => v < 0),
+            false,
+            true,
+        ),
         edges: [],
-        description: "The oracle flips the phase of marked indices; their magnitudes are unchanged.",
+        description:
+            "The oracle flips the phase of marked indices; their magnitudes are unchanged.",
         codeLineNumber: 2,
         layout: "array",
         meta: metaFor(state, false),
@@ -116,9 +151,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     state = inverseFourier(state);
     yield {
         stepNumber: 3,
-        entities: makeBars(state.map((z) => z[0] ** 2 + z[1] ** 2), 0, false, false),
+        entities: makeBars(
+            state.map((z) => z[0] ** 2 + z[1] ** 2),
+            0,
+            false,
+            false,
+        ),
         edges: [],
-        description: "The inverse Fourier transform converts the signed sum into an amplitude concentrated at the zero outcome.",
+        description:
+            "The inverse Fourier transform converts the signed sum into an amplitude concentrated at the zero outcome.",
         codeLineNumber: 3,
         layout: "array",
         meta: metaFor(state, false),
@@ -126,7 +167,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 4,
-        entities: makeBars(state.map((z) => z[0] ** 2 + z[1] ** 2), -1, true, false),
+        entities: makeBars(
+            state.map((z) => z[0] ** 2 + z[1] ** 2),
+            -1,
+            true,
+            false,
+        ),
         edges: [],
         description: `The zero-outcome amplitude is ${state[0]![0].toFixed(4)}, giving Hamming weight ${2 * (1 - state[0]![0])}.`,
         codeLineNumber: 4,

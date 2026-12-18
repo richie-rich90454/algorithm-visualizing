@@ -83,7 +83,8 @@ function normalize(input: unknown): Required<Task> {
 const round6 = (value: number): number => Number(value.toFixed(6));
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const { setpoint, kp, ki, kd, mass, damping, initialPosition, initialVelocity, dt, steps } = normalize(input);
+    const { setpoint, kp, ki, kd, mass, damping, initialPosition, initialVelocity, dt, steps } =
+        normalize(input);
 
     let position = initialPosition;
     let velocity = initialVelocity;
@@ -94,7 +95,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let current = -1;
     let stepNumber = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const error = setpoint - position;
         const entities: VisualEntity[] = Array.from({ length: steps }, (_unused, index) => {
             const value = history[index] ?? 0;
@@ -150,25 +155,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(`Step ${t}: begin the control update.`, 2, { step: t });
 
         const error = setpoint - position;
-        yield frame(`Error = ${setpoint} - ${position.toFixed(4)} = ${error.toFixed(4)}.`, 3, { step: t, error });
+        yield frame(`Error = ${setpoint} - ${position.toFixed(4)} = ${error.toFixed(4)}.`, 2, {
+            step: t,
+            error,
+        });
 
         integral += error * dt;
-        yield frame(`Integral = ${integral.toFixed(4)} after adding ${error.toFixed(4)} · ${dt}.`, 4, {
-            step: t,
-            integral,
-        });
+        yield frame(
+            `Integral = ${integral.toFixed(4)} after adding ${error.toFixed(4)} · ${dt}.`,
+            2,
+            {
+                step: t,
+                integral,
+            },
+        );
 
         const derivative = (error - previousError) / dt;
         derivativeValue = derivative;
-        yield frame(`Derivative = (${error.toFixed(4)} - ${previousError.toFixed(4)}) / ${dt} = ${derivative.toFixed(4)}.`, 5, {
-            step: t,
-            derivative,
-        });
+        yield frame(
+            `Derivative = (${error.toFixed(4)} - ${previousError.toFixed(4)}) / ${dt} = ${derivative.toFixed(4)}.`,
+            2,
+            {
+                step: t,
+                derivative,
+            },
+        );
 
         const control = kp * error + ki * integral + kd * derivative;
         yield frame(
             `Control = ${kp}·${error.toFixed(4)} + ${ki}·${integral.toFixed(4)} + ${kd}·${derivative.toFixed(4)} = ${control.toFixed(4)}.`,
-            6,
+            3,
             { step: t, control },
         );
 
@@ -177,19 +193,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         position += velocity * dt;
         yield frame(
             `Plant: a = (${control.toFixed(4)} - ${damping}·v) / ${mass} = ${acceleration.toFixed(4)}; v = ${velocity.toFixed(4)}, p = ${position.toFixed(4)}.`,
-            7,
+            4,
             { step: t, acceleration },
         );
 
         previousError = error;
         history.push(position);
-        yield frame(`Record position ${position.toFixed(4)} at step ${t}.`, 8, { step: t });
+        yield frame(`Record position ${position.toFixed(4)} at step ${t}.`, 5, { step: t });
     }
 
     const settledError = Math.abs(setpoint - position);
     yield frame(
         `Done: position ${position.toFixed(4)}, settled error ${settledError.toFixed(4)} after ${steps} step(s).`,
-        9,
+        6,
         { settledError: round6(settledError) },
     );
 }
@@ -232,10 +248,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the gains kp, ki, kd, the setpoint, the plant, dt, and the number of steps",
         "position <- p0; velocity <- v0; integral <- 0; previous error <- setpoint - position",
-        "for each step t",
-        "  error <- setpoint - position",
-        "  integral <- integral + error · dt",
-        "  derivative <- (error - previous error) / dt",
+        "for each step t;   error <- setpoint - position;   integral <- integral + error · dt;   derivative <- (error - previous error) / dt",
         "  control <- kp·error + ki·integral + kd·derivative",
         "  velocity <- velocity + (control - damping · velocity) / mass · dt; position <- position + velocity · dt",
         "  previous error <- error; record the step",

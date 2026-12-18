@@ -4,7 +4,12 @@
  */
 
 import { describe, expect, it } from "vitest";
-import mod, { diffusionSpectrum, kernelMatrix, markovMatrix, stationaryDistribution } from "./diffusion-map";
+import mod, {
+    diffusionSpectrum,
+    kernelMatrix,
+    markovMatrix,
+    stationaryDistribution,
+} from "./diffusion-map";
 import type { VisualFrame } from "@/types";
 
 interface Input {
@@ -14,7 +19,11 @@ interface Input {
 }
 
 /** Independent deflated power iteration written from the definition. */
-function oracle(points: number[], epsilon: number, iterations: number): { lambda: number; vector: number[] } {
+function oracle(
+    points: number[],
+    epsilon: number,
+    iterations: number,
+): { lambda: number; vector: number[] } {
     const n = points.length;
     const k: number[][] = [];
     for (let i = 0; i < n; i += 1) {
@@ -34,12 +43,13 @@ function oracle(points: number[], epsilon: number, iterations: number): { lambda
     v = v.map((value) => value / norm);
     let lambda = 0;
     for (let iteration = 0; iteration < iterations; iteration += 1) {
+        const projection = v.reduce((sum, value, index) => sum + value * (pi[index] ?? 0), 0);
         const w = v.map((_, i) => {
             let value = 0;
             for (let j = 0; j < n; j += 1) {
                 value += (p[i]?.[j] ?? 0) * (v[j] ?? 0);
             }
-            return value - (pi[i] ?? 0);
+            return value - (pi[i] ?? 0) * projection;
         });
         norm = Math.sqrt(w.reduce((sum, value) => sum + value * value, 0));
         v = w.map((value) => value / norm);
@@ -79,7 +89,9 @@ describe("Diffusion Map", () => {
         const markov = markovMatrix(kernel);
         const stationary = stationaryDistribution(kernel);
         expect(stationary.reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 12);
-        markov.forEach((row) => expect(row.reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 12));
+        markov.forEach((row) =>
+            expect(row.reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 12),
+        );
         for (let j = 0; j < input.points.length; j += 1) {
             let left = 0;
             for (let i = 0; i < input.points.length; i += 1) {
@@ -96,7 +108,9 @@ describe("Diffusion Map", () => {
         const expected = oracle(input.points, input.epsilon, input.iterations);
         const last = spectrum.steps[spectrum.steps.length - 1];
         expect(last?.lambda).toBeCloseTo(expected.lambda, 10);
-        last?.vector.forEach((value, index) => expect(value).toBeCloseTo(expected.vector[index] ?? 0, 10));
+        last?.vector.forEach((value, index) =>
+            expect(value).toBeCloseTo(expected.vector[index] ?? 0, 10),
+        );
         const summary = frames.find((frame) => frame.codeLineNumber === 8);
         expect(Number(summary?.meta["lambda"])).toBeCloseTo(expected.lambda, 10);
     });

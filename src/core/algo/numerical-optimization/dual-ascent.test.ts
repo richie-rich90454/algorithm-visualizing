@@ -22,7 +22,10 @@ function primalOptimum(values: number[], weights: number[], capacity: number): n
 }
 
 function dualValue(values: number[], weights: number[], capacity: number, lambda: number): number {
-    return capacity * lambda + values.reduce((sum, v, i) => sum + Math.max(0, v - (weights[i] ?? 1) * lambda), 0);
+    return (
+        capacity * lambda +
+        values.reduce((sum, v, i) => sum + Math.max(0, v - (weights[i] ?? 1) * lambda), 0)
+    );
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
@@ -62,13 +65,18 @@ describe("dual ascent", () => {
             const lambda = Number(frame.meta["lambda"]);
             const dual = Number(frame.meta["dual"]);
             expect(lambda).toBeGreaterThanOrEqual(0);
-            expect(dual).toBeCloseTo(dualValue(input.values, input.weights, input.capacity, lambda), 10);
+            expect(dual).toBeCloseTo(
+                dualValue(input.values, input.weights, input.capacity, lambda),
+                10,
+            );
             expect(dual).toBeGreaterThanOrEqual(expectedPrimal - 1e-9);
             expect(dual).toBeLessThanOrEqual(previous + 1e-9);
             previous = dual;
             for (let i = 0; i < input.values.length; i += 1) {
                 const mu = Math.max(0, (input.values[i] ?? 0) - (input.weights[i] ?? 1) * lambda);
-                expect(mu + (input.weights[i] ?? 1) * lambda).toBeGreaterThanOrEqual((input.values[i] ?? 0) - 1e-9);
+                expect(mu + (input.weights[i] ?? 1) * lambda).toBeGreaterThanOrEqual(
+                    (input.values[i] ?? 0) - 1e-9,
+                );
             }
         }
     });
@@ -88,7 +96,10 @@ describe("dual ascent", () => {
             let gridMin = Infinity;
             for (let step = 0; step <= 20000; step += 1) {
                 const lambda = step * 0.001;
-                gridMin = Math.min(gridMin, dualValue(testCase.values, testCase.weights, testCase.capacity, lambda));
+                gridMin = Math.min(
+                    gridMin,
+                    dualValue(testCase.values, testCase.weights, testCase.capacity, lambda),
+                );
             }
             expect(Number(final?.["dual"])).toBeLessThanOrEqual(gridMin + 1e-6);
             expect(Number(final?.["dual"])).toBeCloseTo(primal, 6);

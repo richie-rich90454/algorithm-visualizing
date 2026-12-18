@@ -99,19 +99,25 @@ describe("Customizable Route Planning", () => {
 
     it("matches full-graph Dijkstra across random partitions and traffic changes", () => {
         const labels = ["A", "B", "C", "D", "E", "F", "G", "H"];
+        // Seeded LCG so a failure is reproducible.
+        let seed = 20240618;
+        const rand = (): number => {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            return seed / 4294967296;
+        };
         for (let t = 0; t < 20; t += 1) {
-            const n = 5 + Math.floor(Math.random() * 4);
+            const n = 5 + Math.floor(rand() * 4);
             const nodes = labels.slice(0, n);
             const graph: Record<string, Array<[string, number]>> = {};
             const cells: Record<string, number> = {};
             for (const node of nodes) {
                 graph[node] = [];
-                cells[node] = Math.floor(Math.random() * 3);
+                cells[node] = Math.floor(rand() * 3);
             }
             for (let i = 0; i < n; i += 1) {
                 for (let j = i + 1; j < n; j += 1) {
-                    if (Math.random() < 0.5) {
-                        const w = 1 + Math.floor(Math.random() * 9);
+                    if (rand() < 0.5) {
+                        const w = 1 + Math.floor(rand() * 9);
                         graph[nodes[i] as string]?.push([nodes[j] as string, w]);
                         graph[nodes[j] as string]?.push([nodes[i] as string, w]);
                     }
@@ -120,8 +126,8 @@ describe("Customizable Route Planning", () => {
             const customization: Record<string, number> = {};
             for (const [u, neighbors] of Object.entries(graph)) {
                 for (const [v] of neighbors) {
-                    if (Math.random() < 0.2) {
-                        customization[edgeKey(u, v)] = 1 + Math.floor(Math.random() * 9);
+                    if (rand() < 0.2) {
+                        customization[edgeKey(u, v)] = 1 + Math.floor(rand() * 9);
                     }
                 }
             }

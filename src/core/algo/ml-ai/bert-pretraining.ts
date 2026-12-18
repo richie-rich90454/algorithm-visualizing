@@ -54,7 +54,12 @@ function mulberry32(seed: number): () => number {
 }
 
 /** Build bar entities for a token-id sequence. */
-function makeBars(ids: number[], stage: string, highlighted: Set<number>, active: boolean): VisualEntity[] {
+function makeBars(
+    ids: number[],
+    stage: string,
+    highlighted: Set<number>,
+    active: boolean,
+): VisualEntity[] {
     return ids.map((id, index) => ({
         id: `token-${index}`,
         type: "bar" as const,
@@ -114,9 +119,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(maskedIds, "masked", highlightMasked, false),
         edges: [],
         description: `Masked ${maskedPositions.length} token(s) with the 80/10/10 policy.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
-        meta: { stage: "masked", maskCount: maskedPositions.length, maskPositions: maskedPositions, targets, values: maskedIds },
+        meta: {
+            stage: "masked",
+            maskCount: maskedPositions.length,
+            maskPositions: maskedPositions,
+            targets,
+            values: maskedIds,
+        },
     };
 
     const predictions = maskedPositions.map((index) => {
@@ -126,16 +137,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const guess = Math.round((left + right) / 2);
         return Math.max(3, Math.min(vocabSize - 1, guess));
     });
-    const correct = predictions.reduce((count, prediction, i) => count + (prediction === targets[i] ? 1 : 0), 0);
+    const correct = predictions.reduce(
+        (count, prediction, i) => count + (prediction === targets[i] ? 1 : 0),
+        0,
+    );
     const accuracy = maskedPositions.length > 0 ? correct / maskedPositions.length : 0;
     yield {
         stepNumber: 2,
-        entities: makeBars(predictions, "predictions", new Set(predictions.map((_, i) => i)), false),
+        entities: makeBars(
+            predictions,
+            "predictions",
+            new Set(predictions.map((_, i) => i)),
+            false,
+        ),
         edges: [],
         description: `Context guesses scored ${correct} of ${maskedPositions.length} masked token(s) correctly.`,
-        codeLineNumber: 5,
+        codeLineNumber: 2,
         layout: "array",
-        meta: { stage: "predictions", predictions, targets, accuracy: Number(accuracy.toFixed(6)), values: predictions },
+        meta: {
+            stage: "predictions",
+            predictions,
+            targets,
+            accuracy: Number(accuracy.toFixed(6)),
+            values: predictions,
+        },
     };
 
     const combined = [CLS_ID, ...tokens, SEP_ID, ...nextTokens, SEP_ID];
@@ -148,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(combined, "nsp", new Set(), false),
         edges: [],
         description: `Next-sentence input combines both segments with segment ids; label is ${isNext ? "isNext" : "notNext"}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 3,
         layout: "array",
         meta: { stage: "nsp", combined, segmentIds, isNext, values: combined },
     };
@@ -158,9 +183,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(maskedIds, "summary", highlightMasked, true),
         edges: [],
         description: `Pretraining example ready: ${maskedPositions.length} masked token(s), accuracy ${accuracy.toFixed(2)}, isNext ${isNext}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { stage: "summary", maskCount: maskedPositions.length, accuracy: Number(accuracy.toFixed(6)), isNext, values: maskedIds },
+        meta: {
+            stage: "summary",
+            maskCount: maskedPositions.length,
+            accuracy: Number(accuracy.toFixed(6)),
+            isNext,
+            values: maskedIds,
+        },
     };
 }
 
@@ -194,17 +225,21 @@ const module: AlgorithmModule = {
     name: "BERT Pretraining Objective",
     category: "ml-ai",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { tokens: [5, 7, 3, 8, 4, 9], nextTokens: [6, 10, 11], seed: 42, maskProbability: 0.3, vocabSize: 12, isNext: true },
+    defaultInput: {
+        tokens: [5, 7, 3, 8, 4, 9],
+        nextTokens: [6, 10, 11],
+        seed: 42,
+        maskProbability: 0.3,
+        vocabSize: 12,
+        isNext: true,
+    },
     visualType: "array",
     run,
     pseudocode: [
         "wrap the token sequence with class and separator markers",
-        "for each token position draw a random number to decide masking",
-        "replace a chosen token by mask, a random token, or keep it",
-        "save the original token ids as prediction targets",
+        "for each token position draw a random number and apply the 80/10/10 masking policy, saving the original ids as targets",
         "guess each hidden token from its neighboring tokens",
-        "score the guesses against the targets",
-        "build the two-segment next-sentence input with segment ids",
+        "score the guesses against the targets and build the two-segment next-sentence input with segment ids",
         "emit the completed pretraining example",
     ],
 };

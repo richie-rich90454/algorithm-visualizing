@@ -46,18 +46,23 @@ function verifyFrameShapes(frames: VisualFrame[]): void {
 describe("Howard Minimum Cost-to-Time Ratio Cycle", () => {
     it("matches exhaustive simple-cycle enumeration", () => {
         const names = ["A", "B", "C", "D", "E"];
+        let seed = 123456789;
+        const rand = (): number => {
+            seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+            return seed / 0x80000000;
+        };
         for (let trial = 0; trial < 50; trial += 1) {
             const n = 3 + (trial % 3);
             const graph: GraphInput = {};
             for (let i = 0; i < n; i += 1) {
                 const from = names[i] ?? "A";
                 const targets: Array<[string, number, number]> = [];
-                const degree = 1 + Math.floor(Math.random() * 2);
+                const degree = 1 + Math.floor(rand() * 2);
                 for (let d = 0; d < degree; d += 1) {
                     targets.push([
-                        names[Math.floor(Math.random() * n)] ?? "A",
-                        Math.floor(Math.random() * 9) - 4,
-                        1 + Math.floor(Math.random() * 3),
+                        names[Math.floor(rand() * n)] ?? "A",
+                        Math.floor(rand() * 9) - 4,
+                        1 + Math.floor(rand() * 3),
                     ]);
                 }
                 graph[from] = targets;

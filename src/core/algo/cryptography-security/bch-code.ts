@@ -84,12 +84,12 @@ function makeCells(
         const state: EntityState = flipped.has(i)
             ? "error"
             : phase === "done"
-                ? "sorted"
-                : phase === "channel"
-                    ? "active"
-                    : phase === "codeword"
-                        ? "visited"
-                        : "idle";
+              ? "sorted"
+              : phase === "channel"
+                ? "active"
+                : phase === "codeword"
+                  ? "visited"
+                  : "idle";
         entities.push({
             id: `cell-${i}`,
             type: "cell",
@@ -110,7 +110,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { message?: number; errors?: number[] } | null) ?? {};
     const message = (task.message ?? 73) & ((1 << K) - 1);
     const codeword = encode(message);
-    const errors = Array.isArray(task.errors) ? task.errors.filter((e) => e >= 0 && e < N).slice(0, 2) : [2];
+    const errors = Array.isArray(task.errors)
+        ? task.errors.filter((e) => e >= 0 && e < N).slice(0, 2)
+        : [2];
     let received = codeword;
     for (const index of errors) {
         received ^= 1 << index;
@@ -119,6 +121,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const decodedMessage = decode(received);
     const correctedCodeword = decodedMessage >= 0 ? encode(decodedMessage) : -1;
     const base = { n: N, k: K, message, codeword, received, errors };
+    const shifted = (message & ((1 << K) - 1)) << (N - K);
+    const trialPatterns = 1 + N + (N * (N - 1)) / 2;
 
     yield {
         stepNumber: 0,
@@ -131,6 +135,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     yield {
         stepNumber: 1,
+        entities: makeCells(message, codeword, flipped, "message"),
+        edges: [],
+        description: `Shift the message left by the ${N - K} parity positions: ${shifted.toString(2).padStart(N, "0")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...base, phase: "message", rows: 1, cols: K, shifted },
+    };
+    yield {
+        stepNumber: 2,
         entities: makeCells(message, codeword, flipped, "codeword"),
         edges: [],
         description: `Systematic encoding appends the remainder, forming the 15-bit codeword ${codeword.toString(2).padStart(15, "0")}.`,
@@ -139,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ...base, phase: "encode", rows: 1, cols: N },
     };
     yield {
-        stepNumber: 2,
+        stepNumber: 3,
         entities: makeCells(message, received, flipped, "channel"),
         edges: [],
         description: `The channel flips ${errors.length} bit(s); red cells mark the corrupted positions.`,
@@ -148,12 +161,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ...base, phase: "channel", rows: 1, cols: N },
     };
     yield {
-        stepNumber: 3,
-        entities: makeCells(message, correctedCodeword >= 0 ? correctedCodeword : received, flipped, "done"),
+        stepNumber: 4,
+        entities: makeCells(message, received, flipped, "channel"),
         edges: [],
-        description: decodedMessage >= 0
-            ? `Bounded-distance search finds a valid codeword and recovers message ${decodedMessage}.`
-            : "No codeword lies within two bits; the decoder reports an uncorrectable word.",
+        description: `Try ${trialPatterns} error patterns of weight zero, one, or two against the received word.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { ...base, phase: "channel", rows: 1, cols: N, trialPatterns },
+    };
+    yield {
+        stepNumber: 5,
+        entities: makeCells(
+            message,
+            correctedCodeword >= 0 ? correctedCodeword : received,
+            flipped,
+            "done",
+        ),
+        edges: [],
+        description:
+            decodedMessage >= 0
+                ? `Keep the correction with zero remainder; it is the unique valid codeword within distance two.`
+                : "No codeword lies within two bits; the decoder reports an uncorrectable word.",
         codeLineNumber: decodedMessage >= 0 ? 5 : 7,
         layout: "grid",
         meta: {
@@ -166,6 +194,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             success: decodedMessage === message,
         },
     };
+    if (decodedMessage >= 0) {
+        yield {
+            stepNumber: 6,
+            entities: makeCells(message, correctedCodeword, flipped, "done"),
+            edges: [],
+            description: `Extract the leading ${K} message bits from the corrected codeword: ${decodedMessage}.`,
+            codeLineNumber: 6,
+            layout: "grid",
+            meta: { ...base, phase: "done", rows: 1, cols: N, decodedMessage, correctedCodeword },
+        };
+        yield {
+            stepNumber: 7,
+            entities: makeCells(message, correctedCodeword, flipped, "done"),
+            edges: [],
+            description: `Done: recovered message ${decodedMessage}${decodedMessage === message ? " matches the original." : " differs from the original."}`,
+            codeLineNumber: 7,
+            layout: "grid",
+            meta: {
+                ...base,
+                phase: "done",
+                rows: 1,
+                cols: N,
+                decodedMessage,
+                correctedCodeword,
+                success: decodedMessage === message,
+            },
+        };
+    }
 }
 
 const module: AlgorithmModule = {

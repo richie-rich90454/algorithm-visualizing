@@ -124,8 +124,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0, 1],
         [-1, 0],
     ];
-    const tau = typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 0.1;
-    const iters = typeof task.sinkhornIters === "number" ? Math.max(1, task.sinkhornIters) : 5;
+    const tau =
+        typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 0.1;
+    const iters =
+        typeof task.sinkhornIters === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.sinkhornIters)))
+            : 5;
 
     const b = Math.min(view1.length, view2.length);
     const k = prototypes.length;
@@ -159,6 +163,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(q1, -1, false),
+        edges: [],
+        description: `Initialize ${k} prototypes and take two views of each of ${b} sample(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { step, rows: b, cols: k, temperature: tau, sinkhornIters: iters, loss: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(q1, -1, false),
+        edges: [],
+        description: `View-to-prototype scores divided by temperature ${tau}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            step,
+            rows: b,
+            cols: k,
+            temperature: tau,
+            sinkhornIters: iters,
+            loss: 0,
+            scores1: scores1.flat(),
+        },
+    };
+    step += 1;
+
     for (let i = 0; i < b; i += 1) {
         yield {
             stepNumber: step,
@@ -181,9 +215,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeCells(q1, -1, false),
+        edges: [],
+        description: `Build log-softmax scores for each view over the ${k} prototypes.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            step,
+            rows: b,
+            cols: k,
+            temperature: tau,
+            sinkhornIters: iters,
+            loss: 0,
+            logSoftmax1: ls1.flat(),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeCells(q2, -1, true),
         edges: [],
-        description: `Done: mean swapped-prediction loss ${loss.toFixed(6)} over ${b} samples.`,
+        description: `Mean swapped-prediction loss ${loss.toFixed(6)} over ${b} samples.`,
         codeLineNumber: 5,
         layout: "grid",
         meta: {
@@ -193,6 +246,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             loss,
             sampleLosses,
             assignments: q1.flat(),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(q2, -1, true),
+        edges: [],
+        description: `Record the assignment matrix and per-sample losses [${sampleLosses.map((v) => v.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            step,
+            rows: b,
+            cols: k,
+            loss,
+            sampleLosses,
+            assignments: q1.flat(),
+            done: true,
         },
     };
 }

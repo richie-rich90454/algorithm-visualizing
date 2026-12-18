@@ -112,6 +112,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const target = task.target ?? labels[labels.length - 1] ?? start;
     const message = Math.max(0, task.message ?? 8);
 
+    if (start === target) {
+        yield snap(`Start equals target: the quickest route is trivially 0.`, 6, {
+            distance: 0,
+            path: start,
+        });
+        return;
+    }
+
     const capacities = [
         ...new Set(Object.values(wadj).flatMap((vs) => vs.map(([, , cap]) => cap))),
     ].sort((a, b) => b - a);
@@ -203,32 +211,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (length < Infinity) {
             const time = length + message / c;
-            yield snap(
-                `Candidate time is ${length} + ${message}/${c} = ${time.toFixed(3)}.`,
-                4,
-                {
-                    capacities: capacities.length,
-                    best: best === Infinity ? -1 : best,
-                    threshold: c,
-                    candidate: time,
-                },
-            );
+            yield snap(`Candidate time is ${length} + ${message}/${c} = ${time.toFixed(3)}.`, 4, {
+                capacities: capacities.length,
+                best: best === Infinity ? -1 : best,
+                threshold: c,
+                candidate: time,
+            });
             step += 1;
 
             if (time < best) {
                 best = time;
                 bestCapacity = c;
                 bestPath = path;
-                yield snap(
-                    `New best: ${time.toFixed(3)} with bottleneck ${c}.`,
-                    5,
-                    {
-                        capacities: capacities.length,
-                        best,
-                        threshold: c,
-                        candidate: time,
-                    },
-                );
+                yield snap(`New best: ${time.toFixed(3)} with bottleneck ${c}.`, 5, {
+                    capacities: capacities.length,
+                    best,
+                    threshold: c,
+                    candidate: time,
+                });
                 step += 1;
             }
         }

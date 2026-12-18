@@ -29,7 +29,9 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 /** Multiply a square matrix by a vector. */
 function matVec(matrix: number[][], vector: number[]): number[] {
-    return matrix.map((row) => row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0));
+    return matrix.map((row) =>
+        row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0),
+    );
 }
 
 /** Dot product of two vectors. */
@@ -55,7 +57,13 @@ function makeBars(vector: number[], state: EntityState): VisualEntity[] {
 
 /** The conjugate gradient generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { A?: number[][]; b?: number[]; iterations?: number; tolerance?: number } | null) ?? {};
+    const task =
+        (input as {
+            A?: number[][];
+            b?: number[];
+            iterations?: number;
+            tolerance?: number;
+        } | null) ?? {};
     const A: number[][] =
         Array.isArray(task.A) && task.A.length > 0
             ? task.A.map((row) => (Array.isArray(row) ? [...row] : []))
@@ -66,9 +74,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const b: number[] = Array.isArray(task.b) && task.b.length === A.length ? [...task.b] : [1, 2];
     const iterations =
         typeof task.iterations === "number" && task.iterations >= 1
-            ? Math.floor(task.iterations)
+            ? Math.min(1000, Math.floor(task.iterations))
             : Math.max(A.length, 10);
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
 
     const n = A.length;
     let x: number[] = Array.from({ length: n }, () => 0);
@@ -91,13 +100,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let iteration = 0; iteration < iterations; iteration += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(x, "idle"),
+            edges: [],
+            description: `Iteration ${iteration + 1}: direction p = [${p.map((value) => value.toFixed(3)).join(", ")}], residual norm ${Math.sqrt(rsold).toExponential(2)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                iteration: used,
+                residual: Math.sqrt(rsold),
+                converged: false,
+                solution: [...x],
+            },
+        };
+        step += 1;
         const Ap = matVec(A, p);
         const denominator = dot(p, Ap);
-        if (!Number.isFinite(denominator) || Math.abs(denominator) < 1e-18 || rsold < tolerance * tolerance) {
+        if (
+            !Number.isFinite(denominator) ||
+            Math.abs(denominator) < 1e-18 ||
+            rsold < tolerance * tolerance
+        ) {
             converged = rsold < tolerance * tolerance;
             break;
         }
         const alpha = rsold / denominator;
+        yield {
+            stepNumber: step,
+            entities: makeBars(x, "comparing"),
+            edges: [],
+            description: `A p = [${Ap.map((value) => value.toFixed(3)).join(", ")}], so alpha = ${alpha.toFixed(6)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                iteration: used,
+                residual: Math.sqrt(rsold),
+                converged: false,
+                alpha,
+                solution: [...x],
+            },
+        };
+        step += 1;
         x = x.map((value, index) => value + alpha * (p[index] ?? 0));
         r = r.map((value, index) => value - alpha * (Ap[index] ?? 0));
         const rsnew = dot(r, r);
@@ -113,12 +157,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { iteration: used, residual: Math.sqrt(rsnew), converged, solution: [...x] },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(x, converged ? "sorted" : "comparing"),
+            edges: [],
+            description: converged
+                ? `Residual norm ${Math.sqrt(rsnew).toExponential(2)} is below tolerance; stopping.`
+                : `Residual norm ${Math.sqrt(rsnew).toExponential(2)} is still above tolerance; continuing.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { iteration: used, residual: Math.sqrt(rsnew), converged, solution: [...x] },
+        };
+        step += 1;
         if (converged) {
             break;
         }
         const beta = rsnew / rsold;
         p = r.map((value, index) => value + beta * (p[index] ?? 0));
         rsold = rsnew;
+        yield {
+            stepNumber: step,
+            entities: makeBars(x, "comparing"),
+            edges: [],
+            description: `beta = ${beta.toFixed(6)}; refreshed direction p = [${p.map((value) => value.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: {
+                iteration: used,
+                residual: Math.sqrt(rsnew),
+                converged,
+                beta,
+                solution: [...x],
+            },
+        };
+        step += 1;
     }
 
     yield {
@@ -178,12 +250,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with x zero, residual r equal to b, and direction p equal to r",
         "for each allowed iteration",
-        "compute the matrix-vector product A times p",
-        "set alpha to r dot r over p dot A p",
+        "compute the matrix-vector product A times p and set alpha to r dot r over p dot A p",
         "update the solution x and the residual r",
         "stop when the residual norm is below tolerance",
-        "set beta to the new r dot r over the old r dot r",
-        "refresh the direction p and continue",
+        "set beta to the new r dot r over the old r dot r and refresh the direction p",
         "done: report the solution estimate and residual",
     ],
 };

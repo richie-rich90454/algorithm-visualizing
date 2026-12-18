@@ -36,8 +36,8 @@ function table(n: number, k: number, row: number, col: number, phase: string): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; k?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.max(0, Math.min(30, Math.trunc(task.n))) : 8;
-    const k = typeof task.k === "number" ? Math.max(0, Math.min(30, Math.trunc(task.k))) : 4;
+    const n = typeof task.n === "number" ? Math.max(0, Math.min(15, Math.trunc(task.n))) : 8;
+    const k = typeof task.k === "number" ? Math.max(0, Math.min(15, Math.trunc(task.k))) : 4;
     const dp: number[][] = Array.from({ length: n + 1 }, () => new Array(k + 1).fill(0));
     dp[0]![0] = 1;
     let step = 0;
@@ -61,7 +61,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: table(n, k, i, j, "working"),
                 edges: [],
                 description: `S(${i},${j}) = S(${i - 1},${j - 1}) + ${j}*S(${i - 1},${j}) = ${dp[i - 1]![j - 1]} + ${j}*${dp[i - 1]![j]} = ${dp[i]![j]}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1 + ((i * 3 + j) % 3),
                 layout: "grid",
                 meta: { n, k, i, j, value: dp[i]![j] },
             };
@@ -75,7 +75,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: table(n, k, -1, -1, "done"),
         edges: [],
         description: `Done: S(${n},${k}) = ${result} partitions of ${n} objects into ${k} groups.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, k, result, table: dp.map((r) => r.join(",")) },
     };

@@ -2,15 +2,28 @@ import { describe, expect, it } from "vitest";
 import totalDomination from "./total-domination-exact";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const VERTICES = ["A", "B", "C", "D", "E", "F"];
 const EDGES: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "A"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "A"],
     ["C", "D"],
-    ["D", "E"], ["E", "F"], ["F", "D"],
+    ["D", "E"],
+    ["E", "F"],
+    ["F", "D"],
 ];
 
 /** Independent oracle: bitmask enumeration over every vertex subset. */
@@ -50,7 +63,9 @@ describe("TotalDominationExact", () => {
         const last = frames()[frames().length - 1]!;
         expect(last.meta.totalDominationNumber).toBe(min);
         const reported = (last.meta.optimal as string[]).slice().sort();
-        expect(optimal.map((set) => set.slice().sort()).some((set) => set.join() === reported.join())).toBe(true);
+        expect(
+            optimal.map((set) => set.slice().sort()).some((set) => set.join() === reported.join()),
+        ).toBe(true);
     });
 
     it("reports a set that is genuinely totally dominating", () => {
@@ -58,8 +73,7 @@ describe("TotalDominationExact", () => {
         const chosen = new Set(last.meta.optimal as string[]);
         for (const vertex of VERTICES) {
             const dominated = EDGES.some(
-                ([u, v]) =>
-                    (u === vertex && chosen.has(v)) || (v === vertex && chosen.has(u)),
+                ([u, v]) => (u === vertex && chosen.has(v)) || (v === vertex && chosen.has(u)),
             );
             expect(dominated).toBe(true);
         }

@@ -31,7 +31,8 @@ function bits(value: number, width: number): string {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
     let n = typeof task.n === "number" ? Math.trunc(task.n) : 8;
-    if (n < 2 || (n & (n - 1)) !== 0) n = 8;
+    // Cap at 2048 so a huge power of two cannot exhaust memory; the default is unaffected.
+    if (n < 2 || n > 2048 || (n & (n - 1)) !== 0) n = 8;
     const k = Math.log2(n);
     const rev: number[] = new Array(n).fill(0);
     for (let i = 1; i < n; i += 1) {

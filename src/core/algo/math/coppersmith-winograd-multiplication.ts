@@ -94,10 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(
-            [...a, ...b],
-            [...a.map((v) => `a=${v}`), ...b.map((v) => `b=${v}`)],
-        ),
+        entities: makeCells([...a, ...b], [...a.map((v) => `a=${v}`), ...b.map((v) => `b=${v}`)]),
         edges: [],
         description: `Multiplying two polynomials of lengths ${a.length} and ${b.length} with an FFT.`,
         codeLineNumber: 0,
@@ -112,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells([0], ["0"]),
             edges: [],
             description: "An empty factor gives the zero polynomial.",
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { step, result: [] },
         };
@@ -128,11 +125,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < a.length; i += 1) reA[i] = a[i]!;
     for (let i = 0; i < b.length; i += 1) reB[i] = b[i]!;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(
+            [...reA],
+            reA.map((_, i) => `a[${i}]`),
+        ),
+        edges: [],
+        description: `Zero-pad a and b to the power-of-two length n = ${n}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { step, n, lenA: a.length, lenB: b.length },
+    };
+    step += 1;
+
     fft(reA, imA, false);
     fft(reB, imB, false);
     yield {
         stepNumber: step,
-        entities: makeCells(magnitudes(reA, imA), reA.map((_, i) => `A(w^${i})`), 0),
+        entities: makeCells(
+            magnitudes(reA, imA),
+            reA.map((_, i) => `A(w^${i})`),
+            0,
+        ),
         edges: [],
         description: `Forward FFT of A completed at ${n} roots of unity.`,
         codeLineNumber: 2,
@@ -149,7 +164,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         stepNumber: step,
-        entities: makeCells(magnitudes(reProd, imProd), reProd.map((_, i) => `P(w^${i})`), 0),
+        entities: makeCells(
+            magnitudes(reProd, imProd),
+            reProd.map((_, i) => `P(w^${i})`),
+            0,
+        ),
         edges: [],
         description: "Pointwise product of the two spectra computed.",
         codeLineNumber: 3,
@@ -167,7 +186,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(result, result.map((v, i) => `c${i}=${v}`), 0),
+        entities: makeCells(
+            result,
+            result.map((v, i) => `c${i}=${v}`),
+            0,
+        ),
         edges: [],
         description: `Product coefficients: [${result.join(", ")}].`,
         codeLineNumber: 4,
@@ -210,11 +233,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "input coefficient arrays a and b",
-        "zero-pad a and b to length n",
-        "choose power-of-two transform length n; compute the forward FFT of each array",
+        "choose power-of-two transform length n and zero-pad a and b",
+        "compute the forward FFT of each array",
         "multiply the two spectra pointwise",
-        "compute the inverse FFT of the product; done: the product polynomial coefficients; round the first deg(a)+deg(b)+1 coefficients",
-            ],
+        "compute the inverse FFT; done: round the first deg(a)+deg(b)+1 coefficients",
+    ],
 };
 
 export default module;

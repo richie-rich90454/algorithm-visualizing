@@ -12,7 +12,13 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
         expect(frame.entities.every((e) => e.type === "node")).toBe(true);
-        expect(frame.edges.every((e) => frame.entities.some((n) => n.id === e.sourceId) && frame.entities.some((n) => n.id === e.targetId))).toBe(true);
+        expect(
+            frame.edges.every(
+                (e) =>
+                    frame.entities.some((n) => n.id === e.sourceId) &&
+                    frame.entities.some((n) => n.id === e.targetId),
+            ),
+        ).toBe(true);
         expect(frame.description.length).toBeGreaterThanOrEqual(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
@@ -51,7 +57,9 @@ describe("Newton Polygon", () => {
                 const left = hull[i]!;
                 const right = hull[i + 1]!;
                 for (const point of points) {
-                    const lineY = left[1] + ((right[1] - left[1]) / (right[0] - left[0])) * (point[0] - left[0]);
+                    const lineY =
+                        left[1] +
+                        ((right[1] - left[1]) / (right[0] - left[0])) * (point[0] - left[0]);
                     expect(point[1]).toBeGreaterThanOrEqual(lineY - 1e-9);
                 }
             }
@@ -61,8 +69,18 @@ describe("Newton Polygon", () => {
     it("matches the hand-worked default example", () => {
         const frames = [...mod.run(mod.defaultInput)];
         const final = frames[frames.length - 1]?.meta;
-        expect(final?.["hull"]).toEqual([[0, 3], [3, 0]]);
+        expect(final?.["hull"]).toEqual([
+            [0, 3],
+            [3, 0],
+        ]);
         expect(final?.["slopes"]).toEqual([-1]);
+    });
+
+    it("falls back to a valid prime when the input is not a prime", () => {
+        for (const prime of [1, 0, 0.5, -2]) {
+            const frames = [...mod.run({ prime, coefficients: [8, 0, 2, 1] })];
+            expect(frames[frames.length - 1]?.meta?.["prime"]).toBe(2);
+        }
     });
 
     it("terminates cleanly", () => {

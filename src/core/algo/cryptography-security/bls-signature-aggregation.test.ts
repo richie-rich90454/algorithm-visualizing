@@ -8,7 +8,7 @@ import mod from "./bls-signature-aggregation";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], signers: number): void {
-    expect(frames.length).toBe(signers + 3);
+    expect(frames.length).toBe(signers + 7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

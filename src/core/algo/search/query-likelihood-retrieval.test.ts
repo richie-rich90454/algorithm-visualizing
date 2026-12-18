@@ -63,7 +63,12 @@ describe("QueryLikelihoodRetrieval", () => {
     });
 
     it("matches an independent implementation of the smoothed likelihood", () => {
-        const documents = ["the quick brown fox", "quick quick fox", "brown fox jumps", "the lazy dog"];
+        const documents = [
+            "the quick brown fox",
+            "quick quick fox",
+            "brown fox jumps",
+            "the lazy dog",
+        ];
         const expected = oracleScores(documents, "quick fox", 5);
         const final = collect(mod.defaultInput).at(-1)!;
         const scores = final.meta.scores as number[];
@@ -73,7 +78,12 @@ describe("QueryLikelihoodRetrieval", () => {
     });
 
     it("ranks documents exactly like the oracle", () => {
-        const documents = ["the quick brown fox", "quick quick fox", "brown fox jumps", "the lazy dog"];
+        const documents = [
+            "the quick brown fox",
+            "quick quick fox",
+            "brown fox jumps",
+            "the lazy dog",
+        ];
         const expectedScores = oracleScores(documents, "quick fox", 5);
         const expectedOrder = documents
             .map((_, index) => index)

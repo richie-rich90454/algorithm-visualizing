@@ -44,8 +44,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         C: ["B", "D"],
         D: ["C"],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
-    const vertices = labels.length > 0 ? labels : ["A"];
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
+    const vertices = labels;
     const nodes = makeGraphNodes(vertices);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -121,8 +123,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let solution: Record<string, number> | null = null;
+    const MAX_STEPS = 20000;
+    let capped = false;
 
     function* search(index: number): Generator<VisualFrame, boolean, unknown> {
+        if (step > MAX_STEPS) {
+            capped = true;
+            return false;
+        }
         if (index === vertices.length) {
             solution = Object.fromEntries(value);
             return true;
@@ -173,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             usedLabel[candidate] = true;
             for (const [, d] of diffs) usedDiff[d] = true;
             setN(v, "sorted");
-            yield snap(`Keep label ${candidate} on ${v}.`, 5, { accepted: candidate });
+            yield snap(`Keep label ${candidate} on ${v}.`, 4, { accepted: candidate });
             step += 1;
 
             if (yield* search(index + 1)) return true;
@@ -194,14 +202,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const v of vertices) setN(v, "sorted");
         yield snap(
             `Graceful labeling: ${vertices.map((v) => `${v}=${(solution as Record<string, number>)[v]}`).join(", ")}.`,
-            6,
+            5,
             {
                 graceful: true,
                 labeling: vertices.map((v) => (solution as Record<string, number>)[v]).join(","),
             },
         );
+    } else if (capped) {
+        yield snap(
+            `Search budget of ${MAX_STEPS} steps exhausted; whether a graceful labeling exists is undecided.`,
+            5,
+            { graceful: "undecided", capped: true },
+        );
     } else {
-        yield snap("No graceful labeling exists for this graph.", 6, { graceful: false });
+        yield snap("No graceful labeling exists for this graph.", 5, { graceful: false });
     }
 }
 
@@ -244,8 +258,7 @@ const module: AlgorithmModule = {
         "assign labels to vertices one at a time",
         "for the next vertex, try each unused label from 0 to m",
         "compute the difference for each edge to an already labeled neighbor",
-        "reject the label if a difference repeats or is zero",
-        "otherwise keep the label and continue with the next vertex",
+        "reject the label if a difference repeats or is zero, otherwise keep it and continue with the next vertex",
         "done: report a complete graceful labeling, or none",
     ],
 };

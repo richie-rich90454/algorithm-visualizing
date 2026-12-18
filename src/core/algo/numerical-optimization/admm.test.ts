@@ -35,7 +35,10 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 describe("ADMM", () => {
     it("reaches the closed-form optimum of the diagonal problem", () => {
         const input = mod.defaultInput as {
-            diagonal: number[]; b: number[]; lambda: number; rho: number;
+            diagonal: number[];
+            b: number[];
+            lambda: number;
+            rho: number;
         };
         const frames = [...mod.run({ ...input, iterations: 200 })];
         checkFrames(frames, input.b.length);
@@ -52,7 +55,12 @@ describe("ADMM", () => {
     });
 
     it("satisfies the soft-threshold update and residual definitions at each step", () => {
-        const input = mod.defaultInput as { lambda: number; rho: number; diagonal: number[]; b: number[] };
+        const input = mod.defaultInput as {
+            lambda: number;
+            rho: number;
+            diagonal: number[];
+            b: number[];
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.b.length);
         const threshold = input.lambda / input.rho;

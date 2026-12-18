@@ -31,8 +31,15 @@ interface Input {
     edges?: Array<[string, string]>;
 }
 
+const MAX_VERTICES = 18;
+
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "F"], ["B", "E"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "E"],
+    ["E", "F"],
+    ["B", "E"],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -41,7 +48,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = [a, b].sort().join("|");
@@ -64,7 +72,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         simpleAdjacency[a]?.push(b);
         simpleAdjacency[b]?.push(a);
     }
-    const neighborMask = adjacency.map((neighbors) => neighbors.reduce((mask, w) => mask | (1 << w), 0));
+    const neighborMask = adjacency.map((neighbors) =>
+        neighbors.reduce((mask, w) => mask | (1 << w), 0),
+    );
     const popcount = (mask: number): number => {
         let total = 0;
         for (let value = mask; value > 0; value &= value - 1) total += 1;
@@ -92,8 +102,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const node of nodes) {
             const vertex = index.get(node.id.replace("node-", "")) ?? -1;
             const available = (mask & (1 << vertex)) !== 0;
-            node.state = done ? "sorted" : !available ? "unvisited" : vertex === chosen ? "highlight" : "visited";
-            if (!done && chosen >= 0 && ((neighborMask[chosen] ?? 0) & (1 << vertex)) !== 0 && !available) {
+            node.state = done
+                ? "sorted"
+                : !available
+                  ? "unvisited"
+                  : vertex === chosen
+                    ? "highlight"
+                    : "visited";
+            if (
+                !done &&
+                chosen >= 0 &&
+                ((neighborMask[chosen] ?? 0) & (1 << vertex)) !== 0 &&
+                !available
+            ) {
                 node.state = "error";
             }
         }
@@ -115,13 +136,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     function* count(mask: number): Generator<VisualFrame, number, unknown> {
         if (mask === 0) {
-            const frame = snap("No vertices remain: the empty choice counts once.", 1, mask, -1, { mask, count: 1 });
+            const frame = snap("No vertices remain: the empty choice counts once.", 1, mask, -1, {
+                mask,
+                count: 1,
+            });
             if (frame) yield frame;
             return 1;
         }
         const cached = memo.get(mask);
         if (cached !== undefined) {
-            const frame = snap(`Memo hit for this vertex subset: reuse ${cached}.`, 5, mask, -1, { mask, count: cached, memo: true });
+            const frame = snap(`Memo hit for this vertex subset: reuse ${cached}.`, 5, mask, -1, {
+                mask,
+                count: cached,
+                memo: true,
+            });
             if (frame) yield frame;
             return cached;
         }
@@ -202,7 +230,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { vertices: n, edges: pairs.length },
     );
     if (setup) yield setup;
-    const total = yield* count(fullMask);
+    if (n > MAX_VERTICES) {
+        yield {
+            stepNumber: step,
+            entities: nodes.map((node) => ({ ...node })),
+            edges: edges.map((edge) => ({ ...edge })),
+            description: `Input has ${n} vertices; the exact count is capped at ${MAX_VERTICES}, so the total is undecided.`,
+            codeLineNumber: 6,
+            layout: "graph",
+            meta: { count: "undecided", capped: true, vertices: n, edges: pairs.length },
+        };
+        return;
+    }
+    const total = pairs.length === 0 ? 1 : yield* count(fullMask);
 
     yield {
         stepNumber: step,

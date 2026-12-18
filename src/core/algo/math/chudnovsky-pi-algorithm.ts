@@ -61,7 +61,7 @@ function compute(terms: number): Row[] {
             denominator *= 3 * k - j;
         }
         denominator *= k * k * k * POW;
-        term = -term * (numerator / denominator) * (A0 + A1 * k) / (A0 + A1 * (k - 1));
+        term = (-term * (numerator / denominator) * (A0 + A1 * k)) / (A0 + A1 * (k - 1));
         sum += term;
         rows.push({ index: k, term, sum, pi: CONSTANT / sum });
     }
@@ -83,7 +83,11 @@ function makeEntities(rows: Row[], done: boolean): VisualEntity[] {
                 type: "cell" as const,
                 label: `${name}=${fmt(value)}`,
                 value,
-                state: (done ? "sorted" : row === rows[rows.length - 1] ? "highlight" : "idle") as EntityState,
+                state: (done
+                    ? "sorted"
+                    : row === rows[rows.length - 1]
+                      ? "highlight"
+                      : "idle") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -97,38 +101,75 @@ function makeEntities(rows: Row[], done: boolean): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ChudnovskyInput | null) ?? {};
-    const terms = typeof task.terms === "number" && task.terms > 0
-        ? Math.max(1, Math.trunc(task.terms))
-        : 3;
+    const terms =
+        typeof task.terms === "number" && task.terms > 0
+            ? Math.min(12, Math.max(1, Math.trunc(task.terms)))
+            : 3;
     const allRows = compute(terms);
 
+    let step = 0;
     for (let i = 0; i < allRows.length; i += 1) {
         const visible = allRows.slice(0, i + 1);
         const row = allRows[i];
-        yield {
-            stepNumber: i,
-            entities: makeEntities(visible, false),
-            edges: [],
-            description: `Term ${row?.index ?? 0}: the partial sum gives pi about ${fmt(row?.pi ?? 0)}.`,
-            codeLineNumber: i === 0 ? 0 : 3,
-            layout: "grid",
-            meta: {
-                rows: visible.length,
-                cols: 4,
-                term: row?.index ?? 0,
-                pi: row?.pi ?? 0,
-                error: Math.abs((row?.pi ?? 0) - Math.PI),
-            },
+        const meta = {
+            rows: visible.length,
+            cols: 4,
+            term: row?.index ?? 0,
+            pi: row?.pi ?? 0,
+            error: Math.abs((row?.pi ?? 0) - Math.PI),
         };
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(visible, false),
+                edges: [],
+                description: `Set C = 426880 sqrt(10005) and start the sum S at ${A0}.`,
+                codeLineNumber: 0,
+                layout: "grid",
+                meta,
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeEntities(visible, false),
+                edges: [],
+                description: `First estimate pi = C/S = ${fmt(row?.pi ?? 0)}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta,
+            };
+            step += 1;
+        } else {
+            yield {
+                stepNumber: step,
+                entities: makeEntities(visible, false),
+                edges: [],
+                description: `Term ${row?.index}: ${fmt(row?.term ?? 0)}; partial sum ${fmt(row?.sum ?? 0)}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta,
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeEntities(visible, false),
+                edges: [],
+                description: `Estimate pi = C/S = ${fmt(row?.pi ?? 0)}.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     const final = allRows[allRows.length - 1];
     yield {
-        stepNumber: allRows.length,
+        stepNumber: step,
         entities: makeEntities(allRows, true),
         edges: [],
         description: `Done after ${terms} term(s): pi is about ${fmt(final?.pi ?? 0)} with error ${fmt(Math.abs((final?.pi ?? 0) - Math.PI))}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: allRows.length,
@@ -150,8 +191,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set the constant C to 426880 times sqrt(10005)",
         "start the sum at 13591409 and emit the first estimate C/S",
-        "for each later term k, update it by the factorial ratio times the linear factor",
-        "add the signed term to the running sum",
+        "for each later term k, update it by the factorial ratio times the linear factor and add it to the sum",
         "emit the estimate C/S for the new partial sum",
         "done: report the final pi estimate",
     ],

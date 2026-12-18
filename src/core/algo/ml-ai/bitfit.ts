@@ -51,7 +51,8 @@ export function bitFitStep(
     const biasAfter = bias.map((value, i) => value - lr * (gradBias[i] ?? 0));
     const yAfter = weights.map((row, i) => dot(row, x) + (biasAfter[i] ?? 0));
     const lossBefore = 0.5 * error.reduce((sum, value) => sum + value * value, 0);
-    const lossAfter = 0.5 * yAfter.reduce((sum, value, i) => sum + (value - (target[i] ?? 0)) ** 2, 0);
+    const lossAfter =
+        0.5 * yAfter.reduce((sum, value, i) => sum + (value - (target[i] ?? 0)) ** 2, 0);
     return { yBefore, gradBias, gradWeight, biasAfter, yAfter, lossBefore, lossAfter };
 }
 
@@ -92,7 +93,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Linear layer with ${m} outputs: freeze ${m * d} weights, train ${m} biases.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { x, y: r.yBefore, frozenWeights: m * d, trainableBiases: m, lossBefore: Number(r.lossBefore.toFixed(8)), phase: "before" },
+        meta: {
+            x,
+            y: r.yBefore,
+            frozenWeights: m * d,
+            trainableBiases: m,
+            lossBefore: Number(r.lossBefore.toFixed(8)),
+            phase: "before",
+        },
     };
     step += 1;
 
@@ -101,9 +109,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(r.gradBias, "comparing"),
         edges: [],
         description: "Compute the loss gradient; only the bias component is kept for the update.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            x,
+            gradBias: r.gradBias,
+            phase: "gradient",
+            frozenWeights: m * d,
+            trainableBiases: m,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(
+            r.gradWeight.map((row) => Math.hypot(...row)),
+            "idle",
+        ),
+        edges: [],
+        description: `The weight gradients (${r.gradWeight.flat().length} values) are computed but discarded: BitFit keeps only the bias gradient.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { x, gradBias: r.gradBias, phase: "gradient", frozenWeights: m * d, trainableBiases: m },
+        meta: {
+            x,
+            gradWeight: r.gradWeight.flat(),
+            phase: "discard",
+            frozenWeights: m * d,
+            trainableBiases: m,
+        },
     };
     step += 1;
 
@@ -114,7 +148,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Move each bias against its gradient with step size ${lr}; weights stay fixed.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { x, bias: bias, biasAfter: r.biasAfter, phase: "update", frozenWeights: m * d, trainableBiases: m },
+        meta: {
+            x,
+            bias: bias,
+            biasAfter: r.biasAfter,
+            phase: "update",
+            frozenWeights: m * d,
+            trainableBiases: m,
+        },
     };
     step += 1;
 
@@ -181,13 +222,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "freeze all weight matrices",
-        "predict with the fixed weights plus the current biases",
+        "freeze all weight matrices and predict with the fixed weights plus the current biases",
         "compute the loss gradient for the biases",
         "ignore the weight gradients entirely",
         "move each bias against its gradient",
-        "recompute the prediction and the loss",
-        "done: report the updated biases and loss",
+        "recompute the prediction and the loss, then report the updated biases",
     ],
 };
 

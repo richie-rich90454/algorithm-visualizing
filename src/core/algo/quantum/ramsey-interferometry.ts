@@ -98,9 +98,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const phi = Number.isFinite(Number(task.phi)) ? Number(task.phi) : Math.PI / 3;
     const sweep = Math.max(2, Math.min(24, Math.floor(Number(task.sweep ?? 8)) || 8));
 
-    let state: Complex[] = [{ re: 1, im: 0 }, { re: 0, im: 0 }];
+    let state: Complex[] = [
+        { re: 1, im: 0 },
+        { re: 0, im: 0 },
+    ];
     let step = 0;
-    const frame = (stateName: EntityState, description: string, line: number, extra: Record<string, unknown> = {}) => ({
+    const frame = (
+        stateName: EntityState,
+        description: string,
+        line: number,
+        extra: Record<string, unknown> = {},
+    ) => ({
         stepNumber: step,
         entities: makeBars(state, stateName),
         edges: [],
@@ -120,24 +128,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     state = pulse(state);
-    yield frame("comparing", "The first half-pi pulse creates an equal superposition.", 1, { stage: "pulse-one" });
+    yield frame("comparing", "The first half-pi pulse creates an equal superposition.", 1, {
+        stage: "pulse-one",
+    });
     step += 1;
 
     state = phase(state, phi);
-    yield frame("pivot", `Free evolution imprints a relative phase of ${phi.toFixed(4)} radians.`, 2, { stage: "phase" });
+    yield frame(
+        "pivot",
+        `Free evolution imprints a relative phase of ${phi.toFixed(4)} radians.`,
+        2,
+        { stage: "phase" },
+    );
     step += 1;
 
     state = pulse(state);
-    yield frame("active", "The second half-pi pulse mixes the amplitudes.", 3, { stage: "pulse-two" });
+    yield frame("active", "The second half-pi pulse mixes the amplitudes.", 3, {
+        stage: "pulse-two",
+    });
     step += 1;
 
-    yield frame("sorted", "Measurement projects onto the two basis states.", 4, { stage: "measure" });
+    yield frame("sorted", "Measurement projects onto the two basis states.", 4, {
+        stage: "measure",
+    });
     step += 1;
 
     const fringes: number[] = [];
     for (let k = 0; k < sweep; k += 1) {
         const samplePhi = (2 * Math.PI * k) / sweep;
-        const sample = pulse(phase(pulse([{ re: 1, im: 0 }, { re: 0, im: 0 }]), samplePhi));
+        const sample = pulse(
+            phase(
+                pulse([
+                    { re: 1, im: 0 },
+                    { re: 0, im: 0 },
+                ]),
+                samplePhi,
+            ),
+        );
         const probs = probabilities(sample);
         fringes.push(probs[0] ?? 0);
         yield {

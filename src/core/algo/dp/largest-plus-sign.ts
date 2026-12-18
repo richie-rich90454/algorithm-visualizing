@@ -79,13 +79,17 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { grid?: number[][] } | null) ?? {};
-    const grid =
-        task.grid ??
-        [
-            [0, 1, 0],
-            [1, 1, 1],
-            [0, 1, 0],
-        ];
+    const grid = (
+        Array.isArray(task.grid) && task.grid.length > 0
+            ? task.grid
+            : [
+                  [0, 1, 0],
+                  [1, 1, 1],
+                  [0, 1, 0],
+              ]
+    )
+        .slice(0, 20)
+        .map((row) => (Array.isArray(row) ? row : []).slice(0, 20).map((v) => (Number(v) ? 1 : 0)));
     const rows = grid.length;
     const cols = grid[0]?.length ?? 0;
     const arms: Arms = {

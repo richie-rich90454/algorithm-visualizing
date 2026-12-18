@@ -50,9 +50,13 @@ function mulberry32(seed: number): () => number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as
-            | { n?: number; blocks?: number; pIn?: number; pOut?: number; seed?: number }
-            | null) ?? {};
+        (input as {
+            n?: number;
+            blocks?: number;
+            pIn?: number;
+            pOut?: number;
+            seed?: number;
+        } | null) ?? {};
     const n = Math.max(0, Math.min(12, Math.floor(task.n ?? DEFAULT_INPUT.n)));
     const blocks = Math.max(1, Math.min(n || 1, Math.floor(task.blocks ?? DEFAULT_INPUT.blocks)));
     const pIn = Math.max(0, Math.min(1, task.pIn ?? DEFAULT_INPUT.pIn));
@@ -71,7 +75,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const random = mulberry32(seed);
 
     let step = 0;
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),

@@ -44,14 +44,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let currentBit = -1;
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"] = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         [...bits].forEach((bit, index) => {
-            const state: EntityState = index === currentBit ? "comparing" : index < currentBit ? "sorted" : "idle";
+            const state: EntityState =
+                index === currentBit ? "comparing" : index < currentBit ? "sorted" : "idle";
             entities.push(cell(0, index, bit, state));
         });
         symbols.forEach((symbol, index) => {
-            entities.push(cell(1, index, symbol, index >= symbols.length - 2 ? "active" : "sorted"));
+            entities.push(
+                cell(1, index, symbol, index >= symbols.length - 2 ? "active" : "sorted"),
+            );
         });
         return {
             stepNumber: step,
@@ -83,12 +90,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             symbols.push("L", "H");
         }
 
-        yield frame(`Append ${symbols.slice(-2).join("")} for a running total of ${symbols.length} symbols.`, 4);
+        yield frame(
+            `Append ${symbols.slice(-2).join("")} for a running total of ${symbols.length} symbols.`,
+            4,
+        );
         step += 1;
     }
 
     currentBit = bits.length;
-    yield frame(`Done: ${bits.length} bits became ${symbols.length} symbols with a transition in every bit.`, 5);
+    yield frame(
+        `Done: ${bits.length} bits became ${symbols.length} symbols with a transition in every bit.`,
+        5,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -129,7 +142,7 @@ const module: AlgorithmModule = {
             "Tanenbaum and Wetherall, Computer Networks, data link layer",
         ],
         workedExample:
-            'For bits "10110010" the symbols are 01 10 01 01 10 10 10 01, giving "0110010110101001".',
+            'For bits "10110010" the symbols are 01 10 01 01 10 10 01 10, giving "0110010110100110".',
     },
 };
 

@@ -81,7 +81,14 @@ function makeCells(
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
                 label: rows[row]![col] ?? "-",
-                value: row === 0 ? (coverage[col] ? 1 : 0) : row === 1 ? successes[col] ?? 0 : damages[col] ?? 0,
+                value:
+                    row === 0
+                        ? coverage[col]
+                            ? 1
+                            : 0
+                        : row === 1
+                          ? (successes[col] ?? 0)
+                          : (damages[col] ?? 0),
                 state,
                 x: 0,
                 y: 0,
@@ -102,14 +109,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             budget?: number;
             mitigation?: number;
         } | null) ?? {};
-    const rawTargets = Array.isArray(task.targets) && task.targets.length > 0
-        ? task.targets
-        : [
-              { name: "terminal", value: 10, success: 0.5 },
-              { name: "gate", value: 8, success: 0.5 },
-              { name: "depot", value: 8, success: 0.5 },
-              { name: "bridge", value: 6, success: 0.5 },
-          ];
+    const rawTargets =
+        Array.isArray(task.targets) && task.targets.length > 0
+            ? task.targets
+            : [
+                  { name: "terminal", value: 10, success: 0.5 },
+                  { name: "gate", value: 8, success: 0.5 },
+                  { name: "depot", value: 8, success: 0.5 },
+                  { name: "bridge", value: 6, success: 0.5 },
+              ];
     const targets: Target[] = rawTargets.slice(0, 8).map((target, index) => ({
         name: typeof target?.name === "string" ? target.name : `t${index}`,
         value: Math.max(0, Number(target?.value ?? 1)),
@@ -156,7 +164,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Allocation ${allocation.map((i) => targets[i]?.name).join(", ") || "none"}: cover these targets.`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { ...base, allocation, coverage, successes, damages, loss, attacker, evaluated, bestLoss, bestAllocation },
+            meta: {
+                ...base,
+                allocation,
+                coverage,
+                successes,
+                damages,
+                loss,
+                attacker,
+                evaluated,
+                bestLoss,
+                bestAllocation,
+            },
         };
         step += 1;
 
@@ -167,7 +186,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: [],
             codeLineNumber: 2,
             layout: "grid",
-            meta: { ...base, allocation, coverage, successes, damages, loss, attacker, evaluated, bestLoss, bestAllocation },
+            meta: {
+                ...base,
+                allocation,
+                coverage,
+                successes,
+                damages,
+                loss,
+                attacker,
+                evaluated,
+                bestLoss,
+                bestAllocation,
+            },
         };
         step += 1;
 
@@ -178,7 +208,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: [],
             codeLineNumber: 3,
             layout: "grid",
-            meta: { ...base, allocation, coverage, successes, damages, loss, attacker, evaluated, bestLoss, bestAllocation },
+            meta: {
+                ...base,
+                allocation,
+                coverage,
+                successes,
+                damages,
+                loss,
+                attacker,
+                evaluated,
+                bestLoss,
+                bestAllocation,
+            },
         };
         step += 1;
 
@@ -189,7 +230,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: [],
             codeLineNumber: 4,
             layout: "grid",
-            meta: { ...base, allocation, coverage, successes, damages, loss, attacker, evaluated, bestLoss, bestAllocation },
+            meta: {
+                ...base,
+                allocation,
+                coverage,
+                successes,
+                damages,
+                loss,
+                attacker,
+                evaluated,
+                bestLoss,
+                bestAllocation,
+            },
         };
         step += 1;
 
@@ -203,7 +255,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edges: [],
                 codeLineNumber: 5,
                 layout: "grid",
-                meta: { ...base, allocation, coverage, successes, damages, loss, attacker, evaluated, bestLoss, bestAllocation },
+                meta: {
+                    ...base,
+                    allocation,
+                    coverage,
+                    successes,
+                    damages,
+                    loss,
+                    attacker,
+                    evaluated,
+                    bestLoss,
+                    bestAllocation,
+                },
             };
             step += 1;
         } else if (Math.abs(loss - bestLoss) <= 1e-12 && evaluated > 1) {
@@ -214,7 +277,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edges: [],
                 codeLineNumber: 6,
                 layout: "grid",
-                meta: { ...base, allocation, coverage, successes, damages, loss, attacker, evaluated, bestLoss, bestAllocation },
+                meta: {
+                    ...base,
+                    allocation,
+                    coverage,
+                    successes,
+                    damages,
+                    loss,
+                    attacker,
+                    evaluated,
+                    bestLoss,
+                    bestAllocation,
+                },
             };
             step += 1;
         }

@@ -18,4 +18,13 @@ describe("Robin Hood Hashing", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("lookup agrees with the plain array of inserted keys", () => {
+        const input = mod.defaultInput as { keys: number[]; query: number };
+        for (const query of [...input.keys, 999]) {
+            const frames = [...mod.run({ keys: input.keys, query })];
+            const hit = frames[frames.length - 1]!.meta.hit;
+            expect(hit).toBe(input.keys.includes(query));
+        }
+    });
 });

@@ -127,13 +127,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             round + 1 < count
                 ? "Record it and move on to the next primorial."
                 : "All requested values are found.",
-            5,
+            1,
             { fortune },
         );
         step += 1;
     }
 
-    yield frame(`Done: ${fortunes.join(", ")}.`, 6, { count }, true);
+    yield frame(`Done: ${fortunes.join(", ")}.`, 5, { count }, true);
 }
 
 const module: AlgorithmModule = {
@@ -146,11 +146,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with P ← 1 and an empty list of Fortunate numbers",
-        "multiply P by the next prime",
+        "record F and multiply P by the next prime",
         "set q ← P + 2, the first candidate above P + 1",
         "while q is not prime, increase q by 1",
-        "record F ← q - P",
-        "repeat for the requested count",
+        "the Fortunate number is F ← q - P",
         "done: return the Fortunate numbers",
     ],
     education: {

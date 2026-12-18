@@ -76,8 +76,14 @@ function gridBestWelfare(a: number[][], b: number[][]): number {
 
 describe("CorrelatedEquilibrium", () => {
     it("finds a welfare-maximizing equilibrium of Battle of the Sexes", () => {
-        const a = [[2, 0], [0, 1]];
-        const b = [[1, 0], [0, 2]];
+        const a = [
+            [2, 0],
+            [0, 1],
+        ];
+        const b = [
+            [1, 0],
+            [0, 2],
+        ];
         const fs = frames({ payoffA: a, payoffB: b });
         shapeCheck(fs);
         const last = fs[fs.length - 1];
@@ -91,8 +97,14 @@ describe("CorrelatedEquilibrium", () => {
     });
 
     it("returns the unique equilibrium of the prisoner's dilemma", () => {
-        const a = [[-1, -3], [0, -2]];
-        const b = [[-1, 0], [-3, -2]];
+        const a = [
+            [-1, -3],
+            [0, -2],
+        ];
+        const b = [
+            [-1, 0],
+            [-3, -2],
+        ];
         const fs = frames({ payoffA: a, payoffB: b });
         shapeCheck(fs);
         const p = fs[fs.length - 1]?.meta.distribution as number[];
@@ -103,13 +115,19 @@ describe("CorrelatedEquilibrium", () => {
 
     it("matches a brute-force welfare lower bound on random games", () => {
         for (let seed = 1; seed <= 8; seed += 1) {
-            let state = seed * 2654435761 >>> 0;
+            let state = (seed * 2654435761) >>> 0;
             const next = (): number => {
                 state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
                 return (state % 9) - 4;
             };
-            const a = [[next(), next()], [next(), next()]];
-            const b = [[next(), next()], [next(), next()]];
+            const a = [
+                [next(), next()],
+                [next(), next()],
+            ];
+            const b = [
+                [next(), next()],
+                [next(), next()],
+            ];
             const fs = frames({ payoffA: a, payoffB: b });
             shapeCheck(fs);
             const p = fs[fs.length - 1]?.meta.distribution as number[];

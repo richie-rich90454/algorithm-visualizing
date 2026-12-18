@@ -52,7 +52,11 @@ interface Result {
     result: number | string;
 }
 
-function makeEntities(stack: number[], pending: PendingOp[][], activeThread: number): VisualEntity[] {
+function makeEntities(
+    stack: number[],
+    pending: PendingOp[][],
+    activeThread: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     stack.forEach((value, index) => {
         entities.push({
@@ -73,9 +77,15 @@ function makeEntities(stack: number[], pending: PendingOp[][], activeThread: num
         entities.push({
             id: `pending-${thread}`,
             type: "bar",
-            label: head ? `T${thread} ${head.kind}${head.kind === "push" ? ` ${head.value}` : ""} x${queue.length}` : `T${thread} idle`,
+            label: head
+                ? `T${thread} ${head.kind}${head.kind === "push" ? ` ${head.value}` : ""} x${queue.length}`
+                : `T${thread} idle`,
             value: queue.length,
-            state: (thread === activeThread ? "active" : queue.length > 0 ? "comparing" : "idle") as EntityState,
+            state: (thread === activeThread
+                ? "active"
+                : queue.length > 0
+                  ? "comparing"
+                  : "idle") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -89,19 +99,20 @@ function makeEntities(stack: number[], pending: PendingOp[][], activeThread: num
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FlatInput | null) ?? {};
     const threadCount = Math.max(1, Math.min(8, Math.floor(Number(task.threads) || 3)));
-    const operations: FlatEvent[] = Array.isArray(task.operations) && task.operations.length > 0
-        ? task.operations.slice(0, 200)
-        : [
-            { thread: 0, op: "publish", kind: "push", value: 5 },
-            { thread: 1, op: "publish", kind: "push", value: 3 },
-            { thread: 2, op: "publish", kind: "pop" },
-            { thread: 0, op: "combine" },
-            { thread: 1, op: "publish", kind: "push", value: 9 },
-            { thread: 2, op: "publish", kind: "pop" },
-            { thread: 1, op: "combine" },
-            { thread: 0, op: "publish", kind: "pop" },
-            { thread: 0, op: "combine" },
-        ];
+    const operations: FlatEvent[] =
+        Array.isArray(task.operations) && task.operations.length > 0
+            ? task.operations.slice(0, 200)
+            : [
+                  { thread: 0, op: "publish", kind: "push", value: 5 },
+                  { thread: 1, op: "publish", kind: "push", value: 3 },
+                  { thread: 2, op: "publish", kind: "pop" },
+                  { thread: 0, op: "combine" },
+                  { thread: 1, op: "publish", kind: "push", value: 9 },
+                  { thread: 2, op: "publish", kind: "pop" },
+                  { thread: 1, op: "combine" },
+                  { thread: 0, op: "publish", kind: "pop" },
+                  { thread: 0, op: "combine" },
+              ];
 
     const stack: number[] = [];
     const pending: PendingOp[][] = Array.from({ length: threadCount }, () => []);
@@ -115,7 +126,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Flat combining over ${threadCount} threads sharing an empty stack.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { stack: [], pending: pending.map(() => []), results: [], combinedBy: -1, applied: 0 },
+        meta: {
+            stack: [],
+            pending: pending.map(() => []),
+            results: [],
+            combinedBy: -1,
+            applied: 0,
+        },
     };
     step += 1;
 
@@ -144,14 +161,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             combinedBy = thread;
             description = `Thread ${thread} acquired the combining lock and drains every slot in thread order.`;
             codeLine = 2;
+            yield {
+                stepNumber: step,
+                entities: makeEntities(stack, pending, combinedBy),
+                edges: [],
+                description: `Thread ${thread} acquired the combining lock and will scan every slot in thread order.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    stack: [...stack],
+                    pending: pending.map((queue) => queue.map((item) => item.kind)),
+                    results: [],
+                    combinedBy,
+                    applied: 0,
+                    totalApplied: results.length,
+                },
+            };
+            step += 1;
             for (let t = 0; t < threadCount; t += 1) {
                 const queue = pending[t] ?? [];
                 for (const item of queue) {
                     if (item.kind === "push") {
                         stack.push(item.value);
-                        results.push({ thread: t, kind: item.kind, value: item.value, result: "ok" });
+                        results.push({
+                            thread: t,
+                            kind: item.kind,
+                            value: item.value,
+                            result: "ok",
+                        });
                     } else {
-                        const popped = stack.length > 0 ? stack.pop() ?? 0 : "empty";
+                        const popped = stack.length > 0 ? (stack.pop() ?? 0) : "empty";
                         results.push({ thread: t, kind: item.kind, value: 0, result: popped });
                     }
                     applied += 1;
@@ -169,12 +208,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(stack, pending, combinedBy),
             edges: [],
             description,
-            codeLineNumber: codeLine,
+            codeLineNumber: codeLine === 2 ? 3 : codeLine,
             layout: "array",
             meta: {
                 stack: [...stack],
-                pending: pending.map((queue) => queue.map((item) => `${item.kind}${item.kind === "push" ? `:${item.value}` : ""}`)),
-                results: results.slice(-12).map((item) => `${item.thread}:${item.kind}${item.kind === "push" ? `:${item.value}` : ""}=${item.result}`),
+                pending: pending.map((queue) =>
+                    queue.map(
+                        (item) => `${item.kind}${item.kind === "push" ? `:${item.value}` : ""}`,
+                    ),
+                ),
+                results: results
+                    .slice(-12)
+                    .map(
+                        (item) =>
+                            `${item.thread}:${item.kind}${item.kind === "push" ? `:${item.value}` : ""}=${item.result}`,
+                    ),
                 combinedBy,
                 applied,
                 totalApplied: results.length,
@@ -251,10 +299,8 @@ const module: AlgorithmModule = {
         "initialize one publication slot per thread and the shared structure",
         "a thread publishes its operation in its own slot",
         "the lock holder scans every slot in thread order",
-        "apply each published operation to the shared structure",
-        "record each result and clear the slot",
-        "release the lock and let waiting threads read their results",
-        "done: report the final structure and applied operations",
+        "apply each operation, record the result, and clear the slot",
+        "release the lock; done: report the final structure and applied operations",
     ],
 };
 

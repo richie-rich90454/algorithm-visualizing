@@ -70,7 +70,10 @@ function makeBars(amplitudes: number[], marked: boolean[], phase: string): Visua
 /** The quantum minimum finding generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const raw = Array.isArray(task.values) && task.values.length > 0 ? task.values : [5, 3, 8, 1, 9, 2, 7, 4];
+    const raw =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values
+            : [5, 3, 8, 1, 9, 2, 7, 4];
     const values = raw.slice(0, 64).map((v) => Number(v) || 0);
     const n = values.length;
     const N = nextPowerOfTwo(n);
@@ -81,8 +84,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let totalQueries = 0;
 
-    const meta = (phase: string, amplitudes: number[], marked: boolean[], iterations: number, done: boolean) => {
-        const successProb = marked.reduce((sum, isMarked, i) => sum + (isMarked ? (amplitudes[i] ?? 0) ** 2 : 0), 0);
+    const meta = (
+        phase: string,
+        amplitudes: number[],
+        marked: boolean[],
+        iterations: number,
+        done: boolean,
+    ) => {
+        const successProb = marked.reduce(
+            (sum, isMarked, i) => sum + (isMarked ? (amplitudes[i] ?? 0) ** 2 : 0),
+            0,
+        );
         return {
             n,
             N,
@@ -102,12 +114,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(Array.from({ length: N }, (_, i) => (i === 0 ? 1 : 0)), Array.from({ length: N }, () => false), "init"),
+        entities: makeBars(
+            Array.from({ length: N }, (_, i) => (i === 0 ? 1 : 0)),
+            Array.from({ length: N }, () => false),
+            "init",
+        ),
         edges: [],
         description: `Find the minimum of ${n} unstructured values with amplitude amplification over N = ${N} basis states.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: meta("init", Array.from({ length: N }, (_, i) => (i === 0 ? 1 : 0)), Array.from({ length: N }, () => false), 0, false),
+        meta: meta(
+            "init",
+            Array.from({ length: N }, (_, i) => (i === 0 ? 1 : 0)),
+            Array.from({ length: N }, () => false),
+            0,
+            false,
+        ),
     };
     step += 1;
 
@@ -197,12 +219,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeBars(Array.from({ length: N }, (_, i) => (i === bestIndex ? 1 : 0)), Array.from({ length: N }, () => false), "done"),
+        entities: makeBars(
+            Array.from({ length: N }, (_, i) => (i === bestIndex ? 1 : 0)),
+            Array.from({ length: N }, () => false),
+            "done",
+        ),
         edges: [],
         description: `Minimum found: ${bestValue} at index ${bestIndex} after ${rounds} amplification round(s) and ${totalQueries} oracle queries.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: meta("done", Array.from({ length: N }, (_, i) => (i === bestIndex ? 1 : 0)), Array.from({ length: N }, () => false), 0, true),
+        meta: meta(
+            "done",
+            Array.from({ length: N }, (_, i) => (i === bestIndex ? 1 : 0)),
+            Array.from({ length: N }, () => false),
+            0,
+            true,
+        ),
     };
 }
 

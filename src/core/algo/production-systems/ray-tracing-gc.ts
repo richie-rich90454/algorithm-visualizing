@@ -36,7 +36,11 @@ interface GcInput {
 
 /** Deep-copy the adjacency lists and clamp every reference to a valid index. */
 function normalize(raw: number[][]): number[][] {
-    return raw.map((list) => [...new Set((list ?? []).map((v) => Math.floor(Number(v) || 0)))].filter((v) => v >= 0 && v < raw.length));
+    return raw.map((list) =>
+        [...new Set((list ?? []).map((v) => Math.floor(Number(v) || 0)))].filter(
+            (v) => v >= 0 && v < raw.length,
+        ),
+    );
 }
 
 /** Initial reference count: incoming object edges plus root references. */
@@ -104,9 +108,10 @@ function makeGraph(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GcInput | null) ?? {};
-    const raw = Array.isArray(task.objects) && task.objects.length > 0
-        ? task.objects.map((list) => (Array.isArray(list) ? list : []))
-        : [[1, 2], [3], [3], [], [5], [], []];
+    const raw =
+        Array.isArray(task.objects) && task.objects.length > 0
+            ? task.objects.map((list) => (Array.isArray(list) ? list : []))
+            : [[1, 2], [3], [3], [], [5], [], []];
     const objects = normalize(raw);
     const roots = (Array.isArray(task.roots) ? task.roots : [0, 4])
         .map((r) => Math.floor(Number(r) || 0))
@@ -131,18 +136,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(`Starting ray tracing GC with ${objects.length} object(s) and ${roots.length} root(s).`, 0, { phase: "init" });
+    yield emit(
+        `Starting ray tracing GC with ${objects.length} object(s) and ${roots.length} root(s).`,
+        0,
+        { phase: "init" },
+    );
 
     for (let i = 0; i < objects.length; i += 1) {
         if ((counts[i] ?? 0) === 0) ray.push(i);
     }
-    yield emit(`Initial rays: ${ray.length} object(s) have a zero reference count.`, 2, { phase: "rays" });
+    yield emit(`Initial rays: ${ray.length} object(s) have a zero reference count.`, 1, {
+        phase: "rays",
+    });
 
     while (ray.length > 0) {
         const current = ray.shift()!;
         if (collected.has(current)) continue;
         collected.add(current);
-        yield emit(`Ray reaches object ${current}; removing its outgoing references.`, 4, { phase: "trace", current });
+        yield emit(`Ray reaches object ${current}; removing its outgoing references.`, 2, {
+            phase: "trace",
+            current,
+        });
 
         for (const child of objects[current] ?? []) {
             counts[child] = Math.max(0, (counts[child] ?? 0) - 1);
@@ -150,18 +164,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ray.push(child);
             }
         }
-        yield emit(`Released references of object ${current}; ray set is now [${ray.join(", ")}].`, 6, { phase: "release", current });
+        yield emit(
+            `Released references of object ${current}; ray set is now [${ray.join(", ")}].`,
+            3,
+            { phase: "release", current },
+        );
     }
 
     const survivors = objects.map((_list, i) => i).filter((i) => !collected.has(i));
     const trueLive = reachable(objects, roots);
     const expected = [...trueLive].sort((a, b) => a - b);
-    const correct = survivors.length === expected.length && survivors.every((id, i) => id === expected[i]);
+    const correct =
+        survivors.length === expected.length && survivors.every((id, i) => id === expected[i]);
     yield emit(
         correct
             ? `Correct: ${survivors.length} object(s) survive and ${collected.size} unreachable object(s) were collected.`
             : `Reference counting retained ${survivors.length - expected.length} isolated cycle object(s) it cannot reclaim.`,
-        8,
+        4,
         { phase: "done", survivors, reachable: expected, correct: correct ? 1 : 0 },
     );
 }
@@ -202,14 +221,10 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "count incoming references from objects and roots",
-        "place every object with a zero count in the ray set",
-        "while the ray set is not empty",
-        "remove one object and mark it collected",
-        "for each reference it held, decrement the target count",
-        "if a target count reaches zero, add it to the ray set",
-        "after the ray set is empty, list the survivors",
-        "compare survivors with true reachability from the roots",
+        "count incoming references from objects and roots; place every object with a zero count in the ray set",
+        "while the ray set is not empty; remove one object and mark it collected",
+        "for each reference it held, decrement the target count; if a target count reaches zero, add it to the ray set",
+        "after the ray set is empty, list the survivors; compare survivors with true reachability from the roots",
         "done: report collected and surviving objects",
     ],
 };

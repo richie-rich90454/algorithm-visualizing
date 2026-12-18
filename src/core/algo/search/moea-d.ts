@@ -111,10 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     // The ideal point starts as the best objective values in the population.
-    const ideal = [
-        Math.min(...values.map(objectiveOne)),
-        Math.min(...values.map(objectiveTwo)),
-    ];
+    const ideal = [Math.min(...values.map(objectiveOne)), Math.min(...values.map(objectiveTwo))];
 
     const tchebycheff = (x: number, weight: number[]): number =>
         Math.max(
@@ -209,7 +206,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             yield build(
                 values,
-                new Map<number, EntityState>(neighbors.map((j) => [j, "highlight"] as [number, EntityState])),
+                new Map<number, EntityState>(
+                    neighbors.map((j) => [j, "highlight"] as [number, EntityState]),
+                ),
                 `Tchebycheff scores for ${y.toFixed(2)}: ${candidateScores.map((score) => score.toFixed(2)).join(", ")}.`,
                 4,
                 {
@@ -253,7 +252,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     yield build(
         values,
-        new Map<number, EntityState>(values.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            values.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Done – ${replacements} replacements; final Tchebycheff scores ${finalScores.map((score) => score.toFixed(2)).join(", ")}.`,
         7,
         { values: [...values], finalScores },

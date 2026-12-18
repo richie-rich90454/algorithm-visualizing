@@ -34,7 +34,12 @@ interface ProbeInput {
 }
 
 /** Build one bar per probe result showing the post-check health state. */
-function makeBars(states: number[], transitions: number[], current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    states: number[],
+    transitions: number[],
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return states.map((healthy, index) => {
         let state: EntityState = healthy === 1 ? "sorted" : "error";
         if (!done && index > current) {
@@ -85,30 +90,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeBars(new Array<number>(results.length).fill(healthy ? 1 : 0), transitions, -1, false),
+        entities: makeBars(
+            new Array<number>(results.length).fill(healthy ? 1 : 0),
+            transitions,
+            -1,
+            false,
+        ),
         edges: [],
         description: `Starting ${healthy ? "healthy" : "unhealthy"} with success threshold ${successThreshold} and failure threshold ${failureThreshold}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { states: [], transitions: [], finalHealthy: healthy, successThreshold, failureThreshold, count: results.length },
+        meta: {
+            states: [],
+            transitions: [],
+            finalHealthy: healthy,
+            successThreshold,
+            failureThreshold,
+            count: results.length,
+        },
     };
     let step = 1;
 
     for (let i = 0; i < results.length; i += 1) {
         const previous = healthy;
+        let branch = 1;
         if (results[i]) {
             consecutiveSuccess += 1;
             consecutiveFailure = 0;
             if (consecutiveSuccess >= successThreshold) {
                 healthy = true;
+                branch = 2;
             }
         } else {
             consecutiveFailure += 1;
             consecutiveSuccess = 0;
             if (consecutiveFailure >= failureThreshold) {
                 healthy = false;
+                branch = 3;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(states, transitions, i, false),
+            edges: [],
+            description: `Probe ${i}: ${results[i] ? "success" : "failure"}; streaks ${consecutiveSuccess} success, ${consecutiveFailure} failure; ${branch === 2 ? "success threshold reached, healthy" : branch === 3 ? "failure threshold reached, unhealthy" : "no threshold reached"}.`,
+            codeLineNumber: branch,
+            layout: "array",
+            meta: {
+                states: [...states],
+                transitions: [...transitions],
+                finalHealthy: healthy,
+                successThreshold,
+                failureThreshold,
+                count: results.length,
+                revealed: i,
+            },
+        };
+        step += 1;
         states.push(healthy ? 1 : 0);
         if (healthy !== previous) {
             transitions.push(i);
@@ -117,8 +155,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(states, transitions, i, false),
             edges: [],
-            description: `Probe ${i}: ${results[i] ? "success" : "failure"}; running totals ${consecutiveSuccess} successes, ${consecutiveFailure} failures; state ${healthy ? "healthy" : "unhealthy"}.`,
-            codeLineNumber: results[i] ? 3 : 5,
+            description: `Recorded probe ${i}: state ${healthy ? "healthy" : "unhealthy"}${healthy !== previous ? ", transition noted" : ""}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 states: [...states],
@@ -138,9 +176,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(states, transitions, -1, true),
         edges: [],
         description: `Final state ${healthy ? "healthy" : "unhealthy"} after ${transitions.length} transition(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { states, transitions, finalHealthy: healthy, successThreshold, failureThreshold, count: results.length },
+        meta: {
+            states,
+            transitions,
+            finalHealthy: healthy,
+            successThreshold,
+            failureThreshold,
+            count: results.length,
+        },
     };
 }
 
@@ -183,8 +228,7 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read probe results and both consecutive thresholds",
-        "start from the initial health state with empty streaks",
+        "read probe results and thresholds and start from the initial health state with empty streaks",
         "for each result update the matching streak and reset the other",
         "if successes reach the threshold then mark healthy",
         "if failures reach the threshold then mark unhealthy",

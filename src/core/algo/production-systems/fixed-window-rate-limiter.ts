@@ -73,18 +73,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             limit,
             windowMs,
             decisions: decisions.map((d) => (d ? 1 : 0)),
-            buckets: [...buckets.entries()].sort((a, b) => a[0] - b[0]).map(([bucket, count]) => [bucket, count]),
+            buckets: [...buckets.entries()]
+                .sort((a, b) => a[0] - b[0])
+                .map(([bucket, count]) => [bucket, count]),
             allowed,
             rejected,
         },
     });
 
-    yield emit(`Fixed window limiter: at most ${limit} request(s) per ${windowMs} millisecond bucket.`, 0, -1);
+    yield emit(
+        `Fixed window limiter: at most ${limit} request(s) per ${windowMs} millisecond bucket.`,
+        0,
+        -1,
+    );
 
     for (let i = 0; i < requests.length; i += 1) {
         const time = requests[i]!;
         const bucket = Math.floor(time / windowMs);
         const used = buckets.get(bucket) ?? 0;
+        yield emit(
+            `Request ${i} at t=${time} falls in bucket ${bucket}; its counter reads ${used} of ${limit}.`,
+            1,
+            i,
+        );
         const verdict = used < limit;
         if (verdict) {
             buckets.set(bucket, used + 1);
@@ -92,17 +103,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             rejected += 1;
         }
-        decisions.push(verdict);
         yield emit(
-            `Request ${i} at t=${time} falls in bucket ${bucket} (${used}/${limit} used): ${verdict ? "allowed" : "rejected"}.`,
-            verdict ? 4 : 6,
+            `Request ${i}: ${verdict ? "counter below the limit, allowed and incremented" : "counter at the limit, rejected"}.`,
+            verdict ? 2 : 3,
             i,
         );
+        decisions.push(verdict);
+        yield emit(`Recorded verdict ${verdict ? "allowed" : "rejected"} for request ${i}.`, 4, i);
     }
 
     yield emit(
-        `Finished with ${allowed} allowed and ${rejected} rejected request(s) across ${buckets.size} bucket(s).`,
-        7,
+        `Done: ${allowed} allowed and ${rejected} rejected request(s) across ${buckets.size} bucket(s).`,
+        4,
         -1,
     );
 }
@@ -144,14 +156,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "choose the request limit and the window length in milliseconds",
-        "keep a counter for each window the requests touch",
-        "for each request compute its window as floor of time over length",
-        "read the counter for that window",
+        "choose the request limit and the window length; keep a counter for each window touched",
+        "for each request compute its window as floor of time over length and read its counter",
         "if the counter is below the limit, allow and increment it",
         "otherwise reject the request without changing the counter",
-        "record the verdict for this request",
-        "done: report allowed, rejected and the final counters",
+        "record the verdict; done: report allowed, rejected and the final counters",
     ],
 };
 

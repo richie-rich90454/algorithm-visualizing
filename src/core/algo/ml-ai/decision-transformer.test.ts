@@ -38,7 +38,9 @@ function attention(input: Input) {
     const weights: number[][] = [];
     for (let i = 0; i < t; i += 1) {
         const row = k.map((key, j) =>
-            j > i ? -Infinity : q[i]!.reduce((s, val, dim) => s + val * key[dim]!, 0) / Math.sqrt(d),
+            j > i
+                ? -Infinity
+                : q[i]!.reduce((s, val, dim) => s + val * key[dim]!, 0) / Math.sqrt(d),
         );
         const max = Math.max(...row);
         const exps = row.map((score) => (score === -Infinity ? 0 : Math.exp(score - max)));
@@ -59,7 +61,9 @@ describe("Decision Transformer", () => {
         checkFrames(frames);
         const expected = attention(input);
         const final = frames[frames.length - 1]!.meta;
-        (final["output"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.output[i]!, 10));
+        (final["output"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.output[i]!, 10),
+        );
         (final["flatAttention"] as number[]).forEach((v, i) =>
             expect(v).toBeCloseTo(expected.weights.flat()[i]!, 10),
         );
@@ -80,10 +84,10 @@ describe("Decision Transformer", () => {
             });
         });
         const stepFrames = frames.filter((f) => f.meta["row"] !== undefined);
-        expect(stepFrames.length).toBe(t);
+        expect(stepFrames.length).toBe(2 * t);
         stepFrames.forEach((frame, i) => {
             (frame.meta["row"] as number[]).forEach((w, j) =>
-                expect(w).toBeCloseTo(expected.weights[i]![j]!, 10),
+                expect(w).toBeCloseTo(expected.weights[Math.floor(i / 2)]![j]!, 10),
             );
         });
     });
@@ -91,7 +95,9 @@ describe("Decision Transformer", () => {
     it("does not let a future token change earlier outputs", () => {
         const changed: Input = {
             ...input,
-            tokens: input.tokens.map((token, i) => (i === input.tokens.length - 1 ? [50, -50] : token)),
+            tokens: input.tokens.map((token, i) =>
+                i === input.tokens.length - 1 ? [50, -50] : token,
+            ),
         };
         const base = attention(input).output;
         const after = attention(changed).output;

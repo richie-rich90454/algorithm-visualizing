@@ -54,7 +54,9 @@ describe("Adaptive Concurrency Limit", () => {
         checkFrames(frames, input);
         const expected = reference(input);
         expect(frames[frames.length - 1]?.meta["trace"]).toEqual(expected);
-        expect(Number(frames[frames.length - 1]?.meta["limit"])).toBe(expected[expected.length - 1]);
+        expect(Number(frames[frames.length - 1]?.meta["limit"])).toBe(
+            expected[expected.length - 1],
+        );
     });
 
     it("never shrinks when latency stays at its minimum and nothing drops", () => {

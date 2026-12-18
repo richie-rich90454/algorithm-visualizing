@@ -14,7 +14,9 @@ const cAdd = (a: C, b: C): C => [a[0] + b[0], a[1] + b[1]];
 
 function cMatMul(a: C[][], b: C[][]): C[][] {
     const n = a.length;
-    const out: C[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => [0, 0] as C));
+    const out: C[][] = Array.from({ length: n }, () =>
+        Array.from({ length: n }, () => [0, 0] as C),
+    );
     for (let i = 0; i < n; i += 1) {
         for (let j = 0; j < n; j += 1) {
             let acc: C = [0, 0];
@@ -64,7 +66,10 @@ function checkFrames(frames: VisualFrame[], sites: number): void {
         expect(frame.meta).toBeDefined();
         const amps = frame.meta["amplitudes"] as number[];
         expect(amps.length).toBe(sites * 2);
-        const norm = amps.reduce((acc, _, i) => (i % 2 === 0 ? acc + amps[i]! ** 2 + amps[i + 1]! ** 2 : acc), 0);
+        const norm = amps.reduce(
+            (acc, _, i) => (i % 2 === 0 ? acc + amps[i]! ** 2 + amps[i + 1]! ** 2 : acc),
+            0,
+        );
         expect(norm).toBeCloseTo(1, 9);
     });
 }
@@ -103,7 +108,7 @@ describe("ContinuousTimeQuantumWalk", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(6);
+        expect(count).toBe(11);
         expect(generator.next().done).toBe(true);
     });
 });

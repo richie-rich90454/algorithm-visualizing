@@ -9,7 +9,8 @@ import type { VisualFrame } from "@/types";
 function reference(ids: number[], down: number[], initiator: number) {
     const downSet = new Set(down);
     const ring = ids.filter((id) => !downSet.has(id));
-    if (ring.length === 0 || !ring.includes(initiator)) return { leader: -1, tokens: [] as number[] };
+    if (ring.length === 0 || !ring.includes(initiator))
+        return { leader: -1, tokens: [] as number[] };
     const start = ring.indexOf(initiator);
     let token = initiator;
     const tokens: number[] = [];
@@ -53,7 +54,10 @@ describe("RingLeaderElection", () => {
             expect(final?.meta["leader"]).toBe(10);
             expect(final?.meta["announced"]).toBe(true);
             const tokenFrames = frames.filter((frame) => frame.meta["visits"] !== undefined);
-            expect(tokenFrames.map((frame) => frame.meta["token"])).toEqual(expected.tokens);
+            const perVisit = new Map<number, unknown>();
+            for (const frame of tokenFrames)
+                perVisit.set(Number(frame.meta["visits"]), frame.meta["token"]);
+            expect([...perVisit.values()]).toEqual(expected.tokens);
         }
     });
 

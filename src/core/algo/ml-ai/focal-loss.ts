@@ -17,12 +17,23 @@ export interface FocalResult {
 }
 
 /** Compute cross-entropy, the modulating factor, and focal loss for one example. */
-export function focalFor(p: number, label: number, gamma: number, alpha: number, eps = 1e-12): FocalResult {
+export function focalFor(
+    p: number,
+    label: number,
+    gamma: number,
+    alpha: number,
+    eps = 1e-12,
+): FocalResult {
     const prob = Math.max(eps, Math.min(1 - eps, p));
     const crossEntropy = -Math.log(prob);
     const modulating = Math.pow(1 - prob, gamma);
     const alphaT = label > 0 ? alpha : 1 - alpha;
-    return { probability: prob, crossEntropy, modulating, focal: alphaT * modulating * crossEntropy };
+    return {
+        probability: prob,
+        crossEntropy,
+        modulating,
+        focal: alphaT * modulating * crossEntropy,
+    };
 }
 
 function makeCells(results: FocalResult[], revealed: number, current: number): VisualEntity[] {
@@ -51,20 +62,21 @@ function makeCells(results: FocalResult[], revealed: number, current: number): V
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             probabilities?: number[];
             labels?: number[];
             gamma?: number;
             alpha?: number;
-        } | null
-    ) ?? {};
-    const probabilities: number[] = Array.isArray(task.probabilities) && task.probabilities.length > 0
-        ? task.probabilities
-        : [0.95, 0.9, 0.6, 0.3, 0.1, 0.02];
-    const labels: number[] = Array.isArray(task.labels) && task.labels.length === probabilities.length
-        ? task.labels
-        : probabilities.map((_p, i) => (i % 2));
+        } | null) ?? {};
+    const probabilities: number[] =
+        Array.isArray(task.probabilities) && task.probabilities.length > 0
+            ? task.probabilities
+            : [0.95, 0.9, 0.6, 0.3, 0.1, 0.02];
+    const labels: number[] =
+        Array.isArray(task.labels) && task.labels.length === probabilities.length
+            ? task.labels
+            : probabilities.map((_p, i) => i % 2);
     const gamma = typeof task.gamma === "number" ? Math.max(0, task.gamma) : 2;
     const alpha = typeof task.alpha === "number" ? Math.max(0, Math.min(1, task.alpha)) : 0.25;
     const results = probabilities.map((p, i) => focalFor(p, labels[i] ?? 0, gamma, alpha));
@@ -83,14 +95,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(results, -1, -1),
+        edges: [],
+        description: `Per example the cross-entropy is minus log of the true-class probability: [${results.map((r) => (r?.crossEntropy ?? 0).toFixed(4)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...metaBase, crossEntropies: results.map((r) => r.crossEntropy) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(results, -1, -1),
+        edges: [],
+        description: `Class weight is alpha ${alpha} for positives and one minus alpha ${(1 - alpha).toFixed(2)} for negatives.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...metaBase, alpha, oneMinusAlpha: 1 - alpha },
+    };
+    step += 1;
+
     for (let i = 0; i < results.length; i += 1) {
         const r = results[i];
         yield {
             stepNumber: step,
             entities: makeCells(results, i, i),
             edges: [],
-            description: `Example ${i}: p=${(r?.probability ?? 0).toFixed(3)}, CE=${(r?.crossEntropy ?? 0).toFixed(4)}, factor=${(r?.modulating ?? 0).toFixed(4)}, FL=${(r?.focal ?? 0).toFixed(4)}.`,
-            codeLineNumber: i === 0 ? 1 : 2,
+            description: `Example ${i}: p=${(r?.probability ?? 0).toFixed(3)}, modulating factor (1-p)^gamma = ${(r?.modulating ?? 0).toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { ...metaBase, current: i, losses: results.map((v) => v.focal) },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(results, i, i),
+            edges: [],
+            description: `Example ${i}: focal loss = alpha weight times factor times CE = ${(r?.focal ?? 0).toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { ...metaBase, current: i, losses: results.map((v) => v.focal) },
         };
@@ -102,7 +146,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(results, results.length - 1, -1),
         edges: [],
         description: `Done: mean focal loss over the batch is ${mean.toFixed(4)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { ...metaBase, losses: results.map((r) => r.focal), done: true },
     };
@@ -150,8 +194,8 @@ const module: AlgorithmModule = {
         "compute cross-entropy as negative log of that probability",
         "compute the modulating factor as (1-p) raised to gamma",
         "compute the class weight alpha for positives and one minus alpha for negatives",
-        "multiply the three terms to get the focal loss; then report the per-example losses and the mean",
-        "average the focal losses over the batch",
+        "multiply the three terms to get the focal loss",
+        "average the focal losses over the batch; done: report per-example losses and the mean",
     ],
 };
 

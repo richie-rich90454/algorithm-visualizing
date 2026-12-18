@@ -18,7 +18,12 @@ function trace(seeds: string[], refs: Record<string, string[]>, alive: Set<strin
     return seen;
 }
 
-function reference(objects: string[], gens: number[], refs: Record<string, string[]>, roots: string[]) {
+function reference(
+    objects: string[],
+    gens: number[],
+    refs: Record<string, string[]>,
+    roots: string[],
+) {
     const gen = gens.slice();
     const alive = new Set(objects);
     const collected: string[] = [];
@@ -27,14 +32,24 @@ function reference(objects: string[], gens: number[], refs: Record<string, strin
     for (const id of objects) {
         if (alive.has(id) && gen[objects.indexOf(id)] === 0) {
             if (minorSeen.has(id)) gen[objects.indexOf(id)] = 1;
-            else { alive.delete(id); collected.push(id); }
+            else {
+                alive.delete(id);
+                collected.push(id);
+            }
         }
     }
     const majorSeen = trace(roots, refs, alive);
     for (const id of objects) {
-        if (alive.has(id) && !majorSeen.has(id)) { alive.delete(id); collected.push(id); }
+        if (alive.has(id) && !majorSeen.has(id)) {
+            alive.delete(id);
+            collected.push(id);
+        }
     }
-    return { collected, alive, generations: objects.map((id) => (alive.has(id) ? gen[objects.indexOf(id)] : -1)) };
+    return {
+        collected,
+        alive,
+        generations: objects.map((id) => (alive.has(id) ? gen[objects.indexOf(id)] : -1)),
+    };
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
@@ -54,7 +69,12 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 
 describe("Generational garbage collection", () => {
     it("matches an independent reference for survivors, collection, and generations", () => {
-        const cases: Array<{ objects: string[]; generations: number[]; refs: Record<string, string[]>; roots: string[] }> = [
+        const cases: Array<{
+            objects: string[];
+            generations: number[];
+            refs: Record<string, string[]>;
+            roots: string[];
+        }> = [
             {
                 objects: ["A", "B", "C", "D", "E", "F", "G"],
                 generations: [0, 0, 0, 1, 1, 0, 0],
@@ -79,7 +99,9 @@ describe("Generational garbage collection", () => {
             checkFrames(frames, input.objects.length);
             const expected = reference(input.objects, input.generations, input.refs, input.roots);
             const finalMeta = frames[frames.length - 1]?.meta;
-            expect(new Set(finalMeta?.["collected"] as string[])).toEqual(new Set(expected.collected));
+            expect(new Set(finalMeta?.["collected"] as string[])).toEqual(
+                new Set(expected.collected),
+            );
             expect(finalMeta?.["generations"]).toEqual(expected.generations);
             expect(Number(finalMeta?.["aliveCount"])).toBe(expected.alive.size);
         }

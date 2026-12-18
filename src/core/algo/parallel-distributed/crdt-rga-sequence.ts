@@ -68,20 +68,22 @@ function makeCharacters(sequence: Element[], newestId: string, state: EntityStat
 /** The RGA integration generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { operations?: Operation[] } | null) ?? {};
-    const operations: Operation[] = Array.isArray(task.operations) && task.operations.length > 0
-        ? task.operations.map((op) => ({
-            site: Math.floor(op.site),
-            counter: Math.floor(op.counter),
-            after: op.after === null || op.after === undefined ? null : Math.floor(op.after),
-            char: typeof op.char === "string" && op.char.length > 0 ? op.char.slice(0, 1) : "?",
-        }))
-        : [
-            { site: 0, counter: 0, after: null, char: "a" },
-            { site: 1, counter: 0, after: 0, char: "b" },
-            { site: 1, counter: 1, after: 0, char: "c" },
-            { site: 0, counter: 1, after: 1, char: "d" },
-            { site: 2, counter: 0, after: 2, char: "e" },
-        ];
+    const operations: Operation[] =
+        Array.isArray(task.operations) && task.operations.length > 0
+            ? task.operations.map((op) => ({
+                  site: Math.floor(op.site),
+                  counter: Math.floor(op.counter),
+                  after: op.after === null || op.after === undefined ? null : Math.floor(op.after),
+                  char:
+                      typeof op.char === "string" && op.char.length > 0 ? op.char.slice(0, 1) : "?",
+              }))
+            : [
+                  { site: 0, counter: 0, after: null, char: "a" },
+                  { site: 1, counter: 0, after: 0, char: "b" },
+                  { site: 1, counter: 1, after: 0, char: "c" },
+                  { site: 0, counter: 1, after: 1, char: "d" },
+                  { site: 2, counter: 0, after: 2, char: "e" },
+              ];
 
     const root: Element = { id: "root", site: -1, counter: -1, char: "", children: [] };
     const byId = new Map<string, Element>([["root", root]]);
@@ -114,9 +116,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: [],
+        edges: [],
+        description: `Operation identifiers ${ids.join(", ")}; each inserts after its parent element or at the root.`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: { length: 0, sequence: "", applied: 0, newest: "" },
+    };
+
     for (let i = 0; i < operations.length; i += 1) {
         const op = operations[i]!;
-        const parentId = op.after === null ? "root" : ids[op.after] ?? "root";
+        const parentId = op.after === null ? "root" : (ids[op.after] ?? "root");
         const parent = byId.get(parentId) ?? root;
         const element: Element = {
             id: ids[i]!,
@@ -134,22 +146,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCharacters(sequence, element.id, "idle"),
             edges: [],
             description: `Inserted ${op.char} with id ${element.id} after ${parentId}; sequence is now ${sequence.map((e) => e.char).join("")}.`,
-            codeLineNumber: op.after === null ? 1 : 3,
+            codeLineNumber: 2,
             layout: "text",
-            meta: { length: sequence.length, sequence: sequence.map((e) => e.char).join(""), applied: i + 1, newest: element.id },
+            meta: {
+                length: sequence.length,
+                sequence: sequence.map((e) => e.char).join(""),
+                applied: i + 1,
+                newest: element.id,
+            },
         };
         step += 1;
     }
 
     const sequence = flatten();
     yield {
+        stepNumber: step++,
+        entities: makeCharacters(sequence, "", "idle"),
+        edges: [],
+        description: `Preorder traversal of the insertion tree renders "${sequence.map((e) => e.char).join("")}".`,
+        codeLineNumber: 3,
+        layout: "text",
+        meta: {
+            length: sequence.length,
+            sequence: sequence.map((e) => e.char).join(""),
+            applied: operations.length,
+            newest: "",
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCharacters(sequence, "", "idle"),
+        edges: [],
+        description: `All ${operations.length} operations have been integrated.`,
+        codeLineNumber: 4,
+        layout: "text",
+        meta: {
+            length: sequence.length,
+            sequence: sequence.map((e) => e.char).join(""),
+            applied: operations.length,
+            newest: "",
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeCharacters(sequence, "", "sorted"),
         edges: [],
         description: `All replicas converge to "${sequence.map((e) => e.char).join("")}" for the same set of operations.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "text",
-        meta: { length: sequence.length, sequence: sequence.map((e) => e.char).join(""), applied: operations.length, newest: "" },
+        meta: {
+            length: sequence.length,
+            sequence: sequence.map((e) => e.char).join(""),
+            applied: operations.length,
+            newest: "",
+        },
     };
 }
 
@@ -197,9 +247,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "assign each insertion a unique site and counter identifier",
         "record the identifier of the element it follows",
-        "find the parent element in the local tree",
-        "add the new element to the parent's child list",
-        "sort siblings by descending identifier",
+        "find the parent, add the element, and sort siblings by descending identifier",
         "traverse the tree in preorder to render the sequence",
         "repeat until every operation has been integrated",
         "done: all replicas share the same character sequence",

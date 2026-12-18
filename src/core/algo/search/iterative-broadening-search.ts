@@ -62,7 +62,10 @@ function buildTree(depth: number): TreeData {
             y: 0,
             width: 0,
             height: 0,
-            metadata: { depth: d, parentId: id === 0 ? "root" : `node-${Math.floor((id - 1) / 2)}` },
+            metadata: {
+                depth: d,
+                parentId: id === 0 ? "root" : `node-${Math.floor((id - 1) / 2)}`,
+            },
         });
         if (id !== 0) {
             const parent = Math.floor((id - 1) / 2);
@@ -91,7 +94,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let pruned = 0;
     let breadth = 1;
 
-    const snap = (description: string, line: number, extra: Record<string, number | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        extra: Record<string, number | boolean> = {},
+    ): VisualFrame => {
         for (const node of tree.nodes) {
             const id = Number(node.value);
             node.state = states.get(id) ?? "idle";
@@ -118,7 +125,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const ancestor of path) states.set(ancestor, "highlight");
         states.set(id, "comparing");
         visited += 1;
-        yield snap(`Visit node ${id} at depth ${d} with breadth ${width}.`, 2, { node: id, depth: d });
+        yield snap(`Visit node ${id} at depth ${d} with breadth ${width}.`, 2, {
+            node: id,
+            depth: d,
+        });
 
         if (d === depth) {
             const value = tree.leafValue.get(id) as number;
@@ -139,10 +149,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (rank >= width) {
                 pruned += 1;
                 states.set(child, "visited");
-                yield snap(`Child rank ${rank} exceeds breadth ${width}; prune subtree ${child}.`, 3, {
-                    node: id,
-                    rank,
-                });
+                yield snap(
+                    `Child rank ${rank} exceeds breadth ${width}; prune subtree ${child}.`,
+                    3,
+                    {
+                        node: id,
+                        rank,
+                    },
+                );
                 continue;
             }
             yield snap(`Enter child rank ${rank} of node ${id}.`, 4, { node: id, rank });
@@ -156,12 +170,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let found = false;
     for (breadth = 1; breadth <= 2 && !found; breadth *= 2) {
-        if (breadth > 1) yield snap(`Round with breadth ${breadth}: at most ${breadth} child(ren) per node.`, 1);
+        if (breadth > 1)
+            yield snap(`Round with breadth ${breadth}: at most ${breadth} child(ren) per node.`, 1);
         found = yield* dfs(0, breadth);
     }
 
     yield snap(
-        found ? `Found target ${target} in the breadth-limited pass.` : `Target ${target} was not reached before the rounds ran out.`,
+        found
+            ? `Found target ${target} in the breadth-limited pass.`
+            : `Target ${target} was not reached before the rounds ran out.`,
         7,
         { found },
     );

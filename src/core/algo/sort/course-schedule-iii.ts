@@ -60,7 +60,10 @@ function normalize(input: unknown): number[][] {
     return courses;
 }
 
-function makeBars(courses: number[][], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    courses: number[][],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return courses.map(([duration, lastDay], index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -107,10 +110,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const left = 2 * parent + 1;
                 const right = 2 * parent + 2;
                 let largest = parent;
-                if (left < heap.length && durationOf(heap[left] as number) > durationOf(heap[largest] as number)) {
+                if (
+                    left < heap.length &&
+                    durationOf(heap[left] as number) > durationOf(heap[largest] as number)
+                ) {
                     largest = left;
                 }
-                if (right < heap.length && durationOf(heap[right] as number) > durationOf(heap[largest] as number)) {
+                if (
+                    right < heap.length &&
+                    durationOf(heap[right] as number) > durationOf(heap[largest] as number)
+                ) {
                     largest = right;
                 }
                 if (largest === parent) break;
@@ -150,7 +159,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     courses.sort((a, b) => (a[1] ?? 0) - (b[1] ?? 0));
     yield frame(
-        new Map<number, EntityState>(courses.map((_, index): [number, EntityState] => [index, "highlight"])),
+        new Map<number, EntityState>(
+            courses.map((_, index): [number, EntityState] => [index, "highlight"]),
+        ),
         "Sorted by last day, so the tightest deadline comes first.",
         1,
     );
@@ -161,10 +172,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         push(index);
         load += duration;
 
-        yield frame(heapStates(new Map([[index, "comparing"]])), `Taking course ${duration} at day ${lastDay}; load is ${load}.`, 2, { index });
+        yield frame(
+            heapStates(new Map([[index, "comparing"]])),
+            `Taking course ${duration} at day ${lastDay}; load is ${load}.`,
+            2,
+            { index },
+        );
         step += 1;
 
-        yield frame(heapStates(new Map([[index, "comparing"]])), `Check: load ${load} against last day ${lastDay}.`, 3, { index });
+        yield frame(
+            heapStates(new Map([[index, "comparing"]])),
+            `Check: load ${load} against last day ${lastDay}.`,
+            3,
+            { index },
+        );
         step += 1;
 
         if (load > lastDay) {

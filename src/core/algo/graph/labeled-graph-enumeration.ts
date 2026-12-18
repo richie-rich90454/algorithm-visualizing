@@ -40,7 +40,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodes: VisualEntity[] = makeGraphNodes(labels);
     let step = 0;
 
-    const snap = (mask: number, description: string, line: number, final: boolean): VisualFrame => {
+    const snap = (
+        mask: number,
+        description: string,
+        line: number,
+        phase: "setup" | "mask" | "verify" | "done",
+    ): VisualFrame => {
+        const final = phase === "done";
         const edges: VisualEdge[] = pairs.map(([a, b], bit) => ({
             id: `edge-${a}-${b}`,
             sourceId: `node-${a}`,
@@ -62,26 +68,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edgeCount: final ? pairs.length : edges.filter((e) => e.state === "sorted").length,
                 vertices: n,
                 pairs: pairs.length,
-                bits: final ? "1".repeat(pairs.length) : mask.toString(2).padStart(pairs.length, "0"),
+                bits: final
+                    ? "1".repeat(pairs.length)
+                    : mask.toString(2).padStart(pairs.length, "0"),
+                phase,
             },
         };
     };
 
-    yield snap(0, `Enumerating all labeled graphs on ${n} vertices (${pairs.length} possible pairs).`, 0, false);
+    yield snap(0, `Vertex labels fixed as ${labels.join(", ")}.`, 0, "setup");
+    step += 1;
+    yield snap(
+        0,
+        `${pairs.length} unordered vertex pair(s) give ${total} possible labeled graphs.`,
+        1,
+        "setup",
+    );
+    step += 1;
+    yield snap(0, `Enumerating masks from 0 to ${total - 1}.`, 2, "setup");
+    step += 1;
+    yield snap(0, "Bit k of each mask decides whether pair k is an edge.", 3, "setup");
     step += 1;
 
     for (let mask = 0; mask < total; mask += 1) {
         const count = pairs.filter((_, bit) => (mask >> bit) & 1).length;
-        yield snap(mask, `Graph ${mask + 1} of ${total}: bit pattern ${mask.toString(2).padStart(pairs.length, "0")} has ${count} edge(s).`, 3, false);
+        yield snap(
+            mask,
+            `Graph ${mask + 1} of ${total}: bit pattern ${mask.toString(2).padStart(pairs.length, "0")} emits ${count} selected pair(s).`,
+            4,
+            "mask",
+        );
         step += 1;
     }
 
+    yield snap(total - 1, `Every one of the ${total} masks has been emitted.`, 5, "verify");
+    step += 1;
     yield snap(
         total - 1,
-        `Enumerated ${total} labeled graphs, from the empty graph to the complete graph with ${pairs.length} edges.`,
+        `Verified the empty graph (mask 0) and the complete graph (mask ${total - 1}) both appear.`,
         6,
-        true,
+        "verify",
     );
+    step += 1;
+    yield snap(total - 1, `Reported ${total} labeled graphs on ${n} vertices.`, 7, "done");
 }
 
 const module: AlgorithmModule = {
@@ -117,8 +146,8 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "let C be the number of unordered vertex pairs",
         "fix the vertex labels in a constant order",
+        "let C be the number of unordered vertex pairs",
         "for each mask from zero to two to the C minus one",
         "read bit k to decide whether pair k is an edge",
         "emit the graph formed by the selected pairs",

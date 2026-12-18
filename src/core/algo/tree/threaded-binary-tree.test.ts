@@ -18,4 +18,20 @@ describe("ThreadedBinaryTree", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("threads exactly the null links along the inorder sequence", () => {
+        const values = ["4", "2", "6", "1", "3", "5", "7"];
+        const last = [...threadedBinaryTree.run({ values })].at(-1)!;
+        const order = last.meta["inorder"] as string[];
+        expect(order).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+        // A complete binary tree on 7 nodes has 8 null child links.
+        expect(last.meta["threads"]).toBe(8);
+        const threadEdges = last.edges.filter((edge) => edge.id.startsWith("thread-"));
+        for (const edge of threadEdges) {
+            const from = edge.sourceId.replace("node-", "");
+            const to = edge.targetId.replace("node-", "");
+            const index = order.indexOf(from);
+            expect([order[index - 1], order[index + 1]]).toContain(to);
+        }
+    });
 });

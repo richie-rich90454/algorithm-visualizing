@@ -61,7 +61,11 @@ function normalize3(v: Vec3): Vec3 {
 /** Render the default image stack from a fixed paraboloid, so it is valid data. */
 function defaultImages(): number[][][] {
     return DEFAULT_LIGHTS.map((rawLight) => {
-        const light = normalize3([rawLight[0] as number, rawLight[1] as number, rawLight[2] as number]);
+        const light = normalize3([
+            rawLight[0] as number,
+            rawLight[1] as number,
+            rawLight[2] as number,
+        ]);
         return Array.from({ length: GRID }, (_row, r) =>
             Array.from({ length: GRID }, (_col, c) => {
                 const normal = normalize3([0.16 * (c - 2), 0.16 * (2 - r), 1]);
@@ -87,7 +91,11 @@ function normalize(input: unknown): Task {
               .slice(0, 6)
               .map((image) =>
                   image.map((row) =>
-                      Array.isArray(row) ? row.map((value) => (Number.isFinite(value) ? Math.max(0, Number(value)) : 0)) : [],
+                      Array.isArray(row)
+                          ? row.map((value) =>
+                                Number.isFinite(value) ? Math.max(0, Number(value)) : 0,
+                            )
+                          : [],
                   ),
               )
         : defaultImages();
@@ -105,7 +113,14 @@ function invert3(matrix: number[][]): { inverse: number[][]; singular: boolean }
     const [g, h, i] = [matrix[2]?.[0] ?? 0, matrix[2]?.[1] ?? 0, matrix[2]?.[2] ?? 0];
     const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
     if (Math.abs(det) < 1e-12) {
-        return { inverse: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], singular: true };
+        return {
+            inverse: [
+                [1, 0, 0],
+                [0, 1, 0],
+                [0, 0, 1],
+            ],
+            singular: true,
+        };
     }
     return {
         inverse: [
@@ -124,19 +139,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cols = images[0]?.[0]?.length ?? 0;
 
     const M: number[][] = Array.from({ length: 3 }, (_row, i) =>
-        Array.from({ length: 3 }, (_col, j) => lights.reduce((sum, light) => sum + (light[i] ?? 0) * (light[j] ?? 0), 0)),
+        Array.from({ length: 3 }, (_col, j) =>
+            lights.reduce((sum, light) => sum + (light[i] ?? 0) * (light[j] ?? 0), 0),
+        ),
     );
     const { inverse, singular } = invert3(M);
 
-    const albedoMap: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(-1));
-    const normalMap: Vec3[][] = Array.from({ length: rows }, () => new Array<Vec3>(cols).fill([0, 0, 1]));
+    const albedoMap: number[][] = Array.from({ length: rows }, () =>
+        new Array<number>(cols).fill(-1),
+    );
+    const normalMap: Vec3[][] = Array.from({ length: rows }, () =>
+        new Array<Vec3>(cols).fill([0, 0, 1]),
+    );
     let currentRow = -1;
     let currentCol = -1;
     let intensity: number[] = [];
     let g: Vec3 = [0, 0, 0];
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let r = 0; r < rows; r += 1) {
             for (let c = 0; c < cols; c += 1) {
@@ -182,7 +207,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 singular,
                 intensity: [...intensity],
                 g: g.map((value) => Number(value.toFixed(6))),
-                albedoMap: albedoMap.map((row) => row.map((value) => (value >= 0 ? Number(value.toFixed(6)) : -1))),
+                albedoMap: albedoMap.map((row) =>
+                    row.map((value) => (value >= 0 ? Number(value.toFixed(6)) : -1)),
+                ),
                 normalMap: normalMap.map((row) =>
                     row.map((normal) => normal.map((value) => Number(value.toFixed(6)))),
                 ),
@@ -192,7 +219,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield frame(`Read ${k} image(s) of ${cols}x${rows} pixels and ${k} light direction(s).`, 0);
-    yield frame(`Build M = L^T L:\n[${M.map((row) => row.map((v) => v.toFixed(3)).join(", ")).join("; ")}].`, 1);
+    yield frame(
+        `Build M = L^T L:\n[${M.map((row) => row.map((v) => v.toFixed(3)).join(", ")).join("; ")}].`,
+        1,
+    );
     yield frame(
         singular
             ? "M is singular: the lights are coplanar, so fall back to the identity."
@@ -206,12 +236,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             currentRow = r;
             currentCol = c;
             intensity = images.map((image) => image[r]?.[c] ?? 0);
-            yield frame(`Pixel (${r}, ${c}): gather the intensities [${intensity.map((v) => v.toFixed(3)).join(", ")}].`, 3, {
-                pixel: [r, c],
-            });
+            yield frame(
+                `Pixel (${r}, ${c}): gather the intensities [${intensity.map((v) => v.toFixed(3)).join(", ")}].`,
+                3,
+                {
+                    pixel: [r, c],
+                },
+            );
 
             const b: Vec3 = [0, 1, 2].map((i) =>
-                lights.reduce((sum, light, index) => sum + (light[i] ?? 0) * (intensity[index] ?? 0), 0),
+                lights.reduce(
+                    (sum, light, index) => sum + (light[i] ?? 0) * (intensity[index] ?? 0),
+                    0,
+                ),
             ) as Vec3;
             yield frame(`b = L^T I = (${b.map((v) => v.toFixed(3)).join(", ")}).`, 4, {
                 pixel: [r, c],
@@ -228,21 +265,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             const albedo = Math.hypot(g[0], g[1], g[2]);
             albedoMap[r]![c] = albedo;
-            yield frame(`albedo = |g| = ${albedo.toFixed(3)}.`, 6, { pixel: [r, c], albedo: Number(albedo.toFixed(6)) });
+            yield frame(`albedo = |g| = ${albedo.toFixed(3)}.`, 6, {
+                pixel: [r, c],
+                albedo: Number(albedo.toFixed(6)),
+            });
 
-            const normal: Vec3 = albedo > 1e-9 ? [g[0] / albedo, g[1] / albedo, g[2] / albedo] : [0, 0, 1];
+            const normal: Vec3 =
+                albedo > 1e-9 ? [g[0] / albedo, g[1] / albedo, g[2] / albedo] : [0, 0, 1];
             normalMap[r]![c] = normal;
-            yield frame(
-                `normal = g / |g| = (${normal.map((v) => v.toFixed(3)).join(", ")}).`,
-                7,
-                { pixel: [r, c], normal: normal.map((value) => Number(value.toFixed(6))) },
-            );
+            yield frame(`normal = g / |g| = (${normal.map((v) => v.toFixed(3)).join(", ")}).`, 6, {
+                pixel: [r, c],
+                normal: normal.map((value) => Number(value.toFixed(6))),
+            });
         }
     }
 
     currentRow = -1;
     currentCol = -1;
-    yield frame(`Done: recovered an albedo and a normal for all ${rows * cols} pixel(s).`, 8, {
+    yield frame(`Done: recovered an albedo and a normal for all ${rows * cols} pixel(s).`, 7, {
         pixels: rows * cols,
     });
 }
@@ -252,7 +292,12 @@ const module: AlgorithmModule = {
     name: "Photometric Stereo",
     category: "computer-vision",
     complexity: { time: "O(W·H·k)", space: "O(W·H)" },
-    defaultInput: { images: defaultImages(), lights: DEFAULT_LIGHTS.map((row) => [...row]) },
+    defaultInput: {
+        images: defaultImages(),
+        lights: DEFAULT_LIGHTS.map((row) =>
+            normalize3([row[0] as number, row[1] as number, row[2] as number]),
+        ),
+    },
     visualType: "grid",
     run,
     pseudocode: [
@@ -262,8 +307,7 @@ const module: AlgorithmModule = {
         "for each pixel (r, c)",
         "  I <- intensities of that pixel in every image",
         "  b <- L^T I",
-        "  g <- Minv b, so g = albedo · normal",
-        "  albedo <- |g|; normal <- g / |g|, or (0, 0, 1) if albedo is 0",
+        "  g <- Minv b, so g = albedo · normal;   albedo <- |g|; normal <- g / |g|, or (0, 0, 1) if albedo is 0",
         "done: report the albedo and normal maps",
     ],
     education: {

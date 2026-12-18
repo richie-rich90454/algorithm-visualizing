@@ -95,14 +95,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let i = 0; i < n; i += 1) {
                 settled.set(i, i >= goal ? "sorted" : "idle");
             }
-            yield snap(`Pancake ${k} is already seated burnt side down.`, 3, settled);
+            yield snap(`Pancake ${k} is already seated burnt side down.`, 2, settled);
             step += 1;
             continue;
         }
 
         yield snap(
             `Locating pancake ${k}: found at position ${position}, target ${goal}.`,
-            2,
+            1,
             new Map([[position, "highlight"]]),
         );
         step += 1;
@@ -110,14 +110,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (position !== 0) {
             flipPrefix(stack, position + 1);
             flips += 1;
-            yield snap(`Flipping prefix of ${position + 1} to bring pancake ${k} to the top.`, 4, new Map([[0, "active"]]));
+            yield snap(
+                `Flipping prefix of ${position + 1} to bring pancake ${k} to the top.`,
+                2,
+                new Map([[0, "active"]]),
+            );
             step += 1;
         }
 
         if ((stack[0] as number) < 0) {
             flipPrefix(stack, 1);
             flips += 1;
-            yield snap(`Burnt side up: flipping the top pancake to prepare the seat.`, 5, new Map([[0, "swapped"]]));
+            yield snap(
+                `Burnt side down: flipping the top pancake to prepare the seat.`,
+                3,
+                new Map([[0, "swapped"]]),
+            );
             step += 1;
         }
 
@@ -128,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let i = 0; i < n; i += 1) {
                 settled.set(i, i >= goal ? "sorted" : "idle");
             }
-            yield snap(`Flipping prefix of ${k} seats pancake ${k} burnt side down.`, 6, settled);
+            yield snap(`Flipping prefix of ${k} seats pancake ${k} burnt side down.`, 4, settled);
             step += 1;
         } else {
             flipPrefix(stack, 1);
@@ -137,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let i = 0; i < n; i += 1) {
                 settled.set(i, "sorted");
             }
-            yield snap("Flipping the last pancake leaves every burnt side down.", 7, settled);
+            yield snap("Flipping the last pancake leaves every burnt side down.", 4, settled);
             step += 1;
         }
     }
@@ -146,7 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < n; i += 1) {
         allSorted.set(i, "sorted");
     }
-    yield snap(`Sorted with ${flips} flip(s); every burnt side faces down.`, 8, allSorted);
+    yield snap(`Sorted with ${flips} flip(s); every burnt side faces down.`, 5, allSorted);
 }
 
 const module: AlgorithmModule = {
@@ -182,14 +190,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "represent each pancake by size with a sign for its burnt side",
-        "for k from n down to 1",
+        "represent each pancake by size with a sign for its burnt side; for k from n down to 1",
         "find the position of pancake k",
-        "if k is seated and burnt side down, continue",
-        "flip the prefix ending at that position to bring k to the top",
+        "if k is seated and burnt side down, continue; flip the prefix ending at that position to bring k to the top",
         "if k is burnt side up, flip the single top pancake",
-        "flip the prefix of length k to seat k burnt side down",
-        "for k equal to 1, flip the top pancake if needed",
+        "flip the prefix of length k to seat k burnt side down; for k equal to 1, flip the top pancake if needed",
         "done: sorted stack with every burnt side down",
     ],
 };

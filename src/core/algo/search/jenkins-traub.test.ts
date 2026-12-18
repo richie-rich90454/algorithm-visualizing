@@ -62,7 +62,11 @@ describe("JenkinsTraub", () => {
     it("recovers the known roots of z^3 − 5z^2 + 8z − 6", () => {
         const final = collect(mod.defaultInput).at(-1)!;
         const roots = sortedRoots(final.meta.roots as number[][]);
-        const expected = sortedRoots([[3, 0], [1, 1], [1, -1]]);
+        const expected = sortedRoots([
+            [3, 0],
+            [1, 1],
+            [1, -1],
+        ]);
         expect(roots).toHaveLength(3);
         roots.forEach((root, index) => {
             expect(root[0]).toBeCloseTo(expected[index]?.[0] as number, 4);
@@ -73,7 +77,9 @@ describe("JenkinsTraub", () => {
     it("reports roots with near-zero polynomial residual", () => {
         const final = collect(mod.defaultInput).at(-1)!;
         for (const root of final.meta.roots as number[][]) {
-            expect(residual(COEFFICIENTS, [root[0] as number, root[1] as number])).toBeLessThan(1e-5);
+            expect(residual(COEFFICIENTS, [root[0] as number, root[1] as number])).toBeLessThan(
+                1e-5,
+            );
         }
     });
 

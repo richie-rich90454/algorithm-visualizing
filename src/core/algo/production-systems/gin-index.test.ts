@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import mod from "./gin-index";
 import type { VisualFrame } from "@/types";
 
-interface Document { id: string; tokens: string[] }
+interface Document {
+    id: string;
+    tokens: string[];
+}
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(0);
     frames.forEach((frame, index) => {
@@ -35,10 +38,14 @@ describe("GIN generalized inverted index", () => {
             const frames = [...mod.run({ documents, query })];
             checkFrames(frames);
             const meta = frames[frames.length - 1]?.meta;
-            const expected = documents.filter((doc) => doc.tokens.includes(query)).map((doc) => doc.id);
+            const expected = documents
+                .filter((doc) => doc.tokens.includes(query))
+                .map((doc) => doc.id);
             expect(meta?.["results"]).toEqual(expected);
             const candidates = meta?.["candidates"] as string[];
-            for (const id of expected) { expect(candidates).toContain(id); }
+            for (const id of expected) {
+                expect(candidates).toContain(id);
+            }
         }
     });
 
@@ -51,10 +58,14 @@ describe("GIN generalized inverted index", () => {
             const query = `t${q}`;
             const frames = [...mod.run({ documents, query })];
             const final = frames[frames.length - 1]?.meta;
-            const filter = frames[1]?.meta;
-            const trueMatches = documents.filter((doc) => doc.tokens.includes(query)).map((doc) => doc.id);
+            const filter = frames.find((frame) => frame.meta["phase"] === "filter")?.meta;
+            const trueMatches = documents
+                .filter((doc) => doc.tokens.includes(query))
+                .map((doc) => doc.id);
             const candidates = filter?.["candidates"] as string[];
-            for (const id of trueMatches) { expect(candidates).toContain(id); }
+            for (const id of trueMatches) {
+                expect(candidates).toContain(id);
+            }
             expect(final?.["results"]).toEqual(trueMatches);
         }
     });
@@ -62,7 +73,9 @@ describe("GIN generalized inverted index", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
+        for (const _frame of generator) {
+            count += 1;
+        }
         expect(count).toBeGreaterThan(0);
         expect(generator.next().done).toBe(true);
     });

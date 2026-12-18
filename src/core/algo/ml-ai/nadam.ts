@@ -64,8 +64,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0.2, -0.1, 0.05, -0.05],
     ];
     const lr = typeof task.learningRate === "number" ? task.learningRate : 0.1;
-    const beta1 = typeof task.beta1 === "number" ? task.beta1 : 0.9;
-    const beta2 = typeof task.beta2 === "number" ? task.beta2 : 0.999;
+    // Clamp below one so the bias-correction denominators stay positive.
+    const beta1 = typeof task.beta1 === "number" ? Math.min(0.9999, Math.max(0, task.beta1)) : 0.9;
+    const beta2 =
+        typeof task.beta2 === "number" ? Math.min(0.9999, Math.max(0, task.beta2)) : 0.999;
     const epsilon = typeof task.epsilon === "number" ? task.epsilon : 1e-8;
 
     const m = theta.map(() => 0);
@@ -89,6 +91,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             continue;
         }
         const timeStep = t + 1;
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Step ${timeStep}: take gradient g and update the Adam moments.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), learningRate: lr },
+            };
+            step += 1;
+        }
         for (let i = 0; i < theta.length; i += 1) {
             const g = gradient[i] ?? 0;
             m[i] = beta1 * (m[i] ?? 0) + (1 - beta1) * g;
@@ -97,6 +111,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const vHat = (v[i] ?? 0) / (1 - Math.pow(beta2, timeStep));
             const nesterov = beta1 * mHat + ((1 - beta1) * g) / (1 - Math.pow(beta1, timeStep));
             theta[i] = (theta[i] ?? 0) - (lr * nesterov) / (Math.sqrt(vHat) + epsilon);
+        }
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Moments updated: m = [${m.map((x) => x.toFixed(3)).join(", ")}], v = [${v.map((x) => x.toFixed(3)).join(", ")}].`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), m: m.slice(), v: v.slice() },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Bias-corrected moments mHat and vHat computed with 1 - beta^t.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), m: m.slice(), v: v.slice() },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Nesterov term blends the corrected momentum with the fresh gradient.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), m: m.slice(), v: v.slice() },
+            };
+            step += 1;
         }
         yield {
             stepNumber: step,
@@ -108,6 +154,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { step: timeStep, loss: lossAt(theta), learningRate: lr },
         };
         step += 1;
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "active"),
+                edges: [],
+                description: `Record the parameter vector and current loss ${lossAt(theta).toFixed(6)}.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: { step: timeStep, loss: lossAt(theta), parameters: theta.slice() },
+            };
+            step += 1;
+        }
     }
 
     yield {

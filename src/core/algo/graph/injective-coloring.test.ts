@@ -18,7 +18,9 @@ const GRAPH: Record<string, string[]> = {
 
 function constraintPairs(): Array<[string, string]> {
     const labels = Object.keys(GRAPH).sort();
-    const neighbors = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     for (const [u, list] of Object.entries(GRAPH)) {
         for (const v of list) {
             neighbors.get(u)?.add(v);

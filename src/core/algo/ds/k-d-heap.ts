@@ -54,9 +54,17 @@ function valid(heap: Point[]): boolean {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Point[]; extracts?: number } | null) ?? {};
     const points: Point[] = task.points ?? [
-        [4, 7], [1, 9], [6, 2], [3, 5], [8, 1], [2, 8], [7, 3], [5, 6],
+        [4, 7],
+        [1, 9],
+        [6, 2],
+        [3, 5],
+        [8, 1],
+        [2, 8],
+        [7, 3],
+        [5, 6],
     ];
-    const extracts = typeof task.extracts === "number" ? Math.max(0, Math.min(task.extracts, points.length)) : 4;
+    const extracts =
+        typeof task.extracts === "number" ? Math.max(0, Math.min(task.extracts, points.length)) : 4;
 
     let heap: Point[] = [];
     let step = 0;
@@ -92,9 +100,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
+    yield frame("Initialize an empty complete binary tree of points.", 0, -1);
+    step += 1;
+
     for (const p of points) {
+        yield frame(`Append (${p[0]},${p[1]}) at the next free slot.`, 1, heap.length);
+        step += 1;
         heap = insert(heap, p);
-        yield frame(`Insert (${p[0]},${p[1]}) and bubble up by the parent level's dimension.`, 1, heap.length - 1);
+        yield frame(
+            `Bubble (${p[0]},${p[1]}) up by the parent level's dimension.`,
+            2,
+            heap.length - 1,
+        );
         step += 1;
     }
 
@@ -103,17 +120,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 1; i < heap.length; i += 1) {
             if (heap[i]![0] < heap[minIdx]![0]) minIdx = i;
         }
+        yield frame(`Scan for the smallest x: ${heap[minIdx]![0]} at index ${minIdx}.`, 3, minIdx);
+        step += 1;
         const chosen = heap[minIdx]!;
         extracted.push(chosen[0]);
         const rest = heap.filter((_, i) => i !== minIdx);
         heap = build(rest);
-        yield frame(`Extract minimum x = ${chosen[0]} and rebuild the alternating heap order.`, 2, -1);
+        yield frame(
+            `Remove x = ${chosen[0]} and rebuild by reinserting the remaining points.`,
+            4,
+            -1,
+        );
         step += 1;
     }
 
     yield frame(
         `Done: extracted ${extracted.length} minima [${extracted.join(", ")}] from a valid k-d heap.`,
-        3,
+        5,
         -1,
     );
 }
@@ -148,7 +171,16 @@ const module: AlgorithmModule = {
     category: "data-structures",
     complexity: { time: "O(log n) insert", space: "O(n)" },
     defaultInput: {
-        points: [[4, 7], [1, 9], [6, 2], [3, 5], [8, 1], [2, 8], [7, 3], [5, 6]],
+        points: [
+            [4, 7],
+            [1, 9],
+            [6, 2],
+            [3, 5],
+            [8, 1],
+            [2, 8],
+            [7, 3],
+            [5, 6],
+        ],
         extracts: 4,
     },
     visualType: "array",
@@ -156,8 +188,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize an empty complete binary tree of points",
         "append the new point at the next free slot",
-        "compare with parent using the parent level dimension",
-        "swap upward while the point is smaller in that dimension",
+        "bubble up comparing with the parent level dimension, swapping while smaller",
         "to extract the minimum x, scan the tree for smallest x",
         "remove it and rebuild by reinserting remaining points",
         "done: report extracted minima and heap validity",

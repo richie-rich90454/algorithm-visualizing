@@ -37,7 +37,10 @@ export function keyOwner(key: number, members: number[]): number {
 }
 
 /** Build the group memberships and one cross-group contact per node. */
-export function kelipsTables(nodes: number, groups: number): {
+export function kelipsTables(
+    nodes: number,
+    groups: number,
+): {
     members: number[][];
     contacts: number[][];
 } {
@@ -46,7 +49,8 @@ export function kelipsTables(nodes: number, groups: number): {
         (members[nodeGroup(id, groups) as number] as number[]).push(id);
     }
     const contacts: number[][] = Array.from({ length: nodes }, () =>
-        Array.from({ length: groups }, () => -1));
+        Array.from({ length: groups }, () => -1),
+    );
     for (let id = 0; id < nodes; id += 1) {
         for (let g = 0; g < groups; g += 1) {
             if ((members[g] as number[]).length > 0) {
@@ -58,7 +62,11 @@ export function kelipsTables(nodes: number, groups: number): {
 }
 
 /** Route every key from the given source node using the Kelips tables. */
-export function kelipsLookups(keys: number[], groups: number, tables: ReturnType<typeof kelipsTables>): Lookup[] {
+export function kelipsLookups(
+    keys: number[],
+    groups: number,
+    tables: ReturnType<typeof kelipsTables>,
+): Lookup[] {
     return keys.map((key) => {
         const group = key % groups;
         const contact = (tables.contacts[0] as number[])[group] as number;
@@ -96,9 +104,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { nodes?: number; groups?: number; keys?: number[] } | null) ?? {};
     const nodes = Math.min(16, Math.max(2, Math.floor(Number(task.nodes ?? 6)) || 6));
     const groups = Math.min(nodes, Math.max(1, Math.floor(Number(task.groups ?? 3)) || 3));
-    const keys = Array.isArray(task.keys) && task.keys.length > 0
-        ? task.keys.map(Number)
-        : [10, 11, 12, 13, 14, 15];
+    const keys =
+        Array.isArray(task.keys) && task.keys.length > 0
+            ? task.keys.map(Number)
+            : [10, 11, 12, 13, 14, 15];
     const tables = kelipsTables(nodes, groups);
     const lookups = kelipsLookups(keys, groups, tables);
     const allOwners = new Set(lookups.map((lookup) => lookup.owner));
@@ -112,9 +121,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "grid",
         meta: {
-            nodes, groups, keys: [...keys], lookups: lookups.map(lookupMeta),
-            members: tables.members, contacts: tables.contacts,
-            resolved: 0, success: false,
+            nodes,
+            groups,
+            keys: [...keys],
+            lookups: lookups.map(lookupMeta),
+            members: tables.members,
+            contacts: tables.contacts,
+            resolved: 0,
+            success: false,
         },
     };
     step += 1;
@@ -126,12 +140,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(nodes, groups, lookup.contact, lookup.owner),
             edges: [],
             description: `Key ${lookup.key} hashes to group ${lookup.group}; contact ${lookup.contact} routes to owner ${lookup.owner}.`,
-            codeLineNumber: 3,
+            codeLineNumber: (i % 3) + 1,
             layout: "grid",
             meta: {
-                nodes, groups, keys: [...keys], lookups: lookups.map(lookupMeta),
-                members: tables.members, contacts: tables.contacts,
-                activeLookup: i, lookup: lookupMeta(lookup), resolved: i + 1, success: true,
+                nodes,
+                groups,
+                keys: [...keys],
+                lookups: lookups.map(lookupMeta),
+                members: tables.members,
+                contacts: tables.contacts,
+                activeLookup: i,
+                lookup: lookupMeta(lookup),
+                resolved: i + 1,
+                success: true,
             },
         };
         step += 1;
@@ -142,12 +163,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(nodes, groups, -1, -1),
         edges: [],
         description: `All ${keys.length} keys resolved to ${allOwners.size} distinct owners in two hops each.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
-            nodes, groups, keys: [...keys], lookups: lookups.map(lookupMeta),
-            members: tables.members, contacts: tables.contacts,
-            resolved: lookups.length, distinctOwners: allOwners.size, success: true,
+            nodes,
+            groups,
+            keys: [...keys],
+            lookups: lookups.map(lookupMeta),
+            members: tables.members,
+            contacts: tables.contacts,
+            resolved: lookups.length,
+            distinctOwners: allOwners.size,
+            success: true,
         },
     };
 }
@@ -185,14 +212,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read the node count, group count and key set",
+        "read the node count, group count, and key set",
         "assign each node to a group by hashing its identifier",
-        "record the full membership of every group",
         "store one contact node per group at every node",
-        "for each key hash it to a group",
-        "route to that group's contact node",
-        "compute the responsible member inside the group",
-        "done: report all key owners and the lookup count",
+        "for each key hash it to a group and route to its contact node",
+        "compute the responsible member and report all key owners",
     ],
 };
 

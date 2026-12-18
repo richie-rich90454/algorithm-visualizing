@@ -40,7 +40,7 @@ function sub(a: Poly, b: Poly, mod: bigint): Poly {
     for (let i = 0; i < len; i += 1) {
         const x = a[i] ?? 0n;
         const y = b[i] ?? 0n;
-        out.push(((x - y) % mod + mod) % mod);
+        out.push((((x - y) % mod) + mod) % mod);
     }
     return trim(out);
 }
@@ -101,17 +101,25 @@ function makeCells(cells: Array<[string, string]>, highlight: number): VisualEnt
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { n?: number; e?: number; a?: number; b?: number; message?: number } | null) ?? {};
+    const task =
+        (input as { n?: number; e?: number; a?: number; b?: number; message?: number } | null) ??
+        {};
     const n = BigInt(Math.max(3, Math.floor(task.n ?? 1000003)));
-    const e = Math.max(2, Math.floor(task.e ?? 3));
-    const a = BigInt(task.a ?? 2);
-    const b = BigInt(task.b ?? 3);
+    const e = Math.min(16, Math.max(2, Math.floor(task.e ?? 3)));
+    const a = BigInt(Math.trunc(task.a ?? 2));
+    const b = BigInt(Math.trunc(task.b ?? 3));
     const m = BigInt(Math.max(1, Math.floor(task.message ?? 1234)));
     const frames: VisualFrame[] = [];
     const c1 = powMod(m, BigInt(e), n);
     const c2 = powMod(a * m + b, BigInt(e), n);
 
-    const push = (cells: Array<[string, string]>, desc: string, line: number, highlight = -1, recovered = 0): void => {
+    const push = (
+        cells: Array<[string, string]>,
+        desc: string,
+        line: number,
+        highlight = -1,
+        recovered = 0,
+    ): void => {
         frames.push({
             stepNumber: frames.length,
             entities: makeCells(cells, highlight),
@@ -132,12 +140,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     };
 
-    push([
-        ["modulus", n.toString()],
-        ["exponent", String(e)],
-        ["c1", c1.toString()],
-        ["c2", c2.toString()],
-    ], `Related messages under modulus ${n} with exponent ${e}.`, 0);
+    push(
+        [
+            ["modulus", n.toString()],
+            ["exponent", String(e)],
+            ["c1", c1.toString()],
+            ["c2", c2.toString()],
+        ],
+        `Related messages under modulus ${n} with exponent ${e}.`,
+        0,
+    );
 
     const base: Poly = [b, a];
     let aPow: Poly = [1n];
@@ -147,24 +159,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     g[e] = 1n;
     const gTerm = trim(sub(g, [c1], n));
 
-    push([["f degree", String(f.length - 1)], ["g degree", String(gTerm.length - 1)], ["relation", `${a}x+${b}`], ["field", "mod n"]], "Built x^e-c1 and (ax+b)^e-c2 over the modulus.", 2);
+    push(
+        [
+            ["f degree", String(f.length - 1)],
+            ["g degree", String(gTerm.length - 1)],
+            ["relation", `${a}x+${b}`],
+            ["field", "mod n"],
+        ],
+        "Built x^e-c1 and (ax+b)^e-c2 over the modulus.",
+        1,
+    );
 
     const trace: string[] = [];
     const common = gcdPoly(f, gTerm, n, trace);
     for (const step of trace.slice(0, 6)) {
-        push([["euclid step", step], ["degree", String(common.length - 1)], ["target", "linear factor"], ["field", "mod n"]], step, 3);
+        push(
+            [
+                ["euclid step", step],
+                ["degree", String(common.length - 1)],
+                ["target", "linear factor"],
+                ["field", "mod n"],
+            ],
+            step,
+            2,
+        );
     }
 
     let recovered = -1n;
     if (common.length === 2 && common[1] === 1n) {
-        recovered = ((-common[0]!) % n + n) % n;
+        recovered = ((-common[0]! % n) + n) % n;
     } else if (common.length === 2) {
-        recovered = ((-common[0]! * invMod(common[1]!, n)) % n + n) % n;
+        recovered = (((-common[0]! * invMod(common[1]!, n)) % n) + n) % n;
     }
     push(
-        [["gcd degree", String(common.length - 1)], ["recovered", recovered.toString()], ["original", m.toString()], ["verified", recovered === m ? "yes" : "no"]],
+        [
+            ["gcd degree", String(common.length - 1)],
+            ["recovered", recovered.toString()],
+            ["original", m.toString()],
+            ["verified", recovered === m ? "yes" : "no"],
+        ],
         `Recovered m = ${recovered} from the linear gcd factor.`,
-        4,
+        3,
         1,
         recovered < 0n ? 0 : Number(recovered),
     );
@@ -173,12 +208,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: frames.length,
         entities: makeCells(
-            [["gcd degree", String(common.length - 1)], ["recovered", recovered.toString()], ["original", m.toString()], ["verified", recovered === m ? "yes" : "no"]],
+            [
+                ["gcd degree", String(common.length - 1)],
+                ["recovered", recovered.toString()],
+                ["original", m.toString()],
+                ["verified", recovered === m ? "yes" : "no"],
+            ],
             3,
         ),
         edges: [],
         description: `Done: ${recovered === m ? "recovered the related message" : "could not recover the message"}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             n: n.toString(),
@@ -227,12 +267,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read modulus, exponent, affine relation and ciphertexts",
-        "form f(x) = x^e - c1 over the field modulo n",
-        "form g(x) = (a*x + b)^e - c2 over the same field",
+        "form f(x) = x^e - c1 and g(x) = (a*x + b)^e - c2 over the field modulo n",
         "run the polynomial Euclidean algorithm until a linear gcd remains",
         "read the message from the root of that linear factor",
         "verify the recovered message against the first ciphertext; done: report the recovered message",
-        ],
+    ],
 };
 
 export default module;

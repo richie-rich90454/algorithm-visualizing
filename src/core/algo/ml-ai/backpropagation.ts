@@ -88,14 +88,30 @@ function backward(x: number[], w: Weights, target: number): Weights {
 
 const WEIGHT_KEYS = Object.keys(DEFAULT_W) as Array<keyof Weights>;
 
-function makeNodes(x: number[], f: ReturnType<typeof forward> | null, phase: string): VisualEntity[] {
+function makeNodes(
+    x: number[],
+    f: ReturnType<typeof forward> | null,
+    phase: string,
+): VisualEntity[] {
     const val = (n: number): string => (f ? n.toFixed(3) : "?");
     return [
         { id: "node-x0", label: `x0=${(x[0] ?? 0).toFixed(2)}`, state: "active" as EntityState },
         { id: "node-x1", label: `x1=${(x[1] ?? 0).toFixed(2)}`, state: "active" as EntityState },
-        { id: "node-h0", label: `h0=${f ? val(f.h0) : "?"}`, state: (f ? "sorted" : "unvisited") as EntityState },
-        { id: "node-h1", label: `h1=${f ? val(f.h1) : "?"}`, state: (f ? "sorted" : "unvisited") as EntityState },
-        { id: "node-o", label: `o=${f ? val(f.o) : "?"}`, state: (f ? "highlight" : "unvisited") as EntityState },
+        {
+            id: "node-h0",
+            label: `h0=${f ? val(f.h0) : "?"}`,
+            state: (f ? "sorted" : "unvisited") as EntityState,
+        },
+        {
+            id: "node-h1",
+            label: `h1=${f ? val(f.h1) : "?"}`,
+            state: (f ? "sorted" : "unvisited") as EntityState,
+        },
+        {
+            id: "node-o",
+            label: `o=${f ? val(f.o) : "?"}`,
+            state: (f ? "highlight" : "unvisited") as EntityState,
+        },
     ].map((n, i) => ({
         ...n,
         type: "node" as const,
@@ -121,7 +137,9 @@ function makeEdges(w: Weights, grads: Weights | null, highlight: Set<keyof Weigh
         id: `edge-${d.key}`,
         sourceId: d.from,
         targetId: d.to,
-        label: grads ? `w=${w[d.key].toFixed(2)}, g=${grads[d.key].toFixed(4)}` : `w=${w[d.key].toFixed(2)}`,
+        label: grads
+            ? `w=${w[d.key].toFixed(2)}, g=${grads[d.key].toFixed(4)}`
+            : `w=${w[d.key].toFixed(2)}`,
         state: highlight.has(d.key) ? "highlight" : grads ? "path" : "idle",
         directed: true,
     }));
@@ -129,9 +147,8 @@ function makeEdges(w: Weights, grads: Weights | null, highlight: Set<keyof Weigh
 
 /** The backpropagation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { x?: number[]; weights?: Partial<Weights>; target?: number } | null
-    ) ?? {};
+    const task =
+        (input as { x?: number[]; weights?: Partial<Weights>; target?: number } | null) ?? {};
     const x = (task.x ?? [0.5, 0.8]).slice();
     const w: Weights = { ...DEFAULT_W, ...(task.weights ?? {}) };
     const target = typeof task.target === "number" ? task.target : 0.7;
@@ -190,18 +207,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(x, f, "back-output"),
         edges: makeEdges(w, grads, new Set<keyof Weights>(["h0o", "h1o", "bo"])),
         description: `Backward pass at the output: dL/dh0o = ${g0("h0o").toFixed(5)}, dL/dh1o = ${g0("h1o").toFixed(5)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "graph",
-        meta: { loss: f.loss, phase: "back-output", d_h0o: grads.h0o, d_h1o: grads.h1o, d_bo: grads.bo },
+        meta: {
+            loss: f.loss,
+            phase: "back-output",
+            d_h0o: grads.h0o,
+            d_h1o: grads.h1o,
+            d_bo: grads.bo,
+        },
     };
     step += 1;
 
     yield {
         stepNumber: step,
         entities: makeNodes(x, f, "back-hidden"),
-        edges: makeEdges(w, grads, new Set<keyof Weights>(["x0h0", "x1h0", "x0h1", "x1h1", "bh0", "bh1"])),
+        edges: makeEdges(
+            w,
+            grads,
+            new Set<keyof Weights>(["x0h0", "x1h0", "x0h1", "x1h1", "bh0", "bh1"]),
+        ),
         description: `Backward pass at the hidden layer: dL/dx0h0 = ${g0("x0h0").toFixed(5)}, dL/dx1h1 = ${g0("x1h1").toFixed(5)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "graph",
         meta: {
             loss: f.loss,
@@ -225,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(x, f, "done"),
         edges: makeEdges(w, grads, new Set()),
         description: `All ${WEIGHT_KEYS.length} gradients computed; loss ${f.loss.toFixed(6)}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 6,
         layout: "graph",
         meta: { loss: f.loss, phase: "done", ...gradientMeta },
     };
@@ -269,10 +296,8 @@ const module: AlgorithmModule = {
         "read the input values into the input layer",
         "compute each hidden activation as sigmoid of weighted inputs plus bias",
         "compute the output and the squared loss against the target",
-        "at the output form the error signal times the sigmoid derivative",
-        "for each output weight multiply the signal by its incoming activation",
-        "propagate the signal backward through each hidden layer",
-        "for each weight record the product of signal and incoming activation",
+        "at the output form the error signal times the sigmoid derivative and multiply by each incoming activation",
+        "propagate the signal backward through each hidden layer and record each weight gradient as signal times incoming activation",
         "done: return every weight gradient",
     ],
 };

@@ -60,7 +60,12 @@ function siteNode(site: Site, index: number): VisualEntity {
     };
 }
 
-function cellEntity(row: number, col: number, site: number, state: VisualEntity["state"]): VisualEntity {
+function cellEntity(
+    row: number,
+    col: number,
+    site: number,
+    state: VisualEntity["state"],
+): VisualEntity {
     return {
         id: `cell-${row}-${col}`,
         type: "cell",
@@ -77,7 +82,9 @@ function cellEntity(row: number, col: number, site: number, state: VisualEntity[
 
 /** Nearest site under additive weights, ties to the lowest index. */
 function nearest(sites: Site[], x: number, y: number): { index: number; distances: number[] } {
-    const distances = sites.map((site) => Math.hypot(x - site.center[0], y - site.center[1]) - site.radius);
+    const distances = sites.map(
+        (site) => Math.hypot(x - site.center[0], y - site.center[1]) - site.radius,
+    );
     let index = 0;
     for (let i = 1; i < distances.length; i += 1) {
         if (distances[i]! < distances[index]!) index = i;
@@ -87,8 +94,7 @@ function nearest(sites: Site[], x: number, y: number): { index: number; distance
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { sites?: Site[] } | null) ?? {};
-    const sites =
-        Array.isArray(task.sites) && task.sites.length > 0 ? task.sites : DEFAULT_SITES;
+    const sites = Array.isArray(task.sites) && task.sites.length > 0 ? task.sites : DEFAULT_SITES;
 
     let step = 0;
     const committed: VisualEntity[] = [];
@@ -183,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 ...snapshot(),
                 description: `Advance to row ${row + 1}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 2,
                 layout: "point",
                 meta: { row: row + 1 },
             };
@@ -195,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         ...snapshot(),
         description: "Done: advancing row by row filled the whole Apollonius diagram.",
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "point",
         meta: { cells: committed.length },
     };
@@ -237,11 +243,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start from the weighted sites (center, radius)",
         "cover the bounding box with a square grid",
-        "for each grid cell, take its center point",
+        "for each row of grid cells, take the center points",
         "for each site, compute |p − c_i| − r_i",
         "keep the site with the smallest weighted distance",
         "color the cell by that site",
-        "move to the next cell",
         "done: the cells form the Apollonius diagram",
     ],
 };

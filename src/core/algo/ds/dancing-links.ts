@@ -32,13 +32,7 @@
  *   - Uncover restores the matrix to its previous state.
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    MetaValue,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 interface DlTask {
     rows?: number[][];
@@ -214,11 +208,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const search = (): void => {
         if (header.right === header) {
             solutions.push([...solution]);
-            record(
-                `Exact cover found: rows [${solution.join(", ")}].`,
-                1,
-                { op: "solution", result: true },
-            );
+            record(`Exact cover found: rows [${solution.join(", ")}].`, 1, {
+                op: "solution",
+                result: true,
+            });
             return;
         }
 
@@ -239,18 +232,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
 
         cover(column);
-        record(`Cover column ${column.name} and every row that uses it.`, 3, {
+        record(`Cover column ${column.name} and every row that uses it.`, 2, {
             op: "cover",
             column: column.name,
         });
 
         for (let row = column.down; row !== column; row = row.down) {
-            record(`Try row ${row.row} of column ${column.name}.`, 4, {
+            record(`Try row ${row.row} of column ${column.name}.`, 3, {
                 op: "row",
                 row: row.row,
             });
             solution.push(row.row);
-            record(`Partial solution is now [${solution.join(", ")}].`, 5, {
+            record(`Partial solution is now [${solution.join(", ")}].`, 3, {
                 op: "push",
                 row: row.row,
             });
@@ -258,26 +251,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let node = row.right; node !== row; node = node.right) {
                 cover(node.col as DlColumn);
             }
-            record(`Cover every column used by row ${row.row}.`, 6, {
+            record(`Cover every column used by row ${row.row}.`, 3, {
                 op: "cover-row",
                 row: row.row,
             });
 
-            record(`Recurse with ${solution.length} rows chosen.`, 7, { op: "recurse" });
+            record(`Recurse with ${solution.length} rows chosen.`, 4, { op: "recurse" });
             search();
 
             for (let node = row.left; node !== row; node = node.left) {
                 uncover(node.col as DlColumn);
             }
             solution.pop();
-            record(`Backtrack: uncover row ${row.row}'s columns and remove it.`, 8, {
+            record(`Backtrack: uncover row ${row.row}'s columns and remove it.`, 5, {
                 op: "backtrack",
                 row: row.row,
             });
         }
 
         uncover(column);
-        record(`Uncover column ${column.name} and return to the caller.`, 9, {
+        record(`Uncover column ${column.name} and return to the caller.`, 6, {
             op: "uncover",
             column: column.name,
         });
@@ -285,7 +278,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     record("Build the sparse matrix as circular doubly linked lists.", 0, { op: "init" });
     search();
-    record(`Done – ${solutions.length} exact cover(s) reported.`, 10, {
+    record(`Done – ${solutions.length} exact cover(s) reported.`, 7, {
         op: "done",
         solutions: solutions.map((coverRows) => [...coverRows]),
         result: true,
@@ -333,14 +326,11 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build the sparse matrix as circular doubly linked node lists",
         "search(): if no column remains, record the current row selection",
-        "choose the uncovered column c with the smallest size",
-        "cover(c): unlink c and every row that contains c",
-        "for each row r linked in column c:",
-        "  add r to the partial solution",
-        "  cover every column j that row r contains",
-        "  search() recursively",
-        "  on backtrack: uncover those columns and remove r",
-        "uncover(c) and return to the caller",
+        "choose the smallest uncovered column c, then cover c",
+        "for each row r linked in column c: add r and cover its columns",
+        "  recurse search() with r in the partial solution",
+        "  on backtrack: uncover r's columns and remove r",
+        "uncover c and return to the caller",
         "done: all exact covers of the matrix are reported",
     ],
 };

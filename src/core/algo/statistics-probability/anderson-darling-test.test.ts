@@ -9,7 +9,7 @@ import mod from "./anderson-darling-test";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -78,7 +78,9 @@ describe("AndersonDarlingTest", () => {
     it("grows for a strongly non-normal sample", () => {
         const normal = [...mod.run({ sample: [0, 0.5, 1, 1.5, 2] })].at(-1);
         const extreme = [...mod.run({ sample: [0, 0, 0, 0, 10] })].at(-1);
-        expect(Number(extreme?.meta["statistic"])).toBeGreaterThan(Number(normal?.meta["statistic"]));
+        expect(Number(extreme?.meta["statistic"])).toBeGreaterThan(
+            Number(normal?.meta["statistic"]),
+        );
     });
 
     it("terminates cleanly", () => {
@@ -87,7 +89,7 @@ describe("AndersonDarlingTest", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(10);
+        expect(count).toBe(11);
         expect(generator.next().done).toBe(true);
     });
 });

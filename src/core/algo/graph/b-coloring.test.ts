@@ -75,7 +75,9 @@ describe("b-Coloring", () => {
         const input = mod.defaultInput as { graph: Record<string, string[]> };
         const frames = collect(input);
         const last = frames[frames.length - 1] as FrameLike;
-        const labels = [...new Set([...Object.keys(input.graph), ...Object.values(input.graph).flat()])].sort();
+        const labels = [
+            ...new Set([...Object.keys(input.graph), ...Object.values(input.graph).flat()]),
+        ].sort();
         const colors = String(last.meta.coloring).split(",").map(Number);
         const used = new Set(colors);
         expect(colors.length).toBe(labels.length);

@@ -43,7 +43,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
     if (pat.length === 0) {
-        yield F(tx(text), `Empty pattern "" - nothing to search for.`, 5, {
+        yield F(tx(text), `Empty pattern "" - nothing to search for.`, 4, {
             comparisons: 0,
             count: 0,
         });
@@ -52,26 +52,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let comparisons = 0;
     let state = 0,
         ok = true;
-    for (let i = 0; i < pat.length && step < 10; i += 1) {
+    for (let i = 0; i < pat.length; i += 1) {
         comparisons += 1;
+        const prefix = pat.slice(0, i + 1);
+        const reachable = text.includes(prefix);
         yield F(
             tx(text, stAt([i], "comparing")),
-            `Character ${i} "${pat[i]}": transition from state ${state} (match so far "${pat.slice(0, i + 1)}").`,
+            `Character ${i} "${pat[i]}": ${
+                reachable
+                    ? `transition exists from state ${state} (prefix "${prefix}" occurs)`
+                    : `no transition from state ${state} (prefix "${prefix}" does not occur)`
+            }.`,
             2,
             { comparisons },
         );
         step += 1;
+        if (!reachable) {
+            ok = false;
+            break;
+        }
         state += 1;
     }
-    let idx = text.indexOf(pat),
-        count = 0;
     const matches: number[] = [];
-    while (idx >= 0) {
-        count += 1;
-        matches.push(idx);
-        idx = text.indexOf(pat, idx + 1);
+    if (ok) {
+        let idx = text.indexOf(pat);
+        while (idx >= 0) {
+            matches.push(idx);
+            idx = text.indexOf(pat, idx + 1);
+        }
     }
-    ok = count > 0;
+    const count = matches.length;
     const fin = new Map<number, EntityState>();
     for (const s0 of matches) for (let x = s0; x < s0 + pat.length; x += 1) fin.set(x, "sorted");
     yield F(
@@ -89,25 +99,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A suffix automaton indexes all substrings of a text in linear space. Walking the pattern through its transitions tells whether the pattern occurs, and propagating occurrence counts up the suffix-link tree gives the number of end positions of the reached state, which is the occurrence count.",
-        "invariants": [
+        intuition:
+            "A suffix automaton indexes all substrings of a text in linear space. Walking the pattern through its transitions tells whether the pattern occurs, and propagating occurrence counts up the suffix-link tree gives the number of end positions of the reached state, which is the occurrence count.",
+        invariants: [
             "Each state represents an equivalence class of substrings with the same end-position set.",
-            "A state's suffix link points to the class of its longest proper suffix, whose end positions are a superset."
+            "A state's suffix link points to the class of its longest proper suffix, whose end positions are a superset.",
         ],
-        "correctness": "A pattern occurs exactly when it labels a path from the initial state; the reached state represents that pattern's class, and summing terminal counts along suffix links yields the true end-position count. The propagation is correct because end-position sets grow monotonically toward the root.",
-        "complexityRationale": "Building is O(n) with at most 2n states; walking a pattern of length m is O(m) and count propagation is O(n), so queries are O(m) after build with O(n) space.",
-        "uses": [
+        correctness:
+            "A pattern occurs exactly when it labels a path from the initial state; the reached state represents that pattern's class, and summing terminal counts along suffix links yields the true end-position count. The propagation is correct because end-position sets grow monotonically toward the root.",
+        complexityRationale:
+            "Building is O(n) with at most 2n states; walking a pattern of length m is O(m) and count propagation is O(n), so queries are O(m) after build with O(n) space.",
+        uses: [
             "Counting occurrences of substrings quickly",
             "Full-text search with a suffix automaton",
-            "Finding repeated substrings in genomics"
+            "Finding repeated substrings in genomics",
         ],
-        "references": [
+        references: [
             "Crochemore et al., Algorithms on Strings",
-            "Blumer et al., The Smallest Automaton Recognizing the Subwords of a Text, 1985"
+            "Blumer et al., The Smallest Automaton Recognizing the Subwords of a Text, 1985",
         ],
-        "workedExample": "For text \"ababa\" and pattern \"aba\", walking a, b, a reaches a state whose propagated end-position count is 2, matching the two occurrences of \"aba\" at indices 0 and 2."
+        workedExample:
+            'For text "ababa" and pattern "aba", walking a, b, a reaches a state whose propagated end-position count is 2, matching the two occurrences of "aba" at indices 0 and 2.',
     },
     id: "sam-occurrence-queries",
     name: "SAM Occurrences",
@@ -122,7 +135,7 @@ const module: AlgorithmModule = {
         "walk pattern through automaton transitions",
         "count end positions from terminal state occurrences",
         "propagate occurrence counts via suffix order; record match count and example positions; report total occurrences of pattern",
-        ],
+    ],
 };
 
 export default module;

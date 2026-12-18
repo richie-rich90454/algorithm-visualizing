@@ -32,7 +32,13 @@ interface Query {
     hi: number;
 }
 
-function makeBars(values: number[], curL: number, curR: number, lo: number, hi: number): VisualEntity[] {
+function makeBars(
+    values: number[],
+    curL: number,
+    curR: number,
+    lo: number,
+    hi: number,
+): VisualEntity[] {
     return values.map((value, index) => {
         let state: EntityState = "idle";
         if (index >= curL && index <= curR) {
@@ -58,8 +64,18 @@ function makeBars(values: number[], curL: number, curR: number, lo: number, hi: 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; queries?: number[][] } | null) ?? {};
-    const values = Array.isArray(task.values) ? (task.values as number[]).slice() : [1, 2, 1, 3, 2, 1, 4, 2];
-    const rawQueries = Array.isArray(task.queries) ? task.queries : [[0, 4], [2, 6], [1, 3], [5, 7], [0, 7]];
+    const values = Array.isArray(task.values)
+        ? (task.values as number[]).slice()
+        : [1, 2, 1, 3, 2, 1, 4, 2];
+    const rawQueries = Array.isArray(task.queries)
+        ? task.queries
+        : [
+              [0, 4],
+              [2, 6],
+              [1, 3],
+              [5, 7],
+              [0, 7],
+          ];
     const n = values.length;
     const block = Math.max(1, Math.floor(Math.sqrt(Math.max(n, 1))));
 
@@ -102,7 +118,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(values, -1, -1, -1, -1),
             edges: [],
-            description: "No values or no valid queries are present, so there is nothing to answer.",
+            description:
+                "No values or no valid queries are present, so there is nothing to answer.",
             codeLineNumber: 4,
             layout: "array",
             meta: { n, block, queryCount: queries.length, answers: answers.slice() },
@@ -253,7 +270,13 @@ const module: AlgorithmModule = {
     complexity: { time: "O((n + q) sqrt n)", space: "O(n + q)" },
     defaultInput: {
         values: [1, 2, 1, 3, 2, 1, 4, 2],
-        queries: [[0, 4], [2, 6], [1, 3], [5, 7], [0, 7]],
+        queries: [
+            [0, 4],
+            [2, 6],
+            [1, 3],
+            [5, 7],
+            [0, 7],
+        ],
     },
     visualType: "array",
     run,

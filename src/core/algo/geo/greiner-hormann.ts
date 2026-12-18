@@ -64,7 +64,7 @@ function insidePolygon(p: Point, poly: Point[]): boolean {
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i, i += 1) {
         const a = poly[i] as Point;
         const b = poly[j] as Point;
-        if ((a[1] > p[1]) !== (b[1] > p[1])) {
+        if (a[1] > p[1] !== b[1] > p[1]) {
             const x = a[0] + ((p[1] - a[1]) * (b[0] - a[0])) / (b[1] - a[1]);
             if (p[0] < x) {
                 inside = !inside;
@@ -82,54 +82,62 @@ function makeEntities(
     result: Point[],
 ): VisualEntity[] {
     const nodes: VisualEntity[] = [];
-    subject.forEach((p, i) => nodes.push({
-        id: `s-${i}`,
-        type: "node",
-        label: "",
-        value: p,
-        state: "active",
-        x: p[0],
-        y: p[1],
-        width: 0,
-        height: 0,
-        metadata: { role: "subject", index: i },
-    }));
-    clip.forEach((p, i) => nodes.push({
-        id: `c-${i}`,
-        type: "node",
-        label: "",
-        value: p,
-        state: "sorted",
-        x: p[0],
-        y: p[1],
-        width: 0,
-        height: 0,
-        metadata: { role: "clip", index: i },
-    }));
-    intersections.forEach((p, i) => nodes.push({
-        id: `x-${i}`,
-        type: "node",
-        label: "x",
-        value: p,
-        state: "highlight",
-        x: p[0],
-        y: p[1],
-        width: 0,
-        height: 0,
-        metadata: { role: "intersection", index: i },
-    }));
-    result.forEach((p, i) => nodes.push({
-        id: `o-${i}`,
-        type: "node",
-        label: "",
-        value: p,
-        state: "path",
-        x: p[0],
-        y: p[1],
-        width: 0,
-        height: 0,
-        metadata: { role: "output", index: i },
-    }));
+    subject.forEach((p, i) =>
+        nodes.push({
+            id: `s-${i}`,
+            type: "node",
+            label: "",
+            value: p,
+            state: "active",
+            x: p[0],
+            y: p[1],
+            width: 0,
+            height: 0,
+            metadata: { role: "subject", index: i },
+        }),
+    );
+    clip.forEach((p, i) =>
+        nodes.push({
+            id: `c-${i}`,
+            type: "node",
+            label: "",
+            value: p,
+            state: "sorted",
+            x: p[0],
+            y: p[1],
+            width: 0,
+            height: 0,
+            metadata: { role: "clip", index: i },
+        }),
+    );
+    intersections.forEach((p, i) =>
+        nodes.push({
+            id: `x-${i}`,
+            type: "node",
+            label: "x",
+            value: p,
+            state: "highlight",
+            x: p[0],
+            y: p[1],
+            width: 0,
+            height: 0,
+            metadata: { role: "intersection", index: i },
+        }),
+    );
+    result.forEach((p, i) =>
+        nodes.push({
+            id: `o-${i}`,
+            type: "node",
+            label: "",
+            value: p,
+            state: "path",
+            x: p[0],
+            y: p[1],
+            width: 0,
+            height: 0,
+            metadata: { role: "output", index: i },
+        }),
+    );
     return nodes;
 }
 
@@ -141,7 +149,12 @@ function makeEdges(subject: Point[], clip: Point[], result: Point[]): VisualEdge
             edges.push({
                 id: `${prefix}-${i}`,
                 sourceId: prefix === "s" ? `s-${i}` : prefix === "c" ? `c-${i}` : `o-${i}`,
-                targetId: prefix === "s" ? `s-${(i + 1) % poly.length}` : prefix === "c" ? `c-${(i + 1) % poly.length}` : `o-${(i + 1) % poly.length}`,
+                targetId:
+                    prefix === "s"
+                        ? `s-${(i + 1) % poly.length}`
+                        : prefix === "c"
+                          ? `c-${(i + 1) % poly.length}`
+                          : `o-${(i + 1) % poly.length}`,
                 label: "",
                 state,
                 directed: false,
@@ -157,7 +170,10 @@ function makeEdges(subject: Point[], clip: Point[], result: Point[]): VisualEdge
 }
 
 /** Compute the intersection polygon of two simple polygons. */
-function clipPolygons(subject: Point[], clip: Point[]): { result: Point[]; intersections: Point[] } {
+function clipPolygons(
+    subject: Point[],
+    clip: Point[],
+): { result: Point[]; intersections: Point[] } {
     type Hit = { ip: Point; si: number; ci: number; t: number; u: number };
     const hits: Hit[] = [];
     for (let i = 0; i < subject.length; i += 1) {
@@ -179,18 +195,46 @@ function clipPolygons(subject: Point[], clip: Point[]): { result: Point[]; inter
 
     const S: V[] = [];
     for (let i = 0; i < subject.length; i += 1) {
-        S.push({ p: subject[i] as Point, inter: false, neighbor: -1, visited: false, inside: false, role: "subject" });
+        S.push({
+            p: subject[i] as Point,
+            inter: false,
+            neighbor: -1,
+            visited: false,
+            inside: false,
+            role: "subject",
+        });
         const onEdge = hits.filter((h) => h.si === i).sort((x, y) => x.t - y.t);
         for (const h of onEdge) {
-            S.push({ p: h.ip, inter: true, neighbor: -1, visited: false, inside: false, role: "subject" });
+            S.push({
+                p: h.ip,
+                inter: true,
+                neighbor: -1,
+                visited: false,
+                inside: false,
+                role: "subject",
+            });
         }
     }
     const C: V[] = [];
     for (let j = 0; j < clip.length; j += 1) {
-        C.push({ p: clip[j] as Point, inter: false, neighbor: -1, visited: false, inside: false, role: "clip" });
-        const onEdge = hits.filter((h) => h.ci === j).sort((x, y) => (x.u - y.u) || (x.si - y.si));
+        C.push({
+            p: clip[j] as Point,
+            inter: false,
+            neighbor: -1,
+            visited: false,
+            inside: false,
+            role: "clip",
+        });
+        const onEdge = hits.filter((h) => h.ci === j).sort((x, y) => x.u - y.u || x.si - y.si);
         for (const h of onEdge) {
-            C.push({ p: h.ip, inter: true, neighbor: -1, visited: false, inside: false, role: "clip" });
+            C.push({
+                p: h.ip,
+                inter: true,
+                neighbor: -1,
+                visited: false,
+                inside: false,
+                role: "clip",
+            });
         }
     }
     for (const h of hits) {
@@ -220,6 +264,21 @@ function clipPolygons(subject: Point[], clip: Point[]): { result: Point[]; inter
         }
     }
     if (start < 0) {
+        // No entry crossing: the polygons are either disjoint or one contains
+        // the other, and containment has to be tested explicitly.
+        const centroid = (poly: Point[]): Point => [
+            poly.reduce((s, p) => s + p[0], 0) / poly.length,
+            poly.reduce((s, p) => s + p[1], 0) / poly.length,
+        ];
+        if (subject.length >= 3 && insidePolygon(centroid(subject), clip)) {
+            return {
+                result: subject.map((p) => [...p] as Point),
+                intersections: intersectionPoints,
+            };
+        }
+        if (clip.length >= 3 && insidePolygon(centroid(clip), subject)) {
+            return { result: clip.map((p) => [...p] as Point), intersections: intersectionPoints };
+        }
         return { result: [], intersections: intersectionPoints };
     }
 
@@ -233,7 +292,12 @@ function clipPolygons(subject: Point[], clip: Point[]): { result: Point[]; inter
         const current = poly[idx] as V;
         current.visited = true;
         result.push(current.p);
-        if (current !== startVertex && result.length > 1 && current.p[0] === startVertex.p[0] && current.p[1] === startVertex.p[1]) {
+        if (
+            current !== startVertex &&
+            result.length > 1 &&
+            current.p[0] === startVertex.p[0] &&
+            current.p[1] === startVertex.p[1]
+        ) {
             break;
         }
         if (result.length > 1 && current === startVertex) {
@@ -259,8 +323,22 @@ function clipPolygons(subject: Point[], clip: Point[]): { result: Point[]; inter
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { subject?: Point[]; clip?: Point[] } | null) ?? {};
-    const subject: Point[] = (task.subject ?? [[0, 0], [4, 0], [4, 4], [0, 4]]).map((p) => [p[0], p[1]] as Point);
-    const clip: Point[] = (task.clip ?? [[2, 2], [6, 2], [6, 6], [2, 6]]).map((p) => [p[0], p[1]] as Point);
+    const subject: Point[] = (
+        task.subject ?? [
+            [0, 0],
+            [4, 0],
+            [4, 4],
+            [0, 4],
+        ]
+    ).map((p) => [p[0], p[1]] as Point);
+    const clip: Point[] = (
+        task.clip ?? [
+            [2, 2],
+            [6, 2],
+            [6, 6],
+            [2, 6],
+        ]
+    ).map((p) => [p[0], p[1]] as Point);
     let step = 0;
 
     yield {
@@ -343,12 +421,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(subject, clip, intersections, result),
         edges: makeEdges(subject, clip, result),
-        description: result.length > 0
-            ? `Clip complete: the intersection polygon has ${result.length} vertices.`
-            : "The polygons do not overlap; the intersection is empty.",
+        description:
+            result.length > 0
+                ? `Clip complete: the intersection polygon has ${result.length} vertices.`
+                : "The polygons do not overlap; the intersection is empty.",
         codeLineNumber: 7,
         layout: "point",
-        meta: { intersections: intersections.length, outputVertices: result.length, complete: true, output: JSON.stringify(result) },
+        meta: {
+            intersections: intersections.length,
+            outputVertices: result.length,
+            complete: true,
+            output: JSON.stringify(result),
+        },
     };
 }
 
@@ -382,8 +466,18 @@ const module: AlgorithmModule = {
     category: "geometry",
     complexity: { time: "O(n*m + k log k)", space: "O(n + m + k)" },
     defaultInput: {
-        subject: [[0, 0], [4, 0], [4, 4], [0, 4]],
-        clip: [[2, 2], [6, 2], [6, 6], [2, 6]],
+        subject: [
+            [0, 0],
+            [4, 0],
+            [4, 4],
+            [0, 4],
+        ],
+        clip: [
+            [2, 2],
+            [6, 2],
+            [6, 6],
+            [2, 6],
+        ],
     },
     visualType: "point",
     run,

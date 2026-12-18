@@ -38,8 +38,7 @@ function closureMap(elements: string[], relations: Relation[]): Map<string, bool
     }
     for (let k = 0; k < n; k += 1)
         for (let i = 0; i < n; i += 1)
-            if (less[i][k])
-                for (let j = 0; j < n; j += 1) if (less[k][j]) less[i][j] = true;
+            if (less[i][k]) for (let j = 0; j < n; j += 1) if (less[k][j]) less[i][j] = true;
     const out = new Map<string, boolean>();
     for (let i = 0; i < n; i += 1)
         for (let j = 0; j < n; j += 1) out.set(`${elements[i]}|${elements[j]}`, less[i][j]);
@@ -135,10 +134,30 @@ function parseRealizer(meta: Record<string, unknown> | undefined): string[][] {
 describe("Poset Dimension", () => {
     it("matches a brute-force minimum realizer on small posets", () => {
         const cases: Array<{ elements: string[]; lessThan: Relation[] }> = [
-            { elements: ["x", "y", "z", "w"], lessThan: [["x", "y"], ["z", "w"]] },
-            { elements: ["x", "y", "z", "w"], lessThan: [["x", "y"], ["x", "z"], ["x", "w"]] },
+            {
+                elements: ["x", "y", "z", "w"],
+                lessThan: [
+                    ["x", "y"],
+                    ["z", "w"],
+                ],
+            },
+            {
+                elements: ["x", "y", "z", "w"],
+                lessThan: [
+                    ["x", "y"],
+                    ["x", "z"],
+                    ["x", "w"],
+                ],
+            },
             { elements: ["x", "y", "z"], lessThan: [] },
-            { elements: ["x", "y", "z", "w"], lessThan: [["x", "y"], ["y", "z"], ["z", "w"]] },
+            {
+                elements: ["x", "y", "z", "w"],
+                lessThan: [
+                    ["x", "y"],
+                    ["y", "z"],
+                    ["z", "w"],
+                ],
+            },
         ];
         for (const { elements, lessThan } of cases) {
             const frames = [...mod.run({ elements, lessThan })];
@@ -183,7 +202,15 @@ describe("Poset Dimension", () => {
     });
 
     it("rejects a cyclic relation without throwing", () => {
-        const frames = [...mod.run({ elements: ["a", "b"], lessThan: [["a", "b"], ["b", "a"]] })];
+        const frames = [
+            ...mod.run({
+                elements: ["a", "b"],
+                lessThan: [
+                    ["a", "b"],
+                    ["b", "a"],
+                ],
+            }),
+        ];
         expect(frames.length).toBe(2);
         expect(frames[1]?.meta["valid"]).toBe(false);
     });

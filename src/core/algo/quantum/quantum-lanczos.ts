@@ -83,7 +83,9 @@ function imaginaryTimeOperator(tau: number, h: number[][]): number[][] {
 }
 
 function matVec(matrix: number[][], vector: number[]): number[] {
-    return matrix.map((row) => row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0));
+    return matrix.map((row) =>
+        row.reduce((sum, value, index) => sum + value * (vector[index] ?? 0), 0),
+    );
 }
 
 function dot(a: number[], b: number[]): number {
@@ -140,9 +142,10 @@ function jacobiEigen(matrix: number[][]): number[] {
                     continue;
                 }
                 const ratio = ((a[q][q] ?? 0) - (a[p][p] ?? 0)) / (2 * apq);
-                const t = ratio >= 0
-                    ? 1 / (ratio + Math.sqrt(1 + ratio * ratio))
-                    : -1 / (-ratio + Math.sqrt(1 + ratio * ratio));
+                const t =
+                    ratio >= 0
+                        ? 1 / (ratio + Math.sqrt(1 + ratio * ratio))
+                        : -1 / (-ratio + Math.sqrt(1 + ratio * ratio));
                 const c = 1 / Math.sqrt(1 + t * t);
                 const s = t * c;
                 const app = a[p][p] ?? 0;
@@ -188,7 +191,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const energies = (task.energies ?? [0, 1, 2]).slice(0, 4);
     const n = Math.max(1, energies.length);
     const coupling = typeof task.coupling === "number" ? task.coupling : 0.3;
-    const tau = typeof task.tau === "number" ? Math.max(0.01, task.tau) : 0.25;
+    // shortcut: tau is clamped to 100 because the truncated Taylor series overflows beyond it; raise the cap if a higher-resolution exponential is needed.
+    const tau = typeof task.tau === "number" ? Math.max(0.01, Math.min(100, task.tau)) : 0.25;
     const initialSource = task.initial ?? new Array<number>(n).fill(1);
     const initial = normalize(Array.from({ length: n }, (_, i) => initialSource[i] ?? 0));
     const krylov = Math.max(1, Math.min(n, typeof task.krylov === "number" ? task.krylov : n));
@@ -236,14 +240,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: bars(initial, 0),
+        edges: [],
+        description: `Built the ${n}-by-${n} Hamiltonian and its imaginary-time operator exp(-${tau.toFixed(3)} H).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, krylov, step: 1, coupling, tau },
+    };
+    step += 1;
+
     for (let k = 0; k < vectors.length; k += 1) {
         const shown = normalize(vectors[k] ?? []);
         yield {
             stepNumber: step,
             entities: bars(shown, k),
             edges: [],
-            description: `Apply imaginary-time evolution ${k} time(s) to build Krylov state ${k + 1} of at most ${krylov}.`,
-            codeLineNumber: 2,
+            description:
+                k === 0
+                    ? `Start from the normalized reference state; Krylov space holds at most ${krylov} vectors.`
+                    : `Apply imaginary-time evolution ${k} time(s) to build Krylov state ${k + 1} of at most ${krylov}.`,
+            codeLineNumber: k === 0 ? 2 : 3,
             layout: "array",
             meta: { n, krylov, step: k + 1, krylovIndex: k },
         };
@@ -254,13 +272,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(shownRitz(paddedRitz), Math.max(0, n - dim)),
         edges: [],
-        description: `Orthogonalize ${dim} states and project H; the lowest Ritz value is ${(ritz[0] ?? 0).toFixed(4)} from ${dim} Krylov vectors.`,
+        description: `Orthogonalized ${dim} Krylov vectors into an orthonormal basis (largest Gram deviation ${Math.max(...gram.map((value, index) => Math.abs(value - (Math.floor(index / dim) === index % dim ? 1 : 0)))).toExponential(2)}).`,
         codeLineNumber: 4,
+        layout: "array",
+        meta: { n, krylov, step: vectors.length + 1, ritzCount: dim, gram },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(shownRitz(paddedRitz), Math.max(0, n - dim)),
+        edges: [],
+        description: `Projected the Hamiltonian into the ${dim}-dimensional Krylov basis.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { n, krylov, step: vectors.length + 2, ritzCount: dim },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(shownRitz(paddedRitz), Math.max(0, n - dim)),
+        edges: [],
+        description: `Diagonalized the projected matrix by Jacobi rotations: Ritz values ${ritz.map((v) => v.toFixed(4)).join(", ")}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: {
             n,
             krylov,
-            step: vectors.length + 1,
+            step: vectors.length + 3,
+            ritzCount: dim,
+            ritzValues: ritz.map((value) => Number(value.toFixed(6))),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(shownRitz(paddedRitz), Math.max(0, n - dim)),
+        edges: [],
+        description: `The lowest Ritz value is ${(ritz[0] ?? 0).toFixed(4)}, an energy estimate from ${dim} Krylov vectors.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: {
+            n,
+            krylov,
+            step: vectors.length + 4,
             ritzCount: dim,
             lowest: ritz[0] ?? 0,
             ritzValues: ritz.map((value) => Number(value.toFixed(6))),

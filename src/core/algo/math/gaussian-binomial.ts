@@ -44,8 +44,14 @@ function bars(coefficients: number[], active = -1): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number; k?: number } | null) ?? {};
-    const n = Math.max(1, Math.min(8, typeof t.n === "number" ? Math.trunc(t.n) : 6));
-    const k = Math.max(0, Math.min(n, typeof t.k === "number" ? Math.trunc(t.k) : 3));
+    const n = Math.max(
+        1,
+        Math.min(8, typeof t.n === "number" && Number.isFinite(t.n) ? Math.trunc(t.n) : 6),
+    );
+    const k = Math.max(
+        0,
+        Math.min(n, typeof t.k === "number" && Number.isFinite(t.k) ? Math.trunc(t.k) : 3),
+    );
 
     const table: number[][][] = Array.from({ length: n + 1 }, () => []);
     for (let i = 0; i <= n; i += 1) {
@@ -90,7 +96,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         for (let j = 1; j < i; j += 1) {
-            yield frame(2, `Entry (${i}, ${j}).`, (table[i] as number[][])[j - 1] as number[], i, j);
+            yield frame(
+                2,
+                `Entry (${i}, ${j}).`,
+                (table[i] as number[][])[j - 1] as number[],
+                i,
+                j,
+            );
             step += 1;
 
             const above = ((table[i - 1] as number[][])[j] ?? []) as number[];

@@ -59,7 +59,14 @@ describe("Recursive Conditioning", () => {
             { numVars: 3, clauses: [[1], [-1]] },
             { numVars: 2, clauses: [] },
             { numVars: 3, clauses: [[1, 2, 3]] },
-            { numVars: 4, clauses: [[1, 2], [-1, -2], [3, -4]] },
+            {
+                numVars: 4,
+                clauses: [
+                    [1, 2],
+                    [-1, -2],
+                    [3, -4],
+                ],
+            },
             { numVars: 1, clauses: [[1], [1]] },
         ];
         for (const input of cases) {
@@ -70,7 +77,9 @@ describe("Recursive Conditioning", () => {
     });
 
     it("references every pseudocode line on the default input", () => {
-        const lines = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number));
+        const lines = new Set(
+            collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(lines.has(line)).toBe(true);
         }

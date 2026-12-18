@@ -35,13 +35,7 @@
  *   - Every consecutive kept pair, except possibly the final forced one, is at
  *     least `tolerance` apart.
  */
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEdge,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
 type Pt = [number, number];
 
@@ -156,24 +150,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const d = Math.hypot(current[0] - anchor[0], current[1] - anchor[1]);
         yield snapshot(1, `Consider point ${index}.`, { index, kept: kept.length });
         yield snapshot(
-            2,
+            1,
             `Distance to the last kept point ${kept[kept.length - 1]} is ${d.toFixed(4)}.`,
             { index, distance: Number(d.toFixed(6)), anchor: kept[kept.length - 1] ?? 0 },
         );
-        yield snapshot(
-            3,
-            `Compare d = ${d.toFixed(4)} with tolerance ${tolerance.toFixed(4)}.`,
-            { index, distance: Number(d.toFixed(6)), tolerance },
-        );
+        yield snapshot(2, `Compare d = ${d.toFixed(4)} with tolerance ${tolerance.toFixed(4)}.`, {
+            index,
+            distance: Number(d.toFixed(6)),
+            tolerance,
+        });
         if (d >= tolerance) {
             kept.push(index);
-            yield snapshot(
-                4,
-                `Keep point ${index}; it becomes the new anchor.`,
-                { index, kept: kept.length },
-            );
+            yield snapshot(3, `Keep point ${index}; it becomes the new anchor.`, {
+                index,
+                kept: kept.length,
+            });
         } else {
-            yield snapshot(5, `Drop point ${index}; it is too close to the anchor.`, {
+            yield snapshot(4, `Drop point ${index}; it is too close to the anchor.`, {
                 index,
                 kept: kept.length,
             });
@@ -185,12 +178,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         kept.push(lastIndex);
     }
     cursor = lastIndex;
-    yield snapshot(6, `Always keep the last point ${lastIndex}.`, {
+    yield snapshot(5, `Always keep the last point ${lastIndex}.`, {
         index: lastIndex,
         kept: kept.length,
     });
     cursor = -1;
-    yield snapshot(7, `Done: ${kept.length} of ${points.length} points kept.`, {
+    yield snapshot(6, `Done: ${kept.length} of ${points.length} points kept.`, {
         kept: kept.length,
         original: points.length,
     });
@@ -222,11 +215,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with the first point kept",
-        "for each next point p",
-        "  d <- distance from p to the last kept point",
-        "  if d >= tolerance then",
-        "    keep p and make it the new anchor",
-        "  else drop p",
+        "for each next point p, take d <- distance from p to the last kept point",
+        "if d >= tolerance then",
+        "  keep p and make it the new anchor",
+        "else drop p",
         "always keep the last point",
         "done: the simplified polyline",
     ],

@@ -41,7 +41,8 @@ function smallestPrimeFactors(limit: number): number[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { limit?: number } | null) ?? {};
-    const requested = typeof task.limit === "number" && Number.isFinite(task.limit) ? Math.trunc(task.limit) : 30;
+    const requested =
+        typeof task.limit === "number" && Number.isFinite(task.limit) ? Math.trunc(task.limit) : 30;
     const limit = Math.max(2, Math.min(200, requested));
 
     const spf = smallestPrimeFactors(limit);
@@ -49,7 +50,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let running = 0;
     let step = 0;
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: bars(values, values.length - 1),
         edges: [],
@@ -72,12 +77,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         let rest = n;
         while (rest % p === 0) rest /= p;
-        yield frame(`Divide out every factor of ${p}; ${rest === 1 ? "nothing remains" : `${rest} remains`}.`, 3, {
-            n,
-            p,
-            rest,
-            running,
-        });
+        yield frame(
+            `Divide out every factor of ${p}; ${rest === 1 ? "nothing remains" : `${rest} remains`}.`,
+            2,
+            {
+                n,
+                p,
+                rest,
+                running,
+            },
+        );
         step += 1;
 
         const primePower = rest === 1;
@@ -87,13 +96,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             primePower
                 ? `${n} is a power of ${p}, so Lambda(${n}) = ln ${p} = ${lambda.toFixed(6)}.`
                 : `${n} is not a prime power, so Lambda(${n}) = 0.`,
-            4,
+            3,
             { n, p, primePower, lambda, running },
         );
         step += 1;
 
         running += lambda;
-        yield frame(`Add to the running Chebyshev sum: psi = ${running.toFixed(6)}.`, 5, {
+        yield frame(`Add to the running Chebyshev sum: psi = ${running.toFixed(6)}.`, 4, {
             n,
             lambda,
             running,
@@ -101,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield frame(`Done: psi(${limit}) = ${running.toFixed(6)} after ${values.length} terms.`, 6, {
+    yield frame(`Done: psi(${limit}) = ${running.toFixed(6)} after ${values.length} terms.`, 5, {
         limit,
         running,
         values: values.slice(),
@@ -119,8 +128,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build the smallest-prime-factor table up to N",
         "for each n from 2 to N:",
-        "let p be the smallest prime factor of n",
-        "divide out every factor of p; if nothing remains, n is a power of p",
+        "let p be the smallest prime factor of n; divide out every factor of p",
         "set Lambda(n) = ln p for a prime power, otherwise 0",
         "add Lambda(n) to the running sum psi",
         "done: report the values and the final sum",

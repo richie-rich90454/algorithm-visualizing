@@ -99,8 +99,9 @@ function makeCells(
 ): VisualEntity[] {
     const cells: VisualEntity[] = [];
     const cols = 10;
+    const emirpSet = new Set(emirps);
     for (let n = 2; n <= limit; n += 1) {
-        const fallback: EntityState = emirps.includes(n)
+        const fallback: EntityState = emirpSet.has(n)
             ? "path"
             : n === current
               ? "comparing"
@@ -130,7 +131,10 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const limit = typeof task.n === "number" && task.n >= 1 ? Math.floor(task.n) : DEFAULT_N;
+    const limit =
+        typeof task.n === "number" && task.n >= 1
+            ? Math.min(100000, Math.floor(task.n))
+            : DEFAULT_N;
     const isPrime = sieve(limit);
     const emirps: number[] = [];
 
@@ -194,7 +198,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
-            entities: makeCells(limit, isPrime, emirps, p, new Map<number, EntityState>([[p, "comparing"]])),
+            entities: makeCells(
+                limit,
+                isPrime,
+                emirps,
+                p,
+                new Map<number, EntityState>([[p, "comparing"]]),
+            ),
             edges: [],
             description: `Test whether ${reversed} is prime: ${prime}.`,
             codeLineNumber: 4,
@@ -210,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(limit, isPrime, emirps, p),
                 edges: [],
                 description: `${p} and ${reversed} are both prime – record ${p} as an emirp.`,
-                codeLineNumber: 5,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { p, reversed, count: emirps.length },
             };
@@ -226,7 +236,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(limit, isPrime, emirps, 0, finalStates),
         edges: [],
         description: `Done: ${emirps.length} emirp(s) up to ${limit}: ${emirps.join(", ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { emirps, count: emirps.length },
     };
@@ -270,8 +280,7 @@ const module: AlgorithmModule = {
         "for each prime p",
         "reverse the digits of p",
         "skip when the reversal equals p",
-        "test whether the reversal is also prime",
-        "record p as an emirp",
+        "test whether the reversal is also prime, and record p as an emirp",
         "done: report all emirps",
     ],
 };

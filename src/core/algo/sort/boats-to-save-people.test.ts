@@ -25,7 +25,8 @@ function bruteForce(people: number[], limit: number): number {
         let heaviest = -1;
         for (let i = 0; i < n; i += 1) {
             if ((mask & (1 << i)) === 0) continue;
-            if (heaviest === -1 || (people[i] as number) > (people[heaviest] as number)) heaviest = i;
+            if (heaviest === -1 || (people[i] as number) > (people[heaviest] as number))
+                heaviest = i;
         }
 
         let best = 1 + solve(mask & ~(1 << heaviest));
@@ -57,7 +58,9 @@ describe("Boats to Save People", () => {
         for (const testCase of CASES) {
             const frames = collect(testCase);
             const last = frames[frames.length - 1];
-            expect(last?.meta.answer, JSON.stringify(testCase)).toBe(bruteForce(testCase.people, testCase.limit));
+            expect(last?.meta.answer, JSON.stringify(testCase)).toBe(
+                bruteForce(testCase.people, testCase.limit),
+            );
         }
     });
 
@@ -91,7 +94,10 @@ describe("Boats to Save People", () => {
     });
 
     it("terminates on empty and oversized-weight arrays", () => {
-        for (const input of [{ people: [], limit: 1 }, { people: [10, 10, 10], limit: 1 }]) {
+        for (const input of [
+            { people: [], limit: 1 },
+            { people: [10, 10, 10], limit: 1 },
+        ]) {
             const generator = mod.run(input);
             let frames = 0;
             for (const frame of generator) {

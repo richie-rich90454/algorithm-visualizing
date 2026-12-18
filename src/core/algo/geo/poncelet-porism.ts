@@ -68,7 +68,13 @@ function trace(startAngle: number, sides: number, outer: number, inner: number, 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { outerRadius?: number; innerRadius?: number; sides?: number; starts?: number } | null) ?? {};
+    const task =
+        (input as {
+            outerRadius?: number;
+            innerRadius?: number;
+            sides?: number;
+            starts?: number;
+        } | null) ?? {};
     const outer = clampNumber(Number(task.outerRadius), 2, 10, 5);
     const inner = clampNumber(Number(task.innerRadius), 0.2, outer - 0.5, Math.min(2, outer - 1));
     const sides = Math.round(clampNumber(Number(task.sides), 3, 8, 3));
@@ -80,7 +86,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges: VisualEdge[] = [];
     let step = 0;
 
-    const circleOf = (id: string, label: string, at: Pt, radius: number, state: EntityState): VisualEntity => ({
+    const circleOf = (
+        id: string,
+        label: string,
+        at: Pt,
+        radius: number,
+        state: EntityState,
+    ): VisualEntity => ({
         id,
         type: "node",
         label,
@@ -90,9 +102,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         y: -at[1] * scale,
         width: 2 * radius * scale,
         height: 2 * radius * scale,
-        metadata: { cx: Number(at[0].toFixed(6)), cy: Number(at[1].toFixed(6)), radius: Number(radius.toFixed(6)) },
+        metadata: {
+            cx: Number(at[0].toFixed(6)),
+            cy: Number(at[1].toFixed(6)),
+            radius: Number(radius.toFixed(6)),
+        },
     });
-    const pointOf = (id: string, label: string, at: Pt, state: EntityState, extra: Record<string, number | string> = {}): VisualEntity => ({
+    const pointOf = (
+        id: string,
+        label: string,
+        at: Pt,
+        state: EntityState,
+        extra: Record<string, number | string> = {},
+    ): VisualEntity => ({
         id,
         type: "node",
         label,
@@ -104,7 +126,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         height: 0,
         metadata: { px: Number(at[0].toFixed(9)), py: Number(at[1].toFixed(9)), ...extra },
     });
-    const edgeOf = (id: string, source: string, target: string, state: EntityState, label = ""): VisualEdge => ({
+    const edgeOf = (
+        id: string,
+        source: string,
+        target: string,
+        state: EntityState,
+        label = "",
+    ): VisualEdge => ({
         id,
         sourceId: source,
         targetId: target,
@@ -112,7 +140,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         state,
         directed: false,
     });
-    const snapshot = (line: number, description: string, meta: Record<string, number | string | number[]> = {}): VisualFrame => ({
+    const snapshot = (
+        line: number,
+        description: string,
+        meta: Record<string, number | string | number[]> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
@@ -141,28 +173,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const color = palette[startIndex % palette.length] as EntityState;
 
         if (startIndex === 0) {
-            nodes.push(pointOf("v-0-0", "P0", vertices[0] as Pt, "comparing", { start: 0, index: 0 }));
-            yield snapshot(2, `Start at P0 on the outer circle at angle ${startAngle.toFixed(3)}.`, {
-                start: 0,
-                x: Number((vertices[0] as Pt)[0].toFixed(6)),
-                y: Number((vertices[0] as Pt)[1].toFixed(6)),
-            });
+            nodes.push(
+                pointOf("v-0-0", "P0", vertices[0] as Pt, "comparing", { start: 0, index: 0 }),
+            );
+            yield snapshot(
+                2,
+                `Start at P0 on the outer circle at angle ${startAngle.toFixed(3)}.`,
+                {
+                    start: 0,
+                    x: Number((vertices[0] as Pt)[0].toFixed(6)),
+                    y: Number((vertices[0] as Pt)[1].toFixed(6)),
+                },
+            );
 
             for (let index = 0; index < sides; index += 1) {
                 const from = vertices[index] as Pt;
                 const to = vertices[index + 1] as Pt;
                 const v: Pt = [from[0] - center[0], from[1] - center[1]];
                 const length = Math.hypot(v[0], v[1]);
-                const direction = rotate([v[0] / length, v[1] / length], Math.asin(Math.min(1, inner / length)));
-                const tangentPoint: Pt = [center[0] - inner * direction[1], center[1] + inner * direction[0]];
-                nodes.push(pointOf(`t-0-${index}`, `T${index}`, tangentPoint, "comparing", { start: 0, index }));
-                edges.push(edgeOf(`tangent-0-${index}`, `v-0-${index}`, `t-0-${index}`, "comparing"));
-                yield snapshot(3, `Step ${index}: draw the tangent from P${index} to the inner circle at T${index}.`, {
-                    start: 0,
-                    index,
-                });
+                const direction = rotate(
+                    [v[0] / length, v[1] / length],
+                    Math.asin(Math.min(1, inner / length)),
+                );
+                const along =
+                    (center[0] - from[0]) * direction[0] + (center[1] - from[1]) * direction[1];
+                const tangentPoint: Pt = [
+                    from[0] + along * direction[0],
+                    from[1] + along * direction[1],
+                ];
+                nodes.push(
+                    pointOf(`t-0-${index}`, `T${index}`, tangentPoint, "comparing", {
+                        start: 0,
+                        index,
+                    }),
+                );
+                edges.push(
+                    edgeOf(`tangent-0-${index}`, `v-0-${index}`, `t-0-${index}`, "comparing"),
+                );
+                yield snapshot(
+                    3,
+                    `Step ${index}: draw the tangent from P${index} to the inner circle at T${index}.`,
+                    {
+                        start: 0,
+                        index,
+                    },
+                );
 
-                nodes.push(pointOf(`v-0-${index + 1}`, `P${index + 1}`, to, "path", { start: 0, index: index + 1 }));
+                nodes.push(
+                    pointOf(`v-0-${index + 1}`, `P${index + 1}`, to, "path", {
+                        start: 0,
+                        index: index + 1,
+                    }),
+                );
                 edges.push(edgeOf(`side-0-${index}`, `v-0-${index}`, `v-0-${index + 1}`, "path"));
                 yield snapshot(4, `The tangent meets the outer circle again at P${index + 1}.`, {
                     start: 0,
@@ -176,34 +238,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const last = vertices[sides] as Pt;
             const closure = Math.hypot(last[0] - first[0], last[1] - first[1]);
             edges.push(edgeOf("closing-0", `v-0-${sides}`, "v-0-0", "sorted"));
-            yield snapshot(5, `After ${sides} steps the gap back to P0 is ${closure.toExponential(3)}.`, {
-                closure: Number(closure.toExponential(6)),
-            });
+            yield snapshot(
+                5,
+                `After ${sides} steps the gap back to P0 is ${closure.toExponential(3)}.`,
+                {
+                    closure: Number(closure.toExponential(6)),
+                },
+            );
             continue;
         }
 
         const prefix = `v-${startIndex}`;
-        const startNode = pointOf(`${prefix}-0`, `S${startIndex}`, vertices[0] as Pt, "highlight", { start: startIndex, index: 0 });
+        const startNode = pointOf(`${prefix}-0`, `S${startIndex}`, vertices[0] as Pt, "highlight", {
+            start: startIndex,
+            index: 0,
+        });
         nodes.push(startNode);
         for (let index = 0; index < sides; index += 1) {
             const to = vertices[index + 1] as Pt;
-            nodes.push(pointOf(`${prefix}-${index + 1}`, `Q${index + 1}`, to, color, { start: startIndex, index: index + 1 }));
-            edges.push(edgeOf(`side-${startIndex}-${index}`, `${prefix}-${index}`, `${prefix}-${index + 1}`, color));
+            nodes.push(
+                pointOf(`${prefix}-${index + 1}`, `Q${index + 1}`, to, color, {
+                    start: startIndex,
+                    index: index + 1,
+                }),
+            );
+            edges.push(
+                edgeOf(
+                    `side-${startIndex}-${index}`,
+                    `${prefix}-${index}`,
+                    `${prefix}-${index + 1}`,
+                    color,
+                ),
+            );
         }
         const closure = Math.hypot(
             (vertices[sides] as Pt)[0] - (vertices[0] as Pt)[0],
             (vertices[sides] as Pt)[1] - (vertices[0] as Pt)[1],
         );
-        yield snapshot(6, `Start ${startIndex} elsewhere: it also closes, with gap ${closure.toExponential(3)}.`, {
-            start: startIndex,
-            closure: Number(closure.toExponential(6)),
-        });
+        yield snapshot(
+            6,
+            `Start ${startIndex} elsewhere: it also closes, with gap ${closure.toExponential(3)}.`,
+            {
+                start: startIndex,
+                closure: Number(closure.toExponential(6)),
+            },
+        );
     }
 
-    yield snapshot(7, `Done: every starting point on the outer circle generates a closing polygon, the Poncelet porism.`, {
-        sides,
-        starts,
-    });
+    yield snapshot(
+        7,
+        `Done: every starting point on the outer circle generates a closing polygon, the Poncelet porism.`,
+        {
+            sides,
+            starts,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

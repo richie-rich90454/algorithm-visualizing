@@ -111,7 +111,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(tortoise, hare, null, `Start at vertex ${start}; hare moves to ${hare}.`, 0);
     step += 1;
-    yield frame(tortoise, hare, null, "Power is 1 and the cycle length so far is 1.", 1, { power, lambda });
+    yield frame(tortoise, hare, null, "Power is 1 and the cycle length so far is 1.", 1, {
+        power,
+        lambda,
+    });
     step += 1;
 
     let guard = 0;
@@ -160,10 +163,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < lambda; i += 1) {
         hare = next[hare] as number;
     }
-    yield frame(tortoise, hare, null, `Align hare by advancing it lambda=${lambda} steps from the start.`, 5, {
-        power,
-        lambda,
-    });
+    yield frame(
+        tortoise,
+        hare,
+        null,
+        `Align hare by advancing it lambda=${lambda} steps from the start.`,
+        5,
+        {
+            power,
+            lambda,
+        },
+    );
     step += 1;
 
     let mu = 0;
@@ -171,7 +181,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tortoise = next[tortoise] as number;
         hare = next[hare] as number;
         mu += 1;
-        yield frame(tortoise, hare, null, `Both advance in lockstep; mu=${mu}.`, 6, { power, lambda, mu });
+        yield frame(tortoise, hare, null, `Both advance in lockstep; mu=${mu}.`, 6, {
+            power,
+            lambda,
+            mu,
+        });
         step += 1;
         guard += 1;
     }

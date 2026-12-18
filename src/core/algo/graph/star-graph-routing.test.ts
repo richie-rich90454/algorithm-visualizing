@@ -111,7 +111,9 @@ describe("StarGraphRouting", () => {
             const route = final.meta.route as string[];
             expect(route[0]).toBe(input.source);
             expect(route[route.length - 1]).toBe(input.target);
-            expect(route.length - 1).toBe(referenceDistance(input.size, input.source, input.target));
+            expect(route.length - 1).toBe(
+                referenceDistance(input.size, input.source, input.target),
+            );
 
             for (let i = 1; i < route.length; i += 1) {
                 const previous = route[i - 1].split("");
@@ -127,7 +129,8 @@ describe("StarGraphRouting", () => {
     });
 
     it("is deterministic across repeated runs", () => {
-        expect(JSON.stringify(collect(starRouting.defaultInput)))
-            .toBe(JSON.stringify(collect(starRouting.defaultInput)));
+        expect(JSON.stringify(collect(starRouting.defaultInput))).toBe(
+            JSON.stringify(collect(starRouting.defaultInput)),
+        );
     });
 });

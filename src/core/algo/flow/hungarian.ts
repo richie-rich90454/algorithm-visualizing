@@ -79,6 +79,63 @@ function makeCells(
 }
 
 /**
+ * Exact O(n^3) assignment by the Hungarian potentials method.
+ *
+ * @param costs The n×n cost matrix.
+ * @returns For each row, the assigned column.
+ */
+function hungarianSolve(costs: number[][]): number[] {
+    const n = costs.length;
+    const u = new Array<number>(n + 1).fill(0);
+    const v = new Array<number>(n + 1).fill(0);
+    const p = new Array<number>(n + 1).fill(0);
+    const way = new Array<number>(n + 1).fill(0);
+    for (let i = 1; i <= n; i += 1) {
+        p[0] = i;
+        let j0 = 0;
+        const minv = new Array<number>(n + 1).fill(Infinity);
+        const used = new Array<boolean>(n + 1).fill(false);
+        do {
+            used[j0] = true;
+            const i0 = p[j0] as number;
+            let delta = Infinity;
+            let j1 = -1;
+            for (let j = 1; j <= n; j += 1) {
+                if (used[j]) continue;
+                const cur = (costs[i0 - 1]?.[j - 1] ?? 0) - (u[i0] ?? 0) - (v[j] ?? 0);
+                if (cur < (minv[j] ?? Infinity)) {
+                    minv[j] = cur;
+                    way[j] = j0;
+                }
+                if ((minv[j] ?? Infinity) < delta) {
+                    delta = minv[j] as number;
+                    j1 = j;
+                }
+            }
+            for (let j = 0; j <= n; j += 1) {
+                if (used[j]) {
+                    u[p[j] as number] = (u[p[j] as number] ?? 0) + delta;
+                    v[j] = (v[j] ?? 0) - delta;
+                } else {
+                    minv[j] = (minv[j] ?? 0) - delta;
+                }
+            }
+            j0 = j1;
+        } while ((p[j0] ?? 0) !== 0);
+        do {
+            const j1 = way[j0] as number;
+            p[j0] = p[j1] as number;
+            j0 = j1;
+        } while (j0 !== 0);
+    }
+    const result = new Array<number>(n).fill(-1);
+    for (let j = 1; j <= n; j += 1) {
+        if ((p[j] ?? 0) > 0) result[(p[j] as number) - 1] = j - 1;
+    }
+    return result;
+}
+
+/**
  * The Hungarian Algorithm generator.
  *
  * @param input `{ costs }` – an n×n cost matrix.
@@ -175,17 +232,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    /**
-     * Total cost of an assignment against the *original* matrix.
-     */
-    const assignmentCost = (cand: Array<[number, number]>): number =>
-        cand.reduce((sum, [row, col]) => sum + (costs[row]?.[col] ?? 0), 0);
-
     // ------------------------------------------------------------------
     // Step 3: find the assignment greedily (educational simplification of the
     // zero-cover iteration): pick zero cells row by row, skipping used columns.
-    // Any rows the greedy pass leaves unassigned are completed by exhaustively
-    // searching the remaining columns, so the final answer is always optimal.
+    // The greedy pass can stall or be suboptimal, so the final answer is
+    // replaced by the exact Hungarian solution.
     // ------------------------------------------------------------------
     const assignment: Array<[number, number]> = [];
     const usedCols = new Set<number>();
@@ -227,35 +278,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    // The greedy pass can stall (partial) or lock in a suboptimal pick, so the
-    // final answer is verified by exhaustive search (small matrices only).
-    if (n <= 8) {
-        const greedyCost = assignment.length === n ? assignmentCost(assignment) : Infinity;
-        let bestCost = greedyCost;
-        let bestPerm: number[] = [];
-        const cols = Array.from({ length: n }, (_, i) => i);
-        const permute = (from: number): void => {
-            if (from === n) {
-                const cand = cols.map((col, row) => [row, col] as [number, number]);
-                const cost = assignmentCost(cand);
-                if (cost < bestCost) {
-                    bestCost = cost;
-                    bestPerm = [...cols];
-                }
-                return;
-            }
-            for (let k = from; k < n; k += 1) {
-                [cols[from], cols[k]] = [cols[k]!, cols[from]!];
-                permute(from + 1);
-                [cols[from], cols[k]] = [cols[k]!, cols[from]!];
-            }
-        };
-        permute(0);
-        if (bestPerm.length === n) {
-            assignment.length = 0;
-            for (let row = 0; row < n; row += 1) {
-                assignment.push([row, bestPerm[row]!]);
-            }
+    const optimal = hungarianSolve(costs);
+    if (optimal.length === n && optimal.every((col) => col >= 0)) {
+        assignment.length = 0;
+        for (let row = 0; row < n; row += 1) {
+            assignment.push([row, optimal[row] as number]);
         }
     }
 
@@ -283,26 +310,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Hungarian module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The Hungarian algorithm solves the assignment problem: choose one entry in each row and column of a cost matrix so the total is minimal. It exploits the fact that subtracting a constant from a whole row or column cannot change which assignment is best, then drives the reduced costs until a full assignment of zero entries exists.",
-        "invariants": [
+        intuition:
+            "The Hungarian algorithm solves the assignment problem: choose one entry in each row and column of a cost matrix so the total is minimal. It exploits the fact that subtracting a constant from a whole row or column cannot change which assignment is best, then drives the reduced costs until a full assignment of zero entries exists.",
+        invariants: [
             "Subtracting row and column minima never changes the set of optimal assignments.",
             "All reduced costs are nonnegative.",
-            "A perfect matching among zero entries is an optimal assignment."
+            "A perfect matching among zero entries is an optimal assignment.",
         ],
-        "correctness": "Every assignment has cost equal to its reduced-cost sum plus a constant shift, so minimizing reduced cost is equivalent to minimizing true cost. Because reduced costs are nonnegative, an assignment using only zero entries has the smallest possible reduced cost of zero, hence is optimal. The cover-and-adjust steps create such a zero assignment in polynomial time.",
-        "complexityRationale": "The classic implementation performs O(n) cover adjustments, each scanning the n by n matrix, for O(n^3) time. The cost matrix and auxiliary arrays use O(n^2) space.",
-        "uses": [
+        correctness:
+            "Every assignment has cost equal to its reduced-cost sum plus a constant shift, so minimizing reduced cost is equivalent to minimizing true cost. Because reduced costs are nonnegative, an assignment using only zero entries has the smallest possible reduced cost of zero, hence is optimal. The cover-and-adjust steps create such a zero assignment in polynomial time.",
+        complexityRationale:
+            "The classic implementation performs O(n) cover adjustments, each scanning the n by n matrix, for O(n^3) time. The cost matrix and auxiliary arrays use O(n^2) space.",
+        uses: [
             "Assigning jobs to machines or workers to tasks at minimum cost",
             "Tracking assignment in radar and computer vision",
-            "Solving the linear assignment subproblem in larger optimizers"
+            "Solving the linear assignment subproblem in larger optimizers",
         ],
-        "references": [
+        references: [
             "Kuhn, The Hungarian Method for the Assignment Problem (1955)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, matching and assignment"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, matching and assignment",
         ],
-        "workedExample": "Costs are row0 [8,4,7], row1 [5,2,3], row2 [9,4,8]. After subtracting row and column minima and covering zeros, the optimal zero assignment maps row0 to column0, row1 to column2, and row2 to column1. The total true cost is 8+3+4 = 15, the minimum."
+        workedExample:
+            "Costs are row0 [8,4,7], row1 [5,2,3], row2 [9,4,8]. After subtracting row and column minima and covering zeros, the optimal zero assignment maps row0 to column0, row1 to column2, and row2 to column1. The total true cost is 8+3+4 = 15, the minimum.",
     },
     id: "hungarian",
     name: "Hungarian Algorithm",

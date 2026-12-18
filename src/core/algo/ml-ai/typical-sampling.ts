@@ -174,7 +174,7 @@ const module: AlgorithmModule = {
             "Shannon, A Mathematical Theory of Communication, Bell System Technical Journal 1948",
         ],
         workedExample:
-            "For the distribution (0.5, 0.25, 0.25) the entropy is 1.0397 bits. The surprisals are 0.693, 1.386, and 1.386, so the scores are 0.347, 0.347, and 0.347 in natural units. All three tokens are equally typical, and with tau 0.9 the first two tokens already supply 0.75, so the third is added to cross the target.",
+            "For the distribution (0.5, 0.25, 0.25) the entropy is 1.0397 nats. The surprisals are 0.693, 1.386, and 1.386, so the scores are 0.347, 0.347, and 0.347 in natural units. All three tokens are equally typical, and with tau 0.9 the first two tokens already supply 0.75, so the third is added to cross the target.",
     },
     id: "typical-sampling",
     name: "Typical Sampling",

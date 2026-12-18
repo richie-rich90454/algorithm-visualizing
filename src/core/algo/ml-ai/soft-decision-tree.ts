@@ -50,10 +50,22 @@ interface Grads {
 }
 
 const LEAF_PATHS: Array<Array<[number, boolean]>> = [
-    [[0, true], [1, true]],
-    [[0, true], [1, false]],
-    [[0, false], [2, true]],
-    [[0, false], [2, false]],
+    [
+        [0, true],
+        [1, true],
+    ],
+    [
+        [0, true],
+        [1, false],
+    ],
+    [
+        [0, false],
+        [2, true],
+    ],
+    [
+        [0, false],
+        [2, false],
+    ],
 ];
 
 /** Deterministic linear congruential generator. */
@@ -159,12 +171,16 @@ function lossAndGrad(params: Params, points: Point[], labels: number[], tau: num
             for (const [node, goesLeft] of LEAF_PATHS[leaf] ?? []) {
                 const g = gates[node] ?? 0.5;
                 const contribution = (dPath[leaf] ?? 0) * (paths[leaf] ?? 0);
-                dGate[node] = (dGate[node] ?? 0) + (goesLeft ? contribution / g : -contribution / (1 - g));
+                dGate[node] =
+                    (dGate[node] ?? 0) +
+                    (goesLeft
+                        ? contribution / Math.max(1e-12, g)
+                        : -contribution / Math.max(1e-12, 1 - g));
             }
         }
         for (let node = 0; node < 3; node += 1) {
             const g = gates[node] ?? 0.5;
-            const dz = (dGate[node] ?? 0) * g * (1 - g) / tau;
+            const dz = ((dGate[node] ?? 0) * g * (1 - g)) / tau;
             const row = grads.dw[node];
             if (row) {
                 row[0] = (row[0] ?? 0) + dz * x[0];
@@ -293,9 +309,14 @@ function cloneParams(params: Params): Params {
 
 /** The soft decision tree generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: Point[]; labels?: number[]; epochs?: number; learningRate?: number; seed?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            points?: Point[];
+            labels?: number[];
+            epochs?: number;
+            learningRate?: number;
+            seed?: number;
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 0],
         [0, 1],
@@ -413,7 +434,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     row[0] = (row[0] ?? 0) - learningRate * (gradRow[0] ?? 0);
                     row[1] = (row[1] ?? 0) - learningRate * (gradRow[1] ?? 0);
                 }
-                params.b[node] = (params.b[node] ?? 0) - learningRate * (current.grads.db[node] ?? 0);
+                params.b[node] =
+                    (params.b[node] ?? 0) - learningRate * (current.grads.db[node] ?? 0);
             }
             const afterGate = lossAndGrad(params, points, labels, tau);
             yield frame(
@@ -456,7 +478,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     row[0] = (row[0] ?? 0) - learningRate * (gradRow[0] ?? 0);
                     row[1] = (row[1] ?? 0) - learningRate * (gradRow[1] ?? 0);
                 }
-                params.b[node] = (params.b[node] ?? 0) - learningRate * (current.grads.db[node] ?? 0);
+                params.b[node] =
+                    (params.b[node] ?? 0) - learningRate * (current.grads.db[node] ?? 0);
             }
             for (let leaf = 0; leaf < 4; leaf += 1) {
                 const row = params.theta[leaf];

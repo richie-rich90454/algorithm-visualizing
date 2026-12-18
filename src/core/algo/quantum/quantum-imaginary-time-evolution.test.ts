@@ -64,7 +64,9 @@ describe("ImaginaryTimeEvolution", () => {
     it("never increases the energy", () => {
         const frames = [...mod.run(mod.defaultInput)];
         for (let i = 1; i < frames.length; i += 1) {
-            expect(Number(frames[i]!.meta["energy"])).toBeLessThanOrEqual(Number(frames[i - 1]!.meta["energy"]) + 1e-9);
+            expect(Number(frames[i]!.meta["energy"])).toBeLessThanOrEqual(
+                Number(frames[i - 1]!.meta["energy"]) + 1e-9,
+            );
         }
     });
 

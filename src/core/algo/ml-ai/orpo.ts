@@ -71,7 +71,11 @@ export function orpoBatch(input: Required<OrpoInput>) {
         ),
     );
     const totals = examples.map((e) => e.total);
-    return { examples, totals, mean: totals.reduce((a, b) => a + b, 0) / Math.max(1, totals.length) };
+    return {
+        examples,
+        totals,
+        mean: totals.reduce((a, b) => a + b, 0) / Math.max(1, totals.length),
+    };
 }
 
 function bars(values: number[], states: string[]): VisualEntity[] {
@@ -107,7 +111,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(chosen, chosen.map(() => "idle")),
+        entities: bars(
+            chosen,
+            chosen.map(() => "idle"),
+        ),
         edges: [],
         description: `Score ${chosen.length} preference pairs with ORPO at beta ${beta}.`,
         codeLineNumber: 0,
@@ -117,14 +124,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 0; i < examples.length; i += 1) {
+        const example = examples[i]!;
+        const states = examples.map((_, k) => (k === i ? "comparing" : "unvisited"));
         yield {
             stepNumber: step,
-            entities: bars(totals, examples.map((_, k) => (k === i ? "comparing" : "unvisited"))),
+            entities: bars(totals, states),
             edges: [],
-            description: `Pair ${i}: odds-ratio margin ${examples[i]!.logRatio.toFixed(3)}, total loss ${examples[i]!.total.toFixed(3)}.`,
+            description: `Pair ${i}: supervised likelihood term -log p(chosen) = ${example.nll.toFixed(3)}.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { phase: "pair", beta, index: i, examples, total: totals },
+            meta: { phase: "nll", beta, index: i, examples, total: totals },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: bars(totals, states),
+            edges: [],
+            description: `Pair ${i}: convert both answers to log odds, chosen ${logOdds(chosen[i] ?? 0).toFixed(3)} and rejected ${logOdds(rejected[i] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { phase: "log-odds", beta, index: i, examples, total: totals },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: bars(totals, states),
+            edges: [],
+            description: `Pair ${i}: policy margin ${example.policyOdds.toFixed(3)} minus reference margin ${example.refOdds.toFixed(3)} = ${example.logRatio.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { phase: "margin", beta, index: i, examples, total: totals },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: bars(totals, states),
+            edges: [],
+            description: `Pair ${i}: odds-ratio loss -log sigmoid(${example.logRatio.toFixed(3)}) = ${example.oddsLoss.toFixed(3)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { phase: "odds-loss", beta, index: i, examples, total: totals },
         };
         step += 1;
     }
@@ -134,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars([...totals, mean], examples.map(() => "sorted").concat("active")),
         edges: [],
         description: `Done: mean ORPO loss ${mean.toFixed(4)} = likelihood loss plus weighted odds-ratio loss.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "array",
         meta: { phase: "done", beta, examples, total: totals, mean, converged: true },
     };

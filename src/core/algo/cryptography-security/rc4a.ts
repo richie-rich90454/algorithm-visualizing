@@ -126,6 +126,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(stream, -1, 0),
+        edges: [],
+        description: `Initialize two identity permutations S1 and S2 of 256 bytes.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { keyLength: key.length, length, keystream: stream, ciphertext: cipher },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(stream, -1, 0),
+        edges: [],
+        description: `Shuffle S1 and S2 with the key bytes over 256 positions.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { keyLength: key.length, length, keystream: stream, ciphertext: cipher },
+    };
+    step += 1;
+
     for (let index = 0; index < stream.length; index += 1) {
         const value = stream[index] ?? 0;
         yield {
@@ -133,9 +155,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(stream, index, index + 1),
             edges: [],
             description: `Keystream byte ${index} is ${value}, emitted from box ${index % 2 === 0 ? "S1" : "S2"}.`,
-            codeLineNumber: index % 2 === 0 ? 3 : 5,
+            codeLineNumber: index % 2 === 0 ? 3 : 4,
             layout: "array",
-            meta: { keyLength: key.length, length, box: index % 2 === 0 ? "S1" : "S2", byte: value },
+            meta: {
+                keyLength: key.length,
+                length,
+                box: index % 2 === 0 ? "S1" : "S2",
+                byte: value,
+            },
         };
         step += 1;
     }
@@ -144,7 +171,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(stream, -1, stream.length),
         edges: [],
-        description: `RC4A finished: ${stream.length} keystream byte(s) and ${cipher.length} ciphertext byte(s).`,
+        description: `XOR plaintext bytes with the generated keystream: ${cipher.length} ciphertext byte(s).`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { keyLength: key.length, length, keystream: stream, ciphertext: cipher, plaintext },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(stream, -1, stream.length),
+        edges: [],
+        description: `Done: ${stream.length} keystream byte(s) and ciphertext [${cipher.join(", ")}].`,
         codeLineNumber: 6,
         layout: "array",
         meta: { keyLength: key.length, length, keystream: stream, ciphertext: cipher, plaintext },

@@ -299,7 +299,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
                 yield {
                     stepNumber: step,
-                    entities: makeBars(arr, rangeStates([[lo, mid], [mid, hi]], "comparing")),
+                    entities: makeBars(
+                        arr,
+                        rangeStates(
+                            [
+                                [lo, mid],
+                                [mid, hi],
+                            ],
+                            "comparing",
+                        ),
+                    ),
                     edges: [],
                     description: `Pair [${lo}, ${mid}) with [${mid}, ${hi}).`,
                     codeLineNumber: 3,
@@ -325,7 +334,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const bufferSize = Math.min(mid - lo, hi - mid);
                 yield {
                     stepNumber: step,
-                    entities: makeBars(arr, rangeStates([[lo, mid], [mid, hi]], "pivot")),
+                    entities: makeBars(
+                        arr,
+                        rangeStates(
+                            [
+                                [lo, mid],
+                                [mid, hi],
+                            ],
+                            "pivot",
+                        ),
+                    ),
                     edges: [],
                     description: `Buffer the smaller run (${bufferSize} elements) and merge.`,
                     codeLineNumber: 5,

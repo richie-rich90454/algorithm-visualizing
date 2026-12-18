@@ -44,12 +44,30 @@ interface BasisPursuitInput {
 
 // A 6 by 12 generic dictionary with a unique two-sparse solution for the demo signal.
 const DEFAULT_A = [
-    [-0.959195, -0.966904, 0.086312, 0.269808, 0.820059, -0.775077, -0.008221, 0.096698, 0.1922, 0.566901, -0.920291, 0.487602],
-    [0.931619, -0.852665, 0.399214, -0.079412, -0.207033, 0.919043, -0.187749, 0.905528, 0.987357, 0.327401, -0.154209, -0.000151],
-    [-0.42543, -0.153395, 0.350637, -0.689393, -0.822462, 0.705372, -0.376875, -0.985859, -0.074666, -0.416644, 0.145969, 0.924554],
-    [-0.969069, 0.55951, -0.395504, -0.357729, 0.909976, 0.093655, 0.334524, 0.31393, 0.246832, -0.677501, 0.858128, 0.534845],
-    [-0.085866, 0.45136, -0.336454, 0.425303, 0.152106, 0.522844, -0.114523, -0.588068, -0.086098, 0.343728, 0.042019, 0.745403],
-    [-0.216792, 0.851286, 0.484503, -0.71429, 0.370359, -0.29967, -0.283546, 0.586274, 0.593222, -0.647801, -0.762041, -0.19187],
+    [
+        -0.959195, -0.966904, 0.086312, 0.269808, 0.820059, -0.775077, -0.008221, 0.096698, 0.1922,
+        0.566901, -0.920291, 0.487602,
+    ],
+    [
+        0.931619, -0.852665, 0.399214, -0.079412, -0.207033, 0.919043, -0.187749, 0.905528,
+        0.987357, 0.327401, -0.154209, -0.000151,
+    ],
+    [
+        -0.42543, -0.153395, 0.350637, -0.689393, -0.822462, 0.705372, -0.376875, -0.985859,
+        -0.074666, -0.416644, 0.145969, 0.924554,
+    ],
+    [
+        -0.969069, 0.55951, -0.395504, -0.357729, 0.909976, 0.093655, 0.334524, 0.31393, 0.246832,
+        -0.677501, 0.858128, 0.534845,
+    ],
+    [
+        -0.085866, 0.45136, -0.336454, 0.425303, 0.152106, 0.522844, -0.114523, -0.588068,
+        -0.086098, 0.343728, 0.042019, 0.745403,
+    ],
+    [
+        -0.216792, 0.851286, 0.484503, -0.71429, 0.370359, -0.29967, -0.283546, 0.586274, 0.593222,
+        -0.647801, -0.762041, -0.19187,
+    ],
 ];
 
 /** Solve a small dense system by Gaussian elimination, with a ridge for near singularity. */
@@ -92,9 +110,7 @@ function transpose(a: number[][]): number[][] {
 }
 
 function matMul(a: number[][], b: number[][]): number[][] {
-    return a.map((row) =>
-        b[0]!.map((_, j) => row.reduce((s, v, k) => s + v * (b[k]![j] ?? 0), 0)),
-    );
+    return a.map((row) => b[0]!.map((_, j) => row.reduce((s, v, k) => s + v * (b[k]![j] ?? 0), 0)));
 }
 
 /** Soft threshold (shrinkage) operator applied elementwise. */
@@ -108,7 +124,13 @@ function makeBars(x: number[], active: number, done: boolean): VisualEntity[] {
         type: "bar" as const,
         label: value.toFixed(3),
         value: Math.abs(value),
-        state: (done ? (Math.abs(value) > 1e-3 ? "sorted" : "idle") : i === active ? "comparing" : "idle") as EntityState,
+        state: (done
+            ? Math.abs(value) > 1e-3
+                ? "sorted"
+                : "idle"
+            : i === active
+              ? "comparing"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -120,15 +142,19 @@ function makeBars(x: number[], active: number, done: boolean): VisualEntity[] {
 /** The basis pursuit generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BasisPursuitInput | null) ?? {};
-    const A = Array.isArray(task.matrix) && task.matrix.length > 0
-        ? task.matrix.map((row) => [...row])
-        : DEFAULT_A.map((row) => [...row]);
+    const A =
+        Array.isArray(task.matrix) && task.matrix.length > 0
+            ? task.matrix.map((row) => [...row])
+            : DEFAULT_A.map((row) => [...row]);
     const m = A.length;
     const n = A[0]?.length ?? 0;
     const trueX = [2, 0, 0, 0, 0, 0, 0, -1.5, 0, 0, 0, 0];
     const b = Array.isArray(task.b) ? [...task.b] : matVec(A, trueX.slice(0, n));
     const rho = typeof task.rho === "number" && task.rho > 0 ? task.rho : 10;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.min(600, Math.floor(task.iterations))) : 400;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.max(1, Math.min(600, Math.floor(task.iterations)))
+            : 400;
 
     const At = transpose(A);
     const AAt = matMul(A, At);
@@ -144,7 +170,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return Math.sqrt(resid.reduce((s, r) => s + r * r, 0));
     };
 
-    const frame = (description: string, line: number, active: number, done = false): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        active: number,
+        done = false,
+    ): VisualFrame => {
         const support = x.map((v, i) => (Math.abs(v) > 1e-3 ? i : -1)).filter((i) => i >= 0);
         return {
             stepNumber: step++,
@@ -153,38 +184,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber: line,
             layout: "array",
-            meta: { m, n, rho, iterations, x: [...x], residual: feasibility(x), support, l1: x.reduce((s, v) => s + Math.abs(v), 0) },
+            meta: {
+                m,
+                n,
+                rho,
+                iterations,
+                x: [...x],
+                residual: feasibility(x),
+                support,
+                l1: x.reduce((s, v) => s + Math.abs(v), 0),
+            },
         };
     };
 
     yield frame(`Basis pursuit on a ${m} by ${n} dictionary: find sparse x with A x = b.`, 0, -1);
 
+    let walk = 0;
     for (let iter = 0; iter < iterations; iter += 1) {
         // x-update: minimize L1 plus a quadratic penalty around z - u.
-        x = softThreshold(z.map((v, i) => v - (u[i] ?? 0)), threshold);
+        x = softThreshold(
+            z.map((v, i) => v - (u[i] ?? 0)),
+            threshold,
+        );
 
         // z-update: Euclidean projection of x + u onto the affine set {z : A z = b}.
         const p = x.map((v, i) => v + (u[i] ?? 0));
-        const w = solve(AAt, matVec(A, p).map((v, i) => v - (b[i] ?? 0)));
+        const w = solve(
+            AAt,
+            matVec(A, p).map((v, i) => v - (b[i] ?? 0)),
+        );
         z = p.map((v, i) => v - At[i]!.reduce((s, aij, j) => s + aij * (w[j] ?? 0), 0));
 
         // Dual ascent.
         u = u.map((v, i) => v + (x[i] ?? 0) - (z[i] ?? 0));
 
         if (iter % Math.max(1, Math.floor(iterations / 8)) === 0 || iter === iterations - 1) {
-            const maxIdx = x.reduce((best, v, i) => (Math.abs(v) > Math.abs(x[best] ?? 0) ? i : best), 0);
+            const maxIdx = x.reduce(
+                (best, v, i) => (Math.abs(v) > Math.abs(x[best] ?? 0) ? i : best),
+                0,
+            );
             yield frame(
                 `ADMM iteration ${iter + 1}: feasibility residual ${feasibility(x).toExponential(2)}, L1 norm ${x.reduce((s, v) => s + Math.abs(v), 0).toFixed(4)}.`,
-                2,
+                walk === 0
+                    ? 1
+                    : walk === 1
+                      ? 3
+                      : walk === 2
+                        ? 4
+                        : walk === 3
+                          ? 5
+                          : walk === 4
+                            ? 6
+                            : 2,
                 maxIdx,
             );
+            walk += 1;
         }
     }
 
     const support = x.map((v, i) => (Math.abs(v) > 1e-3 ? i : -1)).filter((i) => i >= 0);
     yield frame(
         `Converged: ${support.length} nonzero coefficient(s) at indices [${support.join(", ")}] with feasibility residual ${feasibility(x).toExponential(2)}.`,
-        5,
+        7,
         -1,
         true,
     );

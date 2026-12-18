@@ -38,7 +38,7 @@ function grid(dp: number[][], done: number, hi: Array<[number, number]> = []): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { text?: string } | null) ?? {};
-    const raw = t.text ?? "banana";
+    const raw = typeof t.text === "string" ? t.text : "banana";
     const s = raw.endsWith("$") ? raw : raw + "$";
     let step = 0;
     const F = (
@@ -64,10 +64,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     const order = rots
         .map((r, i) => i)
-        .sort((x, y) => ((rots[x] as string) < (rots[y] as string) ? -1 : 1));
+        .sort((x, y) => {
+            const a = rots[x] as string;
+            const b = rots[y] as string;
+            return a < b ? -1 : a > b ? 1 : 0;
+        });
+    const firstFour = order.slice(0, 4);
     yield F(
-        order.slice(0, 4).map((o, i) => cell(i, 0, rots[o] as string, "comparing")),
-        'Sorting rotations lexicographically by first character "a".',
+        firstFour.map((o, i) => cell(i, 0, rots[o] as string, "comparing")),
+        `Sorting all ${s.length} rotations lexicographically; the first ${firstFour.length} are shown.`,
         1,
     );
     step += 1;
@@ -97,25 +102,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The Burrows-Wheeler transform rearranges a string's characters to group equal letters together, making it far more compressible. It forms all rotations of the string with a unique end marker, sorts them lexicographically, and records the last column of the sorted matrix plus the row index of the original rotation.",
-        "invariants": [
+        intuition:
+            "The Burrows-Wheeler transform rearranges a string's characters to group equal letters together, making it far more compressible. It forms all rotations of the string with a unique end marker, sorts them lexicographically, and records the last column of the sorted matrix plus the row index of the original rotation.",
+        invariants: [
             "The sorted rotation matrix contains the circular shifts of the input in lexicographic order.",
-            "The last column holds the character preceding each rotation in the original circular string, so equal characters cluster."
+            "The last column holds the character preceding each rotation in the original circular string, so equal characters cluster.",
         ],
-        "correctness": "Sorting rotations groups them by prefix, so characters following the same context tend to be identical, which gives the transform its compression-friendly locality. It is reversible: the primary index together with the last column and the sorted first column allow reconstruction through the LF-mapping.",
-        "complexityRationale": "Forming n rotations uses O(n^2) characters of space and sorting them with a comparison sort costs O(n^2 log n) in the worst case (O(n log n) comparisons). The visualization uses a straightforward sort; production implementations build the same matrix from a suffix array in O(n).",
-        "uses": [
+        correctness:
+            "Sorting rotations groups them by prefix, so characters following the same context tend to be identical, which gives the transform its compression-friendly locality. It is reversible: the primary index together with the last column and the sorted first column allow reconstruction through the LF-mapping.",
+        complexityRationale:
+            "Forming n rotations uses O(n^2) characters of space and sorting them with a comparison sort costs O(n^2 log n) in the worst case (O(n log n) comparisons). The visualization uses a straightforward sort; production implementations build the same matrix from a suffix array in O(n).",
+        uses: [
             "Lossless data compression, notably bzip2",
             "Full-text indexes and the FM-index",
-            "Bioinformatics read alignment"
+            "Bioinformatics read alignment",
         ],
-        "references": [
+        references: [
             "Burrows and Wheeler, A Block-Sorting Lossless Data Compression Algorithm, 1994",
-            "Knuth, The Art of Computer Programming, Vol. 3"
+            "Knuth, The Art of Computer Programming, Vol. 3",
         ],
-        "workedExample": "For \"banana$\" the sorted rotations begin \"$banana\", \"a$banan\", \"ana$ban\", and so on; taking the last column yields \"annb$aa\", and the original rotation \"banana$\" sits at primary index 4."
+        workedExample:
+            'For "banana$" the sorted rotations begin "$banana", "a$banan", "ana$ban", and so on; taking the last column yields "annb$aa", and the original rotation "banana$" sits at primary index 4.',
     },
     id: "burrows-wheeler-transform",
     name: "Burrows-Wheeler",
@@ -130,7 +138,7 @@ const module: AlgorithmModule = {
         "take last column as transformed string",
         "record primary index of original rotation",
         "output transformed string and primary index; verify inversion restores original input; report BWT string and primary row",
-        ],
+    ],
 };
 
 export default module;

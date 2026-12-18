@@ -61,19 +61,29 @@ function nodes(gradients: number[][], labels: number[], poisoned: Set<number>): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PoisonInput | null) ?? {};
-    const gradients: number[][] = Array.isArray(task.gradients) && task.gradients.length > 0
-        ? task.gradients
-        : [[1, 0.1], [0.9, 0.2], [-1, 0.1], [-0.8, -0.2], [0.2, 1]];
-    const direction: number[] = Array.isArray(task.targetDirection) && task.targetDirection.length > 0
-        ? task.targetDirection
-        : [1, 0];
-    const labels: number[] = Array.isArray(task.labels) && task.labels.length > 0
-        ? task.labels.slice()
-        : gradients.map(() => 0);
+    const gradients: number[][] =
+        Array.isArray(task.gradients) && task.gradients.length > 0
+            ? task.gradients
+            : [
+                  [1, 0.1],
+                  [0.9, 0.2],
+                  [-1, 0.1],
+                  [-0.8, -0.2],
+                  [0.2, 1],
+              ];
+    const direction: number[] =
+        Array.isArray(task.targetDirection) && task.targetDirection.length > 0
+            ? task.targetDirection
+            : [1, 0];
+    const labels: number[] =
+        Array.isArray(task.labels) && task.labels.length > 0
+            ? task.labels.slice()
+            : gradients.map(() => 0);
     const targetLabel = typeof task.targetLabel === "number" ? Math.floor(task.targetLabel) : 1;
-    const budget = typeof task.budget === "number" && task.budget > 0
-        ? Math.max(1, Math.min(gradients.length, Math.floor(task.budget)))
-        : 2;
+    const budget =
+        typeof task.budget === "number" && task.budget > 0
+            ? Math.max(1, Math.min(gradients.length, Math.floor(task.budget)))
+            : 2;
 
     const directionNorm = norm(direction);
     const alignments = gradients.map((gradient) => {
@@ -85,7 +95,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         .sort((a, b) => b.value - a.value || a.index - b.index);
     const selected = ranking.slice(0, budget).map((item) => item.index);
     const poisonedLabels = labels.slice();
-    selected.forEach((index) => { poisonedLabels[index] = targetLabel; });
+    selected.forEach((index) => {
+        poisonedLabels[index] = targetLabel;
+    });
     const poisonedSet = new Set(selected);
 
     let step = 0;
@@ -96,7 +108,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Consider poisoning ${budget} of ${gradients.length} training examples.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { phase: "setup", labels, targetLabel, budget, alignments: [], selected: [], poisonedLabels: labels.slice() },
+        meta: {
+            phase: "setup",
+            labels,
+            targetLabel,
+            budget,
+            alignments: [],
+            selected: [],
+            poisonedLabels: labels.slice(),
+        },
     };
     step += 1;
 
@@ -107,7 +127,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: "Score each example by cosine alignment with the attack direction.",
         codeLineNumber: 1,
         layout: "point",
-        meta: { phase: "align", labels, targetLabel, budget, alignments, selected: [], poisonedLabels: labels.slice() },
+        meta: {
+            phase: "align",
+            labels,
+            targetLabel,
+            budget,
+            alignments,
+            selected: [],
+            poisonedLabels: labels.slice(),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes(gradients, labels, new Set()),
+        edges: [],
+        description: `Rank examples by alignment: ${ranking.map((entry) => entry.index).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: {
+            phase: "rank",
+            labels,
+            targetLabel,
+            budget,
+            alignments,
+            ranking: ranking.map((entry) => entry.index),
+            selected: [],
+            poisonedLabels: labels.slice(),
+        },
     };
     step += 1;
 
@@ -118,7 +166,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Rank by alignment and pick the top ${budget} indicator examples.`,
         codeLineNumber: 3,
         layout: "point",
-        meta: { phase: "select", labels, targetLabel, budget, alignments, selected, poisonedLabels: labels.slice() },
+        meta: {
+            phase: "select",
+            labels,
+            targetLabel,
+            budget,
+            alignments,
+            selected,
+            poisonedLabels: labels.slice(),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes(gradients, poisonedLabels, new Set()),
+        edges: [],
+        description: `Only the selected labels change; the other ${gradients.length - selected.length} stay unchanged.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: {
+            phase: "unselected",
+            labels,
+            targetLabel,
+            budget,
+            alignments,
+            selected,
+            poisonedLabels,
+        },
     };
     step += 1;
 
@@ -129,7 +204,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: flipped ${selected.length} label(s) to target class ${targetLabel}.`,
         codeLineNumber: 4,
         layout: "point",
-        meta: { phase: "done", labels, targetLabel, budget, alignments, selected, poisonedLabels, poisonedCount: selected.length },
+        meta: {
+            phase: "done",
+            labels,
+            targetLabel,
+            budget,
+            alignments,
+            selected,
+            poisonedLabels,
+            poisonedCount: selected.length,
+        },
     };
 }
 
@@ -163,7 +247,13 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n * d + n log n)", space: "O(n)" },
     defaultInput: {
-        gradients: [[1, 0.1], [0.9, 0.2], [-1, 0.1], [-0.8, -0.2], [0.2, 1]],
+        gradients: [
+            [1, 0.1],
+            [0.9, 0.2],
+            [-1, 0.1],
+            [-0.8, -0.2],
+            [0.2, 1],
+        ],
         targetDirection: [1, 0],
         labels: [0, 0, 1, 1, 0],
         targetLabel: 1,

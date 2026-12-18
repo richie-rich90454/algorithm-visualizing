@@ -22,4 +22,15 @@ describe("EulerTotient", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("reports phi(n) equal to a direct coprime count", () => {
+        const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+        for (const n of [1, 10, 12, 30]) {
+            const frames = [...eulerTotient.run({ n })];
+            const phi = Number(frames[frames.length - 1]?.meta["phi"]);
+            let expected = 0;
+            for (let k = 1; k <= n; k += 1) if (gcd(k, n) === 1) expected += 1;
+            expect(phi).toBe(expected);
+        }
+        expect(Number([...eulerTotient.run({ n: 12 })].at(-1)?.meta["phi"])).toBe(4);
+    });
 });

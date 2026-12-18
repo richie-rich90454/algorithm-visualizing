@@ -41,9 +41,21 @@ interface ConsensusInput {
 
 const DEFAULT_LEAVES = ["A", "B", "C", "D", "E"];
 const DEFAULT_TREES: string[][][] = [
-    [["A", "B"], ["A", "B", "C"], ["D", "E"]],
-    [["A", "B"], ["A", "B", "D"], ["C", "E"]],
-    [["A", "B"], ["A", "B", "E"], ["C", "D"]],
+    [
+        ["A", "B"],
+        ["A", "B", "C"],
+        ["D", "E"],
+    ],
+    [
+        ["A", "B"],
+        ["A", "B", "D"],
+        ["C", "E"],
+    ],
+    [
+        ["A", "B"],
+        ["A", "B", "E"],
+        ["C", "D"],
+    ],
 ];
 
 const keyOf = (clade: string[]): string => [...new Set(clade)].sort().join(",");
@@ -58,10 +70,10 @@ const disjoint = (a: string, b: string): boolean => {
 };
 const compatible = (a: string, b: string): boolean =>
     disjoint(a, b) || contains(a, b) || contains(b, a);
-const byPriority = (counts: Map<string, number>) => (a: string, b: string): number =>
-    (counts.get(b) ?? 0) - (counts.get(a) ?? 0) ||
-    sizeOf(b) - sizeOf(a) ||
-    a.localeCompare(b);
+const byPriority =
+    (counts: Map<string, number>) =>
+    (a: string, b: string): number =>
+        (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || sizeOf(b) - sizeOf(a) || a.localeCompare(b);
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ConsensusInput | null) ?? {};
@@ -75,7 +87,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     for (const tree of trees) {
+        if (!Array.isArray(tree)) {
+            continue;
+        }
         for (const clade of tree) {
+            if (!Array.isArray(clade)) {
+                continue;
+            }
             for (const leaf of clade) {
                 if (typeof leaf === "string") {
                     leafSet.add(leaf);
@@ -217,10 +235,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         if (ok) {
             chosen.push(key);
-            yield emit(`Accept ${key}; it is disjoint from or nested with every accepted clade.`, 4, {
-                candidate: key,
-                accepted: chosen.length,
-            });
+            yield emit(
+                `Accept ${key}; it is disjoint from or nested with every accepted clade.`,
+                4,
+                {
+                    candidate: key,
+                    accepted: chosen.length,
+                },
+            );
         } else {
             yield emit(`Reject ${key}; it overlaps an accepted clade without nesting.`, 4, {
                 candidate: key,
@@ -231,7 +253,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalKeys = [...chosen].sort((a, b) => sizeOf(a) - sizeOf(b) || a.localeCompare(b));
     if (finalKeys.length <= 1) {
-        yield emit("Only the root is accepted: the greedy consensus is a star.", 5, { parent: full });
+        yield emit("Only the root is accepted: the greedy consensus is a star.", 5, {
+            parent: full,
+        });
     }
     for (const key of finalKeys) {
         if (key === full) {

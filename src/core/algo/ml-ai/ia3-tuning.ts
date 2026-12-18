@@ -56,8 +56,10 @@ export function ia3Step(
     const gradAlpha = output.map((value, i) => (value - (target[i] ?? 0)) * (base[i] ?? 0));
     const alphaAfter = alpha.map((value, i) => value - lr * (gradAlpha[i] ?? 0));
     const outputAfter = base.map((value, i) => value * (1 + (alphaAfter[i] ?? 0)));
-    const lossBefore = 0.5 * output.reduce((sum, value, i) => sum + (value - (target[i] ?? 0)) ** 2, 0);
-    const lossAfter = 0.5 * outputAfter.reduce((sum, value, i) => sum + (value - (target[i] ?? 0)) ** 2, 0);
+    const lossBefore =
+        0.5 * output.reduce((sum, value, i) => sum + (value - (target[i] ?? 0)) ** 2, 0);
+    const lossAfter =
+        0.5 * outputAfter.reduce((sum, value, i) => sum + (value - (target[i] ?? 0)) ** 2, 0);
     return { base, output, gradAlpha, alphaAfter, outputAfter, lossBefore, lossAfter };
 }
 
@@ -83,9 +85,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0.2, -1, 0.8],
     ];
     const x: number[] = Array.isArray(task.x) && task.x.length > 0 ? task.x.slice() : [1, 2, -1];
-    const alpha: number[] = Array.isArray(task.alpha) && task.alpha.length === weights.length
-        ? task.alpha.slice()
-        : new Array<number>(weights.length).fill(0);
+    const alpha: number[] =
+        Array.isArray(task.alpha) && task.alpha.length === weights.length
+            ? task.alpha.slice()
+            : new Array<number>(weights.length).fill(0);
     const target: number[] = Array.isArray(task.target) ? task.target.slice() : [2.5, -0.5];
     const lr = typeof task.lr === "number" && task.lr > 0 ? task.lr : 0.05;
     const r = ia3Step(weights, x, alpha, target, lr);
@@ -106,12 +109,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: bars(r.base, "idle"),
+        edges: [],
+        description: `Compute the frozen base output [${r.base.map((v) => v.toFixed(3)).join(", ")}] from the fixed weights.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { x, base: r.base, frozenWeights: m * d, trainableScales: m, phase: "base" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: bars(r.output, "comparing"),
         edges: [],
         description: "Multiply each frozen base activation by one plus its learned scale factor.",
-        codeLineNumber: 1,
+        codeLineNumber: 2,
         layout: "array",
-        meta: { x, base: r.base, output: r.output, frozenWeights: m * d, trainableScales: m, phase: "scaled" },
+        meta: {
+            x,
+            base: r.base,
+            output: r.output,
+            frozenWeights: m * d,
+            trainableScales: m,
+            phase: "scaled",
+        },
     };
     step += 1;
 
@@ -120,9 +141,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(r.gradAlpha, "active"),
         edges: [],
         description: "The scale gradient is the output error times the frozen base activation.",
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "array",
-        meta: { x, gradAlpha: r.gradAlpha, phase: "gradient", frozenWeights: m * d, trainableScales: m },
+        meta: {
+            x,
+            gradAlpha: r.gradAlpha,
+            phase: "gradient",
+            frozenWeights: m * d,
+            trainableScales: m,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(r.alphaAfter, "active"),
+        edges: [],
+        description: `Move each scale factor against its gradient: [${r.alphaAfter.map((v) => v.toFixed(4)).join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            x,
+            alphaAfter: r.alphaAfter,
+            phase: "update",
+            frozenWeights: m * d,
+            trainableScales: m,
+        },
     };
     step += 1;
 
@@ -131,7 +175,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(r.outputAfter, "sorted"),
         edges: [],
         description: `Loss moved from ${r.lossBefore.toFixed(4)} to ${r.lossAfter.toFixed(4)} by scaling only the activations.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            x,
+            output: r.outputAfter,
+            alphaAfter: r.alphaAfter,
+            lossBefore: Number(r.lossBefore.toFixed(8)),
+            lossAfter: Number(r.lossAfter.toFixed(8)),
+            frozenWeights: m * d,
+            trainableScales: m,
+            phase: "recompute",
+            converged: r.lossAfter <= r.lossBefore,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(r.outputAfter, "sorted"),
+        edges: [],
+        description: "Done: report the updated scales and loss.",
+        codeLineNumber: 6,
         layout: "array",
         meta: {
             x,

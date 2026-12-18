@@ -44,8 +44,8 @@ function buildLevels(finest: number): Level[] {
 function residual(u: number[], f: number[], h: number): number[] {
     const inv = 1 / (h * h);
     return u.map((ui, i) => {
-        const left = i === 0 ? 0 : u[i - 1] ?? 0;
-        const right = i === u.length - 1 ? 0 : u[i + 1] ?? 0;
+        const left = i === 0 ? 0 : (u[i - 1] ?? 0);
+        const right = i === u.length - 1 ? 0 : (u[i + 1] ?? 0);
         return (f[i] ?? 0) - inv * (2 * ui - left - right);
     });
 }
@@ -54,8 +54,8 @@ function smooth(u: number[], f: number[], h: number, sweeps: number): void {
     const factor = (h * h) / 2;
     for (let s = 0; s < sweeps; s += 1) {
         for (let i = 0; i < u.length; i += 1) {
-            const left = i === 0 ? 0 : u[i - 1] ?? 0;
-            const right = i === u.length - 1 ? 0 : u[i + 1] ?? 0;
+            const left = i === 0 ? 0 : (u[i - 1] ?? 0);
+            const right = i === u.length - 1 ? 0 : (u[i + 1] ?? 0);
             u[i] = 0.5 * (left + right) + factor * (f[i] ?? 0);
         }
     }
@@ -63,8 +63,9 @@ function smooth(u: number[], f: number[], h: number, sweeps: number): void {
 
 function restrict(r: number[]): number[] {
     const m = Math.floor((r.length - 1) / 2);
-    return Array.from({ length: m }, (_, j) =>
-        0.25 * (r[2 * j] ?? 0) + 0.5 * (r[2 * j + 1] ?? 0) + 0.25 * (r[2 * j + 2] ?? 0),
+    return Array.from(
+        { length: m },
+        (_, j) => 0.25 * (r[2 * j] ?? 0) + 0.5 * (r[2 * j + 1] ?? 0) + 0.25 * (r[2 * j + 2] ?? 0),
     );
 }
 
@@ -131,7 +132,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const u = new Array<number>(fine.n).fill(0);
     let step = 0;
 
-    const emit = (description: string, codeLine: number, phase: string, cycle: number, highlight: boolean, extra: object = {}) => {
+    const emit = (
+        description: string,
+        codeLine: number,
+        phase: string,
+        cycle: number,
+        highlight: boolean,
+        extra: object = {},
+    ) => {
         const r = residual(u, f, fine.h);
         const frame: VisualFrame = {
             stepNumber: step,
@@ -140,16 +148,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber: codeLine,
             layout: "array",
-            meta: { phase, cycle, residualNorm: norm(r), values: [...u], gridSize: fine.n, levels: levels.length, ...extra },
+            meta: {
+                phase,
+                cycle,
+                residualNorm: norm(r),
+                values: [...u],
+                gridSize: fine.n,
+                levels: levels.length,
+                ...extra,
+            },
         };
         step += 1;
         return frame;
     };
 
-    yield emit("Starting with a zero guess on the finest grid; -u'' = pi squared sin(pi x).", 0, "initial", 0, false);
+    yield emit(
+        "Starting with a zero guess on the finest grid; -u'' = pi squared sin(pi x).",
+        0,
+        "initial",
+        0,
+        false,
+    );
+    yield emit("Fine-grid solution initialized to zero.", 1, "initial", 0, false);
 
-    const vcycle = (levelIndex: number, uLevel: number[], fLevel: number[], cycle: number) => {
+    const vcycle = function* (
+        levelIndex: number,
+        uLevel: number[],
+        fLevel: number[],
+        cycle: number,
+    ): Generator<VisualFrame, void, unknown> {
         const level = levels[levelIndex]!;
+        const detailed = levelIndex === 0 && cycle === 1;
         if (levelIndex === levels.length - 1) {
             const solved = directSolve(fLevel, level.h);
             for (let i = 0; i < uLevel.length; i += 1) {
@@ -158,24 +187,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return;
         }
         smooth(uLevel, fLevel, level.h, sweeps);
+        if (detailed)
+            yield emit(
+                "Pre-smoothed the fine grid to damp high-frequency error.",
+                2,
+                "correction",
+                cycle,
+                true,
+            );
         const r = residual(uLevel, fLevel, level.h);
         const rc = restrict(r);
+        if (detailed)
+            yield emit(
+                `Restricted the residual from ${r.length} to ${rc.length} point(s).`,
+                3,
+                "correction",
+                cycle,
+                true,
+            );
         const ec = new Array<number>(rc.length).fill(0);
-        vcycle(levelIndex + 1, ec, rc, cycle);
+        yield* vcycle(levelIndex + 1, ec, rc, cycle);
+        if (detailed)
+            yield emit(
+                "Coarsest grid solved directly; returning the correction upward.",
+                4,
+                "correction",
+                cycle,
+                true,
+            );
         const e = prolong(ec, uLevel.length);
         for (let i = 0; i < uLevel.length; i += 1) {
             uLevel[i] = (uLevel[i] ?? 0) + (e[i] ?? 0);
         }
+        if (detailed)
+            yield emit(
+                "Interpolated the coarse correction and added it to the fine solution.",
+                5,
+                "correction",
+                cycle,
+                true,
+            );
         smooth(uLevel, fLevel, level.h, sweeps);
+        if (detailed)
+            yield emit("Post-smoothed after the correction.", 6, "correction", cycle, true);
     };
 
     for (let cycle = 1; cycle <= cycles; cycle += 1) {
         const before = norm(residual(u, f, fine.h));
-        vcycle(0, u, f, cycle);
+        yield* vcycle(0, u, f, cycle);
         const after = norm(residual(u, f, fine.h));
         yield emit(
             `V-cycle ${cycle}: pre-smooth, restrict the residual, solve coarse, interpolate, post-smooth. Residual ${before.toExponential(2)} to ${after.toExponential(2)}.`,
-            4,
+            6,
             "correction",
             cycle,
             true,
@@ -183,10 +246,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    yield emit("Multigrid converged; the fine-grid values approximate the exact discrete solution.", 7, "done", cycles, false, {
-        done: true,
-        exact: Array.from({ length: fine.n }, (_, i) => Math.sin(Math.PI * (i + 1) * fine.h)),
-    });
+    yield emit(
+        "Multigrid converged; the fine-grid values approximate the exact discrete solution.",
+        7,
+        "done",
+        cycles,
+        false,
+        {
+            done: true,
+            exact: Array.from({ length: fine.n }, (_, i) => Math.sin(Math.PI * (i + 1) * fine.h)),
+        },
+    );
 }
 
 const module: AlgorithmModule = {

@@ -31,7 +31,13 @@ function cells(a: number, b: number, bit: string, done: boolean): VisualEntity[]
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.max(0, Math.trunc(task.n)) : 10;
+    const requested =
+        typeof task.n === "number" && Number.isFinite(task.n)
+            ? Math.max(0, Math.trunc(task.n))
+            : 10;
+    // F(78) is the largest Fibonacci number exact in a double, and the walk also
+    // computes F(n+1), so cap at 77.
+    const n = Math.min(requested, 77);
     const bin = n.toString(2);
     let a = 0;
     let b = 1;
@@ -41,14 +47,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(a, b, "", false),
         edges: [],
-        description: `Compute F(${n}) by scanning its ${bin.length} binary digits (${bin}) from left to right.`,
+        description: `Compute F(${n}) by scanning its ${bin.length} binary digits (${bin}) from left to right.${requested !== n ? ` n capped at ${n} to stay exact.` : ""}`,
         codeLineNumber: 0,
         layout: "grid",
         meta: { n, m: 0, a, b, bit: "" },
     };
     step += 1;
 
-    for (const bit of bin) {
+    for (const [digitIndex, bit] of [...bin].entries()) {
         const c = a * (2 * b - a);
         const d = a * a + b * b;
         if (bit === "0") {
@@ -63,7 +69,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(a, b, bit, false),
             edges: [],
             description: `Digit ${bit}: F(2m)=${c}, F(2m+1)=${d}; now (F(m),F(m+1))=(${a},${b}).`,
-            codeLineNumber: bit === "0" ? 2 : 3,
+            codeLineNumber: digitIndex === 0 ? 1 : bit === "0" ? 2 : 3,
             layout: "grid",
             meta: { n, a, b, bit, double: c, odd: d },
         };

@@ -76,7 +76,10 @@ function bruteForce(input: Input): number[][] {
                 }
             }
         }
-        return canonical(labels, labels.map((_v, i) => find(i)));
+        return canonical(
+            labels,
+            labels.map((_v, i) => find(i)),
+        );
     });
 }
 

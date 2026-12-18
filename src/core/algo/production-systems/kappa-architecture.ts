@@ -12,31 +12,38 @@
 
 import type { AlgorithmModule, VisualEntity, VisualFrame } from "@/types";
 
-interface Event { key: string; value: number }
+interface Event {
+    key: string;
+    value: number;
+}
 
 function makeEntities(view: Record<string, number>, activeKey: string | null): VisualEntity[] {
-    return Object.keys(view).sort().map((key, index) => ({
-        id: `key-${index}`,
-        type: "bar" as const,
-        label: `${key}:${view[key] ?? 0}`,
-        value: view[key] ?? 0,
-        state: key === activeKey ? "active" : "idle",
-        x: 0,
-        y: 0,
-        width: 0,
-        height: 0,
-        metadata: { key },
-    }));
+    return Object.keys(view)
+        .sort()
+        .map((key, index) => ({
+            id: `key-${index}`,
+            type: "bar" as const,
+            label: `${key}:${view[key] ?? 0}`,
+            value: view[key] ?? 0,
+            state: key === activeKey ? "active" : "idle",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { key },
+        }));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { events?: Event[]; queryKey?: string } | null) ?? {};
-    const events: Event[] = (task.events ?? [
-        { key: "page", value: 1 },
-        { key: "page", value: 1 },
-        { key: "cart", value: 1 },
-        { key: "page", value: 1 },
-    ]).map((event) => ({ ...event }));
+    const events: Event[] = (
+        task.events ?? [
+            { key: "page", value: 1 },
+            { key: "page", value: 1 },
+            { key: "cart", value: 1 },
+            { key: "page", value: 1 },
+        ]
+    ).map((event) => ({ ...event }));
     const queryKey = task.queryKey ?? "page";
 
     const view: Record<string, number> = {};
@@ -48,7 +55,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Stream processing ${events.length} logged events into a single view.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { phase: "start", view: {}, reprocessed: {}, matches: false, answer: null as number | null },
+        meta: {
+            phase: "start",
+            view: {},
+            reprocessed: {},
+            matches: false,
+            answer: null as number | null,
+        },
     };
     step += 1;
 
@@ -60,7 +73,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(view, null),
         edges: [],
         description: `Live view after ${events.length} events: ${Object.keys(view).length} keys tracked.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { phase: "live", view: { ...view }, reprocessed: {}, matches: false, answer: null },
     };
@@ -74,9 +87,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(reprocessed, event.key),
             edges: [],
             description: `Replaying logged event for ${event.key} through the same stream logic.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { phase: "reprocess", view: { ...view }, reprocessed: { ...reprocessed }, matches: false, answer: null },
+            meta: {
+                phase: "reprocess",
+                view: { ...view },
+                reprocessed: { ...reprocessed },
+                matches: false,
+                answer: null,
+            },
         };
         step += 1;
     }
@@ -87,10 +106,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(reprocessed, queryKey),
         edges: [],
-        description: `Reprocessing from the event log reproduced the view: ${matches}; query ${queryKey} returns ${answer}.`,
-        codeLineNumber: 6,
+        description: `Compare the reprocessed view with the live view: equal = ${matches}; query ${queryKey} returns ${answer}.`,
+        codeLineNumber: 3,
         layout: "array",
-        meta: { phase: "done", view: { ...view }, reprocessed: { ...reprocessed }, matches, answer },
+        meta: {
+            phase: "compare",
+            view: { ...view },
+            reprocessed: { ...reprocessed },
+            matches,
+            answer,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(reprocessed, queryKey),
+        edges: [],
+        description: `Reprocessing from the event log reproduced the view: ${matches}; query ${queryKey} returns ${answer}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            phase: "done",
+            view: { ...view },
+            reprocessed: { ...reprocessed },
+            matches,
+            answer,
+        },
     };
 }
 
@@ -124,19 +166,22 @@ const module: AlgorithmModule = {
     category: "production-systems",
     complexity: { time: "O(events)", space: "O(keys + events)" },
     defaultInput: {
-        events: [{ key: "page", value: 1 }, { key: "page", value: 1 }, { key: "cart", value: 1 }, { key: "page", value: 1 }],
+        events: [
+            { key: "page", value: 1 },
+            { key: "page", value: 1 },
+            { key: "cart", value: 1 },
+            { key: "page", value: 1 },
+        ],
         queryKey: "page",
     },
     visualType: "array",
     run,
     pseudocode: [
         "read the event log and the query key",
-        "fold every event into the live view by key",
-        "start a second empty view for reprocessing",
+        "fold every event into the live view by key and start a second empty view",
         "fold every logged event into the reprocessed view",
         "compare the reprocessed view with the live view",
-        "answer the query from the reprocessed view",
-        "report both views and the equality check",
+        "answer the query from the reprocessed view and report both views",
     ],
 };
 

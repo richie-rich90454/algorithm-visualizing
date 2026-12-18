@@ -55,7 +55,7 @@ export function simulateAvalanche(
     const colors = [...initialColors];
     const confidence = Array<number>(n).fill(0);
     const finalized = Array<boolean>(n).fill(false);
-    let state = (seed | 0) || 1;
+    let state = seed | 0 || 1;
     const random = (): number => {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         return state / 4294967296;
@@ -73,11 +73,15 @@ export function simulateAvalanche(
             }
             const sample = pool.slice(0, Math.min(Math.max(1, Math.floor(k)), pool.length));
             const counts = new Map<number, number>();
-            for (const j of sample) counts.set(colors[j] ?? 0, (counts.get(colors[j] ?? 0) ?? 0) + 1);
+            for (const j of sample)
+                counts.set(colors[j] ?? 0, (counts.get(colors[j] ?? 0) ?? 0) + 1);
             let bestColor = -1;
             let bestCount = -1;
             for (const [color, count] of counts) {
-                if (count > bestCount || (count === bestCount && (bestColor === -1 || color < bestColor))) {
+                if (
+                    count > bestCount ||
+                    (count === bestCount && (bestColor === -1 || color < bestColor))
+                ) {
                     bestColor = color;
                     bestCount = count;
                 }
@@ -95,7 +99,17 @@ export function simulateAvalanche(
         }
     }
 
-    return { nodes: n, initialColors: [...initialColors], colors, confidence, finalized, rounds, k, alpha, beta };
+    return {
+        nodes: n,
+        initialColors: [...initialColors],
+        colors,
+        confidence,
+        finalized,
+        rounds,
+        k,
+        alpha,
+        beta,
+    };
 }
 
 /** Graph nodes colored by their current preference. */
@@ -115,22 +129,38 @@ function makeNodes(data: AvalancheData): VisualEntity[] {
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, color, confidence: data.confidence[index] ?? 0, finalized: data.finalized[index] ?? false },
+            metadata: {
+                index,
+                color,
+                confidence: data.confidence[index] ?? 0,
+                finalized: data.finalized[index] ?? false,
+            },
         };
     });
 }
 
 /** The Avalanche generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        colors?: number[]; rounds?: number; k?: number; alpha?: number; beta?: number; seed?: number;
-    } | null) ?? {};
-    const initialColors = Array.isArray(task.colors) && task.colors.length > 0
-        ? task.colors.map((c) => (typeof c === "number" ? c : 0))
-        : [0, 0, 0, 1, 1];
+    const task =
+        (input as {
+            colors?: number[];
+            rounds?: number;
+            k?: number;
+            alpha?: number;
+            beta?: number;
+            seed?: number;
+        } | null) ?? {};
+    const initialColors =
+        Array.isArray(task.colors) && task.colors.length > 0
+            ? task.colors.map((c) => (typeof c === "number" ? c : 0))
+            : [0, 0, 0, 1, 1];
     const rounds = typeof task.rounds === "number" ? Math.max(1, Math.floor(task.rounds)) : 6;
-    const k = typeof task.k === "number" ? Math.max(1, Math.floor(task.k)) : Math.max(1, initialColors.length - 1);
-    const alpha = typeof task.alpha === "number" ? Math.max(1, Math.floor(task.alpha)) : Math.ceil(k / 2);
+    const k =
+        typeof task.k === "number"
+            ? Math.max(1, Math.floor(task.k))
+            : Math.max(1, initialColors.length - 1);
+    const alpha =
+        typeof task.alpha === "number" ? Math.max(1, Math.floor(task.alpha)) : Math.ceil(k / 2);
     const beta = typeof task.beta === "number" ? Math.max(1, Math.floor(task.beta)) : 3;
     const seed = typeof task.seed === "number" ? task.seed : 7;
     const n = initialColors.length;
@@ -152,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(data),
             edges: [],
             description: `Poll ${round}: ${data.finalized.filter(Boolean).length} of ${n} node(s) finalized; preferences [${data.colors.join(", ")}].`,
-            codeLineNumber: round < rounds ? 2 : 5,
+            codeLineNumber: round === 1 ? 1 : Math.min(round, 4),
             layout: "graph",
             meta: {
                 nodes: n,
@@ -204,11 +234,8 @@ const module: AlgorithmModule = {
         "initialize every node with a color and zero confidence",
         "repeat for a number of polling rounds",
         "choose k random peers and tally their colors",
-        "if a color has alpha votes adopt it and reset confidence to one",
-        "otherwise if it matches the current color increment confidence",
-        "clear confidence when no color reaches alpha",
-        "finalize a node when confidence reaches beta",
-        "done: report the final colors and finalized nodes",
+        "adopt a majority color, else raise or clear confidence",
+        "finalize at beta; report the final colors and finalized nodes",
     ],
 };
 

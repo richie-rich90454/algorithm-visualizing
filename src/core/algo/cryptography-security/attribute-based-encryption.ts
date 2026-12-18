@@ -140,13 +140,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(shareValues, 0),
+        edges: [],
+        description: `Sharing polynomial of degree ${k - 1} built with constant term ${secret} and coefficients ${coefficients.join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            k,
+            prime: PRIME,
+            secret,
+            plaintext,
+            cipher,
+            coefficients,
+            shares: shareValues,
+            subsetResults,
+        },
+    };
+    step += 1;
+
     for (let i = 1; i <= n; i += 1) {
         yield {
             stepNumber: step,
             entities: makeBars(shareValues, i),
             edges: [],
             description: `Attribute ${i} holds share f(${i}) = ${shares.get(i)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: {
                 n,
@@ -163,14 +184,101 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(shareValues, n),
+        edges: [],
+        description: `Encrypt plaintext ${plaintext} by XOR with key byte ${keyByte(secret)}, giving ciphertext ${cipher}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            n,
+            k,
+            prime: PRIME,
+            secret,
+            plaintext,
+            cipher,
+            coefficients,
+            shares: shareValues,
+            subsetResults,
+        },
+    };
+    step += 1;
+
+    const satisfyingSubsets = subsetResults.filter((entry) => entry.endsWith(":ok"));
+    yield {
+        stepNumber: step,
+        entities: makeBars(shareValues, 0),
+        edges: [],
+        description: `Interpolated all ${subsetResults.length} attribute subsets; ${satisfyingSubsets.length} satisfy the policy: ${satisfyingSubsets.join(" ")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            n,
+            k,
+            prime: PRIME,
+            secret,
+            plaintext,
+            cipher,
+            coefficients,
+            shares: shareValues,
+            subsetResults,
+        },
+    };
+    step += 1;
+
     const satisfying = Array.from({ length: k }, (_v, i) => i + 1);
     const recovered = reconstruct(shares, satisfying);
     yield {
         stepNumber: step,
         entities: makeBars(shareValues, n),
         edges: [],
-        description: `Attributes ${satisfying.join(", ")} reconstruct secret ${recovered}; XOR decryption returns ${cipher ^ keyByte(recovered)}.`,
+        description: `Attributes ${satisfying.join(", ")} interpolate to constant term ${recovered}; the derived XOR key recovers ${cipher ^ keyByte(recovered)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            n,
+            k,
+            prime: PRIME,
+            secret,
+            plaintext,
+            cipher,
+            coefficients,
+            shares: shareValues,
+            subsetResults,
+            recoveredFromFirstK: recovered,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(shareValues, n),
+        edges: [],
+        description: `Accept the first ${k} attributes only because decryption recovers the message: ${cipher ^ keyByte(recovered)} === ${plaintext}.`,
         codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            n,
+            k,
+            prime: PRIME,
+            secret,
+            plaintext,
+            cipher,
+            coefficients,
+            shares: shareValues,
+            subsetResults,
+            recoveredFromFirstK: recovered,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(shareValues, n),
+        edges: [],
+        description: `Done: ${satisfyingSubsets.length} of ${subsetResults.length} attribute sets satisfy the threshold policy.`,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             n,

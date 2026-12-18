@@ -86,7 +86,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodeEntities(values).map((entity) => {
                 const rank = Number(entity.metadata["rank"]);
                 const partner = rank ^ bit;
-                return { ...entity, state: (pairs.some(([a, b]) => a === rank || b === rank) ? "active" : "idle") as "active" | "idle", metadata: { ...entity.metadata, partner } };
+                return {
+                    ...entity,
+                    state: (pairs.some(([a, b]) => a === rank || b === rank)
+                        ? "active"
+                        : "idle") as "active" | "idle",
+                    metadata: { ...entity.metadata, partner },
+                };
             }),
             edges: pairs.map(([a, b]) => ({
                 id: `link-${a}-${b}-r${round}`,
@@ -97,22 +103,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 directed: false,
             })),
             description: `Butterfly round ${round + 1}: partners differ in bit ${round}; each pair now holds the sum of its combined contributors.`,
-            codeLineNumber: 3,
+            codeLineNumber: Math.min(round + 1, 2),
             layout: "graph",
-            meta: { rows: p, cols: m, round: round + 1, accumulators: cloneVectors(values), expected, pairs },
+            meta: {
+                rows: p,
+                cols: m,
+                round: round + 1,
+                accumulators: cloneVectors(values),
+                expected,
+                pairs,
+            },
         };
         step += 1;
     }
 
+    yield {
+        stepNumber: step,
+        entities: nodeEntities(values),
+        edges: [],
+        description: `Every pair has exchanged and summed; each process now holds [${values[0]?.join(",") ?? ""}].`,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { rows: p, cols: m, accumulators: cloneVectors(values), expected },
+    };
+    step += 1;
+
     const converged = values.every((vec) => vec.every((v, col) => v === expected[col]));
     yield {
         stepNumber: step,
-        entities: nodeEntities(values).map((entity) => ({ ...entity, state: (converged ? "sorted" : "error") as "sorted" | "error" })),
+        entities: nodeEntities(values).map((entity) => ({
+            ...entity,
+            state: (converged ? "sorted" : "error") as "sorted" | "error",
+        })),
         edges: [],
         description: converged
             ? `All ${p} processes hold the global sum [${expected.join(",")}].`
             : `All-reduce did not converge to the expected sum.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { rows: p, cols: m, converged, accumulators: cloneVectors(values), expected },
     };
@@ -135,13 +162,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "let each process hold a local vector and an accumulator",
-        "for round r from 0 to log2(p)-1",
-        "pair process rank with rank xor 2^r",
-        "exchange the current accumulators between the two partners",
+        "for round r pair process rank with rank xor 2^r",
+        "exchange the current accumulators between partners",
         "both partners replace their accumulator with the elementwise sum",
-        "continue to the next round with the enlarged contributor set",
-        "after the final round every process holds the global sum",
-        "done: report the shared reduced vector",
+        "done: after the final round every process holds the global sum",
     ],
     education: {
         intuition:

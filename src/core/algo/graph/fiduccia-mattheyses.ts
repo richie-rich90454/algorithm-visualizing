@@ -60,7 +60,6 @@ type FmExtra = Record<string, number | string | boolean | number[] | string[]>;
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FmInput | null) ?? {};
-    const vertices = task.vertices ?? ["A", "B", "C", "D", "E", "F"];
     const nets = (
         task.nets ?? [
             ["A", "B", "C"],
@@ -70,6 +69,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["A", "F"],
         ]
     ).map((net) => [...net]);
+    const vertices = [
+        ...new Set([...(task.vertices ?? ["A", "B", "C", "D", "E", "F"]), ...nets.flat()]),
+    ];
     const n = vertices.length;
     const index = new Map(vertices.map((label, i) => [label, i]));
     const side: number[] = vertices.map((label, i) =>
@@ -112,15 +114,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const h of incidence[v] ?? []) {
             const [a, b] = table[h] ?? [0, 0];
             if (side[v] === 0) {
-                if (a === 1 && b > 0) {
+                if (b === 0) {
+                    if (a > 1) gain -= 1;
+                } else if (a === 1) {
                     gain += 1;
-                } else if (b === 0) {
-                    gain -= 1;
                 }
-            } else if (b === 1 && a > 0) {
-                gain += 1;
             } else if (a === 0) {
-                gain -= 1;
+                if (b > 1) gain -= 1;
+            } else if (b === 1) {
+                gain += 1;
             }
         }
         return gain;

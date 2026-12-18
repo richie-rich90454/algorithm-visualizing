@@ -133,7 +133,10 @@ function chordFromMidpoint(r: number, theta: number): { a: number[]; b: number[]
 /** The Bertrand paradox generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BertrandInput | null) ?? {};
-    const samples = typeof task.samples === "number" ? Math.max(1, task.samples) : 40;
+    // shortcut: cap sampled chords so a huge count cannot run forever
+    const samples = Number.isFinite(task.samples)
+        ? Math.floor(Math.min(10000, Math.max(1, Number(task.samples))))
+        : 40;
     const seed = typeof task.seed === "number" ? task.seed : 5;
     const rng = makeRng(seed);
     const threshold = Math.sqrt(3);
@@ -204,30 +207,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const length = 2 * Math.sqrt(Math.max(0, 1 - r * r));
             const isLong = length > threshold - 1e-12;
 
-            const scene = makeScene(a, b, mid, null);
-            yield {
-                stepNumber: step,
-                entities: scene.entities,
-                edges: scene.edges,
-                description: `Chord with midpoint distance ${r.toFixed(3)} has length ${length.toFixed(3)}.`,
-                codeLineNumber: 3,
-                layout: "point",
-                meta: { method, sample: s + 1, r, length },
-            };
-            step += 1;
-
             if (isLong) long += 1;
-            const marked = makeScene(a, b, mid, isLong);
-            yield {
-                stepNumber: step,
-                entities: marked.entities,
-                edges: marked.edges,
-                description: `${isLong ? "Long" : "Short"}: ${long} of ${s + 1} chords so far.`,
-                codeLineNumber: 4,
-                layout: "point",
-                meta: { method, sample: s + 1, r, length, isLong, long, total: s + 1 },
-            };
-            step += 1;
+            // shortcut: draw at most 500 chord frames per rule; the estimate uses every sample
+            if (s < 500) {
+                const scene = makeScene(a, b, mid, null);
+                yield {
+                    stepNumber: step,
+                    entities: scene.entities,
+                    edges: scene.edges,
+                    description: `Chord with midpoint distance ${r.toFixed(3)} has length ${length.toFixed(3)}.`,
+                    codeLineNumber: 3,
+                    layout: "point",
+                    meta: { method, sample: s + 1, r, length },
+                };
+                step += 1;
+
+                const marked = makeScene(a, b, mid, isLong);
+                yield {
+                    stepNumber: step,
+                    entities: marked.entities,
+                    edges: marked.edges,
+                    description: `${isLong ? "Long" : "Short"}: ${long} of ${s + 1} chords so far.`,
+                    codeLineNumber: 4,
+                    layout: "point",
+                    meta: { method, sample: s + 1, r, length, isLong, long, total: s + 1 },
+                };
+                step += 1;
+            }
         }
 
         const estimate = long / samples;

@@ -47,9 +47,14 @@ const edgeKey = (a: string, b: string): string => (a < b ? `${a}-${b}` : `${b}-$
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : DEFAULT_EDGES;
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : DEFAULT_EDGES;
     const edgesIn = rawEdges.filter(
-        (pair) => Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string" && pair[0] !== pair[1],
+        (pair) =>
+            Array.isArray(pair) &&
+            typeof pair[0] === "string" &&
+            typeof pair[1] === "string" &&
+            pair[0] !== pair[1],
     );
     const labels = [...new Set(edgesIn.flatMap(([a, b]) => [a, b]))].sort();
     const adjacency: Record<string, string[]> = {};
@@ -127,25 +132,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snapshot(
-        "Read the graph and set the best odd cycle length to infinity.",
-        0,
-        { vertices: labels.length, edges: edgesIn.length },
-    );
+    yield snapshot("Read the graph and set the best odd cycle length to infinity.", 0, {
+        vertices: labels.length,
+        edges: edgesIn.length,
+    });
 
     for (const start of labels) {
-        yield snapshot(`Search for the shortest odd closed walk from ${start}.`, 1, { start }, { start });
+        yield snapshot(
+            `Search for the shortest odd closed walk from ${start}.`,
+            1,
+            { start },
+            { start },
+        );
 
         const dist = new Map<string, number>();
         const parent = new Map<string, string>();
         const begin = `${start}|0`;
         dist.set(begin, 0);
         let frontier: Array<[string, number]> = [[start, 0]];
-        yield snapshot(`Place (${start}, even) in the queue at distance 0.`, 2, { start, layer: 0 }, {
-            start,
-            frontier: [start],
-            visited: new Set([start]),
-        });
+        yield snapshot(
+            `Place (${start}, even) in the queue at distance 0.`,
+            2,
+            { start, layer: 0 },
+            {
+                start,
+                frontier: [start],
+                visited: new Set([start]),
+            },
+        );
 
         let layer = 0;
         let found: string | null = null;
@@ -155,7 +169,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `Expand BFS layer ${layer}: ${frontierLabels.map((v) => `(${v}, ${layer % 2 === 0 ? "even" : "odd"})`).join(", ")}.`,
                 3,
                 { start, layer },
-                { start, frontier: frontierLabels, visited: new Set([...dist.keys()].map((key) => key.split("|")[0] as string)) },
+                {
+                    start,
+                    frontier: frontierLabels,
+                    visited: new Set([...dist.keys()].map((key) => key.split("|")[0] as string)),
+                },
             );
             const next: Array<[string, number]> = [];
             for (const [vertex, parity] of frontier) {
@@ -182,7 +200,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 `(${start}, odd) was reached after ${length} edges, giving an odd closed walk.`,
                 4,
                 { start, length },
-                { start, visited: new Set([...dist.keys()].map((key) => key.split("|")[0] as string)) },
+                {
+                    start,
+                    visited: new Set([...dist.keys()].map((key) => key.split("|")[0] as string)),
+                },
             );
             if (length < best) {
                 const path: string[] = [];
@@ -193,10 +214,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 best = length;
                 bestPath = path.reverse();
-                yield snapshot(`New shortest odd cycle of length ${best}: ${bestPath.join(" -> ")}.`, 5, {
-                    start,
-                    length,
-                });
+                yield snapshot(
+                    `New shortest odd cycle of length ${best}: ${bestPath.join(" -> ")}.`,
+                    5,
+                    {
+                        start,
+                        length,
+                    },
+                );
             }
         }
     }

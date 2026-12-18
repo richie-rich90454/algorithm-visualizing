@@ -72,12 +72,13 @@ function decodeQ(text: string): number[] {
 
 /** Decode bytes as UTF-8, falling back to Latin-1 for any other charset label. */
 function bytesToText(bytes: number[], charset: string): string {
-    const label = charset.toLowerCase();
+    // RFC 2047 allows a language suffix such as "UTF-8*en"; it does not change the charset.
+    const label = charset.toLowerCase().split("*")[0] ?? "";
     if (label !== "utf-8" && label !== "utf8") {
         return bytes.map((byte) => String.fromCharCode(byte)).join("");
     }
     let out = "";
-    for (let i = 0; i < bytes.length; ) {
+    for (let i = 0; i < bytes.length;) {
         const b = bytes[i] ?? 0;
         if (b < 0x80) {
             out += String.fromCharCode(b);
@@ -87,7 +88,9 @@ function bytesToText(bytes: number[], charset: string): string {
             i += 2;
         } else if ((b & 0xf0) === 0xe0 && i + 2 < bytes.length) {
             out += String.fromCharCode(
-                ((b & 0x0f) << 12) | (((bytes[i + 1] ?? 0) & 0x3f) << 6) | ((bytes[i + 2] ?? 0) & 0x3f),
+                ((b & 0x0f) << 12) |
+                    (((bytes[i + 1] ?? 0) & 0x3f) << 6) |
+                    ((bytes[i + 2] ?? 0) & 0x3f),
             );
             i += 3;
         } else if ((b & 0xf8) === 0xf0 && i + 3 < bytes.length) {
@@ -97,7 +100,9 @@ function bytesToText(bytes: number[], charset: string): string {
                 (((bytes[i + 2] ?? 0) & 0x3f) << 6) |
                 ((bytes[i + 3] ?? 0) & 0x3f);
             out += String.fromCodePoint(
-                codePoint <= 0x10ffff && (codePoint < 0xd800 || codePoint > 0xdfff) ? codePoint : 0xfffd,
+                codePoint <= 0x10ffff && (codePoint < 0xd800 || codePoint > 0xdfff)
+                    ? codePoint
+                    : 0xfffd,
             );
             i += 4;
         } else {
@@ -155,10 +160,7 @@ function parseHeader(header: string): Parsed {
 }
 
 /** Build the header characters, coloring the consumed prefix and the active word. */
-function makeText(
-    header: string,
-    states: Map<number, EntityState> = new Map(),
-): VisualEntity[] {
+function makeText(header: string, states: Map<number, EntityState> = new Map()): VisualEntity[] {
     return makeCharacters(header, "mime").map((entity) => {
         const index = Number(entity.metadata["index"]);
         return { ...entity, state: states.get(index) ?? "idle" };
@@ -210,15 +212,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (const word of parsed.words) {
-        yield frame(spanStates(word.start, word.end, word.start + 2), `Read the charset label "${word.charset}".`, 1, {
-            charset: word.charset,
-        });
+        yield frame(
+            spanStates(word.start, word.end, word.start + 2),
+            `Read the charset label "${word.charset}".`,
+            1,
+            {
+                charset: word.charset,
+            },
+        );
         step += 1;
 
-        yield frame(spanStates(word.start, word.end, word.end - 2), `Read the encoding tag "${word.encoding}".`, 2, {
-            charset: word.charset,
-            encoding: word.encoding,
-        });
+        yield frame(
+            spanStates(word.start, word.end, word.end - 2),
+            `Read the encoding tag "${word.encoding}".`,
+            2,
+            {
+                charset: word.charset,
+                encoding: word.encoding,
+            },
+        );
         step += 1;
 
         yield frame(
@@ -315,7 +327,7 @@ const module: AlgorithmModule = {
             "Freed and Borenstein, Multipurpose Internet Mail Extensions, RFC 2045, 1996",
         ],
         workedExample:
-        'For "=?UTF-8?B?SGVsbG8=?= =?UTF-8?B?V29ybGQ=?= and =?ISO-8859-1?Q?caf=E9?=!" the two adjacent UTF-8 words decode to "Hello" and "World" and merge without the space, while the Q word turns caf=E9 into "café". The final text is "HelloWorld and café!".',
+            'For "=?UTF-8?B?SGVsbG8=?= =?UTF-8?B?V29ybGQ=?= and =?ISO-8859-1?Q?caf=E9?=!" the two adjacent UTF-8 words decode to "Hello" and "World" and merge without the space, while the Q word turns caf=E9 into "café". The final text is "HelloWorld and café!".',
     },
 };
 

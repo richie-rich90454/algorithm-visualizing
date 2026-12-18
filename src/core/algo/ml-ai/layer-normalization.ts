@@ -50,17 +50,23 @@ function bars(values: number[], state: "idle" | "active" | "sorted"): VisualEnti
 /** Normalize one vector across its own features. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LayerNormInput | null) ?? {};
-    const x: number[] = Array.isArray(task.x) && task.x.length > 0 ? task.x.slice() : [1, 2, 3, 4, 5];
+    const x: number[] =
+        Array.isArray(task.x) && task.x.length > 0 ? task.x.slice() : [1, 2, 3, 4, 5];
     const d = x.length;
-    const gamma: number[] = Array.isArray(task.gamma) ? task.gamma.slice() : new Array<number>(d).fill(1);
-    const beta: number[] = Array.isArray(task.beta) ? task.beta.slice() : new Array<number>(d).fill(0);
+    const gamma: number[] = Array.isArray(task.gamma)
+        ? task.gamma.slice()
+        : new Array<number>(d).fill(1);
+    const beta: number[] = Array.isArray(task.beta)
+        ? task.beta.slice()
+        : new Array<number>(d).fill(0);
     const eps = typeof task.eps === "number" && task.eps >= 0 ? task.eps : 1e-5;
 
     const mean = x.reduce((sum, value) => sum + value, 0) / d;
     const variance = x.reduce((sum, value) => sum + (value - mean) * (value - mean), 0) / d;
     const std = Math.sqrt(variance + eps);
     const normalized = x.map((value) => (value - mean) / std);
-    const output = normalized.map((value, index) => value * (gamma[index] ?? 1) + (beta[index] ?? 0));
+    const scaled = normalized.map((value, index) => value * (gamma[index] ?? 1));
+    const output = scaled.map((value, index) => value + (beta[index] ?? 0));
 
     let step = 0;
     yield {
@@ -78,8 +84,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(x, "active"),
         edges: [],
-        description: `Mean ${mean.toFixed(3)}, variance ${variance.toFixed(3)} computed over all ${d} features.`,
+        description: `Mean ${mean.toFixed(3)} computed over all ${d} features.`,
         codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            x: x.map((v) => Number(v.toFixed(6))),
+            mean: Number(mean.toFixed(6)),
+            variance: 0,
+            output: [],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(x, "active"),
+        edges: [],
+        description: `Variance ${variance.toFixed(3)} over all ${d} features; standard deviation ${std.toFixed(3)}.`,
+        codeLineNumber: 2,
         layout: "array",
         meta: {
             x: x.map((v) => Number(v.toFixed(6))),
@@ -103,6 +125,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             mean: Number(mean.toFixed(6)),
             variance: Number(variance.toFixed(6)),
             normalized: normalized.map((v) => Number(v.toFixed(6))),
+            output: [],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(scaled, "active"),
+        edges: [],
+        description: `Multiply each centered value by its learned scale gamma.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            x: x.map((v) => Number(v.toFixed(6))),
+            mean: Number(mean.toFixed(6)),
+            variance: Number(variance.toFixed(6)),
+            normalized: normalized.map((v) => Number(v.toFixed(6))),
+            scaled: scaled.map((v) => Number(v.toFixed(6))),
             output: [],
         },
     };

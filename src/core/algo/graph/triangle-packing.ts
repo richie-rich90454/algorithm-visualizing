@@ -121,6 +121,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let branches = 0;
     let pruned = 0;
+    // shortcut: the exact search is 2^T, so cap it; the greedy packing stays a
+    // valid lower bound when the cap is hit.
+    const MAX_BRANCHES = 200000;
+    let exact = true;
 
     const nodes: VisualEntity[] = labels.map((label) => ({
         id: `node-${label}`,
@@ -161,9 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             });
         }
-        const activeVertices = new Set<string>(
-            active ? active.key.split("") : [],
-        );
+        const activeVertices = new Set<string>(active ? active.key.split("") : []);
         return {
             stepNumber: step++,
             entities: nodes.map((node) => ({
@@ -199,6 +201,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield snapshot("Read the graph and list its edges.", 0, { edges: pairs.length });
+    if (pairs.length > 30) {
+        yield snapshot(
+            `Too many edges (${pairs.length}) for 32-bit triangle masks; the cap is 30.`,
+            1,
+            { capped: true },
+        );
+        return;
+    }
     yield snapshot(
         `Enumerated ${triangles.length} triangle(s): ${triangles.map((item) => item.key).join(", ")}.`,
         1,
@@ -226,6 +236,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     function* search(index: number, occupied: number): Generator<VisualFrame, void, unknown> {
         branches += 1;
+        if (branches > MAX_BRANCHES) {
+            exact = false;
+            return;
+        }
         if (index === triangles.length) {
             if (packing.length > bestCount) {
                 bestCount = packing.length;
@@ -263,9 +277,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const item of best) packing.push(item);
     active = null;
     yield snapshot(
-        `Done: maximum edge-disjoint packing of ${bestCount} triangle(s): ${packingText(best)}.`,
+        exact
+            ? `Done: maximum edge-disjoint packing of ${bestCount} triangle(s): ${packingText(best)}.`
+            : `Search capped: best edge-disjoint packing found has ${bestCount} triangle(s): ${packingText(best)}.`,
         6,
-        { optimal: true },
+        { optimal: exact, exact },
     );
 }
 

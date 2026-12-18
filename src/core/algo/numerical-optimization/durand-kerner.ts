@@ -72,10 +72,11 @@ function makeEntities(roots: Complex[], highlight: number, final: boolean): Visu
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RootInput | null) ?? {};
-    const raw = Array.isArray(task.coefficients) && task.coefficients.length >= 2
-        ? task.coefficients.map((c) => Number(c) || 0)
-        : [1, -6, 11, -6];
-    const coeff = raw[0] === 0 ? [1, ...raw.slice(1)] : raw;
+    const raw =
+        Array.isArray(task.coefficients) && task.coefficients.length >= 2
+            ? task.coefficients.map((c) => Number(c) || 0)
+            : [1, -6, 11, -6];
+    const coeff = raw[0] === 0 ? [1, ...raw.slice(1)] : raw.map((c) => c / raw[0]!);
     const iterations = Math.min(200, Math.max(1, Math.floor(Number(task.iterations ?? 60)) || 60));
     const n = coeff.length - 1;
 
@@ -109,7 +110,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(roots, -1, false),
+        edges: [],
+        description: `Seeded ${n} distinct complex starting points from (1, 0) times powers of (0.4, 0.9).`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: metaFor(0, -1, false),
+    };
+
     for (let iter = 0; iter < iterations; iter += 1) {
+        if (iter === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(roots, -1, false),
+                edges: [],
+                description: `For each iteration and each root estimate: evaluate p(z) and divide by the product of differences.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: metaFor(iter, -1, false),
+            };
+        }
         const next: Complex[] = roots.map((z, i) => {
             let denom: Complex = [1, 0];
             for (let j = 0; j < n; j += 1) {
@@ -119,14 +141,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (cAbs(denom) < 1e-14) return z;
             return cSub(z, cDiv(evaluate(coeff, z), denom));
         });
-        const changed = roots.reduce((m, z, i) => Math.max(m, cAbs(cSub(z, next[i] as Complex))), 0);
+        if (iter === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(roots, -1, false),
+                edges: [],
+                description: `Evaluated the polynomial at every estimate (largest residual ${residual().toExponential(2)}).`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: metaFor(iter, -1, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(roots, -1, false),
+                edges: [],
+                description: `Divided p(z) by the product of differences to the other estimates.`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: metaFor(iter, -1, false),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(roots, -1, false),
+                edges: [],
+                description: `Computed the corrected estimates z - p(z)/prod; largest correction ${roots.reduce((m, z, i) => Math.max(m, cAbs(cSub(z, next[i] as Complex))), 0).toExponential(2)}.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: metaFor(iter, -1, false),
+            };
+        }
+        const changed = roots.reduce(
+            (m, z, i) => Math.max(m, cAbs(cSub(z, next[i] as Complex))),
+            0,
+        );
         roots = next;
+        if (iter === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(roots, 0, false),
+                edges: [],
+                description: `Replaced all estimates simultaneously with the corrected values.`,
+                codeLineNumber: 6,
+                layout: "point",
+                meta: metaFor(iter + 1, 0, false),
+            };
+        }
         yield {
             stepNumber: step,
             entities: makeEntities(roots, iter % n, false),
             edges: [],
             description: `Iteration ${iter + 1}: updating every root estimate at once; largest polynomial residual ${residual().toExponential(2)}.`,
-            codeLineNumber: iter === 0 ? 2 : 3,
+            codeLineNumber: 7,
             layout: "point",
             meta: metaFor(iter + 1, iter % n, false),
         };
@@ -139,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(roots, -1, true),
         edges: [],
         description: `Final estimates: ${roots.map((z) => `(${z[0].toFixed(4)}, ${z[1].toFixed(4)})`).join(", ")}; largest residual ${residual().toExponential(2)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 8,
         layout: "point",
         meta: metaFor(iterations, -1, true),
     };

@@ -45,7 +45,12 @@ function binomial(n: number, k: number): number {
     return Math.round(result);
 }
 
-function makeBars(diffs: number[], counts: number[], observed: number, current: number): VisualEntity[] {
+function makeBars(
+    diffs: number[],
+    counts: number[],
+    observed: number,
+    current: number,
+): VisualEntity[] {
     return diffs.map((diff, index) => {
         let state: EntityState = "idle";
         if (Math.abs(diff) >= Math.abs(observed) - 1e-12) {
@@ -72,8 +77,15 @@ function makeBars(diffs: number[], counts: number[], observed: number, current: 
 /** The exact permutation test generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TestInput | null) ?? {};
-    const groupA = Array.isArray(task.groupA) && task.groupA.length > 0 ? [...task.groupA] : [1, 2, 3, 4];
-    const groupB = Array.isArray(task.groupB) && task.groupB.length > 0 ? [...task.groupB] : [5, 6, 7, 8];
+    // shortcut: exact enumeration is 2^m, so cap each group at 7 (m <= 14)
+    const groupA =
+        Array.isArray(task.groupA) && task.groupA.length > 0
+            ? task.groupA.slice(0, 7)
+            : [1, 2, 3, 4];
+    const groupB =
+        Array.isArray(task.groupB) && task.groupB.length > 0
+            ? task.groupB.slice(0, 7)
+            : [5, 6, 7, 8];
     const n1 = groupA.length;
     const n2 = groupB.length;
     const pooled = [...groupA, ...groupB];
@@ -106,7 +118,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Observed difference of means is ${observed.toFixed(4)}. Now rebuild the null distribution.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { observed, pValue: 1, permutations: total, extreme: 0, diffs: [observed], counts: [0] },
+        meta: {
+            observed,
+            pValue: 1,
+            permutations: total,
+            extreme: 0,
+            diffs: [observed],
+            counts: [0],
+        },
     };
     step += 1;
 
@@ -121,6 +140,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (count !== n1) {
             continue;
         }
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                sortedKeys(),
+                sortedKeys().map((key) => histogram.get(key) ?? 0),
+                observed,
+                -1,
+            ),
+            edges: [],
+            description: `Subset ${processed + 1}: relabel the pooled values with ${n1} in group A.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                observed,
+                permutations: total,
+                extreme,
+                processed,
+                diffs: sortedKeys(),
+                counts: sortedKeys().map((key) => histogram.get(key) ?? 0),
+            },
+        };
+        step += 1;
         let sumA = 0;
         let sumB = 0;
         for (let i = 0; i < m; i += 1) {
@@ -149,6 +190,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { observed, pValue, permutations: total, extreme, diffs: keys, counts },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(keys, counts, observed, keys.indexOf(Math.round(diff * 1e9) / 1e9)),
+            edges: [],
+            description: `Histogram now holds ${processed} differences; ${extreme} are at least as extreme as ${observed.toFixed(4)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { observed, permutations: total, extreme, processed, diffs: keys, counts },
+        };
+        step += 1;
     }
 
     const keys = sortedKeys();
@@ -160,7 +211,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Exact p-value = ${extreme}/${total} = ${(extreme / total).toFixed(4)}: the fraction of relabelings at least as extreme as the observation.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { observed, pValue: extreme / total, permutations: total, extreme, diffs: keys, counts },
+        meta: {
+            observed,
+            pValue: extreme / total,
+            permutations: total,
+            extreme,
+            diffs: keys,
+            counts,
+        },
     };
 }
 

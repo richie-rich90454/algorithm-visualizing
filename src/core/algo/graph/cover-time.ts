@@ -34,7 +34,11 @@ interface Input {
 }
 
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["B", "D"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "E"],
+    ["B", "D"],
 ];
 
 /** Solve a dense linear system A x = b with partial pivoting. */
@@ -78,7 +82,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = [a, b].sort().join("|");
@@ -102,7 +107,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         simpleAdjacency[b]?.push(a);
     }
     const degree = adjacency.map((neighbors) => Math.max(1, neighbors.length));
-    const startLabel = typeof task.start === "string" && index.has(task.start) ? task.start : (labels[0] as string);
+    const startLabel =
+        typeof task.start === "string" && index.has(task.start)
+            ? task.start
+            : (labels[0] as string);
     const start = index.get(startLabel) ?? 0;
 
     const reachable = new Set<number>([start]);
@@ -136,7 +144,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const node of nodes) {
             const vertex = index.get(node.id.replace("node-", "")) ?? -1;
             node.state = done ? "sorted" : values.has(vertex) ? "visited" : "unvisited";
-            node.label = values.has(vertex) ? (values.get(vertex) as number).toFixed(3) : (labels[vertex] ?? "");
+            node.label = values.has(vertex)
+                ? (values.get(vertex) as number).toFixed(3)
+                : (labels[vertex] ?? "");
             if (active !== null && vertex === active) node.state = "highlight";
         }
         for (const edge of edges) edge.state = "idle";
@@ -153,11 +163,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snap(`Read ${pairs.length} edge(s); the walk starts at ${startLabel}.`, 0, new Map(), null, {
-        vertices: n,
-        start: startLabel,
-        reachable: reachable.size,
-    });
+    yield snap(
+        `Read ${pairs.length} edge(s); the walk starts at ${startLabel}.`,
+        0,
+        new Map(),
+        null,
+        {
+            vertices: n,
+            start: startLabel,
+            reachable: reachable.size,
+        },
+    );
     yield snap(
         "Define h(S, v) as the expected steps to visit every reachable vertex when S is visited and the walk sits at v.",
         1,
@@ -165,6 +181,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         null,
         { reachable: reachable.size },
     );
+
+    const MAX_VERTICES = 13;
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact 2^V cover-time computation is capped at ${MAX_VERTICES}.`,
+            5,
+            new Map(),
+            null,
+            { capped: true, vertices: n },
+            true,
+        );
+        return;
+    }
 
     const h = new Map<string, number>();
     const valuesForMask = (mask: number): Map<number, number> => {
@@ -212,7 +241,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const j = members.indexOf(w);
                     if (j >= 0) matrix[i]![j] = (matrix[i]![j] ?? 0) - 1 / (degree[v] ?? 1);
                 } else {
-                    rhs[i] = (rhs[i] ?? 0) + (h.get(`${mask | (1 << w)}:${w}`) ?? 0) / (degree[v] ?? 1);
+                    rhs[i] =
+                        (rhs[i] ?? 0) + (h.get(`${mask | (1 << w)}:${w}`) ?? 0) / (degree[v] ?? 1);
                 }
             }
         }
@@ -233,7 +263,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     let worst: [string, number] = perStart[0] ?? ["", 0];
     for (const entry of perStart) if (entry[1] > worst[1]) worst = entry;
-    const values = new Map<number, number>(sortedReachable.map((v, i) => [v, perStart[i]?.[1] ?? 0]));
+    const values = new Map<number, number>(
+        sortedReachable.map((v, i) => [v, perStart[i]?.[1] ?? 0]),
+    );
     yield snap(
         `Done: cover time from ${worst[0]} is the largest at ${worst[1].toFixed(3)} steps${reachable.size < n ? " (unreachable vertices excluded)" : ""}.`,
         5,

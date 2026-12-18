@@ -37,10 +37,40 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 /** Display label for each of the 34 tile types. */
 const TILE_LABELS = [
-    "1m", "2m", "3m", "4m", "5m", "6m", "7m", "8m", "9m",
-    "1p", "2p", "3p", "4p", "5p", "6p", "7p", "8p", "9p",
-    "1s", "2s", "3s", "4s", "5s", "6s", "7s", "8s", "9s",
-    "E", "S", "W", "N", "P", "F", "C",
+    "1m",
+    "2m",
+    "3m",
+    "4m",
+    "5m",
+    "6m",
+    "7m",
+    "8m",
+    "9m",
+    "1p",
+    "2p",
+    "3p",
+    "4p",
+    "5p",
+    "6p",
+    "7p",
+    "8p",
+    "9p",
+    "1s",
+    "2s",
+    "3s",
+    "4s",
+    "5s",
+    "6s",
+    "7s",
+    "8s",
+    "9s",
+    "E",
+    "S",
+    "W",
+    "N",
+    "P",
+    "F",
+    "C",
 ];
 
 /** Default 13-tile hand: three melds, a pair, and one floating tile. */
@@ -157,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const cached = memo.get(key);
         if (cached !== undefined) {
             yield* emit(
-                2,
+                3,
                 `State at ${TILE_LABELS[index]} is memoized → score ${cached}.`,
                 new Map([[index, "comparing"]]),
                 { score: cached },
@@ -166,23 +196,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         let best = -1;
-        const update = function* (value: number, what: string): Generator<VisualFrame, void, unknown> {
+        const update = function* (
+            value: number,
+            what: string,
+        ): Generator<VisualFrame, void, unknown> {
             if (value > best) {
                 best = value;
-                yield* emit(
-                    8,
-                    `New best after ${what}: ${value}.`,
-                    new Map([[index, "pivot"]]),
-                    { score: value },
-                );
+                yield* emit(4, `New best after ${what}: ${value}.`, new Map([[index, "pivot"]]), {
+                    score: value,
+                });
             }
         };
 
         if ((counts[index] ?? 0) >= 3) {
             counts[index] = (counts[index] ?? 0) - 3;
-            yield* emit(3, `Take a triplet of ${TILE_LABELS[index]}.`, new Map([[index, "active"]]), {
-                tile: index,
-            });
+            yield* emit(
+                2,
+                `Take a triplet of ${TILE_LABELS[index]}.`,
+                new Map([[index, "active"]]),
+                {
+                    tile: index,
+                },
+            );
             yield* update(yield* search(index, melds + 1, partials, pair), "a triplet");
             counts[index] = (counts[index] ?? 0) + 3;
         }
@@ -198,7 +233,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             counts[index + 1] = (counts[index + 1] ?? 0) - 1;
             counts[index + 2] = (counts[index + 2] ?? 0) - 1;
             yield* emit(
-                4,
+                7,
                 `Take the run ${TILE_LABELS[index]} ${TILE_LABELS[index + 1]} ${TILE_LABELS[index + 2]}.`,
                 new Map([
                     [index, "active"],
@@ -257,7 +292,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         yield* emit(
-            7,
+            4,
             `Leave ${counts[index]} ${TILE_LABELS[index]} unused and advance.`,
             new Map([[index, "unvisited"]]),
             { tile: index },
@@ -265,15 +300,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield* update(yield* search(index + 1, melds, partials, pair), "advancing");
 
         memo.set(key, best);
-        yield* emit(9, `Memoize ${TILE_LABELS[index]} state → ${best}.`, new Map([[index, "sorted"]]), {
-            score: best,
-        });
+        yield* emit(
+            7,
+            `Memoize ${TILE_LABELS[index]} state → ${best}.`,
+            new Map([[index, "sorted"]]),
+            {
+                score: best,
+            },
+        );
         return best;
     }
 
     const best = yield* search(0, 0, 0, 0);
-    yield* emit(10, `Shanten = 8 − ${best} = ${8 - best}.`, new Map(), { shanten: 8 - best }, true);
-    yield* emit(11, "Return the shanten number.", new Map(), { shanten: 8 - best }, true);
+    yield* emit(8, `Shanten = 8 − ${best} = ${8 - best}.`, new Map(), { shanten: 8 - best }, true);
+    yield* emit(9, "Return the shanten number.", new Map(), { shanten: 8 - best }, true);
 }
 
 const module: AlgorithmModule = {
@@ -313,14 +353,12 @@ const module: AlgorithmModule = {
     pseudocode: [
         "count the hand into the 34 tile types and start the search",
         "if every tile type is decided, score the decomposition",
-        "if this state is memoized, reuse its score",
         "take a triplet when three copies remain",
-        "take a run of three consecutive suited tiles",
+        "if this state is memoized, reuse its score",
+        "leave the remaining copies unused and advance; keep the best and memoize it",
         "take a pair when no pair is chosen yet",
         "take a two-tile partial for a future meld",
-        "leave the remaining copies unused and advance",
-        "keep the best score over all choices",
-        "store the state's score in the memo table",
+        "take a run of three consecutive suited tiles",
         "shanten ← 8 − best score",
         "return shanten",
     ],

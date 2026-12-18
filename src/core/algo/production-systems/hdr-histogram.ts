@@ -97,19 +97,28 @@ function makeBars(buckets: Bucket[], active: string | null): VisualEntity[] {
 
 /** Flatten buckets for the frame metadata. */
 function bucketMeta(buckets: Bucket[]): number[][] {
-    return buckets.map((entry) => [entry.bucket, entry.sub, entry.count, entry.lo, entry.hi, entry.rep]);
+    return buckets.map((entry) => [
+        entry.bucket,
+        entry.sub,
+        entry.count,
+        entry.lo,
+        entry.hi,
+        entry.rep,
+    ]);
 }
 
 /** The HdrHistogram generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HistogramInput | null) ?? {};
-    const rawValues = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
-        : [1, 5, 5, 10, 100, 500, 1000, 5000, 20000, 100000];
+    const rawValues =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((value) => Math.max(0, Math.floor(Number(value) || 0)))
+            : [1, 5, 5, 10, 100, 500, 1000, 5000, 20000, 100000];
     const digits = Math.max(1, Math.min(5, Math.floor(Number(task.digits) || 3)));
-    const quantiles = Array.isArray(task.quantiles) && task.quantiles.length > 0
-        ? task.quantiles.map((q) => Math.max(0.001, Math.min(1, Number(q) || 0.5)))
-        : [0.5, 0.9, 0.99];
+    const quantiles =
+        Array.isArray(task.quantiles) && task.quantiles.length > 0
+            ? task.quantiles.map((q) => Math.max(0.001, Math.min(1, Number(q) || 0.5)))
+            : [0.5, 0.9, 0.99];
     const resolution = 2 * 10 ** digits;
     const subBucketCount = powerOfTwoAtLeast(resolution);
     const buckets = new Map<string, Bucket>();
@@ -287,7 +296,11 @@ const module: AlgorithmModule = {
     name: "HdrHistogram",
     category: "production-systems",
     complexity: { time: "O(1) per value", space: "O(distinct buckets)" },
-    defaultInput: { values: [1, 5, 5, 10, 100, 500, 1000, 5000, 20000, 100000], digits: 3, quantiles: [0.5, 0.9, 0.99] },
+    defaultInput: {
+        values: [1, 5, 5, 10, 100, 500, 1000, 5000, 20000, 100000],
+        digits: 3,
+        quantiles: [0.5, 0.9, 0.99],
+    },
     visualType: "array",
     run,
     pseudocode: [

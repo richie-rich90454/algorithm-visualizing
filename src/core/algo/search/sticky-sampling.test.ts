@@ -41,8 +41,12 @@ describe("StickySampling", () => {
         const first = [...mod.run(input)];
         const second = [...mod.run(input)];
         expect(first.length).toBe(second.length);
-        expect(first[first.length - 1]?.meta["reported"]).toEqual(second[second.length - 1]?.meta["reported"]);
-        expect(first[first.length - 1]?.meta["estimates"]).toEqual(second[second.length - 1]?.meta["estimates"]);
+        expect(first[first.length - 1]?.meta["reported"]).toEqual(
+            second[second.length - 1]?.meta["reported"],
+        );
+        expect(first[first.length - 1]?.meta["estimates"]).toEqual(
+            second[second.length - 1]?.meta["estimates"],
+        );
     });
 
     it("halves the rate at decays, terminates cleanly, and tolerates an empty stream", () => {

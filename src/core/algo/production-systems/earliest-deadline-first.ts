@@ -67,16 +67,21 @@ function makeBars(schedule: number[], current: number, done: boolean): VisualEnt
 /** Simulate EDF over a finite horizon, emitting one frame per time unit. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { tasks?: TaskDef[]; duration?: number } | null) ?? {};
-    const tasks: TaskDef[] = (task.tasks ?? [
-        { period: 4, exec: 1 },
-        { period: 5, exec: 2 },
-        { period: 6, exec: 1 },
-    ]).map((t) => ({
+    const tasks: TaskDef[] = (
+        task.tasks ?? [
+            { period: 4, exec: 1 },
+            { period: 5, exec: 2 },
+            { period: 6, exec: 1 },
+        ]
+    ).map((t) => ({
         period: Math.max(1, Math.floor(Number(t.period)) || 1),
         exec: Math.max(1, Math.floor(Number(t.exec)) || 1),
     }));
     const horizon = Math.max(...tasks.map((t) => t.period));
-    const duration = Math.min(60, Math.max(1, Math.floor(Number(task.duration ?? horizon * 2)) || horizon * 2));
+    const duration = Math.min(
+        60,
+        Math.max(1, Math.floor(Number(task.duration ?? horizon * 2)) || horizon * 2),
+    );
     const utilization = tasks.reduce((sum, t) => sum + t.exec / t.period, 0);
 
     let jobs: Job[] = [];
@@ -96,20 +101,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let t = 0; t < duration; t += 1) {
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(schedule, schedule.length - 1, false),
+                edges: [],
+                description: `Time ${t}: enter the horizon loop with ${jobs.length} pending job(s).`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { duration, utilization, misses, schedule: [...schedule] },
+            };
+            step += 1;
+        }
         tasks.forEach((def, index) => {
             if (t % def.period === 0) {
-                jobs.push({ task: index, release: t, deadline: t + def.period, remaining: def.exec });
+                jobs.push({
+                    task: index,
+                    release: t,
+                    deadline: t + def.period,
+                    remaining: def.exec,
+                });
             }
         });
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(schedule, schedule.length - 1, false),
+                edges: [],
+                description: `Released ${jobs.length} job(s) at time ${t}, each with deadline t plus its period.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { duration, utilization, misses, schedule: [...schedule] },
+            };
+            step += 1;
+        }
 
         // A job whose deadline has passed with work left is a missed deadline.
+        const missedBefore = misses;
         for (const job of jobs) {
-            if (job.deadline < t && job.remaining > 0) {
+            if (job.deadline <= t && job.remaining > 0) {
                 misses += 1;
                 job.remaining = 0;
             }
         }
         jobs = jobs.filter((job) => job.remaining > 0);
+        if (t === 0 || misses !== missedBefore) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(schedule, schedule.length - 1, false),
+                edges: [],
+                description: `Discarded ${misses - missedBefore} expired job(s); ${jobs.length} pending job(s) remain.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { duration, utilization, misses, schedule: [...schedule] },
+            };
+            step += 1;
+        }
 
         let chosen = -1;
         let bestDeadline = Number.POSITIVE_INFINITY;
@@ -119,6 +166,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 chosen = index;
             }
         });
+        if (t === 0 && chosen >= 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(schedule, schedule.length - 1, false),
+                edges: [],
+                description: `Chose task ${jobs[chosen]?.task} with the earliest deadline ${bestDeadline}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { duration, utilization, misses, schedule: [...schedule] },
+            };
+            step += 1;
+        }
 
         if (chosen >= 0) {
             const running = jobs[chosen];
@@ -137,7 +196,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(schedule, schedule.length - 1, false),
             edges: [],
             description: `Time ${t}: ${chosen >= 0 ? `run task ${schedule[schedule.length - 1]} (deadline ${bestDeadline})` : "processor idle"}; ${misses} deadline(s) missed so far.`,
-            codeLineNumber: chosen >= 0 ? 4 : 3,
+            codeLineNumber: chosen >= 0 ? 5 : 6,
             layout: "array",
             meta: { duration, utilization, misses, schedule: [...schedule] },
         };
@@ -149,9 +208,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(schedule, -1, true),
         edges: [],
         description: `EDF finished ${duration} unit(s) with ${misses} missed deadline(s); utilization ${utilization.toFixed(3)}.`,
-        codeLineNumber: tasks.length > 0 ? 5 : 0,
+        codeLineNumber: 7,
         layout: "array",
-        meta: { duration, utilization, misses, schedule: [...schedule], feasible: utilization <= 1 },
+        meta: {
+            duration,
+            utilization,
+            misses,
+            schedule: [...schedule],
+            feasible: utilization <= 1,
+        },
     };
 }
 

@@ -58,8 +58,8 @@ interface HeatInput {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HeatInput | null) ?? {};
-    const width = task.width ?? 7;
-    const height = task.height ?? 7;
+    const width = Math.max(1, Math.min(64, Math.floor(task.width ?? 7)));
+    const height = Math.max(1, Math.min(64, Math.floor(task.height ?? 7)));
     const start = task.start ?? [0, 0];
     const target = task.target ?? [6, 6];
     const time = task.time ?? 1;
@@ -145,11 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return entities;
     };
 
-    const snapshot = (
-        message: string,
-        line: number,
-        values: number[],
-    ): VisualFrame => ({
+    const snapshot = (message: string, line: number, values: number[]): VisualFrame => ({
         stepNumber: step,
         entities: cells(values),
         edges: [],
@@ -187,8 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const other of neighbors[here] ?? []) {
                 neighborSum += heat[other] ?? 0;
             }
-            return ((delta[here] ?? 0) + time * neighborSum) /
-                (1 + time * (degree[here] ?? 0));
+            return ((delta[here] ?? 0) + time * neighborSum) / (1 + time * (degree[here] ?? 0));
         });
         heat = next;
         if (iter % 20 === 19 || iter === heatIterations - 1) {
@@ -227,11 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         gradientMagnitudes[here] = sum;
     }
 
-    yield snapshot(
-        "Gradient of the heat kernel computed on every edge.",
-        2,
-        gradientMagnitudes,
-    );
+    yield snapshot("Gradient of the heat kernel computed on every edge.", 2, gradientMagnitudes);
     step += 1;
 
     yield snapshot(
@@ -250,11 +241,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         divergence[here] = sum;
     }
 
-    yield snapshot(
-        "Divergence of the unit field at every vertex.",
-        4,
-        divergence,
-    );
+    yield snapshot("Divergence of the unit field at every vertex.", 4, divergence);
     step += 1;
 
     // ------------------------------------------------------------------
@@ -322,11 +309,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let index = 0; index < trace.length; index += 1) {
         pathCells = new Set(trace.slice(0, index + 1));
         const here = trace[index] as number;
-        yield snapshot(
-            `Trace step ${index + 1}: ascend to vertex ${here}.`,
-            7,
-            distances,
-        );
+        yield snapshot(`Trace step ${index + 1}: ascend to vertex ${here}.`, 7, distances);
         step += 1;
     }
 

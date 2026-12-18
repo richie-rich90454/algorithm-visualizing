@@ -26,7 +26,10 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-function bruteForce(input: Input): { output: number[][]; stats: Array<Array<{ mean: number; variance: number }>> } {
+function bruteForce(input: Input): {
+    output: number[][];
+    stats: Array<Array<{ mean: number; variance: number }>>;
+} {
     const channels = input.data[0]!.length;
     const output: number[][] = [];
     const stats: Array<Array<{ mean: number; variance: number }>> = [];
@@ -42,7 +45,9 @@ function bruteForce(input: Input): { output: number[][]; stats: Array<Array<{ me
                 groupValues.reduce((a, v) => a + (v - mu) ** 2, 0) / groupValues.length;
             rowStats.push({ mean: mu, variance });
             for (let c = start; c < end; c += 1) {
-                outRow[c] = input.gamma[c]! * ((row[c]! - mu) / Math.sqrt(variance + input.epsilon)) + input.beta[c]!;
+                outRow[c] =
+                    input.gamma[c]! * ((row[c]! - mu) / Math.sqrt(variance + input.epsilon)) +
+                    input.beta[c]!;
             }
         }
         output.push(outRow);
@@ -62,7 +67,9 @@ describe("Group Normalization", () => {
         (final["allOutput"] as number[]).forEach((v, i) =>
             expect(v).toBeCloseTo(expected.output.flat()[i]!, 8),
         );
-        const stepFrames = frames.filter((f) => f.meta["groupMeans"] !== undefined);
+        const stepFrames = frames.filter(
+            (f) => f.meta["groupMeans"] !== undefined && f.meta["groupVariances"] !== undefined,
+        );
         stepFrames.forEach((frame, n) => {
             (frame.meta["groupMeans"] as number[]).forEach((v, g) =>
                 expect(v).toBeCloseTo(expected.stats[n]![g]!.mean, 10),
@@ -75,14 +82,17 @@ describe("Group Normalization", () => {
 
     it("does not mix statistics across samples or groups", () => {
         const frames = [...mod.run(input)];
-        const stepFrames = frames.filter((f) => f.meta["groupMeans"] !== undefined);
+        const stepFrames = frames.filter(
+            (f) => f.meta["groupMeans"] !== undefined && f.meta["groupVariances"] !== undefined,
+        );
         expect(stepFrames.length).toBe(input.data.length);
         const expected = bruteForce(input);
         stepFrames.forEach((frame, n) => {
             const means = frame.meta["groupMeans"] as number[];
             const variances = frame.meta["groupVariances"] as number[];
             means.forEach((mu, g) => {
-                const size = Math.floor(((g + 1) * input.data[n]!.length) / input.groups) -
+                const size =
+                    Math.floor(((g + 1) * input.data[n]!.length) / input.groups) -
                     Math.floor((g * input.data[n]!.length) / input.groups);
                 const values = input.data[n]!.slice(
                     Math.floor((g * input.data[n]!.length) / input.groups),

@@ -74,8 +74,14 @@ function accuracy(model: Model, data: Example[]): number {
 /** Train a two-class softmax model with full-batch gradient descent. */
 function train(model: Model, data: Example[], steps: number, learningRate: number): Model {
     const next = cloneModel(model);
+    if (data.length === 0) {
+        return next;
+    }
     for (let step = 0; step < steps; step += 1) {
-        const gradW = [[0, 0], [0, 0]];
+        const gradW = [
+            [0, 0],
+            [0, 0],
+        ];
         const gradB = [0, 0];
         for (const example of data) {
             const z = logits(next, example.x);
@@ -99,7 +105,14 @@ function train(model: Model, data: Example[], steps: number, learningRate: numbe
 }
 
 function flatten(model: Model): number[] {
-    return [model.w[0]![0]!, model.w[0]![1]!, model.b[0]!, model.w[1]![0]!, model.w[1]![1]!, model.b[1]!];
+    return [
+        model.w[0]![0]!,
+        model.w[0]![1]!,
+        model.b[0]!,
+        model.w[1]![0]!,
+        model.w[1]![1]!,
+        model.b[1]!,
+    ];
 }
 
 function makeBars(ce: number, kd: number, total: number, active: number): VisualEntity[] {
@@ -131,21 +144,45 @@ function makeBars(ce: number, kd: number, total: number, active: number): Visual
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LwfInput | null) ?? {};
     const oldData: Example[] = task.oldData ?? [
-        { x: [-1, -1], y: 0 }, { x: [-1.2, -0.8], y: 0 }, { x: [-0.8, -1.2], y: 0 },
-        { x: [1, 1], y: 1 }, { x: [1.2, 0.8], y: 1 }, { x: [0.8, 1.2], y: 1 },
+        { x: [-1, -1], y: 0 },
+        { x: [-1.2, -0.8], y: 0 },
+        { x: [-0.8, -1.2], y: 0 },
+        { x: [1, 1], y: 1 },
+        { x: [1.2, 0.8], y: 1 },
+        { x: [0.8, 1.2], y: 1 },
     ];
     const newData: Example[] = task.newData ?? [
-        { x: [-1, 1], y: 0 }, { x: [-0.8, 1.2], y: 0 }, { x: [-1.2, 0.8], y: 0 },
-        { x: [1, -1], y: 1 }, { x: [0.8, -1.2], y: 1 }, { x: [1.2, -0.8], y: 1 },
+        { x: [-1, 1], y: 0 },
+        { x: [-0.8, 1.2], y: 0 },
+        { x: [-1.2, 0.8], y: 0 },
+        { x: [1, -1], y: 1 },
+        { x: [0.8, -1.2], y: 1 },
+        { x: [1.2, -0.8], y: 1 },
     ];
-    const oldSteps = Math.max(0, typeof task.oldSteps === "number" ? Math.floor(task.oldSteps) : 20);
-    const steps = Math.max(1, typeof task.steps === "number" ? Math.floor(task.steps) : 15);
+    // shortcut: training steps capped at 200 to bound the frame count, raise for longer runs
+    const oldSteps = Math.min(
+        200,
+        Math.max(0, typeof task.oldSteps === "number" ? Math.floor(task.oldSteps) : 20),
+    );
+    const steps = Math.min(
+        200,
+        Math.max(1, typeof task.steps === "number" ? Math.floor(task.steps) : 15),
+    );
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.5;
     const lambda = typeof task.lambda === "number" ? task.lambda : 1;
-    const temperature = typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 2;
+    const temperature =
+        typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 2;
 
-    const zero: Model = { w: [[0, 0], [0, 0]], b: [0, 0] };
+    const zero: Model = {
+        w: [
+            [0, 0],
+            [0, 0],
+        ],
+        b: [0, 0],
+    };
     const oldModel = train(zero, oldData, oldSteps, learningRate);
+    // Empty data leaves the denominator at zero; keep the averages finite.
+    const newCount = Math.max(1, newData.length);
     let model = cloneModel(oldModel);
     let step = 0;
 
@@ -164,7 +201,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(0, 0, 0, -1),
         edges: [],
-        description: `Initialize the new model from the old weights ${flatten(oldModel).map((value) => value.toFixed(3)).join(", ")}.`,
+        description: `Initialize the new model from the old weights ${flatten(oldModel)
+            .map((value) => value.toFixed(3))
+            .join(", ")}.`,
         codeLineNumber: 1,
         layout: "array",
         meta: { params: flatten(model), oldModel: flatten(oldModel), temperature, lambda },
@@ -172,7 +211,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let round = 0; round < steps; round += 1) {
-        const gradW = [[0, 0], [0, 0]];
+        const gradW = [
+            [0, 0],
+            [0, 0],
+        ];
         const gradB = [0, 0];
         let ce = 0;
         let kd = 0;
@@ -188,7 +230,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 teacherFirst.push(...teacher);
             }
             for (let c = 0; c < 2; c += 1) {
-                kd += temperature * temperature * teacher[c]! * (Math.log(Math.max(1e-12, teacher[c]!)) - Math.log(Math.max(1e-12, student[c]!)));
+                kd +=
+                    temperature *
+                    temperature *
+                    teacher[c]! *
+                    (Math.log(Math.max(1e-12, teacher[c]!)) -
+                        Math.log(Math.max(1e-12, student[c]!)));
                 const gCe = p[c]! - (example.y === c ? 1 : 0);
                 const gKd = temperature * (student[c]! - teacher[c]!);
                 gradW[c]![0]! += gCe * example.x[0];
@@ -199,8 +246,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 gradB[c]! += lambda * gKd;
             }
         }
-        ce /= newData.length;
-        kd /= newData.length;
+        ce /= newCount;
+        kd /= newCount;
         const total = ce + lambda * kd;
 
         yield {
@@ -219,7 +266,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(ce, kd, total, 0),
             edges: [],
             description: `New-task cross-entropy is ${ce.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { params: flatten(model), ce, kd, total },
         };
@@ -230,7 +277,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(ce, kd, total, 1),
             edges: [],
             description: `Frozen teacher for the first example is [${teacherFirst.map((value) => value.toFixed(3)).join(", ")}] at temperature ${temperature}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "array",
             meta: { params: flatten(model), teacher: teacherFirst, temperature },
         };
@@ -241,25 +288,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(ce, kd, total, 1),
             edges: [],
             description: `Distillation loss is ${kd.toFixed(4)}; total is ${total.toFixed(4)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 2,
             layout: "array",
             meta: { params: flatten(model), ce, kd, total, lambda },
         };
         step += 1;
 
-        for (const [c, f] of [[0, 0], [0, 1], [1, 0], [1, 1]] as Array<[number, number]>) {
+        for (const [c, f] of [
+            [0, 0],
+            [0, 1],
+            [1, 0],
+            [1, 1],
+        ] as Array<[number, number]>) {
             const row = model.w[c]!;
-            row[f] = row[f]! - (learningRate * gradW[c]![f]!) / newData.length;
+            row[f] = row[f]! - (learningRate * gradW[c]![f]!) / newCount;
         }
-        model.b[0] = model.b[0]! - (learningRate * gradB[0]!) / newData.length;
-        model.b[1] = model.b[1]! - (learningRate * gradB[1]!) / newData.length;
+        model.b[0] = model.b[0]! - (learningRate * gradB[0]!) / newCount;
+        model.b[1] = model.b[1]! - (learningRate * gradB[1]!) / newCount;
 
         yield {
             stepNumber: step,
             entities: makeBars(ce, kd, total, 2),
             edges: [],
-            description: `Gradient step applied; weights are now ${flatten(model).map((value) => value.toFixed(3)).join(", ")}.`,
-            codeLineNumber: 6,
+            description: `Gradient step applied; weights are now ${flatten(model)
+                .map((value) => value.toFixed(3))
+                .join(", ")}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { params: flatten(model), ce, kd, total },
         };
@@ -270,7 +324,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(ce, kd, total, -1),
             edges: [],
             description: `Old-task accuracy ${(accuracy(model, oldData) * 100).toFixed(1)} percent, new-task accuracy ${(accuracy(model, newData) * 100).toFixed(1)} percent.`,
-            codeLineNumber: 7,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 params: flatten(model),
@@ -286,7 +340,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(0, 0, 0, -1),
         edges: [],
         description: `Done: old-task accuracy ${(accuracy(model, oldData) * 100).toFixed(1)} percent, new-task accuracy ${(accuracy(model, newData) * 100).toFixed(1)} percent.`,
-        codeLineNumber: 8,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             params: flatten(model),
@@ -328,12 +382,20 @@ const module: AlgorithmModule = {
     complexity: { time: "O(steps * examples * classes^2)", space: "O(classes * features)" },
     defaultInput: {
         oldData: [
-            { x: [-1, -1], y: 0 }, { x: [-1.2, -0.8], y: 0 }, { x: [-0.8, -1.2], y: 0 },
-            { x: [1, 1], y: 1 }, { x: [1.2, 0.8], y: 1 }, { x: [0.8, 1.2], y: 1 },
+            { x: [-1, -1], y: 0 },
+            { x: [-1.2, -0.8], y: 0 },
+            { x: [-0.8, -1.2], y: 0 },
+            { x: [1, 1], y: 1 },
+            { x: [1.2, 0.8], y: 1 },
+            { x: [0.8, 1.2], y: 1 },
         ],
         newData: [
-            { x: [-1, 1], y: 0 }, { x: [-0.8, 1.2], y: 0 }, { x: [-1.2, 0.8], y: 0 },
-            { x: [1, -1], y: 1 }, { x: [0.8, -1.2], y: 1 }, { x: [1.2, -0.8], y: 1 },
+            { x: [-1, 1], y: 0 },
+            { x: [-0.8, 1.2], y: 0 },
+            { x: [-1.2, 0.8], y: 0 },
+            { x: [1, -1], y: 1 },
+            { x: [0.8, -1.2], y: 1 },
+            { x: [1.2, -0.8], y: 1 },
         ],
         oldSteps: 20,
         steps: 15,
@@ -346,13 +408,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "train the old-task model and freeze its soft targets",
         "initialize the new-task model from the old weights",
-        "for each new-task training step",
-        "compute the new-task cross-entropy",
-        "compute old-model soft targets at temperature T",
-        "compute the distillation loss to preserve them",
+        "for each training step: compute cross-entropy, teacher targets, and distillation loss",
         "update the weights with the combined gradient",
-        "track old and new task accuracy",
-        "done: report both accuracies",
+        "track old and new accuracy; done: report both",
     ],
 };
 

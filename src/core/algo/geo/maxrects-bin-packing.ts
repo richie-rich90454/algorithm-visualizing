@@ -66,10 +66,21 @@ function sameRect(a: Rect, b: Rect): boolean {
 }
 
 function intersects(a: Rect, b: Rect): boolean {
-    return a.x < b.x + b.w - EPS && a.x + a.w > b.x + EPS && a.y < b.y + b.h - EPS && a.y + a.h > b.y + EPS;
+    return (
+        a.x < b.x + b.w - EPS &&
+        a.x + a.w > b.x + EPS &&
+        a.y < b.y + b.h - EPS &&
+        a.y + a.h > b.y + EPS
+    );
 }
 
-function cell(id: string, rect: Rect, state: EntityState, label: string, metadata: Record<string, number | string | boolean>): VisualEntity {
+function cell(
+    id: string,
+    rect: Rect,
+    state: EntityState,
+    label: string,
+    metadata: Record<string, number | string | boolean>,
+): VisualEntity {
     return {
         id,
         type: "cell" as const,
@@ -90,7 +101,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rawItems = task.items ?? DEFAULT_ITEMS;
     const order = rawItems
         .map((item, index) => ({ item, index }))
-        .sort((a, b) => b.item.w * b.item.h - a.item.w * a.item.h || Math.max(b.item.w, b.item.h) - Math.max(a.item.w, a.item.h) || a.index - b.index);
+        .sort(
+            (a, b) =>
+                b.item.w * b.item.h - a.item.w * a.item.h ||
+                Math.max(b.item.w, b.item.h) - Math.max(a.item.w, a.item.h) ||
+                a.index - b.index,
+        );
 
     let freeRects: Rect[] = [{ ...bin }];
     const placements: Placement[] = [];
@@ -105,10 +121,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const entities: VisualEntity[] = [];
         placements.forEach((p) => {
-            entities.push(cell(`item-${p.item}`, p, "sorted", String(p.item), { item: p.item, x: p.x, y: p.y, w: p.w, h: p.h }));
+            entities.push(
+                cell(`item-${p.item}`, p, "sorted", String(p.item), {
+                    item: p.item,
+                    x: p.x,
+                    y: p.y,
+                    w: p.w,
+                    h: p.h,
+                }),
+            );
         });
         freeRects.forEach((rect, index) => {
-            entities.push(cell(`free-${index}`, rect, index === best ? "comparing" : "unvisited", "free", { x: rect.x, y: rect.y, w: rect.w, h: rect.h }));
+            entities.push(
+                cell(`free-${index}`, rect, index === best ? "comparing" : "unvisited", "free", {
+                    x: rect.x,
+                    y: rect.y,
+                    w: rect.w,
+                    h: rect.h,
+                }),
+            );
         });
         return {
             stepNumber: step++,
@@ -117,7 +148,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "grid",
-            meta: { bin: [bin.x, bin.y, bin.w, bin.h], placed: placements.length, free: freeRects.length, ...meta },
+            meta: {
+                bin: [bin.x, bin.y, bin.w, bin.h],
+                placed: placements.length,
+                free: freeRects.length,
+                ...meta,
+            },
         };
     };
 
@@ -138,24 +174,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const leftoverV = rect.h - item.h;
             const shortSide = Math.min(leftoverH, leftoverV);
             const longSide = Math.max(leftoverH, leftoverV);
-            if (shortSide < bestShort - EPS || (Math.abs(shortSide - bestShort) <= EPS && longSide < bestLong - EPS)) {
+            if (
+                shortSide < bestShort - EPS ||
+                (Math.abs(shortSide - bestShort) <= EPS && longSide < bestLong - EPS)
+            ) {
                 bestShort = shortSide;
                 bestLong = longSide;
                 bestIndex = freeIndex;
             }
         });
 
-        yield snapshot(`Item ${index} (${item.w}x${item.h}): best short-side fit score ${Number.isFinite(bestShort) ? bestShort : "none"}.`, 3, bestIndex, {
-            item: index,
-            bestFree: bestIndex,
-            score: Number.isFinite(bestShort) ? bestShort : -1,
-        });
+        yield snapshot(
+            `Item ${index} (${item.w}x${item.h}): best short-side fit score ${Number.isFinite(bestShort) ? bestShort : "none"}.`,
+            3,
+            bestIndex,
+            {
+                item: index,
+                bestFree: bestIndex,
+                score: Number.isFinite(bestShort) ? bestShort : -1,
+            },
+        );
 
         if (bestIndex < 0) {
             unplaced.push(index);
-            yield snapshot(`Item ${index} does not fit in any free rectangle.`, 4, -1, { item: index, placed: false });
-            yield snapshot(`Nothing to split for item ${index}; the free list is unchanged.`, 5, -1, { item: index });
-            yield snapshot(`Prune pass for item ${index}; the free list is unchanged.`, 6, -1, { item: index });
+            yield snapshot(`Item ${index} does not fit in any free rectangle.`, 4, -1, {
+                item: index,
+                placed: false,
+            });
+            yield snapshot(
+                `Nothing to split for item ${index}; the free list is unchanged.`,
+                5,
+                -1,
+                { item: index },
+            );
+            yield snapshot(`Prune pass for item ${index}; the free list is unchanged.`, 5, -1, {
+                item: index,
+            });
             continue;
         }
 
@@ -179,20 +233,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 split.push({ x: rect.x, y: rect.y, w: placed.x - rect.x, h: rect.h });
             }
             if (placed.x + placed.w < rect.x + rect.w - EPS) {
-                split.push({ x: placed.x + placed.w, y: rect.y, w: rect.x + rect.w - (placed.x + placed.w), h: rect.h });
+                split.push({
+                    x: placed.x + placed.w,
+                    y: rect.y,
+                    w: rect.x + rect.w - (placed.x + placed.w),
+                    h: rect.h,
+                });
             }
             if (placed.y > rect.y + EPS) {
                 split.push({ x: rect.x, y: rect.y, w: rect.w, h: placed.y - rect.y });
             }
             if (placed.y + placed.h < rect.y + rect.h - EPS) {
-                split.push({ x: rect.x, y: placed.y + placed.h, w: rect.w, h: rect.y + rect.h - (placed.y + placed.h) });
+                split.push({
+                    x: rect.x,
+                    y: placed.y + placed.h,
+                    w: rect.w,
+                    h: rect.y + rect.h - (placed.y + placed.h),
+                });
             }
         }
         freeRects = split;
-        yield snapshot(`Split every free rectangle intersecting item ${index} into up to four pieces.`, 5, -1, {
-            item: index,
-            pieces: freeRects.length,
-        });
+        yield snapshot(
+            `Split every free rectangle intersecting item ${index} into up to four pieces.`,
+            5,
+            -1,
+            {
+                item: index,
+                pieces: freeRects.length,
+            },
+        );
 
         const kept: Rect[] = [];
         for (let i = 0; i < freeRects.length; i += 1) {
@@ -209,22 +278,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!redundant) kept.push(candidate);
         }
         freeRects = kept;
-        yield snapshot(`Discard free rectangles contained in another; ${freeRects.length} remain.`, 6, -1, {
-            item: index,
-            remaining: freeRects.length,
-        });
+        yield snapshot(
+            `Discard free rectangles contained in another; ${freeRects.length} remain.`,
+            5,
+            -1,
+            {
+                item: index,
+                remaining: freeRects.length,
+            },
+        );
     }
 
     const placedArea = placements.reduce((sum, p) => sum + p.w * p.h, 0);
     const freeRectsArea = freeRects.reduce((sum, rect) => sum + rect.w * rect.h, 0);
-    yield snapshot("Done: packed placements plus the remaining free area.", 7, -1, {
+    yield snapshot("Done: packed placements plus the remaining free area.", 6, -1, {
         placements: placements.map((p) => ({ item: p.item, x: p.x, y: p.y, w: p.w, h: p.h })),
         freeRects: freeRects.map((rect) => ({ x: rect.x, y: rect.y, w: rect.w, h: rect.h })),
         unplaced,
         placedArea,
         freeArea: bin.w * bin.h - placedArea,
         freeRectsArea,
-        utilization: Number((placedArea / (bin.w * bin.h)).toFixed(4)),
+        utilization: Number((placedArea / (bin.w * bin.h || 1)).toFixed(4)),
     });
 }
 
@@ -266,8 +340,7 @@ const module: AlgorithmModule = {
         "for each item",
         "score every free rectangle by the best short side fit",
         "place the item in the free rectangle with the lowest score",
-        "split every intersecting free rectangle into up to four pieces",
-        "discard free rectangles contained in another",
+        "split every intersecting free rectangle and discard those contained in another",
         "done: packed placements plus the remaining free area",
     ],
 };

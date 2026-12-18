@@ -37,7 +37,10 @@ function sccPartition(vertices: string[], edges: Pair[]): string[][] {
     for (const v of vertices) {
         if (placed.has(v)) continue;
         const group = vertices.filter(
-            (w) => !placed.has(w) && (reach.get(v) as Set<string>).has(w) && (reach.get(w) as Set<string>).has(v),
+            (w) =>
+                !placed.has(w) &&
+                (reach.get(v) as Set<string>).has(w) &&
+                (reach.get(w) as Set<string>).has(v),
         );
         for (const w of group) placed.add(w);
         groups.push(group.sort());

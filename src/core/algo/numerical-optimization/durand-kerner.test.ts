@@ -21,9 +21,9 @@ function asRoots(meta: Record<string, MetaValue>): Array<[number, number]> {
     const raw = meta["roots"];
     return Array.isArray(raw)
         ? raw.map((r) => {
-            const pair = r as MetaValue[];
-            return [Number(pair[0]), Number(pair[1])] as [number, number];
-        })
+              const pair = r as MetaValue[];
+              return [Number(pair[0]), Number(pair[1])] as [number, number];
+          })
         : [];
 }
 
@@ -66,7 +66,11 @@ describe("Durand-Kerner root finder", () => {
     });
 
     it("matches a brute-force root set on random polynomials", () => {
-        for (const truth of [[1, 2, 3], [-2, 1, 4], [1, 2, 3, 4]]) {
+        for (const truth of [
+            [1, 2, 3],
+            [-2, 1, 4],
+            [1, 2, 3, 4],
+        ]) {
             const coeff = [1];
             for (const root of truth) {
                 const next = new Array(coeff.length + 1).fill(0) as number[];

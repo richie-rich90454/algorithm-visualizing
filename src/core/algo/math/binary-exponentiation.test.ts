@@ -22,4 +22,19 @@ describe("BinaryExponentiation", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches repeated multiplication", () => {
+        for (const [base, exponent] of [
+            [3, 13],
+            [2, 0],
+            [5, 7],
+            [-2, 5],
+            [10, 10],
+        ] as Array<[number, number]>) {
+            const frames = [...binaryExponentiation.run({ base, exponent })];
+            let expected = 1;
+            for (let i = 0; i < exponent; i += 1) expected *= base;
+            expect(frames[frames.length - 1]?.meta["result"]).toBe(expected);
+        }
+    });
 });

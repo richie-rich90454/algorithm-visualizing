@@ -50,11 +50,23 @@ function canWin(current: number, visited: Set<number>, adj: Map<number, number[]
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { vertices?: number[]; edges?: Edge[]; start?: number } | null) ?? {};
-    const vertices: number[] = task.vertices ?? [0, 1, 2, 3, 4, 5];
-    const edges: Edge[] = task.edges ?? [
-        [0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 5], [4, 5],
-    ];
-    const start = typeof task.start === "number" && vertices.includes(task.start) ? task.start : (vertices[0] ?? 0);
+    // Matching enumeration is 2^edges and game search is 2^vertices, so cap both.
+    const vertices: number[] = (task.vertices ?? [0, 1, 2, 3, 4, 5]).slice(0, 12);
+    const edges: Edge[] = (
+        task.edges ?? [
+            [0, 1],
+            [0, 2],
+            [1, 3],
+            [2, 3],
+            [2, 4],
+            [3, 5],
+            [4, 5],
+        ]
+    ).slice(0, 16);
+    const start =
+        typeof task.start === "number" && vertices.includes(task.start)
+            ? task.start
+            : (vertices[0] ?? 0);
 
     const adj = new Map<number, number[]>();
     for (const v of vertices) adj.set(v, []);
@@ -70,7 +82,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     const moves: number[] = [start];
 
-    const frame = (message: string, line: number, current: number, visited: Set<number>): VisualFrame => {
+    const frame = (
+        message: string,
+        line: number,
+        current: number,
+        visited: Set<number>,
+    ): VisualFrame => {
         const entities: VisualEntity[] = vertices.map((v) => ({
             id: `v-${v}`,
             type: "node" as const,
@@ -108,11 +125,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Undirected geography on ${vertices.length} vertices, start ${start}.`, 0, start, new Set([start]));
+    yield frame(
+        `Adjacency lists built for ${vertices.length} vertices and ${edges.length} edges; start ${start}.`,
+        0,
+        start,
+        new Set([start]),
+    );
     step += 1;
     yield frame(
-        `Maximum matching ${maxAll}; without start ${maxWithoutStart}; ${firstWins ? "first" : "second"} player wins.`,
+        `Enumerate edge sets for a maximum matching: ${maxAll}.`,
+        1,
+        start,
+        new Set([start]),
+    );
+    step += 1;
+    yield frame(
+        `Maximum matching after removing start: ${maxWithoutStart}.`,
         2,
+        start,
+        new Set([start]),
+    );
+    step += 1;
+    yield frame(
+        `Removing start ${firstWins ? "shrinks" : "does not shrink"} the maximum matching, so the ${firstWins ? "first" : "second"} player wins.`,
+        3,
+        start,
+        new Set([start]),
+    );
+    step += 1;
+    yield frame(
+        "Solve each position by game-tree search to choose winning replies.",
+        4,
         start,
         new Set([start]),
     );
@@ -146,7 +189,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         turn += 1;
     }
 
-    yield frame(`Player ${turn % 2 === 0 ? 1 : 2} is stuck; ${firstWins ? "first" : "second"} player wins as predicted.`, 6, current, visited);
+    yield frame(
+        `Player ${turn % 2 === 0 ? 1 : 2} is stuck; ${firstWins ? "first" : "second"} player wins as predicted.`,
+        6,
+        current,
+        visited,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -180,7 +228,15 @@ const module: AlgorithmModule = {
     complexity: { time: "O(2^m)", space: "O(2^n)" },
     defaultInput: {
         vertices: [0, 1, 2, 3, 4, 5],
-        edges: [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 5], [4, 5]],
+        edges: [
+            [0, 1],
+            [0, 2],
+            [1, 3],
+            [2, 3],
+            [2, 4],
+            [3, 5],
+            [4, 5],
+        ],
         start: 0,
     },
     visualType: "graph",

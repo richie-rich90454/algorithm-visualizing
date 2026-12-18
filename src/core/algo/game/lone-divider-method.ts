@@ -16,7 +16,9 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 type Interval = [number, number];
 
 function value(of: Interval, a: number, b: number): number {
-    return Math.max(0, Math.min(b, of[1]) - Math.max(a, of[0])) / (of[1] - of[0]);
+    const span = of[1] - of[0];
+    if (!(span > 0)) return 0;
+    return Math.max(0, Math.min(b, of[1]) - Math.max(a, of[0])) / span;
 }
 
 function pointFor(of: Interval, from: number, target: number): number {
@@ -75,20 +77,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`${n} players use the lone divider moving-knife method, share ${share.toFixed(3)}.`, 0, -1);
+    yield frame(
+        `${n} players use the lone divider moving-knife method, share ${share.toFixed(3)}.`,
+        0,
+        -1,
+    );
     step += 1;
 
     while (active.length > 0) {
         let winner = active[0]!;
         let winnerStop = pointFor(intervals[winner]!, lo, share);
+        yield frame(
+            `Player ${winner} would call when the knife reaches ${winnerStop.toFixed(2)}.`,
+            1,
+            assignments.length,
+        );
+        step += 1;
         for (const j of active.slice(1)) {
             const stop = pointFor(intervals[j]!, lo, share);
+            yield frame(
+                `Player ${j} would call when the knife reaches ${stop.toFixed(2)}.`,
+                1,
+                assignments.length,
+            );
+            step += 1;
             if (stop < winnerStop) {
                 winner = j;
                 winnerStop = stop;
             }
         }
-        yield frame(`Knife sweeps; player ${winner} calls first at ${winnerStop.toFixed(2)}.`, 2, assignments.length);
+        yield frame(
+            `Knife sweeps; player ${winner} calls first at ${winnerStop.toFixed(2)}.`,
+            2,
+            assignments.length,
+        );
         step += 1;
 
         assignments.push({
@@ -99,9 +121,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         active = active.filter((k) => k !== winner);
         lo = winnerStop;
-        yield frame(`Player ${winner} takes the piece and leaves the rest.`, 4, assignments.length - 1);
+        yield frame(
+            `Player ${winner} takes the piece from ${lo.toFixed(2)} to ${winnerStop.toFixed(2)}.`,
+            3,
+            assignments.length - 1,
+        );
+        step += 1;
+
+        yield frame(
+            `Advance the cut to ${lo.toFixed(2)} and repeat with ${active.length} player(s) remaining.`,
+            4,
+            -1,
+        );
         step += 1;
     }
+
+    yield frame(`Repeat stops: all ${assignments.length} players are served.`, 5, -1);
+    step += 1;
 
     yield frame(
         `Done: every player received at least ${share.toFixed(3)} by their own valuation.`,
@@ -140,7 +176,11 @@ const module: AlgorithmModule = {
     category: "game",
     complexity: { time: "O(n^2)", space: "O(n)" },
     defaultInput: {
-        intervals: [[0, 0.6], [0.2, 1], [0.4, 0.8]],
+        intervals: [
+            [0, 0.6],
+            [0.2, 1],
+            [0.4, 0.8],
+        ],
     },
     visualType: "array",
     run,

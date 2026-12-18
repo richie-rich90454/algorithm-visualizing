@@ -65,7 +65,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let comparisons = 0;
     let step = 0;
 
-    const emit = (states: Map<number, EntityState>, description: string, line: number, matches: number[]): VisualFrame => ({
+    const emit = (
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        matches: number[],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeText(text, states),
         edges: [],
@@ -78,7 +83,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(new Map(), `Galil-Giancarlo search for "${pattern}" in "${text}".`, 0, []);
     step += 1;
     if (m === 0 || m > n) {
-        yield emit(new Map(), m === 0 ? "Empty pattern - nothing to search for." : "Pattern longer than text - no matches.", 7, []);
+        yield emit(
+            new Map(),
+            m === 0
+                ? "Empty pattern - nothing to search for."
+                : "Pattern longer than text - no matches.",
+            4,
+            [],
+        );
         return;
     }
 
@@ -88,7 +100,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bad = new Map<string, number>();
     for (let i = 0; i < m; i += 1) bad.set(pattern[i] as string, i);
 
-    yield emit(new Map(), `Border length ${pi[m - 1]} gives period ${period}; shifts [${good.join(", ")}].`, 1, []);
+    yield emit(
+        new Map(),
+        `Border length ${pi[m - 1]} gives period ${period}; shifts [${good.join(", ")}].`,
+        1,
+        [],
+    );
     step += 1;
 
     const matches: number[] = [];
@@ -106,7 +123,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             j -= 1;
         }
         if (step < 70) {
-            yield emit(window, `Alignment ${s}: ${knownPrefix} known from the period, ${m - 1 - j} newly checked.`, 4, matches);
+            yield emit(
+                window,
+                `Alignment ${s}: ${knownPrefix} known from the period, ${m - 1 - j} newly checked.`,
+                2,
+                matches,
+            );
             step += 1;
         }
         if (j < 0) {
@@ -114,7 +136,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const found = new Map<number, EntityState>();
             for (let k = s; k < s + m; k += 1) found.set(k, "path");
             if (step < 70) {
-                yield emit(found, `Pattern found at index ${s}; next jump is the period ${period}.`, 5, matches);
+                yield emit(
+                    found,
+                    `Pattern found at index ${s}; next jump is the period ${period}.`,
+                    3,
+                    matches,
+                );
                 step += 1;
             }
             s += period;
@@ -131,32 +158,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const start of matches) {
         for (let k = start; k < start + m; k += 1) final.set(k, "sorted");
     }
-    yield emit(final, matches.length === 0
-        ? `"${pattern}" does not occur in "${text}".`
-        : `"${pattern}" occurs at ${matches.join(", ")}.`, 7, matches);
+    yield emit(
+        final,
+        matches.length === 0
+            ? `"${pattern}" does not occur in "${text}".`
+            : `"${pattern}" occurs at ${matches.join(", ")}.`,
+        4,
+        matches,
+    );
 }
 
 const module: AlgorithmModule = {
     education: {
-        intuition: "When Boyer-Moore finds a match, advancing by only one character rechecks a long overlap. Galil and Giancarlo observed that the pattern's period guarantees the overlap still matches, so the scan can jump by a full period and verify only the newly exposed characters. This keeps the linear-time behavior of Boyer-Moore while cutting redundant comparisons.",
+        intuition:
+            "When Boyer-Moore finds a match, advancing by only one character rechecks a long overlap. Galil and Giancarlo observed that the pattern's period guarantees the overlap still matches, so the scan can jump by a full period and verify only the newly exposed characters. This keeps the linear-time behavior of Boyer-Moore while cutting redundant comparisons.",
         invariants: [
             "The pattern period equals the pattern length minus its longest border.",
             "After a match, the overlap at the shifted alignment agrees with the pattern prefix by periodicity.",
-            "Between matches the Boyer-Moore shift is safe, so no occurrence is skipped."
+            "Between matches the Boyer-Moore shift is safe, so no occurrence is skipped.",
         ],
-        correctness: "If the pattern matches at s and has period p, then for the alignment s + p the overlapping text equals the pattern suffix of length m - p, which by periodicity equals the pattern prefix of that length. Those positions are therefore known matches and only the p new positions require checking. Between matches the good-suffix and bad-character shifts move the pattern without discarding any valid alignment, so every occurrence is found.",
-        complexityRationale: "The prefix function and good-suffix table take O(m) and O(m squared) respectively in this teaching version. Each alignment advances by at least one and after a match by the period, so the scan performs O(n + m) comparisons on typical input with an O(nm) worst case.",
+        correctness:
+            "If the pattern matches at s and has period p, then for the alignment s + p the overlapping text equals the pattern suffix of length m - p, which by periodicity equals the pattern prefix of that length. Those positions are therefore known matches and only the p new positions require checking. Between matches the good-suffix and bad-character shifts move the pattern without discarding any valid alignment, so every occurrence is found.",
+        complexityRationale:
+            "The prefix function and good-suffix table take O(m) and O(m squared) respectively in this teaching version. Each alignment advances by at least one and after a match by the period, so the scan performs O(n + m) comparisons on typical input with an O(nm) worst case.",
         uses: [
             "Fast substring search over long repetitive text",
             "Pattern scanning where matches are frequent",
             "Bioinformatics searches on repetitive sequences",
-            "A teaching example of periodicity-based skipping"
+            "A teaching example of periodicity-based skipping",
         ],
         references: [
             "Galil, On Improving the Worst Case Running Time of the Boyer-Moore String Matching Algorithm, 1979",
-            "Crochemore and Perrin, Text Algorithms, Chapter 2"
+            "Crochemore and Perrin, Text Algorithms, Chapter 2",
         ],
-        workedExample: "For pattern aaaaab the longest border is empty, so the period is 6 and a match forces a jump of six characters. For pattern abab the border ab gives period 2, so after a match at index 0 the scan jumps to index 2, knows the first two positions already match, and only checks the last two characters."
+        workedExample:
+            "For pattern aaaaab the longest border is empty, so the period is 6 and a match forces a jump of six characters. For pattern abab the border ab gives period 2, so after a match at index 0 the scan jumps to index 2, knows the first two positions already match, and only checks the last two characters.",
     },
     id: "galil-giancarlo-search",
     name: "Galil-Giancarlo Search",
@@ -166,15 +202,12 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "compute the prefix function and the pattern period",
-        "build bad-character and good-suffix shift tables",
+        "compute the prefix function and the pattern period; build bad-character and good-suffix tables",
         "align the pattern and set the known prefix to zero",
         "compare from right to left, skipping the known prefix",
-        "on a full match record the occurrence",
-        "advance by the period and set the known prefix to length minus period",
-        "on a mismatch apply a Boyer-Moore shift and clear the known prefix",
-        "report every occurrence found"
-    ]
+        "on a full match record the occurrence and advance by the period; on a mismatch apply a Boyer-Moore shift and clear the known prefix",
+        "report every occurrence found",
+    ],
 };
 
 export default module;

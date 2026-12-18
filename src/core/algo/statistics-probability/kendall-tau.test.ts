@@ -11,7 +11,7 @@ type Point = [number, number];
 
 function checkFrames(frames: VisualFrame[], points: Point[]): void {
     const pairs = (points.length * (points.length - 1)) / 2;
-    expect(frames.length).toBe(pairs + 2);
+    expect(frames.length).toBe(2 * pairs + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
@@ -59,10 +59,36 @@ function reference(points: Point[]): number {
 describe("KendallTau", () => {
     it("matches an independent pair-counting computation", () => {
         const datasets: Point[][] = [
-            [[1, 2], [2, 3], [3, 5], [4, 4], [5, 7], [6, 6]],
-            [[1, 9], [2, 7], [3, 5], [4, 3], [5, 1]],
-            [[1, 1], [2, 3], [2, 3], [4, 2], [5, 8]],
-            [[3, 1], [1, 4], [4, 2], [2, 8], [5, 5], [6, 7]],
+            [
+                [1, 2],
+                [2, 3],
+                [3, 5],
+                [4, 4],
+                [5, 7],
+                [6, 6],
+            ],
+            [
+                [1, 9],
+                [2, 7],
+                [3, 5],
+                [4, 3],
+                [5, 1],
+            ],
+            [
+                [1, 1],
+                [2, 3],
+                [2, 3],
+                [4, 2],
+                [5, 8],
+            ],
+            [
+                [3, 1],
+                [1, 4],
+                [4, 2],
+                [2, 8],
+                [5, 5],
+                [6, 7],
+            ],
         ];
         for (const points of datasets) {
             const frames = [...mod.run({ points })];
@@ -73,14 +99,32 @@ describe("KendallTau", () => {
     });
 
     it("returns plus one and minus one for perfect orderings", () => {
-        const up: Point[] = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]];
-        const down: Point[] = [[0, 4], [1, 3], [2, 2], [3, 1], [4, 0]];
+        const up: Point[] = [
+            [0, 0],
+            [1, 1],
+            [2, 2],
+            [3, 3],
+            [4, 4],
+        ];
+        const down: Point[] = [
+            [0, 4],
+            [1, 3],
+            [2, 2],
+            [3, 1],
+            [4, 0],
+        ];
         expect(Number([...mod.run({ points: up })].at(-1)?.meta["tau"])).toBeCloseTo(1, 10);
         expect(Number([...mod.run({ points: down })].at(-1)?.meta["tau"])).toBeCloseTo(-1, 10);
     });
 
     it("is symmetric under swapping the two coordinates", () => {
-        const points: Point[] = [[1, 3], [2, 1], [3, 5], [4, 4], [5, 7]];
+        const points: Point[] = [
+            [1, 3],
+            [2, 1],
+            [3, 5],
+            [4, 4],
+            [5, 7],
+        ];
         const swapped: Point[] = points.map(([x, y]) => [y, x]);
         const tau = Number([...mod.run({ points })].at(-1)?.meta["tau"]);
         const swappedTau = Number([...mod.run({ points: swapped })].at(-1)?.meta["tau"]);
@@ -88,7 +132,12 @@ describe("KendallTau", () => {
     });
 
     it("counts tied pairs separately", () => {
-        const points: Point[] = [[1, 2], [1, 2], [2, 3], [3, 3]];
+        const points: Point[] = [
+            [1, 2],
+            [1, 2],
+            [2, 3],
+            [3, 3],
+        ];
         const final = [...mod.run({ points })].at(-1);
         expect(Number(final?.meta["tiePairs"])).toBeGreaterThan(0);
         expect(Number(final?.meta["tau"])).toBeCloseTo(reference(points), 10);
@@ -100,7 +149,7 @@ describe("KendallTau", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(17);
+        expect(count).toBe(35);
         expect(generator.next().done).toBe(true);
     });
 });

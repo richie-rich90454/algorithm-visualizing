@@ -19,7 +19,9 @@ function checkFrames(frames: VisualFrame[], columns: number, maxSize: number): v
         expect(frame.description.length).toBeGreaterThan(0);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
-        const busy = frame.entities.filter((e) => e.metadata["row"] === 0 && e.metadata["busy"] === true);
+        const busy = frame.entities.filter(
+            (e) => e.metadata["row"] === 0 && e.metadata["busy"] === true,
+        );
         expect(busy.length).toBeLessThanOrEqual(maxSize);
         expect(Number(frame.meta["peak"])).toBeLessThanOrEqual(maxSize);
     });
@@ -34,7 +36,10 @@ function reference(maxSize: number, timeout: number, requests: Request[]) {
     const rejected: string[] = [];
     let index = 0;
     const maxTime =
-        Math.max(0, ...sorted.map((r) => r.time)) + sorted.reduce((sum, r) => sum + r.hold, 0) + timeout + 2;
+        Math.max(0, ...sorted.map((r) => r.time)) +
+        sorted.reduce((sum, r) => sum + r.hold, 0) +
+        timeout +
+        2;
     for (let t = 0; t <= maxTime; t += 1) {
         for (let i = busy.length - 1; i >= 0; i -= 1) {
             if (busy[i]!.releaseAt <= t) busy.splice(i, 1);
@@ -103,7 +108,11 @@ describe("Connection Pool", () => {
         ];
         for (const testCase of cases) {
             const frames = [...mod.run(testCase)];
-            checkFrames(frames, Math.max(testCase.maxSize, testCase.requests.length), testCase.maxSize);
+            checkFrames(
+                frames,
+                Math.max(testCase.maxSize, testCase.requests.length),
+                testCase.maxSize,
+            );
             const final = frames[frames.length - 1]?.meta;
             const expected = reference(testCase.maxSize, testCase.timeout, testCase.requests);
             expect([...(final?.["accepted"] as string[])].sort()).toEqual(expected.accepted);

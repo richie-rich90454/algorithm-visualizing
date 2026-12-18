@@ -93,8 +93,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const arr = Array.isArray(task.values) ? [...task.values] : [5, 1, 4, 2, 3];
     const n = arr.length;
     const seed = typeof task.seed === "number" ? task.seed >>> 0 : 20240607;
-    const pellets = typeof task.pellets === "number" ? Math.max(1, Math.floor(task.pellets)) : Math.max(4, n);
-    const maxBlasts = typeof task.maxBlasts === "number" ? Math.max(0, Math.floor(task.maxBlasts)) : 5000;
+    const pellets =
+        typeof task.pellets === "number" ? Math.max(1, Math.floor(task.pellets)) : Math.max(4, n);
+    const maxBlasts =
+        typeof task.maxBlasts === "number" ? Math.max(0, Math.floor(task.maxBlasts)) : 5000;
     const random = mulberry32(seed || 1);
 
     let step = 0;
@@ -187,7 +189,7 @@ const module: AlgorithmModule = {
         uses: [
             "A parable about randomized search that only ever improves",
             "Teaching inversion counts and monotone progress",
-            "A visual contrast with bogo sort, which can move backward"
+            "A visual contrast with bogo sort, which can move backward",
         ],
         references: [
             "Knuth, The Art of Computer Programming, Vol. 3, Section 5.1 (inversions)",

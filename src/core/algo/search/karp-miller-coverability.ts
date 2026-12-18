@@ -74,14 +74,17 @@ function enabled(marking: number[], transition: Transition): boolean {
 }
 
 function fire(marking: number[], transition: Transition): number[] {
-    return marking.map((value, index) => value - (transition.input[index] ?? 0) + (transition.output[index] ?? 0));
+    return marking.map(
+        (value, index) => value - (transition.input[index] ?? 0) + (transition.output[index] ?? 0),
+    );
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { target?: number[] } | null) ?? {};
-    const target = Array.isArray(task.target) && task.target.length === PLACES.length
-        ? task.target.map((value) => Number(value))
-        : [0, 0, 1];
+    const target =
+        Array.isArray(task.target) && task.target.length === PLACES.length
+            ? task.target.map((value) => Number(value))
+            : [0, 0, 1];
 
     const tree: TreeNode[] = [{ id: 0, marking: [...INITIAL], parent: null, transition: null }];
     const queue: number[] = [0];
@@ -131,7 +134,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    const covering = (): number[] => tree.filter((node) => dominates(node.marking, target)).map((node) => node.id);
+    const covering = (): number[] =>
+        tree.filter((node) => dominates(node.marking, target)).map((node) => node.id);
 
     yield emit(
         new Map([[0, "active"]]),
@@ -179,10 +183,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             let accelerated = false;
             for (const ancestor of path) {
-                if (dominates(successor, ancestor.marking) && !sameMarking(successor, ancestor.marking)) {
-                    successor = successor.map((value, index) => (
-                        value > (ancestor.marking[index] ?? 0) ? Infinity : value
-                    ));
+                if (
+                    dominates(successor, ancestor.marking) &&
+                    !sameMarking(successor, ancestor.marking)
+                ) {
+                    successor = successor.map((value, index) =>
+                        value > (ancestor.marking[index] ?? 0) ? Infinity : value,
+                    );
                     accelerated = true;
                 }
             }
@@ -198,7 +205,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const duplicate = tree.find((node) => sameMarking(node.marking, successor));
             if (duplicate !== undefined) {
                 yield emit(
-                    new Map([[currentId, "active"], [duplicate.id, "error"]]),
+                    new Map([
+                        [currentId, "active"],
+                        [duplicate.id, "error"],
+                    ]),
                     `${formatMarking(successor)} already appears in the tree; skip it.`,
                     5,
                     { duplicate: formatMarking(successor) },
@@ -210,7 +220,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             tree.push({ id, marking: successor, parent: currentId, transition: transition.name });
             queue.push(id);
             yield emit(
-                new Map([[currentId, "active"], [id, "highlight"]]),
+                new Map([
+                    [currentId, "active"],
+                    [id, "highlight"],
+                ]),
                 `Attach ${formatMarking(successor)} as a child of ${formatMarking(current.marking)}.`,
                 6,
                 { nodes: tree.length, successor: formatMarking(successor) },
@@ -220,7 +233,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const coveringIds = covering();
     const coverable = coveringIds.length > 0;
-    const finalStates = new Map<number, EntityState>(coveringIds.map((id) => [id, "sorted"] as [number, EntityState]));
+    const finalStates = new Map<number, EntityState>(
+        coveringIds.map((id) => [id, "sorted"] as [number, EntityState]),
+    );
     yield emit(
         finalStates,
         coverable

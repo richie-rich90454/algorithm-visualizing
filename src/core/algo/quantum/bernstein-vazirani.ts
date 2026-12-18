@@ -101,15 +101,25 @@ export function bernsteinVazirani(qubits: number, secret: number): BernsteinVazi
 }
 
 /** Build amplitude bars for a snapshot. */
-function makeBars(amplitudes: number[], phaseFrame: boolean, measured: number, done: boolean): VisualEntity[] {
+function makeBars(
+    amplitudes: number[],
+    phaseFrame: boolean,
+    measured: number,
+    done: boolean,
+): VisualEntity[] {
     return amplitudes.map((amplitude, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
         label: phaseFrame
-            ? `${amplitude.toFixed(3)}${(index === measured ? " <-" : "")}`
+            ? `${amplitude.toFixed(3)}${index === measured ? " <-" : ""}`
             : amplitude.toFixed(4),
         value: amplitude,
-        state: done && index === measured ? "sorted" as const : phaseFrame && amplitude < 0 ? "comparing" as const : "idle" as const,
+        state:
+            done && index === measured
+                ? ("sorted" as const)
+                : phaseFrame && amplitude < 0
+                  ? ("comparing" as const)
+                  : ("idle" as const),
         x: 0,
         y: 0,
         width: 0,
@@ -121,17 +131,44 @@ function makeBars(amplitudes: number[], phaseFrame: boolean, measured: number, d
 /** The Bernstein-Vazirani generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { qubits?: number; secret?: number } | null) ?? {};
-    const qubits = typeof task.qubits === "number" ? Math.max(1, Math.min(4, Math.floor(task.qubits))) : 3;
-    const secret = typeof task.secret === "number" ? task.secret : 5;
+    const qubits = Number.isFinite(task.qubits)
+        ? Math.max(1, Math.min(4, Math.floor(Number(task.qubits))))
+        : 3;
+    const secret = Number.isFinite(task.secret) ? Number(task.secret) : 5;
     const data = bernsteinVazirani(qubits, secret);
     const size = 1 << data.qubits;
 
     const frames: Array<{ line: number; description: string; phase: boolean; done: boolean }> = [
-        { line: 0, description: `Start in the basis state |0...0> with ${data.qubits} input qubit(s).`, phase: false, done: false },
-        { line: 1, description: "Hadamard gates create an equal superposition over all inputs.", phase: false, done: false },
-        { line: 3, description: "The oracle flips the phase where the hidden parity is one.", phase: true, done: false },
-        { line: 5, description: "A second round of Hadamards makes all wrong answers interfere away.", phase: false, done: false },
-        { line: 7, description: `Measurement returns ${data.measured} (binary ${data.measured.toString(2)}) with probability ${data.probability.toFixed(4)}.`, phase: false, done: true },
+        {
+            line: 0,
+            description: `Start in the basis state |0...0> with ${data.qubits} input qubit(s).`,
+            phase: false,
+            done: false,
+        },
+        {
+            line: 1,
+            description: "Hadamard gates create an equal superposition over all inputs.",
+            phase: false,
+            done: false,
+        },
+        {
+            line: 2,
+            description: "The oracle flips the phase where the hidden parity is one.",
+            phase: true,
+            done: false,
+        },
+        {
+            line: 3,
+            description: "A second round of Hadamards makes all wrong answers interfere away.",
+            phase: false,
+            done: false,
+        },
+        {
+            line: 4,
+            description: `Measurement returns ${data.measured} (binary ${data.measured.toString(2)}) with probability ${data.probability.toFixed(4)}.`,
+            phase: false,
+            done: true,
+        },
     ];
 
     for (let i = 0; i < frames.length; i += 1) {
@@ -192,12 +229,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize n qubits in the all-zero basis state",
         "apply a Hadamard gate to every input qubit",
-        "query the oracle as a phase flip for hidden parity",
-        "record the sign of each basis amplitude",
-        "apply Hadamard gates to every input qubit again",
-        "sum the interfering paths for each basis state",
-        "measure and read off the hidden string",
-        "done: report the measured string and probability",
+        "query the oracle as a phase flip for hidden parity and record the signs",
+        "apply Hadamard gates again and sum the interfering paths",
+        "measure, read off the hidden string, and report the probability",
     ],
 };
 

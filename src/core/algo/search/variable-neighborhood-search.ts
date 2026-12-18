@@ -102,7 +102,12 @@ function assignmentKey(assignment: boolean[]): string {
     return assignment.map((value) => (value ? "1" : "0")).join("");
 }
 
-function* combinations(size: number, width: number, start = 0, prefix: number[] = []): Generator<number[], void, unknown> {
+function* combinations(
+    size: number,
+    width: number,
+    start = 0,
+    prefix: number[] = [],
+): Generator<number[], void, unknown> {
     if (prefix.length === width) {
         yield [...prefix];
         return;
@@ -123,7 +128,10 @@ function binomial(n: number, k: number): number {
     return Math.round(result);
 }
 
-function makeCells(assignment: boolean[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    assignment: boolean[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return assignment.map((value, index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -140,7 +148,7 @@ function makeCells(assignment: boolean[], states: Map<number, EntityState> = new
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const clauses = readClauses(input);
-    const variables = variableCount(clauses);
+    const variables = Math.min(variableCount(clauses), 10);
 
     let current: boolean[] = Array.from({ length: variables }, () => false);
     let currentScore = satisfiedCount(clauses, current);
@@ -176,7 +184,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let round = 0; round < ROUNDS && neighborhood <= KMAX; round += 1) {
         const width = neighborhood;
         const size = binomial(variables, width);
-        yield frame(`Neighborhood k=${width}: enumerate ${size} assignment(s) exactly ${width} flip(s) away.`, 1, current);
+        yield frame(
+            `Neighborhood k=${width}: enumerate ${size} assignment(s) exactly ${width} flip(s) away.`,
+            1,
+            current,
+        );
         step += 1;
 
         let bestNeighbor: number[] = [];
@@ -191,7 +203,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const candidateKey = assignmentKey(candidate);
             if (
                 score > bestNeighborScore ||
-                (score === bestNeighborScore && candidateKey < assignmentKey(bestNeighborAssignment))
+                (score === bestNeighborScore &&
+                    candidateKey < assignmentKey(bestNeighborAssignment))
             ) {
                 bestNeighborScore = score;
                 bestNeighbor = flips;
@@ -202,7 +215,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `Best neighbor satisfies ${bestNeighborScore} clause(s) by flipping ${bestNeighbor.map((index) => `x${index + 1}`).join(", ")}.`,
             2,
             bestNeighborAssignment,
-            new Map<number, EntityState>(bestNeighbor.map((index) => [index, "comparing"] as [number, EntityState])),
+            new Map<number, EntityState>(
+                bestNeighbor.map((index) => [index, "comparing"] as [number, EntityState]),
+            ),
         );
         step += 1;
 
@@ -214,12 +229,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 bestAssignment = [...current];
             }
             neighborhood = 1;
-            yield frame(`Improvement found: move to ${currentScore} and reset k ← 1.`, 3, current,
-                new Map<number, EntityState>(bestNeighbor.map((index) => [index, "swapped"] as [number, EntityState])));
+            yield frame(
+                `Improvement found: move to ${currentScore} and reset k ← 1.`,
+                3,
+                current,
+                new Map<number, EntityState>(
+                    bestNeighbor.map((index) => [index, "swapped"] as [number, EntityState]),
+                ),
+            );
         } else {
             neighborhood += 1;
-            yield frame(`No improvement in k=${width}; widen to k=${neighborhood}.`, 4, current,
-                new Map<number, EntityState>(bestNeighbor.map((index) => [index, "highlight"] as [number, EntityState])));
+            yield frame(
+                `No improvement in k=${width}; widen to k=${neighborhood}.`,
+                4,
+                current,
+                new Map<number, EntityState>(
+                    bestNeighbor.map((index) => [index, "highlight"] as [number, EntityState]),
+                ),
+            );
         }
         step += 1;
 
@@ -237,7 +264,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done: best score ${bestScore} on assignment ${assignmentKey(bestAssignment)}.`,
         6,
         bestAssignment,
-        new Map<number, EntityState>(bestAssignment.map((_, index) => [index, "sorted"] as [number, EntityState])),
+        new Map<number, EntityState>(
+            bestAssignment.map((_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
     );
 }
 

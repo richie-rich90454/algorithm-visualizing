@@ -71,12 +71,28 @@ function makeBars(best: number[], changed: number): VisualEntity[] {
 /** The harmony search generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HarmonySearchInput | null) ?? {};
-    const dimension = typeof task.dimension === "number" && task.dimension >= 1 ? Math.min(4, Math.floor(task.dimension)) : 2;
-    const populationSize = typeof task.population === "number" && task.population >= 2 ? Math.min(40, Math.floor(task.population)) : 12;
-    const generations = typeof task.generations === "number" && task.generations >= 1 ? Math.min(400, Math.floor(task.generations)) : 200;
-    const consideration = typeof task.consideration === "number" && task.consideration > 0 && task.consideration < 1 ? task.consideration : 0.95;
-    const adjustment = typeof task.adjustment === "number" && task.adjustment >= 0 && task.adjustment <= 1 ? task.adjustment : 0.5;
-    const bandwidth = typeof task.bandwidth === "number" && task.bandwidth > 0 ? task.bandwidth : 0.3;
+    const dimension =
+        typeof task.dimension === "number" && task.dimension >= 1
+            ? Math.min(4, Math.floor(task.dimension))
+            : 2;
+    const populationSize =
+        typeof task.population === "number" && task.population >= 2
+            ? Math.min(40, Math.floor(task.population))
+            : 12;
+    const generations =
+        typeof task.generations === "number" && task.generations >= 1
+            ? Math.min(400, Math.floor(task.generations))
+            : 200;
+    const consideration =
+        typeof task.consideration === "number" && task.consideration > 0 && task.consideration < 1
+            ? task.consideration
+            : 0.95;
+    const adjustment =
+        typeof task.adjustment === "number" && task.adjustment >= 0 && task.adjustment <= 1
+            ? task.adjustment
+            : 0.5;
+    const bandwidth =
+        typeof task.bandwidth === "number" && task.bandwidth > 0 ? task.bandwidth : 0.3;
     const lower = typeof task.lower === "number" ? task.lower : -5;
     const upper = typeof task.upper === "number" && task.upper > lower ? task.upper : 5;
     const random = makeRandom(typeof task.seed === "number" ? task.seed : 67);
@@ -113,19 +129,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, -1, false),
     };
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(best, -1),
+        edges: [],
+        description: `Evaluated the objective of all ${populationSize} harmonies; best ${bestValue.toFixed(6)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: meta(0, -1, false),
+    };
+
+    let shownCopy = false;
+    let shownAdjust = false;
+    let shownFresh = false;
     for (let generation = 0; generation < generations; generation += 1) {
         const previousBest = [...best];
         const candidate: number[] = new Array<number>(dimension).fill(0);
+        if (generation === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(best, -1),
+                edges: [],
+                description: `Building a new harmony coordinate by coordinate from the memory.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: meta(0, -1, false),
+            };
+        }
         for (let k = 0; k < dimension; k += 1) {
             if (random() < consideration) {
                 const source = Math.floor(random() * populationSize);
                 let value = memory[source]![k] ?? 0;
+                if (!shownCopy) {
+                    shownCopy = true;
+                    yield {
+                        stepNumber: step++,
+                        entities: makeBars(best, -1),
+                        edges: [],
+                        description: `With probability ${consideration} copied x[${k}] from harmony memory.`,
+                        codeLineNumber: 3,
+                        layout: "array",
+                        meta: meta(0, -1, false),
+                    };
+                }
                 if (random() < adjustment) {
                     value += bandwidth * (random() * 2 - 1);
+                    if (!shownAdjust) {
+                        shownAdjust = true;
+                        yield {
+                            stepNumber: step++,
+                            entities: makeBars(best, -1),
+                            edges: [],
+                            description: `Pitch adjusted the copied value by up to ${bandwidth} inside the bounds.`,
+                            codeLineNumber: 4,
+                            layout: "array",
+                            meta: meta(0, -1, false),
+                        };
+                    }
                 }
                 candidate[k] = value;
             } else {
                 candidate[k] = lower + random() * (upper - lower);
+                if (!shownFresh) {
+                    shownFresh = true;
+                    yield {
+                        stepNumber: step++,
+                        entities: makeBars(best, -1),
+                        edges: [],
+                        description: `Drew a fresh random value for x[${k}] inside the bounds.`,
+                        codeLineNumber: 5,
+                        layout: "array",
+                        meta: meta(0, -1, false),
+                    };
+                }
             }
             candidate[k] = Math.max(lower, Math.min(upper, candidate[k] ?? 0));
         }
@@ -146,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(best, changed),
             edges: [],
             description: `Generation ${generation + 1}: best harmony objective ${bestValue.toFixed(6)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 6,
             layout: "array",
             meta: meta(generation + 1, changed, false),
         };

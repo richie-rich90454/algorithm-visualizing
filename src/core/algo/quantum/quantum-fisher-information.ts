@@ -42,9 +42,15 @@ function cAbs2(z: Complex): number {
 function state(theta: number, model: "amplitude" | "phase", c: number, alpha: number): Complex[] {
     if (model === "amplitude") {
         const g = c * theta * theta;
-        return [[Math.cos(g), 0], [Math.sin(g), 0]];
+        return [
+            [Math.cos(g), 0],
+            [Math.sin(g), 0],
+        ];
     }
-    return [[Math.cos(alpha), 0], [Math.sin(alpha) * Math.cos(theta), Math.sin(alpha) * Math.sin(theta)]];
+    return [
+        [Math.cos(alpha), 0],
+        [Math.sin(alpha) * Math.cos(theta), Math.sin(alpha) * Math.sin(theta)],
+    ];
 }
 
 /** Closed-form QFI for the two encodings. */
@@ -56,7 +62,13 @@ function analytic(theta: number, model: "amplitude" | "phase", c: number, alpha:
     return Math.sin(2 * alpha) ** 2;
 }
 
-function numerical(theta: number, model: "amplitude" | "phase", c: number, alpha: number, h: number): number {
+function numerical(
+    theta: number,
+    model: "amplitude" | "phase",
+    c: number,
+    alpha: number,
+    h: number,
+): number {
     const plus = state(theta + h, model, c, alpha);
     const minus = state(theta - h, model, c, alpha);
     const psi = state(theta, model, c, alpha);
@@ -64,7 +76,10 @@ function numerical(theta: number, model: "amplitude" | "phase", c: number, alpha
     let overlapRe = 0;
     let overlapIm = 0;
     for (let i = 0; i < 2; i += 1) {
-        const d: Complex = [(plus[i]![0] - minus[i]![0]) / (2 * h), (plus[i]![1] - minus[i]![1]) / (2 * h)];
+        const d: Complex = [
+            (plus[i]![0] - minus[i]![0]) / (2 * h),
+            (plus[i]![1] - minus[i]![1]) / (2 * h),
+        ];
         normD += cAbs2(d);
         const ov = cMul(cConj(psi[i]!), d);
         overlapRe += ov[0];
@@ -93,9 +108,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const model: "amplitude" | "phase" = task.model === "phase" ? "phase" : "amplitude";
     const c = Number.isFinite(task.coefficient) ? Number(task.coefficient) : 1;
     const alpha = Number.isFinite(task.alpha) ? Number(task.alpha) : Math.PI / 6;
-    const grid = Array.isArray(task.thetas) && task.thetas.length >= 2
-        ? task.thetas.map((v) => Number(v))
-        : Array.from({ length: 9 }, (_, i) => 0.2 + i * 0.2);
+    const grid =
+        Array.isArray(task.thetas) && task.thetas.length >= 2
+            ? task.thetas.map((v) => Number(v))
+            : Array.from({ length: 9 }, (_, i) => 0.2 + i * 0.2);
     const h = 1e-5;
 
     const rows = grid.map((theta) => {
@@ -131,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(rows, i),
             edges: [],
             description: `At theta=${rows[i]![0]!.toFixed(3)} the central-difference QFI is ${rows[i]![1]!.toFixed(5)} versus closed form ${rows[i]![2]!.toFixed(5)}.`,
-            codeLineNumber: i === 0 ? 2 : 4,
+            codeLineNumber: i === 0 ? 1 : 2,
             layout: "array",
             meta: metaFor(i, false),
         };
@@ -142,7 +158,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(rows, -1),
         edges: [],
         description: `All values agree with the pure-state closed form; largest absolute error ${maxError.toExponential(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: metaFor(-1, true),
+    };
+    yield {
+        stepNumber: rows.length + 2,
+        entities: makeBars(rows, -1),
+        edges: [],
+        description: `Reported the QFI curve over ${rows.length} parameter values with maximum error ${maxError.toExponential(2)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: metaFor(-1, true),
     };
@@ -177,15 +202,16 @@ const module: AlgorithmModule = {
     name: "Quantum Fisher Information (Qubit Simulation)",
     category: "quantum",
     complexity: { time: "O(grid)", space: "O(grid)" },
-    defaultInput: { model: "amplitude", coefficient: 1, thetas: [0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6] },
+    defaultInput: {
+        model: "amplitude",
+        coefficient: 1,
+        thetas: [0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6],
+    },
     visualType: "array",
     run,
     pseudocode: [
         "choose the qubit encoding and parameter grid",
-        "for each parameter value build the state at theta plus and minus h",
-        "approximate the state derivative by a central difference",
-        "compute the squared norm of that derivative",
-        "compute the overlap of the state with its derivative",
+        "for each theta take the central difference and compute norm and overlap",
         "set QFI to four times norm minus overlap magnitude squared",
         "compare with the analytic closed form for the encoding",
         "done: report the largest absolute error",

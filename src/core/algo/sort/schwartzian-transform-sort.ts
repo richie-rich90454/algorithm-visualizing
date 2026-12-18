@@ -37,7 +37,11 @@ interface Decorated {
     origin: number;
 }
 
-function makeBars(records: Decorated[], decorate: boolean, states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeBars(
+    records: Decorated[],
+    decorate: boolean,
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return records.map((record, index) => {
         const metadata: Record<string, number> = decorate
             ? { index, key: record.key, origin: record.origin }
@@ -59,7 +63,11 @@ function makeBars(records: Decorated[], decorate: boolean, states: Map<number, E
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const arr = Array.isArray(input) ? [...(input as number[])] : [-3, 1, -5, 2, 4, -1];
-    const records: Decorated[] = arr.map((value, origin) => ({ value, key: Math.abs(value), origin }));
+    const records: Decorated[] = arr.map((value, origin) => ({
+        value,
+        key: Math.abs(value),
+        origin,
+    }));
     const order: Decorated[] = records.map((record) => ({ ...record }));
 
     let step = 0;
@@ -102,7 +110,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 true,
                 new Map<number, EntityState>([
                     [j, "comparing"],
-                    [i, "highlight"],
+                    [j + 1, "highlight"],
                 ]),
                 `Compare cached keys ${(order[j] as Decorated).key} and ${item.key}.`,
                 2,

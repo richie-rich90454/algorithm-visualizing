@@ -103,7 +103,17 @@ describe("k-Induction", () => {
                 k: 6,
             },
             { states: [0, 1], initial: [0], transitions: [[0, 1]], bad: [1], k: 1 },
-            { states: [0, 1, 2], initial: [0], transitions: [[0, 1], [1, 2], [2, 2]], bad: [2], k: 2 },
+            {
+                states: [0, 1, 2],
+                initial: [0],
+                transitions: [
+                    [0, 1],
+                    [1, 2],
+                    [2, 2],
+                ],
+                bad: [2],
+                k: 2,
+            },
             { states: [0, 1], initial: [0], transitions: [[0, 1]], bad: [0], k: 1 },
         ];
         for (const input of cases) {
@@ -147,7 +157,9 @@ describe("k-Induction", () => {
     });
 
     it("references every pseudocode line on the default input", () => {
-        const lines = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number));
+        const lines = new Set(
+            collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(lines.has(line)).toBe(true);
         }

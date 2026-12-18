@@ -14,7 +14,7 @@ function median(values: number[]): number {
     const sorted = [...values].sort((a, b) => a - b);
     const mid = Math.floor(sorted.length / 2);
     return sorted.length % 2 === 1
-        ? sorted[mid] ?? 0
+        ? (sorted[mid] ?? 0)
         : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
 }
 
@@ -66,7 +66,9 @@ describe("PassingBablokRegression", () => {
         expect(Number(final?.meta["intercept"])).toBeCloseTo(expected.intercept, 10);
         const slopes = final?.meta["slopes"] as number[];
         expect(slopes.length).toBe(expected.slopes.length);
-        expect([...slopes].sort((a, b) => a - b)).toEqual([...expected.slopes].sort((a, b) => a - b));
+        expect([...slopes].sort((a, b) => a - b)).toEqual(
+            [...expected.slopes].sort((a, b) => a - b),
+        );
     });
 
     it("splits the pairwise slopes around the estimate", () => {

@@ -50,7 +50,8 @@ function nearestNeighbor(): number[] {
         const last = tour[tour.length - 1] as number;
         let best = -1;
         for (const v of left) {
-            if (best === -1 || (DISTANCES[last]?.[v] ?? 0) < (DISTANCES[last]?.[best] ?? 0)) best = v;
+            if (best === -1 || (DISTANCES[last]?.[v] ?? 0) < (DISTANCES[last]?.[best] ?? 0))
+                best = v;
         }
         tour.push(best);
         left.delete(best);
@@ -75,7 +76,11 @@ function hasImprovingRelocation(tour: number[]): boolean {
             for (let gap = 0; gap < rest.length; gap += 1) {
                 for (const reversed of [false, true]) {
                     const insert = reversed ? [...segment].reverse() : segment;
-                    const candidate = [...rest.slice(0, gap + 1), ...insert, ...rest.slice(gap + 1)];
+                    const candidate = [
+                        ...rest.slice(0, gap + 1),
+                        ...insert,
+                        ...rest.slice(gap + 1),
+                    ];
                     if (length(candidate) < current - 1e-9) return true;
                 }
             }
@@ -91,7 +96,9 @@ function collect(input: unknown) {
 type Frames = ReturnType<typeof collect>;
 
 function finalTour(frames: Frames): number[] {
-    const names = String(frames.at(-1)?.meta.tour ?? "").split("→").filter(Boolean);
+    const names = String(frames.at(-1)?.meta.tour ?? "")
+        .split("→")
+        .filter(Boolean);
     return names.map((name) => CITIES.indexOf(name));
 }
 

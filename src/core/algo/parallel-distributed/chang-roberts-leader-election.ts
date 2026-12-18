@@ -63,9 +63,10 @@ function makeRing(n: number): VisualEdge[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ElectionInput | null) ?? {};
-    const ids = Array.isArray(task.ids) && task.ids.length >= 2
-        ? task.ids.map((id) => Math.floor(Number(id)) || 0)
-        : DEFAULT_IDS;
+    const ids =
+        Array.isArray(task.ids) && task.ids.length >= 2
+            ? task.ids.slice(0, 8).map((id) => Math.floor(Number(id)) || 0)
+            : DEFAULT_IDS;
     const n = ids.length;
     const edges = makeRing(n);
     const queue: Array<{ value: number; at: number }> = ids.map((id, index) => ({
@@ -151,9 +152,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeNodes(ids, new Map(leader >= 0 ? [[leader, "sorted" as EntityState]] : [])),
         edges,
-        description: leader >= 0
-            ? `Election complete: process ${leader} with identifier ${ids[leader]} is the leader after ${processed} message(s).`
-            : "Election ended without a leader.",
+        description:
+            leader >= 0
+                ? `Election complete: process ${leader} with identifier ${ids[leader]} is the leader after ${processed} message(s).`
+                : "Election ended without a leader.",
         codeLineNumber: 5,
         layout: "graph",
         meta: { ...meta(-1, -1), leader, expectedLeader: ids.indexOf(Math.max(...ids)) },

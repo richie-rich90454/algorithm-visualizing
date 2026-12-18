@@ -32,7 +32,11 @@ function midranks(values: number[]): number[] {
     let i = 0;
     while (i < indexed.length) {
         let j = i + 1;
-        while (j < indexed.length && (indexed[j] as { value: number }).value === (indexed[i] as { value: number }).value) j += 1;
+        while (
+            j < indexed.length &&
+            (indexed[j] as { value: number }).value === (indexed[i] as { value: number }).value
+        )
+            j += 1;
         const averageRank = (i + 1 + j) / 2;
         for (let t = i; t < j; t += 1) ranks[(indexed[t] as { index: number }).index] = averageRank;
         i = j;
@@ -49,14 +53,14 @@ function makeCells(data: number[][], ranks: number[][], revealed: number): Visua
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell" as const,
-                label: shown ? (ranks[row] as number[])[col]?.toFixed(1) ?? "-" : "-",
+                label: shown ? ((ranks[row] as number[])[col]?.toFixed(1) ?? "-") : "-",
                 value: (data[row] as number[])[col] as number,
                 state,
                 x: 0,
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row, col, rank: shown ? (ranks[row] as number[])[col] ?? 0 : 0 },
+                metadata: { row, col, rank: shown ? ((ranks[row] as number[])[col] ?? 0) : 0 },
             });
         }
     }
@@ -72,15 +76,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [6, 3, 4],
         [7, 5, 6],
     ];
-    const data = Array.isArray(task.data) && task.data.length > 0 && task.data.every((r) => Array.isArray(r) && r.length >= 3)
-        ? task.data.map((r) => r.map(Number))
-        : fallback;
+    const data =
+        Array.isArray(task.data) &&
+        task.data.length > 0 &&
+        task.data.every((r) => Array.isArray(r) && r.length >= 3)
+            ? task.data.map((r) => r.map(Number))
+            : fallback;
     const n = data.length;
     const k = (data[0] as number[]).length;
     const ranks = data.map((row) => midranks(row));
     const rankSums = new Array<number>(k).fill(0);
     for (let col = 0; col < k; col += 1) {
-        for (let row = 0; row < n; row += 1) rankSums[col] = (rankSums[col] as number) + ((ranks[row] as number[])[col] as number);
+        for (let row = 0; row < n; row += 1)
+            rankSums[col] = (rankSums[col] as number) + ((ranks[row] as number[])[col] as number);
     }
     let tieTerm = 0;
     for (let row = 0; row < n; row += 1) {
@@ -111,10 +119,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Subject ${row + 1}: ranks are ${(ranks[row] as number[]).map((r) => r.toFixed(1)).join(", ")}; column sums are being accumulated.`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: n, cols: k, n, k, rankSums: new Array<number>(k).fill(0), q: 0, correction },
+            meta: {
+                rows: n,
+                cols: k,
+                n,
+                k,
+                rankSums: new Array<number>(k).fill(0),
+                q: 0,
+                correction,
+            },
         };
         step += 1;
     }
+    yield {
+        stepNumber: step++,
+        entities: makeCells(data, ranks, n),
+        edges: [],
+        description: `Tie correction is ${correction.toFixed(4)} from the tied values in each block.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: n, cols: k, n, k, rankSums, q: 0, correction },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(data, ranks, n),
+        edges: [],
+        description: `Squared rank sums give the uncorrected statistic, divided by the correction to ${q.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: n, cols: k, n, k, rankSums, q, correction },
+    };
+
     yield {
         stepNumber: step,
         entities: makeCells(data, ranks, n),
@@ -170,10 +205,8 @@ const module: AlgorithmModule = {
         "for each subject rank its k treatment values",
         "sum the ranks obtained by each treatment",
         "accumulate the tie correction from tied values",
-        "form the chi-square statistic from squared rank sums",
-        "divide the statistic by the tie correction",
-        "compare with chi-square using k minus one degrees of freedom",
-        "report the Friedman Q statistic",
+        "form the chi-square statistic from squared rank sums and divide by the tie correction",
+        "done: report the Friedman Q statistic",
     ],
 };
 

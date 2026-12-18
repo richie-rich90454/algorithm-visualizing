@@ -41,9 +41,20 @@ interface Attempt {
     planar: boolean;
 }
 
+const MAX_ROTATIONS = 200_000;
+
 const edgeKey = (a: number, b: number): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-function normalize(adjacency: Record<string, string[]>): { labels: string[]; edges: Array<[number, number]> } {
+function factorial(value: number): number {
+    let result = 1;
+    for (let i = 2; i <= value; i += 1) result *= i;
+    return result;
+}
+
+function normalize(adjacency: Record<string, string[]>): {
+    labels: string[];
+    edges: Array<[number, number]>;
+} {
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const index = new Map<string, number>(labels.map((label, i) => [label, i]));
     const seen = new Set<string>();
@@ -135,7 +146,10 @@ function traceFaces(rotation: number[][], edges: Array<[number, number]>, n: num
     return faces;
 }
 
-function decidePlanarity(n: number, edges: Array<[number, number]>): { planar: boolean; attempts: Attempt[] } {
+function decidePlanarity(
+    n: number,
+    edges: Array<[number, number]>,
+): { planar: boolean; attempts: Attempt[] } {
     const groups = components(n, edges);
     const attempts: Attempt[] = [];
     let allPlanar = true;
@@ -147,7 +161,12 @@ function decidePlanarity(n: number, edges: Array<[number, number]>): { planar: b
         const localEdges = edges.filter(([a, b]) => set.has(a) && set.has(b));
         const m = localEdges.length;
         if (m > 3 * group.length - 6) {
-            attempts.push({ component: componentIndex, faces: 0, target: m - group.length + 2, planar: false });
+            attempts.push({
+                component: componentIndex,
+                faces: 0,
+                target: m - group.length + 2,
+                planar: false,
+            });
             allPlanar = false;
             continue;
         }
@@ -196,7 +215,10 @@ function decidePlanarity(n: number, edges: Array<[number, number]>): { planar: b
     return { planar: allPlanar, attempts };
 }
 
-function dfsStructure(n: number, edges: Array<[number, number]>): { tree: Set<string>; back: Array<[number, number]> } {
+function dfsStructure(
+    n: number,
+    edges: Array<[number, number]>,
+): { tree: Set<string>; back: Array<[number, number]> } {
     const adjacency: number[][] = Array.from({ length: n }, () => []);
     for (const [a, b] of edges) {
         (adjacency[a] as number[]).push(b);
@@ -256,8 +278,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }));
 
     let step = 0;
-    const emit = (description: string, codeLineNumber: number, states: Map<string, EntityState>, edgeStates: Map<string, EntityState>, extra: VisualFrame["meta"] = {}): VisualFrame => {
-        for (const node of nodes) node.state = states.get(String(node.metadata.label)) ?? "unvisited";
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        states: Map<string, EntityState>,
+        edgeStates: Map<string, EntityState>,
+        extra: VisualFrame["meta"] = {},
+    ): VisualFrame => {
+        for (const node of nodes)
+            node.state = states.get(String(node.metadata.label)) ?? "unvisited";
         for (const edge of visualEdges) edge.state = edgeStates.get(edge.id) ?? "idle";
         return {
             stepNumber: step,
@@ -278,7 +307,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edgeStates = new Map<string, EntityState>();
     edges.forEach(([a, b]) => {
         const key = edgeKey(a, b);
-        edgeStates.set(`edge-${Math.min(a, b)}-${Math.max(a, b)}`, structure.tree.has(key) ? "path" : "active");
+        edgeStates.set(
+            `edge-${Math.min(a, b)}-${Math.max(a, b)}`,
+            structure.tree.has(key) ? "path" : "active",
+        );
     });
     yield emit(
         `DFS tree has ${structure.tree.size} tree edge(s) and ${structure.back.length} back edge(s).`,
@@ -300,7 +332,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    const degree = new Map<string, number>(labels.map((label) => [label, 0]));
+    for (const [a, b] of edges) {
+        degree.set(labels[a] as string, (degree.get(labels[a] as string) ?? 0) + 1);
+        degree.set(labels[b] as string, (degree.get(labels[b] as string) ?? 0) + 1);
+    }
+    let rotationEstimate = 1;
+    for (const label of labels) {
+        const d = degree.get(label) ?? 0;
+        rotationEstimate *= d <= 1 ? 1 : factorial(d - 1);
+        if (rotationEstimate > MAX_ROTATIONS) break;
+    }
+    if (rotationEstimate > MAX_ROTATIONS) {
+        yield emit(
+            `Rotation enumeration needs more than ${MAX_ROTATIONS} systems; planarity is undecided.`,
+            2,
+            new Map(),
+            new Map(),
+            { planar: "undecided", capped: true },
+        );
+        return;
+    }
+
     const result = decidePlanarity(n, edges);
+    yield emit(
+        `Enumerating the cyclic edge order at each vertex to build rotation systems.`,
+        2,
+        new Map(),
+        new Map(),
+    );
+    step += 1;
     for (const attempt of result.attempts.slice(0, 8)) {
         const highlight = new Map<string, EntityState>();
         edges.forEach(([a, b]) => highlight.set(`edge-${a}-${b}`, "highlight"));
@@ -313,6 +374,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
     }
+
+    yield emit(
+        result.planar
+            ? `Accepted a rotation system whose face count equals m - n + 2.`
+            : `Rejected every rotation system: each has too few faces.`,
+        4,
+        new Map(
+            labels.map((label) => [label, (result.planar ? "sorted" : "error") as EntityState]),
+        ),
+        new Map(),
+        { planar: result.planar },
+    );
+    step += 1;
 
     const verdictState: EntityState = result.planar ? "sorted" : "error";
     yield emit(
@@ -369,8 +443,7 @@ const module: AlgorithmModule = {
         "if m exceeds 3n - 6 the graph is immediately nonplanar",
         "enumerate the cyclic edge order at each vertex",
         "trace the face boundaries of the candidate rotation system",
-        "accept when the face count equals m - n + 2",
-        "reject when every rotation system has too few faces",
+        "accept if the face count equals m - n + 2, otherwise reject",
         "done: report planar or nonplanar",
     ],
 };

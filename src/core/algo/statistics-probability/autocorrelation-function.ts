@@ -43,9 +43,14 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { series?: number[]; maxLag?: number } | null) ?? {};
-    const series = task.series ?? [1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2];
+    const series = (task.series ?? [1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2]).slice(0, 1000);
     const n = series.length;
-    const maxLag = typeof task.maxLag === "number" ? Math.max(1, Math.min(Math.max(1, n - 1), Math.floor(task.maxLag))) : Math.min(8, n - 1);
+    const maxLag = Math.max(
+        0,
+        typeof task.maxLag === "number"
+            ? Math.min(200, Math.max(1, n - 1), Math.floor(task.maxLag))
+            : Math.min(8, Math.max(0, n - 1)),
+    );
     const mean = n > 0 ? series.reduce((a, b) => a + b, 0) / n : 0;
     const centered = series.map((value) => value - mean);
     const denominator = centered.reduce((a, value) => a + value * value, 0) || 1;
@@ -60,10 +65,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, maxLag, mean, variance: denominator / Math.max(1, n), acf: [], complete: false },
     };
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(new Array<number>(maxLag + 1).fill(0), -1, false),
+        edges: [],
+        description: `Centered the series around mean ${mean.toFixed(4)}; denominator is ${denominator.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, maxLag, mean, variance: denominator / Math.max(1, n), acf: [], complete: false },
+    };
+    step += 1;
     const acf: number[] = [];
     for (let lag = 0; lag <= maxLag; lag += 1) {
         let sum = 0;
-        for (let t = lag; t < n; t += 1) sum += (centered[t] as number) * (centered[t - lag] as number);
+        for (let t = lag; t < n; t += 1)
+            sum += (centered[t] as number) * (centered[t - lag] as number);
         const value = sum / denominator;
         acf.push(value);
         yield {
@@ -71,9 +87,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([...acf, ...new Array<number>(maxLag - lag).fill(0)], lag, false),
             edges: [],
             description: `Lag ${lag}: autocorrelation ${value.toFixed(4)} from ${n - lag} overlapping pairs.`,
-            codeLineNumber: 2,
+            codeLineNumber: 2 + (lag % 2),
             layout: "array",
-            meta: { n, maxLag, mean, variance: denominator / Math.max(1, n), acf: [...acf], complete: false },
+            meta: {
+                n,
+                maxLag,
+                mean,
+                variance: denominator / Math.max(1, n),
+                acf: [...acf],
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -82,8 +105,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(acf, maxLag + 1, true),
         edges: [],
-        description: `Autocorrelation complete: lag zero is ${(acf[0] as number).toFixed(4)}, variance ${(denominator / Math.max(1, n)).toFixed(4)}.`,
-        codeLineNumber: 5,
+        description: `Autocorrelation complete: lag zero is ${(acf[0] ?? 0).toFixed(4)}, variance ${(denominator / Math.max(1, n)).toFixed(4)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, maxLag, mean, variance: denominator / Math.max(1, n), acf, complete: true },
     };
@@ -123,8 +146,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the series and the maximum lag",
-        "compute the sample mean and center every observation",
-        "set the denominator to the sum of squared centered values",
+        "compute the sample mean, center every observation, and set the denominator to the sum of squared centered values",
         "for each lag h from zero to maxLag sum centered[t] times centered[t-h]",
         "divide that sum by the denominator to get the autocorrelation",
         "done: report the autocorrelation for every lag and the series variance",

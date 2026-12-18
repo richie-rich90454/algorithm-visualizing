@@ -105,6 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const outputNodes: OutNode[] = [];
     const finalized = new Set<string>();
+    const applied = new Set<string>();
     let counter = 0;
     let step = 0;
 
@@ -170,6 +171,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         state: string,
         inputId: string,
     ): Generator<VisualFrame, string | null, unknown> {
+        if (applied.has(inputId)) {
+            yield snapshot(
+                `Input node ${inputId} was already processed; stop to avoid a cycle.`,
+                2,
+                null,
+                { inputNode: inputId, state },
+            );
+            step += 1;
+            return null;
+        }
+        applied.add(inputId);
         const label = labels[inputId] ?? "?";
         yield snapshot(`Enter input node ${inputId} (${label}) in state ${state}.`, 1, null, {
             inputNode: inputId,

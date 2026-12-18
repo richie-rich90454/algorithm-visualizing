@@ -45,7 +45,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <input v-model="query" class="search-input" type="text" placeholder="Search algorithms…" />
+    <input
+        v-model="query"
+        class="search-input"
+        type="text"
+        aria-label="Search algorithms"
+        placeholder="Search algorithms…"
+    />
 </template>
 
 <style scoped>

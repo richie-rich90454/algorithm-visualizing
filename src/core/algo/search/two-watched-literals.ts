@@ -64,7 +64,13 @@ function propagate(clauses: Clause[]): PropResult {
     const watchLists = new Map<number, number[]>();
     const queue: number[] = [];
     const events: WatchEvent[] = [];
-    const result: PropResult = { conflict: false, assignment: assign, watches, events, propagations: 0 };
+    const result: PropResult = {
+        conflict: false,
+        assignment: assign,
+        watches,
+        events,
+        propagations: 0,
+    };
 
     const addWatch = (lit: number, c: number): void => {
         const list = watchLists.get(lit) ?? [];
@@ -205,25 +211,25 @@ function makeCells(
 }
 
 function assignmentList(assign: Assign): string[] {
-    return [...assign.entries()].sort(([a], [b]) => a - b).map(([v, val]) => `x${v}=${val ? "T" : "F"}`);
+    return [...assign.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([v, val]) => `x${v}=${val ? "T" : "F"}`);
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { clauses?: number[][]; numVars?: number } | null) ?? {};
     const clauses: Clause[] = Array.isArray(task.clauses)
         ? task.clauses.filter((c) => Array.isArray(c))
-        : [
-              [1],
-              [-1, 2, 3],
-              [-1, -2],
-              [2, 3],
-          ];
+        : [[1], [-1, 2, 3], [-1, -2], [2, 3]];
     const result = propagate(clauses);
     let step = 0;
 
     yield {
         stepNumber: step,
-        entities: makeCells(clauses, clauses.map((c) => [c[0] as number, c[1] as number])),
+        entities: makeCells(
+            clauses,
+            clauses.map((c) => [c[0] as number, c[1] as number]),
+        ),
         edges: [],
         description: `Two-watched-literals propagation over ${clauses.length} clause(s).`,
         codeLineNumber: 0,
@@ -238,7 +244,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         else if (event.kind === "unit") states.set(event.clause, "highlight");
         else if (event.kind === "conflict") states.set(event.clause, "error");
         else if (event.kind === "init") states.set(event.clause, "comparing");
-        const line = event.kind === "move" ? 4 : event.kind === "unit" ? 6 : event.kind === "conflict" ? 5 : 1;
+        const line =
+            event.kind === "move"
+                ? 2
+                : event.kind === "unit"
+                  ? 3
+                  : event.kind === "conflict"
+                    ? 3
+                    : 1;
         yield {
             stepNumber: step,
             entities: makeCells(clauses, event.watches, states),
@@ -258,7 +271,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const finalStates = new Map<number, EntityState>(
-        clauses.map((_, index) => [index, result.conflict ? "error" : "sorted"] as [number, EntityState]),
+        clauses.map(
+            (_, index) => [index, result.conflict ? "error" : "sorted"] as [number, EntityState],
+        ),
     );
     const watches = result.watches;
     yield {
@@ -268,7 +283,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: result.conflict
             ? `Conflict reached after ${result.propagations} forced literal(s).`
             : `Propagation fixed ${assignmentList(result.assignment).length} variable(s) with ${result.propagations} forced literal(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             conflict: result.conflict,
@@ -309,12 +324,7 @@ const module: AlgorithmModule = {
     category: "searching",
     complexity: { time: "O(total literal visits)", space: "O(total literals)" },
     defaultInput: {
-        clauses: [
-            [1],
-            [-1, 2, 3],
-            [-1, -2],
-            [2, 3],
-        ],
+        clauses: [[1], [-1, 2, 3], [-1, -2], [2, 3]],
         numVars: 3,
     },
     visualType: "grid",
@@ -322,11 +332,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "for each clause, choose two literals to watch",
         "assign every unit clause and queue its falsified negation",
-        "pop a falsified literal and visit clauses watching it",
-        "if another literal is not false, move the watch there",
-        "if the other watch is true, the clause is already satisfied",
-        "if both watches are false, report a conflict",
-        "otherwise force the last open watched literal as a unit",
+        "pop a falsified literal: move a watch to a non-false literal or keep it when satisfied",
+        "if both watches are false report a conflict, otherwise force the last open literal",
         "done: report the forced assignment or the conflict",
     ],
 };

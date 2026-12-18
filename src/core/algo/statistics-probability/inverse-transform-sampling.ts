@@ -78,11 +78,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? [...task.probabilities]
         : [0.2, 0.3, 0.5];
     const probabilitySum = rawProbabilities.reduce((a, b) => a + b, 0);
-    const probabilities = probabilitySum === 0
-        ? rawProbabilities.map(() => 1 / rawProbabilities.length)
-        : rawProbabilities.map((p) => p / probabilitySum);
+    const probabilities =
+        probabilitySum === 0
+            ? rawProbabilities.map(() => 1 / rawProbabilities.length)
+            : rawProbabilities.map((p) => p / probabilitySum);
     const samples = Math.max(1, Math.min(5000, Math.floor(task.samples ?? 20)));
-    let seed = (Math.floor(task.seed ?? 12345) >>> 0) || 1;
+    let seed = Math.floor(task.seed ?? 12345) >>> 0 || 1;
 
     const cdf: number[] = [];
     let running = 0;
@@ -100,17 +101,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Building the CDF over ${values.length} outcome(s) for ${samples} deterministic draws.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { outcomes: values.length, values, probabilities, cdf: [...cdf], uniforms: [] as number[], draws: [] as number[], counts: [...counts] },
+        meta: {
+            outcomes: values.length,
+            values,
+            probabilities,
+            cdf: [...cdf],
+            uniforms: [] as number[],
+            draws: [] as number[],
+            counts: [...counts],
+        },
     };
     let step = 1;
     const uniforms: number[] = [];
     const draws: number[] = [];
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, cdf, -1, counts, false),
+        edges: [],
+        description: `Probabilities normalized and accumulated into the CDF ${cdf.map((c) => c.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            outcomes: values.length,
+            values,
+            probabilities,
+            cdf: [...cdf],
+            uniforms: [],
+            draws: [],
+            counts: [...counts],
+        },
+    };
 
     for (let i = 0; i < samples; i += 1) {
         const advanced = nextUniform(seed);
         seed = advanced[0];
         const u = advanced[1];
         uniforms.push(u);
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(values, cdf, -1, counts, false),
+                edges: [],
+                description: `Advance the seeded generator: first uniform u = ${u.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    outcomes: values.length,
+                    values,
+                    probabilities,
+                    cdf: [...cdf],
+                    uniforms: [...uniforms],
+                    draws: [...draws],
+                    counts: [...counts],
+                },
+            };
+        }
         let low = 0;
         let high = cdf.length - 1;
         while (low < high) {
@@ -126,16 +172,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         draws.push(sampledValue);
         counts[index] = (counts[index] ?? 0) + 1;
         if (samples <= 60 || i % Math.ceil(samples / 30) === 0) {
+            const meta = {
+                outcomes: values.length,
+                values,
+                probabilities,
+                cdf: [...cdf],
+                uniforms: [...uniforms],
+                draws: [...draws],
+                counts: [...counts],
+            };
             yield {
-                stepNumber: step,
+                stepNumber: step++,
                 entities: makeBars(values, cdf, index, counts, false),
                 edges: [],
-                description: `Draw ${i + 1}: u=${u.toFixed(6)} falls in outcome ${index}, value ${sampledValue}.`,
+                description: `Draw ${i + 1}: binary search finds the first CDF entry at least u=${u.toFixed(6)}, index ${index}.`,
                 codeLineNumber: 3,
                 layout: "array",
-                meta: { outcomes: values.length, values, probabilities, cdf: [...cdf], uniforms: [...uniforms], draws: [...draws], counts: [...counts] },
+                meta,
             };
-            step += 1;
+            if (i === 0) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(values, cdf, index, counts, false),
+                    edges: [],
+                    description: `Emit outcome ${sampledValue} at index ${index} as the sample.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta,
+                };
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(values, cdf, index, counts, false),
+                    edges: [],
+                    description: `Tally: outcome ${sampledValue} now has count ${counts[index]}.`,
+                    codeLineNumber: 5,
+                    layout: "array",
+                    meta,
+                };
+            }
         }
     }
 
@@ -147,7 +221,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `After ${samples} draws, empirical frequencies [${frequencies.map((f) => f.toFixed(3)).join(", ")}] track the target probabilities.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { outcomes: values.length, values, probabilities, cdf, uniforms, draws, counts, frequencies },
+        meta: {
+            outcomes: values.length,
+            values,
+            probabilities,
+            cdf,
+            uniforms,
+            draws,
+            counts,
+            frequencies,
+        },
     };
 }
 

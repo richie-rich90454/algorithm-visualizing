@@ -28,12 +28,12 @@ function bestLine(pts: Pt[]): { count: number; members: number[] } {
     let best = { count: Math.min(1, pts.length), members: pts.length > 0 ? [0] : [] };
     for (let i = 0; i < pts.length; i += 1) {
         const slopes = new Map<string, number[]>();
-        let dup = 0;
+        const duplicates: number[] = [];
         for (let j = i + 1; j < pts.length; j += 1) {
             let dx = (pts[j] as Pt)[0] - (pts[i] as Pt)[0],
                 dy = (pts[j] as Pt)[1] - (pts[i] as Pt)[1];
             if (dx === 0 && dy === 0) {
-                dup += 1;
+                duplicates.push(j);
                 continue;
             }
             const g = gcd(dx, dy);
@@ -49,10 +49,13 @@ function bestLine(pts: Pt[]): { count: number; members: number[] } {
             slopes.set(key, arr);
         }
         for (const members of slopes.values()) {
-            const total = members.length + 1 + dup;
-            if (total > best.count) best = { count: total, members: [i, ...members] };
+            const total = members.length + 1 + duplicates.length;
+            if (total > best.count)
+                best = { count: total, members: [i, ...duplicates, ...members] };
         }
-        if (slopes.size === 0 && dup + 1 > best.count) best = { count: dup + 1, members: [i] };
+        if (slopes.size === 0 && duplicates.length + 1 > best.count) {
+            best = { count: duplicates.length + 1, members: [i, ...duplicates] };
+        }
     }
     return best;
 }
@@ -105,11 +108,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { anchor: a },
         };
         const slopes = new Map<string, number>();
+        let anchorDuplicates = 0;
         for (let j = 0; j < pts.length; j += 1) {
             if (j === a) continue;
             let dx = (pts[j] as Pt)[0] - (pts[a] as Pt)[0],
                 dy = (pts[j] as Pt)[1] - (pts[a] as Pt)[1];
-            if (dx === 0 && dy === 0) continue;
+            if (dx === 0 && dy === 0) {
+                anchorDuplicates += 1;
+                continue;
+            }
             const g = gcd(dx, dy);
             dx /= g;
             dy /= g;
@@ -128,10 +135,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 state: k === a ? ("comparing" as EntityState) : e.state,
             })),
             edges: [],
-            description: `Anchor ${a}: duplicate-normalized slopes counted; best group ${top} plus anchor.`,
+            description: `Anchor ${a}: duplicate-normalized slopes counted; best group ${top} plus anchor and ${anchorDuplicates} duplicate(s).`,
             codeLineNumber: 2,
             layout: "point",
-            meta: { anchor: a, best: top + 1 },
+            meta: { anchor: a, best: top + 1 + anchorDuplicates },
         };
         yield {
             stepNumber: step++,
@@ -140,10 +147,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 state: k === a ? ("comparing" as EntityState) : e.state,
             })),
             edges: [],
-            description: `Anchor ${a}: best slope group = ${top} (+1 anchor = ${top + 1}).`,
+            description: `Anchor ${a}: best slope group = ${top} (+1 anchor +${anchorDuplicates} duplicate(s) = ${top + 1 + anchorDuplicates}).`,
             codeLineNumber: 3,
             layout: "point",
-            meta: { anchor: a, best: top + 1 },
+            meta: { anchor: a, best: top + 1 + anchorDuplicates },
         };
     }
     const best = bestLine(pts);
@@ -184,24 +191,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 const module: AlgorithmModule = {
     education: {
-        "intuition": "To find the line passing through the most points, treat each point in turn as an anchor and compute the direction to every other point. Normalizing each direction by the greatest common divisor of its components makes points on the same line share a key, so counting equal keys finds the best line through that anchor.",
-        "invariants": [
+        intuition:
+            "To find the line passing through the most points, treat each point in turn as an anchor and compute the direction to every other point. Normalizing each direction by the greatest common divisor of its components makes points on the same line share a key, so counting equal keys finds the best line through that anchor.",
+        invariants: [
             "The normalized direction pair (dx/g, dy/g) is identical for all points on one line through the anchor.",
             "Duplicate points at the anchor are counted separately.",
-            "The best count for an anchor includes the anchor itself."
+            "The best count for an anchor includes the anchor itself.",
         ],
-        "correctness": "Two points lie on the same line through the anchor exactly when their displacement vectors are positive scalar multiples, which is equivalent to having the same reduced direction after dividing by the gcd and fixing the sign. Grouping by that key therefore collects precisely the collinear points, and taking the maximum group over all anchors covers every possible line because any line contains at least one of its points as an anchor.",
-        "complexityRationale": "For each of n anchors the algorithm computes and hashes n-1 directions, costing O(n^2) time with gcd operations. Hash maps for one anchor at a time use O(n) space.",
-        "uses": [
+        correctness:
+            "Two points lie on the same line through the anchor exactly when their displacement vectors are positive scalar multiples, which is equivalent to having the same reduced direction after dividing by the gcd and fixing the sign. Grouping by that key therefore collects precisely the collinear points, and taking the maximum group over all anchors covers every possible line because any line contains at least one of its points as an anchor.",
+        complexityRationale:
+            "For each of n anchors the algorithm computes and hashes n-1 directions, costing O(n^2) time with gcd operations. Hash maps for one anchor at a time use O(n) space.",
+        uses: [
             "Detecting aligned features in image analysis",
             "Finding recurring slopes in scattered data",
-            "Solving the classic maximum-points-on-a-line problem"
+            "Solving the classic maximum-points-on-a-line problem",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 11 (hash tables)",
-            "Competitive Programming 3, Hall and Li, geometry chapter"
+            "Competitive Programming 3, Hall and Li, geometry chapter",
         ],
-        "workedExample": "For points (0,0), (1,1), (2,2), (1,0), (2,0), (2,1), anchoring at (0,0) gives reduced directions (1,1) twice and (1,0) twice. Including the anchor, the line y = x contains three points, which is the maximum."
+        workedExample:
+            "For points (0,0), (1,1), (2,2), (1,0), (2,0), (2,1), anchoring at (0,0) gives reduced directions (1,1) twice and (1,0) twice. Including the anchor, the line y = x contains three points, which is the maximum.",
     },
 
     id: "max-collinear-points-line-through-most",

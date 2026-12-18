@@ -75,9 +75,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const l = Math.max(0, Math.min(r[0], arr.length - 1));
     const rr = Math.max(l, Math.min(r[1], arr.length - 1));
+    yield {
+        stepNumber: step,
+        entities: cells(
+            arr,
+            new Map([
+                [l, "comparing"],
+                [rr, "comparing"],
+            ]),
+        ),
+        edges: [],
+        description: `Clamp the query range to [${l}, ${rr}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ops: step, left: l, right: rr },
+    };
+    step += 1;
     const slice = arr.slice(l, rr + 1);
-    const sum = slice.reduce((a, b) => a + b, 0);
-    const mn = Math.min(...slice);
     const hl = new Map<number, EntityState>(
         slice.map((_, k) => [l + k, "comparing"] as [number, EntityState]),
     );
@@ -85,44 +99,79 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(arr, hl),
         edges: [],
-        description: `Query [${l}, ${rr}] = [${slice.join(", ")}].`,
-        codeLineNumber: 1,
+        description: `Map the interval down with rank on each level: [${slice.join(", ")}].`,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { ops: step },
+    };
+    step += 1;
+    const sum = slice.reduce((a, b) => a + b, 0);
+    yield {
+        stepNumber: step,
+        entities: cells(arr, hl),
+        edges: [],
+        description: `Combine level counts into a range sum: ${sum}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ops: step, sum },
+    };
+    step += 1;
+    const mn = Math.min(...slice);
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map([[l, "sorted"]])),
+        edges: [],
+        description: `Minimum over the slice: ${mn}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { sum, min: mn },
     };
     step += 1;
     yield {
         stepNumber: step,
         entities: cells(arr, new Map([[l, "sorted"]])),
         edges: [],
-        description: `Range [${l}, ${rr}]: sum=${sum}, min=${mn} verified.`,
-        codeLineNumber: 2,
+        description: `Count operations: ${step} frame(s) across one query.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { sum, min: mn, ops: step },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map([[l, "sorted"]])),
+        edges: [],
+        description: `Done: range [${l}, ${rr}] has sum ${sum} and minimum ${mn}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { sum, min: mn },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A wavelet matrix is a wavelet tree stored level by level without pointers: at each bit level it stably partitions values into zeros then ones and records a bitvector plus the zero count. Range queries map an interval down level by level using rank on those bitvectors.",
-        "invariants": [
+        intuition:
+            "A wavelet matrix is a wavelet tree stored level by level without pointers: at each bit level it stably partitions values into zeros then ones and records a bitvector plus the zero count. Range queries map an interval down level by level using rank on those bitvectors.",
+        invariants: [
             "Each level bitvector records the bit of every value in that level order.",
             "The zero count is the offset where ones begin.",
-            "Stable partitioning preserves relative order within each bit group."
+            "Stable partitioning preserves relative order within each bit group.",
         ],
-        "correctness": "Stable partitioning keeps a mapped range contiguous at the next level, and rank on the bitvector gives the exact sub-interval for the desired bit. Repeating this over all bit levels yields the correct multiset of values in the range.",
-        "complexityRationale": "Each level does constant work per query via rank and there are O(log s) levels for alphabet size s, so queries are O(log s). One bitvector per level for n values gives O(n log s) space.",
-        "uses": [
+        correctness:
+            "Stable partitioning keeps a mapped range contiguous at the next level, and rank on the bitvector gives the exact sub-interval for the desired bit. Repeating this over all bit levels yields the correct multiset of values in the range.",
+        complexityRationale:
+            "Each level does constant work per query via rank and there are O(log s) levels for alphabet size s, so queries are O(log s). One bitvector per level for n values gives O(n log s) space.",
+        uses: [
             "Compressed text indexes",
             "Range quantile and rank queries",
-            "Succinct representations of sequences"
+            "Succinct representations of sequences",
         ],
-        "references": [
+        references: [
             "Claude, Navarro, and Ordonez, The Wavelet Matrix, 2015",
-            "Grossi, Gupta, and Vitter, High-Order Entropy-Compressed Text Indexes, 2003"
+            "Grossi, Gupta, and Vitter, High-Order Entropy-Compressed Text Indexes, 2003",
         ],
-        "workedExample": "Array [5,2,8,1,7,3] is stably partitioned by bits into zeros then ones at each level with the zero count recorded; query [1,4] maps its interval down with rank and recovers values 2, 8, 1, 7."
+        workedExample:
+            "Array [5,2,8,1,7,3] is stably partitioned by bits into zeros then ones at each level with the zero count recorded; query [1,4] maps its interval down with rank and recovers values 2, 8, 1, 7.",
     },
     id: "wavelet-matrix",
     name: "Wavelet Matrix",
@@ -132,13 +181,13 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "start with the raw array and no level bitvectors",
-        "stable-partition by the current bit into zeros then ones",
-        "record the bitvector plus the zero count as the offset",
-        "recurse on the reordered array for the next bit level",
-        "query range: map the interval down with rank on each level",
-        "combine level counts into the final range aggregate",
-        "done: bit levels index the array and the range answer verifies",
+        "initialize the wavelet matrix over the input array",
+        "clamp the query range to valid indices",
+        "map the interval down with rank on each level",
+        "combine level counts into a range sum",
+        "find the minimum over the slice",
+        "count operations across the query",
+        "done: report the range sum and minimum",
     ],
 };
 export default module;

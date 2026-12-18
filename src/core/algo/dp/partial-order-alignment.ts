@@ -59,16 +59,20 @@ function topological(nodes: string[], edges: Array<[string, string]>): string[] 
 }
 
 function buildGraph(dag: Dag): Graph {
-    const nodes = dag.nodes ?? ["s", "A1", "C1", "A2", "T1", "e"];
+    const nodes = (dag.nodes ?? ["s", "A1", "C1", "A2", "T1", "e"]).slice(0, 20);
     const bases = dag.bases ?? ["", "A", "C", "A", "T", ""];
-    const edges = dag.edges ?? [
-        ["s", "A1"],
-        ["s", "C1"],
-        ["A1", "A2"],
-        ["C1", "A2"],
-        ["A2", "T1"],
-        ["T1", "e"],
-    ];
+    const edges = (
+        dag.edges ?? [
+            ["s", "A1"],
+            ["s", "C1"],
+            ["A1", "A2"],
+            ["C1", "A2"],
+            ["A2", "T1"],
+            ["T1", "e"],
+        ]
+    )
+        .filter((e): e is [string, string] => Array.isArray(e) && e.length >= 2)
+        .slice(0, 60);
     const order = topological(nodes, edges) ?? nodes;
     const base = new Map<string, string>();
     nodes.forEach((node, i) => base.set(node, (bases[i] ?? "").slice(0, 1).toUpperCase()));
@@ -87,7 +91,9 @@ function buildGraph(dag: Dag): Graph {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const graph = buildGraph(task.dag ?? {});
-    const query = (task.query ?? "ACG").toUpperCase();
+    const query = String(task.query ?? "ACG")
+        .toUpperCase()
+        .slice(0, 20);
     const match = Number.isFinite(task.match) ? Number(task.match) : 2;
     const mismatch = Number.isFinite(task.mismatch) ? Number(task.mismatch) : -1;
     const gap = Number.isFinite(task.gap) ? Number(task.gap) : -2;
@@ -95,10 +101,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const order = graph.order;
     const rows = order.length;
     const cols = query.length + 1;
+    if (rows === 0) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: "Empty DAG: nothing to align.",
+            codeLineNumber: 0,
+            layout: "grid",
+            meta: { query, rows, cols },
+        };
+        return;
+    }
     const source = order[0] as string;
     const sink = order[order.length - 1] as string;
-    const dp: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(-Infinity));
-    const known: boolean[][] = Array.from({ length: rows }, () => new Array<boolean>(cols).fill(false));
+    const dp: number[][] = Array.from({ length: rows }, () =>
+        new Array<number>(cols).fill(-Infinity),
+    );
+    const known: boolean[][] = Array.from({ length: rows }, () =>
+        new Array<boolean>(cols).fill(false),
+    );
     const rowOf = new Map(order.map((node, i) => [node, i]));
 
     let step = 0;
@@ -190,11 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(`Process node ${node} (base "${base}").`, 3, [row, 0]);
         step += 1;
         for (let j = 0; j <= query.length; j += 1) {
-            yield snap(
-                `Node ${node}, query prefix of length ${j}.`,
-                4,
-                [row, j],
-            );
+            yield snap(`Node ${node}, query prefix of length ${j}.`, 4, [row, j]);
             step += 1;
             let best = -Infinity;
             if (isSink) {
@@ -232,7 +250,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 [row, j],
             );
             step += 1;
-            yield snap(`Store dp[${node}][${j}] = ${Number.isFinite(best) ? best.toFixed(0) : "-"}.`, 7, [row, j]);
+            yield snap(
+                `Store dp[${node}][${j}] = ${Number.isFinite(best) ? best.toFixed(0) : "-"}.`,
+                7,
+                [row, j],
+            );
             step += 1;
         }
     }

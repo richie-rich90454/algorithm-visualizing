@@ -29,7 +29,8 @@ function reference(matrix: number[][]) {
         for (let j = 0; j < n; j += 1) {
             let product = 0;
             for (let k = 0; k <= Math.min(i, j); k += 1) product += l[i]![k]! * l[j]![k]!;
-            if (pattern[i]![j]) patternError = Math.max(patternError, Math.abs(product - matrix[i]![j]!));
+            if (pattern[i]![j])
+                patternError = Math.max(patternError, Math.abs(product - matrix[i]![j]!));
             else if (Math.abs(product - matrix[i]![j]!) > 1e-9) dropped += 1;
         }
     }

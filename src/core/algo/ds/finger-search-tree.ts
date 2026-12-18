@@ -68,14 +68,18 @@ function fingerSearch(arr: number[], finger: number, query: number): Result {
         found: pos >= 0 ? 1 : 0,
         pos,
         probes,
-        finalFinger: pos >= 0 ? pos : probes[probes.length - 1] ?? f,
+        finalFinger: pos >= 0 ? pos : (probes[probes.length - 1] ?? f),
     };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { keys?: number[]; queries?: number[] } | null) ?? {};
     const keys = Array.from(
-        new Set(Array.isArray(task.keys) && task.keys.length > 0 ? task.keys : [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31]),
+        new Set(
+            Array.isArray(task.keys) && task.keys.length > 0
+                ? task.keys
+                : [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31],
+        ),
     ).sort((a, b) => a - b);
     const queries = Array.isArray(task.queries) ? task.queries : [15, 17, 16, 3, 31];
     let finger = Math.floor(keys.length / 2);
@@ -89,7 +93,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "cell" as const,
             label: String(value),
             value,
-            state: (index === hot ? "comparing" : index === finger ? "pivot" : "idle") as EntityState,
+            state: (index === hot
+                ? "comparing"
+                : index === finger
+                  ? "pivot"
+                  : "idle") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -108,44 +116,108 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    let firstQuery = true;
     for (const query of queries) {
         const result = fingerSearch(keys, finger, query);
         hits.push(result.found);
         positions.push(result.pos);
+        if (firstQuery) {
+            yield {
+                stepNumber: step,
+                entities: cells(finger),
+                edges: [],
+                description: `Query ${query}: compare it with the finger key ${keys[finger] ?? 0} at index ${finger}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: {
+                    keys: [...keys],
+                    finger,
+                    query,
+                    hits: [...hits],
+                    positions: [...positions],
+                },
+            };
+            step += 1;
+            firstQuery = false;
+        }
         for (const index of result.probes) {
             yield {
                 stepNumber: step,
                 entities: cells(index),
                 edges: [],
                 description: `Query ${query}: probe index ${index} holding ${keys[index] ?? 0} while galloping from the finger.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "grid",
-                meta: { keys: [...keys], finger, query, probe: index, probes: result.probes.length, hits: [...hits], positions: [...positions] },
+                meta: {
+                    keys: [...keys],
+                    finger,
+                    query,
+                    probe: index,
+                    probes: result.probes.length,
+                    hits: [...hits],
+                    positions: [...positions],
+                },
             };
             step += 1;
         }
-        finger = result.finalFinger;
+        yield {
+            stepNumber: step,
+            entities: cells(result.pos),
+            edges: [],
+            description: `Query ${query}: narrow the bracket with binary search over ${result.probes.length} probe(s).`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                keys: [...keys],
+                finger,
+                query,
+                pos: result.pos,
+                hits: [...hits],
+                positions: [...positions],
+            },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: cells(result.found ? result.pos : -1),
             edges: [],
             description:
                 result.found === 1
-                    ? `Query ${query}: hit at index ${result.pos} after ${result.probes.length} probe(s); finger moves there.`
-                    : `Query ${query}: miss after ${result.probes.length} probe(s); finger moves to the nearest key.`,
-            codeLineNumber: 7,
+                    ? `Query ${query}: final slot holds the key, hit at index ${result.pos}.`
+                    : `Query ${query}: final slot does not hold the key, miss.`,
+            codeLineNumber: result.found === 1 ? 4 : 5,
             layout: "grid",
-            meta: { keys: [...keys], finger, query, found: result.found, pos: result.pos, hits: [...hits], positions: [...positions] },
+            meta: {
+                keys: [...keys],
+                finger,
+                query,
+                found: result.found,
+                pos: result.pos,
+                hits: [...hits],
+                positions: [...positions],
+            },
         };
         step += 1;
+        finger = result.finalFinger;
     }
+
+    yield {
+        stepNumber: step,
+        entities: cells(finger),
+        edges: [],
+        description: `Move the finger to the last valid examined index ${finger}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { keys: [...keys], finger, hits, positions },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
         entities: cells(-1).map((entity) => ({ ...entity, state: "sorted" as EntityState })),
         edges: [],
         description: `All queries answered; the final finger sits at index ${finger}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 7,
         layout: "grid",
         meta: { keys: [...keys], hits, positions, finger },
     };
@@ -188,8 +260,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "sort the keys and start the finger at the middle",
-        "for each query compare it with the key at the finger",
-        "if they match report the finger index immediately",
+        "for each query compare it with the key at the finger, reporting a match immediately",
         "gallop outward doubling the step until the key is bracketed",
         "narrow the bracket with a standard binary search",
         "if the final slot holds the key report a hit",

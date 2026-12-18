@@ -22,4 +22,18 @@ describe("AvlTree", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("keeps a hand-checked balanced shape", () => {
+        const frames = [...avlTree.run({ inserts: [10, 20, 30] })];
+        const final = frames.at(-1)!;
+        const root = final.entities.find((entity) => entity.metadata.parentId === "root");
+        // The classic 10-20-30 case must rotate to 20 as the root.
+        expect(root?.value).toBe(20);
+        const values = final.entities.map((entity) => Number(entity.value)).sort((a, b) => a - b);
+        expect(values).toEqual([10, 20, 30]);
+        const defaultFinal = [...avlTree.run(avlTree.defaultInput)].at(-1)!;
+        expect(
+            defaultFinal.entities.map((entity) => Number(entity.value)).sort((a, b) => a - b),
+        ).toEqual([10, 20, 25, 30, 40, 50]);
+    });
 });

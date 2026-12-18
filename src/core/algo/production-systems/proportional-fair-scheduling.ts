@@ -46,7 +46,12 @@ export function pfArgmax(rates: number[], averages: number[]): number {
 }
 
 /** Advance one proportional-fair slot and return the updated average throughputs. */
-export function pfStep(slot: number, rates: number[], averages: number[], window: number): { averages: number[]; step: PfStep } {
+export function pfStep(
+    slot: number,
+    rates: number[],
+    averages: number[],
+    window: number,
+): { averages: number[]; step: PfStep } {
     const served = pfArgmax(rates, averages);
     const next = averages.slice();
     const tau = Math.max(1, window);
@@ -76,7 +81,13 @@ function makeCells(rates: number[][], steps: PfStep[]): VisualEntity[] {
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row, col, user: col, served: served ? 1 : 0, ratio: step.ratios[col] ?? 0 },
+                metadata: {
+                    row,
+                    col,
+                    user: col,
+                    served: served ? 1 : 0,
+                    ratio: step.ratios[col] ?? 0,
+                },
             });
         });
     });
@@ -85,16 +96,19 @@ function makeCells(rates: number[][], steps: PfStep[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rates?: number[][]; window?: number } | null) ?? {};
-    const rates = Array.isArray(task.rates) && task.rates.length > 0
-        ? task.rates.map((row) => (Array.isArray(row) ? row.map((v) => Math.max(0, Number(v) || 0)) : []))
-        : [
-            [8, 1, 1],
-            [2, 9, 1],
-            [8, 1, 1],
-            [1, 2, 10],
-            [8, 2, 1],
-            [1, 9, 2],
-        ];
+    const rates =
+        Array.isArray(task.rates) && task.rates.length > 0
+            ? task.rates.map((row) =>
+                  Array.isArray(row) ? row.map((v) => Math.max(0, Number(v) || 0)) : [],
+              )
+            : [
+                  [8, 1, 1],
+                  [2, 9, 1],
+                  [8, 1, 1],
+                  [1, 2, 10],
+                  [8, 2, 1],
+                  [1, 9, 2],
+              ];
     const width = rates[0]?.length ?? 3;
     const window = Math.max(1, Math.floor(Number(task.window ?? 4)) || 4);
     let averages = Array.from({ length: width }, () => 1e-6);
@@ -114,16 +128,96 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let slot = 0; slot < rates.length; slot += 1) {
         const row = rates[slot] ?? [];
+        if (slot === 0) {
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(rates, steps),
+                edges: [],
+                description: `Slot 0 reads rates [${row.join(", ")}] for ${row.length} user(s).`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { rows: steps.length, cols: width, served: [], averages: [...averages] },
+            };
+            stepNumber += 1;
+        }
+        const before = averages;
         const result = pfStep(slot, row, averages, window);
         averages = result.averages;
         steps.push(result.step);
         const servedCount = steps.filter((s) => s.served >= 0).length;
+        if (slot === 0) {
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(rates, steps),
+                edges: [],
+                description: `Computed each user ratio as rate over average: [${result.step.ratios.map((r) => r.toFixed(2)).join(", ")}].`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: {
+                    rows: steps.length,
+                    cols: width,
+                    served: result.step.served,
+                    ratios: result.step.ratios,
+                    averages: [...before],
+                },
+            };
+            stepNumber += 1;
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(rates, steps),
+                edges: [],
+                description: `Gave slot 0 to user ${result.step.served}, which has the largest ratio.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: {
+                    rows: steps.length,
+                    cols: width,
+                    served: result.step.served,
+                    ratios: result.step.ratios,
+                    averages: [...before],
+                },
+            };
+            stepNumber += 1;
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(rates, steps),
+                edges: [],
+                description: `Moved served user ${result.step.served}'s average from ${(before[result.step.served] ?? 0).toFixed(4)} toward its rate to ${(averages[result.step.served] ?? 0).toFixed(4)}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: steps.length,
+                    cols: width,
+                    served: result.step.served,
+                    averages: [...averages],
+                },
+            };
+            stepNumber += 1;
+            const unserved = averages
+                .map((value, user) => ({ user, value }))
+                .filter(({ user }) => user !== result.step.served);
+            yield {
+                stepNumber: stepNumber,
+                entities: makeCells(rates, steps),
+                edges: [],
+                description: `Decayed unserved averages: ${unserved.map(({ user, value }) => `u${user}=${value.toFixed(4)}`).join(", ")}.`,
+                codeLineNumber: 5,
+                layout: "grid",
+                meta: {
+                    rows: steps.length,
+                    cols: width,
+                    served: result.step.served,
+                    averages: [...averages],
+                },
+            };
+            stepNumber += 1;
+        }
         yield {
             stepNumber: stepNumber,
             entities: makeCells(rates, steps),
             edges: [],
             description: `Slot ${slot}: served user ${result.step.served}, ratios ${result.step.ratios.map((r) => r.toFixed(2)).join(", ")}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 6,
             layout: "grid",
             meta: {
                 rows: steps.length,
@@ -137,13 +231,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber += 1;
     }
 
-    const counts = Array.from({ length: width }, (_, user) => steps.filter((s) => s.served === user).length);
+    const counts = Array.from(
+        { length: width },
+        (_, user) => steps.filter((s) => s.served === user).length,
+    );
     yield {
         stepNumber: stepNumber,
         entities: makeCells(rates, steps),
         edges: [],
         description: `Scheduling finished with service counts ${counts.join(", ")} across ${width} user(s).`,
-        codeLineNumber: 2,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: steps.length,

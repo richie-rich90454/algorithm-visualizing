@@ -7,7 +7,10 @@ import type { VisualFrame } from "@/types";
 const rows = [[3], [8], [1], [12], [5], [10], [7], [9], [18], [2]];
 
 function reference(input: number[][], divisor: number, factor: number, limit: number): number[][] {
-    return input.filter((row) => (row[0] ?? 0) % divisor === 0).slice(0, limit).map((row) => row.map((value) => value * factor));
+    return input
+        .filter((row) => (row[0] ?? 0) % divisor === 0)
+        .slice(0, limit)
+        .map((row) => row.map((value) => value * factor));
 }
 
 function checkFrames(frames: VisualFrame[]): void {

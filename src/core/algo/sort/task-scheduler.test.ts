@@ -74,7 +74,9 @@ describe("Task Scheduler", () => {
         for (const testCase of CASES) {
             const frames = collect(testCase);
             const last = frames[frames.length - 1];
-            expect(last?.meta.answer, JSON.stringify(testCase)).toBe(bruteForce(testCase.tasks, testCase.cooldown));
+            expect(last?.meta.answer, JSON.stringify(testCase)).toBe(
+                bruteForce(testCase.tasks, testCase.cooldown),
+            );
         }
     });
 
@@ -105,7 +107,10 @@ describe("Task Scheduler", () => {
     });
 
     it("terminates on empty and single-task inputs", () => {
-        const inputs: unknown[] = [{ tasks: [], cooldown: 3 }, { tasks: [7], cooldown: 0 }];
+        const inputs: unknown[] = [
+            { tasks: [], cooldown: 3 },
+            { tasks: [7], cooldown: 0 },
+        ];
         for (const input of inputs) {
             let frames = 0;
             for (const frame of mod.run(input)) {

@@ -60,7 +60,13 @@ function gini(labels: number[], indices: number[]): number {
 }
 
 /** Grow one depth-limited CART tree on the supplied example indices. */
-function buildTree(xs: number[], labels: number[], indices: number[], depth: number, maxDepth: number): TreeNode {
+function buildTree(
+    xs: number[],
+    labels: number[],
+    indices: number[],
+    depth: number,
+    maxDepth: number,
+): TreeNode {
     const leaf = (): TreeNode => ({ label: majority(labels, indices) });
     if (indices.length <= 1 || depth >= maxDepth || gini(labels, indices) === 0) {
         return leaf();
@@ -203,7 +209,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(0, false),
+        edges: [],
+        description: `Seeded generator drew ${numTrees} bootstrap sample(s) of ${drawSize} indices each.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: n, cols, numTrees, bootstraps: JSON.stringify(bootstraps), predictions },
+    };
+    step += 1;
+
     for (let t = 0; t < numTrees; t += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeEntities(0, false),
+            edges: [],
+            description: `Tree ${t + 1} bootstrap sample: [${(bootstraps[t] ?? []).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: n,
+                cols,
+                numTrees,
+                treesBuilt: t,
+                bootstraps: JSON.stringify(bootstraps),
+                predictions,
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeEntities(0, false),
+            edges: [],
+            description: `Tree ${t + 1} root split at ${trees[t]?.threshold === undefined ? "a leaf" : `x <= ${trees[t]!.threshold!.toFixed(3)}`} (lowest weighted Gini).`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: n,
+                cols,
+                numTrees,
+                treesBuilt: t,
+                bootstraps: JSON.stringify(bootstraps),
+                predictions,
+            },
+        };
+        step += 1;
+
         yield {
             stepNumber: step,
             entities: makeEntities(t + 1, false),
@@ -226,9 +279,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeEntities(numTrees, true),
+        entities: makeEntities(numTrees, false),
         edges: [],
         description: `Majority vote of ${numTrees} trees gives predictions ${predictions.join("")}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols,
+            numTrees,
+            treesBuilt: numTrees,
+            bootstraps: JSON.stringify(bootstraps),
+            votes: votes.flat(),
+            predictions,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeEntities(numTrees, true),
+        edges: [],
+        description: `Done: forest predictions ${predictions.join("")} with training accuracy ${(n > 0 ? predictions.filter((p, i) => p === labels[i]).length / n : 0).toFixed(3)}.`,
         codeLineNumber: 6,
         layout: "grid",
         meta: {
@@ -239,7 +311,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bootstraps: JSON.stringify(bootstraps),
             votes: votes.flat(),
             predictions,
-            accuracy: predictions.filter((p, i) => p === labels[i]).length / n,
+            accuracy: n > 0 ? predictions.filter((p, i) => p === labels[i]).length / n : 0,
         },
     };
 }

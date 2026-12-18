@@ -13,8 +13,15 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-interface Vec { q: number[]; k: number[]; v: number[] }
-interface SegmentMemory { keys: number[][]; values: number[][] }
+interface Vec {
+    q: number[];
+    k: number[];
+    v: number[];
+}
+interface SegmentMemory {
+    keys: number[][];
+    values: number[][];
+}
 
 export interface TransformerXlResult {
     weights: number[][];
@@ -54,7 +61,7 @@ export function transformerXlAttention(
         const scores: number[] = [];
         const rels: number[] = [];
         for (let j = 0; j < totalKeys; j += 1) {
-            const distance = (m + i) - j;
+            const distance = m + i - j;
             const relIndex = Math.min(relativeBias.length - 1, Math.max(0, distance));
             rels.push(relIndex);
             const bias = relativeBias[relIndex] ?? 0;
@@ -88,7 +95,12 @@ function makeCells(result: TransformerXlResult, memoryLength: number): VisualEnt
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row: r, col: c, fromMemory: isMemory, relative: result.relativeIndices[r]?.[c] ?? 0 },
+                metadata: {
+                    row: r,
+                    col: c,
+                    fromMemory: isMemory,
+                    relative: result.relativeIndices[r]?.[c] ?? 0,
+                },
             });
         });
     });
@@ -96,20 +108,28 @@ function makeCells(result: TransformerXlResult, memoryLength: number): VisualEnt
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as Partial<{
-        current: Vec[];
-        memory: SegmentMemory;
-        relativeBias: number[];
-    }> | null) ?? {};
-    const current: Vec[] = Array.isArray(task.current) && task.current.length > 0
-        ? task.current
-        : [
-            { q: [1, 0], k: [1, 0.2], v: [1, 0] },
-            { q: [0.2, 1], k: [0.1, 1], v: [0, 1] },
-        ];
+    const task =
+        (input as Partial<{
+            current: Vec[];
+            memory: SegmentMemory;
+            relativeBias: number[];
+        }> | null) ?? {};
+    const current: Vec[] =
+        Array.isArray(task.current) && task.current.length > 0
+            ? task.current
+            : [
+                  { q: [1, 0], k: [1, 0.2], v: [1, 0] },
+                  { q: [0.2, 1], k: [0.1, 1], v: [0, 1] },
+              ];
     const memory: SegmentMemory = task.memory ?? {
-        keys: [[0.8, 0.4], [-0.5, 0.9]],
-        values: [[2, 0], [0, 3]],
+        keys: [
+            [0.8, 0.4],
+            [-0.5, 0.9],
+        ],
+        values: [
+            [2, 0],
+            [0, 3],
+        ],
     };
     const relativeBias: number[] = Array.isArray(task.relativeBias)
         ? task.relativeBias
@@ -131,24 +151,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(result, m),
+        edges: [],
+        description: `Concatenate ${m} cached memory keys/values with ${n} current ones: ${m + n} keys in total.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...baseMeta, outputs: result.outputs.flat() },
+    };
+    step += 1;
+
     for (let i = 0; i < n; i += 1) {
-        yield {
-            stepNumber: step,
-            entities: makeCells(result, m),
-            edges: [],
-            description: `Query ${i} adds relative bias by distance, then softmaxes over memory and current keys.`,
-            codeLineNumber: i === 0 ? 2 : 3,
-            layout: "grid",
-            meta: { ...baseMeta, current: i, outputs: result.outputs.flat() },
-        };
-        step += 1;
+        const rels = result.relativeIndices[i] ?? [];
+        const lines: Array<[number, string]> = [
+            [
+                2,
+                `Query ${i}: distances to the keys are [${rels.map((rel, j) => m + i - j).join(", ")}].`,
+            ],
+            [
+                3,
+                `Query ${i}: clamped relative indices [${rels.join(", ")}] look up the bias table.`,
+            ],
+            [4, `Query ${i}: scaled dot product plus bias forms each score.`],
+            [5, `Query ${i}: softmax the scores and average memory plus current values.`],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(result, m),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "grid",
+                meta: { ...baseMeta, current: i, outputs: result.outputs.flat() },
+            };
+            step += 1;
+        }
     }
 
     yield {
         stepNumber: step,
         entities: makeCells(result, m),
         edges: [],
-        description: "Done: each output averages memory and current values under relative-position-aware weights.",
+        description:
+            "Done: each output averages memory and current values under relative-position-aware weights.",
         codeLineNumber: 5,
         layout: "grid",
         meta: { ...baseMeta, outputs: result.outputs.flat(), done: true },
@@ -189,7 +236,16 @@ const module: AlgorithmModule = {
             { q: [1, 0], k: [1, 0.2], v: [1, 0] },
             { q: [0.2, 1], k: [0.1, 1], v: [0, 1] },
         ],
-        memory: { keys: [[0.8, 0.4], [-0.5, 0.9]], values: [[2, 0], [0, 3]] },
+        memory: {
+            keys: [
+                [0.8, 0.4],
+                [-0.5, 0.9],
+            ],
+            values: [
+                [2, 0],
+                [0, 3],
+            ],
+        },
         relativeBias: [0.1, 0.05, 0, -0.05, -0.1, -0.2],
     },
     visualType: "grid",

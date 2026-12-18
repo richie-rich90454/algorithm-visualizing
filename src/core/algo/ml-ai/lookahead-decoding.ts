@@ -23,11 +23,7 @@ function makeCells(matrix: Cell[][], revealed: number, current: number): VisualE
         for (let col = 0; col < cells.length; col += 1) {
             const value = cells[col] ?? null;
             const hidden = row >= revealed || value === null;
-            const state: EntityState = hidden
-                ? "unvisited"
-                : row === current
-                  ? "active"
-                  : "sorted";
+            const state: EntityState = hidden ? "unvisited" : row === current ? "active" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -47,7 +43,7 @@ function makeCells(matrix: Cell[][], revealed: number, current: number): VisualE
 
 /** A deterministic stand-in for the target model's greedy next token. */
 function nextToken(token: number, vocab: number, a: number, b: number): number {
-    return ((token * a + b) % vocab + vocab) % vocab;
+    return (((token * a + b) % vocab) + vocab) % vocab;
 }
 
 /** Verify the guessed window in one pass and return the accepted prefix. */
@@ -74,15 +70,14 @@ function verify(draft: number[], start: number, vocab: number, a: number, b: num
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             start?: number;
             draft?: number[];
             vocab?: number;
             a?: number;
             b?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const vocab = Math.max(2, Math.floor(task.vocab ?? 10));
     const a = Math.floor(task.a ?? 3);
     const b = Math.floor(task.b ?? 1);
@@ -111,21 +106,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const captions = [
         "The lookahead branch guesses a window of future tokens.",
         "The target model produces the expected greedy token at each position.",
-        "Verify each guess in parallel; accept the matching prefix and stop at the first mismatch.",
-        `Accepted ${result.accepted.length} token(s) and appended correction ${result.correction}.`,
+        "Verify each guess in order against the accepted prefix.",
+        "Accept a guess while it equals the greedy token.",
+        "Stop at the first mismatch and record the correction.",
+        `Done: commit ${result.accepted.length} accepted token(s) plus correction ${result.correction}.`,
     ];
-    const lines = [0, 1, 2, 3];
+    const lines = [0, 1, 2, 3, 4, 5];
     for (let frame = 0; frame < captions.length; frame += 1) {
         yield {
             stepNumber: frame,
-            entities: makeCells(matrix, frame + 1, frame),
+            entities: makeCells(matrix, Math.min(frame + 1, 4), Math.min(frame, width - 1)),
             edges: [],
             description: captions[frame] ?? "",
             codeLineNumber: lines[frame] ?? 0,
             layout: "grid",
             meta: {
                 ...base,
-                phase: frame === 0 ? "guess" : frame === 3 ? "commit" : "verify",
+                phase: frame === 0 ? "guess" : frame >= 5 ? "commit" : "verify",
                 accepted: result.accepted,
                 correction: result.correction,
                 output: result.output,

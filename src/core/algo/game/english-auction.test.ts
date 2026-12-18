@@ -49,7 +49,10 @@ function bruteAuction(valuations: number[], increment: number): { winner: number
         previous = survivors;
         price += increment;
         if (price > Math.max(...valuations) + increment) {
-            return { winner: valuations.indexOf(Math.max(...valuations)), price: price - increment };
+            return {
+                winner: valuations.indexOf(Math.max(...valuations)),
+                price: price - increment,
+            };
         }
     }
     return { winner: -1, price: 0 };

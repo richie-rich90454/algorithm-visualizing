@@ -43,7 +43,10 @@ export function whirlpoolRound(state: number[], key: number[], round: number): n
     const subbed = state.map(substitute);
     const shift = round % WIDTH;
     const rotated = subbed.map((_, i) => subbed[(i + shift) % WIDTH] ?? 0);
-    const diffused = rotated.map((_, i) => (rotated[i] ?? 0) ^ (rotated[(i + 1) % WIDTH] ?? 0) ^ (rotated[(i + 3) % WIDTH] ?? 0));
+    const diffused = rotated.map(
+        (_, i) =>
+            (rotated[i] ?? 0) ^ (rotated[(i + 1) % WIDTH] ?? 0) ^ (rotated[(i + 3) % WIDTH] ?? 0),
+    );
     return diffused.map((value, i) => (value ^ ((round * 16 + i) & 0xff) ^ (key[i] ?? 0)) & 0xff);
 }
 
@@ -81,7 +84,12 @@ export function whirlpoolHash(message: number[]): number[] {
     return state;
 }
 
-function rowCells(row: number, bytes: number[], state: EntityState, revealed: number): VisualEntity[] {
+function rowCells(
+    row: number,
+    bytes: number[],
+    state: EntityState,
+    revealed: number,
+): VisualEntity[] {
     return Array.from({ length: WIDTH }, (_, col) => {
         const value = bytes[col] ?? 0;
         return {
@@ -114,9 +122,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const frame = (blockIndex: number, description: string, line: number): VisualFrame => ({
         stepNumber: step++,
         entities: [
-            ...rowCells(0, blockIndex >= 0 ? (blocks[blockIndex] ?? []) : [], blockIndex >= 0 ? "active" : "unvisited", WIDTH),
+            ...rowCells(
+                0,
+                blockIndex >= 0 ? (blocks[blockIndex] ?? []) : [],
+                blockIndex >= 0 ? "active" : "unvisited",
+                WIDTH,
+            ),
             ...rowCells(1, state, "pivot", WIDTH),
-            ...rowCells(2, blockIndex === blocks.length - 1 ? digest : [], "sorted", blockIndex === blocks.length - 1 ? WIDTH : 0),
+            ...rowCells(
+                2,
+                blockIndex === blocks.length - 1 ? digest : [],
+                "sorted",
+                blockIndex === blocks.length - 1 ? WIDTH : 0,
+            ),
         ],
         edges: [],
         description,
@@ -134,13 +152,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     yield frame(-1, "Initialize the eight-byte chaining value.", 0);
+    yield frame(-1, `Pad the message with 0x80 and zeros to ${blocks.length} block(s).`, 1);
     for (let i = 0; i < blocks.length; i += 1) {
         const key = [...state];
+        yield frame(i, `Block ${i + 1}: key = the current state.`, 2);
         const cipher = wCipher(blocks[i] ?? [], key);
-        state = cipher.map((value, j) => (value ^ (key[j] ?? 0) ^ ((blocks[i] ?? [])[j] ?? 0)) & 0xff);
-        yield frame(i, `Absorb block ${i + 1}: compress with W, then feed forward the block and old state.`, 1);
+        yield frame(i, `Block ${i + 1}: cipher = W(block) under that key.`, 3);
+        state = cipher.map(
+            (value, j) => (value ^ (key[j] ?? 0) ^ ((blocks[i] ?? [])[j] ?? 0)) & 0xff,
+        );
+        yield frame(
+            i,
+            `Absorb block ${i + 1}: state = cipher xor key xor block (Miyaguchi-Preneel).`,
+            4,
+        );
     }
-    yield frame(blocks.length - 1, `Final chaining value is the toy Whirlpool digest ${toHex(digest)}.`, 2);
+    yield frame(
+        blocks.length - 1,
+        `After the last block, output the state as digest ${toHex(digest)}.`,
+        5,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -152,11 +183,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "state ← the initial chaining value",
+        "state = the initial chaining value",
         "pad the message with 0x80 and zeros to a whole number of blocks",
-        "for each block: key ← the current state",
-        "cipher ← W(block) under that key, using substitution, rotation, diffusion, and constants",
-        "state ← cipher xor key xor block (Miyaguchi-Preneel feed-forward)",
+        "for each block: key = the current state",
+        "cipher = W(block) under that key, using substitution, rotation, diffusion, and constants",
+        "state = cipher xor key xor block (Miyaguchi-Preneel feed-forward)",
         "after the last block, output the state as the digest",
     ],
     education: {

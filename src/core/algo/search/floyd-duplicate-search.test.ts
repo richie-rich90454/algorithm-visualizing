@@ -22,4 +22,26 @@ describe("FloydDuplicateSearch", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("reports the cycle entry that a counting oracle calls the duplicate", () => {
+        const cases = [
+            [1, 3, 4, 2, 2],
+            [2, 2, 1],
+            [1, 2, 3, 3, 4],
+            [3, 1, 3, 4, 2],
+        ];
+        for (const array of cases) {
+            const frames = [...floydDuplicateSearch.run({ array })];
+            const counts = new Map<number, number>();
+            let expected = -1;
+            for (const value of array) {
+                counts.set(value, (counts.get(value) ?? 0) + 1);
+                if ((counts.get(value) ?? 0) > 1 && expected < 0) expected = value;
+            }
+            const entryFrame = frames.filter((frame) => frame.codeLineNumber === 3).at(-1)!;
+            expect(entryFrame.meta["cycleEntry"]).toBe(expected);
+            const last = frames[frames.length - 1]!;
+            expect(array[last.meta["foundIndex"] as number]).toBe(expected);
+        }
+    });
 });

@@ -102,29 +102,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { hit },
     };
+    yield {
+        stepNumber: step + 1,
+        entities: cells(bits),
+        edges: [],
+        description: `Done: ${keys.length} keys stored; member ${q} ${hit ? "possibly present" : "definitely absent"}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { hit },
+    };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "An xor filter builds a table where the xor of three hashed slots equals each key fingerprint. Construction peels keys that have a unique slot and assigns values so the relation holds; a query xors three slots and compares with the fingerprint.",
-        "invariants": [
+        intuition:
+            "An xor filter builds a table where the xor of three hashed slots equals each key fingerprint. Construction peels keys that have a unique slot and assigns values so the relation holds; a query xors three slots and compares with the fingerprint.",
+        invariants: [
             "For every stored key the xor of its three slots equals its fingerprint.",
             "Peeling order guarantees construction succeeds when the table is sized generously.",
-            "A mismatch proves nonmembership."
+            "A mismatch proves nonmembership.",
         ],
-        "correctness": "A present key has three slots set so their xor is the fingerprint, so the query matches. A nonmember xor combines other keys assignments and matching would require a rare collision, so a mismatch definitively proves absence.",
-        "complexityRationale": "Construction and lookup each do a constant number of hash and xor operations, O(1) expected. The table stores about 1.23 fingerprints per key, O(n) space.",
-        "uses": [
+        correctness:
+            "A present key has three slots set so their xor is the fingerprint, so the query matches. A nonmember xor combines other keys assignments and matching would require a rare collision, so a mismatch definitively proves absence.",
+        complexityRationale:
+            "Construction and lookup each do a constant number of hash and xor operations, O(1) expected. The table stores about 1.23 fingerprints per key, O(n) space.",
+        uses: [
             "Approximate membership tests with better space than bloom filters",
             "Key-value store lookups that avoid disk reads",
-            "Network and database filters"
+            "Network and database filters",
         ],
-        "references": [
+        references: [
             "Walzer, Xor Filters: Faster and Smaller Than Bloom and Cuckoo Filters, Journal of Experimental Algorithmics 2020",
-            "XOR Filters (canonical reference)"
+            "XOR Filters (canonical reference)",
         ],
-        "workedExample": "Add keys 5, 17, 9; peeling assigns each a unique slot lane and sets values so the xor of three slots gives its fingerprint. Query 17 xors its slots and matches, while a key whose xor differs is reported absent."
+        workedExample:
+            "Add keys 5, 17, 9; peeling assigns each a unique slot lane and sets values so the xor of three slots gives its fingerprint. Query 17 xors its slots and matches, while a key whose xor differs is reported absent.",
     },
     id: "xor-filter",
     name: "Xor Filter",
@@ -135,9 +147,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty table sized for three-hash construction",
-        "hash key into three candidate positions",
-        "construct so the xor of the three slots equals the fingerprint",
-        "peeling order guarantees construction succeeds when sized right",
+        "hash key into three candidate positions and construct the xor relation",
         "query xors the three slots and compares to the fingerprint",
         "match means possibly present, mismatch means definitely absent",
         "done: filter holds all keys and the query verdict is reported",

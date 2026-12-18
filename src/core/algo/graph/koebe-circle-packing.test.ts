@@ -71,7 +71,9 @@ describe("Koebe Circle Packing", () => {
     it("produces tangent circles on edges and no overlaps off edges", () => {
         const final = framesOf(mod.defaultInput).at(-1);
         const radii = parseMap(String(final?.meta.radii));
-        const points = new Map((final?.entities ?? []).map((e) => [e.label, [e.x, e.y] as [number, number]]));
+        const points = new Map(
+            (final?.entities ?? []).map((e) => [e.label, [e.x, e.y] as [number, number]]),
+        );
         const labels = [...points.keys()];
         const graph = (mod.defaultInput as { graph: Record<string, string[]> }).graph;
         const edges = new Set<string>();

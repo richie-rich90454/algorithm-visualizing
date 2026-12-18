@@ -66,7 +66,12 @@ function betaSample(alpha: number, beta: number, rng: () => number): number {
 }
 
 /** Build posterior-mean bars for every arm. */
-function makeBars(alpha: number[], beta: number[], chosen: number, finalBest: number): VisualEntity[] {
+function makeBars(
+    alpha: number[],
+    beta: number[],
+    chosen: number,
+    finalBest: number,
+): VisualEntity[] {
     return alpha.map((a, index) => {
         const mean = a / (a + (beta[index] ?? 0));
         let state: EntityState = "idle";
@@ -90,9 +95,10 @@ function makeBars(alpha: number[], beta: number[], chosen: number, finalBest: nu
 /** The Thompson sampling generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rates?: number[]; rounds?: number; seed?: number } | null) ?? {};
-    const rates = Array.isArray(task.rates) && task.rates.length > 0
-        ? task.rates.map(Number)
-        : [0.15, 0.75, 0.4];
+    const rates =
+        Array.isArray(task.rates) && task.rates.length > 0
+            ? task.rates.map(Number)
+            : [0.15, 0.75, 0.4];
     const rounds = typeof task.rounds === "number" ? Math.max(1, Math.floor(task.rounds)) : 40;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 17;
     const rng = makeRng(seed);
@@ -127,27 +133,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
 
     for (let round = 1; round <= rounds; round += 1) {
+        const detailed = round === 1;
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(alpha, beta, -1, -1),
+                edges: [],
+                description: "Round 1 begins.",
+                codeLineNumber: 1,
+                layout: "array",
+                meta: frameMeta(round - 1, -1, 0, []),
+            };
+        }
         const sampled = alpha.map((a, index) => betaSample(a, beta[index] as number, rng));
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(alpha, beta, -1, -1),
+                edges: [],
+                description: `Sample one rate per arm from its Beta posterior: [${sampled.map((s) => s.toFixed(2)).join(", ")}].`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: frameMeta(round - 1, -1, 0, sampled),
+            };
+        }
         let chosen = 0;
         for (let i = 1; i < arms; i += 1) {
             if ((sampled[i] as number) > (sampled[chosen] as number)) chosen = i;
         }
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(alpha, beta, chosen, -1),
+                edges: [],
+                description: `Pull the arm with the largest sample: arm ${chosen}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: frameMeta(round - 1, chosen, 0, sampled),
+            };
+        }
         const reward = rng() < (rates[chosen] as number) ? 1 : 0;
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(alpha, beta, chosen, -1),
+                edges: [],
+                description: `Observe the Bernoulli reward ${reward} from arm ${chosen}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: frameMeta(round - 1, chosen, reward, sampled),
+            };
+        }
         pulls[chosen] = (pulls[chosen] as number) + 1;
         if (reward === 1) alpha[chosen] = (alpha[chosen] as number) + 1;
         else beta[chosen] = (beta[chosen] as number) + 1;
         rewards[chosen] = (rewards[chosen] as number) + reward;
 
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(alpha, beta, chosen, -1),
             edges: [],
-            description: `Round ${round}: sampled rates [${sampled.map((s) => s.toFixed(2)).join(", ")}]; pulled arm ${chosen} and got reward ${reward}.`,
-            codeLineNumber: 1,
+            description: `Round ${round}: ${reward === 1 ? "alpha" : "beta"} of arm ${chosen} incremented to ${reward === 1 ? alpha[chosen] : beta[chosen]}.`,
+            codeLineNumber: 5,
             layout: "array",
             meta: frameMeta(round, chosen, reward, sampled),
         };
-        step += 1;
     }
 
     let best = 0;
@@ -158,10 +208,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(alpha, beta, -1, best),
         edges: [],
-        description: `After ${rounds} rounds, arm ${best} was pulled most often (${pulls[best]} times); posterior means [${alpha.map((a, i) => (a / (a + (beta[i] as number))).toFixed(2)).join(", ")}].`,
-        codeLineNumber: 4,
+        description: `Done: after ${rounds} rounds, arm ${best} was pulled most often (${pulls[best]} times); posterior means [${alpha.map((a, i) => (a / (a + (beta[i] as number))).toFixed(2)).join(", ")}].`,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { ...frameMeta(rounds, best, 0, new Array<number>(arms).fill(0)), best, bestRate: rates[best] },
+        meta: {
+            ...frameMeta(rounds, best, 0, new Array<number>(arms).fill(0)),
+            best,
+            bestRate: rates[best],
+        },
     };
 }
 

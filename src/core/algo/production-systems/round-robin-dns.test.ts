@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import mod from "./round-robin-dns";
 import type { VisualFrame } from "@/types";
 
-interface DnsInput { servers: string[]; requests: number; }
+interface DnsInput {
+    servers: string[];
+    requests: number;
+}
 
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(0);

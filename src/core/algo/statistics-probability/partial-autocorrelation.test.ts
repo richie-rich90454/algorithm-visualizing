@@ -40,7 +40,9 @@ function bruteForcePacf(series: number[], k: number): number {
         for (let t = lag; t < series.length; t += 1) sum += centered[t] * centered[t - lag];
         return sum / c0;
     };
-    const xtx = Array.from({ length: k }, (_, i) => Array.from({ length: k }, (_, j) => r(Math.abs(i - j))));
+    const xtx = Array.from({ length: k }, (_, i) =>
+        Array.from({ length: k }, (_, j) => r(Math.abs(i - j))),
+    );
     const xty = Array.from({ length: k }, (_, i) => r(i + 1));
     return solve(xtx, xty)[k - 1];
 }
@@ -61,7 +63,10 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("Partial Autocorrelation", () => {
     it("matches direct least-squares regression at each lag", () => {
-        const series = [2.1, 2.6, 2.2, 1.8, 2.4, 3.1, 2.9, 2.5, 3.3, 3.8, 3.4, 3.0, 3.6, 4.2, 4.0, 3.5, 4.1, 4.7, 4.3, 3.9, 4.6, 5.1, 4.7, 4.2, 4.9, 5.5, 5.2, 4.8, 5.4, 6.0];
+        const series = [
+            2.1, 2.6, 2.2, 1.8, 2.4, 3.1, 2.9, 2.5, 3.3, 3.8, 3.4, 3.0, 3.6, 4.2, 4.0, 3.5, 4.1,
+            4.7, 4.3, 3.9, 4.6, 5.1, 4.7, 4.2, 4.9, 5.5, 5.2, 4.8, 5.4, 6.0,
+        ];
         const frames = [...mod.run({ series, maxLag: 4 })];
         checkFrames(frames);
         const final = frames[frames.length - 1];

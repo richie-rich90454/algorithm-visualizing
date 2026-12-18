@@ -65,18 +65,31 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CanInput | null) ?? {};
-    const gridX = Math.max(2, Math.min(16, Math.floor(typeof task.gridX === "number" ? task.gridX : 4)));
-    const gridY = Math.max(2, Math.min(16, Math.floor(typeof task.gridY === "number" ? task.gridY : 4)));
-    const key = Array.isArray(task.key) && task.key.length >= 2
-        ? task.key.map((v) => Math.max(0, Math.min(1 - 1e-9, v)))
-        : [0.72, 0.83];
+    const gridX = Math.max(
+        2,
+        Math.min(16, Math.floor(typeof task.gridX === "number" ? task.gridX : 4)),
+    );
+    const gridY = Math.max(
+        2,
+        Math.min(16, Math.floor(typeof task.gridY === "number" ? task.gridY : 4)),
+    );
+    const key =
+        Array.isArray(task.key) && task.key.length >= 2
+            ? task.key.map((v) => Math.max(0, Math.min(1 - 1e-9, v)))
+            : [0.72, 0.83];
     const target: [number, number] = [
         Math.min(gridX - 1, Math.floor(key[0]! * gridX)),
         Math.min(gridY - 1, Math.floor(key[1]! * gridY)),
     ];
     const start: [number, number] = [
-        Math.min(gridX - 1, Math.max(0, Math.floor(Array.isArray(task.start) ? (task.start[0] ?? 0) : 0))),
-        Math.min(gridY - 1, Math.max(0, Math.floor(Array.isArray(task.start) ? (task.start[1] ?? 0) : 0))),
+        Math.min(
+            gridX - 1,
+            Math.max(0, Math.floor(Array.isArray(task.start) ? (task.start[0] ?? 0) : 0)),
+        ),
+        Math.min(
+            gridY - 1,
+            Math.max(0, Math.floor(Array.isArray(task.start) ? (task.start[1] ?? 0) : 0)),
+        ),
     ];
     const current: [number, number] = [start[0], start[1]];
     let hops = 0;
@@ -88,7 +101,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Routing key (${key[0]!.toFixed(2)}, ${key[1]!.toFixed(2)}) from zone (${current[0]}, ${current[1]}) toward zone (${target[0]}, ${target[1]}).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: gridY, cols: gridX, hops, distance: Math.abs(target[0] - current[0]) + Math.abs(target[1] - current[1]), arrived: false },
+        meta: {
+            rows: gridY,
+            cols: gridX,
+            hops,
+            distance: Math.abs(target[0] - current[0]) + Math.abs(target[1] - current[1]),
+            arrived: false,
+        },
     };
 
     let step = 1;
@@ -114,7 +133,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(gridX, gridY, current, target, false),
             edges: [],
             description: `Hop ${hops}: moved along ${moved} into zone (${current[0]}, ${current[1]}); ${distance} coordinate step(s) remain.`,
-            codeLineNumber: 3,
+            codeLineNumber: Math.min(hops, 4),
             layout: "grid",
             meta: { rows: gridY, cols: gridX, hops, distance, arrived: distance === 0, moved },
         };
@@ -129,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: arrived
             ? `Key found in zone (${current[0]}, ${current[1]}) after ${hops} hop(s).`
             : "Routing stopped before reaching the target zone.",
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: gridY, cols: gridX, hops, distance: arrived ? 0 : 1, arrived },
     };
@@ -171,11 +190,8 @@ const module: AlgorithmModule = {
         "divide the key space into a grid of zones, one per node",
         "hash the key to a point and identify its owning zone",
         "begin at the starting zone and set hops to zero",
-        "while the current zone is not the target zone",
-        "compare the remaining x and y gaps and move one zone along the larger",
-        "record the new zone and increment the hop count",
-        "stop when both coordinates match the target zone",
-        "done: report the route and the hop count",
+        "while not at the target zone move one zone along the larger gap",
+        "done: record the new zone and report the hop count",
     ],
 };
 

@@ -33,7 +33,14 @@
  *   - Unreachable vertices are skipped when summing s_i.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     vertices?: Array<string | number>;
@@ -42,12 +49,20 @@ interface Task {
 
 const DEFAULT_VERTICES = [0, 1, 2, 3, 4, 5];
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [3, 4], [4, 5],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 0],
+    [0, 2],
+    [3, 4],
+    [4, 5],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+    ];
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -72,7 +87,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const nodeState = new Map<string, EntityState>(vertices.map((vertex) => [vertex, "unvisited"]));
-    const edgeState = new Map<string, EntityState>(edges.map(([u, v]) => [`edge-${u}-${v}`, "idle"]));
+    const edgeState = new Map<string, EntityState>(
+        edges.map(([u, v]) => [`edge-${u}-${v}`, "idle"]),
+    );
     let step = 0;
 
     const snapshot = (
@@ -115,7 +132,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const bfs = (source: string): Map<string, number> => {
-        const distance = new Map<string, number>(vertices.map((vertex) => [vertex, Number.POSITIVE_INFINITY]));
+        const distance = new Map<string, number>(
+            vertices.map((vertex) => [vertex, Number.POSITIVE_INFINITY]),
+        );
         distance.set(source, 0);
         const queue = [source];
         for (let head = 0; head < queue.length; head += 1) {
@@ -139,11 +158,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
 
-    yield snapshot(
-        `Read the graph: ${vertices.length} vertices, ${edges.length} edges.`,
-        0,
-        { vertices: vertices.length, edges: edges.length },
-    );
+    yield snapshot(`Read the graph: ${vertices.length} vertices, ${edges.length} edges.`, 0, {
+        vertices: vertices.length,
+        edges: edges.length,
+    });
 
     const distanceTable = new Map<string, Map<string, number>>();
     for (const source of vertices) {
@@ -156,7 +174,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 nodeState.set(vertex, "visited");
             }
         }
-        const reached = vertices.filter((vertex) => Number.isFinite(distance.get(vertex) as number)).length;
+        const reached = vertices.filter((vertex) =>
+            Number.isFinite(distance.get(vertex) as number),
+        ).length;
         yield snapshot(`BFS from ${source} reaches ${reached} vertices.`, 1, { source, reached });
     }
 
@@ -223,7 +243,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snapshot(
             `Edge {${u}, ${v}}: 1 / sqrt(${su} × ${sv}) = ${term.toFixed(6)}; sum ${sum.toFixed(6)}.`,
             4,
-            { edge: `${u}-${v}`, sU: su, sV: sv, term: Number(term.toFixed(6)), sum: Number(sum.toFixed(6)) },
+            {
+                edge: `${u}-${v}`,
+                sU: su,
+                sV: sv,
+                term: Number(term.toFixed(6)),
+                sum: Number(sum.toFixed(6)),
+            },
         );
     }
 
@@ -234,7 +260,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         sum: Number(sum.toFixed(6)),
     });
 
-    yield snapshot(`The Balaban J index is ${j.toFixed(6)}.`, 6, { balabanJ: Number(j.toFixed(6)) });
+    yield snapshot(`The Balaban J index is ${j.toFixed(6)}.`, 6, {
+        balabanJ: Number(j.toFixed(6)),
+    });
 }
 
 const module: AlgorithmModule = {

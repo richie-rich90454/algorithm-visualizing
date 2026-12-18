@@ -105,13 +105,14 @@ function makeCells(
         for (let col = 0; col < bits.length; col += 1) {
             const state: EntityState =
                 done || col < current ? "sorted" : col === current ? "comparing" : "idle";
-            const label = done || col <= current
-                ? row === 0
-                    ? `${bits[col]}`
-                    : row === 1
-                        ? `${ciphertexts[col]}`
-                        : `${decoded[col]}`
-                : "?";
+            const label =
+                done || col <= current
+                    ? row === 0
+                        ? `${bits[col]}`
+                        : row === 1
+                          ? `${ciphertexts[col]}`
+                          : `${decoded[col]}`
+                    : "?";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -131,9 +132,7 @@ function makeCells(
 
 /** The Goldwasser-Micali generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { p?: number; q?: number; bits?: number[]; seed?: number } | null
-    ) ?? {};
+    const task = (input as { p?: number; q?: number; bits?: number[]; seed?: number } | null) ?? {};
     const p = typeof task.p === "number" && task.p > 2 ? Math.floor(task.p) : 11;
     const q = typeof task.q === "number" && task.q > 2 && task.q !== p ? Math.floor(task.q) : 23;
     const bits: number[] = task.bits ?? [1, 0, 1, 1, 0, 0, 1];
@@ -169,13 +168,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(bits, ciphertexts, decoded, -1, false),
+        edges: [],
+        description: `Find x = ${x} with positive Jacobi symbol that is a non-residue modulo both ${p} and ${q}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...baseMeta, bits: [...bits], ciphertexts: [], decoded: [], processed: 0 },
+    };
+    step += 1;
     for (let i = 0; i < bits.length; i += 1) {
         yield {
             stepNumber: step,
-            entities: makeCells(bits, ciphertexts, decoded, i, false),
+            entities: makeCells(bits, ciphertexts.slice(0, i), decoded.slice(0, i), -1, false),
             edges: [],
-            description: `Bit ${i} = ${bits[i]} encrypts to ${ciphertexts[i]}; its residue test decrypts to ${decoded[i]}.`,
+            description: `Bit ${i}: draw random r = ${randoms[i]} coprime to n.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                ...baseMeta,
+                bits: bits.slice(0, i),
+                ciphertexts: ciphertexts.slice(0, i),
+                decoded: decoded.slice(0, i),
+                processed: i,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(bits, ciphertexts.slice(0, i + 1), decoded.slice(0, i), i, false),
+            edges: [],
+            description: `Bit ${i}: set ciphertext to x^${bits[i]} times r^2 mod n = ${ciphertexts[i]}.`,
             codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                ...baseMeta,
+                bits: bits.slice(0, i + 1),
+                ciphertexts: ciphertexts.slice(0, i + 1),
+                decoded: decoded.slice(0, i),
+                processed: i,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(
+                bits,
+                ciphertexts.slice(0, i + 1),
+                decoded.slice(0, i + 1),
+                i,
+                false,
+            ),
+            edges: [],
+            description: `Bit ${i}: test whether ${ciphertexts[i]} is a quadratic residue modulo ${p}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                ...baseMeta,
+                bits: bits.slice(0, i + 1),
+                ciphertexts: ciphertexts.slice(0, i + 1),
+                decoded: decoded.slice(0, i + 1),
+                processed: i,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(
+                bits,
+                ciphertexts.slice(0, i + 1),
+                decoded.slice(0, i + 1),
+                i,
+                false,
+            ),
+            edges: [],
+            description: `Bit ${i}: decode ${decoded[i]} for a ${decoded[i] === 0 ? "residue" : "non-residue"}.`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 ...baseMeta,

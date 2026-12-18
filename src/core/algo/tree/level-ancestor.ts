@@ -41,12 +41,20 @@ function makeNodes(
         type: "node" as const,
         label: `${index}(d${depths[index] ?? 0})`,
         value: index,
-        state: (index === highlight ? "comparing" : path.has(index) ? "active" : "idle") as EntityState,
+        state: (index === highlight
+            ? "comparing"
+            : path.has(index)
+              ? "active"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, parentId: parent < 0 ? "root" : String(parent), depth: depths[index] ?? 0 },
+        metadata: {
+            index,
+            parentId: parent < 0 ? "root" : String(parent),
+            depth: depths[index] ?? 0,
+        },
     }));
 }
 
@@ -55,19 +63,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const parents = (task.parents ?? [-1, 0, 0, 1, 1, 2, 2])
         .map((p) => (typeof p === "number" && Number.isFinite(p) ? Math.floor(p) : -1))
         .slice();
-    const queries = (task.queries ?? [[4, 1], [5, 0], [3, 1]])
+    const queries = (
+        task.queries ?? [
+            [4, 1],
+            [5, 0],
+            [3, 1],
+        ]
+    )
         .map((pair) => ({ node: Math.floor(pair?.[0] ?? 0), depth: Math.floor(pair?.[1] ?? 0) }))
         .filter((query) => query.node >= 0 && query.node < parents.length);
     let step = 0;
 
-    const edges: VisualEdge[] = parents.map((parent, child) => ({
-        id: `edge-${parent}-${child}`,
-        sourceId: `node-${parent}`,
-        targetId: `node-${child}`,
-        label: "",
-        state: "idle" as EntityState,
-        directed: true,
-    })).filter((edge) => edge.sourceId !== "node--1");
+    const edges: VisualEdge[] = parents
+        .map((parent, child) => ({
+            id: `edge-${parent}-${child}`,
+            sourceId: `node-${parent}`,
+            targetId: `node-${child}`,
+            label: "",
+            state: "idle" as EntityState,
+            directed: true,
+        }))
+        .filter((edge) => edge.sourceId !== "node--1");
 
     const depths = new Array<number>(parents.length).fill(0);
     const children: number[][] = parents.map(() => []);
@@ -78,24 +94,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         else children[parent]?.push(i);
     }
     const visited = new Set<number>();
-    const queue = root >= 0 ? [root] : [];
-    if (root >= 0) visited.add(root);
-    for (let head = 0; head < queue.length; head += 1) {
-        const node = queue[head] ?? 0;
-        for (const child of children[node] ?? []) {
-            depths[child] = (depths[node] ?? 0) + 1;
-            visited.add(child);
-            queue.push(child);
+    const bfs = (start: number): void => {
+        const queue = [start];
+        visited.add(start);
+        for (let head = 0; head < queue.length; head += 1) {
+            const node = queue[head] ?? 0;
+            for (const child of children[node] ?? []) {
+                if (visited.has(child)) continue;
+                depths[child] = (depths[node] ?? 0) + 1;
+                visited.add(child);
+                queue.push(child);
+            }
         }
-    }
+    };
+    if (root >= 0) bfs(root);
     for (let i = 0; i < parents.length; i += 1) {
         if (!visited.has(i)) {
-            depths[i] = 0;
             root = i;
+            bfs(i);
         }
     }
 
-    const emit = (description: string, line: number, highlight: number, path: Set<number>, answers: number[], meta: Record<string, number | string | boolean | number[]>): VisualFrame => {
+    const emit = (
+        description: string,
+        line: number,
+        highlight: number,
+        path: Set<number>,
+        answers: number[],
+        meta: Record<string, number | string | boolean | number[]>,
+    ): VisualFrame => {
         const visualEdges = edges.map((edge) => {
             const child = Number(edge.targetId.replace("node-", ""));
             return { ...edge, state: (path.has(child) ? "active" : "idle") as EntityState };
@@ -112,7 +139,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     if (parents.length === 0) {
-        yield emit("Empty tree - there are no ancestors to query.", 0, -1, new Set(), [], { queries: 0 });
+        yield emit("Empty tree - there are no ancestors to query.", 0, -1, new Set(), [], {
+            queries: 0,
+        });
         return;
     }
 
@@ -122,15 +151,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         up.push(new Array<number>(parents.length).fill(-1));
     }
     for (let i = 0; i < parents.length; i += 1) up[0]![i] = parents[i] ?? -1;
+    yield emit(
+        `Depths computed and up[0] holds every node's immediate parent.`,
+        0,
+        root,
+        new Set(),
+        [],
+        { queries: queries.length },
+    );
+    step += 1;
     for (let k = 1; k < log; k += 1) {
         for (let i = 0; i < parents.length; i += 1) {
             const middle = up[k - 1]![i] ?? -1;
             up[k]![i] = middle >= 0 ? (up[k - 1]![middle] ?? -1) : -1;
         }
+        yield emit(`Built up[${k}] from two up[${k - 1}] jumps.`, 1, root, new Set(), [], {
+            queries: queries.length,
+        });
+        step += 1;
     }
-
-    yield emit(`Built a ${log}-level lifting table for ${parents.length} nodes.`, 1, root, new Set(), [], { queries: queries.length });
-    step += 1;
 
     const answers: number[] = [];
     for (let q = 0; q < queries.length; q += 1) {
@@ -169,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(
         `Done: level ancestors are ${answers.join(", ") || "none"}.`,
-        6,
+        4,
         -1,
         new Set(),
         answers,
@@ -206,17 +245,22 @@ const module: AlgorithmModule = {
     name: "Level Ancestor (Binary Lifting)",
     category: "tree",
     complexity: { time: "O(n log n + q log n)", space: "O(n log n)" },
-    defaultInput: { parents: [-1, 0, 0, 1, 1, 2, 2], queries: [[4, 1], [5, 0], [3, 1]] },
+    defaultInput: {
+        parents: [-1, 0, 0, 1, 1, 2, 2],
+        queries: [
+            [4, 1],
+            [5, 0],
+            [3, 1],
+        ],
+    },
     visualType: "tree",
     run,
     pseudocode: [
-        "compute the depth of every node from the root",
-        "store each node's immediate parent as up[0]",
+        "compute the depth of every node and store immediate parents as up[0]",
         "build up[k] from two up[k-1] jumps",
         "for each query, compute the levels to climb",
         "for each set bit of that difference, take the stored jump",
-        "the node after all jumps is the level ancestor",
-        "done: report one answer per query",
+        "the node after all jumps is the level ancestor; report one answer per query",
     ],
 };
 

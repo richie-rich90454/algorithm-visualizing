@@ -63,12 +63,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         G: ["F", "H"],
         H: ["G"],
     };
-    const ids = Object.keys(graph).sort();
+    const ids = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph)
+                .flat()
+                .map((entry) => String(entry)),
+        ]),
+    ].sort();
     const seeds = task.seeds ?? { A: 0, B: 0, G: 1, H: 1 };
     const classCount =
         task.classes ?? Math.max(2, ...Object.values(seeds).map((value) => value + 1));
     const alpha = Math.min(0.999, Math.max(0, task.alpha ?? 0.8));
-    const iterations = task.iterations ?? 20;
+    const iterations = Math.max(1, Math.min(500, Math.floor(Number(task.iterations ?? 20)) || 20));
 
     // Undirected, deduplicated adjacency.
     const neighbors = new Map<string, string[]>();
@@ -203,7 +210,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         scores: scoreSnapshot(),
     });
 
-    let maxDelta = Number.POSITIVE_INFINITY;
+    let maxDelta = 0;
     let used = 0;
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
         used = iteration;

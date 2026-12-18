@@ -21,8 +21,11 @@ function reference(keys: number[][], values: number[][], gates: number[][], quer
             }
         }
         states.push(state);
-        outputs.push(Array.from({ length: dv }, (_, j) =>
-            state.reduce((sum, row, i) => sum + row[j]! * (queries[t]?.[i] ?? 0), 0)));
+        outputs.push(
+            Array.from({ length: dv }, (_, j) =>
+                state.reduce((sum, row, i) => sum + row[j]! * (queries[t]?.[i] ?? 0), 0),
+            ),
+        );
     }
     return { states, outputs };
 }
@@ -43,14 +46,21 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Gated linear attention", () => {
     it("matches an independent unrolled expansion", () => {
         const input = mod.defaultInput as {
-            keys: number[][]; values: number[][]; queries: number[][]; forgetGates: number[][];
+            keys: number[][];
+            values: number[][];
+            queries: number[][];
+            forgetGates: number[][];
         };
         const got = glaForward(input.keys, input.values, input.queries, input.forgetGates);
         const expected = reference(input.keys, input.values, input.forgetGates, input.queries);
-        got.states.forEach((matrix, t) => matrix.forEach((row, i) => row.forEach((v, j) =>
-            expect(v).toBeCloseTo(expected.states[t]![i]![j]!, 10))));
-        got.outputs.forEach((row, t) => row.forEach((v, j) =>
-            expect(v).toBeCloseTo(expected.outputs[t]![j]!, 10)));
+        got.states.forEach((matrix, t) =>
+            matrix.forEach((row, i) =>
+                row.forEach((v, j) => expect(v).toBeCloseTo(expected.states[t]![i]![j]!, 10)),
+            ),
+        );
+        got.outputs.forEach((row, t) =>
+            row.forEach((v, j) => expect(v).toBeCloseTo(expected.outputs[t]![j]!, 10)),
+        );
     });
 
     it("a zero forget gate keeps only the most recent write", () => {
@@ -62,6 +72,14 @@ describe("Gated linear attention", () => {
         expect(outputs[0]?.[0]).toBeCloseTo(1 * 4, 10);
         expect(outputs[1]?.[0]).toBeCloseTo(2 * 5, 10);
         expect(outputs[2]?.[0]).toBeCloseTo(3 * 6, 10);
+    });
+
+    it("treats a missing forget gate as no decay", () => {
+        const keys = [[1], [1]];
+        const values = [[2], [3]];
+        const queries = [[1], [1]];
+        const { outputs } = glaForward(keys, values, queries, [[0.5]]);
+        expect(outputs[1]?.[0]).toBeCloseTo(5, 10);
     });
 
     it("emits well-formed frames and terminates", () => {

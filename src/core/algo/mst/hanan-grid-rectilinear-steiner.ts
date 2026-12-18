@@ -28,12 +28,15 @@ function buildGrid(terminals: Point[]): Grid {
     const ny = ys.length;
     const at = (i: number, j: number): number => i * ny + j;
     const coords: Point[] = [];
-    for (let i = 0; i < nx; i += 1) for (let j = 0; j < ny; j += 1) coords.push([xs[i] as number, ys[j] as number]);
+    for (let i = 0; i < nx; i += 1)
+        for (let j = 0; j < ny; j += 1) coords.push([xs[i] as number, ys[j] as number]);
     const edges: Edge[] = [];
     for (let i = 0; i < nx; i += 1) {
         for (let j = 0; j < ny; j += 1) {
-            if (i + 1 < nx) edges.push([at(i, j), at(i + 1, j), (xs[i + 1] as number) - (xs[i] as number)]);
-            if (j + 1 < ny) edges.push([at(i, j), at(i, j + 1), (ys[j + 1] as number) - (ys[j] as number)]);
+            if (i + 1 < nx)
+                edges.push([at(i, j), at(i + 1, j), (xs[i + 1] as number) - (xs[i] as number)]);
+            if (j + 1 < ny)
+                edges.push([at(i, j), at(i, j + 1), (ys[j + 1] as number) - (ys[j] as number)]);
         }
     }
     const terminalIdx = terminals.map(([x, y]) => at(xs.indexOf(x), ys.indexOf(y)));
@@ -43,7 +46,9 @@ function buildGrid(terminals: Point[]): Grid {
 function solve(grid: Grid): { cost: number; used: Set<number> } {
     const n = grid.coords.length;
     const INF = Infinity;
-    const dist: number[][] = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0 : INF)));
+    const dist: number[][] = Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (_, j) => (i === j ? 0 : INF)),
+    );
     const next: number[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => -1));
     for (const [a, b, w] of grid.edges) {
         dist[a]![b] = w;
@@ -66,10 +71,17 @@ function solve(grid: Grid): { cost: number; used: Set<number> } {
     const t = term.length;
     if (t < 2) return { cost: 0, used: new Set() };
     const full = (1 << t) - 1;
-    const dp: number[][] = Array.from({ length: full + 1 }, () => Array.from({ length: n }, () => INF));
-    const splitAt: number[][] = Array.from({ length: full + 1 }, () => Array.from({ length: n }, () => 0));
-    const moveFrom: number[][] = Array.from({ length: full + 1 }, () => Array.from({ length: n }, () => -1));
-    for (let i = 0; i < t; i += 1) for (let v = 0; v < n; v += 1) dp[1 << i]![v] = dist[term[i] as number]![v] as number;
+    const dp: number[][] = Array.from({ length: full + 1 }, () =>
+        Array.from({ length: n }, () => INF),
+    );
+    const splitAt: number[][] = Array.from({ length: full + 1 }, () =>
+        Array.from({ length: n }, () => 0),
+    );
+    const moveFrom: number[][] = Array.from({ length: full + 1 }, () =>
+        Array.from({ length: n }, () => -1),
+    );
+    for (let i = 0; i < t; i += 1)
+        for (let v = 0; v < n; v += 1) dp[1 << i]![v] = dist[term[i] as number]![v] as number;
     for (let mask = 1; mask <= full; mask += 1) {
         let sub = (mask - 1) & mask;
         while (sub > 0) {
@@ -139,7 +151,12 @@ function solve(grid: Grid): { cost: number; used: Set<number> } {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { terminals?: Point[] } | null) ?? {};
-    const terminals: Point[] = task.terminals ?? [[0, 0], [4, 0], [4, 3], [0, 3]];
+    const terminals: Point[] = task.terminals ?? [
+        [0, 0],
+        [4, 0],
+        [4, 3],
+        [0, 3],
+    ];
     if (terminals.length < 2) {
         yield {
             stepNumber: 0,
@@ -178,7 +195,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             directed: false,
         }));
     let step = 0;
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean>, states?: Map<number, VisualEntity["state"]>, tree?: Set<number>): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean>,
+        states?: Map<number, VisualEntity["state"]>,
+        tree?: Set<number>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => ({
             ...node,
@@ -207,6 +230,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    yield snap(
+        `All-pairs shortest paths over the ${nodes.length}-point Hanan grid give the distance between any two terminals or attachment points.`,
+        2,
+        { cost: -1, gridPoints: nodes.length, gridEdges: grid.edges.length },
+    );
+    step += 1;
+
     const result = solve(grid);
     for (let stage = 1; stage <= Math.min(4, terminals.length); stage += 1) {
         yield snap(
@@ -223,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Number.isFinite(result.cost)
             ? `Optimal rectilinear Steiner tree has length ${result.cost} on the Hanan grid, using ${result.used.size} grid edges.`
             : "No rectilinear tree connects the terminals.",
-        6,
+        4,
         {
             cost: Number.isFinite(result.cost) ? result.cost : -1,
             optimal: Number.isFinite(result.cost) ? result.cost : -1,
@@ -265,20 +295,21 @@ const module: AlgorithmModule = {
     category: "mst",
     complexity: { time: "O(3^t G + 2^t G^2 + G^3)", space: "O(2^t G + G^2)" },
     defaultInput: {
-        terminals: [[0, 0], [4, 0], [4, 3], [0, 3]],
+        terminals: [
+            [0, 0],
+            [4, 0],
+            [4, 3],
+            [0, 3],
+        ],
     },
     visualType: "point",
     run,
     pseudocode: [
         "collect unique terminal x and y coordinates",
-        "form every grid point at an x and y coordinate intersection",
-        "connect adjacent grid points with axis-aligned weighted edges",
+        "form every grid point and connect adjacent points with axis-aligned edges",
         "compute all-pairs shortest paths on the Hanan grid",
-        "seed the subset DP at each terminal grid point",
-        "merge disjoint terminal subsets at each grid vertex",
-        "relax attachment points along grid shortest paths",
-        "backtrack to mark the optimal tree edges",
-        "done: report the rectilinear Steiner tree length",
+        "run the subset DP merging terminal subsets at each grid point",
+        "backtrack the optimal tree and report its length",
     ],
 };
 

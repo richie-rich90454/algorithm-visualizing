@@ -6,7 +6,11 @@ import type { VisualFrame } from "@/types";
 
 type Q = "high" | "middle" | "low";
 
-function reference(trace: string[], capacity: number, historyLimit: number): { hits: number; queues: Record<Q, string[]> } {
+function reference(
+    trace: string[],
+    capacity: number,
+    historyLimit: number,
+): { hits: number; queues: Record<Q, string[]> } {
     const q: Record<Q, string[]> = { high: [], middle: [], low: [] };
     let history: string[] = [];
     const where = (k: string): Q | null =>
@@ -30,13 +34,31 @@ function reference(trace: string[], capacity: number, historyLimit: number): { h
     let hits = 0;
     for (const key of trace) {
         const loc = where(key);
-        if (loc === "high") { move(key, "high", "high"); hits += 1; continue; }
-        if (loc === "middle") { move(key, "middle", "high"); hits += 1; continue; }
-        if (loc === "low") { move(key, "low", "middle"); hits += 1; continue; }
+        if (loc === "high") {
+            move(key, "high", "high");
+            hits += 1;
+            continue;
+        }
+        if (loc === "middle") {
+            move(key, "middle", "high");
+            hits += 1;
+            continue;
+        }
+        if (loc === "low") {
+            move(key, "low", "middle");
+            hits += 1;
+            continue;
+        }
         const remembered = history.includes(key);
         history = history.filter((x) => x !== key).slice(0, historyLimit);
-        if (remembered) { q.high = [key, ...q.high]; } else { q.low = [key, ...q.low]; }
-        while (size() > capacity) { evict(); }
+        if (remembered) {
+            q.high = [key, ...q.high];
+        } else {
+            q.low = [key, ...q.low];
+        }
+        while (size() > capacity) {
+            evict();
+        }
     }
     return { hits, queues: q };
 }
@@ -88,9 +110,10 @@ describe("CacheReplacementMq", () => {
             const frames = [...mod.run({ trace, capacity })];
             checkFrames(frames, trace.length, capacity);
             frames.slice(1).forEach((frame) => {
-                const total = (frame.meta["high"] as string[]).length
-                    + (frame.meta["middle"] as string[]).length
-                    + (frame.meta["low"] as string[]).length;
+                const total =
+                    (frame.meta["high"] as string[]).length +
+                    (frame.meta["middle"] as string[]).length +
+                    (frame.meta["low"] as string[]).length;
                 expect(total).toBeLessThanOrEqual(capacity);
             });
             expect(frames[frames.length - 1]?.meta["hits"]).toBe(expected.hits);
@@ -101,7 +124,9 @@ describe("CacheReplacementMq", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
-        for (const _frame of generator) { count += 1; }
+        for (const _frame of generator) {
+            count += 1;
+        }
         expect(count).toBe(9);
         expect(generator.next().done).toBe(true);
     });

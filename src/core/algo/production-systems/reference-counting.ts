@@ -31,7 +31,11 @@ type RefOp =
     | { op: "drop"; id: string };
 
 /** Count references to one object from roots and from other live objects. */
-export function countReferences(objects: Map<string, string[]>, roots: Set<string>, id: string): number {
+export function countReferences(
+    objects: Map<string, string[]>,
+    roots: Set<string>,
+    id: string,
+): number {
     let count = roots.has(id) ? 1 : 0;
     for (const refs of objects.values()) {
         for (const target of refs) {
@@ -107,15 +111,16 @@ function makeEntities(
 /** The reference counting generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { operations?: RefOp[] } | null) ?? {};
-    const operations: RefOp[] = Array.isArray(task.operations) && task.operations.length > 0
-        ? task.operations
-        : [
-              { op: "new", id: "A" },
-              { op: "new", id: "B" },
-              { op: "set", from: "A", to: "B" },
-              { op: "drop", id: "B" },
-              { op: "drop", id: "A" },
-          ];
+    const operations: RefOp[] =
+        Array.isArray(task.operations) && task.operations.length > 0
+            ? task.operations
+            : [
+                  { op: "new", id: "A" },
+                  { op: "new", id: "B" },
+                  { op: "set", from: "A", to: "B" },
+                  { op: "drop", id: "B" },
+                  { op: "drop", id: "A" },
+              ];
 
     const objects = new Map<string, string[]>();
     const roots = new Set<string>();
@@ -161,19 +166,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const reclaimed = collect(objects, roots);
             freed.push(...reclaimed);
             active = operation.id;
-            message = reclaimed.length > 0
-                ? `Drop ${operation.id}: reclaimed ${reclaimed.join(", ")} by cascading decrements.`
-                : `Drop ${operation.id}: object remains alive through other references.`;
+            message =
+                reclaimed.length > 0
+                    ? `Drop ${operation.id}: reclaimed ${reclaimed.join(", ")} by cascading decrements.`
+                    : `Drop ${operation.id}: object remains alive through other references.`;
         }
         yield {
             stepNumber: step,
             entities: makeEntities(created, objects, roots, active),
             edges: [],
             description: message,
-            codeLineNumber: operation.op === "new" ? 1 : operation.op === "set" ? 3 : 5,
+            codeLineNumber: operation.op === "new" ? 1 : operation.op === "set" ? 2 : 3,
             layout: "array",
             meta: {
-                counts: created.map((id) => (objects.has(id) ? countReferences(objects, roots, id) : 0)),
+                counts: created.map((id) =>
+                    objects.has(id) ? countReferences(objects, roots, id) : 0,
+                ),
                 roots: created.filter((id) => roots.has(id)),
                 freed: freed.slice(),
                 live: objects.size,
@@ -187,10 +195,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(created, objects, roots, ""),
         edges: [],
         description: `Done: ${objects.size} object(s) still live, ${freed.length} reclaimed.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
-            counts: created.map((id) => (objects.has(id) ? countReferences(objects, roots, id) : 0)),
+            counts: created.map((id) =>
+                objects.has(id) ? countReferences(objects, roots, id) : 0,
+            ),
             roots: created.filter((id) => roots.has(id)),
             freed,
             live: objects.size,
@@ -242,12 +252,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty heap and an empty root set",
-        "for each memory operation in the trace",
-        "on create add an object with a single root reference",
-        "on assign increment the new target and release the old target",
-        "on drop remove the root reference from the object",
-        "while an object has zero references free it",
-        "releasing each of its outgoing references in turn",
+        "for each memory operation in the trace; on create add an object with a single root reference",
+        "on assign increment the new target and release the old target; on drop remove the root reference from the object",
+        "while an object has zero references free it; releasing each of its outgoing references in turn",
         "done: report live objects and reclamation order",
     ],
 };

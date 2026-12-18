@@ -50,12 +50,23 @@ function clamp(value: number, low: number, high: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { year?: number } | null) ?? {};
-    const year = Math.trunc(clamp(typeof task.year === "number" ? task.year : 2024, 1583, 9999));
+    const year = Math.trunc(
+        clamp(
+            typeof task.year === "number" && Number.isFinite(task.year) ? task.year : 2024,
+            1583,
+            9999,
+        ),
+    );
 
     const values: Record<string, number> = {};
     let step = 0;
 
-    const emit = (line: number, description: string, activeField: string, done = false): VisualFrame => {
+    const emit = (
+        line: number,
+        description: string,
+        activeField: string,
+        done = false,
+    ): VisualFrame => {
         const entities: VisualEntity[] = FIELDS.map((field, index) => {
             const value = values[field];
             return {
@@ -106,7 +117,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     values["a"] = a;
     values["b"] = b;
     values["c"] = c;
-    yield emit(0, `For ${year}: golden number a = ${a}, century b = ${b}, year in century c = ${c}.`, "c");
+    yield emit(
+        0,
+        `For ${year}: golden number a = ${a}, century b = ${b}, year in century c = ${c}.`,
+        "c",
+    );
 
     const d = Math.floor(b / 4);
     const e = b % 4;

@@ -28,10 +28,20 @@ function bestIndexFirst(row: [number, number], current: number): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { payoffsA?: Payoffs; payoffsB?: Payoffs; maxSteps?: number } | null) ?? {};
-    const A: Payoffs = task.payoffsA ?? [[3, 0], [5, 1]];
-    const B: Payoffs = task.payoffsB ?? [[3, 5], [0, 1]];
-    const maxSteps = Math.max(2, Math.min(16, typeof task.maxSteps === "number" ? Math.floor(task.maxSteps) : 12));
+    const task =
+        (input as { payoffsA?: Payoffs; payoffsB?: Payoffs; maxSteps?: number } | null) ?? {};
+    const A: Payoffs = task.payoffsA ?? [
+        [3, 0],
+        [5, 1],
+    ];
+    const B: Payoffs = task.payoffsB ?? [
+        [3, 5],
+        [0, 1],
+    ];
+    const maxSteps = Math.max(
+        2,
+        Math.min(16, typeof task.maxSteps === "number" ? Math.floor(task.maxSteps) : 12),
+    );
 
     let a = 0;
     let b = 0;
@@ -54,6 +64,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         else b = bestB;
         const to: [number, number] = [a, b];
         steps.push({ turn: turn + 1, mover, from, to });
+        if (to[0] === from[0] && to[1] === from[1]) continue;
         path.push(to);
         const key = `${a},${b}`;
         if (visited.has(key)) {
@@ -67,7 +78,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bestB = bestIndexFirst([B[a]?.[0] ?? 0, B[a]?.[1] ?? 0] as [number, number], b);
     const equilibrium = bestA === a && bestB === b;
 
-    const cells = (profile: [number, number], highlight: [number, number] | null): VisualEntity[] => {
+    const cells = (
+        profile: [number, number],
+        highlight: [number, number] | null,
+    ): VisualEntity[] => {
         const out: VisualEntity[] = [];
         for (let x = 0; x < 2; x += 1) {
             for (let y = 0; y < 2; y += 1) {
@@ -76,8 +90,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell",
                     label: `A:${A[x]?.[y] ?? 0}`,
                     value: A[x]?.[y] ?? 0,
-                    state: (highlight && highlight[0] === x && highlight[1] === y ? "comparing" : profile[0] === x && profile[1] === y ? "sorted" : "idle") as EntityState,
-                    x: 0, y: 0, width: 0, height: 0,
+                    state: (highlight && highlight[0] === x && highlight[1] === y
+                        ? "comparing"
+                        : profile[0] === x && profile[1] === y
+                          ? "sorted"
+                          : "idle") as EntityState,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
                     metadata: { row: x, col: y, player: "A" },
                 });
                 out.push({
@@ -85,8 +106,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell",
                     label: `B:${B[x]?.[y] ?? 0}`,
                     value: B[x]?.[y] ?? 0,
-                    state: (highlight && highlight[0] === x && highlight[1] === y ? "comparing" : profile[0] === x && profile[1] === y ? "sorted" : "idle") as EntityState,
-                    x: 0, y: 0, width: 0, height: 0,
+                    state: (highlight && highlight[0] === x && highlight[1] === y
+                        ? "comparing"
+                        : profile[0] === x && profile[1] === y
+                          ? "sorted"
+                          : "idle") as EntityState,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
                     metadata: { row: x + 2, col: y, player: "B" },
                 });
             }
@@ -102,36 +130,115 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Best-response dynamics on a 2 by 2 game starting at profile (0,0) for at most ${maxSteps} steps.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 4, cols: 2, payA: A.flat(), payB: B.flat(), profile: [0, 0], path: [0, 0], maxSteps },
+        meta: {
+            rows: 4,
+            cols: 2,
+            payA: A.flat(),
+            payB: B.flat(),
+            profile: [0, 0],
+            path: [0, 0],
+            maxSteps,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells([0, 0], null),
+        edges: [],
+        description: "Recorded the starting profile (0,0) as visited.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 4,
+            cols: 2,
+            payA: A.flat(),
+            payB: B.flat(),
+            profile: [0, 0],
+            path: [0, 0],
+            maxSteps,
+        },
     };
     step += 1;
 
     for (const s of steps) {
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: cells(s.to, s.from),
             edges: [],
-            description: `Turn ${s.turn}: player ${s.mover} best-responds and moves the profile from (${s.from.join(",")}) to (${s.to.join(",")}).`,
+            description: `Turn ${s.turn}: player ${s.mover} finds a payoff-maximizing action against the current profile.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: 4,
+                cols: 2,
+                turn: s.turn,
+                mover: s.mover,
+                from: s.from,
+                to: s.to,
+                profile: s.to,
+                path: path.flat(),
+                converged,
+                cycle,
+            },
+        };
+        yield {
+            stepNumber: step++,
+            entities: cells(s.to, s.from),
+            edges: [],
+            description: `Player ${s.mover} switches, moving the profile from (${s.from.join(",")}) to (${s.to.join(",")}).`,
             codeLineNumber: 3,
             layout: "grid",
             meta: {
-                rows: 4, cols: 2, turn: s.turn, mover: s.mover, from: s.from, to: s.to,
-                profile: s.to, path: path.flat(), converged, cycle,
+                rows: 4,
+                cols: 2,
+                turn: s.turn,
+                mover: s.mover,
+                from: s.from,
+                to: s.to,
+                profile: s.to,
+                path: path.flat(),
+                converged,
+                cycle,
             },
         };
-        step += 1;
     }
+
+    yield {
+        stepNumber: step++,
+        entities: cells([a, b], null),
+        edges: [],
+        description: `Final profile (${a},${b}) is ${equilibrium ? "a pure Nash equilibrium" : cycle ? "on a repeating cycle" : "not yet stable"}; the run took ${steps.length} moves.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 4,
+            cols: 2,
+            profile: [a, b],
+            equilibrium,
+            converged,
+            cycle,
+            path: path.flat(),
+            moves: steps.length,
+        },
+    };
 
     yield {
         stepNumber: step,
         entities: cells([a, b], null),
         edges: [],
-        description: `Final profile (${a},${b}) is ${equilibrium ? "a pure Nash equilibrium" : cycle ? "on a repeating cycle" : "not yet stable"}; the run took ${steps.length} moves.`,
-        codeLineNumber: 6,
+        description: `Done: equilibrium ${equilibrium}, cycle ${cycle}, path ${path.map((p) => `(${p.join(",")})`).join(" -> ")}.`,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
-            rows: 4, cols: 2, profile: [a, b], equilibrium, converged, cycle,
-            path: path.flat(), moves: steps.length,
+            rows: 4,
+            cols: 2,
+            profile: [a, b],
+            equilibrium,
+            converged,
+            cycle,
+            path: path.flat(),
+            moves: steps.length,
         },
     };
 }
@@ -166,8 +273,14 @@ const module: AlgorithmModule = {
     category: "game",
     complexity: { time: "O(t * a^2)", space: "O(t)" },
     defaultInput: {
-        payoffsA: [[3, 0], [5, 1]],
-        payoffsB: [[3, 5], [0, 1]],
+        payoffsA: [
+            [3, 0],
+            [5, 1],
+        ],
+        payoffsB: [
+            [3, 5],
+            [0, 1],
+        ],
         maxSteps: 12,
     },
     visualType: "grid",
@@ -177,9 +290,8 @@ const module: AlgorithmModule = {
         "record the current profile as visited",
         "let the next player find a payoff-maximizing action",
         "switch that player to the chosen action",
-        "stop if neither player wants to change",
-        "stop if the new profile was seen before",
-        "report the equilibrium, cycle, and path",
+        "stop if neither player wants to change or the profile repeats",
+        "done: report the equilibrium, cycle, and path",
     ],
 };
 

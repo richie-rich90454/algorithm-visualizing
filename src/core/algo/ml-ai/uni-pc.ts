@@ -88,7 +88,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lambda = typeof task.lambda === "number" ? task.lambda : -1;
     const x0 = typeof task.x0 === "number" ? task.x0 : 1;
     const h = typeof task.h === "number" ? task.h : 0.1;
-    const steps = typeof task.steps === "number" ? Math.max(1, task.steps) : 6;
+    const steps =
+        typeof task.steps === "number" ? Math.min(1000, Math.max(1, Math.floor(task.steps))) : 6;
     const solution = uniPcSolve(lambda, x0, h, steps);
 
     let step = 0;
@@ -105,32 +106,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let n = 1; n < solution.length; n += 1) {
         const point = solution[n];
-        yield {
-            stepNumber: step,
-            entities: bars([point?.predicted ?? 0, point?.corrected ?? 0], ["comparing", "active"]),
-            edges: [],
-            description: `Step ${n}: predictor gives ${(point?.predicted ?? 0).toFixed(4)}, corrector refines to ${(point?.corrected ?? 0).toFixed(4)}.`,
-            codeLineNumber: 1,
-            layout: "array",
-            meta: {
-                lambda, h,
-                trajectory: solution.slice(0, n + 1).map((s) => s.x),
-                predicted: solution.slice(0, n + 1).map((s) => s.predicted),
-                corrected: solution.slice(0, n + 1).map((s) => s.corrected),
-            },
+        const meta = {
+            lambda,
+            h,
+            trajectory: solution.slice(0, n + 1).map((s) => s.x),
+            predicted: solution.slice(0, n + 1).map((s) => s.predicted),
+            corrected: solution.slice(0, n + 1).map((s) => s.corrected),
         };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [
+                n === 1 ? 2 : 1,
+                n === 1
+                    ? `Step ${n}: second-order starting step seeds the history.`
+                    : `Step ${n}: multistep extrapolator predicts ${(point?.predicted ?? 0).toFixed(4)}.`,
+            ],
+            [3, `Step ${n}: evaluate the derivative at the predicted value.`],
+            [
+                4,
+                `Step ${n}: correct with the implicit multistep formula to ${(point?.corrected ?? 0).toFixed(4)}.`,
+            ],
+            [5, `Step ${n}: store the accepted value ${(point?.x ?? 0).toFixed(4)} and continue.`],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: bars(
+                    [point?.predicted ?? 0, point?.corrected ?? 0],
+                    ["comparing", "active"],
+                ),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "array",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
         stepNumber: step,
-        entities: bars(solution.map((s) => s.x), solution.map(() => "sorted")),
+        entities: bars(
+            solution.map((s) => s.x),
+            solution.map(() => "sorted"),
+        ),
         edges: [],
         description: `Done: final value ${(solution[solution.length - 1]?.x ?? 0).toFixed(4)} approximates the exact solution.`,
-        codeLineNumber: 2,
+        codeLineNumber: 5,
         layout: "array",
         meta: {
-            lambda, h,
+            lambda,
+            h,
             trajectory: solution.map((s) => s.x),
             predicted: solution.map((s) => s.predicted),
             corrected: solution.map((s) => s.corrected),

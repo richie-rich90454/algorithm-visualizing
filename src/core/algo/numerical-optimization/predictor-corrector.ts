@@ -42,7 +42,13 @@ function exact(t: number, y0: number, lambda: number): number {
     return y0 * Math.exp(lambda * t);
 }
 
-function makeBars(t: number, predicted: number, corrected: number, error: number, done: boolean): VisualEntity[] {
+function makeBars(
+    t: number,
+    predicted: number,
+    corrected: number,
+    error: number,
+    done: boolean,
+): VisualEntity[] {
     const values = [t, predicted, corrected, error];
     return values.map((v, index) => ({
         id: `bar-${index}`,
@@ -54,7 +60,11 @@ function makeBars(t: number, predicted: number, corrected: number, error: number
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, role: index === 0 ? "t" : index === 1 ? "predicted" : index === 2 ? "corrected" : "error" },
+        metadata: {
+            index,
+            role:
+                index === 0 ? "t" : index === 1 ? "predicted" : index === 2 ? "corrected" : "error",
+        },
     }));
 }
 
@@ -64,7 +74,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const y0 = typeof task.y0 === "number" ? task.y0 : 1;
     const h = typeof task.h === "number" && task.h > 0 ? task.h : 0.1;
     const steps = typeof task.steps === "number" ? Math.max(2, Math.floor(task.steps)) : 10;
-    const corrections = typeof task.corrections === "number" ? Math.max(1, Math.floor(task.corrections)) : 2;
+    const corrections =
+        typeof task.corrections === "number" ? Math.max(1, Math.floor(task.corrections)) : 2;
 
     const deriv = (y: number): number => lambda * y;
     const values: number[] = [y0, exact(h, y0, lambda)];
@@ -77,7 +88,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Seeded the two-step method with the exact starting value at time ${h.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 1, t: h, predicted: values[1], corrected: values[1], exact: values[1], error: 0, lambda, h },
+        meta: {
+            step: 1,
+            t: h,
+            predicted: values[1],
+            corrected: values[1],
+            exact: values[1],
+            error: 0,
+            lambda,
+            h,
+        },
     };
     step += 1;
 
@@ -98,9 +118,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(t, predicted, corrected, error, false),
             edges: [],
             description: `Step ${n + 1}: predicted ${predicted.toFixed(5)}, corrected ${corrected.toFixed(5)} over ${corrections} pass(es), error ${error.toExponential(2)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: n === 1 ? 1 : n === 2 ? 2 : n === 3 ? 3 : n === 4 ? 4 : n === 5 ? 5 : 6,
             layout: "array",
-            meta: { step: n + 1, t, predicted, corrected, exact: truth, error, lambda, h, corrections },
+            meta: {
+                step: n + 1,
+                t,
+                predicted,
+                corrected,
+                exact: truth,
+                error,
+                lambda,
+                h,
+                corrections,
+            },
         };
         step += 1;
     }
@@ -116,7 +146,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Integrated to time ${tFinal.toFixed(3)}: y = ${finalValue.toFixed(5)}, exact ${truth.toFixed(5)}, error ${finalError.toExponential(2)}.`,
         codeLineNumber: 7,
         layout: "array",
-        meta: { step: steps, t: tFinal, corrected: finalValue, exact: truth, error: finalError, lambda, h },
+        meta: {
+            step: steps,
+            t: tFinal,
+            corrected: finalValue,
+            exact: truth,
+            error: finalError,
+            lambda,
+            h,
+        },
     };
 }
 

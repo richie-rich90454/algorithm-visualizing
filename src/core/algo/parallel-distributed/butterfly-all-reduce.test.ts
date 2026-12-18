@@ -5,7 +5,7 @@ import mod from "./butterfly-all-reduce";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], p: number, rounds: number): void {
-    expect(frames.length).toBe(rounds + 2);
+    expect(frames.length).toBe(rounds + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("graph");
@@ -32,9 +32,23 @@ function bruteForceSum(values: number[][]): number[] {
 describe("Butterfly all-reduce", () => {
     it("gives every process the global sum on several power-of-two inputs", () => {
         const cases: number[][][] = [
-            [[1, 2], [3, 4], [5, 6], [7, 8]],
+            [
+                [1, 2],
+                [3, 4],
+                [5, 6],
+                [7, 8],
+            ],
             [[10], [20]],
-            [[1, -2, 3], [4, 5, -6], [7, 8, 9], [-1, -1, -1], [2, 0, 4], [3, 3, 3], [5, 5, 5], [9, 9, 9]],
+            [
+                [1, -2, 3],
+                [4, 5, -6],
+                [7, 8, 9],
+                [-1, -1, -1],
+                [2, 0, 4],
+                [3, 3, 3],
+                [5, 5, 5],
+                [9, 9, 9],
+            ],
         ];
         for (const values of cases) {
             const rounds = Math.log2(values.length);

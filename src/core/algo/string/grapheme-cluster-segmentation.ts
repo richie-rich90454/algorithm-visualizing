@@ -36,11 +36,21 @@ function hangulType(ch: string): "L" | "V" | "T" | "LV" | "LVT" | null {
 function isPrepend(ch: string): boolean {
     const c = cp(ch);
     return (
-        (c >= 0x0600 && c <= 0x0605) || c === 0x06dd || c === 0x070f ||
-        (c >= 0x0890 && c <= 0x0891) || c === 0x08e2 || c === 0x0d4e ||
-        c === 0x110bd || c === 0x110cd || (c >= 0x111c2 && c <= 0x111c3) ||
-        c === 0x1193f || c === 0x11941 || c === 0x11a3a ||
-        (c >= 0x11a84 && c <= 0x11a89) || c === 0x11d46 || c === 0x11f02
+        (c >= 0x0600 && c <= 0x0605) ||
+        c === 0x06dd ||
+        c === 0x070f ||
+        (c >= 0x0890 && c <= 0x0891) ||
+        c === 0x08e2 ||
+        c === 0x0d4e ||
+        c === 0x110bd ||
+        c === 0x110cd ||
+        (c >= 0x111c2 && c <= 0x111c3) ||
+        c === 0x1193f ||
+        c === 0x11941 ||
+        c === 0x11a3a ||
+        (c >= 0x11a84 && c <= 0x11a89) ||
+        c === 0x11d46 ||
+        c === 0x11f02
     );
 }
 
@@ -72,26 +82,26 @@ function decide(chars: string[], i: number): Decision {
     const a = cp(prev);
     const b = cp(curr);
 
-    if (a === 0x0d && b === 0x0a) return { breakHere: false, rule: "GB3 CR × LF", line: 3 };
-    if (CONTROL.test(prev)) return { breakHere: true, rule: "GB4 control ÷", line: 3 };
-    if (CONTROL.test(curr)) return { breakHere: true, rule: "GB5 ÷ control", line: 3 };
+    if (a === 0x0d && b === 0x0a) return { breakHere: false, rule: "GB3 CR × LF", line: 2 };
+    if (CONTROL.test(prev)) return { breakHere: true, rule: "GB4 control ÷", line: 2 };
+    if (CONTROL.test(curr)) return { breakHere: true, rule: "GB5 ÷ control", line: 2 };
 
     const ha = hangulType(prev);
     const hb = hangulType(curr);
     if (ha === "L" && (hb === "L" || hb === "V" || hb === "LV" || hb === "LVT")) {
-        return { breakHere: false, rule: "GB6 Hangul L ×", line: 4 };
+        return { breakHere: false, rule: "GB6 Hangul L ×", line: 3 };
     }
     if ((ha === "LV" || ha === "V") && (hb === "V" || hb === "T")) {
-        return { breakHere: false, rule: "GB7 Hangul V ×", line: 4 };
+        return { breakHere: false, rule: "GB7 Hangul V ×", line: 3 };
     }
     if ((ha === "LVT" || ha === "T") && hb === "T") {
-        return { breakHere: false, rule: "GB8 Hangul T ×", line: 4 };
+        return { breakHere: false, rule: "GB8 Hangul T ×", line: 3 };
     }
     if (EXTEND.test(curr) || EMOJI_MODIFIER.test(curr) || b === 0x200d) {
-        return { breakHere: false, rule: "GB9 × extend or ZWJ", line: 4 };
+        return { breakHere: false, rule: "GB9 × extend or ZWJ", line: 3 };
     }
-    if (SPACING.test(curr)) return { breakHere: false, rule: "GB9a × spacing mark", line: 4 };
-    if (isPrepend(prev)) return { breakHere: false, rule: "GB9b prepend ×", line: 4 };
+    if (SPACING.test(curr)) return { breakHere: false, rule: "GB9a × spacing mark", line: 3 };
+    if (isPrepend(prev)) return { breakHere: false, rule: "GB9b prepend ×", line: 3 };
     if (EXT_PICT.test(curr) && a === 0x200d && pictographBeforeJoiner(chars, i - 1)) {
         return { breakHere: false, rule: "GB11 emoji ZWJ ×", line: 5 };
     }
@@ -127,7 +137,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let clusterStart = 0;
     let rule = "";
 
-    const frame = (description: string, codeLineNumber: number, start: number, focus: number): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        start: number,
+        focus: number,
+    ): VisualFrame => {
         const states = new Map<number, EntityState>();
         chars.forEach((_, index) => {
             if (index < start) states.set(index, "sorted");
@@ -157,7 +172,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 1; i < chars.length; i += 1) {
         const curr = chars[i] ?? "";
-        yield frame(`Consider ${curr} (U+${cp(curr).toString(16).toUpperCase().padStart(4, "0")}).`, 2, clusterStart, i);
+        yield frame(
+            `Consider ${curr} (U+${cp(curr).toString(16).toUpperCase().padStart(4, "0")}).`,
+            4,
+            clusterStart,
+            i,
+        );
         step += 1;
 
         const decision = decide(chars, i);
@@ -175,7 +195,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    yield frame(`Done: ${clusters.length} cluster(s): ${clusters.join(" | ")}`, 8, chars.length, -1);
+    yield frame(
+        `Done: ${clusters.length} cluster(s): ${clusters.join(" | ")}`,
+        8,
+        chars.length,
+        -1,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -189,9 +214,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the text as code points",
         "start the first cluster with the first code point",
-        "for each next code point:",
         "apply the CR, LF, and control rules first",
         "keep Hangul jamo, extends, joiners, and spacing marks attached",
+        "for each next code point:",
         "keep a pictograph after an emoji joiner",
         "pair regional indicators two at a time",
         "otherwise start a new cluster at the break",

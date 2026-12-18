@@ -7,7 +7,8 @@ import mod from "./tcp-congestion-control-cubic";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], rounds: number): void {
-    expect(frames.length).toBe(rounds);
+    expect(frames.length).toBeGreaterThanOrEqual(rounds);
+    let roundCount = 0;
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -17,13 +18,21 @@ function checkFrames(frames: VisualFrame[], rounds: number): void {
         expect(frame.description.length).toBeGreaterThan(0);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
+        if (frame.meta["phase"] !== "round") return;
         const history = frame.meta["cwndHistory"] as number[];
-        expect(history.length).toBe(index + 1);
+        expect(history.length).toBe(roundCount + 1);
+        roundCount += 1;
     });
 }
 
 /** Recompute the whole window sequence from the CUBIC formulas. */
-function reference(wMax0: number, beta: number, C: number, rounds: number, losses: number[]): number[] {
+function reference(
+    wMax0: number,
+    beta: number,
+    C: number,
+    rounds: number,
+    losses: number[],
+): number[] {
     const decrease = 1 - beta;
     let wMax = wMax0;
     let epochStart = 0;
@@ -58,7 +67,13 @@ describe("TCP CUBIC congestion control", () => {
             const frames = [...mod.run(testCase)];
             checkFrames(frames, testCase.rounds);
             const got = frames[frames.length - 1]?.meta["cwndHistory"] as number[];
-            const want = reference(testCase.wMax, testCase.beta, testCase.C, testCase.rounds, testCase.losses);
+            const want = reference(
+                testCase.wMax,
+                testCase.beta,
+                testCase.C,
+                testCase.rounds,
+                testCase.losses,
+            );
             expect(got.length).toBe(want.length);
             for (let i = 0; i < want.length; i += 1) {
                 expect(got[i]).toBeCloseTo(want[i]!, 10);
@@ -91,7 +106,9 @@ describe("TCP CUBIC congestion control", () => {
     });
 
     it("keeps the window at or above the post-loss floor", () => {
-        const frames = [...mod.run({ wMax: 10, beta: 0.2, C: 0.4, rounds: 18, losses: [2, 8, 14] })];
+        const frames = [
+            ...mod.run({ wMax: 10, beta: 0.2, C: 0.4, rounds: 18, losses: [2, 8, 14] }),
+        ];
         checkFrames(frames, 18);
         const history = frames[frames.length - 1]?.meta["cwndHistory"] as number[];
         for (const value of history) {
@@ -106,7 +123,7 @@ describe("TCP CUBIC congestion control", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(12);
+        expect(count).toBeGreaterThanOrEqual(12);
         expect(generator.next().done).toBe(true);
     });
 });

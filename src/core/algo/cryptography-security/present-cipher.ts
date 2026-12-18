@@ -38,7 +38,7 @@ function setNibble(block: number, index: number, value: number): number {
 }
 
 function roundKey(key: number, round: number): number {
-    const rotation = ((round * 3) % 16 + 16) % 16;
+    const rotation = (((round * 3) % 16) + 16) % 16;
     const rotated = ((key << rotation) | (key >>> (16 - rotation))) & 0xffff;
     return (rotated ^ ((round * 0x2a) & 0xffff)) & 0xffff;
 }
@@ -111,7 +111,8 @@ function makeCells(states: number[], activeRow: number): VisualEntity[] {
     for (let row = 0; row < states.length; row += 1) {
         const state = states[row] ?? 0;
         for (let col = 0; col < 4; col += 1) {
-            const stateName: EntityState = row === activeRow ? "active" : row === states.length - 1 ? "sorted" : "idle";
+            const stateName: EntityState =
+                row === activeRow ? "active" : row === states.length - 1 ? "sorted" : "idle";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -154,19 +155,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(states, r),
             edges: [],
             description: `Round ${r}: the block after key addition, S-box substitution, and permutation.`,
-            codeLineNumber: r <= rounds ? 3 : 5,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { ...base, phase: r <= rounds ? "round" : "final", ciphertext: ciphertext.toString(16) },
+            meta: {
+                ...base,
+                phase: r <= rounds ? "round" : "final",
+                ciphertext: ciphertext.toString(16),
+            },
         };
     }
     yield {
         stepNumber: states.length,
         entities: makeCells(states, states.length - 1),
         edges: [],
-        description: `Ciphertext 0x${ciphertext.toString(16).toUpperCase()}; reversing the rounds restores 0x${recovered.toString(16).toUpperCase()}.`,
-        codeLineNumber: 6,
+        description: `After the last round XOR the final round key: ciphertext 0x${ciphertext.toString(16).toUpperCase()}.`,
+        codeLineNumber: 2,
         layout: "grid",
-        meta: { ...base, phase: "done", ciphertext: ciphertext.toString(16), plaintext: recovered.toString(16) },
+        meta: { ...base, phase: "final", ciphertext: ciphertext.toString(16) },
+    };
+    yield {
+        stepNumber: states.length + 1,
+        entities: makeCells(states, states.length - 1),
+        edges: [],
+        description: `To decrypt XOR the keys in reverse and invert each layer.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...base, phase: "decrypt", ciphertext: ciphertext.toString(16) },
+    };
+    yield {
+        stepNumber: states.length + 2,
+        entities: makeCells(states, states.length - 1),
+        edges: [],
+        description: `Done: ciphertext 0x${ciphertext.toString(16).toUpperCase()} and recovered block 0x${recovered.toString(16).toUpperCase()}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            ...base,
+            phase: "done",
+            ciphertext: ciphertext.toString(16),
+            plaintext: recovered.toString(16),
+        },
     };
 }
 
@@ -204,9 +232,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "load the 16-bit block and the derived round keys",
-        "for each round XOR the block with the round key",
-        "replace each nibble through the nonlinear S-box",
-        "permute the sixteen bits with the fixed layer",
+        "each round: XOR the round key, substitute each nibble through the S-box, permute the sixteen bits",
         "after the last round XOR the final round key",
         "to decrypt XOR keys in reverse and invert each layer",
         "done: report ciphertext and recovered block",

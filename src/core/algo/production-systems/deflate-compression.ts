@@ -56,7 +56,11 @@ function lz77(text: string, window: number, minMatch: number, maxMatch: number):
         const start = Math.max(0, i - window);
         for (let j = start; j < i; j += 1) {
             let length = 0;
-            while (length < maxMatch && i + length < text.length && text[j + length] === text[i + length]) {
+            while (
+                length < maxMatch &&
+                i + length < text.length &&
+                text[j + length] === text[i + length]
+            ) {
                 length += 1;
             }
             if (length > bestLength) {
@@ -65,10 +69,22 @@ function lz77(text: string, window: number, minMatch: number, maxMatch: number):
             }
         }
         if (bestLength >= minMatch) {
-            tokens.push({ kind: "ref", start: i, length: bestLength, distance: bestDistance, symbol: 256 + (bestLength - 3) });
+            tokens.push({
+                kind: "ref",
+                start: i,
+                length: bestLength,
+                distance: bestDistance,
+                symbol: 256 + (bestLength - 3),
+            });
             i += bestLength;
         } else {
-            tokens.push({ kind: "literal", start: i, length: 1, distance: 0, symbol: text.charCodeAt(i) });
+            tokens.push({
+                kind: "literal",
+                start: i,
+                length: 1,
+                distance: 0,
+                symbol: text.charCodeAt(i),
+            });
             i += 1;
         }
     }
@@ -140,7 +156,12 @@ function makeEntities(text: string, token: Token | undefined): VisualEntity[] {
         let state: EntityState = "idle";
         if (token && index >= token.start && index < token.start + token.length) {
             state = "active";
-        } else if (token && token.kind === "ref" && index >= token.start - token.distance && index < token.start) {
+        } else if (
+            token &&
+            token.kind === "ref" &&
+            index >= token.start - token.distance &&
+            index < token.start
+        ) {
             state = "comparing";
         }
         return {
@@ -179,9 +200,10 @@ function makeEdges(token: Token | undefined): VisualEdge[] {
 /** The DEFLATE-style LZ77 + Huffman generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DeflateInput | null) ?? {};
-    const text = typeof task.text === "string" && task.text.length > 0
-        ? task.text
-        : "TOBEORNOTTOBEORTOBEORNOT";
+    const text =
+        typeof task.text === "string" && task.text.length > 0
+            ? task.text
+            : "TOBEORNOTTOBEORTOBEORNOT";
     const window = typeof task.window === "number" ? Math.max(1, Math.floor(task.window)) : 32;
     const minMatch = typeof task.minMatch === "number" ? Math.max(2, Math.floor(task.minMatch)) : 3;
     const tokens = lz77(text, window, minMatch, 258);
@@ -197,7 +219,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const encodedBits = tokens.reduce((sum, token) => sum + (lengths.get(token.symbol) ?? 0), 0);
     const literalCount = tokens.filter((t) => t.kind === "literal").length;
     const refCount = tokens.length - literalCount;
-    const note = "small DEFLATE-style simulator: greedy LZ77 plus Huffman, not a full RFC 1951 bitstream";
+    const note =
+        "small DEFLATE-style simulator: greedy LZ77 plus Huffman, not a full RFC 1951 bitstream";
 
     yield {
         stepNumber: 0,
@@ -232,10 +255,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(text, token),
             edges: makeEdges(token),
-            description: token.kind === "literal"
-                ? `Token at ${token.start}: literal '${text[token.start] ?? ""}' emits one character.`
-                : `Token at ${token.start}: copy ${token.length} characters from ${token.distance} positions back.`,
-            codeLineNumber: token.kind === "literal" ? 2 : 3,
+            description:
+                token.kind === "literal"
+                    ? `Token at ${token.start}: literal '${text[token.start] ?? ""}' emits one character.`
+                    : `Token at ${token.start}: copy ${token.length} characters from ${token.distance} positions back.`,
+            codeLineNumber: step === 1 ? 1 : 2,
             layout: "text",
             meta: {
                 originalLength: text.length,
@@ -259,31 +283,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
+    const summaryMeta = {
+        originalLength: text.length,
+        rawBits: text.length * 8,
+        tokenCount: tokens.length,
+        literalCount,
+        refCount,
+        encodedBits,
+        huffmanBits: encodedBits,
+        totalBits: encodedBits,
+        symbols,
+        codeLengths,
+        frequencies: symbols.map((s) => frequencies.get(s) ?? 0),
+        tokenKinds: tokens.map((t) => (t.kind === "literal" ? 0 : 1)),
+        tokenLengths: tokens.map((t) => t.length),
+        tokenDistances: tokens.map((t) => t.distance),
+        roundTrip: restored,
+        note,
+    };
+    yield {
+        stepNumber: step,
+        entities: makeEntities(text, undefined),
+        edges: [],
+        description: `Huffman code lengths ${codeLengths.join(", ")} for ${symbols.length} symbol(s).`,
+        codeLineNumber: 3,
+        layout: "text",
+        meta: summaryMeta,
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeEntities(text, undefined),
         edges: [],
         description: `Huffman coding uses ${encodedBits} bits for ${tokens.length} token(s) versus ${text.length * 8} raw bits; round-trip ${restored === text ? "exact" : "FAILED"}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "text",
-        meta: {
-            originalLength: text.length,
-            rawBits: text.length * 8,
-            tokenCount: tokens.length,
-            literalCount,
-            refCount,
-            encodedBits,
-            huffmanBits: encodedBits,
-            totalBits: encodedBits,
-            symbols,
-            codeLengths,
-            frequencies: symbols.map((s) => frequencies.get(s) ?? 0),
-            tokenKinds: tokens.map((t) => (t.kind === "literal" ? 0 : 1)),
-            tokenLengths: tokens.map((t) => t.length),
-            tokenDistances: tokens.map((t) => t.distance),
-            roundTrip: restored,
-            note,
-        },
+        meta: summaryMeta,
     };
 }
 
@@ -325,10 +360,8 @@ const module: AlgorithmModule = {
         "read the text, window size, and minimum match length",
         "scan each position for the longest earlier match",
         "emit a literal or a length-distance back-reference",
-        "count the frequency of each emitted symbol",
-        "build a Huffman tree and record code lengths",
-        "replay the tokens to verify an exact round trip",
-        "done: report tokens, codes, and bit counts",
+        "count the frequency of each emitted symbol, build a Huffman tree, and record code lengths",
+        "replay the tokens to verify an exact round trip; done: report tokens, codes, and bit counts",
     ],
 };
 

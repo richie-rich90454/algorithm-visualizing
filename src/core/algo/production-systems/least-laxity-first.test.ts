@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 import mod from "./least-laxity-first";
 import type { VisualFrame } from "@/types";
 
-interface Job { id: string; burst: number; deadline: number; arrival: number; }
+interface Job {
+    id: string;
+    burst: number;
+    deadline: number;
+    arrival: number;
+}
 
 function reference(jobs: Job[]) {
     const remaining = jobs.map((job) => job.burst);
@@ -20,7 +25,10 @@ function reference(jobs: Job[]) {
         for (let i = 0; i < jobs.length; i += 1) {
             if (remaining[i] <= 0 || jobs[i].arrival > time) continue;
             const laxity = jobs[i].deadline - remaining[i] - time;
-            if (laxity < best) { best = laxity; choice = i; }
+            if (laxity < best) {
+                best = laxity;
+                choice = i;
+            }
         }
         if (choice < 0) {
             const arrivals = jobs.map((job, i) => (remaining[i] > 0 ? job.arrival : Infinity));
@@ -67,13 +75,22 @@ describe("Least Laxity First", () => {
         const frames = [...mod.run(input)];
         let time = 0;
         const remaining = input.jobs.map((job) => job.burst);
+        let lastTimeline = 0;
         for (const frame of frames.slice(1, -1)) {
             const timeline = frame.meta["timeline"] as string[];
+            if (timeline.length === lastTimeline) {
+                continue;
+            }
+            lastTimeline = timeline.length;
             const id = timeline[timeline.length - 1];
             const chosenIndex = input.jobs.findIndex((job) => job.id === id);
             const eligible = input.jobs
                 .map((job, i) => ({ i, laxity: job.deadline - (remaining[i] ?? 0) - time }))
-                .filter((entry) => (remaining[entry.i] ?? 0) > 0 && (input.jobs[entry.i]?.arrival ?? 0) <= time);
+                .filter(
+                    (entry) =>
+                        (remaining[entry.i] ?? 0) > 0 &&
+                        (input.jobs[entry.i]?.arrival ?? 0) <= time,
+                );
             const minLaxity = Math.min(...eligible.map((entry) => entry.laxity));
             expect(eligible.find((entry) => entry.i === chosenIndex)?.laxity).toBe(minLaxity);
             remaining[chosenIndex] = (remaining[chosenIndex] ?? 0) - 1;

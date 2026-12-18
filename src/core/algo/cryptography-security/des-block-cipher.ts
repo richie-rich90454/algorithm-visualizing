@@ -51,7 +51,10 @@ export function feistelF(r: number, roundKey: number): number {
 
 /** Deterministic toy key schedule: rotate the 8-bit key by the round index. */
 export function roundKeys(key: number): number[] {
-    return Array.from({ length: ROUNDS }, (_, i) => ((((key << i) | (key >>> (8 - i))) & MASK8) & MASK4));
+    return Array.from(
+        { length: ROUNDS },
+        (_, i) => ((key << i) | (key >>> (8 - i))) & MASK8 & MASK4,
+    );
 }
 
 /** Encrypt one 8-bit block with the toy Feistel network. */
@@ -134,12 +137,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Split 8-bit block ${byte(block)} into L=${nibble(L)} and R=${nibble(R)}; round keys ${keys.map(nibble).join(", ")}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: 2, phase: "split", block, key, rounds: ROUNDS, roundKeys: keys, L, R, cipher: byte(cipher), recovered },
+        meta: {
+            rows: 1,
+            cols: 2,
+            phase: "split",
+            block,
+            key,
+            rounds: ROUNDS,
+            roundKeys: keys,
+            L,
+            R,
+            cipher: byte(cipher),
+            recovered,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(L, R, "L"),
+        edges: [],
+        description: `Derive one round key per round by rotating the master key: ${keys.map(nibble).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: 2,
+            phase: "key-schedule",
+            block,
+            key,
+            rounds: ROUNDS,
+            roundKeys: keys,
+            L,
+            R,
+            cipher: byte(cipher),
+            recovered,
+        },
     };
     step += 1;
 
     for (let i = 0; i < ROUNDS; i += 1) {
         const f = feistelF(R, keys[i] ?? 0);
+        yield {
+            stepNumber: step,
+            entities: makeCells(L, R, "R"),
+            edges: [],
+            description: `Round ${i}: compute F(R, K${i}) as a rotated XOR = ${nibble(f)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: 2,
+                phase: "round",
+                round: i,
+                block,
+                key,
+                rounds: ROUNDS,
+                roundKeys: keys,
+                f,
+                L,
+                R,
+                halves: halves.flat(),
+                cipher: byte(cipher),
+                recovered,
+            },
+        };
+        step += 1;
         const nextL = R;
         const nextR = L ^ f;
         L = nextL & MASK4;
@@ -149,8 +212,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(L, R, "R"),
             edges: [],
-            description: `Round ${i}: F(R, K${i}) = ${nibble(f)}, so new L=${nibble(L)} and new R=${nibble(R)}.`,
-            codeLineNumber: 2,
+            description: `Round ${i}: replace the state with (R, L xor F(R, K)) = (${nibble(L)}, ${nibble(R)}).`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: 1,
@@ -176,8 +239,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(L, R, "L"),
         edges: [],
-        description: `Done: ciphertext ${byte(cipher)}; reversing the rounds recovers ${byte(recovered)}, matching the input.`,
+        description: `Repeat for all ${ROUNDS} rounds to get the ciphertext ${byte(cipher)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: 2,
+            phase: "ciphertext",
+            block,
+            key,
+            rounds: ROUNDS,
+            roundKeys: keys,
+            L,
+            R,
+            halves: halves.flat(),
+            cipher: byte(cipher),
+            recovered,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells((recovered >>> 4) & MASK4, recovered & MASK4, "L"),
+        edges: [],
+        description: `Decrypt by applying inverse rounds with reversed keys: recovered ${byte(recovered)}.`,
         codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: 2,
+            phase: "decrypt",
+            block,
+            key,
+            rounds: ROUNDS,
+            roundKeys: keys,
+            L: (recovered >>> 4) & MASK4,
+            R: recovered & MASK4,
+            cipher: byte(cipher),
+            recovered,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(L, R, "L"),
+        edges: [],
+        description: `Done: ciphertext ${byte(cipher)}; reversing the rounds recovers ${byte(recovered)}, matching the input.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: {
             rows: 1,

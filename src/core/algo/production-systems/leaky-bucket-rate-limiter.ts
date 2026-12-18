@@ -79,7 +79,8 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BucketInput | null) ?? {};
     const capacity = typeof task.capacity === "number" ? Math.max(1, Math.floor(task.capacity)) : 3;
-    const interval = typeof task.drainInterval === "number" && task.drainInterval > 0 ? task.drainInterval : 1;
+    const interval =
+        typeof task.drainInterval === "number" && task.drainInterval > 0 ? task.drainInterval : 1;
     const arrivals = Array.isArray(task.arrivals)
         ? [...task.arrivals]
         : [0, 0.5, 1, 1.2, 1.5, 2, 2.1, 3];
@@ -99,7 +100,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Leaky bucket holds up to ${capacity} request(s) and drains one every ${interval} time unit(s).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 2, cols, capacity, interval, queue, drains, accepted, rejected, decisions: [] as number[] },
+        meta: {
+            rows: 2,
+            cols,
+            capacity,
+            interval,
+            queue,
+            drains,
+            accepted,
+            rejected,
+            decisions: [] as number[],
+        },
     };
     let step = 1;
 
@@ -126,13 +137,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(arrivals, queue, capacity, decisions, i),
             edges: [],
-            description: `Arrival ${i} at t=${time}: ${drainedNow} drain(s) first, then ${allowed ? "accepted" : "rejected"}; queue now ${queue}/${capacity}.`,
-            codeLineNumber: allowed ? 4 : 5,
+            description: `Arrival ${i} at t=${time}: ${drainedNow} drain(s) first; queue now ${queue}/${capacity}.`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: 2, cols, capacity, interval, queue, drains, accepted, rejected, decisions: decisions.map((d) => (d ? 1 : 0)) },
+            meta: {
+                rows: 2,
+                cols,
+                capacity,
+                interval,
+                queue,
+                drains,
+                accepted,
+                rejected,
+                decisions: decisions.map((d) => (d ? 1 : 0)),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(arrivals, queue, capacity, decisions, i),
+            edges: [],
+            description: `Arrival ${i} at t=${time}: ${allowed ? "accepted" : "rejected"}; queue now ${queue}/${capacity}.`,
+            codeLineNumber: allowed ? 2 : 3,
+            layout: "grid",
+            meta: {
+                rows: 2,
+                cols,
+                capacity,
+                interval,
+                queue,
+                drains,
+                accepted,
+                rejected,
+                decisions: decisions.map((d) => (d ? 1 : 0)),
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(arrivals, queue, capacity, decisions, -1),
+        edges: [],
+        description: `Done: ${accepted} accepted, ${rejected} rejected, ${drains} drain(s).`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols,
+            capacity,
+            interval,
+            queue,
+            drains,
+            accepted,
+            rejected,
+            decisions: decisions.map((d) => (d ? 1 : 0)),
+        },
+    };
 }
 
 /** The leaky bucket module. */
@@ -170,8 +231,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set the bucket capacity and drain interval",
-        "for each arrival in time order",
-        "drain one request per elapsed interval first",
+        "for each arrival in time order: drain one request per elapsed interval",
         "if the bucket has room, accept and enqueue it",
         "otherwise reject the request",
         "done: report every accept and reject decision",

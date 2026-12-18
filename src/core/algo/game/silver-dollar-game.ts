@@ -41,7 +41,8 @@ interface Heap {
 /** Nim heaps obtained by pairing coins from the right, pairing an odd leftmost coin with the wall. */
 function heapList(coins: number[]): Heap[] {
     const heaps: Heap[] = [];
-    for (let i = coins.length - 1; i >= 1; i -= 2) heaps.push({ size: coins[i]! - coins[i - 1]! - 1, coin: i });
+    for (let i = coins.length - 1; i >= 1; i -= 2)
+        heaps.push({ size: coins[i]! - coins[i - 1]! - 1, coin: i });
     if (coins.length % 2 === 1) heaps.push({ size: coins[0]!, coin: 0 });
     return heaps;
 }
@@ -88,15 +89,15 @@ function cashActive(active: Set<number>, coinIndex: number): boolean {
 /** The silver dollar game generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const raw = Array.isArray(task.coins) && task.coins.length > 0
-        ? task.coins.map((c) => Math.floor(c)).filter((c) => c >= 0)
-        : [0, 2, 5, 8];
-    const strip = Math.max(
-        Math.floor(task.strip ?? 12),
-        raw.length,
-        ...raw.map((c) => c + 1),
-    );
-    const coins = [...new Set(raw)].filter((c) => c < strip).sort((a, b) => a - b).slice(0, 6);
+    const raw =
+        Array.isArray(task.coins) && task.coins.length > 0
+            ? task.coins.map((c) => Math.floor(c)).filter((c) => c >= 0)
+            : [0, 2, 5, 8];
+    const strip = Math.max(Math.floor(task.strip ?? 12), raw.length, ...raw.map((c) => c + 1));
+    const coins = [...new Set(raw)]
+        .filter((c) => c < strip)
+        .sort((a, b) => a - b)
+        .slice(0, 6);
     const heapsNow = heapList(coins);
     const heaps = heapsNow.map((heap) => heap.size);
     const nim = nimValue(heaps);
@@ -123,7 +124,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(strip, coins, coins.map((_, i) => i)),
+        entities: makeCells(
+            strip,
+            coins,
+            coins.map((_, i) => i),
+        ),
         edges: [],
         description: `Sort the coins left to right: ${coins.join(", ")}.`,
         codeLineNumber: 1,
@@ -227,7 +232,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(strip, coins, []),
             edges: [],
-            description: "The xor is zero, so no move can set it to zero; the position is losing for the player to move.",
+            description:
+                "The xor is zero, so no move can set it to zero; the position is losing for the player to move.",
             codeLineNumber: 5,
             layout: "grid",
             meta: meta({ rows: 1, cols: strip }),
@@ -252,7 +258,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: ${nim !== 0 ? "winning" : "losing"} position; final coins ${coins.join(", ")} with xor ${nimValue(heapsOf(coins))}.`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: meta({ coins: [...coins], heaps: heapsOf(coins), nim: nimValue(heapsOf(coins)), winner: nim !== 0, rows: 1, cols: strip }),
+        meta: meta({
+            coins: [...coins],
+            heaps: heapsOf(coins),
+            nim: nimValue(heapsOf(coins)),
+            winner: nim !== 0,
+            rows: 1,
+            cols: strip,
+        }),
     };
 }
 

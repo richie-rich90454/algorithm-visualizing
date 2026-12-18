@@ -73,9 +73,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const raw = task.graph ?? DEFAULT_GRAPH;
     const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])].sort();
-    const adj = new Map<string, string[]>(
-        labels.map((v) => [v, [] as string[]]),
-    );
+    const adj = new Map<string, string[]>(labels.map((v) => [v, [] as string[]]));
     for (const [u, targets] of Object.entries(raw)) {
         for (const v of targets) {
             if (!adj.has(u) || !adj.has(v) || u === v) continue;
@@ -176,11 +174,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { vertices: n, edges: edgeCount, components, genus: 0 },
     );
 
-    yield snap(
-        `Euler lower bound: genus must be at least ${lowerBound}.`,
-        1,
-        { lowerBound, components },
-    );
+    yield snap(`Euler lower bound: genus must be at least ${lowerBound}.`, 1, {
+        lowerBound,
+        components,
+    });
 
     let rotations = 1;
     for (const v of labels) {
@@ -192,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `This graph has more than ${MAX_ROTATIONS} rotation systems; the exhaustive embedding search is skipped.`,
             0,
-            { rotations, lowerBound },
+            { rotations, lowerBound, genus: "undecided", capped: true },
         );
         return;
     }
@@ -265,7 +262,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         genus,
                         faces,
                         lowerBound,
-                        rotation: labels.map((v) => `${v}:${(rotation.get(v) ?? []).join("")}`).join(" "),
+                        rotation: labels
+                            .map((v) => `${v}:${(rotation.get(v) ?? []).join("")}`)
+                            .join(" "),
                     });
                 }
                 improvements += 1;
@@ -289,11 +288,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield* enumerate(0);
 
     const finalFaces = bestFaces;
-    yield snap(
-        `Tried ${evaluated} rotation system(s); the smallest genus is ${best}.`,
-        6,
-        { evaluations: evaluated, genus: best, lowerBound, faces: finalFaces },
-    );
+    yield snap(`Tried ${evaluated} rotation system(s); the smallest genus is ${best}.`, 6, {
+        evaluations: evaluated,
+        genus: best,
+        lowerBound,
+        faces: finalFaces,
+    });
 
     final = true;
     yield snap(

@@ -192,10 +192,10 @@ function makeBars(theta: number[], states: EntityState[]): VisualEntity[] {
 /** The TRPO generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const horizon = typeof task.horizon === "number" ? Math.max(1, task.horizon) : 4;
+    const horizon = typeof task.horizon === "number" ? Math.min(100, Math.max(1, Math.floor(task.horizon))) : 4;
     const gamma = typeof task.gamma === "number" ? task.gamma : 0.9;
     const delta = typeof task.delta === "number" ? task.delta : 0.01;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 8;
+    const iterations = typeof task.iterations === "number" ? Math.min(100, Math.max(1, Math.floor(task.iterations))) : 8;
     const damping = typeof task.damping === "number" ? task.damping : 1e-3;
 
     let theta = [0, 0, 0, 0];
@@ -244,7 +244,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const fisher = evaluation.fisher;
         yield emit(
-            3,
+            2,
             `Fisher information diagonal: (${[fisher[0]?.[0] ?? 0, fisher[1]?.[1] ?? 0, fisher[2]?.[2] ?? 0, fisher[3]?.[3] ?? 0].map((v) => v.toFixed(4)).join(", ")}).`,
             {
                 returnValue: evaluation.returnValue,
@@ -274,7 +274,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         yield emit(
-            4,
+            2,
             `Solve the damped system F x = g: natural direction x = (${direction.map((v) => v.toFixed(4)).join(", ")}).`,
             { returnValue: evaluation.returnValue, direction: direction.slice(), iteration },
             ["highlight", "highlight", "highlight", "highlight"],
@@ -288,7 +288,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         let stepSize = quadratic > 1e-12 ? Math.min(5, Math.sqrt((2 * delta) / quadratic)) : 0;
         yield emit(
-            5,
+            3,
             `Scale the step so the quadratic KL estimate equals the radius: x^T F x = ${quadratic.toFixed(6)}, step = ${stepSize.toFixed(4)}.`,
             {
                 returnValue: evaluation.returnValue,
@@ -308,22 +308,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             kl = maxKl(theta, candidate, [0, 1]);
             halvings += 1;
             yield emit(
-                6,
+                3,
                 `KL ${kl.toFixed(6)} exceeds ${delta}; halve the step to ${stepSize.toFixed(4)}.`,
                 { returnValue: evaluation.returnValue, stepSize, kl, halvings, iteration },
                 ["comparing", "comparing", "comparing", "comparing"],
             );
         }
         yield emit(
-            6,
+            3,
             `KL check: measured ${kl.toFixed(6)} <= ${delta} after ${halvings} halvings, so the step is accepted.`,
-            { returnValue: evaluation.returnValue, stepSize, kl, halvings, iteration },
+            {
+                returnValue: evaluation.returnValue,
+                stepSize,
+                kl,
+                halvings,
+                iteration,
+                accepted: true,
+            },
             ["active", "active", "active", "active"],
         );
 
         theta = candidate;
         yield emit(
-            7,
+            4,
             `Apply the update: logits become (${theta.map((v) => v.toFixed(4)).join(", ")}).`,
             { returnValue: evaluation.returnValue, stepSize, kl, iteration },
             ["swapped", "swapped", "swapped", "swapped"],
@@ -332,7 +339,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const updated = evaluate(theta, horizon, gamma);
         const improvement = updated.returnValue - evaluation.returnValue;
         yield emit(
-            8,
+            4,
             `After the update the expected return is ${updated.returnValue.toFixed(6)} (change ${improvement.toFixed(6)}); continue while it improves.`,
             { returnValue: updated.returnValue, improvement, iteration },
             ["sorted", "sorted", "sorted", "sorted"],
@@ -343,7 +350,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalEvaluation = evaluate(theta, horizon, gamma);
     yield emit(
-        9,
+        5,
         `Done: the final policy has expected return ${finalEvaluation.returnValue.toFixed(6)} (last recorded ${previousReturn.toFixed(6)}).`,
         { returnValue: finalEvaluation.returnValue, converged: true },
         ["sorted", "sorted", "sorted", "sorted"],
@@ -386,14 +393,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the policy logits and the trust-region radius",
-        "evaluate the policy: state values and advantages by backward recursion",
-        "accumulate the policy gradient from the advantages",
-        "accumulate the Fisher information matrix from the action probabilities",
-        "solve the damped system F x = g for the natural direction",
-        "set the step size so the quadratic KL estimate equals the radius",
-        "while the measured KL exceeds the radius, halve the step size",
-        "update the logits by the step size times the natural direction",
-        "stop when the return stops improving, otherwise repeat",
+        "evaluate the policy and accumulate the policy gradient from the advantages",
+        "accumulate the Fisher matrix and solve F x = g for the natural direction",
+        "scale the step to the trust region and halve it while the measured KL exceeds the radius",
+        "apply the update and stop when the return stops improving",
         "done: report the final policy and expected return",
     ],
 };

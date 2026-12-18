@@ -69,19 +69,27 @@ describe("2-Opt TSP Local Search", () => {
     it("is never shorter than the brute-force optimum", () => {
         const input = mod.defaultInput as { distances: number[][] };
         const last = finalFrame(mod.defaultInput);
-        expect(Number(last.meta.length)).toBeGreaterThanOrEqual(bruteOptimum(input.distances) - 1e-9);
+        expect(Number(last.meta.length)).toBeGreaterThanOrEqual(
+            bruteOptimum(input.distances) - 1e-9,
+        );
     });
 
     it("stops at a tour with no improving 2-opt move", () => {
         const input = mod.defaultInput as { cities: string[]; distances: number[][] };
         const last = finalFrame(mod.defaultInput);
-        const tour = String(last.meta.tour).split("→").map((label) => input.cities.indexOf(label));
+        const tour = String(last.meta.tour)
+            .split("→")
+            .map((label) => input.cities.indexOf(label));
         const n = tour.length;
         const d = input.distances;
         for (let i = 0; i < n; i++) {
             for (let j = i + 1; j < n; j++) {
                 if (j === i + 1 || (i === 0 && j === n - 1)) continue;
-                const delta = d[tour[i]][tour[j]] + d[tour[(i + 1) % n]][tour[(j + 1) % n]] - d[tour[i]][tour[(i + 1) % n]] - d[tour[j]][tour[(j + 1) % n]];
+                const delta =
+                    d[tour[i]][tour[j]] +
+                    d[tour[(i + 1) % n]][tour[(j + 1) % n]] -
+                    d[tour[i]][tour[(i + 1) % n]] -
+                    d[tour[j]][tour[(j + 1) % n]];
                 expect(delta).toBeGreaterThanOrEqual(-1e-9);
             }
         }
@@ -100,6 +108,8 @@ describe("2-Opt TSP Local Search", () => {
 
     it("is deterministic", () => {
         expect(finalFrame(mod.defaultInput).meta.tour).toBe(finalFrame(mod.defaultInput).meta.tour);
-        expect(finalFrame(mod.defaultInput).meta.length).toBe(finalFrame(mod.defaultInput).meta.length);
+        expect(finalFrame(mod.defaultInput).meta.length).toBe(
+            finalFrame(mod.defaultInput).meta.length,
+        );
     });
 });

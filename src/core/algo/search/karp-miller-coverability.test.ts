@@ -27,7 +27,10 @@ function boundedReachable(limit: number): number[][] {
         const marking = queue.shift() as number[];
         for (const transition of TRANSITIONS) {
             if (!transition.input.every((need, index) => (marking[index] ?? 0) >= need)) continue;
-            const next = marking.map((value, index) => value - (transition.input[index] ?? 0) + (transition.output[index] ?? 0));
+            const next = marking.map(
+                (value, index) =>
+                    value - (transition.input[index] ?? 0) + (transition.output[index] ?? 0),
+            );
             if (next.some((value) => value > limit)) continue;
             if (!seen.has(key(next))) {
                 seen.set(key(next), next);
@@ -59,9 +62,12 @@ describe("KarpMillerCoverability", () => {
         const target = [2, 0, 0];
         // w = (1,1,0) is preserved by every transition and starts at 1 < 2.
         const w = [1, 1, 0];
-        const dot = (a: number[], b: number[]): number => a.reduce((sum, value, index) => sum + value * (b[index] ?? 0), 0);
+        const dot = (a: number[], b: number[]): number =>
+            a.reduce((sum, value, index) => sum + value * (b[index] ?? 0), 0);
         for (const transition of TRANSITIONS) {
-            const delta = transition.output.map((value, index) => value - (transition.input[index] ?? 0));
+            const delta = transition.output.map(
+                (value, index) => value - (transition.input[index] ?? 0),
+            );
             expect(dot(w, delta)).toBe(0);
         }
         expect(dot(w, INITIAL)).toBeLessThan(dot(w, target));

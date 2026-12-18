@@ -46,13 +46,23 @@ function applyPauli(branch: string, v: [number, number, number]): [number, numbe
     return [v[0], v[1], v[2]];
 }
 
-function makeCells(rows: Array<Array<number | string>>, active: number, finished: boolean): VisualEntity[] {
+function makeCells(
+    rows: Array<Array<number | string>>,
+    active: number,
+    finished: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const roles = ["branch", "quasiProb", "sampleProb", "weight", "expectation"];
     for (let r = 0; r < rows.length; r += 1) {
         for (let c = 0; c < roles.length; c += 1) {
             const value = rows[r]?.[c] ?? 0;
-            const state: EntityState = finished ? "sorted" : r === active ? "comparing" : r < active ? "sorted" : "idle";
+            const state: EntityState = finished
+                ? "sorted"
+                : r === active
+                  ? "comparing"
+                  : r < active
+                    ? "sorted"
+                    : "idle";
             entities.push({
                 id: `cell-${r}-${c}`,
                 type: "cell",
@@ -72,19 +82,29 @@ function makeCells(rows: Array<Array<number | string>>, active: number, finished
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { p?: number; axis?: string } | null) ?? {};
-    const p = typeof task.p === "number" && Number.isFinite(task.p)
-        ? Math.max(0, Math.min(0.95, task.p))
-        : 0.2;
+    const p =
+        typeof task.p === "number" && Number.isFinite(task.p)
+            ? Math.max(0, Math.min(0.95, task.p))
+            : 0.2;
     const axis: Axis = AXES.includes(task.axis as Axis) ? (task.axis as Axis) : "z";
     const inverseNoise = p >= 1 ? 0 : -p / (1 - p);
-    const quasi = [1 - (3 * inverseNoise) / 4, inverseNoise / 4, inverseNoise / 4, inverseNoise / 4];
+    const quasi = [
+        1 - (3 * inverseNoise) / 4,
+        inverseNoise / 4,
+        inverseNoise / 4,
+        inverseNoise / 4,
+    ];
     const gamma = quasi.reduce((sum, q) => sum + Math.abs(q), 0);
     const sampleProbs = quasi.map((q) => Math.abs(q) / gamma);
     const weights = quasi.map((q) => gamma * (q >= 0 ? 1 : -1));
 
     const initial = bloch(axis);
     const component = axis === "x" ? 0 : axis === "y" ? 1 : 2;
-    const noisyBloch: [number, number, number] = [initial[0] * (1 - p), initial[1] * (1 - p), initial[2] * (1 - p)];
+    const noisyBloch: [number, number, number] = [
+        initial[0] * (1 - p),
+        initial[1] * (1 - p),
+        initial[2] * (1 - p),
+    ];
     const noisy = noisyBloch[component];
     const branchExpectations = BRANCHES.map((branch) => applyPauli(branch, noisyBloch)[component]);
     const corrected = quasi.reduce((sum, q, i) => sum + q * (branchExpectations[i] ?? 0), 0);
@@ -127,14 +147,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, -1, false),
+        edges: [],
+        description: `Inverse noise strength: -p / (1 - p) = ${inverseNoise.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: meta(0, false),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, -1, false),
+        edges: [],
+        description: `Signed Pauli weights: I ${(quasi[0] ?? 0).toFixed(4)}, X ${(quasi[1] ?? 0).toFixed(4)}, Y ${(quasi[2] ?? 0).toFixed(4)}, Z ${(quasi[3] ?? 0).toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: meta(0, false),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, -1, false),
+        edges: [],
+        description: `Gamma is the sum of absolute weights: ${gamma.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: meta(0, false),
+    };
+    step += 1;
     for (let i = 0; i < BRANCHES.length; i += 1) {
         rows[i]![4] = branchExpectations[i] ?? 0;
         yield {
             stepNumber: step,
             entities: makeCells(rows, i, false),
             edges: [],
-            description: `Branch ${BRANCHES[i]}: quasi-probability ${(quasi[i] ?? 0).toFixed(4)}, weight ${(weights[i] ?? 0).toFixed(4)}, branch expectation ${(branchExpectations[i] ?? 0).toFixed(4)}.`,
-            codeLineNumber: 2,
+            description: `Branch ${BRANCHES[i]}: sampled with probability ${(sampleProbs[i] ?? 0).toFixed(4)}, weight ${(weights[i] ?? 0).toFixed(4)}, branch expectation ${(branchExpectations[i] ?? 0).toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: meta(i + 1, false),
         };
@@ -146,8 +196,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(rows, -1, true),
         edges: [],
-        description: `Corrected expectation ${corrected.toFixed(8)} matches the ideal ${ideal.toFixed(8)}; raw noisy value was ${noisy.toFixed(8)}.`,
+        description: `Average the weighted branch outcomes: estimator ${corrected.toFixed(8)}.`,
         codeLineNumber: 5,
+        layout: "grid",
+        meta: meta(BRANCHES.length + 1, true),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(rows, -1, true),
+        edges: [],
+        description: `Done: corrected expectation ${corrected.toFixed(8)} matches the ideal ${ideal.toFixed(8)}; raw noisy value was ${noisy.toFixed(8)}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: meta(BRANCHES.length + 1, true),
     };

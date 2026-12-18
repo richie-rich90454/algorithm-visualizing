@@ -31,12 +31,17 @@ function gf2Rank(vectors: number[][]): number {
     let rank = 0;
     for (let col = 0; col < width && rank < rows.length; col += 1) {
         let pivot = -1;
-        for (let r = rank; r < rows.length; r += 1) if (rows[r]![col] === 1) { pivot = r; break; }
+        for (let r = rank; r < rows.length; r += 1)
+            if (rows[r]![col] === 1) {
+                pivot = r;
+                break;
+            }
         if (pivot < 0) continue;
         [rows[rank], rows[pivot]] = [rows[pivot] as number[], rows[rank] as number[]];
         for (let r = 0; r < rows.length; r += 1) {
             if (r !== rank && rows[r]![col] === 1) {
-                for (let c = 0; c < width; c += 1) rows[r]![c] = (rows[r]![c]! + rows[rank]![c]!) % 2;
+                for (let c = 0; c < width; c += 1)
+                    rows[r]![c] = (rows[r]![c]! + rows[rank]![c]!) % 2;
             }
         }
         rank += 1;
@@ -54,7 +59,9 @@ describe("paton-cycle-basis", () => {
         for (let t = 0; t < 60; t += 1) {
             const n = 2 + (rand() % 6);
             const labels = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
-            const graph: Record<string, string[]> = Object.fromEntries(labels.map((v) => [v, [] as string[]]));
+            const graph: Record<string, string[]> = Object.fromEntries(
+                labels.map((v) => [v, [] as string[]]),
+            );
             const p = 0.3 + (rand() % 50) / 100;
             for (let i = 0; i < n; i += 1) {
                 for (let j = i + 1; j < n; j += 1) {
@@ -66,7 +73,9 @@ describe("paton-cycle-basis", () => {
             }
             const { meta, cycles } = analyze(graph);
             const edges = undirectedEdges(graph);
-            const edgeIndex = new Map(edges.map(([a, b], i) => [(a < b ? `${a}|${b}` : `${b}|${a}`), i]));
+            const edgeIndex = new Map(
+                edges.map(([a, b], i) => [a < b ? `${a}|${b}` : `${b}|${a}`, i]),
+            );
 
             expect(cycles.length).toBe(meta.expected);
             const vectors: number[][] = [];
@@ -83,7 +92,8 @@ describe("paton-cycle-basis", () => {
                     const a = cycle[i] as string;
                     const b = cycle[i + 1] as string;
                     const k = a < b ? `${a}|${b}` : `${b}|${a}`;
-                    vec[edgeIndex.get(k) as number] = ((vec[edgeIndex.get(k) as number] as number) + 1) % 2;
+                    vec[edgeIndex.get(k) as number] =
+                        ((vec[edgeIndex.get(k) as number] as number) + 1) % 2;
                 }
                 vectors.push(vec);
             }
@@ -92,7 +102,9 @@ describe("paton-cycle-basis", () => {
     });
 
     it("the default square-with-diagonal has a two-cycle basis", () => {
-        const { meta, cycles } = analyze((module.defaultInput as { graph: Record<string, string[]> }).graph);
+        const { meta, cycles } = analyze(
+            (module.defaultInput as { graph: Record<string, string[]> }).graph,
+        );
         expect(cycles.length).toBe(2);
         expect(meta.expected).toBe(2);
     });

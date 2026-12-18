@@ -89,8 +89,8 @@ describe("Memetic Algorithm", () => {
 
     it("is deterministic for the same input", () => {
         expect(JSON.stringify(collect())).toBe(JSON.stringify(collect()));
-        expect(JSON.stringify(collect({ population: 6, generations: 4, localSteps: 2, seed: 7 }))).toBe(
+        expect(
             JSON.stringify(collect({ population: 6, generations: 4, localSteps: 2, seed: 7 })),
-        );
+        ).toBe(JSON.stringify(collect({ population: 6, generations: 4, localSteps: 2, seed: 7 })));
     });
 });

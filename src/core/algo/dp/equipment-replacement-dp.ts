@@ -52,7 +52,10 @@ const DEFAULT_SALVAGE = [16, 13, 10, 7, 4, 2, 0];
  * @param states Optional "row,col" to state overrides.
  * @returns Cell entities.
  */
-function makeCells(table: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    table: number[][],
+    states: Map<string, EntityState> = new Map(),
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < table.length; row += 1) {
         const values = table[row];
@@ -91,7 +94,9 @@ interface ReplacementInput {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<ReplacementInput> | null) ?? {};
-    const years = task.years ?? DEFAULT_YEARS;
+    const years = Number.isFinite(task.years)
+        ? Math.max(1, Math.min(20, Math.floor(task.years as number)))
+        : DEFAULT_YEARS;
     const price = task.price ?? DEFAULT_PRICE;
     const operating = task.operating ?? DEFAULT_OPERATING;
     const salvage = task.salvage ?? DEFAULT_SALVAGE;
@@ -156,14 +161,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         [`${t + 1},${a + 1}`, better ? "sorted" : "highlight"],
                     ]),
                     `Keep: ${base} + ${operating[a] ?? 0} = ${kept}${
-                        better ? `, a new best for year ${t + 1} at age ${a + 1}` : ", no improvement"
+                        better
+                            ? `, a new best for year ${t + 1} at age ${a + 1}`
+                            : ", no improvement"
                     }.`,
                     { year: t, age: a, kept },
                 );
             }
 
-            const replaced =
-                base - (salvage[a] ?? 0) + price + (operating[0] ?? 0);
+            const replaced = base - (salvage[a] ?? 0) + price + (operating[0] ?? 0);
             const better = replaced < (f[t + 1]?.[1] ?? Number.POSITIVE_INFINITY);
             if (better) f[t + 1]![1] = replaced;
             yield frame(

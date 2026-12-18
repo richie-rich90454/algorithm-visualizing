@@ -60,9 +60,15 @@ function parsePuts(value: unknown): Put[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { puts?: unknown; get?: unknown } | null) ?? {};
     const parsed = parsePuts(task.puts);
-    const puts: Put[] = parsed.length > 0
-        ? parsed
-        : [{ key: "a", value: "alpha" }, { key: "b", value: "beta" }, { key: "a", value: "gamma" }, { key: "c", value: "delta" }];
+    const puts: Put[] =
+        parsed.length > 0
+            ? parsed
+            : [
+                  { key: "a", value: "alpha" },
+                  { key: "b", value: "beta" },
+                  { key: "a", value: "gamma" },
+                  { key: "c", value: "delta" },
+              ];
     const get = typeof task.get === "string" ? task.get : "a";
 
     const vlog: LogEntry[] = [];
@@ -104,9 +110,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
         return {
             stepNumber: step,
-            entities: entities.length > 0
-                ? entities
-                : [{ id: "empty", type: "cell" as const, label: "(empty)", value: 0, state: "idle" as EntityState, x: 0, y: 0, width: 0, height: 0, metadata: { row: 0, col: 0 } }],
+            entities:
+                entities.length > 0
+                    ? entities
+                    : [
+                          {
+                              id: "empty",
+                              type: "cell" as const,
+                              label: "(empty)",
+                              value: 0,
+                              state: "idle" as EntityState,
+                              x: 0,
+                              y: 0,
+                              width: 0,
+                              height: 0,
+                              metadata: { row: 0, col: 0 },
+                          },
+                      ],
             edges: [],
             description,
             codeLineNumber: line,
@@ -145,12 +165,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const pointer = index.get(get);
-    yield snap(pointer ? `Lookup key "${get}" gives pointer ${pointer.offset}+${pointer.length}.` : `Lookup key "${get}" finds no pointer.`, 4);
+    yield snap(
+        pointer
+            ? `Lookup key "${get}" gives pointer ${pointer.offset}+${pointer.length}.`
+            : `Lookup key "${get}" finds no pointer.`,
+        4,
+    );
     step += 1;
 
-    const located = pointer ? vlog.find((entry) => entry.offset === pointer.offset) : undefined;
+    // Match the key too: zero-length values can share an offset.
+    const located = pointer
+        ? vlog
+              .filter(
+                  (entry) =>
+                      entry.key === get &&
+                      entry.offset === pointer.offset &&
+                      entry.length === pointer.length,
+              )
+              .pop()
+        : undefined;
     answer = located?.value;
-    yield snap(answer === undefined ? `No value for "${get}".` : `Seek the log at ${pointer?.offset} and read "${answer}".`, 5);
+    yield snap(
+        answer === undefined
+            ? `No value for "${get}".`
+            : `Seek the log at ${pointer?.offset} and read "${answer}".`,
+        5,
+    );
     step += 1;
 
     const referenced = new Set([...index.values()].map((entry) => entry.offset));

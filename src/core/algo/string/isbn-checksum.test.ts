@@ -73,6 +73,13 @@ describe("ISBN check digit", () => {
         }
     });
 
+    it("does not truncate longer input into a valid code", () => {
+        expect(isValidIsbn("9780306406157X")).toBe(false);
+        const last = collect({ isbn: "9780306406157X" }).at(-1)!;
+        expect(last.meta["isbn"]).toBe("9780306406157X");
+        expect(last.meta["valid"]).toBe(false);
+    });
+
     it("emits well-formed frames covering every pseudocode line", () => {
         const frames = collect();
         const lines = mod.pseudocode ?? [];

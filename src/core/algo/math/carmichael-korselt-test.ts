@@ -44,8 +44,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: [C(0, 0, `n=${n}`, n, "idle")],
         edges: [],
-        description: `Korselt test on ${n}: factor it.`,
+        description: `State Korselt's criterion for ${n}: odd, squarefree, and p-1 divides n-1 for every prime factor p.`,
         codeLineNumber: 0,
+        layout: "grid",
+        meta: { step },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: [C(0, 0, `n=${n}`, n, "idle")],
+        edges: [],
+        description: `${n} is odd, so factor it.`,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { step },
     };
@@ -69,7 +79,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [C(0, 0, `${p}^${e}`, p, e > 1 ? "swapped" : "comparing")],
             edges: [],
             description: `Factor ${p}^${e}${e > 1 ? " – repeated, fails squarefree" : ""}.`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { step },
         };
@@ -87,7 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
-    let ok = true;
+    let ok = fac.length > 1;
     for (const [p] of fac) {
         const div = n - 1 - Math.trunc((n - 1) / (p - 1)) * (p - 1) === 0;
         if (!div) ok = false;
@@ -96,7 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: [C(0, 0, `p=${p}`, p, div ? "comparing" : "swapped")],
             edges: [],
             description: `${p}-1 = ${p - 1} ${div ? "divides" : "does NOT divide"} ${n - 1}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { step },
         };
@@ -110,32 +120,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: ok
             ? `${n} is CARMICHAEL (squarefree, all p-1 | n-1).`
             : `${n} is not Carmichael.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { carmichael: ok },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A Carmichael number is a composite n that fools Fermat's little theorem by satisfying a^(n-1) = 1 for every a coprime to n. Korselt's criterion turns this into a factorization test: n must be odd, squarefree, and every prime factor p must have p-1 dividing n-1. The visualization factors n and checks those conditions directly.",
-        "invariants": [
+        intuition:
+            "A Carmichael number is a composite n that fools Fermat's little theorem by satisfying a^(n-1) = 1 for every a coprime to n. Korselt's criterion turns this into a factorization test: n must be odd, squarefree, and every prime factor p must have p-1 dividing n-1. The visualization factors n and checks those conditions directly.",
+        invariants: [
             "A repeated prime factor immediately disqualifies n.",
             "For a squarefree n, the divisibility p-1 | n-1 is checked for each prime factor.",
-            "Satisfying every Korselt condition is equivalent to being Carmichael for odd composite n."
+            "Satisfying every Korselt condition is equivalent to being Carmichael for odd composite n.",
         ],
-        "correctness": "Korselt's criterion is an if-and-only-if characterization, so factoring n and verifying squarefreeness plus p-1 | n-1 exactly decides Carmichael membership. The test never mistakes a prime for a Carmichael number because primes are excluded separately. Any failing condition proves n is not Carmichael.",
-        "complexityRationale": "Factoring by trial division costs O(sqrt(n)), and the divisibility checks run over the prime factors, at most O(log n) of them. Thus time is dominated by factoring at O(sqrt(n)) and space is O(1).",
-        "uses": [
+        correctness:
+            "Korselt's criterion is an if-and-only-if characterization, so factoring n and verifying squarefreeness plus p-1 | n-1 exactly decides Carmichael membership. The test never mistakes a prime for a Carmichael number because primes are excluded separately. Any failing condition proves n is not Carmichael.",
+        complexityRationale:
+            "Factoring by trial division costs O(sqrt(n)), and the divisibility checks run over the prime factors, at most O(log n) of them. Thus time is dominated by factoring at O(sqrt(n)) and space is O(1).",
+        uses: [
             "Generating and identifying Carmichael numbers",
             "Testing the limits of Fermat primality tests",
-            "Teaching Korselt's criterion with concrete factorizations"
+            "Teaching Korselt's criterion with concrete factorizations",
         ],
-        "references": [
+        references: [
             "Korselt, Probleme arithmetique (1899)",
-            "Crandall and Pomerance, Prime Numbers, Section 3.4"
+            "Crandall and Pomerance, Prime Numbers, Section 3.4",
         ],
-        "workedExample": "For n = 561 = 3*11*17 it is odd and squarefree. Check 2 | 560, 10 | 560, and 16 | 560, all true. Every Korselt condition holds, so 561 is Carmichael."
+        workedExample:
+            "For n = 561 = 3*11*17 it is odd and squarefree. Check 2 | 560, 10 | 560, and 16 | 560, all true. Every Korselt condition holds, so 561 is Carmichael.",
     },
     id: "carmichael-korselt-test",
     name: "Carmichael Korselt Test",
@@ -146,10 +159,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "state Korselt's test for the odd candidate n",
-        "factor n and record each prime power p^e",
-        "check squarefree and whether each p−1 divides n−1",
-        "done: n is Carmichael, or it is not",
-        "done: squarefree plus every p−1 | n−1 decides it",
+        "confirm n is odd and at least 3, otherwise stop",
+        "factor n and record each prime power p^e (a repeated factor fails squarefree)",
+        "check whether each p-1 divides n-1",
+        "done: squarefree plus every p-1 | n-1 decides Carmichael membership",
     ],
 };
 export default module;

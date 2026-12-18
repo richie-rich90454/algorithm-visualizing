@@ -95,20 +95,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         hash = (((hash << 1) >>> 0) ^ (table[byte] as number)) >>> 0;
         const length = i - chunkStart + 1;
         const cut = length >= maxChunk || ((hash & mask) === 0 && length >= Math.min(2, target));
-        if (cut) {
-            boundaries.push(i + 1);
-            chunkRanges.push([chunkStart, i + 1]);
-            chunkStart = i + 1;
-            hash = 0;
-        }
         yield {
             stepNumber: step,
             entities: entities(i + 1, false),
             edges: [],
-            description: cut
-                ? `Byte ${i} produced a boundary: chunk ${boundaries.length} spans bytes ${chunkRanges[chunkRanges.length - 1]?.[0]}-${i}.`
-                : `Byte ${i} folded into the rolling hash; no boundary yet in this ${length}-byte chunk.`,
-            codeLineNumber: cut ? 5 : 3,
+            description: `Byte ${i} folded into the rolling hash; this chunk is ${length} byte(s) long.`,
+            codeLineNumber: 1,
             layout: "text",
             meta: {
                 avgBits,
@@ -122,6 +114,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (cut) {
+            yield {
+                stepNumber: step,
+                entities: entities(i + 1, false),
+                edges: [],
+                description: `Byte ${i} meets a boundary condition: low hash bits are zero or the maximum chunk size was reached.`,
+                codeLineNumber: 2,
+                layout: "text",
+                meta: {
+                    avgBits,
+                    target,
+                    maxChunk,
+                    mask,
+                    boundaries: boundaries.slice(),
+                    chunks: chunkRanges.map(([s, e]) => data.slice(s, e)),
+                    index: i,
+                    hash,
+                },
+            };
+            step += 1;
+            boundaries.push(i + 1);
+            chunkRanges.push([chunkStart, i + 1]);
+            chunkStart = i + 1;
+            hash = 0;
+            yield {
+                stepNumber: step,
+                entities: entities(i + 1, false),
+                edges: [],
+                description: `Recorded chunk ${boundaries.length} spanning bytes ${chunkRanges[chunkRanges.length - 1]?.[0]}-${i}; rolling hash reset.`,
+                codeLineNumber: 3,
+                layout: "text",
+                meta: {
+                    avgBits,
+                    target,
+                    maxChunk,
+                    mask,
+                    boundaries: boundaries.slice(),
+                    chunks: chunkRanges.map(([s, e]) => data.slice(s, e)),
+                    index: i,
+                    hash,
+                },
+            };
+            step += 1;
+        }
     }
 
     if (chunkStart < bytes.length) chunkRanges.push([chunkStart, bytes.length]);
@@ -131,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities(bytes.length, true),
         edges: [],
         description: `Chunking complete: ${chunks.length} content-defined chunk(s) averaging ${chunks.length ? (bytes.length / chunks.length).toFixed(1) : "0"} byte(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "text",
         meta: {
             avgBits,
@@ -180,14 +216,11 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "build the deterministic gear hash table",
-        "set the rolling hash and chunk start to zero",
-        "for each byte of the stream",
-        "update the rolling hash with the gear entry for that byte",
+        "build the gear hash table and set the rolling hash and chunk start to zero",
+        "for each byte: update the rolling hash with its gear entry",
         "if the low bits are zero and the chunk is long enough, cut",
         "record the chunk boundary and reset the rolling hash",
-        "emit any trailing bytes as the final chunk",
-        "done: report the content-defined chunks",
+        "done: emit any trailing bytes as the final chunk and report the chunks",
     ],
 };
 

@@ -38,14 +38,7 @@ describe("SimultaneousMinMax", () => {
     });
 
     it("matches an independent oracle and respects the comparison bound", () => {
-        const cases = [
-            [7, 2, 9, 4, 1, 8, 5],
-            [3, 3, 3, 3],
-            [-2, 5],
-            [1],
-            [10, -4, 7, 0, 2],
-            [0],
-        ];
+        const cases = [[7, 2, 9, 4, 1, 8, 5], [3, 3, 3, 3], [-2, 5], [1], [10, -4, 7, 0, 2], [0]];
         for (const arr of cases) {
             const frames = collect(arr);
             const last = frames[frames.length - 1] as VisualFrame;

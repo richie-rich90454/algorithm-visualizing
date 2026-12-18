@@ -90,7 +90,7 @@ export function raptorEncode(source: number[], seed: number, drops: number, m = 
     const repair = raptorPrecode(source, m);
     const symbols = [...source, ...repair];
     const n = symbols.length;
-    let state = (seed >>> 0) || 1;
+    let state = seed >>> 0 || 1;
     return Array.from({ length: drops }, (_, id) => {
         const degree = 2 + (id % 3);
         const chosen = new Set<number>();
@@ -112,7 +112,11 @@ export function raptorEncode(source: number[], seed: number, drops: number, m = 
 }
 
 /** Recover the source bytes by solving the droplet system over GF(2). */
-export function raptorDecode(droplets: Droplet[], k: number, m = 2): { source: number[]; success: boolean; rank: number } {
+export function raptorDecode(
+    droplets: Droplet[],
+    k: number,
+    m = 2,
+): { source: number[]; success: boolean; rank: number } {
     const n = k + m;
     const solution = solveGF2(
         droplets.map((d) => ({ coeff: d.coeff, rhs: d.value })),
@@ -122,7 +126,12 @@ export function raptorDecode(droplets: Droplet[], k: number, m = 2): { source: n
     return { source: solution.slice(0, k), success: true, rank: n };
 }
 
-function makeBars(values: number[], labels: string[], active: number, state: EntityState): VisualEntity[] {
+function makeBars(
+    values: number[],
+    labels: string[],
+    active: number,
+    state: EntityState,
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -138,13 +147,20 @@ function makeBars(values: number[], labels: string[], active: number, state: Ent
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { source?: number[]; seed?: number; drops?: number; repair?: number } | null) ?? {};
-    const source = Array.isArray(task.source) && task.source.length > 0
-        ? task.source.map((v) => ((Math.floor(Number(v) || 0) % 256) + 256) % 256)
-        : [12, 25, 37, 48];
+    const task =
+        (input as { source?: number[]; seed?: number; drops?: number; repair?: number } | null) ??
+        {};
+    const source =
+        Array.isArray(task.source) && task.source.length > 0
+            ? task.source.map((v) => ((Math.floor(Number(v) || 0) % 256) + 256) % 256)
+            : [12, 25, 37, 48];
     const seed = Math.floor(Number(task.seed ?? 7)) || 7;
     const repairCount = Math.max(1, Math.floor(Number(task.repair ?? 2)) || 2);
-    const drops = Math.max(source.length + repairCount, Math.floor(Number(task.drops ?? source.length + repairCount + 10)) || source.length + repairCount + 10);
+    const drops = Math.max(
+        source.length + repairCount,
+        Math.floor(Number(task.drops ?? source.length + repairCount + 10)) ||
+            source.length + repairCount + 10,
+    );
     const droplets = raptorEncode(source, seed, drops, repairCount);
     const decoded = raptorDecode(droplets, source.length, repairCount);
     const repair = raptorPrecode(source, repairCount);
@@ -152,18 +168,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: stepNumber,
-        entities: makeBars(source, source.map((_, i) => `s${i}`), -1, "idle"),
+        entities: makeBars(
+            source,
+            source.map((_, i) => `s${i}`),
+            -1,
+            "idle",
+        ),
         edges: [],
         description: `Raptor code with ${source.length} source symbol(s), ${repairCount} repair symbol(s), and ${drops} droplet(s).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { source: [...source], repair: [], droplets: [], decoded: [], success: false, rank: 0 },
+        meta: {
+            source: [...source],
+            repair: [],
+            droplets: [],
+            decoded: [],
+            success: false,
+            rank: 0,
+        },
     };
     stepNumber += 1;
 
     yield {
         stepNumber: stepNumber,
-        entities: makeBars([...source, ...repair], [...source.map((_, i) => `s${i}`), ...repair.map((_, i) => `r${i}`)], source.length, "visited"),
+        entities: makeBars(
+            [...source, ...repair],
+            [...source.map((_, i) => `s${i}`), ...repair.map((_, i) => `r${i}`)],
+            source.length,
+            "visited",
+        ),
         edges: [],
         description: `The outer precode adds ${repairCount} repair symbol(s) to the source block.`,
         codeLineNumber: 1,
@@ -176,7 +209,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const droplet = droplets[i]!;
         yield {
             stepNumber: stepNumber,
-            entities: makeBars(droplets.slice(0, i + 1).map((d) => d.value), droplets.slice(0, i + 1).map((d) => `d${d.id}`), i, "active"),
+            entities: makeBars(
+                droplets.slice(0, i + 1).map((d) => d.value),
+                droplets.slice(0, i + 1).map((d) => `d${d.id}`),
+                i,
+                "active",
+            ),
             edges: [],
             description: `Droplet ${i} xor-combines ${(droplet.coeff.toString(2).match(/1/g) ?? []).length} intermediate symbol(s) into ${droplet.value}.`,
             codeLineNumber: 2,
@@ -195,18 +233,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: stepNumber,
-        entities: makeBars(droplets.map((d) => d.value), droplets.map((d) => `d${d.id}`), -1, "sorted"),
+        entities: makeBars(
+            droplets.map((d) => d.value),
+            droplets.map((d) => `d${d.id}`),
+            -1,
+            "sorted",
+        ),
         edges: [],
         description: `Collected ${drops} droplet(s); solving the xor system over ${source.length + repairCount} unknowns.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { source: [...source], repair, droplets: droplets.map((d) => d.value), decoded: [], success: false, rank: 0 },
+        meta: {
+            source: [...source],
+            repair,
+            droplets: droplets.map((d) => d.value),
+            decoded: [],
+            success: false,
+            rank: 0,
+        },
     };
     stepNumber += 1;
 
     yield {
         stepNumber: stepNumber,
-        entities: makeBars(decoded.source, decoded.source.map((_, i) => `s${i}`), -1, decoded.success ? "sorted" : "error"),
+        entities: makeBars(
+            decoded.source,
+            decoded.source.map((_, i) => `s${i}`),
+            -1,
+            decoded.success ? "sorted" : "error",
+        ),
         edges: [],
         description: decoded.success
             ? `Decoding succeeded: ${source.length} source symbol(s) recovered.`

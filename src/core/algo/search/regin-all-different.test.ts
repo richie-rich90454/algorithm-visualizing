@@ -65,7 +65,9 @@ describe("ReginAllDifferent", () => {
         const frames = collect(mod.defaultInput);
         const result = finalDomains(frames);
         for (const [name, values] of Object.entries(supported)) {
-            expect([...(result[name] ?? [])].sort((a, b) => a - b)).toEqual([...values].sort((a, b) => a - b));
+            expect([...(result[name] ?? [])].sort((a, b) => a - b)).toEqual(
+                [...values].sort((a, b) => a - b),
+            );
         }
 
         for (const frame of frames) {
@@ -109,8 +111,12 @@ describe("ReginAllDifferent", () => {
         expect(badFrames.some((frame) => frame.meta.consistent === false)).toBe(true);
         expect(badFrames.length).toBeLessThan(100);
 
-        expect(JSON.stringify(collect(mod.defaultInput))).toBe(JSON.stringify(collect(mod.defaultInput)));
-        expect(JSON.stringify(collect({ domains: bad }))).toBe(JSON.stringify(collect({ domains: bad })));
+        expect(JSON.stringify(collect(mod.defaultInput))).toBe(
+            JSON.stringify(collect(mod.defaultInput)),
+        );
+        expect(JSON.stringify(collect({ domains: bad }))).toBe(
+            JSON.stringify(collect({ domains: bad })),
+        );
     });
 
     it("matches brute force on random small instances", () => {

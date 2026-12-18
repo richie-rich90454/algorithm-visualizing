@@ -48,7 +48,8 @@ function bruteForce(parentMap: Parents, ids: string[]): number {
     const total = 1 << edges.length;
     for (let mask = 0; mask < total; mask += 1) {
         const picked: Array<[string, string]> = [];
-        for (let i = 0; i < edges.length; i += 1) if ((mask & (1 << i)) !== 0) picked.push(edges[i] as [string, string]);
+        for (let i = 0; i < edges.length; i += 1)
+            if ((mask & (1 << i)) !== 0) picked.push(edges[i] as [string, string]);
         let valid = true;
         for (let i = 0; i < picked.length && valid; i += 1) {
             for (let j = i + 1; j < picked.length && valid; j += 1) {
@@ -67,10 +68,22 @@ function bruteForce(parentMap: Parents, ids: string[]): number {
 }
 
 const CASES: Array<{ parentMap: Parents; ids: string[] }> = [
-    { parentMap: { A: null, B: "A", C: "A", D: "B", E: "B", F: "C", G: "C" }, ids: ["A", "B", "C", "D", "E", "F", "G"] },
-    { parentMap: { A: null, B: "A", C: "B", D: "C", E: "D", F: "E" }, ids: ["A", "B", "C", "D", "E", "F"] },
+    {
+        parentMap: { A: null, B: "A", C: "A", D: "B", E: "B", F: "C", G: "C" },
+        ids: ["A", "B", "C", "D", "E", "F", "G"],
+    },
+    {
+        parentMap: { A: null, B: "A", C: "B", D: "C", E: "D", F: "E" },
+        ids: ["A", "B", "C", "D", "E", "F"],
+    },
     { parentMap: { A: null, B: "A", C: "A", D: "A", E: "A" }, ids: ["A", "B", "C", "D", "E"] },
-    { parentMap: { A: null, B: "A", C: "B", D: "B", E: "C", F: "C", G: "D", H: "D" }, ids: ["A", "B", "C", "D", "E", "F", "G", "H"] },
+    {
+        parentMap: { A: null, B: "A", C: "B", D: "B", E: "C", F: "C", G: "D", H: "D" },
+        ids: ["A", "B", "C", "D", "E", "F", "G", "H"],
+    },
+    // v has a leaf child and a child whose own child can be matched: the two
+    // candidate edges are adjacent, so only one may be chosen.
+    { parentMap: { c: "v", o: "v", g: "o" }, ids: ["v", "c", "o", "g"] },
 ];
 
 describe("Tree Maximum Induced Matching", () => {
@@ -78,7 +91,9 @@ describe("Tree Maximum Induced Matching", () => {
         for (const testCase of CASES) {
             const frames = [...mod.run(testCase)];
             checkFrames(frames);
-            expect(frames[frames.length - 1]?.meta["matching"]).toBe(bruteForce(testCase.parentMap, testCase.ids));
+            expect(frames[frames.length - 1]?.meta["matching"]).toBe(
+                bruteForce(testCase.parentMap, testCase.ids),
+            );
         }
     });
 

@@ -10,7 +10,10 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function makeCells(cells: Array<[string, string]>, states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    cells: Array<[string, string]>,
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return cells.map(([label, value], index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
@@ -25,7 +28,10 @@ function makeCells(cells: Array<[string, string]>, states: Map<number, EntitySta
     }));
 }
 
-function encodeAdaptive(text: string, alphabet: string[]): { code: number; low: number; high: number } {
+function encodeAdaptive(
+    text: string,
+    alphabet: string[],
+): { code: number; low: number; high: number } {
     const counts = new Map<string, number>(alphabet.map((s) => [s, 1]));
     let low = 0;
     let high = 1;
@@ -84,11 +90,21 @@ function decodeAdaptive(code: number, length: number, alphabet: string[]): strin
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const text = typeof task.text === "string" ? task.text.slice(0, 12) : "abracadabra";
-    const alphabet = [...new Set(text)].sort();
+    const text = [...(typeof task.text === "string" ? task.text : "abracadabra")]
+        .slice(0, 12)
+        .join("");
+    const chars = [...text];
+    const alphabet = [...new Set(chars)].sort();
     const frames: VisualFrame[] = [];
 
-    const push = (cells: Array<[string, string]>, desc: string, line: number, states?: Map<number, EntityState>, code = 0, decoded = ""): void => {
+    const push = (
+        cells: Array<[string, string]>,
+        desc: string,
+        line: number,
+        states?: Map<number, EntityState>,
+        code = 0,
+        decoded = "",
+    ): void => {
         frames.push({
             stepNumber: frames.length,
             entities: makeCells(cells, states),
@@ -102,12 +118,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 code,
                 alphabet,
                 symbolCount: alphabet.length,
-                bitEstimate: Math.ceil(-Math.log2(Math.max(1e-12, 1 / alphabet.length)) * text.length),
+                bitEstimate: Math.ceil(
+                    -Math.log2(Math.max(1e-12, 1 / alphabet.length)) * text.length,
+                ),
             },
         });
     };
 
-    push([["message", text], ["alphabet", alphabet.join("")]], `Encoding "${text}" adaptively.`, 0);
+    push(
+        [
+            ["message", text],
+            ["alphabet", alphabet.join("")],
+        ],
+        `Encoding "${text}" adaptively.`,
+        0,
+    );
     push([["interval", "0 .. 1"]], "Initialize the interval to [0, 1).", 1);
     if (alphabet.length === 0) {
         push([["message", "empty"]], "Empty message - nothing to encode.", 5);
@@ -118,8 +143,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const counts = new Map<string, number>(alphabet.map((s) => [s, 1]));
     let low = 0;
     let high = 1;
-    for (let i = 0; i < text.length; i += 1) {
-        const ch = text[i]!;
+    for (let i = 0; i < chars.length; i += 1) {
+        const ch = chars[i]!;
         const total = alphabet.reduce((sum, s) => sum + counts.get(s)!, 0);
         let cumLow = 0;
         for (const s of alphabet) {
@@ -134,7 +159,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         high = nextHigh;
         counts.set(ch, count + 1);
         push(
-            [["symbol", ch], ["interval", `${low.toFixed(4)} .. ${high.toFixed(4)}`], ["width", (high - low).toFixed(4)], ["count", String(count + 1)]],
+            [
+                ["symbol", ch],
+                ["interval", `${low.toFixed(4)} .. ${high.toFixed(4)}`],
+                ["width", (high - low).toFixed(4)],
+                ["count", String(count + 1)],
+            ],
             `Symbol '${ch}' narrows the interval to width ${(high - low).toFixed(4)}.`,
             2,
             new Map([[0, "active"]]),
@@ -142,16 +172,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const result = encodeAdaptive(text, alphabet);
-    const decoded = decodeAdaptive(result.code, text.length, alphabet);
+    const decoded = decodeAdaptive(result.code, chars.length, alphabet);
     push(
-        [["code", result.code.toFixed(6)], ["interval", `${result.low.toFixed(4)} .. ${result.high.toFixed(4)}`]],
+        [
+            ["code", result.code.toFixed(6)],
+            ["interval", `${result.low.toFixed(4)} .. ${result.high.toFixed(4)}`],
+        ],
         `Encode: the message is the interval midpoint ${result.code.toFixed(6)}.`,
         3,
         new Map([[0, "active"]]),
         result.code,
     );
     push(
-        [["code", result.code.toFixed(6)], ["decoded", decoded], ["symbols", String(alphabet.length)], ["match", decoded === text ? "yes" : "no"]],
+        [
+            ["code", result.code.toFixed(6)],
+            ["decoded", decoded],
+            ["symbols", String(alphabet.length)],
+            ["match", decoded === text ? "yes" : "no"],
+        ],
         `Decoded interval midpoint back to "${decoded}".`,
         4,
         new Map([[3, decoded === text ? "sorted" : "error"]]),
@@ -163,14 +201,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: frames.length,
         entities: makeCells(
-            [["code", result.code.toFixed(6)], ["decoded", decoded], ["symbols", String(alphabet.length)], ["match", decoded === text ? "yes" : "no"]],
+            [
+                ["code", result.code.toFixed(6)],
+                ["decoded", decoded],
+                ["symbols", String(alphabet.length)],
+                ["match", decoded === text ? "yes" : "no"],
+            ],
             new Map([[3, decoded === text ? "sorted" : "error"]]),
         ),
         edges: [],
         description: `Done: adaptive arithmetic code ${result.code.toFixed(6)} decodes to the original message.`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { text, decoded, code: result.code, alphabet, symbolCount: alphabet.length, bitEstimate: Math.ceil(-Math.log2(1 / alphabet.length) * text.length) },
+        meta: {
+            text,
+            decoded,
+            code: result.code,
+            alphabet,
+            symbolCount: alphabet.length,
+            bitEstimate: Math.ceil(-Math.log2(1 / alphabet.length) * text.length),
+        },
     };
 }
 

@@ -48,7 +48,9 @@ describe("Cuthill–McKee Ordering", () => {
 
     it("is deterministic", () => {
         expect(finalMeta(mod.defaultInput, "order")).toBe(finalMeta(mod.defaultInput, "order"));
-        expect(finalMeta(mod.defaultInput, "bandwidth")).toBe(finalMeta(mod.defaultInput, "bandwidth"));
+        expect(finalMeta(mod.defaultInput, "bandwidth")).toBe(
+            finalMeta(mod.defaultInput, "bandwidth"),
+        );
     });
 
     it("gives bandwidth 1 on a path", () => {
@@ -56,7 +58,19 @@ describe("Cuthill–McKee Ordering", () => {
     });
 
     it("never reports a negative bandwidth and uses only known node states", () => {
-        const states = new Set(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]);
+        const states = new Set([
+            "idle",
+            "active",
+            "comparing",
+            "swapped",
+            "sorted",
+            "pivot",
+            "visited",
+            "path",
+            "highlight",
+            "error",
+            "unvisited",
+        ]);
         for (const frame of frames(mod.defaultInput)) {
             for (const entity of frame.entities) expect(states.has(entity.state)).toBe(true);
         }

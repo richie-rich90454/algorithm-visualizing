@@ -54,7 +54,8 @@ function bruteWinner(raw: Pair[]): "maker" | "breaker" {
     const edges = normalize(raw);
     const triangles = triangleMasks(edges);
     const full = (1 << edges.length) - 1;
-    const hasTriangle = (mask: number): boolean => triangles.some((triangle) => (mask & triangle) === triangle);
+    const hasTriangle = (mask: number): boolean =>
+        triangles.some((triangle) => (mask & triangle) === triangle);
     const rec = (maker: number, breaker: number): boolean => {
         if (hasTriangle(maker)) return true;
         if ((maker | breaker) === full) return false;

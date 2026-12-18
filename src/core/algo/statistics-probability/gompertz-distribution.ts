@@ -80,7 +80,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GompertzInput | null) ?? {};
     const eta = typeof task.eta === "number" && task.eta > 0 ? task.eta : 0.5;
     const b = typeof task.b === "number" && task.b > 0 ? task.b : 0.3;
-    const points = Math.max(2, Math.floor(typeof task.points === "number" ? task.points : 11));
+    const points = Math.max(
+        2,
+        Math.min(500, Math.floor(typeof task.points === "number" ? task.points : 11)),
+    );
 
     const survival = (x: number): number => Math.exp(-(eta / b) * (Math.exp(b * x) - 1));
     const density = (x: number): number => eta * Math.exp(b * x) * survival(x);
@@ -145,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         high,
         panels,
     );
-    const mode = eta > b ? (1 / b) * Math.log(eta / b) : 0;
+    const mode = b > eta ? (1 / b) * Math.log(b / eta) : 0;
 
     yield {
         stepNumber: step,

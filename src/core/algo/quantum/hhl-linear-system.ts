@@ -50,7 +50,12 @@ function makeBars(values: number[], state: EntityState, highlight: boolean): Vis
 }
 
 /** Solve a symmetric two by two system by exact eigendecomposition. */
-function spectralSolve(a: number, c: number, d: number, b: number[]): {
+function spectralSolve(
+    a: number,
+    c: number,
+    d: number,
+    b: number[],
+): {
     eigenvalues: number[];
     betas: number[];
     solution: number[];
@@ -66,24 +71,21 @@ function spectralSolve(a: number, c: number, d: number, b: number[]): {
     const beta2 = u2[0]! * (b[0] ?? 0) + u2[1]! * (b[1] ?? 0);
     const scale1 = beta1 / lambda1;
     const scale2 = beta2 / lambda2;
-    const solution = [
-        scale1 * u1[0]! + scale2 * u2[0]!,
-        scale1 * u1[1]! + scale2 * u2[1]!,
-    ];
+    const solution = [scale1 * u1[0]! + scale2 * u2[0]!, scale1 * u1[1]! + scale2 * u2[1]!];
     return { eigenvalues: [lambda1, lambda2], betas: [beta1, beta2], solution };
 }
 
 /** The HHL spectral model generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { a?: number[][]; b?: number[] } | null
-    ) ?? {};
-    const matrix = Array.isArray(task.a) && task.a.length === 2
-        ? task.a.map((row) => [...row])
-        : [[2, 1], [1, 2]];
-    const b = Array.isArray(task.b) && task.b.length === 2
-        ? [...task.b]
-        : [1, 0];
+    const task = (input as { a?: number[][]; b?: number[] } | null) ?? {};
+    const matrix =
+        Array.isArray(task.a) && task.a.length === 2
+            ? task.a.map((row) => [...row])
+            : [
+                  [2, 1],
+                  [1, 2],
+              ];
+    const b = Array.isArray(task.b) && task.b.length === 2 ? [...task.b] : [1, 0];
     const a = matrix[0]?.[0] ?? 1;
     const c = matrix[0]?.[1] ?? 0;
     const d = matrix[1]?.[1] ?? 1;
@@ -109,7 +111,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Eigenvalues are ${eigenvalues.map((v) => v.toFixed(4)).join(" and ")}.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { b: [...b], eigenvalues: [...eigenvalues], betas: [], inverseScales: [], solution: [...b] },
+        meta: {
+            b: [...b],
+            eigenvalues: [...eigenvalues],
+            betas: [],
+            inverseScales: [],
+            solution: [...b],
+        },
     };
     frame += 1;
 
@@ -120,7 +128,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Decompose b in the eigenbasis with projections ${betas.map((v) => v.toFixed(4)).join(" and ")}.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { b: [...b], eigenvalues: [...eigenvalues], betas: [...betas], inverseScales: [], solution: [...b] },
+        meta: {
+            b: [...b],
+            eigenvalues: [...eigenvalues],
+            betas: [...betas],
+            inverseScales: [],
+            solution: [...b],
+        },
     };
     frame += 1;
 
@@ -205,7 +219,13 @@ const module: AlgorithmModule = {
     name: "HHL Linear System (Small Model)",
     category: "quantum",
     complexity: { time: "O(1)", space: "O(1)" },
-    defaultInput: { a: [[2, 1], [1, 2]], b: [1, 0] },
+    defaultInput: {
+        a: [
+            [2, 1],
+            [1, 2],
+        ],
+        b: [1, 0],
+    },
     visualType: "array",
     run,
     pseudocode: [

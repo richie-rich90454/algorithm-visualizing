@@ -45,7 +45,8 @@ const DEFAULT_REFERENCES = [0, 1, 2, 0, 3, 1, 4, 0];
 const DEFAULT_FRAMES = 3;
 
 function normalize(input: unknown): Task {
-    const task = (input as { references?: unknown; frameCount?: unknown; policy?: unknown } | null) ?? {};
+    const task =
+        (input as { references?: unknown; frameCount?: unknown; policy?: unknown } | null) ?? {};
     const references = Array.isArray(task.references)
         ? task.references
               .map((value) => Math.trunc(Number(value)))
@@ -56,7 +57,11 @@ function normalize(input: unknown): Task {
         ? Math.min(6, Math.max(1, Math.trunc(Number(task.frameCount))))
         : DEFAULT_FRAMES;
     const policy: Policy = task.policy === "LRU" ? "LRU" : "FIFO";
-    return { references: references.length > 0 ? references : [...DEFAULT_REFERENCES], frameCount, policy };
+    return {
+        references: references.length > 0 ? references : [...DEFAULT_REFERENCES],
+        frameCount,
+        policy,
+    };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -72,7 +77,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let loadedFrame = -1;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let row = 0; row < 2; row += 1) {
             for (let frameIndex = 0; frameIndex < frameCount; frameIndex += 1) {
@@ -108,7 +117,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 cols: frameCount,
                 policy,
                 frames: [...frames],
-                pageTable: Object.fromEntries([...pageTable.entries()].sort((left, right) => left[0] - right[0])),
+                pageTable: Object.fromEntries(
+                    [...pageTable.entries()].sort((left, right) => left[0] - right[0]),
+                ),
                 faults,
                 hits,
                 faultRate: Number((faults / Math.max(1, faults + hits)).toFixed(4)),
@@ -117,7 +128,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Replay ${references.length} reference(s) over ${frameCount} frame(s) with ${policy} replacement.`, 0);
+    yield frame(
+        `Replay ${references.length} reference(s) over ${frameCount} frame(s) with ${policy} replacement.`,
+        0,
+    );
 
     for (let index = 0; index < references.length; index += 1) {
         const page = references[index] as number;
@@ -130,10 +144,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (resident !== undefined) {
             hits += 1;
             lastUsed[resident] = index;
-            yield frame(`Page ${page} is in frame ${resident}: hit (${hits} so far).`, 2, { index, page, frameIndex: resident });
+            yield frame(`Page ${page} is in frame ${resident}: hit (${hits} so far).`, 2, {
+                index,
+                page,
+                frameIndex: resident,
+            });
         } else {
             faults += 1;
-            yield frame(`Page ${page} is not resident: page fault (${faults} so far).`, 3, { index, page });
+            yield frame(`Page ${page} is not resident: page fault (${faults} so far).`, 3, {
+                index,
+                page,
+            });
 
             let target = frames.indexOf(-1);
             if (target < 0) {
@@ -147,14 +168,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const victim = frames[target] as number;
                 pageTable.delete(victim);
                 evictedFrame = target;
-                yield frame(`All frames busy: ${policy} evicts page ${victim} from frame ${target}.`, 4, {
+                yield frame(
+                    `All frames busy: ${policy} evicts page ${victim} from frame ${target}.`,
+                    4,
+                    {
+                        index,
+                        page,
+                        victim,
+                        frameIndex: target,
+                    },
+                );
+            } else {
+                yield frame(`Frame ${target} is free, no eviction needed.`, 4, {
                     index,
                     page,
-                    victim,
                     frameIndex: target,
                 });
-            } else {
-                yield frame(`Frame ${target} is free, no eviction needed.`, 4, { index, page, frameIndex: target });
             }
 
             frames[target] = page;
@@ -163,21 +192,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             pageTable.set(page, target);
             activeFrame = target;
             loadedFrame = target;
-            yield frame(`Load page ${page} into frame ${target}; page table now maps it there.`, 5, {
-                index,
-                page,
-                frameIndex: target,
-            });
+            yield frame(
+                `Load page ${page} into frame ${target}; page table now maps it there.`,
+                5,
+                {
+                    index,
+                    page,
+                    frameIndex: target,
+                },
+            );
         }
     }
 
     activeFrame = -1;
     evictedFrame = -1;
     loadedFrame = -1;
-    yield frame(`Done: ${faults} fault(s), ${hits} hit(s), fault rate ${(faults / references.length).toFixed(4)}.`, 6, {
-        faults,
-        hits,
-    });
+    yield frame(
+        `Done: ${faults} fault(s), ${hits} hit(s), fault rate ${(faults / references.length).toFixed(4)}.`,
+        6,
+        {
+            faults,
+            hits,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -222,7 +259,7 @@ const module: AlgorithmModule = {
             "W. Stallings, Operating Systems: Internals and Design Principles, Chapter 8",
         ],
         workedExample:
-            "With three frames and FIFO on 0, 1, 2, 0, 3, 1, 4, 0: the first three references fault and fill the frames. The second 0 hits. Then 3 faults and evicts the oldest page 0, 1 hits, 4 faults and evicts 1, and the final 0 faults and evicts 2, for six faults in total. With LRU on the same string the second 0 hit also refreshes page 0, so 3 evicts page 1 instead, and the final 0 is a hit, giving five faults.",
+            "With three frames and FIFO on 0, 1, 2, 0, 3, 1, 4, 0: the first three references fault and fill the frames. The second 0 hits. Then 3 faults and evicts the oldest page 0, 1 hits, 4 faults and evicts 1, and the final 0 faults and evicts 2, for six faults in total. With LRU on the same string the second 0 hit refreshes page 0, so 3 evicts page 1, the next 1 faults and evicts page 2, 4 evicts page 0, and the final 0 faults, giving seven faults.",
     },
 };
 

@@ -67,14 +67,18 @@ describe("UUID Version 7", () => {
         const frames = [...mod.run({ timestamps, seed: 1 })];
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["ordered"]).toBe(false);
-        const ascending = [...mod.run({ timestamps: [...timestamps].sort((a, b) => a - b), seed: 1 })];
+        const ascending = [
+            ...mod.run({ timestamps: [...timestamps].sort((a, b) => a - b), seed: 1 }),
+        ];
         expect(ascending[ascending.length - 1]?.meta["ordered"]).toBe(true);
     });
 
     it("is deterministic for a fixed seed and differs across seeds", () => {
         const a = [...mod.run(mod.defaultInput)][0]?.entities.map((e) => e.value);
         const b = [...mod.run(mod.defaultInput)][0]?.entities.map((e) => e.value);
-        const c = [...mod.run({ ...(mod.defaultInput as object), seed: 99 })][0]?.entities.map((e) => e.value);
+        const c = [...mod.run({ ...(mod.defaultInput as object), seed: 99 })][0]?.entities.map(
+            (e) => e.value,
+        );
         expect(a).toEqual(b);
         expect(a).not.toEqual(c);
     });

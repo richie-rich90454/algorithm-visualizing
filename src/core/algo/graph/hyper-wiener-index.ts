@@ -31,7 +31,14 @@
  *     complete graphs, where every distance is 0 or 1.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     vertices?: Array<string | number>;
@@ -40,12 +47,19 @@ interface Task {
 
 const DEFAULT_VERTICES = [0, 1, 2, 3, 4];
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [1, 4],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [4, 0],
+    [1, 4],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const vertices = [...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value)))];
+    const vertices = [
+        ...new Set((task.vertices ?? DEFAULT_VERTICES).map((value) => String(value))),
+    ];
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -107,7 +121,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const bfs = (source: string): Map<string, number> => {
-        const distance = new Map<string, number>(vertices.map((vertex) => [vertex, Number.POSITIVE_INFINITY]));
+        const distance = new Map<string, number>(
+            vertices.map((vertex) => [vertex, Number.POSITIVE_INFINITY]),
+        );
         distance.set(source, 0);
         const queue = [source];
         for (let head = 0; head < queue.length; head += 1) {
@@ -162,7 +178,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         distanceSum += rowSum;
         squareSum += rowSquares;
         yield snapshot(`Row ${source}: sum of distances ${rowSum}.`, 2, { source, rowSum });
-        yield snapshot(`Row ${source}: sum of squared distances ${rowSquares}.`, 3, { source, rowSquares });
+        yield snapshot(`Row ${source}: sum of squared distances ${rowSquares}.`, 3, {
+            source,
+            rowSquares,
+        });
     }
 
     const hyperWiener = (distanceSum + squareSum) / 2;

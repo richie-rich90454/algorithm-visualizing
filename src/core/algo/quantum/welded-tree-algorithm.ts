@@ -107,7 +107,11 @@ function makeBars(probs: number[], exit: number, final: boolean): VisualEntity[]
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, probability, role: index === 0 ? "entrance" : index === exit ? "exit" : "tree" },
+        metadata: {
+            index,
+            probability,
+            role: index === 0 ? "entrance" : index === exit ? "exit" : "tree",
+        },
     }));
 }
 
@@ -115,26 +119,81 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as WeldedInput | null) ?? {};
     const columns = Math.min(3, Math.max(1, Math.floor(Number(task.columns ?? 2)) || 2));
     const terms = Math.min(80, Math.max(10, Math.floor(Number(task.terms ?? 60)) || 60));
-    const times = Array.isArray(task.times) && task.times.length > 0
-        ? task.times.map((t) => Number(t) || 0).slice(0, 40)
-        : [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
+    const times =
+        Array.isArray(task.times) && task.times.length > 0
+            ? task.times.map((t) => Number(t) || 0).slice(0, 40)
+            : [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
     const { neighbors, entrance, exit, total } = buildGraph(columns);
-    const initial: Complex[] = Array.from({ length: total }, (_, i) => (i === entrance ? [1, 0] : [0, 0]));
+    const initial: Complex[] = Array.from({ length: total }, (_, i) =>
+        i === entrance ? [1, 0] : [0, 0],
+    );
 
+    const baseMeta = {
+        columns,
+        nodes: total,
+        time: 0,
+        exitProbability: 0,
+        norm: 1,
+        probabilities: probabilities(initial),
+        times,
+        done: false,
+    };
     yield {
         stepNumber: 0,
         entities: makeBars(probabilities(initial), exit, false),
         edges: [],
-        description: `Two binary trees of depth ${columns} are welded at their leaves; the walk starts at the entrance.`,
+        description: `Two binary trees of depth ${columns} are welded at their leaves (${total} nodes).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { columns, nodes: total, time: 0, exitProbability: 0, norm: 1, probabilities: probabilities(initial), times, done: false },
+        meta: { ...baseMeta },
+    };
+    yield {
+        stepNumber: 1,
+        entities: makeBars(probabilities(initial), exit, false),
+        edges: [],
+        description: `Attach the entrance to the left root (node ${entrance}) and the exit to the right root (node ${exit}).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ...baseMeta },
+    };
+    yield {
+        stepNumber: 2,
+        entities: makeBars(probabilities(initial), exit, false),
+        edges: [],
+        description: "Place the initial amplitude at the entrance node.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { ...baseMeta },
     };
 
-    let step = 1;
+    let step = 3;
+    let termShown = false;
     for (let i = 0; i < times.length; i += 1) {
         const t = times[i] ?? 0;
+        yield {
+            stepNumber: step,
+            entities: makeBars(probabilities(initial), exit, false),
+            edges: [],
+            description: `Hamiltonian is the adjacency matrix of the glued trees (${neighbors.reduce((sum, list) => sum + list.length, 0)} directed entries).`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { ...baseMeta },
+        };
+        step += 1;
         const state = evolve(neighbors, initial, t, terms);
+        if (!termShown) {
+            termShown = true;
+            yield {
+                stepNumber: step,
+                entities: makeBars(probabilities(initial), exit, false),
+                edges: [],
+                description: `Apply ${terms} Taylor terms, each one multiplying the Hamiltonian by the current state.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { ...baseMeta, terms },
+            };
+            step += 1;
+        }
         const probs = probabilities(state);
         const norm = Math.sqrt(probs.reduce((sum, value) => sum + value, 0));
         const exitProbability = probs[exit] ?? 0;
@@ -143,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(probs, exit, i === times.length - 1),
             edges: [],
             description: `Time ${t.toFixed(2)}: amplitude spread over ${total} nodes, exit probability ${exitProbability.toFixed(4)}.`,
-            codeLineNumber: i === 0 ? 3 : 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 columns,
@@ -157,6 +216,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(probs, exit, i === times.length - 1),
+            edges: [],
+            description: `Square the amplitudes: total probability ${(norm * norm).toFixed(6)} at time ${t.toFixed(2)}.`,
+            codeLineNumber: 6,
+            layout: "array",
+            meta: { columns, nodes: total, time: t, exitProbability, norm, times, done: false },
+        };
+        step += 1;
+        if (i === times.length - 1) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(probs, exit, true),
+                edges: [],
+                description: `Report the exit probability ${exitProbability.toFixed(4)} at time ${t.toFixed(2)}.`,
+                codeLineNumber: 7,
+                layout: "array",
+                meta: { columns, nodes: total, time: t, exitProbability, norm, times, done: true },
+            };
+            step += 1;
+        }
     }
 }
 

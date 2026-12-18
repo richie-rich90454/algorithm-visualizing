@@ -74,7 +74,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const clean = encodeBits(bits);
     const received = [...clean];
     for (const index of flips) {
-        if (index >= 0 && index < received.length) received[index] = 1 - (received[index] as number);
+        if (index >= 0 && index < received.length)
+            received[index] = 1 - (received[index] as number);
     }
 
     let metrics: number[] = [0, INF, INF, INF];
@@ -90,6 +91,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 0,
         layout: "array",
         meta: { bits, clean, received, flips: [...flips], phase: "start", metrics: [...metrics] },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(metrics, 0),
+        edges: [],
+        description: `Start the trellis with distance 0 in state 0 and infinity elsewhere.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { bits, clean, received, flips: [...flips], phase: "init", metrics: [...metrics] },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(metrics, 0),
+        edges: [],
+        description: `For each of ${steps} received pairs, visit every reachable state.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { bits, clean, received, flips: [...flips], phase: "loop", metrics: [...metrics] },
     };
 
     for (let t = 0; t < steps; t += 1) {
@@ -138,6 +159,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     }
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(metrics, 0),
+        edges: [],
+        description: `After the final step choose the path that ends in state 0.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { bits, received, phase: "traceback-start", metrics: [...metrics] },
+    };
+
     let state = 0;
     const traced: number[] = [];
     for (let t = steps - 1; t >= 0; t -= 1) {
@@ -153,7 +184,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: buildEntities(metrics, 0),
         edges: [],
-        description: `Backtracked from state 0: decoded [${decoded.join("")}] with ${errors} bit error(s).`,
+        description: `Backtrack through the stored predecessors: [${traced.join("")}].`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { bits, decoded, traced, errors, finalMetrics: [...metrics], phase: "backtrack" },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(metrics, 0),
+        edges: [],
+        description: `Done: decoded [${decoded.join("")}] with ${errors} bit error(s).`,
         codeLineNumber: 6,
         layout: "array",
         meta: { bits, decoded, errors, finalMetrics: [...metrics], phase: "done" },

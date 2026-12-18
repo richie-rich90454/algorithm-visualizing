@@ -74,26 +74,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const weight: number[] = task.weight ?? [1, 1, 0];
     const scale = typeof task.scale === "number" ? task.scale : 10;
     const margin = typeof task.margin === "number" ? task.margin : 0.5;
-    const { cosTheta, theta, shifted, logit } = arcfaceLogit(feature, weight, scale, margin);
+    const { cosTheta, theta, shifted, logit, xn } = arcfaceLogit(feature, weight, scale, margin);
 
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(cosTheta === 0 ? [0] : [cosTheta, 0, 0], ["comparing", "idle", "idle"]),
+        entities: bars(
+            xn,
+            xn.map(() => "comparing"),
+        ),
         edges: [],
-        description: `Normalize feature and weight, then measure cos(theta) = ${cosTheta.toFixed(4)}.`,
+        description: `Read feature and weight, then normalize both to unit length (|x| = |w| = 1).`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { phase: "cosine", scale, margin, cosTheta, theta, shifted: 0, logit: 0 },
+        meta: { phase: "normalize", scale, margin, cosTheta: 0, theta: 0, shifted: 0, logit: 0 },
     };
     step += 1;
 
     yield {
         stepNumber: step,
-        entities: bars([cosTheta, shifted, 0], ["sorted", "active", "idle"]),
+        entities: bars([cosTheta], ["comparing"]),
         edges: [],
-        description: `Angle theta is ${theta.toFixed(4)} rad; cos(theta + margin) is ${shifted.toFixed(4)}.`,
+        description: `The normalized dot product gives cos(theta) = ${cosTheta.toFixed(4)}.`,
         codeLineNumber: 1,
+        layout: "array",
+        meta: { phase: "cosine", scale, margin, cosTheta, theta: 0, shifted: 0, logit: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars([cosTheta, theta], ["sorted", "comparing"]),
+        edges: [],
+        description: `Angle theta is arccos of the clamped cosine: ${theta.toFixed(4)} rad.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { phase: "angle", scale, margin, cosTheta, theta, shifted: 0, logit: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars([cosTheta, shifted], ["sorted", "active"]),
+        edges: [],
+        description: `Add the angular margin through cos(theta + margin) = ${shifted.toFixed(4)}.`,
+        codeLineNumber: 3,
         layout: "array",
         meta: { phase: "margin", scale, margin, cosTheta, theta, shifted, logit: 0 },
     };
@@ -104,7 +129,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars([cosTheta, shifted, logit], ["sorted", "sorted", "active"]),
         edges: [],
         description: `Done: scaled target logit is ${logit.toFixed(4)} at scale ${scale}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", scale, margin, cosTheta, theta, shifted, logit, converged: true },
     };
@@ -144,8 +169,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the feature, class weight, scale and angular margin",
-        "normalize both vectors to unit length",
-        "compute cos(theta) as their dot product; then report the logit and intermediate angles",
+        "normalize both vectors to unit length and compute cos(theta) as their dot product",
         "set theta to arccos of the clamped cosine",
         "compute cos(theta + margin) via the angle addition identity",
         "multiply by the scale to get the target logit",

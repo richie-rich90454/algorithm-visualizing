@@ -44,7 +44,10 @@ function bruteClosure(input: ClosureCase): { best: number; sets: string[][] } {
             if (chosen.has(a) && !chosen.has(b)) closed = false;
         }
         if (!closed) continue;
-        const weight = input.nodes.reduce((sum, node) => sum + (chosen.has(node) ? input.weights[node] ?? 0 : 0), 0);
+        const weight = input.nodes.reduce(
+            (sum, node) => sum + (chosen.has(node) ? (input.weights[node] ?? 0) : 0),
+            0,
+        );
         if (weight > best) {
             best = weight;
             sets.length = 0;
@@ -78,7 +81,11 @@ describe("Maximum Weight Closure", () => {
     });
 
     it("keeps every dependency when no edge constrains the choice", () => {
-        const input: ClosureCase = { nodes: ["A", "B", "C"], edges: [], weights: { A: 2, B: -1, C: 5 } };
+        const input: ClosureCase = {
+            nodes: ["A", "B", "C"],
+            edges: [],
+            weights: { A: 2, B: -1, C: 5 },
+        };
         const frames = [...mod.run(input)];
         const meta = frames[frames.length - 1]!.meta;
         expect(meta["totalWeight"]).toBe(bruteClosure(input).best);

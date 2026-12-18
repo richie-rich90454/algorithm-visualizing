@@ -83,6 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i + 1 < n; i += 1) {
         replies.push(dawson(Math.max(0, i - 1), memo) ^ dawson(Math.max(0, n - i - 3), memo));
     }
+    let demoFrame = 0;
     for (const demo of [0, Math.max(0, Math.floor(n / 2) - 1)]) {
         if (demo + 1 >= n) continue;
         const gone = new Set<number>(
@@ -93,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: rowCells(n, gone, new Set([demo, demo + 1])),
             edges: [],
             description: `Try Dawson felling pins ${demo} and ${demo + 1} on row ${n}: remainder segments xor to ${replies[demo]}.`,
-            codeLineNumber: 2,
+            codeLineNumber: demoFrame++ === 0 ? 1 : 3,
             layout: "grid",
             meta: { pins: n, grundy: g, tried: [demo, demo + 1], xor: replies[demo] },
         };
@@ -107,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: winning
             ? `Dawson row ${n} has a felling leaving xor 0 – an N-position, so the player to move wins.`
             : `All ${replies.length} legal fellings on row ${n} leave nonzero xor – a P-position, losing with perfect play.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { pins: n, grundy: g, winning },
     };
@@ -119,33 +120,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: winning
             ? `Dawson's Kayles(${n}) with Grundy G = ${g} is winning for the player to move.`
             : `Dawson's Kayles(${n}) with Grundy G = 0 is losing for the player to move.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { pins: n, grundy: g, winning, winner: winning ? "first" : "second" },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Dawson's Kayles is played on a row of pins. A move fells two adjacent pins and also removes their immediate neighbors, splitting the row into two smaller independent rows. Like Kayles, it is solved by Grundy numbers, but the wider removal makes many positions cold.",
-        "invariants": [
+        intuition:
+            "Dawson's Kayles is played on a row of pins. A move fells two adjacent pins and also removes their immediate neighbors, splitting the row into two smaller independent rows. Like Kayles, it is solved by Grundy numbers, but the wider removal makes many positions cold.",
+        invariants: [
             "A felling at position i leaves rows of length max(0, i-1) and max(0, n-i-3).",
             "G(n) is the mex of the xor of Grundy values of the two resulting rows.",
-            "G(n) equal to zero means the row is a losing P-position."
+            "G(n) equal to zero means the row is a losing P-position.",
         ],
-        "correctness": "The two leftover rows are independent, so the value of a move is the xor of their Grundy numbers. Taking the minimum excluded value over all felling positions implements the Sprague-Grundy definition, so the computed G values classify every row correctly. A winning felling is one whose leftover xor is zero.",
-        "complexityRationale": "Computing G up to n tries O(n) felling positions per value, each an O(1) xor lookup, for O(n^2) time; the memo table uses O(n).",
-        "uses": [
+        correctness:
+            "The two leftover rows are independent, so the value of a move is the xor of their Grundy numbers. Taking the minimum excluded value over all felling positions implements the Sprague-Grundy definition, so the computed G values classify every row correctly. A winning felling is one whose leftover xor is zero.",
+        complexityRationale:
+            "Computing G up to n tries O(n) felling positions per value, each an O(1) xor lookup, for O(n^2) time; the memo table uses O(n).",
+        uses: [
             "Studying octal games and their periodic Grundy sequences",
             "A richer variant of Kayles for teaching mex computations",
-            "Testing impartial game solvers on known cold positions"
+            "Testing impartial game solvers on known cold positions",
         ],
-        "references": [
+        references: [
             "Guy and Smith, The G-values of various games (1956)",
-            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays"
+            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
         ],
-        "workedExample": "For a row of 7 pins the computed G(7) is 0, so the player to move loses with perfect play. Every possible felling leaves two rows whose Grundy xor is nonzero, handing the opponent a winning reply; there is no move to a zero-xor position."
+        workedExample:
+            "For a row of 7 pins the computed G(7) is 0, so the player to move loses with perfect play. Every possible felling leaves two rows whose Grundy xor is nonzero, handing the opponent a winning reply; there is no move to a zero-xor position.",
     },
     id: "dawsons-kayles",
     name: "Dawson's Kayles",
@@ -157,8 +161,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start from a row of n pins with Dawson Grundy G(n)",
         "for each adjacent pair show split segments and their xor",
-        "if some felling leaves xor 0: winning N-position to play",
-        "else every felling leaves nonzero xor: losing P-position",
+        "if some felling leaves xor 0: N-position; else P-position",
         "play the zero-xor felling when it exists for the demo",
         "winner is first player unless G(n) = 0 where second wins",
     ],

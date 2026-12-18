@@ -37,11 +37,16 @@ function cell(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { numerator?: number; denominator?: number } | null) ?? {};
     const rawNumerator =
-        typeof task.numerator === "number" && Number.isFinite(task.numerator) ? Math.trunc(task.numerator) : 1;
+        typeof task.numerator === "number" && Number.isFinite(task.numerator)
+            ? Math.trunc(task.numerator)
+            : 1;
     const rawDenominator =
-        typeof task.denominator === "number" && Number.isFinite(task.denominator) ? Math.trunc(task.denominator) : 7;
-    const denominator = Math.abs(rawDenominator) || 1;
-    const sign = rawNumerator < 0 ? "-" : "";
+        typeof task.denominator === "number" && Number.isFinite(task.denominator)
+            ? Math.trunc(task.denominator)
+            : 7;
+    // Cap the denominator: the remainder table can hold up to d entries, each drawn in several frames.
+    const denominator = Math.min(1000, Math.abs(rawDenominator) || 1);
+    const sign = rawNumerator < 0 !== rawDenominator < 0 ? "-" : "";
     const numerator = Math.abs(rawNumerator);
 
     const integerPart = Math.floor(numerator / denominator);
@@ -111,13 +116,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const position = digits.length;
         seen.set(remainder, position);
         const scaled = remainder * 10;
-        yield frame(`Record r=${remainder} at digit position ${position}; multiply it by 10 to get ${scaled}.`, 3);
+        yield frame(
+            `Record r=${remainder} at digit position ${position}; multiply it by 10 to get ${scaled}.`,
+            3,
+        );
         step += 1;
 
         const digit = Math.floor(scaled / denominator);
         remainder = scaled % denominator;
         digits.push(String(digit));
-        yield frame(`Digit ${digit} = floor(${scaled} / ${denominator}), and the new remainder is ${remainder}.`, 4);
+        yield frame(
+            `Digit ${digit} = floor(${scaled} / ${denominator}), and the new remainder is ${remainder}.`,
+            4,
+        );
         step += 1;
     }
 
@@ -134,7 +145,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     } else {
         cycleStart = seen.get(remainder) ?? 0;
-        yield frame(`The digits from position ${cycleStart} repeat forever: ${digits.slice(cycleStart).join("")}.`, 6);
+        yield frame(
+            `The digits from position ${cycleStart} repeat forever: ${digits.slice(cycleStart).join("")}.`,
+            6,
+        );
         step += 1;
     }
 

@@ -10,7 +10,11 @@ type Coeffs = number[][];
 
 function evaluate(coefficients: Coeffs, x: number, y: number): [number, number] {
     const value = (row: number[]) =>
-        (row[0] ?? 0) * x * x + (row[1] ?? 0) * y * y + (row[2] ?? 0) * x + (row[3] ?? 0) * y + (row[4] ?? 0);
+        (row[0] ?? 0) * x * x +
+        (row[1] ?? 0) * y * y +
+        (row[2] ?? 0) * x +
+        (row[3] ?? 0) * y +
+        (row[4] ?? 0);
     return [value(coefficients[0] ?? []), value(coefficients[1] ?? [])];
 }
 
@@ -71,8 +75,9 @@ describe("Multivariate Newton's Method", () => {
         const grid = gridRoot(input.coefficients);
         const [gridF1, gridF2] = evaluate(input.coefficients, grid[0], grid[1]);
         expect(Math.hypot(gridF1, gridF2)).toBeLessThan(1e-4);
-        const onAnalyticRoot = (Math.abs(root[0] - 2) < 1e-6 && Math.abs(root[1] - 1) < 1e-6)
-            || (Math.abs(root[0] + 1) < 1e-6 && Math.abs(root[1] + 2) < 1e-6);
+        const onAnalyticRoot =
+            (Math.abs(root[0] - 2) < 1e-6 && Math.abs(root[1] - 1) < 1e-6) ||
+            (Math.abs(root[0] + 1) < 1e-6 && Math.abs(root[1] + 2) < 1e-6);
         expect(onAnalyticRoot).toBe(true);
     });
 

@@ -70,9 +70,9 @@ function sampleVariance(values: number[]): number {
 /** Compare paired and unpaired estimators built from the same uniforms. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CrnInput | null) ?? {};
-    const uniforms: number[] = (task.uniforms ?? [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95]).filter(
-        (u) => typeof u === "number" && u > 0 && u < 1,
-    );
+    const uniforms: number[] = (task.uniforms ?? [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95])
+        .slice(0, 500)
+        .filter((u) => typeof u === "number" && u > 0 && u < 1);
     const scaleA = typeof task.scaleA === "number" && task.scaleA > 0 ? task.scaleA : 2;
     const scaleB = typeof task.scaleB === "number" && task.scaleB > 0 ? task.scaleB : 1;
     const n = uniforms.length;
@@ -91,10 +91,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const unpairedMean = unpairedDiff.reduce((acc, v) => acc + v, 0) / (n || 1);
     const pairedVar = sampleVariance(pairedDiff);
     const unpairedVar = sampleVariance(unpairedDiff);
-    const cov = n > 1
-        ? a.reduce((acc, v, i) => acc + (v - a.reduce((x, y) => x + y, 0) / n) *
-            (b[i]! - b.reduce((x, y) => x + y, 0) / n), 0) / (n - 1)
-        : 0;
+    const cov =
+        n > 1
+            ? a.reduce(
+                  (acc, v, i) =>
+                      acc +
+                      (v - a.reduce((x, y) => x + y, 0) / n) *
+                          (b[i]! - b.reduce((x, y) => x + y, 0) / n),
+                  0,
+              ) /
+              (n - 1)
+            : 0;
 
     yield {
         stepNumber: 0,
@@ -119,13 +126,78 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pairedDiff, -1, false),
+        edges: [],
+        description: `Paired system outputs A ${a.map((v) => v.toFixed(3)).join(", ")} and B ${b.map((v) => v.toFixed(3)).join(", ")} from the same uniforms.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            n,
+            scaleA,
+            scaleB,
+            pairedDiff,
+            a,
+            b,
+            pairedMean,
+            unpairedMean,
+            pairedVar,
+            unpairedVar,
+            covariance: cov,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(unpairedDiff, -1, false),
+        edges: [],
+        description: `Unpaired estimator pairs A with the reversed B stream: differences ${unpairedDiff.map((v) => v.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            n,
+            scaleA,
+            scaleB,
+            pairedDiff,
+            unpairedDiff,
+            a,
+            b,
+            pairedMean,
+            unpairedMean,
+            pairedVar,
+            unpairedVar,
+            covariance: cov,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pairedDiff, -1, true),
+        edges: [],
+        description: `Paired mean ${pairedMean.toFixed(4)} versus unpaired ${unpairedMean.toFixed(4)}; variances ${pairedVar.toFixed(4)} and ${unpairedVar.toFixed(4)}; covariance ${cov.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            n,
+            scaleA,
+            scaleB,
+            pairedDiff,
+            a,
+            b,
+            pairedMean,
+            unpairedMean,
+            pairedVar,
+            unpairedVar,
+            covariance: cov,
+        },
+    };
+
     for (let i = 0; i < n; i += 1) {
         yield {
             stepNumber: step,
             entities: makeBars(pairedDiff, i, false),
             edges: [],
             description: `Draw ${i}: system A ${a[i]!.toFixed(3)}, system B ${b[i]!.toFixed(3)}, paired delta ${pairedDiff[i]!.toFixed(3)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "array",
             meta: {
                 n,
@@ -150,7 +222,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(pairedDiff, -1, true),
         edges: [],
         description: `Paired variance ${pairedVar.toFixed(4)} versus unpaired ${unpairedVar.toFixed(4)}; covariance ${cov.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             n,
@@ -207,12 +279,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the common uniform draws and both scale parameters",
-        "transform each uniform for system A and system B",
-        "form the paired difference for every draw",
-        "break the pairing with a fixed reversal for the unpaired estimator",
-        "compute both means and both sample variances",
-        "report the covariance and the variance reduction",
-        "done: the paired estimator has lower variance",
+        "for each draw transform the uniform for A and B and form the paired difference",
+        "break the pairing with a fixed reversal for the unpaired difference",
+        "compute both means, both sample variances, and the covariance",
+        "done: report the paired and unpaired variances and the covariance",
     ],
 };
 

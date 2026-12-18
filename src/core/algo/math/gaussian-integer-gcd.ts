@@ -48,18 +48,30 @@ function gaussianQuotient(a: Gaussian, b: Gaussian): Gaussian {
     return [Math.round(real), Math.round(imag)];
 }
 
-const remainder = (a: Gaussian, b: Gaussian): Gaussian => add(a, mul(gaussianQuotient(a, b), [-b[0], -b[1]]));
+const remainder = (a: Gaussian, b: Gaussian): Gaussian =>
+    add(a, mul(gaussianQuotient(a, b), [-b[0], -b[1]]));
 
 /** Canonical associate: positive real part, or zero real with positive imaginary. */
 function canonical(a: Gaussian): Gaussian {
-    const candidates: Gaussian[] = [
-        a,
-        [-a[0], -a[1]],
-        [-a[1], a[0]],
-        [a[1], -a[0]],
-    ];
+    const candidates: Gaussian[] = [a, [-a[0], -a[1]], [-a[1], a[0]], [a[1], -a[0]]];
     candidates.sort((x, y) => y[0] - x[0] || y[1] - x[1]);
     return candidates[0] ?? a;
+}
+
+/** Coerce an input pair to a Gaussian integer, falling back when malformed. */
+function asGaussian(value: unknown, fallback: Gaussian): Gaussian {
+    if (Array.isArray(value) && value.length === 2) {
+        const [re, im] = value;
+        if (
+            typeof re === "number" &&
+            typeof im === "number" &&
+            Number.isFinite(re) &&
+            Number.isFinite(im)
+        ) {
+            return [Math.trunc(re), Math.trunc(im)];
+        }
+    }
+    return fallback;
 }
 
 const format = (z: Gaussian): string => {
@@ -86,8 +98,8 @@ function pt(id: string, z: Gaussian, label: string, state: EntityState): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: Gaussian; b?: Gaussian } | null) ?? {};
-    const a: Gaussian = task.a ?? [7, 4];
-    const b: Gaussian = task.b ?? [3, 2];
+    const a = asGaussian(task.a, [7, 4]);
+    const b = asGaussian(task.b, [3, 2]);
     let step = 0;
     let dividend: Gaussian = [a[0], a[1]];
     let divisor: Gaussian = [b[0], b[1]];
@@ -108,27 +120,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let iterations = 0;
     while (!isZero(divisor) && iterations < 64) {
         const quotient = gaussianQuotient(dividend, divisor);
+        yield {
+            stepNumber: step++,
+            entities: [
+                pt("dividend", dividend, `dividend ${format(dividend)}`, "active"),
+                pt("divisor", divisor, `divisor ${format(divisor)}`, "comparing"),
+                pt("quotient", quotient, `q = ${format(quotient)}`, "pivot"),
+            ],
+            edges: [],
+            description: `Divide ${format(dividend)} by ${format(divisor)}: nearest quotient ${format(quotient)}.`,
+            codeLineNumber: 1,
+            layout: "point",
+            meta: { iterations, quotient: format(quotient) },
+        };
+
         const next = remainder(dividend, divisor);
         yield {
             stepNumber: step++,
             entities: [
-                pt("input-a", a, `a = ${format(a)}`, "visited"),
-                pt("input-b", b, `b = ${format(b)}`, "visited"),
-                pt("dividend", dividend, `dividend ${format(dividend)}`, "active"),
-                pt("divisor", divisor, `divisor ${format(divisor)}`, "comparing"),
-                pt("quotient", quotient, `q = ${format(quotient)}`, "pivot"),
-                pt("remainder", next, `r = ${format(next)}`, next[0] === 0 && next[1] === 0 ? "sorted" : "swapped"),
+                pt("dividend", dividend, `dividend ${format(dividend)}`, "visited"),
+                pt("divisor", divisor, `divisor ${format(divisor)}`, "visited"),
+                pt(
+                    "remainder",
+                    next,
+                    `r = ${format(next)}`,
+                    next[0] === 0 && next[1] === 0 ? "sorted" : "swapped",
+                ),
             ],
             edges: [],
-            description: `Divide ${format(dividend)} by ${format(divisor)}: quotient ${format(quotient)}, remainder ${format(next)}.`,
-            codeLineNumber: 1,
+            description: `Remainder ${format(next)} has norm ${norm(next)}, smaller than ${norm(divisor)}.`,
+            codeLineNumber: 2,
             layout: "point",
-            meta: {
-                iterations,
-                quotient: format(quotient),
-                remainder: format(next),
-                normRemainder: norm(next),
-            },
+            meta: { iterations, remainder: format(next), normRemainder: norm(next) },
         };
         dividend = divisor;
         divisor = next;
@@ -144,10 +167,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             pt("gcd", gcd, `gcd = ${format(gcd)}`, "sorted"),
         ],
         edges: [],
-        description: `The gcd is ${format(gcd)} with norm ${norm(gcd)}, after ${iterations} division step(s).`,
+        description: `Canonicalize the last nonzero remainder to ${format(gcd)} with norm ${norm(gcd)}.`,
         codeLineNumber: 3,
         layout: "point",
-        meta: { gcd: format(gcd), gcdRe: gcd[0], gcdIm: gcd[1], norm: norm(gcd), steps: iterations },
+        meta: {
+            gcd: format(gcd),
+            gcdRe: gcd[0],
+            gcdIm: gcd[1],
+            norm: norm(gcd),
+            steps: iterations,
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: [
+            pt("input-a", a, `a = ${format(a)}`, "idle"),
+            pt("input-b", b, `b = ${format(b)}`, "idle"),
+            pt("gcd", gcd, `gcd = ${format(gcd)}`, "sorted"),
+        ],
+        edges: [],
+        description: `Done: gcd is ${format(gcd)} after ${iterations} division step(s).`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: {
+            gcd: format(gcd),
+            gcdRe: gcd[0],
+            gcdIm: gcd[1],
+            norm: norm(gcd),
+            steps: iterations,
+        },
     };
 }
 
@@ -185,11 +233,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "given Gaussian integers a and b; while b is not zero",
-        "q := nearest Gaussian integer to a divided by b; r := a minus q times b",
-        "set a := b and b := r",
+        "q := nearest Gaussian integer to a divided by b",
+        "r := a minus q times b, with smaller norm; set a := b and b := r",
         "canonicalize a by multiplying by a suitable unit",
-        "report a as the gcd",
-        ],
+        "done: report a as the gcd",
+    ],
 };
 
 export default module;

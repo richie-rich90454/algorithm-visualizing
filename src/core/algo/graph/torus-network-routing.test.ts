@@ -61,7 +61,9 @@ describe("Torus Network Routing (XY)", () => {
             expect(route.at(-1)).toEqual(task.target);
             expect(route.length - 1).toBe(distance(task));
             for (let i = 0; i + 1 < route.length; i += 1) {
-                expect(adjacent(task, route[i] as [number, number], route[i + 1] as [number, number])).toBe(true);
+                expect(
+                    adjacent(task, route[i] as [number, number], route[i + 1] as [number, number]),
+                ).toBe(true);
             }
             expect(new Set(route.map(([x, y]) => `${x},${y}`)).size).toBe(route.length);
         }

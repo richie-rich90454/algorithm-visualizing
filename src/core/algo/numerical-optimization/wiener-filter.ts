@@ -52,12 +52,14 @@ function makeBars(values: number[], active: number, done: boolean): VisualEntity
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as WienerInput | null) ?? {};
-    const signalPower: number[] = Array.isArray(task.signalPower) && task.signalPower.length > 0
-        ? task.signalPower.map((value) => Math.max(0, Number(value) || 0))
-        : [9, 6, 3, 1, 0.5, 0.2, 0.1, 0.05];
-    const noisePower: number[] = Array.isArray(task.noisePower) && task.noisePower.length === signalPower.length
-        ? task.noisePower.map((value) => Math.max(0, Number(value) || 0))
-        : [0.1, 0.2, 0.5, 1, 2, 4, 8, 16];
+    const signalPower: number[] =
+        Array.isArray(task.signalPower) && task.signalPower.length > 0
+            ? task.signalPower.map((value) => Math.max(0, Number(value) || 0))
+            : [9, 6, 3, 1, 0.5, 0.2, 0.1, 0.05];
+    const noisePower: number[] =
+        Array.isArray(task.noisePower) && task.noisePower.length === signalPower.length
+            ? task.noisePower.map((value) => Math.max(0, Number(value) || 0))
+            : [0.1, 0.2, 0.5, 1, 2, 4, 8, 16];
     const bins = Math.min(signalPower.length, 32);
     const gain: number[] = [];
     const outputPower: number[] = [];
@@ -71,7 +73,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting with ${bins} frequency bins; signal and noise spectra are given.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { bins, signalPower: signalPower.slice(0, bins), noisePower: noisePower.slice(0, bins), gain: [], outputPower: [], errorPower: [], done: false },
+        meta: {
+            bins,
+            signalPower: signalPower.slice(0, bins),
+            noisePower: noisePower.slice(0, bins),
+            gain: [],
+            outputPower: [],
+            errorPower: [],
+            done: false,
+        },
     };
     step += 1;
 
@@ -89,7 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(paddedGain, index, false),
             edges: [],
             description: `Bin ${index}: Sxx ${s.toFixed(3)}, Snn ${n.toFixed(3)}, gain H = Sxx / (Sxx + Snn) = ${h.toFixed(4)}.`,
-            codeLineNumber: s < n ? 4 : 3,
+            codeLineNumber: index === 0 ? 1 : s < n ? 3 : 2,
             layout: "array",
             meta: {
                 bins,
@@ -111,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(gain, -1, true),
         edges: [],
         description: `Wiener gains computed for all ${bins} bins; total minimum mean-squared error is ${totalError.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             bins,
@@ -163,12 +173,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "for each frequency bin read the signal and noise power",
-        "form the denominator as signal power plus noise power",
-        "set the gain to signal power divided by the denominator",
+        "form the denominator and set the gain to signal power over denominator",
         "pass high signal bins with a gain near one",
         "attenuate high noise bins with a gain near zero",
-        "record the output and minimum error power for the bin",
-        "done: report all gains and the total minimum error",
+        "record output and error power; done: report all gains and the total error",
     ],
 };
 

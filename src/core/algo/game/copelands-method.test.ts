@@ -32,7 +32,10 @@ function shapes(fs: VisualFrame[]): void {
     });
 }
 
-function bruteScores(ballots: number[][], m: number): { wins: number[]; losses: number[]; scores: number[] } {
+function bruteScores(
+    ballots: number[][],
+    m: number,
+): { wins: number[]; losses: number[]; scores: number[] } {
     const pairwise = Array.from({ length: m }, () => new Array<number>(m).fill(0));
     for (let a = 0; a < m; a += 1) {
         for (let b = 0; b < m; b += 1) {

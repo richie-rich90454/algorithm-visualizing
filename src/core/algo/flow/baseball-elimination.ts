@@ -118,8 +118,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const d = input as In;
-    const qi = d.teams.indexOf(d.query);
-    const maxW = (d.wins[qi] as number) + (d.remaining[qi] as number[]).reduce((s, x) => s + x, 0);
+    const qi = Array.isArray(d.teams) ? d.teams.indexOf(d.query) : -1;
+    if (qi < 0 || d.teams.length < 2 || !Array.isArray(d.wins) || !Array.isArray(d.remaining)) {
+        yield EMPTY(0, "league");
+        return;
+    }
+    const maxW =
+        (d.wins[qi] ?? 0) + ((d.remaining[qi] ?? []) as number[]).reduce((s, x) => s + (x ?? 0), 0);
     let step = 0;
     const labels = [...d.teams, "S", "T"];
     yield FR(
@@ -134,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     const others = d.teams.filter((t) => t !== d.query);
     const oi = others.map((t) => d.teams.indexOf(t));
-    const caps = oi.map((i) => maxW - (d.wins[i] as number));
+    const caps = oi.map((i) => maxW - (d.wins[i] ?? 0));
     const trivial = caps.some((c) => c < 0);
     yield FR(
         step++,
@@ -145,73 +150,89 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `No trivial elimination: caps are ${caps.join(", ")} (all >= 0).`,
         1,
     );
-    const gAB = (d.remaining[oi[0] as number] as number[])[oi[1] as number] as number;
-    const fe: FE[] = [
-        { a: "S", b: "g", cap: gAB },
-        { a: "g", b: others[0] as string, cap: 999 },
-        { a: "g", b: others[1] as string, cap: 999 },
-        { a: others[0] as string, b: "T", cap: caps[0] as number },
-        { a: others[1] as string, b: "T", cap: caps[1] as number },
-    ];
+    const pairs: Array<{ a: number; b: number; games: number; node: string }> = [];
+    for (let i = 0; i < others.length; i += 1) {
+        for (let j = i + 1; j < others.length; j += 1) {
+            const games = ((d.remaining[oi[i] as number] ?? [])[oi[j] as number] as number) ?? 0;
+            if (games > 0) pairs.push({ a: i, b: j, games, node: `g${pairs.length}` });
+        }
+    }
+    const totalGames = pairs.reduce((sum, p) => sum + p.games, 0);
+    const gameNodes = pairs.map((p) => p.node);
+    const fe: FE[] = [];
+    for (const p of pairs) {
+        fe.push({ a: "S", b: p.node, cap: p.games });
+        fe.push({ a: p.node, b: others[p.a] as string, cap: p.games });
+        fe.push({ a: p.node, b: others[p.b] as string, cap: p.games });
+    }
+    oi.forEach((_, i) =>
+        fe.push({ a: others[i] as string, b: "T", cap: Math.max(0, caps[i] as number) }),
+    );
+    const network = [...others, ...gameNodes, "S", "T"];
     yield FR(
         step++,
-        N([...others, "g", "S", "T"]),
+        N(network),
         ME(
             fe.map((e) => ({ a: e.a, b: e.b, w: e.cap })),
             new Map(),
             true,
         ),
-        `Game node g(A,B) must distribute ${gAB} wins into caps ${caps[0]} + ${caps[1]} = ${(caps[0] as number) + (caps[1] as number)}.`,
+        `${pairs.length} game node(s) must distribute ${totalGames} wins into caps ${caps.join(" + ") || "none"}.`,
         2,
     );
-    const f = maxflow([...others, "g", "S", "T"], fe, "S", "T");
+    const f = maxflow(network, fe, "S", "T");
     yield FR(
         step++,
-        N([...others, "g", "S", "T"]),
+        N(network),
         ME(
             fe.map((e) => ({ a: e.a, b: e.b, w: e.cap })),
             new Map(),
             true,
         ),
-        `Flow distributes ${f.value} of ${gAB} game wins.`,
+        `Flow distributes ${f.value} of ${totalGames} game wins.`,
         3,
     );
-    const elim = f.value < gAB;
+    const elim = trivial || f.value < totalGames;
     yield {
         ...FR(
             step++,
             N(d.teams, new Map([[d.query, "swapped"]] as [string, EntityState][])),
             [],
-            elim
-                ? `${d.query} is eliminated: games between {${others.join(", ")}} (${gAB}) exceed their combined cap ${(caps[0] as number) + (caps[1] as number)}.`
-                : `${d.query} can still finish first.`,
+            trivial
+                ? `${d.query} is eliminated: a rival already has more wins than its ceiling.`
+                : elim
+                  ? `${d.query} is eliminated: ${totalGames} rival games exceed the ${f.value} absorbable within the caps.`
+                  : `${d.query} can still finish first.`,
             4,
         ),
-        meta: { eliminated: elim, flow: f.value, required: gAB },
+        meta: { eliminated: elim, flow: f.value, required: totalGames },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A team is eliminated when even winning all its remaining games cannot catch a rival. Rivals still play each other, so those games must push some rival's win total up. The problem reduces to asking whether the remaining rival games can be distributed without anyone exceeding the query team's maximum possible wins; that is a max-flow feasibility test.",
-        "invariants": [
+        intuition:
+            "A team is eliminated when even winning all its remaining games cannot catch a rival. Rivals still play each other, so those games must push some rival's win total up. The problem reduces to asking whether the remaining rival games can be distributed without anyone exceeding the query team's maximum possible wins; that is a max-flow feasibility test.",
+        invariants: [
             "The query team's ceiling is its current wins plus all its remaining games.",
             "Games between two rivals cannot be absorbed by the query team and must raise one rival's total.",
-            "A team can absorb at most the gap between its current wins and the query team's ceiling."
+            "A team can absorb at most the gap between its current wins and the query team's ceiling.",
         ],
-        "correctness": "If all rival games can be assigned so no rival passes the ceiling, the query team can still finish tied or ahead, so it is not eliminated. The flow network sends each rival game to one of its two teams, capped by each team's slack. A maximum flow that saturates all game nodes exactly captures a feasible assignment, so failure to saturate proves elimination by the max-flow min-cut theorem.",
-        "complexityRationale": "The network has O(T^2) nodes and arcs for T teams because each pair of rivals contributes a game node and two arcs. Dinic-style max flow on this size costs about O(T^2 G) for G remaining games, with O(T^2) space for the arc table.",
-        "uses": [
+        correctness:
+            "If all rival games can be assigned so no rival passes the ceiling, the query team can still finish tied or ahead, so it is not eliminated. The flow network sends each rival game to one of its two teams, capped by each team's slack. A maximum flow that saturates all game nodes exactly captures a feasible assignment, so failure to saturate proves elimination by the max-flow min-cut theorem.",
+        complexityRationale:
+            "The network has O(T^2) nodes and arcs for T teams because each pair of rivals contributes a game node and two arcs. Dinic-style max flow on this size costs about O(T^2 G) for G remaining games, with O(T^2) space for the arc table.",
+        uses: [
             "Sports standings and playoff-eligibility computations",
             "Election and tournament qualification analysis",
-            "Any feasibility question reducible to capped resource assignment"
+            "Any feasibility question reducible to capped resource assignment",
         ],
-        "references": [
+        references: [
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, max-flow chapter",
-            "Ahuja, Magnanti, and Orlin, Network Flows, Section on precapacitated networks"
+            "Ahuja, Magnanti, and Orlin, Network Flows, Section on precapacitated networks",
         ],
-        "workedExample": "Teams A=10, B=9, C=8; C queries. C can reach 10. C still plays A once and B once, so if C wins both it reaches 10. A and B still play each other twice; one of them must gain at least one win from those games. A can absorb 0 extra wins past 10 and B can absorb 1, but there are 2 rival games. The flow cannot place both games within the slack, so C is eliminated."
+        workedExample:
+            "Teams A=10, B=9, C=8; C queries. C can reach 10. C still plays A once and B once, so if C wins both it reaches 10. A and B still play each other twice; one of them must gain at least one win from those games. A can absorb 0 extra wins past 10 and B can absorb 1, but there are 2 rival games. The flow cannot place both games within the slack, so C is eliminated.",
     },
     id: "baseball-elimination",
     name: "Baseball Elimination",

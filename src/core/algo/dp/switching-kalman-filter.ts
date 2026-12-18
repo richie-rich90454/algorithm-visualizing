@@ -123,22 +123,25 @@ function pad(components: Component[], maxSlots: number): (Component | null)[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const observations = task.observations ?? [1.2, 2.8, 2.1, 3.9];
-    const modes = task.modes ?? 2;
+    const observations = (
+        Array.isArray(task.observations) ? task.observations : [1.2, 2.8, 2.1, 3.9]
+    ).slice(0, 20);
+    const modes = Math.max(1, Math.min(4, Math.floor(Number(task.modes ?? 2)) || 2));
     const start = task.start ?? [0.6, 0.4];
-    const switchMatrix =
-        task.switchMatrix ??
-        [
-            [0.9, 0.1],
-            [0.2, 0.8],
-        ];
+    const switchMatrix = task.switchMatrix ?? [
+        [0.9, 0.1],
+        [0.2, 0.8],
+    ];
     const transition = task.transition ?? [1, 0.95];
     const processNoise = task.processNoise ?? [0.1, 0.05];
     const observationModel = task.observation ?? [1, 1];
     const measurementNoise = task.measurementNoise ?? [0.2, 0.3];
     const initialMean = task.initialMean ?? 0;
-    const initialVariance = task.initialVariance ?? 1;
-    const maxComponents = Math.max(1, task.maxComponents ?? 4);
+    const initialVariance = Math.max(0, task.initialVariance ?? 1);
+    const maxComponents = Math.max(
+        1,
+        Math.min(256, Math.floor(Number(task.maxComponents ?? 4)) || 4),
+    );
 
     const steps = observations.length;
     const rows: (Component | null)[][] = Array.from({ length: steps + 1 }, () =>
@@ -190,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const r = measurementNoise[m] ?? 1;
 
             const mean = a * component.mean;
-            const variance = a * a * component.variance + q;
+            const variance = Math.max(0, a * a * component.variance + Math.max(0, q));
             yield frame(
                 2,
                 `t=${t}: predict component ${slot} (mode ${m}) to mean ${mean.toFixed(3)} and variance ${variance.toFixed(3)}.`,
@@ -198,7 +201,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 { t, slot, mode: m },
             );
 
-            const s = h * h * variance + r;
+            const s = Math.max(1e-12, h * h * variance + Math.max(0, r));
             const innovation = y - h * mean;
             yield frame(
                 3,
@@ -210,7 +213,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const gain = (h * variance) / s;
             const meanUpdated = mean + gain * innovation;
             const varianceUpdated = (1 - gain * h) * variance;
-            const likelihood = Math.exp((-0.5 * innovation * innovation) / s) / Math.sqrt(2 * Math.PI * s);
+            const likelihood =
+                Math.exp((-0.5 * innovation * innovation) / s) / Math.sqrt(2 * Math.PI * s);
             yield frame(
                 4,
                 `t=${t}: gain ${gain.toFixed(3)} gives mean ${meanUpdated.toFixed(3)} and variance ${varianceUpdated.toFixed(3)}.`,
@@ -219,8 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
 
             for (let nextMode = 0; nextMode < modes; nextMode += 1) {
-                const weight =
-                    component.weight * likelihood * (switchMatrix[m]?.[nextMode] ?? 0);
+                const weight = component.weight * likelihood * (switchMatrix[m]?.[nextMode] ?? 0);
                 next.push({ mode: nextMode, weight, mean: meanUpdated, variance: varianceUpdated });
                 rows[t + 1] = pad(next, maxComponents);
                 yield frame(

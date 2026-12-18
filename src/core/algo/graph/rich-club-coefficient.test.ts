@@ -74,7 +74,14 @@ describe("Rich-Club Coefficient", () => {
     });
 
     it("gives density one for a complete clique at every threshold", () => {
-        const edges: Array<[string, string]> = [["A", "B"], ["A", "C"], ["A", "D"], ["B", "C"], ["B", "D"], ["C", "D"]];
+        const edges: Array<[string, string]> = [
+            ["A", "B"],
+            ["A", "C"],
+            ["A", "D"],
+            ["B", "C"],
+            ["B", "D"],
+            ["C", "D"],
+        ];
         const frames = [...mod.run({ edges })];
         const meta = frames[frames.length - 1]!.meta;
         for (const value of meta["phi"] as number[]) {

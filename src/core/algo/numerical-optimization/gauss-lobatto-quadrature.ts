@@ -124,9 +124,7 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { a?: number; b?: number; n?: number; fn?: string } | null
-    ) ?? {};
+    const task = (input as { a?: number; b?: number; n?: number; fn?: string } | null) ?? {};
     const rawA = typeof task.a === "number" && Number.isFinite(task.a) ? task.a : 0;
     const rawB = typeof task.b === "number" && Number.isFinite(task.b) ? task.b : 2;
     const a = Math.min(rawA, rawB);
@@ -178,14 +176,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let running = 0;
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(xs, fs, weights, panelOf, -1, false),
+        edges: [],
+        description: `Scaled the four Lobatto weights per panel by h/2 = ${(h / 2).toFixed(5)}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: meta(0, 0, false),
+    };
+    step += 1;
     for (let i = 0; i < xs.length; i += 1) {
+        if (i === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(xs, fs, weights, panelOf, i, false),
+                edges: [],
+                description: `Evaluated the integrand at sample 0: f(${(xs[i] ?? 0).toFixed(4)}) = ${(fs[i] ?? 0).toFixed(5)}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: meta(i, running, false),
+            };
+            step += 1;
+        }
         running += (weights[i] as number) * (fs[i] as number);
         yield {
             stepNumber: step,
             entities: makeCells(xs, fs, weights, panelOf, i, false),
             edges: [],
             description: `Add sample ${i} in panel ${panelOf[i]} at x = ${(xs[i] ?? 0).toFixed(4)} with weight ${(weights[i] ?? 0).toFixed(5)} and contribution ${((weights[i] as number) * (fs[i] as number)).toFixed(5)}.`,
-            codeLineNumber: i % 4 === 0 ? 2 : 3,
+            codeLineNumber: 3,
             layout: "grid",
             meta: meta(i + 1, running, false),
         };
@@ -197,7 +217,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(xs, fs, weights, panelOf, -1, true),
         edges: [],
         description: `Gauss-Lobatto estimate ${running.toFixed(10)} versus exact ${exact.toFixed(10)} (error ${Math.abs(running - exact).toExponential(2)}).`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta(xs.length, running, true),
     };
@@ -236,14 +256,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "split [a, b] into n panels of width h",
-        "map the four Lobatto nodes -1, -1/sqrt(5), 1/sqrt(5), 1 to each panel",
+        "split [a, b] into n panels of width h and map the four Lobatto nodes to each panel",
         "scale the Lobatto weights 1/6, 5/6, 5/6, 1/6 by h/2",
         "evaluate the integrand at every mapped sample",
-        "walk the samples adding weight times function value",
-        "sum the panel contributions into the total estimate",
-        "compare with the closed form when one is available",
-        "done: report the integral estimate and its error",
+        "walk the samples adding weight times function value and sum the panel contributions",
+        "compare with the closed form; done: report the integral estimate and its error",
     ],
 };
 

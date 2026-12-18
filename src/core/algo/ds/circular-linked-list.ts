@@ -79,6 +79,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Traverse one full cycle.
     for (let i = 0; i < values.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: nodes.map((n) => ({ ...n })),
+            edges: edges.map((e) => ({ ...e })),
+            description: `Advance the cursor to node ${i}.`,
+            codeLineNumber: 1,
+            layout: "graph",
+            meta: { size: values.length },
+        };
+        step += 1;
+
         const current = nodes.map((n) => ({ ...n }));
         current[i] = { ...current[i], state: "comparing" as const };
         yield {
@@ -99,7 +110,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
         description: `Full cycle complete – the last node points back to ${values[0]}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { size: values.length },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Done – the ring of ${values.length} node(s) is intact after a full traversal.`,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { size: values.length },
     };
@@ -107,26 +129,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Circular Linked List module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A circular linked list makes the last node point back to the first, forming a ring with no true beginning or end. Any node can serve as the entry point, and traversing long enough wraps around. This is ideal for round-robin scheduling and any loop that must cycle through elements forever.",
-        "invariants": [
+        intuition:
+            "A circular linked list makes the last node point back to the first, forming a ring with no true beginning or end. Any node can serve as the entry point, and traversing long enough wraps around. This is ideal for round-robin scheduling and any loop that must cycle through elements forever.",
+        invariants: [
             "The last node's next pointer targets the first node.",
             "Every node has exactly one outgoing next pointer.",
-            "A full traversal visits each node once before returning to the start."
+            "A full traversal visits each node once before returning to the start.",
         ],
-        "correctness": "Following next pointers from any node visits all nodes before repeating because the structure is a single cycle. Insertion after the tail rewires two pointers and keeps the ring closed. Deletion bypasses a node without breaking the cycle, so traversal correctness is preserved.",
-        "complexityRationale": "Insertion or deletion at a known node is O(1) pointer rewiring; search is O(n) because it may wrap the whole ring. Storage is one node per element, O(n).",
-        "uses": [
+        correctness:
+            "Following next pointers from any node visits all nodes before repeating because the structure is a single cycle. Insertion after the tail rewires two pointers and keeps the ring closed. Deletion bypasses a node without breaking the cycle, so traversal correctness is preserved.",
+        complexityRationale:
+            "Insertion or deletion at a known node is O(1) pointer rewiring; search is O(n) because it may wrap the whole ring. Storage is one node per element, O(n).",
+        uses: [
             "Round-robin CPU schedulers",
             "Game loops and rotating buffers",
-            "Josephus-style elimination problems"
+            "Josephus-style elimination problems",
         ],
-        "references": [
+        references: [
             "Robert Sedgewick and Kevin Wayne, Algorithms, Section 1.3",
-            "Donald Knuth, The Art of Computer Programming, Vol. 1, Section 2.3"
+            "Donald Knuth, The Art of Computer Programming, Vol. 1, Section 2.3",
         ],
-        "workedExample": "Insert 7, 3, 9, 1 into a circular list: 7 points to 3, 3 to 9, 9 to 1, and 1 back to 7. Starting at 7 and taking four next steps visits 3, 9, 1, then returns to 7, confirming the ring. Deleting 9 rewires 3 to point directly to 1."
+        workedExample:
+            "Insert 7, 3, 9, 1 into a circular list: 7 points to 3, 3 to 9, 9 to 1, and 1 back to 7. Starting at 7 and taking four next steps visits 3, 9, 1, then returns to 7, confirming the ring. Deleting 9 rewires 3 to point directly to 1.",
     },
     id: "circular-linked-list",
     name: "Circular Linked List",
@@ -136,13 +161,11 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "initialize empty circular list with tail pointing to itself",
-        "insert value by linking new node after tail",
-        "compare traversal key against node values in order",
-        "advance around circle back to head to show wrap",
-        "delete node by bypassing it in the ring",
-        "count nodes visited during full circle",
-        "done: circular list holds values with traversal answer",
+        "build the ring: each node points to the next and the last points to the first",
+        "advance the cursor to the next node",
+        "visit the node and compare its value",
+        "follow the closing edge from the last node back to the first",
+        "done: one full cycle visited every node once",
     ],
 };
 

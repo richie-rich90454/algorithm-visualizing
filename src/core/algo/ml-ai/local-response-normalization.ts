@@ -75,20 +75,23 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             values?: number[];
             k?: number;
             alpha?: number;
             beta?: number;
             halfWindow?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const values: number[] = task.values ?? [0.5, 2, 1.5, 0.8, 3, 1.2];
     const k = typeof task.k === "number" ? task.k : 1;
     const alpha = typeof task.alpha === "number" ? task.alpha : 1;
     const beta = typeof task.beta === "number" ? task.beta : 0.75;
-    const halfWindow = typeof task.halfWindow === "number" ? Math.max(0, Math.floor(task.halfWindow)) : 1;
+    // shortcut: window radius capped at 1000 to keep the neighborhood scan bounded, raise if wider windows are ever needed
+    const halfWindow =
+        typeof task.halfWindow === "number"
+            ? Math.min(1000, Math.max(0, Math.floor(task.halfWindow)))
+            : 1;
     const outputs = localResponseNormalize(values, k, alpha, beta, halfWindow);
     const sums = localSquareSums(values, halfWindow);
     const metaBase = { rows: values.length, cols: 3, k, alpha, beta, halfWindow };

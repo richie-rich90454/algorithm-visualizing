@@ -62,8 +62,18 @@ describe("Min-p sampling", () => {
     it("keeps probabilities nonnegative, summing to one, and never drops the top token", () => {
         const logits = [3, 2, 1, 0, -1, -2];
         const { probability, truncated, kept, cutoff } = minPDistribution(logits, 0.4);
-        expect(close(probability.reduce((a, b) => a + b, 0), 1)).toBe(true);
-        expect(close(truncated.reduce((a, b) => a + b, 0), 1)).toBe(true);
+        expect(
+            close(
+                probability.reduce((a, b) => a + b, 0),
+                1,
+            ),
+        ).toBe(true);
+        expect(
+            close(
+                truncated.reduce((a, b) => a + b, 0),
+                1,
+            ),
+        ).toBe(true);
         expect(truncated.every((v) => v >= 0)).toBe(true);
         expect(kept.has(probability.indexOf(Math.max(...probability)))).toBe(true);
         for (const i of kept) expect(probability[i]! >= cutoff - 1e-12).toBe(true);
@@ -97,7 +107,7 @@ describe("Min-p sampling", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(4);
+        expect(count).toBe(6);
         expect(generator.next().done).toBe(true);
     });
 });

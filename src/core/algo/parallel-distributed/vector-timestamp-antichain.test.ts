@@ -27,7 +27,10 @@ function checkFrames(frames: VisualFrame[]): void {
 function parseChain(raw: string[] | undefined): number[][] {
     return (raw ?? []).map((s) => {
         const colon = s.indexOf(":");
-        return s.slice(colon + 1).split(",").map(Number);
+        return s
+            .slice(colon + 1)
+            .split(",")
+            .map(Number);
     });
 }
 
@@ -78,8 +81,12 @@ describe("VectorTimestampAntichain", () => {
             expect(finalChain).toEqual(expected.chain);
             for (let i = 0; i < finalChain.length; i += 1) {
                 for (let j = i + 1; j < finalChain.length; j += 1) {
-                    expect(dominates(finalChain[i] as number[], finalChain[j] as number[])).toBe(false);
-                    expect(dominates(finalChain[j] as number[], finalChain[i] as number[])).toBe(false);
+                    expect(dominates(finalChain[i] as number[], finalChain[j] as number[])).toBe(
+                        false,
+                    );
+                    expect(dominates(finalChain[j] as number[], finalChain[i] as number[])).toBe(
+                        false,
+                    );
                 }
             }
         }
@@ -92,11 +99,14 @@ describe("VectorTimestampAntichain", () => {
         expect(final?.["delivered"]).toBe(3);
         expect(final?.["discarded"]).toBe(1);
         expect(final?.["chain"]).toEqual(["c:1,1,0"]);
-        for (const frame of frames.filter((f) => f.meta["verdict"] === "deliver" || f.meta["verdict"] === "discard")) {
+        for (const frame of frames.filter(
+            (f) => f.meta["verdict"] === "deliver" || f.meta["verdict"] === "discard",
+        )) {
             const chain = parseChain(frame.meta["chain"] as string[]);
             for (let i = 0; i < chain.length; i += 1) {
                 for (let j = 0; j < chain.length; j += 1) {
-                    if (i !== j) expect(dominates(chain[i] as number[], chain[j] as number[])).toBe(false);
+                    if (i !== j)
+                        expect(dominates(chain[i] as number[], chain[j] as number[])).toBe(false);
                 }
             }
         }

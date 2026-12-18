@@ -79,10 +79,17 @@ function makeBars(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw = (input as Input | null) ?? {};
     const trueValue = typeof raw.trueValue === "number" ? raw.trueValue : DEFAULT_INPUT.trueValue;
-    const sensitivity = typeof raw.sensitivity === "number" ? Math.max(0, raw.sensitivity) : DEFAULT_INPUT.sensitivity;
-    const epsilon = typeof raw.epsilon === "number" ? Math.max(1e-9, raw.epsilon) : DEFAULT_INPUT.epsilon;
+    const sensitivity =
+        typeof raw.sensitivity === "number"
+            ? Math.max(0, raw.sensitivity)
+            : DEFAULT_INPUT.sensitivity;
+    const epsilon =
+        typeof raw.epsilon === "number" ? Math.max(1e-9, raw.epsilon) : DEFAULT_INPUT.epsilon;
     const seed = typeof raw.seed === "number" ? raw.seed : DEFAULT_INPUT.seed;
-    const samples = typeof raw.samples === "number" ? Math.max(1, Math.floor(raw.samples)) : DEFAULT_INPUT.samples;
+    const samples =
+        typeof raw.samples === "number"
+            ? Math.max(1, Math.min(200, Math.floor(raw.samples)))
+            : DEFAULT_INPUT.samples;
 
     const scale = sensitivity / epsilon;
     const uniform = lcg(seed);
@@ -106,6 +113,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(releases, trueValue, new Map()),
+        edges: [],
+        description: `Recorded ${samples} release(s): true answer ${trueValue} plus Laplace noise of scale ${scale.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { trueValue, sensitivity, epsilon, scale, samples, seed },
+    };
+    step += 1;
+
     for (let i = 0; i < samples; i += 1) {
         const states = new Map<number, EntityState>([[i, "active"]]);
         yield {
@@ -113,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(releases, trueValue, states),
             edges: [],
             description: `Release ${i + 1}: noise ${noise[i]?.toFixed(4) ?? "0"} gives the noisy answer ${releases[i]?.toFixed(4) ?? "0"}.`,
-            codeLineNumber: 2,
+            codeLineNumber: i === 0 ? 1 : 2,
             layout: "array",
             meta: { sample: i, noise: noise[i] ?? 0, release: releases[i] ?? 0, scale },
         };
@@ -165,10 +183,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the true answer, global sensitivity and privacy budget",
-        "set the noise scale to sensitivity divided by epsilon",
         "for each requested sample draw a uniform value with a seeded generator",
-        "invert the Laplace CDF to turn the uniform draw into noise",
-        "add the noise to the true answer to form a release",
+        "invert the Laplace CDF to turn the draw into noise and add it to the answer",
+        "record the release",
         "report the releases together with the privacy parameters",
     ],
 };

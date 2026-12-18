@@ -77,18 +77,24 @@ function makeBars(values: number[], state: EntityState): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const base = (task.baseWeight ?? [
-        [1, 0],
-        [0, 1],
-    ]).map((row) => row.slice());
-    const A = (task.A ?? [
-        [1, 0],
-        [0, 1],
-    ]).map((row) => row.slice());
-    const B = (task.B ?? [
-        [2, 1],
-        [1, 3],
-    ]).map((row) => row.slice());
+    const base = (
+        task.baseWeight ?? [
+            [1, 0],
+            [0, 1],
+        ]
+    ).map((row) => row.slice());
+    const A = (
+        task.A ?? [
+            [1, 0],
+            [0, 1],
+        ]
+    ).map((row) => row.slice());
+    const B = (
+        task.B ?? [
+            [2, 1],
+            [1, 3],
+        ]
+    ).map((row) => row.slice());
     const bias = (task.bias ?? [0.5, -0.5]).slice();
     const x = (task.input ?? [1, 2]).slice();
     const alpha = typeof task.alpha === "number" ? task.alpha : 1;
@@ -98,10 +104,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const delta = lowRank.map((row) => row.map((value) => value * scale));
     const baseContribution = matVec(base, x);
     const adapterContribution = matVec(delta, x);
-    const output = baseContribution.map((value, i) => value + (adapterContribution[i] ?? 0) + (bias[i] ?? 0));
+    const output = baseContribution.map(
+        (value, i) => value + (adapterContribution[i] ?? 0) + (bias[i] ?? 0),
+    );
     const merged = base.map((row, i) => row.map((value, j) => value + (delta[i]?.[j] ?? 0)));
     const mergedOutput = matVec(merged, x).map((value, i) => value + (bias[i] ?? 0));
-    const maxError = output.reduce((max, value, i) => Math.max(max, Math.abs(value - (mergedOutput[i] ?? 0))), 0);
+    const maxError = output.reduce(
+        (max, value, i) => Math.max(max, Math.abs(value - (mergedOutput[i] ?? 0))),
+        0,
+    );
 
     let step = 0;
     yield {
@@ -117,12 +128,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(delta.flat(), "idle"),
+        edges: [],
+        description: `Scaled low-rank update alpha over r times B A has entries ${delta
+            .flat()
+            .map((v) => v.toFixed(2))
+            .join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            rows: 1,
+            cols: output.length,
+            scale: Number(scale.toFixed(6)),
+            delta: delta.flat().map((v) => Number(v.toFixed(6))),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(baseContribution, "idle"),
+        edges: [],
+        description: `Frozen base weight projects the input to ${baseContribution.map((v) => v.toFixed(2)).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            rows: 1,
+            cols: output.length,
+            base: baseContribution.map((v) => Number(v.toFixed(6))),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: makeBars(adapterContribution, "active"),
         edges: [],
         description: `The scaled low-rank product B times A contributes ${adapterContribution.map((v) => v.toFixed(2)).join(", ")}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "array",
-        meta: { rows: 1, cols: output.length, scale: Number(scale.toFixed(6)), delta: delta.flat().map((v) => Number(v.toFixed(6))) },
+        meta: {
+            rows: 1,
+            cols: output.length,
+            scale: Number(scale.toFixed(6)),
+            delta: delta.flat().map((v) => Number(v.toFixed(6))),
+        },
     };
     step += 1;
 
@@ -130,10 +180,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(output, "comparing"),
         edges: [],
-        description: `Add the trainable bias ${bias.map((v) => v.toFixed(2)).join(", ")} to base plus adapter.`,
-        codeLineNumber: 3,
+        description: `Add both projections and the trainable bias ${bias.map((v) => v.toFixed(2)).join(", ")}.`,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { rows: 1, cols: output.length, output: output.map((v) => Number(v.toFixed(6))), bias },
+        meta: {
+            rows: 1,
+            cols: output.length,
+            output: output.map((v) => Number(v.toFixed(6))),
+            bias,
+        },
     };
     step += 1;
 
@@ -144,7 +199,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: merged-weight evaluation matches the three-term sum (max error ${maxError.toExponential(1)}).`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { rows: 1, cols: output.length, output: output.map((v) => Number(v.toFixed(6))), maxError, merged: merged.flat().map((v) => Number(v.toFixed(6))) },
+        meta: {
+            rows: 1,
+            cols: output.length,
+            output: output.map((v) => Number(v.toFixed(6))),
+            maxError,
+            merged: merged.flat().map((v) => Number(v.toFixed(6))),
+        },
     };
 }
 

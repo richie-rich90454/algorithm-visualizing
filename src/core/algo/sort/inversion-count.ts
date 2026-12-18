@@ -85,7 +85,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     function* countRange(lo: number, hi: number): Generator<VisualFrame, void, unknown> {
         if (hi - lo <= 1) {
             if (hi > lo) {
-                yield frame(new Map([[lo, "sorted"]]), `One element at ${lo} – no inversions inside.`, 1);
+                yield frame(
+                    new Map([[lo, "sorted"]]),
+                    `One element at ${lo} – no inversions inside.`,
+                    1,
+                );
                 step += 1;
             }
             return;
@@ -155,11 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < arr.length; i += 1) {
         sortedStates.set(i, "sorted");
     }
-    yield frame(
-        sortedStates,
-        `Done: ${inversions} inversions in ${comparisons} comparisons.`,
-        6,
-    );
+    yield frame(sortedStates, `Done: ${inversions} inversions in ${comparisons} comparisons.`, 6);
 }
 
 const module: AlgorithmModule = {

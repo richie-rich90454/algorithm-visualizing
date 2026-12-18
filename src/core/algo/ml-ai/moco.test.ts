@@ -44,7 +44,9 @@ function reference(input: Input) {
     const negs = input.queue.map((key) => (query * key) / input.temperature);
     const loss = logSumExp([pos, ...negs]) - pos;
     const newQueue = [...input.queue.slice(1), positiveKey];
-    const newWeights = input.keyWeights.map((w, i) => input.momentum * w + (1 - input.momentum) * input.queryWeights[i]!);
+    const newWeights = input.keyWeights.map(
+        (w, i) => input.momentum * w + (1 - input.momentum) * input.queryWeights[i]!,
+    );
     return { query, positiveKey, pos, negs, loss, newQueue, newWeights };
 }
 
@@ -56,13 +58,17 @@ describe("Momentum Contrast", () => {
         checkFrames(frames);
         const expected = reference(input);
         const final = frames[frames.length - 1]!.meta;
-        const logitFrame = frames.find((f) => f.meta["query"] !== undefined)!.meta;
+        const logitFrame = frames.find((f) => f.meta["posLogit"] !== undefined)!.meta;
         expect(Number(final["loss"])).toBeCloseTo(expected.loss, 10);
         expect(Number(logitFrame["query"])).toBeCloseTo(expected.query, 10);
         expect(Number(logitFrame["positiveKey"])).toBeCloseTo(expected.positiveKey, 10);
         expect(Number(logitFrame["posLogit"])).toBeCloseTo(expected.pos, 10);
-        (final["queue"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.newQueue[i]!, 10));
-        (final["keyWeights"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.newWeights[i]!, 10));
+        (final["queue"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.newQueue[i]!, 10),
+        );
+        (final["keyWeights"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.newWeights[i]!, 10),
+        );
     });
 
     it("evicts exactly the oldest queued negative", () => {

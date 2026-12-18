@@ -35,7 +35,8 @@ function floydHarary(adjacency: Adjacency): number {
     for (let k = 0; k < n; k += 1) {
         for (let i = 0; i < n; i += 1) {
             for (let j = 0; j < n; j += 1) {
-                const through = ((dist[i] as number[])[k] as number) + ((dist[k] as number[])[j] as number);
+                const through =
+                    ((dist[i] as number[])[k] as number) + ((dist[k] as number[])[j] as number);
                 if (through < ((dist[i] as number[])[j] as number)) {
                     (dist[i] as number[])[j] = through;
                 }
@@ -65,7 +66,11 @@ describe("Harary Index", () => {
             const last = collect({ adjacency }).at(-1)!;
             expect(last.meta["hararyIndex"] as number).toBeCloseTo(floydHarary(adjacency), 9);
         }
-        expect(collect({ adjacency: { A: ["B", "D"], B: ["A", "C"], C: ["B", "D"], D: ["C", "A"], E: [] } }).at(-1)?.meta["hararyIndex"]).toBeCloseTo(5, 9);
+        expect(
+            collect({
+                adjacency: { A: ["B", "D"], B: ["A", "C"], C: ["B", "D"], D: ["C", "A"], E: [] },
+            }).at(-1)?.meta["hararyIndex"],
+        ).toBeCloseTo(5, 9);
     });
 
     it("emits well-formed frames that reference every pseudocode line", () => {

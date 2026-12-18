@@ -98,7 +98,9 @@ describe("SuperpositionSearch", () => {
     });
 
     it("references every pseudocode line in the default run", () => {
-        const used = new Set(collect(superposition.defaultInput).map((frame) => frame.codeLineNumber));
+        const used = new Set(
+            collect(superposition.defaultInput).map((frame) => frame.codeLineNumber),
+        );
         for (let line = 0; line < (superposition.pseudocode?.length ?? 0); line += 1) {
             expect(used.has(line)).toBe(true);
         }

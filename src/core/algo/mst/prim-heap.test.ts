@@ -5,6 +5,26 @@
 import { describe, expect, it } from "vitest";
 import primHeap from "./prim-heap";
 
+/** Independent Kruskal MST weight. */
+function kruskalWeight(vertices: string[], edges: Array<[string, string, number]>): number {
+    const parent = new Map(vertices.map((v) => [v, v]));
+    const find = (x: string): string => {
+        let r = x;
+        while ((parent.get(r) ?? r) !== r) r = parent.get(r) as string;
+        return r;
+    };
+    let total = 0;
+    for (const [a, b, w] of [...edges].sort((x, y) => x[2] - y[2])) {
+        const ra = find(a);
+        const rb = find(b);
+        if (ra !== rb) {
+            parent.set(ra, rb);
+            total += w;
+        }
+    }
+    return total;
+}
+
 describe("PrimHeap", () => {
     it("yields at least one frame", () => {
         const generator = primHeap.run(primHeap.defaultInput);
@@ -21,5 +41,14 @@ describe("PrimHeap", () => {
             frames += 1;
         }
         expect(frames).toBeGreaterThan(0);
+    });
+    it("matches a Kruskal oracle for the MST weight", () => {
+        const input = primHeap.defaultInput as {
+            vertices: string[];
+            edges: Array<[string, string, number]>;
+        };
+        const frames = [...primHeap.run(input)];
+        const last = frames[frames.length - 1] as { meta: Record<string, unknown> };
+        expect(Number(last.meta.totalWeight)).toBe(kruskalWeight(input.vertices, input.edges));
     });
 });

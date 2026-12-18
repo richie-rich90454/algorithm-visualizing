@@ -109,29 +109,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { hit, size: set.size },
     };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map([[arr.indexOf(q), "highlight"]])),
+        edges: [],
+        description: `Test both a member (${q}) and a nonmember (${miss}): ${hit} and ${mhit}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { hit, miss: mhit, size: set.size },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map()),
+        edges: [],
+        description: `Size counts the occupied dense prefix: ${set.size}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { size: set.size },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(arr, new Map()),
+        edges: [],
+        description: `Done: set holds [${arr.join(", ")}]; both query verdicts reported.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: { hit, miss: mhit, size: set.size },
+    };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A sparse set stores elements in a dense array and records each element index in a sparse array indexed by value. Membership is a round-trip check; deletion swaps the element with the last dense entry and updates its index, keeping the dense array packed.",
-        "invariants": [
+        intuition:
+            "A sparse set stores elements in a dense array and records each element index in a sparse array indexed by value. Membership is a round-trip check; deletion swaps the element with the last dense entry and updates its index, keeping the dense array packed.",
+        invariants: [
             "The dense array holds exactly the set members with no gaps.",
             "Sparse of value gives that value dense index.",
-            "Membership holds iff the sparse index is in range and dense at that index round-trips."
+            "Membership holds iff the sparse index is in range and dense at that index round-trips.",
         ],
-        "correctness": "Adding appends to dense and records the index so the round-trip succeeds. Deletion swaps with the last element and updates that element sparse index, preserving the bijection between dense positions and members, so membership, add, and delete are all exact and O(1).",
-        "complexityRationale": "Each operation is a constant number of array accesses, O(1). The sparse array is sized to the universe u and dense holds up to n elements, O(u) space.",
-        "uses": [
+        correctness:
+            "Adding appends to dense and records the index so the round-trip succeeds. Deletion swaps with the last element and updates that element sparse index, preserving the bijection between dense positions and members, so membership, add, and delete are all exact and O(1).",
+        complexityRationale:
+            "Each operation is a constant number of array accesses, O(1). The sparse array is sized to the universe u and dense holds up to n elements, O(u) space.",
+        uses: [
             "Fixed-universe sets in backtracking and constraint solvers",
             "Fast membership with iteration over present elements",
-            "Bitset alternative for modest universes"
+            "Bitset alternative for modest universes",
         ],
-        "references": [
+        references: [
             "Briggs and Torczon, An Efficient Representation for Sparse Sets, ACM LOPLAS 1993",
-            "cp-algorithms, Sparse Set"
+            "cp-algorithms, Sparse Set",
         ],
-        "workedExample": "Add 3, 1, 4, 6 to dense [3,1,4,6] with sparse indices set; membership of 4 round-trips correctly. Deleting 1 swaps 6 into its slot and updates sparse of 6, keeping the dense prefix packed."
+        workedExample:
+            "Add 3, 1, 4, 6 to dense [3,1,4,6] with sparse indices set; membership of 4 round-trips correctly. Deleting 1 swaps 6 into its slot and updates sparse of 6, keeping the dense prefix packed.",
     },
     id: "sparse-set",
     name: "Sparse Set",

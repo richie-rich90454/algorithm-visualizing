@@ -23,7 +23,12 @@ interface RankingInput {
     margin?: number;
 }
 
-function makeBars(pairs: RankPair[], scores: number[], losses: number[], revealed: number): VisualEntity[] {
+function makeBars(
+    pairs: RankPair[],
+    scores: number[],
+    losses: number[],
+    revealed: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let i = 0; i < pairs.length; i += 1) {
         const shown = i <= revealed;
@@ -31,7 +36,7 @@ function makeBars(pairs: RankPair[], scores: number[], losses: number[], reveale
             id: `score-${i}`,
             type: "bar" as const,
             label: shown ? `pair ${i}: y*(x1-x2) = ${(scores[i] ?? 0).toFixed(3)}` : `pair ${i}: ?`,
-            value: shown ? scores[i] ?? 0 : 0,
+            value: shown ? (scores[i] ?? 0) : 0,
             state: (shown ? "active" : "idle") as EntityState,
             x: 0,
             y: 0,
@@ -43,8 +48,8 @@ function makeBars(pairs: RankPair[], scores: number[], losses: number[], reveale
             id: `loss-${i}`,
             type: "bar" as const,
             label: shown ? `loss ${(losses[i] ?? 0).toFixed(3)}` : "loss ?",
-            value: shown ? losses[i] ?? 0 : 0,
-            state: (shown ? (losses[i] ?? 0) > 0 ? "error" : "sorted" : "idle") as EntityState,
+            value: shown ? (losses[i] ?? 0) : 0,
+            state: (shown ? ((losses[i] ?? 0) > 0 ? "error" : "sorted") : "idle") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -57,15 +62,14 @@ function makeBars(pairs: RankPair[], scores: number[], losses: number[], reveale
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RankingInput | null) ?? {};
-    const pairs: RankPair[] =
-        task.pairs?.length
-            ? task.pairs
-            : [
-                  { x1: 0.9, x2: 0.2, y: 1 },
-                  { x1: 0.1, x2: 0.8, y: 1 },
-                  { x1: 0.7, x2: 0.3, y: -1 },
-                  { x1: 0.4, x2: 0.6, y: -1 },
-              ];
+    const pairs: RankPair[] = task.pairs?.length
+        ? task.pairs
+        : [
+              { x1: 0.9, x2: 0.2, y: 1 },
+              { x1: 0.1, x2: 0.8, y: 1 },
+              { x1: 0.7, x2: 0.3, y: -1 },
+              { x1: 0.4, x2: 0.6, y: -1 },
+          ];
     const margin = typeof task.margin === "number" ? task.margin : 0.5;
     const scores = pairs.map((pair) => pair.y * (pair.x1 - pair.x2));
     const losses = scores.map((score) => Math.max(0, margin - score));
@@ -80,28 +84,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Load ${pairs.length} ranked pairs with margin ${margin}; evaluate each signed difference.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { margin, pairCount: pairs.length, meanLoss: 0, correct: 0, scores: scores.slice(), losses: losses.slice() },
+        meta: {
+            margin,
+            pairCount: pairs.length,
+            meanLoss: 0,
+            correct: 0,
+            scores: scores.slice(),
+            losses: losses.slice(),
+        },
     };
     step += 1;
 
     for (let i = 0; i < pairs.length; i += 1) {
         const pair = pairs[i];
         if (!pair) continue;
+        const pairMeta = {
+            margin,
+            pairCount: pairs.length,
+            meanLoss: losses.slice(0, i + 1).reduce((sum, v) => sum + v, 0) / (i + 1),
+            correct: scores.slice(0, i + 1).filter((s) => s >= margin).length,
+            scores: scores.slice(),
+            losses: losses.slice(),
+        };
         yield {
             stepNumber: step,
             entities: makeBars(pairs, scores, losses, i),
             edges: [],
-            description: `Pair ${i}: label ${pair.y}, x1 ${pair.x1}, x2 ${pair.x2}; signed score ${(scores[i] ?? 0).toFixed(3)}, hinge loss ${(losses[i] ?? 0).toFixed(3)}.`,
-            codeLineNumber: i === pairs.length - 1 ? 4 : 2,
+            description: `Pair ${i}: label ${pair.y}, signed difference x1 - x2 = ${(pair.x1 - pair.x2).toFixed(3)}, score ${(scores[i] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 1,
             layout: "array",
-            meta: {
-                margin,
-                pairCount: pairs.length,
-                meanLoss: losses.slice(0, i + 1).reduce((sum, v) => sum + v, 0) / (i + 1),
-                correct: scores.slice(0, i + 1).filter((s) => s >= margin).length,
-                scores: scores.slice(),
-                losses: losses.slice(),
-            },
+            meta: pairMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(pairs, scores, losses, i),
+            edges: [],
+            description: `Pair ${i}: hinge loss max(0, ${margin} - score) = ${(losses[i] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: pairMeta,
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(pairs, scores, losses, i),
+            edges: [],
+            description: `Pair ${i}: ${(scores[i] ?? 0) >= margin ? "satisfied" : "not satisfied"}; moving to the next pair.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: pairMeta,
         };
         step += 1;
     }
@@ -111,9 +143,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(pairs, scores, losses, pairs.length - 1),
         edges: [],
         description: `Done: ${correct} of ${pairs.length} pairs satisfy the margin; mean ranking loss is ${meanLoss.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { margin, pairCount: pairs.length, meanLoss, correct, scores: scores.slice(), losses: losses.slice(), done: true },
+        meta: {
+            margin,
+            pairCount: pairs.length,
+            meanLoss,
+            correct,
+            scores: scores.slice(),
+            losses: losses.slice(),
+            done: true,
+        },
     };
 }
 
@@ -161,8 +201,7 @@ const module: AlgorithmModule = {
         "read the pair list and the margin",
         "for each pair compute y times x1 minus x2",
         "set the pair loss to max of zero and margin minus that score",
-        "mark the pair satisfied when the score reaches the margin",
-        "advance to the next pair",
+        "mark the pair satisfied when the score reaches the margin and advance",
         "done: report the satisfied count and mean loss",
     ],
 };

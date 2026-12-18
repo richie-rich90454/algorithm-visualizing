@@ -73,7 +73,12 @@ interface Task {
 
 function cloneDefaults(): Task {
     return {
-        tasks: DEFAULT_TASKS.map((task) => ({ id: task.id, priority: task.priority, release: task.release, ops: [...task.ops] })),
+        tasks: DEFAULT_TASKS.map((task) => ({
+            id: task.id,
+            priority: task.priority,
+            release: task.release,
+            ops: [...task.ops],
+        })),
         resources: [...DEFAULT_RESOURCES],
     };
 }
@@ -83,22 +88,35 @@ function normalize(input: unknown): Task {
     const tasks: TaskSpec[] = [];
     if (Array.isArray(raw.tasks)) {
         for (const entry of raw.tasks.slice(0, 5)) {
-            const item = entry as { id?: unknown; priority?: unknown; release?: unknown; ops?: unknown } | null;
+            const item = entry as {
+                id?: unknown;
+                priority?: unknown;
+                release?: unknown;
+                ops?: unknown;
+            } | null;
             if (!item || typeof item.id !== "string" || item.id.length === 0) continue;
             if (tasks.some((task) => task.id === item.id)) continue;
             const ops = Array.isArray(item.ops)
-                ? item.ops.filter((op): op is string => typeof op === "string" && (/^[CLU]/.test(op))).slice(0, 8)
+                ? item.ops
+                      .filter((op): op is string => typeof op === "string" && /^[CLU]/.test(op))
+                      .slice(0, 8)
                 : [];
             tasks.push({
                 id: item.id,
-                priority: Number.isFinite(item.priority) ? Math.max(1, Math.min(9, Math.trunc(Number(item.priority)))) : 1,
-                release: Number.isFinite(item.release) ? Math.max(0, Math.min(20, Math.trunc(Number(item.release)))) : 0,
+                priority: Number.isFinite(item.priority)
+                    ? Math.max(1, Math.min(9, Math.trunc(Number(item.priority))))
+                    : 1,
+                release: Number.isFinite(item.release)
+                    ? Math.max(0, Math.min(20, Math.trunc(Number(item.release))))
+                    : 0,
                 ops: ops.length > 0 ? ops : ["C"],
             });
         }
     }
     const declared = Array.isArray(raw.resources)
-        ? raw.resources.filter((value): value is string => typeof value === "string" && value.length > 0)
+        ? raw.resources.filter(
+              (value): value is string => typeof value === "string" && value.length > 0,
+          )
         : [];
     const used = new Set<string>();
     for (const task of tasks) {
@@ -162,13 +180,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return effective;
     };
 
-    const systemCeiling = (): number => {
+    const systemCeiling = (excludeOwner: number | null = null): number => {
         let ceiling = -1;
-        for (const resource of held.keys()) ceiling = Math.max(ceiling, ceilings.get(resource) ?? 0);
+        for (const [resource, owner] of held) {
+            if (owner === excludeOwner) continue;
+            ceiling = Math.max(ceiling, ceilings.get(resource) ?? 0);
+        }
         return ceiling;
     };
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const effective = effectivePriorities();
         peakEffective = Math.max(peakEffective, ...effective);
         const entities: VisualEntity[] = [];
@@ -238,10 +263,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     for (const resource of resources) {
-        yield frame(`Ceiling of ${resource} is the highest priority that locks it: ${ceilings.get(resource) ?? 0}.`, 1, {
-            resource,
-            ceiling: ceilings.get(resource) ?? 0,
-        });
+        yield frame(
+            `Ceiling of ${resource} is the highest priority that locks it: ${ceilings.get(resource) ?? 0}.`,
+            1,
+            {
+                resource,
+                ceiling: ceilings.get(resource) ?? 0,
+            },
+        );
     }
 
     yield frame("Initialize every program counter to 0 with no resource held.", 2);
@@ -249,26 +278,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (tasks.some((task) => task.status !== "done") && guard < guardLimit) {
         guard += 1;
         const effective = effectivePriorities();
-        yield frame(`Tick ${tick}: ${tasks.filter((task) => task.status !== "done").length} task(s) still unfinished.`, 3, {
-            iteration: guard,
-        });
+        yield frame(
+            `Tick ${tick}: ${tasks.filter((task) => task.status !== "done").length} task(s) still unfinished.`,
+            3,
+            {
+                iteration: guard,
+            },
+        );
 
         const eligible = tasks
             .map((task, index) => ({ task, index }))
-            .filter(({ task }) => task.status === "ready" && task.release <= tick && task.pc < task.ops.length)
+            .filter(
+                ({ task }) =>
+                    task.status === "ready" && task.release <= tick && task.pc < task.ops.length,
+            )
             .map(({ index }) => index);
 
         if (eligible.length === 0) {
             const future = tasks
-                .filter((task) => task.status === "ready" && task.pc < task.ops.length && task.release > tick)
+                .filter(
+                    (task) =>
+                        task.status === "ready" && task.pc < task.ops.length && task.release > tick,
+                )
                 .map((task) => task.release);
             if (future.length === 0) {
                 deadlocked = true;
-                yield frame("No task is runnable and no task will arrive: the schedule is deadlocked.", 3, { deadlock: true });
+                yield frame(
+                    "No task is runnable and no task will arrive: the schedule is deadlocked.",
+                    3,
+                    { deadlock: true },
+                );
                 break;
             }
             tick = Math.min(...future);
-            yield frame(`No task has arrived; advance the clock to ${tick}.`, 3, { advanced: true });
+            yield frame(`No task has arrived; advance the clock to ${tick}.`, 3, {
+                advanced: true,
+            });
             continue;
         }
 
@@ -283,58 +328,77 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         current = chosen;
         const task = tasks[chosen]!;
-        yield frame(`Run ${task.id} with effective priority ${effective[chosen]} (base ${task.priority}).`, 4, {
-            chosen,
-            effectivePriority: effective[chosen] ?? task.priority,
-        });
+        yield frame(
+            `Run ${task.id} with effective priority ${effective[chosen]} (base ${task.priority}).`,
+            3,
+            {
+                chosen,
+                effectivePriority: effective[chosen] ?? task.priority,
+            },
+        );
 
         const op = task.ops[task.pc] as string;
-        yield frame(`Next operation of ${task.id} is ${op}.`, 5, { op, task: task.id });
+        yield frame(`Next operation of ${task.id} is ${op}.`, 3, { op, task: task.id });
 
         if (op.startsWith("L")) {
             const resource = op.slice(2);
             const holder = held.get(resource);
-            const ceiling = systemCeiling();
+            const ceiling = systemCeiling(chosen);
             if (holder !== undefined && holder !== chosen) {
                 task.status = "blocked";
                 task.waiting = resource;
                 task.blockedBy = holder;
-                yield frame(`${resource} is held by ${tasks[holder]!.id}; ${task.id} must wait for it.`, 6, {
-                    resource,
-                    holder,
-                });
-                yield frame(`${tasks[holder]!.id} inherits priority ${effective[chosen]} while it holds ${resource}.`, 7, {
-                    blocked: true,
-                    inheritedBy: holder,
-                });
+                yield frame(
+                    `${resource} is held by ${tasks[holder]!.id}; ${task.id} must wait for it.`,
+                    4,
+                    {
+                        resource,
+                        holder,
+                    },
+                );
+                yield frame(
+                    `${tasks[holder]!.id} inherits priority ${effective[chosen]} while it holds ${resource}.`,
+                    5,
+                    {
+                        blocked: true,
+                        inheritedBy: holder,
+                    },
+                );
             } else if (holder === undefined && held.size > 0 && task.priority <= ceiling) {
-                const culprit = [...held.entries()].sort(
-                    ([a], [b]) => (ceilings.get(b) ?? 0) - (ceilings.get(a) ?? 0) || a.localeCompare(b),
-                )[0] as [string, number];
+                const culprit = [...held.entries()]
+                    .filter(([, owner]) => owner !== chosen)
+                    .sort(
+                        ([a], [b]) =>
+                            (ceilings.get(b) ?? 0) - (ceilings.get(a) ?? 0) || a.localeCompare(b),
+                    )[0] as [string, number];
                 task.status = "blocked";
                 task.waiting = culprit[0];
                 task.blockedBy = culprit[1];
                 yield frame(
                     `System ceiling is ${ceiling} from ${culprit[0]}: priority ${task.priority} is not above it, so ${resource} is refused even if free.`,
-                    6,
+                    4,
                     { resource, systemCeiling: ceiling, refused: true },
                 );
-                yield frame(`${tasks[culprit[1]]!.id} inherits priority ${effective[chosen]} while it holds ${culprit[0]}.`, 7, {
-                    blocked: true,
-                    inheritedBy: culprit[1],
-                });
+                yield frame(
+                    `${tasks[culprit[1]]!.id} inherits priority ${effective[chosen]} while it holds ${culprit[0]}.`,
+                    5,
+                    {
+                        blocked: true,
+                        inheritedBy: culprit[1],
+                    },
+                );
             } else {
                 yield frame(
                     held.size === 0
                         ? `Nothing is held, so the ceiling check passes and ${resource} may be locked.`
                         : `Priority ${task.priority} is above the system ceiling ${ceiling}, so ${resource} may be locked.`,
-                    6,
+                    4,
                     { resource, systemCeiling: ceiling },
                 );
-                yield frame(`${task.id} is not blocked and proceeds.`, 7, { blocked: false });
+                yield frame(`${task.id} is not blocked and proceeds.`, 5, { blocked: false });
                 held.set(resource, chosen);
                 task.pc += 1;
-                yield frame(`${task.id} acquires ${resource}.`, 8, { resource, action: "acquire" });
+                yield frame(`${task.id} acquires ${resource}.`, 6, { resource, action: "acquire" });
             }
         } else if (op.startsWith("U")) {
             const resource = op.slice(2);
@@ -347,22 +411,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     other.blockedBy = null;
                 }
             }
-            yield frame(`${task.id} releases ${resource}; any waiter on it becomes ready again.`, 8, {
-                resource,
-                action: "release",
-            });
+            yield frame(
+                `${task.id} releases ${resource}; any waiter on it becomes ready again.`,
+                6,
+                {
+                    resource,
+                    action: "release",
+                },
+            );
         } else {
             task.pc += 1;
-            yield frame(`${task.id} performs a compute operation.`, 8, { action: "compute" });
+            yield frame(`${task.id} performs a compute operation.`, 6, { action: "compute" });
         }
 
         if (task.pc >= task.ops.length) {
             task.status = "done";
             completionOrder.push(task.id);
             for (const [resource, owner] of [...held]) if (owner === chosen) held.delete(resource);
-            yield frame(`${task.id} has finished; completion order [${completionOrder.join(", ")}].`, 8, {
-                completed: task.id,
-            });
+            yield frame(
+                `${task.id} has finished; completion order [${completionOrder.join(", ")}].`,
+                6,
+                {
+                    completed: task.id,
+                },
+            );
         }
         tick += 1;
     }
@@ -372,8 +444,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         done
             ? `Done: all ${tasks.length} task(s) completed in order [${completionOrder.join(", ")}] with peak effective priority ${peakEffective}.`
-            : `Stopped with unfinished tasks [${tasks.filter((task) => task.status !== "done").map((task) => task.id).join(", ")}].`,
-        9,
+            : `Stopped with unfinished tasks [${tasks
+                  .filter((task) => task.status !== "done")
+                  .map((task) => task.id)
+                  .join(", ")}].`,
+        7,
         { completed: done, peakEffective },
     );
 }
@@ -390,9 +465,7 @@ const module: AlgorithmModule = {
         "read the tasks with priorities, release times, and operation lists, and the resources",
         "for each resource R: ceiling(R) <- highest priority of a task that locks R",
         "set every program counter to 0 and hold nothing",
-        "while some task is unfinished",
-        "  pick the arrived, ready task with the highest effective priority",
-        "  read its next operation",
+        "while some task is unfinished;   pick the arrived, ready task with the highest effective priority;   read its next operation",
         "  if it is a lock and the resource is held or the priority is not above the system ceiling",
         "    block the task and let the holder inherit its priority",
         "  otherwise perform the operation (lock, unlock, or compute) and advance",

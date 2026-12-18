@@ -97,10 +97,15 @@ function columnScore(chars: Array<string | null>): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MsaInput | null) ?? {};
-    const raw = Array.isArray(task.sequences) && task.sequences.length > 0
-        ? task.sequences
-        : ["ACGT", "AGT", "ACG"];
-    const seqs: string[] = [0, 1, 2].map((index) => String(raw[index] ?? "").toUpperCase());
+    const raw =
+        Array.isArray(task.sequences) && task.sequences.length > 0
+            ? task.sequences
+            : ["ACGT", "AGT", "ACG"];
+    const seqs: string[] = [0, 1, 2].map((index) =>
+        String(raw[index] ?? "")
+            .toUpperCase()
+            .slice(0, 20),
+    );
     const n = seqs.map((s) => s.length);
     const n0 = n[0] ?? 0;
     const n1 = n[1] ?? 0;
@@ -172,7 +177,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         stepNumber: step,
                         entities: makeCells(layer, k, new Map([["0,0", "sorted"]])),
                         edges: [],
-                        description: "At the origin no nonempty subset can advance, so the base case stands.",
+                        description:
+                            "At the origin no nonempty subset can advance, so the base case stands.",
                         codeLineNumber: 4,
                         layout: "grid",
                         meta: { i, j, k, mask: 0 },
@@ -182,7 +188,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         stepNumber: step,
                         entities: makeCells(layer, k, new Map([["0,0", "sorted"]])),
                         edges: [],
-                        description: "dp[0][0][0] = 0 is the base case; all other prefixes remain unreachable.",
+                        description:
+                            "dp[0][0][0] = 0 is the base case; all other prefixes remain unreachable.",
                         codeLineNumber: 5,
                         layout: "grid",
                         meta: { i, j, k, best: 0, mask: 0 },

@@ -26,7 +26,12 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function makeBars(values: number[], query: number | null, active: number | null, done: boolean): VisualEntity[] {
+function makeBars(
+    values: number[],
+    query: number | null,
+    active: number | null,
+    done: boolean,
+): VisualEntity[] {
     return values.map((value, index) => {
         let state: EntityState = "idle";
         if (active === index) {
@@ -56,7 +61,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const values: number[] = Array.isArray(task.values)
         ? [...task.values].map((v) => Number(v) || 0).sort((a, b) => a - b)
         : [1, 2, 2, 4, 7, 9].sort((a, b) => a - b);
-    const queries: number[] = Array.isArray(task.queries) ? task.queries.map((v) => Number(v) || 0) : [0, 2, 5, 9];
+    const queries: number[] = Array.isArray(task.queries)
+        ? task.queries.map((v) => Number(v) || 0)
+        : [0, 2, 5, 9];
     const n = values.length;
     const results: number[] = [];
     let step = 0;
@@ -78,24 +85,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, query: query ?? 0, count: 0, ecdf: 0, results: [...results], ...extra },
     });
 
-    yield frame(null, null, false, `Sorted ${n} observation(s) to evaluate the empirical distribution function.`, 0);
+    yield frame(
+        null,
+        null,
+        false,
+        `Sorted ${n} observation(s) to evaluate the empirical distribution function.`,
+        0,
+    );
+    step += 1;
+
+    yield frame(null, null, false, "Reset the result list to empty.", 1);
     step += 1;
 
     for (const query of queries) {
         let count = 0;
+        yield frame(
+            query,
+            null,
+            false,
+            `Query ${query}: set the count to zero before walking the observations.`,
+            2,
+        );
+        step += 1;
         for (let i = 0; i < n; i += 1) {
             const value = values[i] ?? 0;
             if (value <= query) count += 1;
-            yield frame(query, i, false, `Query ${query}: observation ${value} is ${value <= query ? "at or below" : "above"} the threshold; count ${count}.`, 3, { count });
+            yield frame(
+                query,
+                i,
+                false,
+                `Query ${query}: observation ${value} is ${value <= query ? "at or below" : "above"} the threshold; count ${count}.`,
+                3,
+                { count },
+            );
             step += 1;
         }
         const ecdf = n === 0 ? 0 : count / n;
         results.push(ecdf);
-        yield frame(query, null, false, `ECDF(${query}) = ${count} out of ${n} = ${ecdf}.`, 4, { count, ecdf });
+        yield frame(query, null, false, `ECDF(${query}) = ${count} out of ${n} = ${ecdf}.`, 4, {
+            count,
+            ecdf,
+        });
         step += 1;
     }
 
-    yield frame(null, null, true, `Evaluated all ${queries.length} query value(s) against the empirical distribution.`, 5, { results });
+    yield frame(
+        null,
+        null,
+        true,
+        `Evaluated all ${queries.length} query value(s) against the empirical distribution.`,
+        5,
+        { results },
+    );
 }
 
 /** The empirical distribution function module. */

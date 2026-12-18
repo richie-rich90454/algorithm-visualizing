@@ -117,7 +117,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         increments += 1;
         if (increments >= resetAt) {
             for (const rowArray of sketch) {
-                for (let i = 0; i < WIDTH; i += 1) rowArray[i] = Math.floor((rowArray[i] as number) / 2);
+                for (let i = 0; i < WIDTH; i += 1)
+                    rowArray[i] = Math.floor((rowArray[i] as number) / 2);
             }
             increments = 0;
             resets += 1;
@@ -131,7 +132,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting an empty TinyLFU cache of capacity ${capacity} with a ${ROWS}-row frequency sketch.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 2, cols, capacity, hits, misses, admits, rejects, evictions, resets, cache: [], decisions: [] },
+        meta: {
+            rows: 2,
+            cols,
+            capacity,
+            hits,
+            misses,
+            admits,
+            rejects,
+            evictions,
+            resets,
+            cache: [],
+            decisions: [],
+        },
     };
     let step = 1;
 
@@ -173,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(accesses, decisions, i, cache, capacity),
             edges: [],
             description: `Access ${key}: ${decision}${decision === "reject" ? ` (frequency ${estimate(key)} not above victim)` : ""}; cache ${cache.join(", ") || "empty"}.`,
-            codeLineNumber: decision === "hit" ? 2 : decision === "reject" ? 5 : 3,
+            codeLineNumber: decision === "hit" ? 1 : decision === "reject" ? 3 : 2,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -197,9 +210,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(accesses, decisions, accesses.length, cache, capacity),
         edges: [],
         description: `Trace complete: ${hits} hit(s), ${admits} admit(s), ${rejects} reject(s), ${evictions} eviction(s), ${resets} sketch reset(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: 2, cols, capacity, hits, misses, admits, rejects, evictions, resets, cache: [...cache], decisions: [...decisions] },
+        meta: {
+            rows: 2,
+            cols,
+            capacity,
+            hits,
+            misses,
+            admits,
+            rejects,
+            evictions,
+            resets,
+            cache: [...cache],
+            decisions: [...decisions],
+        },
     };
 }
 
@@ -237,13 +262,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize an empty cache and a four-row frequency sketch",
-        "for each requested key in the access stream",
+        "initialize an empty cache and a four-row frequency sketch; for each requested key in the access stream",
         "increment its sketch counters and age them when due",
-        "if the key is resident, move it to the most recent end",
-        "otherwise estimate the candidate and the least recent victim",
-        "admit when the candidate estimate exceeds the victim estimate",
-        "otherwise reject the candidate and keep the cache unchanged",
+        "if the key is resident, move it to the most recent end; otherwise estimate the candidate and the least recent victim",
+        "admit when the candidate estimate exceeds the victim estimate; otherwise reject the candidate and keep the cache unchanged",
         "done: report hits, admits, rejects, and final cache",
     ],
 };

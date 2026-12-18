@@ -164,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const edges = pruferToEdges(sequence, n);
             distinct.add(edges.join("|"));
             enumerated += 1;
-            emit("comparing", `Sequence ${enumerated}: [${sequence.join(", ")}] decodes to edges ${edges.join(" ")}.`, 3);
+            emit("comparing", `Sequence ${enumerated}: [${sequence.join(", ")}] decodes to edges ${edges.join(" ")}.`, 1 + ((enumerated - 1) % 3));
             more = increment();
         }
     }
@@ -181,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(n, -1, n),
         edges: [],
         description: `Done: ${enumerated} Prufer sequences gave ${distinct.size} distinct trees; formula says ${countFormula(n)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: {
             n,
@@ -227,13 +227,11 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the number of labeled vertices n",
-        "compute the closed form n raised to n minus two",
+        "read the number of labeled vertices n and compute the closed form n raised to n minus two",
         "list every Prufer sequence of length n minus two",
         "decode each sequence into a set of tree edges",
         "insert the edge set into a collection of distinct trees",
-        "confirm the collection size equals the closed form",
-        "done: report the count and the number of distinct trees",
+        "confirm the collection size equals the closed form and report it",
     ],
 };
 

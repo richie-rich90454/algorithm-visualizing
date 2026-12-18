@@ -60,16 +60,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const times: number[] = task.times ?? [0, 1, 2, 3, 4];
     const labels = [
-        ...new Set([
-            ...(task.vertices ?? []),
-            ...edges.flatMap((e) => [e.u, e.v]).map(String),
-        ]),
+        ...new Set([...(task.vertices ?? []), ...edges.flatMap((e) => [e.u, e.v]).map(String)]),
     ].sort();
     const index = new Map(labels.map((v, i) => [v, i] as const));
     const T = times.length;
 
     const frames: VisualFrame[] = [];
-    const componentsAt: number[][] = Array.from({ length: T }, () => Array<number>(labels.length).fill(-1));
+    const componentsAt: number[][] = Array.from({ length: T }, () =>
+        Array<number>(labels.length).fill(-1),
+    );
 
     const push = (
         description: string,
@@ -80,15 +79,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const nodes: VisualEntity[] = makeGraphNodes(labels);
         nodes.forEach((node, i) => {
             const root = components[i] ?? -1;
-            node.state = root < 0
-                ? "unvisited"
-                : (COMPONENT_STATES[root % COMPONENT_STATES.length] as EntityState);
+            node.state =
+                root < 0
+                    ? "unvisited"
+                    : (COMPONENT_STATES[root % COMPONENT_STATES.length] as EntityState);
             node.metadata = { ...node.metadata, component: root };
         });
         const visualEdges: VisualEdge[] = [];
         if (timeIndex >= 0) {
+            const time = times[timeIndex] as number;
             edges.forEach((e, i) => {
-                if (e.start <= timeIndex && timeIndex <= e.end) {
+                if (e.start <= time && time <= e.end) {
                     visualEdges.push({
                         id: `timed-edge-${i}`,
                         sourceId: `node-${e.u}`,
@@ -123,10 +124,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    push("Offline dynamic connectivity: segment tree over query times with rollback union-find.", 0, -1, []);
+    push(
+        "Offline dynamic connectivity: segment tree over query times with rollback union-find.",
+        0,
+        -1,
+        [],
+    );
 
     const seg: number[][] = Array.from({ length: 4 * T }, () => []);
-    const addRange = (node: number, L: number, R: number, qL: number, qR: number, edgeIdx: number): void => {
+    const addRange = (
+        node: number,
+        L: number,
+        R: number,
+        qL: number,
+        qR: number,
+        edgeIdx: number,
+    ): void => {
         if (qL > qR || qL > R || qR < L) {
             return;
         }
@@ -139,15 +152,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         addRange(node * 2 + 1, mid + 1, R, qL, qR, edgeIdx);
     };
     edges.forEach((e, i) => {
-        const a = Math.max(0, Math.min(T - 1, e.start));
-        const b = Math.max(0, Math.min(T - 1, e.end));
-        if (a <= b) {
+        // Query times are sorted; an edge is active at every index whose time lies in [start, end].
+        const a = times.findIndex((t) => t >= e.start);
+        let b = -1;
+        for (let t = 0; t < T; t += 1) if ((times[t] as number) <= e.end) b = t;
+        if (a >= 0 && b >= a) {
             addRange(1, 0, T - 1, a, b, i);
         }
     });
+    push(
+        `Placed each timed edge in the segment-tree nodes covering its active interval.`,
+        1,
+        -1,
+        [],
+    );
 
     const dsuParent = Array.from({ length: labels.length }, (_v, i) => i);
     const dsuSize = Array<number>(labels.length).fill(1);
+    push(`Started a rollback union-find with all ${labels.length} vertices separate.`, 2, -1, []);
     const history: Array<{ child: number; root: number; size: number }> = [];
     const find = (x: number): number => {
         while (dsuParent[x] !== x) {
@@ -202,10 +224,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         rollback(snapshot);
     };
     walk(1, 0, T - 1);
+    push("Unioned the edges stored at each segment node while walking the tree.", 3, -1, []);
+    push(
+        "Recorded the component root of every vertex at each leaf.",
+        4,
+        -1,
+        componentsAt[T - 1] ?? [],
+    );
+    push("Rolled back every union made at a node before returning to its parent.", 6, -1, []);
 
     componentsAt.forEach((components, t) => {
         push(
-            `Time ${times[t]}: ${edges.filter((e) => e.start <= t && t <= e.end).length} active edge(s), components recorded.`,
+            `Time ${times[t]}: ${edges.filter((e) => e.start <= (times[t] as number) && (times[t] as number) <= e.end).length} active edge(s), components recorded.`,
             5,
             t,
             components,

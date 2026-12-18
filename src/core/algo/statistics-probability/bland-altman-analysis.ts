@@ -76,12 +76,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { pairs?: Array<[number, number]> } | null) ?? {};
     const pairs =
         Array.isArray(task.pairs) && task.pairs.length > 0
-            ? task.pairs.filter(
-                  (pair) =>
-                      Array.isArray(pair) &&
-                      Number.isFinite(pair[0]) &&
-                      Number.isFinite(pair[1]),
-              )
+            ? task.pairs
+                  .filter(
+                      (pair) =>
+                          Array.isArray(pair) &&
+                          Number.isFinite(pair[0]) &&
+                          Number.isFinite(pair[1]),
+                  )
+                  .slice(0, 500)
             : DEFAULT_PAIRS;
 
     const means: number[] = [];

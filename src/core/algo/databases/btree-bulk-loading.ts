@@ -63,9 +63,14 @@ interface Task {
 function normalize(input: unknown): Task {
     const task = (input as { keys?: unknown; order?: unknown } | null) ?? {};
     const keys = Array.isArray(task.keys)
-        ? task.keys.map(Number).filter((value) => Number.isFinite(value)).slice(0, 48)
+        ? task.keys
+              .map(Number)
+              .filter((value) => Number.isFinite(value))
+              .slice(0, 48)
         : [...DEFAULT_KEYS];
-    const order = Number.isFinite(task.order) ? Math.max(3, Math.min(6, Math.trunc(Number(task.order)))) : DEFAULT_ORDER;
+    const order = Number.isFinite(task.order)
+        ? Math.max(3, Math.min(6, Math.trunc(Number(task.order))))
+        : DEFAULT_ORDER;
     return { keys: keys.length > 0 ? keys : [...DEFAULT_KEYS], order };
 }
 
@@ -84,7 +89,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return "idle";
     };
 
-    const frame = (description: string, line: number, extra: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = allNodes().map((node) => ({
             id: node.id,
             type: "node",
@@ -135,33 +144,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Read ${keys.length} key(s) and order ${order}, so a node holds at most ${maxKeys} key(s).`, 0);
+    yield frame(
+        `Read ${keys.length} key(s) and order ${order}, so a node holds at most ${maxKeys} key(s).`,
+        0,
+    );
 
     const sorted = [...new Set(keys)].sort((a, b) => a - b);
-    yield frame(`Sort and deduplicate to ${sorted.length} key(s): ${sorted.join(", ")}.`, 1, { distinct: sorted.length });
+    yield frame(`Sort and deduplicate to ${sorted.length} key(s): ${sorted.join(", ")}.`, 1, {
+        distinct: sorted.length,
+    });
 
+    // Spread the keys evenly over the leaves so the last leaf is not nearly empty.
+    const leafCount = Math.max(1, Math.ceil(sorted.length / maxKeys));
+    const baseSize = Math.floor(sorted.length / leafCount);
+    const extraLeaves = sorted.length % leafCount;
+    let cursor = 0;
     const leaves: Node[] = [];
-    for (let index = 0; index < sorted.length; index += maxKeys) {
-        const chunk = sorted.slice(index, index + maxKeys);
-        const node: Node = { id: `L0-${leaves.length}`, level: 0, index: leaves.length, keys: chunk, parentId: "" };
+    for (let leafIndex = 0; leafIndex < leafCount; leafIndex += 1) {
+        const size = baseSize + (leafIndex < extraLeaves ? 1 : 0);
+        const chunk = sorted.slice(cursor, cursor + size);
+        cursor += size;
+        const node: Node = {
+            id: `L0-${leaves.length}`,
+            level: 0,
+            index: leaves.length,
+            keys: chunk,
+            parentId: "",
+        };
         leaves.push(node);
         currentId = node.id;
-        yield frame(`Pack leaf ${node.index} with keys ${chunk.join("|")} (${chunk.length} of ${maxKeys} slot(s) used).`, 2, {
-            leaf: node.index,
-            filled: chunk.length,
-        });
-        const next = sorted[index + maxKeys];
-        if (next !== undefined) {
-            yield frame(`Leaf ${node.index} is full, so the next key ${next} starts a new leaf.`, 3, {
+        yield frame(
+            `Pack leaf ${node.index} with keys ${chunk.join("|")} (${chunk.length} of ${maxKeys} slot(s) used).`,
+            2,
+            {
                 leaf: node.index,
-                nextKey: next,
-            });
+                filled: chunk.length,
+            },
+        );
+        const next = sorted[cursor];
+        if (next !== undefined) {
+            yield frame(
+                `Leaf ${node.index} is full, so the next key ${next} starts a new leaf.`,
+                3,
+                {
+                    leaf: node.index,
+                    nextKey: next,
+                },
+            );
         }
     }
     currentId = null;
     levels.push(leaves);
     nodes = leaves;
-    yield frame(`Level 0 holds ${leaves.length} leaf node(s) with every key exactly once.`, 4, { level: 0 });
+    yield frame(`Level 0 holds ${leaves.length} leaf node(s) with every key exactly once.`, 4, {
+        level: 0,
+    });
 
     while ((levels[levels.length - 1]?.length ?? 0) > 1) {
         const level = levels.length;
@@ -169,7 +206,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(`Build level ${level} from ${children.length} child node(s).`, 6, { level });
 
         const groups: Node[][] = [];
-        for (let index = 0; index < children.length; index += order) groups.push(children.slice(index, index + order));
+        for (let index = 0; index < children.length; index += order)
+            groups.push(children.slice(index, index + order));
         if (groups.length > 1) {
             let last = groups[groups.length - 1] as Node[];
             while (last.length === 1) {
@@ -200,18 +238,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         currentId = null;
         levels.push(parents);
         nodes = parents;
-        yield frame(`Level ${level} holds ${parents.length} node(s); ${parents.length === 1 ? "it is the root." : "group again."}`, 6, {
-            level,
-            count: parents.length,
-        });
+        yield frame(
+            `Level ${level} holds ${parents.length} node(s); ${parents.length === 1 ? "it is the root." : "group again."}`,
+            6,
+            {
+                level,
+                count: parents.length,
+            },
+        );
     }
 
     const height = levels.length;
     const total = levels.reduce((sum, level) => sum + level.length, 0);
-    yield frame(`Done: a balanced B+ tree of height ${height} with ${total} node(s) over ${sorted.length} key(s).`, 7, {
-        height,
-        nodeCount: total,
-    });
+    yield frame(
+        `Done: a balanced B+ tree of height ${height} with ${total} node(s) over ${sorted.length} key(s).`,
+        7,
+        {
+            height,
+            nodeCount: total,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

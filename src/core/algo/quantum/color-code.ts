@@ -72,7 +72,13 @@ function measure(errors: Set<number>): number {
 function makeBars(errors: Set<number>, syndromeQubit: number, done: boolean): VisualEntity[] {
     return Array.from({ length: QUBITS }, (_, q) => {
         const hasError = errors.has(q);
-        const state: EntityState = done ? "sorted" : q === syndromeQubit ? "comparing" : hasError ? "error" : "idle";
+        const state: EntityState = done
+            ? "sorted"
+            : q === syndromeQubit
+              ? "comparing"
+              : hasError
+                ? "error"
+                : "idle";
         return {
             id: `bar-${q}`,
             type: "bar" as const,
@@ -97,7 +103,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const errors = new Set<number>();
     let step = 0;
 
-    const meta = (stage: string, syndrome: number, identified: number, corrected: boolean, done: boolean) => ({
+    const meta = (
+        stage: string,
+        syndrome: number,
+        identified: number,
+        corrected: boolean,
+        done: boolean,
+    ) => ({
         qubits: QUBITS,
         checks: PLAQUETTES.length,
         errorQubit,
@@ -125,22 +137,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: makeBars(errors, errorQubit, false),
         edges: [],
-        description: errorQubit >= 0
-            ? `A single ${type} error occurs on qubit ${errorQubit}.`
-            : "No error occurred; the syndrome will be zero.",
+        description:
+            errorQubit >= 0
+                ? `A single ${type} error occurs on qubit ${errorQubit}.`
+                : "No error occurred; the syndrome will be zero.",
         codeLineNumber: 1,
         layout: "array",
         meta: meta("error", 0, -1, false, false),
     };
 
     const syndrome = measure(errors);
+    const checkType = type === "X" ? "Z" : "X";
     yield {
         stepNumber: step++,
         entities: makeBars(errors, -1, false),
         edges: [],
-        description: syndrome === 0
-            ? `All ${type} checks read even parity; no error is flagged.`
-            : `${type} plaquette checks report syndrome bits ${syndrome.toString(2).padStart(3, "0")}.`,
+        description:
+            syndrome === 0
+                ? `All ${checkType} checks read even parity; no error is flagged.`
+                : `${checkType} plaquette checks report syndrome bits ${syndrome.toString(2).padStart(3, "0")}.`,
         codeLineNumber: 2,
         layout: "array",
         meta: meta("syndrome", syndrome, -1, false, false),
@@ -151,9 +166,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: makeBars(errors, identified, false),
         edges: [],
-        description: identified >= 0
-            ? `The syndrome pattern maps uniquely to qubit ${identified}.`
-            : "Zero syndrome needs no correction.",
+        description:
+            identified >= 0
+                ? `The syndrome pattern maps uniquely to qubit ${identified}.`
+                : "Zero syndrome needs no correction.",
         codeLineNumber: 3,
         layout: "array",
         meta: meta("identify", syndrome, identified, false, false),
@@ -165,9 +181,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(errors, -1, true),
         edges: [],
-        description: after === 0
-            ? `Applied ${type} correction on qubit ${identified}; all checks read zero and the state is restored.`
-            : "Correction did not clear the syndrome.",
+        description:
+            after === 0
+                ? identified >= 0
+                    ? `Applied ${type} correction on qubit ${identified}; all checks read zero and the state is restored.`
+                    : "No correction was needed; all checks read zero."
+                : "Correction did not clear the syndrome.",
         codeLineNumber: 4,
         layout: "array",
         meta: meta("corrected", after, identified, identified >= 0, true),

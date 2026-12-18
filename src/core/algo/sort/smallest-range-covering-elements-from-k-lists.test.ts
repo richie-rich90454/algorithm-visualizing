@@ -47,7 +47,9 @@ describe("SmallestRangeCoveringElements", () => {
         for (let t = 0; t < 120; t += 1) {
             const k = 1 + Math.floor(rnd() * 4);
             const lists = Array.from({ length: k }, () =>
-                Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => Math.floor(rnd() * 13)).sort((a, b) => a - b),
+                Array.from({ length: 1 + Math.floor(rnd() * 4) }, () =>
+                    Math.floor(rnd() * 13),
+                ).sort((a, b) => a - b),
             );
             expect(finalWidth(collect(lists))).toBe(oracle(lists));
         }

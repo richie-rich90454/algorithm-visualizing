@@ -69,9 +69,14 @@ function rotate(a: Pt, angle: number): Pt {
 function trisectors(vertex: Pt, first: Pt, second: Pt): { ray1: Pt; ray2: Pt; angle: number } {
     const u = unit(sub(first, vertex));
     const w = unit(sub(second, vertex));
-    let angle = Math.atan2(cross(u, w), dot(u, w));
-    if (angle < 0) angle += 2 * Math.PI;
-    return { ray1: rotate(u, angle / 3), ray2: rotate(u, (2 * angle) / 3), angle };
+    // Signed interior angle: the sign keeps the trisectors inside the angle
+    // for clockwise triangles as well.
+    const signed = Math.atan2(cross(u, w), dot(u, w));
+    return {
+        ray1: rotate(u, signed / 3),
+        ray2: rotate(u, (2 * signed) / 3),
+        angle: Math.abs(signed),
+    };
 }
 
 /** Intersection of the rays o1 + t·d1 and o2 + s·d2, or null if parallel. */

@@ -44,14 +44,18 @@ export function llmInt8(input: Int8Input): Int8Result {
         if (x.some((row) => Math.abs(row[j] ?? 0) > threshold)) outlierCols.push(j);
     }
     const outlierSet = new Set(outlierCols);
-    const regularCols = Array.from({ length: inDim }, (_, j) => j).filter((j) => !outlierSet.has(j));
+    const regularCols = Array.from({ length: inDim }, (_, j) => j).filter(
+        (j) => !outlierSet.has(j),
+    );
 
     const wColScales = regularCols.map((j) => {
         const col = w[j] ?? [];
         const maxAbs = Math.max(...col.map(Math.abs), 0);
         return maxAbs / 127 || 1;
     });
-    const wInts = regularCols.map((j, idx) => (w[j] ?? []).map((val) => Math.round(val / (wColScales[idx] ?? 1))));
+    const wInts = regularCols.map((j, idx) =>
+        (w[j] ?? []).map((val) => Math.round(val / (wColScales[idx] ?? 1))),
+    );
 
     const output: Matrix = Array.from({ length: rows }, () => new Array(outDim).fill(0));
     const rowScales: number[] = [];
@@ -85,7 +89,7 @@ export function llmInt8(input: Int8Input): Int8Result {
 function makeCells(result: Int8Result, revealedFrom: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     result.rowScales.forEach((scale, i) => {
-        const shown = i >= revealedFrom;
+        const shown = i <= revealedFrom;
         entities.push({
             id: `cell-${i}-0`,
             type: "cell",
@@ -104,8 +108,15 @@ function makeCells(result: Int8Result, revealedFrom: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<Int8Input> | null) ?? {};
-    const x = task.x ?? [[1, 2, 0.1], [0.5, 20, -1]];
-    const w = task.w ?? [[1, 0], [0, 1], [2, -1]];
+    const x = task.x ?? [
+        [1, 2, 0.1],
+        [0.5, 20, -1],
+    ];
+    const w = task.w ?? [
+        [1, 0],
+        [0, 1],
+        [2, -1],
+    ];
     const threshold = typeof task.threshold === "number" ? task.threshold : 6;
     const result = llmInt8({ x, w, threshold });
     const rows = x.length;
@@ -113,12 +124,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeCells(result, rows),
+        entities: makeCells(result, -1),
         edges: [],
         description: `LLM.int8 on ${rows} rows: ${result.outlierCols.length} outlier column(s) kept in half precision.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows, cols: 1, outlierCols: result.outlierCols, output: result.output.flat(), outCols: outDim, maxAbsError: result.maxAbsError },
+        meta: {
+            rows,
+            cols: 1,
+            outlierCols: result.outlierCols,
+            output: result.output.flat(),
+            outCols: outDim,
+            maxAbsError: result.maxAbsError,
+        },
     };
     step += 1;
     for (let i = 0; i < rows; i += 1) {
@@ -126,21 +144,73 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(result, i),
             edges: [],
-            description: `Row ${i}: per-row scale ${(result.rowScales[i] ?? 0).toFixed(4)}, quantize regular columns to int8 and add outlier products.`,
-            codeLineNumber: i === 0 ? 2 : 5,
+            description: `Row ${i}: per-row scale ${(result.rowScales[i] ?? 0).toFixed(4)}, quantize activations to int8.`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows, cols: 1, current: i, outlierCols: result.outlierCols, output: result.output.flat(), outCols: outDim, maxAbsError: result.maxAbsError },
+            meta: {
+                rows,
+                cols: 1,
+                current: i,
+                outlierCols: result.outlierCols,
+                output: result.output.flat(),
+                outCols: outDim,
+                maxAbsError: result.maxAbsError,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(result, i),
+            edges: [],
+            description: `Row ${i}: accumulate integer products and dequantize by the row and column scales.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows,
+                cols: 1,
+                current: i,
+                outlierCols: result.outlierCols,
+                output: result.output.flat(),
+                outCols: outDim,
+                maxAbsError: result.maxAbsError,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(result, i),
+            edges: [],
+            description: `Row ${i}: add exact half-precision products for ${result.outlierCols.length} outlier column(s).`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows,
+                cols: 1,
+                current: i,
+                outlierCols: result.outlierCols,
+                output: result.output.flat(),
+                outCols: outDim,
+                maxAbsError: result.maxAbsError,
+            },
         };
         step += 1;
     }
     yield {
         stepNumber: step,
-        entities: makeCells(result, 0),
+        entities: makeCells(result, rows - 1),
         edges: [],
         description: `Done: int8 product with outlier correction; max absolute error ${result.maxAbsError.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows, cols: 1, outlierCols: result.outlierCols, output: result.output.flat(), outCols: outDim, maxAbsError: result.maxAbsError, done: true },
+        meta: {
+            rows,
+            cols: 1,
+            outlierCols: result.outlierCols,
+            output: result.output.flat(),
+            outCols: outDim,
+            maxAbsError: result.maxAbsError,
+            done: true,
+        },
     };
 }
 
@@ -174,8 +244,15 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(rows * in * out)", space: "O(rows * out)" },
     defaultInput: {
-        x: [[1, 2, 0.1], [0.5, 20, -1]],
-        w: [[1, 0], [0, 1], [2, -1]],
+        x: [
+            [1, 2, 0.1],
+            [0.5, 20, -1],
+        ],
+        w: [
+            [1, 0],
+            [0, 1],
+            [2, -1],
+        ],
         threshold: 6,
     },
     visualType: "grid",
@@ -183,8 +260,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "mark each activation column containing a value above the threshold as an outlier",
         "quantize each row of regular activations to int8 with its own scale",
-        "quantize each regular weight column to int8 with its own scale",
-        "accumulate integer products and dequantize by the row and column scales",
+        "quantize each regular weight column to int8 and accumulate integer products with dequantization",
         "add exact half-precision products for the outlier columns",
         "done: report the corrected output and maximum error",
     ],

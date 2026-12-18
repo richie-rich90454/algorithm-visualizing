@@ -19,4 +19,11 @@ describe("LineArrangementIncremental", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("records exactly the pairwise crossings of the default lines", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        const vertices = frames[frames.length - 1]!.meta.vertices as string[];
+        // y=x, y=-x+4, y=1 cross at (1,1), (2,2), (3,1).
+        expect([...vertices].sort()).toEqual(["1,1", "2,2", "3,1"]);
+    });
 });

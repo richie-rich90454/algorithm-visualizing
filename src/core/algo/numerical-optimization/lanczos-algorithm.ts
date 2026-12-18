@@ -122,6 +122,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const w = matVec(A, qj);
         const alpha = dot(qj, w);
         alphas.push(alpha);
+        if (j === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(q.length, alphas, betas, j).entities,
+                edges: [],
+                description: `Step loop j = 0 .. ${steps - 1}.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: { n, steps, alphas: [...alphas], betas: [...betas], ritz: [], current: j },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(q.length, alphas, betas, j).entities,
+                edges: [],
+                description: `Computed w = A q0.`,
+                codeLineNumber: 2,
+                layout: "point",
+                meta: { n, steps, alphas: [...alphas], betas: [...betas], ritz: [], current: j },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(q.length, alphas, betas, j).entities,
+                edges: [],
+                description: `alpha_0 = q0 dot w = ${alpha.toFixed(4)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { n, steps, alphas: [...alphas], betas: [...betas], ritz: [], current: j },
+            };
+        }
         for (let i = 0; i < q.length; i += 1) {
             const qi = q[i] as number[];
             const coeff = dot(qi, w);
@@ -131,15 +160,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const beta = norm(w);
         betas.push(beta);
+        if (j === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(q.length, alphas, betas, j).entities,
+                edges: [],
+                description: `Subtracted the projections onto all ${q.length} previous basis vector(s).`,
+                codeLineNumber: 4,
+                layout: "point",
+                meta: { n, steps, alphas: [...alphas], betas: [...betas], ritz: [], current: j },
+            };
+        }
         const built = makeEntities(q.length, alphas, betas, j);
         yield {
             stepNumber: step,
             entities: built.entities,
             edges: built.edges,
             description: `Step ${j}: alpha = ${alpha.toFixed(4)}, beta = ${beta.toFixed(4)}; the residual norm measures how well q${j} is already an eigenvector.`,
-            codeLineNumber: 2,
+            codeLineNumber: 5,
             layout: "point",
-            meta: { n, steps, alphas: [...alphas], betas: [...betas], ritz: sym2x2(alphas[0] ?? 0, alphas[1] ?? alpha, betas[0] ?? 0), current: j, beta },
+            meta: {
+                n,
+                steps,
+                alphas: [...alphas],
+                betas: [...betas],
+                ritz: sym2x2(alphas[0] ?? 0, alphas[1] ?? alpha, betas[0] ?? 0),
+                current: j,
+                beta,
+            },
         };
         step += 1;
 
@@ -148,17 +196,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (j + 1 < steps) {
             q.push(w.map((v) => v / beta));
+            if (j === 0) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeEntities(q.length, alphas, betas, j).entities,
+                    edges: [],
+                    description: `Normalized the residual into the next basis vector q1.`,
+                    codeLineNumber: 6,
+                    layout: "point",
+                    meta: {
+                        n,
+                        steps,
+                        alphas: [...alphas],
+                        betas: [...betas],
+                        ritz: [],
+                        current: j,
+                    },
+                };
+            }
         }
     }
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(q.length, alphas, betas, -1).entities,
+        edges: [],
+        description: `Formed the tridiagonal matrix from ${alphas.length} alpha(s) and ${betas.length} beta(s).`,
+        codeLineNumber: 7,
+        layout: "point",
+        meta: { n, steps, alphas: [...alphas], betas: [...betas], ritz: [], current: -1 },
+    };
 
-    const ritz = steps >= 2 ? sym2x2(alphas[0] ?? 0, alphas[1] ?? 0, betas[0] ?? 0) : [alphas[0] ?? 0, alphas[0] ?? 0];
+    const ritz =
+        steps >= 2
+            ? sym2x2(alphas[0] ?? 0, alphas[1] ?? 0, betas[0] ?? 0)
+            : [alphas[0] ?? 0, alphas[0] ?? 0];
     const built = makeEntities(q.length, alphas, betas, -1);
     yield {
         stepNumber: step,
         entities: built.entities,
         edges: built.edges,
         description: `Done: tridiagonal diagonal ${alphas.map((a) => a.toFixed(3)).join(", ")}; approximate extreme eigenvalues ${ritz[0].toFixed(4)} and ${ritz[1].toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 8,
         layout: "point",
         meta: { n, steps, alphas, betas, ritz, current: -1, done: true },
     };

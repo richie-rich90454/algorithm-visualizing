@@ -37,6 +37,11 @@ interface Input {
     layers?: CouplingLayer[];
 }
 
+/** Exponent clamped so an extreme scale cannot overflow to Infinity. */
+function safeExp(value: number): number {
+    return Math.exp(Math.max(-60, Math.min(60, value)));
+}
+
 function bars(values: number[], states: EntityState[], labels?: string[]): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
@@ -58,10 +63,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     while (x.length < 2) {
         x.push(0);
     }
-    const layers: CouplingLayer[] = (task.layers ?? [
-        { scale: 0.4, shift: 0.2, flip: false },
-        { scale: -0.3, shift: 0.5, flip: true },
-    ]).slice();
+    const layers: CouplingLayer[] = (
+        task.layers ?? [
+            { scale: 0.4, shift: 0.2, flip: false },
+            { scale: -0.3, shift: 0.5, flip: true },
+        ]
+    ).slice();
 
     let vector = x.slice();
     let logDet = 0;
@@ -86,10 +93,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const copyIndex = layer.flip ? 1 : 0;
         const transformIndex = layer.flip ? 0 : 1;
         const copied = vector[copyIndex] ?? 0;
-        const s = layer.scale * copied;
-        const t = layer.shift * copied;
-        vector[transformIndex] = (vector[transformIndex] ?? 0) * Math.exp(s) + t;
-        logDet += s;
         const states: EntityState[] = ["idle", "idle"];
         states[copyIndex] = "comparing";
         states[transformIndex] = "active";
@@ -98,8 +101,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: bars(vector, states),
             edges: [],
-            description: `Layer ${i + 1}: copied value ${copied.toFixed(3)} gives scale ${s.toFixed(3)} and shift ${t.toFixed(3)}; log determinant now ${logDet.toFixed(3)}.`,
-            codeLineNumber: i % 2 === 0 ? 3 : 4,
+            description: `Layer ${i + 1}: coordinate ${copyIndex} is copied and coordinate ${transformIndex} is transformed${layer.flip ? "; the halves are flipped" : ""}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { vector: vector.slice(), logDet, layer: i + 1 },
+        };
+        step += 1;
+
+        const s = layer.scale * copied;
+        const t = layer.shift * copied;
+        yield {
+            stepNumber: step,
+            entities: bars(vector, states),
+            edges: [],
+            description: `Layer ${i + 1}: copied value ${copied.toFixed(3)} gives scale s = ${s.toFixed(3)} and shift t = ${t.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { vector: vector.slice(), logDet, layer: i + 1, scale: s, shift: t },
+        };
+        step += 1;
+
+        vector[transformIndex] = (vector[transformIndex] ?? 0) * safeExp(s) + t;
+        yield {
+            stepNumber: step,
+            entities: bars(vector, states),
+            edges: [],
+            description: `Layer ${i + 1}: transformed coordinate becomes ${(vector[transformIndex] ?? 0).toFixed(3)} = old times exp(${s.toFixed(3)}) plus ${t.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { vector: vector.slice(), logDet, layer: i + 1, scale: s, shift: t },
+        };
+        step += 1;
+
+        logDet += s;
+        yield {
+            stepNumber: step,
+            entities: bars(vector, ["idle", "idle"]),
+            edges: [],
+            description: `Layer ${i + 1}: log determinant now ${logDet.toFixed(3)}; the next layer copies the other half.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: { vector: vector.slice(), logDet, layer: i + 1, scale: s, shift: t },
         };
@@ -118,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const copied = inverse[copyIndex] ?? 0;
         const s = layer.scale * copied;
         const t = layer.shift * copied;
-        inverse[transformIndex] = ((inverse[transformIndex] ?? 0) - t) * Math.exp(-s);
+        inverse[transformIndex] = ((inverse[transformIndex] ?? 0) - t) * safeExp(-s);
     }
     const inverseError = Math.max(
         Math.abs((inverse[0] ?? 0) - (x[0] ?? 0)),
@@ -130,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(vector, ["sorted", "sorted"]),
         edges: [],
         description: `Transformed (${vector[0]?.toFixed(3)}, ${vector[1]?.toFixed(3)}); log determinant ${logDet.toFixed(3)}, inverse error ${inverseError.toExponential(2)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
         meta: { vector: vector.slice(), logDet, inverseError, converged: inverseError < 1e-8 },
     };
@@ -176,12 +216,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the vector and the log determinant to zero",
-        "for each affine coupling layer",
-        "split the vector into a copied half and a transformed half",
+        "for each affine coupling layer split the vector into a copied half and a transformed half",
         "compute the scale s and shift t from the copied half",
         "set the transformed half to its value times exp(s) plus t",
-        "add the scale s to the accumulated log determinant",
-        "alternate which half is copied in the next layer",
+        "add the scale s to the log determinant and alternate which half is copied next",
         "done: report the output vector and its log determinant",
     ],
 };

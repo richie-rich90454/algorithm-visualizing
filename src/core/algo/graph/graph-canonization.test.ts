@@ -50,7 +50,11 @@ function bruteCanonical(adj: Record<string, string[]>): string {
             let bits = "";
             for (let i = 0; i < n; i += 1) {
                 for (let j = i + 1; j < n; j += 1) {
-                    bits += sets.get(labels[perm[i] as number] as string)?.has(labels[perm[j] as number] as string) ? "1" : "0";
+                    bits += sets
+                        .get(labels[perm[i] as number] as string)
+                        ?.has(labels[perm[j] as number] as string)
+                        ? "1"
+                        : "0";
                 }
             }
             if (bits < best) best = bits;

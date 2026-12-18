@@ -61,7 +61,10 @@ function mse(predictions: number[], y: number[]): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BoostInput | null) ?? {};
     const y: number[] = Array.isArray(task.y) && task.y.length > 0 ? task.y.slice() : [2, 4, 6, 8];
-    const rounds = Math.max(1, Math.min(typeof task.rounds === "number" ? task.rounds : 4, 50));
+    const rounds = Math.max(
+        1,
+        Math.min(typeof task.rounds === "number" ? Math.floor(task.rounds) : 4, 50),
+    );
     const lr = typeof task.learningRate === "number" ? task.learningRate : 0.5;
     const mean = y.reduce((sum, value) => sum + value, 0) / y.length;
     const predictions = new Array<number>(y.length).fill(mean);
@@ -84,7 +87,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let round = 0; round < rounds; round += 1) {
+        yield {
+            stepNumber: step,
+            entities: bars(predictions),
+            edges: [],
+            description: `Round ${round + 1}: begin a boosting round.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                predictions: predictions.map((v) => Number(v.toFixed(6))),
+                round: round + 1,
+                mse: Number(mse(predictions, y).toFixed(8)),
+            },
+        };
+        step += 1;
         const residuals = y.map((value, index) => value - (predictions[index] ?? 0));
+        yield {
+            stepNumber: step,
+            entities: bars(residuals),
+            edges: [],
+            description: `Round ${round + 1}: residuals = target minus prediction = [${residuals.map((v) => v.toFixed(3)).join(", ")}].`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                mse: Number(mse(predictions, y).toFixed(8)),
+                residuals: residuals.map((v) => Number(v.toFixed(6))),
+                round: round + 1,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: bars(residuals),
+            edges: [],
+            description: `Round ${round + 1}: fit a weak learner to the residuals.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                mse: Number(mse(predictions, y).toFixed(8)),
+                residuals: residuals.map((v) => Number(v.toFixed(6))),
+                round: round + 1,
+            },
+        };
+        step += 1;
         for (let i = 0; i < y.length; i += 1) {
             predictions[i] = (predictions[i] ?? 0) + lr * (residuals[i] ?? 0);
         }
@@ -92,8 +137,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: bars(predictions),
             edges: [],
-            description: `Round ${round + 1}: fit residuals and add ${lr} times each; mean squared error is now ${mse(predictions, y).toFixed(4)}.`,
-            codeLineNumber: round === rounds - 1 ? 6 : 4,
+            description: `Round ${round + 1}: add ${lr} times the learner to each prediction.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 predictions: predictions.map((v) => Number(v.toFixed(6))),
@@ -104,6 +149,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: bars(predictions),
+        edges: [],
+        description: `Recorded the mean squared error ${mse(predictions, y).toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: {
+            predictions: predictions.map((v) => Number(v.toFixed(6))),
+            round: rounds,
+            mse: Number(mse(predictions, y).toFixed(8)),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: bars(predictions),
+        edges: [],
+        description: `Done: final predictions [${predictions.map((v) => v.toFixed(3)).join(", ")}], mean squared error ${mse(predictions, y).toFixed(4)}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            predictions: predictions.map((v) => Number(v.toFixed(6))),
+            round: rounds,
+            mse: Number(mse(predictions, y).toFixed(8)),
+            converged: true,
+        },
+    };
 }
 
 /** The gradient boosting module. */

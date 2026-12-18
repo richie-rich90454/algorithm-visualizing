@@ -43,7 +43,7 @@ function combine(letter: string, key: string, mode: Mode): string {
     const k = toValue(key);
     if (p < 0 || k < 0) return letter;
     const raw = mode === "encrypt" ? p - k : p + k;
-    return String.fromCharCode(A + ((raw % LENGTH) + LENGTH) % LENGTH);
+    return String.fromCharCode(A + (((raw % LENGTH) + LENGTH) % LENGTH));
 }
 
 /** Full-message transform with a repeating key. */
@@ -65,7 +65,11 @@ function transform(text: string, key: string, mode: Mode): string {
 }
 
 /** One character entity per input symbol. */
-function buildEntities(chars: string[], states: Map<number, EntityState>, output: string): VisualEntity[] {
+function buildEntities(
+    chars: string[],
+    states: Map<number, EntityState>,
+    output: string,
+): VisualEntity[] {
     return chars.map((ch, index) => ({
         id: `char-${index}`,
         type: "character" as const,
@@ -103,6 +107,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { key, mode, input: text, output: "", phase: "start" },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(chars, states, output),
+        edges: [],
+        description: `Key stream ${keyLetters.join("")} repeats across ${chars.length} character(s).`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: { key, mode, keyLetters, input: text, phase: "key" },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(chars, states, output),
+        edges: [],
+        description: `Scanning ${chars.length} character(s) left to right.`,
+        codeLineNumber: 2,
+        layout: "text",
+        meta: { key, mode, keyLetters, input: text, phase: "loop" },
+    };
+
     for (let i = 0; i < chars.length; i += 1) {
         const ch = chars[i] as string;
         let mapped = ch;
@@ -118,15 +142,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         states.set(i, "active");
         const p = toValue(ch);
         const k = toValue(keyLetter);
-        const arithmetic = p >= 0 && k >= 0
-            ? mode === "encrypt" ? `(${p} minus ${k})` : `(${p} plus ${k})`
-            : "unchanged";
+        const arithmetic =
+            p >= 0 && k >= 0
+                ? mode === "encrypt"
+                    ? `(${p} minus ${k})`
+                    : `(${p} plus ${k})`
+                : "unchanged";
         yield {
             stepNumber: step++,
             entities: buildEntities(chars, states, output),
             edges: [],
             description: `Letter ${ch} with key ${keyLetter}: ${arithmetic} modulo 26 gives ${mapped}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "text",
             meta: { key, mode, input: text, output, phase: "step", index: i, keyLetter },
         };
@@ -138,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities(chars, states, output),
         edges: [],
         description: `Variant Beaufort ${mode} complete: "${output}".`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "text",
         meta: { key, mode, input: text, output, phase: "done" },
     };
@@ -162,10 +189,7 @@ const module: AlgorithmModule = {
             "Comparing reciprocal and involutive cipher designs",
             "Reconstructing messages enciphered by Beaufort-family machines",
         ],
-        references: [
-            "Kahn, The Codebreakers",
-            "Wikipedia, Beaufort cipher (variant)",
-        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Beaufort cipher (variant)"],
         workedExample:
             "With key letter K (10) and plaintext letter K (10), encryption gives (10 - 10) = 0, or A. Decryption adds the key back: (0 + 10) = 10, recovering K.",
     },
@@ -180,9 +204,7 @@ const module: AlgorithmModule = {
         "read the message, the repeating key and the direction",
         "extract the letter positions of the key",
         "for each character of the message",
-        "copy non-letters unchanged without advancing the key",
-        "convert the letter and next key letter to numbers",
-        "on encryption subtract the key; on decryption add it, modulo 26",
+        "take the next key letter and subtract it on encryption (add it on decryption) modulo 26",
         "done: return the transformed message",
     ],
 };

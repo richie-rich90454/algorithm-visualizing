@@ -44,7 +44,11 @@ function countEntities(times: number[], counts: number[], current: number): Visu
         type: "bar" as const,
         label: `t=${t.toFixed(1)}:N=${counts[index] ?? 0}`,
         value: counts[index] ?? 0,
-        state: (index === current ? "comparing" : index < current ? "visited" : "idle") as EntityState,
+        state: (index === current
+            ? "comparing"
+            : index < current
+              ? "visited"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -54,23 +58,29 @@ function countEntities(times: number[], counts: number[], current: number): Visu
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        lambda?: number;
-        horizon?: number;
-        seed?: number;
-        observationTimes?: number[];
-    } | null) ?? {};
+    const task =
+        (input as {
+            lambda?: number;
+            horizon?: number;
+            seed?: number;
+            observationTimes?: number[];
+        } | null) ?? {};
     const lambda = typeof task.lambda === "number" && task.lambda > 0 ? task.lambda : 1;
     const horizon = typeof task.horizon === "number" && task.horizon > 0 ? task.horizon : 10;
     const seed = typeof task.seed === "number" && Number.isFinite(task.seed) ? task.seed : 7;
-    const times = Array.isArray(task.observationTimes) && task.observationTimes.length > 0
-        ? task.observationTimes.map((t) => Number(t)).filter((t) => Number.isFinite(t)).sort((a, b) => a - b)
-        : [1, 2, 3, 5, 7, 10].filter((t) => t <= horizon);
+    const times =
+        Array.isArray(task.observationTimes) && task.observationTimes.length > 0
+            ? task.observationTimes
+                  .map((t) => Number(t))
+                  .filter((t) => Number.isFinite(t))
+                  .sort((a, b) => a - b)
+            : [1, 2, 3, 5, 7, 10].filter((t) => t <= horizon);
     const observations = times.length > 0 ? times : [horizon];
 
     const rng = makeRng(seed);
     const arrivals: number[] = [];
     let clock = 0;
+    // shortcut: cap generated arrivals so a huge rate cannot loop forever
     const cap = 10000;
     while (clock <= horizon && arrivals.length < cap) {
         const u = Math.max(rng(), Number.MIN_VALUE);
@@ -94,7 +104,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: countEntities(observations, observations.map(() => 0), -1),
+        entities: countEntities(
+            observations,
+            observations.map(() => 0),
+            -1,
+        ),
         edges: [],
         description: `Poisson process with rate ${lambda} on [0, ${horizon}]; generating exponential gaps from seed ${seed}.`,
         codeLineNumber: 0,
@@ -103,15 +117,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    for (let i = 0; i < arrivals.length; i += 1) {
+    // shortcut: draw at most 500 arrival frames; the final meta keeps every arrival
+    for (let i = 0; i < arrivals.length && i < 500; i += 1) {
         yield {
             stepNumber: step,
-            entities: countEntities(observations, observations.map(() => 0), -1),
+            entities: countEntities(
+                observations,
+                observations.map(() => 0),
+                -1,
+            ),
             edges: [],
             description: `Arrival ${i + 1} at time ${(arrivals[i] as number).toFixed(3)}; the next gap is exponential with mean ${(1 / lambda).toFixed(3)}.`,
             codeLineNumber: i % 2 === 0 ? 1 : 2,
             layout: "array",
-            meta: { lambda, horizon, seed, phase: "arrival", arrivalIndex: i, arrivalTime: arrivals[i], arrivalCount: arrivals.length },
+            meta: {
+                lambda,
+                horizon,
+                seed,
+                phase: "arrival",
+                arrivalIndex: i,
+                arrivalTime: arrivals[i],
+                arrivalCount: arrivals.length,
+            },
         };
         step += 1;
     }

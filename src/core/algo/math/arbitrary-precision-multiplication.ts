@@ -93,13 +93,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = lb - 1; i >= 0; i -= 1) {
         const digit = b.charCodeAt(i) - 48;
         const shift = lb - 1 - i;
-        let carry = 0;
-        for (let j = la - 1; j >= 0; j -= 1) {
-            const product = digit * (a.charCodeAt(j) - 48) + (result[i + j + 1] ?? 0) + carry;
-            result[i + j + 1] = product % 10;
-            carry = Math.floor(product / 10);
-        }
-        result[i] = (result[i] ?? 0) + carry;
+        const runningBefore = digitsToString(result);
+
+        yield {
+            stepNumber: step,
+            entities: table(digit, shift, "0", runningBefore, a, lb - 1 - i, false),
+            edges: [],
+            description: `Take multiplier digit ${digit} at place ${shift}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: 6, cols: 1, a, b, digit, shift, running: runningBefore },
+        };
+        step += 1;
 
         let partialDigits = "";
         let pCarry = 0;
@@ -112,14 +117,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             partialDigits = String(pCarry) + partialDigits;
         }
         const partial = partialDigits + "0".repeat(shift);
+
+        yield {
+            stepNumber: step,
+            entities: table(digit, shift, partial, runningBefore, a, lb - 1 - i, false),
+            edges: [],
+            description: `Multiply ${a} by ${digit}: partial product ${partial}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: { rows: 6, cols: 1, a, b, digit, shift, partial, running: runningBefore },
+        };
+        step += 1;
+
+        let carry = 0;
+        for (let j = la - 1; j >= 0; j -= 1) {
+            const product = digit * (a.charCodeAt(j) - 48) + (result[i + j + 1] ?? 0) + carry;
+            result[i + j + 1] = product % 10;
+            carry = Math.floor(product / 10);
+        }
+        result[i] = (result[i] ?? 0) + carry;
         const running = digitsToString(result);
 
         yield {
             stepNumber: step,
             entities: table(digit, shift, partial, running, a, lb - 1 - i, false),
             edges: [],
-            description: `Multiplier digit ${digit} at place ${shift}: add partial product ${partial}; running total ${running}.`,
-            codeLineNumber: digit === 0 ? 4 : 3,
+            description: `Add ${partial} shifted by ${shift}: running total ${running}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { rows: 6, cols: 1, a, b, digit, shift, partial, running },
         };
@@ -132,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: table(0, 0, product, product, a, lb, true),
         edges: [],
         description: `Done: ${a} x ${b} = ${product}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { rows: 6, cols: 1, a, b, product },
     };
@@ -149,9 +173,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "write a and b as decimal digit arrays and allocate a zero result",
         "for each digit of b from right to left at place s",
-        "multiply it by every digit of a, adding carries into the result",
-        "add the carry out of the row into the next higher place",
-        "shift the partial product by s places before accumulating",
+        "multiply it by every digit of a to form the partial product",
+        "add the shifted partial product and its carry into the result",
         "reverse the result digits and strip leading zeros",
     ],
     education: {

@@ -40,8 +40,8 @@ interface Fit {
 /** Log gamma via the Lanczos approximation. */
 function logGamma(z: number): number {
     const coefficients = [
-        76.18009172947146, -86.50532032941677, 24.01409824083091,
-        -1.231739572450155, 0.001208650973866179, -0.000005395239384953,
+        76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,
+        0.001208650973866179, -0.000005395239384953,
     ];
     let y = z;
     let series = 1.000000000190015;
@@ -105,7 +105,9 @@ function regularizedBeta(a: number, b: number, x: number): number {
     if (x >= 1) {
         return 1;
     }
-    const front = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    const front = Math.exp(
+        logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x),
+    );
     return x < (a + 1) / (a + b + 2)
         ? (front * betaContinuedFraction(a, b, x)) / a
         : 1 - (front * betaContinuedFraction(b, a, 1 - x)) / b;
@@ -179,16 +181,28 @@ function toEntities(points: Point[], breakIndex: number, regime: Regime): Visual
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Point[]; breakIndex?: number } | null) ?? {};
     const fallback: Point[] = [
-        [1, 2.0], [2, 3.1], [3, 3.9], [4, 5.2], [5, 5.8], [6, 7.1],
-        [7, 15.5], [8, 17.3], [9, 18.4], [10, 20.2], [11, 21.4], [12, 22.3],
+        [1, 2.0],
+        [2, 3.1],
+        [3, 3.9],
+        [4, 5.2],
+        [5, 5.8],
+        [6, 7.1],
+        [7, 15.5],
+        [8, 17.3],
+        [9, 18.4],
+        [10, 20.2],
+        [11, 21.4],
+        [12, 22.3],
     ];
     const raw = Array.isArray(task.points)
         ? task.points
-            .map((point) => [Number(point?.[0]), Number(point?.[1])] as Point)
-            .filter((point) => Number.isFinite(point[0]) && Number.isFinite(point[1]))
+              .slice(0, 500)
+              .map((point) => [Number(point?.[0]), Number(point?.[1])] as Point)
+              .filter((point) => Number.isFinite(point[0]) && Number.isFinite(point[1]))
         : [];
     const points = raw.length >= 4 ? raw : fallback;
-    const requested = Math.floor(typeof task.breakIndex === "number" ? task.breakIndex : 6);
+    const requestedBreak = Number(task.breakIndex ?? 6);
+    const requested = Number.isFinite(requestedBreak) ? Math.floor(requestedBreak) : 6;
     const breakIndex = Math.min(points.length - 2, Math.max(2, requested));
     const left = points.slice(0, breakIndex);
     const right = points.slice(breakIndex);
@@ -205,7 +219,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fStat = denominator > 0 ? Math.max(0, numerator / denominator) : 0;
     const pValue = df2 > 0 ? fSurvival(fStat, df1, df2) : 1;
     const reject = pValue < 0.05;
-    const base = { breakIndex, pooledRss: pooled.rss, leftRss: leftFit.rss, rightRss: rightFit.rss, df1, df2 };
+    const base = {
+        breakIndex,
+        pooledRss: pooled.rss,
+        leftRss: leftFit.rss,
+        rightRss: rightFit.rss,
+        df1,
+        df2,
+    };
 
     let step = 0;
     yield {
@@ -337,8 +358,18 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n)", space: "O(n)" },
     defaultInput: {
         points: [
-            [1, 2.0], [2, 3.1], [3, 3.9], [4, 5.2], [5, 5.8], [6, 7.1],
-            [7, 15.5], [8, 17.3], [9, 18.4], [10, 20.2], [11, 21.4], [12, 22.3],
+            [1, 2.0],
+            [2, 3.1],
+            [3, 3.9],
+            [4, 5.2],
+            [5, 5.8],
+            [6, 7.1],
+            [7, 15.5],
+            [8, 17.3],
+            [9, 18.4],
+            [10, 20.2],
+            [11, 21.4],
+            [12, 22.3],
         ],
         breakIndex: 6,
     },

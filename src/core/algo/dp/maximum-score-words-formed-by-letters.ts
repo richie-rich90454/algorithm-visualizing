@@ -82,10 +82,12 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { words?: string[]; letters?: string[]; scores?: Record<string, number> } | null) ?? {};
-    const words = (
-        Array.isArray(task.words) ? task.words : ["ab", "bc", "cd"]
-    )
+        (input as {
+            words?: string[];
+            letters?: string[];
+            scores?: Record<string, number>;
+        } | null) ?? {};
+    const words = (Array.isArray(task.words) ? task.words : ["ab", "bc", "cd"])
         .slice(0, 8)
         .map((word) => String(word).slice(0, 8));
     const letters = (Array.isArray(task.letters) ? task.letters : ["a", "b", "c", "d"])
@@ -151,16 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Budget ${alphabet.map((letter) => `${letter}:${available.get(letter)}`).join(" ")} over ${n} word(s); best starts at 0.`,
     );
 
-    yield frame(
-        1,
-        0,
-        "",
-        new Map(),
-        true,
-        0,
-        new Map(),
-        `Mask 0 uses no letters and scores 0.`,
-    );
+    yield frame(1, 0, "", new Map(), true, 0, new Map(), `Mask 0 uses no letters and scores 0.`);
 
     for (let mask = 1; mask < totalMasks; mask += 1) {
         yield frame(
@@ -234,7 +227,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (score > best) best = score;
         }
         yield frame(
-            6,
+            5,
             mask,
             word,
             usage,
@@ -246,7 +239,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        7,
+        6,
         totalMasks - 1,
         "",
         new Map(),
@@ -277,8 +270,7 @@ const module: AlgorithmModule = {
         "for mask <- 1 to 2^n - 1:",
         "low <- lowest set bit; prev <- mask without low",
         "used[mask] <- used[prev] + letters of words[low]",
-        "if used[mask] fits available: value[mask] <- value[prev] + score(words[low])",
-        "best <- max(best, value[mask])",
+        "if used[mask] fits available: value[mask] <- value[prev] + score(words[low]); best <- max(best, value[mask])",
         "done: best is the maximum score over all usable subsets",
     ],
     education: {

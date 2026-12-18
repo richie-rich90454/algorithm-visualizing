@@ -93,7 +93,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const frame = (line: number, description: string): VisualFrame => {
-        const entities: VisualEntity[] = arr.map((value, index) => {
+        // Index over the full length: writes past the end leave holes, and map
+        // would skip them, yielding sparse entity arrays.
+        const entities: VisualEntity[] = Array.from(
+            { length: arr.length },
+            (_, index) => arr[index] ?? 0,
+        ).map((value, index) => {
             let state: EntityState = index >= left && index <= right ? "active" : "unvisited";
             if (index === pointer) {
                 state = pointerState;
@@ -131,7 +136,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Array of ${base.length} value(s), ${updates.length} update(s), ${rawQueries.length} query(ies).`);
+    yield frame(
+        0,
+        `Array of ${base.length} value(s), ${updates.length} update(s), ${rawQueries.length} query(ies).`,
+    );
 
     yield frame(
         1,
@@ -174,7 +182,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pointer = position;
         pointerState = "comparing";
         moves += 1;
-        yield frame(4, `Expand to include index ${position} (value ${value}); distinct is ${distinct}.`);
+        yield frame(
+            4,
+            `Expand to include index ${position} (value ${value}); distinct is ${distinct}.`,
+        );
     };
 
     const removePosition = function* (position: number): Generator<VisualFrame, void, unknown> {
@@ -213,7 +224,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             right -= 1;
         }
         answers[query.index] = distinct;
-        yield frame(6, `Query ${query.index} on [${query.l}, ${query.r}] at time ${query.t}: ${distinct} distinct value(s).`);
+        yield frame(
+            6,
+            `Query ${query.index} on [${query.l}, ${query.r}] at time ${query.t}: ${distinct} distinct value(s).`,
+        );
     }
 
     pointer = -1;

@@ -37,7 +37,12 @@ interface GNode {
     state: "unvisited" | "comparing" | "visited" | "sorted" | "active";
 }
 
-function buildTree(depth: number, parentId: string, counter: { n: number }, leaf: { n: number }): GNode {
+function buildTree(
+    depth: number,
+    parentId: string,
+    counter: { n: number },
+    leaf: { n: number },
+): GNode {
     const id = counter.n++;
     const node: GNode = {
         id,
@@ -82,10 +87,12 @@ function collect(root: GNode): GNode[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { leaves?: number[] } | null) ?? {};
-    const leaves = Array.isArray(task.leaves) && task.leaves.length > 0
-        ? task.leaves.map(Number)
-        : [3, 5, 2, 6, 1, 4, 7, 2];
-    const depth = Math.max(1, Math.round(Math.log2(leaves.length)));
+    const leaves =
+        Array.isArray(task.leaves) && task.leaves.length > 0
+            ? task.leaves.map(Number)
+            : [3, 5, 2, 6, 1, 4, 7, 2];
+    // The tree has 2^depth leaves, so cap the depth for long inputs.
+    const depth = Math.min(8, Math.max(1, Math.round(Math.log2(leaves.length))));
     const counter = { n: 0 };
     const leafCounter = { n: 0 };
     const root = buildTree(depth, "root", counter, leafCounter);
@@ -94,7 +101,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let probes = 0;
     let evaluated = 0;
 
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: render(nodes),
@@ -108,11 +119,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snap(`STAR1 on a depth-${depth} game tree with ${leaves.length} leaves; MAX moves first.`, 0, {
-        leaves: leaves.length,
-    });
+    yield snap(
+        `STAR1 on a depth-${depth} game tree with ${leaves.length} leaves; MAX moves first.`,
+        0,
+        {
+            leaves: leaves.length,
+        },
+    );
 
-    function* ab(node: GNode, isMax: boolean, alpha: number, beta: number): Generator<VisualFrame, number, unknown> {
+    function* ab(
+        node: GNode,
+        isMax: boolean,
+        alpha: number,
+        beta: number,
+    ): Generator<VisualFrame, number, unknown> {
         if (node.isLeaf) {
             const value = leaves[node.leafIndex] ?? 0;
             node.label = String(value);
@@ -133,10 +153,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 // Null window at a MAX node: does this child beat the best?
                 probes += 1;
                 node.state = "comparing";
+                yield snap(
+                    `Later child ${child.id} at MAX node: use a null window (${best}, ${best + 1}).`,
+                    1,
+                    { node: node.id, probe: probes },
+                );
                 const probe = yield* ab(child, !isMax, best, best + 1);
                 if (probe >= best + 1) {
+                    yield snap(
+                        `Probe of child ${child.id} failed high (${probe} >= ${best + 1}); re-search with the full window.`,
+                        4,
+                        { node: node.id, probe },
+                    );
                     value = yield* ab(child, !isMax, alpha, beta);
                 } else {
+                    yield snap(
+                        `Probe of child ${child.id} failed low (${probe} <= ${best}); skip it.`,
+                        3,
+                        { node: node.id, probe },
+                    );
                     continue;
                 }
             }
@@ -150,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         evaluated += 1;
         yield snap(
             `${isMax ? "MAX" : "MIN"} node ${node.id} backs up ${best}${isMax && probes > 0 ? " using a STAR1 null-window probe" : ""}.`,
-            4,
+            5,
             { node: node.id, isMax, value: best, probes },
         );
         node.state = "sorted";

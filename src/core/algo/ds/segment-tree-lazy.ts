@@ -121,6 +121,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: nodes.map((nd) => ({ ...nd })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Build sums bottom-up so each node covers its interval.`,
+        codeLineNumber: 1,
+        layout: "tree",
+        meta: { n },
+    };
+    step += 1;
+
     // Simulate the lazy update: mark the canonical cover nodes with a lazy tag.
     const [ul, ur, ux] = update;
     const mark = (nodeId: number, l: number, r: number): void => {
@@ -157,10 +168,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: display,
+        edges: edges.map((e) => ({ ...e })),
+        description: `Partial overlaps descend after pushing pending tags to children.`,
+        codeLineNumber: 3,
+        layout: "tree",
+        meta: { n },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: display.map((d) => ({ ...d, state: "sorted" as const })),
         edges: edges.map((e) => ({ ...e })),
-        description: `Lazy tags will be pushed down only when a query needs the children.`,
-        codeLineNumber: 3,
+        description: `A query pushes tags along the path so children read correctly.`,
+        codeLineNumber: 4,
+        layout: "tree",
+        meta: { n },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: display.map((d) => ({ ...d, state: "sorted" as const })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Tags defer work until a query truly needs the children.`,
+        codeLineNumber: 5,
+        layout: "tree",
+        meta: { n },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: display.map((d) => ({ ...d, state: "sorted" as const })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Done: range [${update[0]}, ${update[1]}] is added lazily and the query sum is reported.`,
+        codeLineNumber: 6,
         layout: "tree",
         meta: { n },
     };
@@ -168,26 +212,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Lazy Segment Tree module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Lazy propagation makes range updates fast by stamping a pending value on a node that fully covers the update range instead of visiting every leaf. The tag is pushed to children only when a later operation needs them, keeping both range add and range query logarithmic.",
-        "invariants": [
+        intuition:
+            "Lazy propagation makes range updates fast by stamping a pending value on a node that fully covers the update range instead of visiting every leaf. The tag is pushed to children only when a later operation needs them, keeping both range add and range query logarithmic.",
+        invariants: [
             "A node aggregate reflects all updates applied to its segment.",
             "A pending lazy tag records updates not yet passed to children.",
-            "Pushing a tag preserves the aggregate while distributing the work."
+            "Pushing a tag preserves the aggregate while distributing the work.",
         ],
-        "correctness": "A covered node update adds to its aggregate and records the tag, correctly representing the whole segment without touching children. Before descending, pushing the tag makes children aggregates and tags consistent, so every later query or partial update sees the true values.",
-        "complexityRationale": "A range update or query visits O(log n) canonical nodes and pushes tags only along those paths, O(log n). The node array and one tag per node use O(n) space.",
-        "uses": [
+        correctness:
+            "A covered node update adds to its aggregate and records the tag, correctly representing the whole segment without touching children. Before descending, pushing the tag makes children aggregates and tags consistent, so every later query or partial update sees the true values.",
+        complexityRationale:
+            "A range update or query visits O(log n) canonical nodes and pushes tags only along those paths, O(log n). The node array and one tag per node use O(n) space.",
+        uses: [
             "Range add and range sum on large arrays",
             "Interval scheduling with batched updates",
-            "Graphics and geometry range operations"
+            "Graphics and geometry range operations",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 14",
-            "cp-algorithms, Lazy Propagation in segment trees"
+            "cp-algorithms, Lazy Propagation in segment trees",
         ],
-        "workedExample": "Array [2,1,3,4,5]; range add 2 on [1,3] stamps covering nodes without touching leaves. Query [0,4] pushes tags along the path and returns the updated total 21."
+        workedExample:
+            "Array [2,1,3,4,5]; range add 2 on [1,3] stamps covering nodes without touching leaves. Query [0,4] pushes tags along the path and returns the updated total 21.",
     },
     id: "segment-tree-lazy",
     name: "Segment Tree (Lazy)",

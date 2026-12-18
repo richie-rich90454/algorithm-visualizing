@@ -85,8 +85,12 @@ describe("MINRES", () => {
         for (const seed of [1, 3, 7, 11]) {
             const random = rng(seed);
             const n = 4;
-            const a = Array.from({ length: n }, () => Array.from({ length: n }, () => random() * 2 - 1));
-            const sym = a.map((row, i) => row.map((v, j) => ((v + (a[j]?.[i] ?? 0)) / 2) + (i === j ? n : 0)));
+            const a = Array.from({ length: n }, () =>
+                Array.from({ length: n }, () => random() * 2 - 1),
+            );
+            const sym = a.map((row, i) =>
+                row.map((v, j) => (v + (a[j]?.[i] ?? 0)) / 2 + (i === j ? n : 0)),
+            );
             const b = Array.from({ length: n }, () => random() * 2 - 1);
             const frames = [...mod.run({ matrix: sym, b, iterations: n })];
             checkFrames(frames, n);

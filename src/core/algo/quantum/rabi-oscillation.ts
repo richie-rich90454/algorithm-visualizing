@@ -45,7 +45,8 @@ interface Complex {
 const c = (re: number, im = 0): Complex => ({ re, im });
 const add = (a: Complex, b: Complex): Complex => c(a.re + b.re, a.im + b.im);
 const scale = (a: Complex, s: number): Complex => c(a.re * s, a.im * s);
-const mul = (a: Complex, b: Complex): Complex => c(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
+const mul = (a: Complex, b: Complex): Complex =>
+    c(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
 const abs2 = (a: Complex): number => a.re * a.re + a.im * a.im;
 
 function makeBars(p0: number, p1: number, done: boolean): VisualEntity[] {
@@ -68,10 +69,20 @@ function makeBars(p0: number, p1: number, done: boolean): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { omega?: number; detuning?: number; duration?: number; steps?: number } | null) ?? {};
-    const omega = Number.isFinite(task.omega) && (task.omega as number) > 0 ? (task.omega as number) : 1;
+    const task =
+        (input as {
+            omega?: number;
+            detuning?: number;
+            duration?: number;
+            steps?: number;
+        } | null) ?? {};
+    const omega =
+        Number.isFinite(task.omega) && (task.omega as number) > 0 ? (task.omega as number) : 1;
     const detuning = Number.isFinite(task.detuning) ? (task.detuning as number) : 0.4;
-    const duration = Number.isFinite(task.duration) && (task.duration as number) > 0 ? (task.duration as number) : 2 * Math.PI;
+    const duration =
+        Number.isFinite(task.duration) && (task.duration as number) > 0
+            ? (task.duration as number)
+            : 2 * Math.PI;
     const steps = Math.max(1, Math.min(60, Math.floor(Number(task.steps ?? 16)) || 16));
 
     const effective = Math.hypot(omega, detuning);
@@ -150,14 +161,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cos = Math.cos(phi);
     const sin = Math.sin(phi);
     for (let slice = 1; slice <= steps; slice += 1) {
-        const next0 = add(
-            scale(a0, cos),
-            mul(c(0, -sin), add(scale(a0, nz), scale(a1, nx))),
-        );
-        const next1 = add(
-            scale(a1, cos),
-            mul(c(0, -sin), add(scale(a0, nx), scale(a1, -nz))),
-        );
+        const next0 = add(scale(a0, cos), mul(c(0, -sin), add(scale(a0, nz), scale(a1, nx))));
+        const next1 = add(scale(a1, cos), mul(c(0, -sin), add(scale(a0, nx), scale(a1, -nz))));
         const normalizer = Math.sqrt(abs2(next0) + abs2(next1));
         a0 = normalizer > 0 ? scale(next0, 1 / normalizer) : next0;
         a1 = normalizer > 0 ? scale(next1, 1 / normalizer) : next1;

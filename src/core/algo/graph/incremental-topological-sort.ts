@@ -71,7 +71,13 @@ function cleanPairs(value: unknown): Pair[] {
     for (const item of value) {
         if (!Array.isArray(item) || item.length !== 2) continue;
         const [a, b] = item;
-        if (typeof a === "string" && typeof b === "string" && a.length > 0 && b.length > 0 && a !== b) {
+        if (
+            typeof a === "string" &&
+            typeof b === "string" &&
+            a.length > 0 &&
+            b.length > 0 &&
+            a !== b
+        ) {
             out.push([a, b]);
         }
     }
@@ -80,7 +86,9 @@ function cleanPairs(value: unknown): Pair[] {
 
 function normalize(input: unknown): { vertices: string[]; edges: Pair[]; insertions: Pair[] } {
     const task = (input as Task | null) ?? {};
-    const rawVertices = Array.isArray(task.vertices) ? task.vertices.filter((v) => typeof v === "string" && v.length > 0) : [];
+    const rawVertices = Array.isArray(task.vertices)
+        ? task.vertices.filter((v) => typeof v === "string" && v.length > 0)
+        : [];
     const edges = cleanPairs(task.edges);
     const insertions = cleanPairs(task.insertions);
     const known = new Set<string>(rawVertices.length > 0 ? rawVertices : DEFAULT_VERTICES);
@@ -173,7 +181,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             return { ...edge, state };
         });
         const stateOf = (label: string): EntityState => {
-            if (options.cycle && (label === options.tentative?.[0] || label === options.tentative?.[1])) {
+            if (
+                options.cycle &&
+                (label === options.tentative?.[0] || label === options.tentative?.[1])
+            ) {
                 return "error";
             }
             if (backward.has(label)) return "active";
@@ -212,7 +223,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     if (n > MAX_VERTICES) {
-        yield snap(`Input has ${n} vertices; the incremental demo is capped at ${MAX_VERTICES}.`, 8);
+        yield snap(
+            `Input has ${n} vertices; the incremental demo is capped at ${MAX_VERTICES}.`,
+            8,
+            { status: "undecided", meta: { capped: true } },
+        );
         return;
     }
 
@@ -220,7 +235,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (position.get(u) === undefined || position.get(v) === undefined) continue;
 
         // Line 1: the insertion being processed.
-        yield snap(`Insert edge ${u} -> ${v}.`, 1, { tentative: [u, v], meta: { inserted: `${u}->${v}` } });
+        yield snap(`Insert edge ${u} -> ${v}.`, 1, {
+            tentative: [u, v],
+            meta: { inserted: `${u}->${v}` },
+        });
 
         // Line 2: already forward.
         if ((position.get(u) as number) < (position.get(v) as number)) {
@@ -259,13 +277,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         // Line 4: cycle.
         if (cycle) {
             rejected.push([u, v]);
-            yield snap(`${u} is reachable from ${v}; the edge ${u} -> ${v} closes a cycle and is rejected.`, 4, {
-                forward,
-                cycle: true,
-                tentative: [u, v],
-                status: "rejected",
-                meta: { inserted: `${u}->${v}` },
-            });
+            yield snap(
+                `${u} is reachable from ${v}; the edge ${u} -> ${v} closes a cycle and is rejected.`,
+                4,
+                {
+                    forward,
+                    cycle: true,
+                    tentative: [u, v],
+                    status: "rejected",
+                    meta: { inserted: `${u}->${v}` },
+                },
+            );
             continue;
         }
 
@@ -291,16 +313,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const pooled = [...backward, ...forward]
             .map((x) => position.get(x) as number)
             .sort((a, b) => a - b);
-        yield snap(`Pool the ${pooled.length} positions [${pooled.join(", ")}] held by both sets.`, 6, {
-            forward,
-            backward,
-            tentative: [u, v],
-            meta: { inserted: `${u}->${v}`, pooled },
-        });
+        yield snap(
+            `Pool the ${pooled.length} positions [${pooled.join(", ")}] held by both sets.`,
+            6,
+            {
+                forward,
+                backward,
+                tentative: [u, v],
+                meta: { inserted: `${u}->${v}`, pooled },
+            },
+        );
 
         // Line 7: refill, backward set first.
-        const backwardSorted = [...backward].sort((a, b) => (position.get(a) as number) - (position.get(b) as number));
-        const forwardSorted = [...forward].sort((a, b) => (position.get(a) as number) - (position.get(b) as number));
+        const backwardSorted = [...backward].sort(
+            (a, b) => (position.get(a) as number) - (position.get(b) as number),
+        );
+        const forwardSorted = [...forward].sort(
+            (a, b) => (position.get(a) as number) - (position.get(b) as number),
+        );
         const refill = [...backwardSorted, ...forwardSorted];
         refill.forEach((x, i) => position.set(x, pooled[i]));
         addEdge(u, v);
@@ -313,16 +343,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 status: "reordered",
                 meta: {
                     inserted: `${u}->${v}`,
-                    order: [...vertices].sort((a, b) => (position.get(a) as number) - (position.get(b) as number)),
+                    order: [...vertices].sort(
+                        (a, b) => (position.get(a) as number) - (position.get(b) as number),
+                    ),
                 },
             },
         );
     }
 
-    const finalOrder = [...vertices].sort((a, b) => (position.get(a) as number) - (position.get(b) as number));
+    const finalOrder = [...vertices].sort(
+        (a, b) => (position.get(a) as number) - (position.get(b) as number),
+    );
     yield snap(`Done: the order is [${finalOrder.join(", ")}], valid for every accepted edge.`, 8, {
         status: "done",
-        meta: { order: finalOrder },
+        meta: { order: finalOrder, capped: insertions.length > MAX_INSERTIONS },
     });
 }
 
@@ -331,7 +365,11 @@ const module: AlgorithmModule = {
     name: "Incremental Topological Sort",
     category: "graph",
     complexity: { time: "O(K log K) per insertion", space: "O(V + E)" },
-    defaultInput: { vertices: DEFAULT_VERTICES, edges: DEFAULT_EDGES, insertions: DEFAULT_INSERTIONS },
+    defaultInput: {
+        vertices: DEFAULT_VERTICES,
+        edges: DEFAULT_EDGES,
+        insertions: DEFAULT_INSERTIONS,
+    },
     visualType: "graph",
     run,
     pseudocode: [

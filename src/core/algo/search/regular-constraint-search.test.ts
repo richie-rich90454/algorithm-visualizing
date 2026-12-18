@@ -21,7 +21,9 @@ function accepts(problem: RegularProblem, word: string[]): boolean {
     const accept = new Set(problem.accept);
     let state = problem.start;
     for (const symbol of word) {
-        const transition = problem.transitions.find((candidate) => candidate.from === state && candidate.symbol === symbol);
+        const transition = problem.transitions.find(
+            (candidate) => candidate.from === state && candidate.symbol === symbol,
+        );
         if (!transition) return false;
         state = transition.to;
     }
@@ -84,15 +86,16 @@ describe("Regular Constraint Propagation", () => {
             const transitions = [] as RegularProblem["transitions"];
             for (let from = 0; from < stateCount; from += 1) {
                 for (const symbol of ["0", "1"]) {
-                    if (rng() < 0.75) transitions.push({ from, symbol, to: Math.floor(rng() * stateCount) });
+                    if (rng() < 0.75)
+                        transitions.push({ from, symbol, to: Math.floor(rng() * stateCount) });
                 }
             }
-            const accept = Array.from({ length: stateCount }, (_, state) => state).filter(() => rng() < 0.5);
+            const accept = Array.from({ length: stateCount }, (_, state) => state).filter(
+                () => rng() < 0.5,
+            );
             if (accept.length === 0) accept.push(0);
             const length = 1 + Math.floor(rng() * 4);
-            const domains = Array.from({ length }, () =>
-                ["0", "1"].filter(() => rng() < 0.7),
-            );
+            const domains = Array.from({ length }, () => ["0", "1"].filter(() => rng() < 0.7));
             const problem: RegularProblem = { transitions, start: 0, accept, domains };
             const result = propagateRegular(problem);
             const oracle = bruteForceGac(problem);

@@ -101,7 +101,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         // Show the value at the front of the pending region before moving it.
         const readStates = new Map<number, EntityState>();
-        readStates.set(lists.reduce((sum, list) => sum + list.length, 0), "comparing");
+        readStates.set(
+            lists.reduce((sum, list) => sum + list.length, 0),
+            "comparing",
+        );
         yield {
             stepNumber: step,
             entities: makeBars(display(), readStates),
@@ -172,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(sorted, sortedStates),
         edges: [],
         description: `Concatenated ${lists.length} encroaching lists – array sorted.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, insertions, values: [...sorted] },
     };
@@ -192,11 +195,8 @@ const module: AlgorithmModule = {
         "start: lists ← empty, pending ← input",
         "take the next value x from pending",
         "find the first list whose largest element ≥ x",
-        "if none exists: append a new one-element list [x]",
-        "otherwise insert x into that list in sorted position",
-        "repeat until pending is empty",
-        "concatenate the lists from first to last",
-        "done: the concatenation is sorted",
+        "if none exists: append a new one-element list [x]; otherwise insert x into that list in sorted position; repeat until pending is empty",
+        "concatenate the lists from first to last; done: the concatenation is sorted",
     ],
     education: {
         intuition:

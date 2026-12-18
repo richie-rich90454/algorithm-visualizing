@@ -23,7 +23,12 @@ interface CASInput {
     schedule?: Array<{ thread: number; action: string }>;
 }
 
-function makeEntities(memory: number, expected: number[], activeThread: number, final: boolean): VisualEntity[] {
+function makeEntities(
+    memory: number,
+    expected: number[],
+    activeThread: number,
+    final: boolean,
+): VisualEntity[] {
     const values = [memory, ...expected];
     const labels = ["memory", ...expected.map((_, i) => `thread ${i} read`)];
     return values.map((value, index) => ({
@@ -31,7 +36,13 @@ function makeEntities(memory: number, expected: number[], activeThread: number, 
         type: "bar" as const,
         label: `${labels[index]}: ${value}`,
         value,
-        state: final ? "sorted" : index === activeThread + 1 ? "comparing" : index === 0 ? "active" : "idle",
+        state: final
+            ? "sorted"
+            : index === activeThread + 1
+              ? "comparing"
+              : index === 0
+                ? "active"
+                : "idle",
         x: 0,
         y: 0,
         width: 0,
@@ -43,25 +54,26 @@ function makeEntities(memory: number, expected: number[], activeThread: number, 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CASInput | null) ?? {};
     const threads = Math.min(8, Math.max(1, Math.floor(Number(task.threads ?? 3)) || 3));
-    const schedule = Array.isArray(task.schedule) && task.schedule.length > 0
-        ? task.schedule.slice(0, 60).map((item) => ({
-              thread: Math.min(threads - 1, Math.max(0, Math.floor(Number(item?.thread) || 0))),
-              action: item?.action === "cas" ? "cas" : "read",
-          }))
-        : [
-              { thread: 0, action: "read" },
-              { thread: 1, action: "read" },
-              { thread: 0, action: "cas" },
-              { thread: 1, action: "cas" },
-              { thread: 1, action: "read" },
-              { thread: 2, action: "read" },
-              { thread: 1, action: "cas" },
-              { thread: 2, action: "cas" },
-              { thread: 2, action: "read" },
-              { thread: 2, action: "cas" },
-              { thread: 0, action: "read" },
-              { thread: 0, action: "cas" },
-          ];
+    const schedule =
+        Array.isArray(task.schedule) && task.schedule.length > 0
+            ? task.schedule.slice(0, 60).map((item) => ({
+                  thread: Math.min(threads - 1, Math.max(0, Math.floor(Number(item?.thread) || 0))),
+                  action: item?.action === "cas" ? "cas" : "read",
+              }))
+            : [
+                  { thread: 0, action: "read" },
+                  { thread: 1, action: "read" },
+                  { thread: 0, action: "cas" },
+                  { thread: 1, action: "cas" },
+                  { thread: 1, action: "read" },
+                  { thread: 2, action: "read" },
+                  { thread: 1, action: "cas" },
+                  { thread: 2, action: "cas" },
+                  { thread: 2, action: "read" },
+                  { thread: 2, action: "cas" },
+                  { thread: 0, action: "read" },
+                  { thread: 0, action: "cas" },
+              ];
 
     let memory = 0;
     const expected = Array.from({ length: threads }, () => 0);
@@ -75,7 +87,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${threads} threads share one counter starting at zero; every increment is a compare-and-swap retry loop.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { threads, memory, expected: [...expected], successes, failures, action: "init", thread: -1, done: false },
+        meta: {
+            threads,
+            memory,
+            expected: [...expected],
+            successes,
+            failures,
+            action: "init",
+            thread: -1,
+            done: false,
+        },
     };
 
     let step = 1;
@@ -98,12 +119,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeEntities(memory, expected, thread, i === schedule.length - 1),
             edges: [],
-            description: item.action === "read"
-                ? `Thread ${thread} reads the counter as ${memory} and will try to swap from that value.`
-                : succeeded
-                  ? `Thread ${thread} swaps ${expected[thread]} to ${memory}; the increment commits.`
-                  : `Thread ${thread} sees a stale read of ${expected[thread]} versus memory ${memory}; the swap fails and it must retry.`,
-            codeLineNumber: item.action === "read" ? 2 : succeeded ? 4 : 3,
+            description:
+                item.action === "read"
+                    ? `Thread ${thread} reads the counter as ${memory} and will try to swap from that value.`
+                    : succeeded
+                      ? `Thread ${thread} swaps ${expected[thread]} to ${memory}; the increment commits.`
+                      : `Thread ${thread} sees a stale read of ${expected[thread]} versus memory ${memory}; the swap fails and it must retry.`,
+            codeLineNumber: item.action === "read" ? (step === 1 ? 1 : 2) : succeeded ? 4 : 3,
             layout: "array",
             meta: {
                 threads,
@@ -172,12 +194,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start the shared counter at zero and each cached read at zero",
         "for each scheduled thread step",
-        "on a read, store the current counter in the thread's expected slot",
+        "on a read, store the current counter in the expected slot",
         "on a swap, compare the expected slot with the counter",
-        "if they match, write expected plus one and count a success",
-        "otherwise write nothing and count a failure",
-        "a failed thread rereads before trying again",
-        "done: the counter equals the number of successful swaps",
+        "commit the increment on a match, else retry after rereading",
     ],
 };
 

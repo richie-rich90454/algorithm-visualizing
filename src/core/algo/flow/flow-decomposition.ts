@@ -32,6 +32,9 @@ function findFlowPath(
     source: string,
     sink: string,
 ): string[] | null {
+    if (source === sink) {
+        return null;
+    }
     const visited = new Set<string>([source]);
     const stack: Array<{ node: string; path: string[] }> = [{ node: source, path: [] }];
     while (stack.length > 0) {
@@ -51,39 +54,41 @@ function findFlowPath(
 }
 
 function findFlowCycle(nodes: string[], flow: Map<string, number>, start: string): string[] | null {
-    const visited = new Set<string>([start]);
-    const stack: Array<{ node: string; path: string[] }> = [{ node: start, path: [] }];
-    while (stack.length > 0) {
-        const current = stack.pop() as { node: string; path: string[] };
-        for (const next of nodes) {
-            const key = `${current.node}->${next}`;
-            if ((flow.get(key) ?? 0) <= 0) {
-                continue;
-            }
-            if (next === start && current.path.length > 0) {
-                return [...current.path, key];
-            }
-            if (!visited.has(next)) {
-                visited.add(next);
-                stack.push({ node: next, path: [...current.path, key] });
-            }
+    // Walk one positive-flow edge at a time. On a circulation every vertex with
+    // positive flow has positive outflow, so the walk only ends by revisiting a
+    // vertex, and the edges since its first visit form a cycle.
+    const keys: string[] = [];
+    const seenAt = new Map<string, number>();
+    let current = start;
+    while (true) {
+        const at = seenAt.get(current);
+        if (at !== undefined) {
+            return keys.slice(at);
         }
+        seenAt.set(current, keys.length);
+        const next = nodes.find((candidate) => (flow.get(`${current}->${candidate}`) ?? 0) > 0);
+        if (next === undefined) {
+            return null;
+        }
+        keys.push(`${current}->${next}`);
+        current = next;
     }
-    return null;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<FlowInput> | null) ?? {};
     const source = task.source ?? "S";
     const sink = task.sink ?? "T";
-    const arcs: Arc[] = (task.edges ?? [
-        { u: "S", v: "A", capacity: 5, flow: 3 },
-        { u: "S", v: "B", capacity: 4, flow: 2 },
-        { u: "A", v: "B", capacity: 2, flow: 1 },
-        { u: "A", v: "T", capacity: 4, flow: 2 },
-        { u: "B", v: "T", capacity: 5, flow: 3 },
-        { u: "B", v: "A", capacity: 1, flow: 0 },
-    ]).map((arc) => ({ ...arc }));
+    const arcs: Arc[] = (
+        task.edges ?? [
+            { u: "S", v: "A", capacity: 5, flow: 3 },
+            { u: "S", v: "B", capacity: 4, flow: 2 },
+            { u: "A", v: "B", capacity: 2, flow: 1 },
+            { u: "A", v: "T", capacity: 4, flow: 2 },
+            { u: "B", v: "T", capacity: 5, flow: 3 },
+            { u: "B", v: "A", capacity: 1, flow: 0 },
+        ]
+    ).map((arc) => ({ ...arc }));
 
     const nodes = [...new Set(arcs.flatMap((arc) => [arc.u, arc.v]))];
     const flow = new Map<string, number>();
@@ -146,6 +151,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield frame(new Set(), `Decomposing a flow of value ${totalFlow} into paths and cycles.`, 0);
+    yield frame(new Set(), "Copy the supplied flow into a residual flow map.", 1);
+    yield frame(new Set(), "While a source-to-sink path of positive flow exists, find one.", 2);
 
     while (true) {
         const path = findFlowPath(nodes, flow, source, sink);
@@ -158,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 new Set(path),
                 `Peeled an ${amount}-unit source-to-sink path through ${path.length} arc(s).`,
-                2,
+                3,
             );
             continue;
         }
@@ -177,9 +184,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             flow.set(key, (flow.get(key) as number) - amount);
         }
         pieces.push({ kind: "cycle", edges: cycle, amount });
-        yield frame(new Set(cycle), `Peeled an ${amount}-unit directed cycle through ${cycle.length} arc(s).`, 4);
+        yield frame(
+            new Set(cycle),
+            `Peeled an ${amount}-unit directed cycle through ${cycle.length} arc(s).`,
+            4,
+        );
     }
 
+    const leftover = [...flow.values()].some((value) => value > 0);
+    yield frame(
+        new Set(),
+        pieces.some((piece) => piece.kind === "cycle")
+            ? "No source-to-sink path remains; directed cycles of positive flow were peeled."
+            : "No source-to-sink path remains; no directed cycle of positive flow was left.",
+        4,
+    );
+    yield frame(
+        new Set(),
+        leftover
+            ? "Positive flow remains but cannot be peeled as a path or a cycle."
+            : "No positive flow remains in the residual map.",
+        5,
+    );
     yield frame(new Set(), `Flow decomposed into ${pieces.length} path or cycle piece(s).`, 6);
 }
 

@@ -106,7 +106,9 @@ describe("Maintaining Arc Consistency", () => {
                 expect(solution).not.toBeNull();
                 const found = solution as number[];
                 expect(isValid(found, n)).toBe(true);
-                expect(expected.some((candidate) => candidate.join(",") === found.join(","))).toBe(true);
+                expect(expected.some((candidate) => candidate.join(",") === found.join(","))).toBe(
+                    true,
+                );
             }
         }
     });

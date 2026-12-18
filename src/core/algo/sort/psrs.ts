@@ -160,7 +160,9 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { array?: number[]; processors?: number } | null) ?? {};
-    const source = Array.isArray(task.array) ? [...(task.array as number[])] : [7, 2, 9, 4, 1, 8, 3, 6, 5];
+    const source = Array.isArray(task.array)
+        ? [...(task.array as number[])]
+        : [7, 2, 9, 4, 1, 8, 3, 6, 5];
     const requested = typeof task.processors === "number" ? task.processors : 3;
     const plan = psrsPlan(source, requested);
     const p = plan.processors;
@@ -214,18 +216,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const sampleStates = new Map<number, EntityState>();
     for (const s of plan.samples) sampleStates.set(s.global, "comparing");
-    yield emit(sampleStates, `Collected ${plan.samples.length} regular samples (${p} per processor).`, 3, {
-        sampleCount: plan.samples.length,
-    });
+    yield emit(
+        sampleStates,
+        `Collected ${plan.samples.length} regular samples (${p} per processor).`,
+        3,
+        {
+            sampleCount: plan.samples.length,
+        },
+    );
 
     const pivotStates = new Map<number, EntityState>();
     for (const pivot of plan.pivots) {
         const at = arr.indexOf(pivot);
         if (at >= 0) pivotStates.set(at, "pivot");
     }
-    yield emit(pivotStates, `Sorted samples give ${p - 1} pivot(s): [${plan.pivots.join(", ")}].`, 4, {
-        pivots: plan.pivots.join(","),
-    });
+    yield emit(
+        pivotStates,
+        `Sorted samples give ${p - 1} pivot(s): [${plan.pivots.join(", ")}].`,
+        4,
+        {
+            pivots: plan.pivots.join(","),
+        },
+    );
 
     const gathered = plan.buckets.flat();
     arr.splice(0, arr.length, ...gathered);
@@ -240,7 +252,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         offset += bucket.length;
     }
-    yield emit(bucketStates, `All-to-all exchange: processor b now owns bucket b.`, 5, {}, bucketOf);
+    yield emit(
+        bucketStates,
+        `All-to-all exchange: processor b now owns bucket b.`,
+        5,
+        {},
+        bucketOf,
+    );
 
     offset = 0;
     for (let b = 0; b < plan.merged.length; b += 1) {
@@ -248,9 +266,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         arr.splice(offset, merged.length, ...merged);
         const states = new Map<number, EntityState>();
         for (let i = offset; i < offset + merged.length; i += 1) states.set(i, "highlight");
-        yield emit(states, `Processor ${b} merged its ${p} runs into [${merged.join(", ")}].`, 6, {
-            bucket: b,
-        }, bucketOf);
+        yield emit(
+            states,
+            `Processor ${b} merged its ${p} runs into [${merged.join(", ")}].`,
+            6,
+            {
+                bucket: b,
+            },
+            bucketOf,
+        );
         offset += merged.length;
     }
 

@@ -91,6 +91,13 @@ describe("Chung-Lu Random Graph", () => {
         expect(lines.size).toBe(chungLu.pseudocode!.length);
     });
 
+    it("saturates probability at 1 and never connects zero-weight vertices", () => {
+        for (const seed of [1, 7, 2024]) {
+            expect(collect({ weights: [10, 10], seed }).at(-1)?.meta.edgeCount).toBe(1);
+            expect(collect({ weights: [0, 5, 0], seed }).at(-1)?.meta.edgeCount).toBe(0);
+        }
+    });
+
     it("terminates, is deterministic, and varies with the seed", () => {
         const count = collect(chungLu.defaultInput).length;
         expect(count).toBeLessThan(5000);
@@ -99,7 +106,8 @@ describe("Chung-Lu Random Graph", () => {
         );
         const differentSeedsVary = [1, 2, 3, 4, 5].some((seed, i, all) => {
             const first = collect({ weights, seed }).at(-1)?.meta.edgeCount;
-            const second = collect({ weights, seed: all[(i + 1) % all.length] }).at(-1)?.meta.edgeCount;
+            const second = collect({ weights, seed: all[(i + 1) % all.length] }).at(-1)?.meta
+                .edgeCount;
             return first !== second;
         });
         expect(differentSeedsVary).toBe(true);

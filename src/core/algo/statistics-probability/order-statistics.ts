@@ -80,7 +80,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; k?: number; points?: number } | null) ?? {};
     const n = typeof task.n === "number" ? Math.max(1, Math.min(60, Math.floor(task.n))) : 8;
     const k = typeof task.k === "number" ? Math.max(1, Math.min(n, Math.floor(task.k))) : 3;
-    const points = typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 80;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 80;
     const xs = Array.from({ length: points + 1 }, (_, i) => i / points);
 
     yield {
@@ -95,27 +96,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
     const pdf: number[] = [];
     const cdf: number[] = [];
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Grid of ${points + 1} points over the unit interval.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, k, points, xs, pdf: [], cdf: [], expectation: k / (n + 1), complete: false },
+    };
     for (let i = 0; i < xs.length; i += 1) {
         const x = xs[i] as number;
         pdf.push(pdfAt(x, n, k));
         cdf.push(cdfAt(x, n, k));
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars([...pdf, ...new Array<number>(points - i).fill(0)], i, false),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${(pdf[i] as number).toFixed(5)}, cumulative ${(cdf[i] as number).toFixed(5)}.`,
+            description: `At x = ${x.toFixed(3)}: beta density x^(k-1)(1-x)^(n-k) scaled = ${(pdf[i] as number).toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { n, k, points, xs, pdf: [...pdf], cdf: [...cdf], expectation: k / (n + 1), complete: false },
+            meta: {
+                n,
+                k,
+                points,
+                xs,
+                pdf: [...pdf],
+                cdf: [...cdf],
+                expectation: k / (n + 1),
+                complete: false,
+            },
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars([...pdf, ...new Array<number>(points - i).fill(0)], i, false),
+            edges: [],
+            description: `At x = ${x.toFixed(3)}: binomial tail from ${k} to ${n} gives cumulative ${(cdf[i] as number).toFixed(5)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                n,
+                k,
+                points,
+                xs,
+                pdf: [...pdf],
+                cdf: [...cdf],
+                expectation: k / (n + 1),
+                complete: false,
+            },
+        };
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(pdf, points + 1, false),
+        edges: [],
+        description: `Exact expectation of the ${k}-th order statistic: ${k}/(${n} + 1) = ${(k / (n + 1)).toFixed(5)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { n, k, points, xs, pdf, cdf, expectation: k / (n + 1), complete: false },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(pdf, points + 1, true),
         edges: [],
-        description: `Order-statistic curve complete: expectation ${(k / (n + 1)).toFixed(5)} for rank ${k} of ${n}.`,
+        description: `Done: order-statistic curve complete, expectation ${(k / (n + 1)).toFixed(5)} for rank ${k} of ${n}.`,
         codeLineNumber: 5,
         layout: "array",
         meta: { n, k, points, xs, pdf, cdf, expectation: k / (n + 1), complete: true },

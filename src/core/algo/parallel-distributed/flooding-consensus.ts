@@ -38,7 +38,12 @@ interface Input {
 }
 
 const DEFAULT_EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [4, 5],
+    [5, 0],
 ];
 
 function makeNodes(n: number, known: Set<number>, source: number): VisualEntity[] {
@@ -56,7 +61,11 @@ function makeNodes(n: number, known: Set<number>, source: number): VisualEntity[
     }));
 }
 
-function makeEdges(edges: Array<[number, number]>, active: Set<string>, used: Set<string>): VisualEdge[] {
+function makeEdges(
+    edges: Array<[number, number]>,
+    active: Set<string>,
+    used: Set<string>,
+): VisualEdge[] {
     return edges.map(([a, b]) => {
         const id = `edge-${a}-${b}`;
         return {
@@ -94,7 +103,8 @@ function distances(n: number, edges: Array<[number, number]>, source: number): M
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const requestedN = typeof task.n === "number" && Number.isFinite(task.n) ? Math.floor(task.n) : 6;
+    const requestedN =
+        typeof task.n === "number" && Number.isFinite(task.n) ? Math.floor(task.n) : 6;
     const n = Math.max(2, Math.min(20, requestedN));
     const rawEdges = Array.isArray(task.edges) ? task.edges : DEFAULT_EDGES;
     const seen = new Set<string>();
@@ -103,18 +113,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const a = pair?.[0];
         const b = pair?.[1];
         if (!Number.isInteger(a) || !Number.isInteger(b)) continue;
-        if ((a as number) < 0 || (a as number) >= n || (b as number) < 0 || (b as number) >= n || a === b) continue;
+        if (
+            (a as number) < 0 ||
+            (a as number) >= n ||
+            (b as number) < 0 ||
+            (b as number) >= n ||
+            a === b
+        )
+            continue;
         const key = (a as number) < (b as number) ? `${a}-${b}` : `${b}-${a}`;
         if (seen.has(key)) continue;
         seen.add(key);
         edges.push([Math.min(a as number, b as number), Math.max(a as number, b as number)]);
     }
-    const rawSource = typeof task.source === "number" && Number.isFinite(task.source) ? Math.floor(task.source) : 0;
+    const rawSource =
+        typeof task.source === "number" && Number.isFinite(task.source)
+            ? Math.floor(task.source)
+            : 0;
     const source = Math.max(0, Math.min(n - 1, rawSource));
-    const value = typeof task.value === "string" || typeof task.value === "number" ? task.value : "proposal-A";
-    const maxRounds = typeof task.maxRounds === "number" && Number.isFinite(task.maxRounds)
-        ? Math.max(1, Math.min(20, Math.floor(task.maxRounds)))
-        : 10;
+    const value =
+        typeof task.value === "string" || typeof task.value === "number"
+            ? task.value
+            : "proposal-A";
+    const maxRounds =
+        typeof task.maxRounds === "number" && Number.isFinite(task.maxRounds)
+            ? Math.max(1, Math.min(20, Math.floor(task.maxRounds)))
+            : 10;
 
     const adjacency: number[][] = Array.from({ length: n }, () => []);
     for (const [a, b] of edges) {
@@ -166,10 +190,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (additions.length === 0) break;
         round += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(n, known, source),
+            edges: makeEdges(edges, activeEdges, usedEdges),
+            description: `Round ${round}: ${activeEdges.size} link(s) cross the frontier and carry the value.`,
+            codeLineNumber: 1,
+            layout: "graph",
+            meta: meta(round, false),
+        };
         for (const node of additions) known.add(node);
         for (const id of activeEdges) usedEdges.add(id);
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeNodes(n, known, source),
             edges: makeEdges(edges, activeEdges, usedEdges),
             description: `Round ${round}: ${additions.length} node(s) learned the value; ${activeEdges.size} link(s) carried a message.`,
@@ -177,10 +210,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "graph",
             meta: meta(round, false),
         };
-        step += 1;
     }
 
-    const complete = known.size === expected.size && [...expected.keys()].every((node) => known.has(node));
+    const complete =
+        known.size === expected.size && [...expected.keys()].every((node) => known.has(node));
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(n, known, source),
+        edges: makeEdges(edges, new Set(), usedEdges),
+        description: `No link crosses the frontier after ${round} round(s).`,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: meta(round, false),
+    };
     yield {
         stepNumber: step,
         entities: makeNodes(n, known, source),
@@ -229,11 +271,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "mark the source as the only node holding the value",
         "for each round collect every link from a knowing node to an unaware one",
-        "send the value across those links",
-        "add the receiving nodes to the knowing set",
+        "send the value across those links and add the receiving nodes to the knowing set",
         "stop when no link crosses the frontier",
-        "compare the knowing set with all reachable nodes",
-        "done: report the number of rounds and agreement status",
+        "done: compare the knowing set with all reachable nodes and report agreement",
     ],
 };
 

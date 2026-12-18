@@ -78,9 +78,14 @@ export function linearAttentionSlow(Q: number[][], K: number[][], V: number[][])
     });
 }
 
-const flatten = (matrix: number[][]): number[] => matrix.reduce<number[]>((acc, row) => acc.concat(row), []);
+const flatten = (matrix: number[][]): number[] =>
+    matrix.reduce<number[]>((acc, row) => acc.concat(row), []);
 
-function makeCells(matrix: number[][], shown: number, label: (r: number, c: number) => string): VisualEntity[] {
+function makeCells(
+    matrix: number[][],
+    shown: number,
+    label: (r: number, c: number) => string,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let r = 0; r < matrix.length; r += 1) {
         for (let c = 0; c < (matrix[r]?.length ?? 0); c += 1) {
@@ -89,7 +94,7 @@ function makeCells(matrix: number[][], shown: number, label: (r: number, c: numb
                 id: `cell-${r}-${c}`,
                 type: "cell",
                 label: visible ? label(r, c) : "?",
-                value: visible ? matrix[r]?.[c] ?? 0 : 0,
+                value: visible ? (matrix[r]?.[c] ?? 0) : 0,
                 state: visible ? "sorted" : "idle",
                 x: 0,
                 y: 0,
@@ -104,9 +109,8 @@ function makeCells(matrix: number[][], shown: number, label: (r: number, c: numb
 
 /** The linear-attention generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { queries?: number[][]; keys?: number[][]; values?: number[][] } | null
-    ) ?? {};
+    const task =
+        (input as { queries?: number[][]; keys?: number[][]; values?: number[][] } | null) ?? {};
     const Q = task.queries ?? [
         [1, 0],
         [0, 1],
@@ -137,13 +141,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const partialF: number[][] = Array.from({ length: d }, () =>
+        Array.from({ length: dv }, () => 0),
+    );
+    const partialZ: number[] = Array.from({ length: d }, () => 0);
     for (let j = 0; j < K.length; j += 1) {
+        const phiK = featureMap(K[j] ?? []);
+        for (let a = 0; a < d; a += 1) {
+            partialZ[a] = (partialZ[a] ?? 0) + (phiK[a] ?? 0);
+            for (let b = 0; b < dv; b += 1) {
+                partialF[a]![b] = (partialF[a]![b] ?? 0) + (phiK[a] ?? 0) * ((V[j] ?? [])[b] ?? 0);
+            }
+        }
         yield {
             stepNumber: step,
-            entities: makeCells(F, 0, (r, c) => (F[r]?.[c] ?? 0).toFixed(2)).map((cell) => ({
-                ...cell,
-                state: "comparing" as EntityState,
-            })),
+            entities: makeCells(partialF, 0, (r, c) => (partialF[r]?.[c] ?? 0).toFixed(2)).map(
+                (cell) => ({
+                    ...cell,
+                    state: "comparing" as EntityState,
+                }),
+            ),
             edges: [],
             description: `Add phi(key ${j}) outer product with value ${j} into F and into Z.`,
             codeLineNumber: 1,
@@ -156,8 +173,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 dv,
                 n: K.length,
                 currentKey: j,
-                F: flatten(F),
-                Z,
+                F: flatten(partialF),
+                Z: [...partialZ],
             },
         };
         step += 1;
@@ -167,8 +184,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(output, 0, (r, c) => (output[r]?.[c] ?? 0).toFixed(2)),
         edges: [],
-        description: "Summary complete; read out each query as (F^T phi(q)) divided by (Z dot phi(q)).",
-        codeLineNumber: 3,
+        description:
+            "Summary complete; read out each query as (F^T phi(q)) divided by (Z dot phi(q)).",
+        codeLineNumber: 2,
         layout: "grid",
         meta: { rows: Q.length, cols: dv, phase: "output", d, dv, n: K.length, F: flatten(F), Z },
     };
@@ -180,7 +198,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(output, i + 1, (r, c) => (output[r]?.[c] ?? 0).toFixed(2)),
             edges: [],
             description: `Query ${i}: output ${(output[i] ?? []).map((v) => v.toFixed(3)).join(", ")}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: Q.length,
@@ -202,7 +220,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(output, Q.length, (r, c) => (output[r]?.[c] ?? 0).toFixed(2)),
         edges: [],
         description: `Done: linear attention output shape ${Q.length} by ${dv} matches the pairwise kernel form.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: Q.length,
@@ -270,10 +288,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize summary F to zeros and normalizer Z to zeros",
         "for each key compute phi(key) with the positive feature map",
-        "add outer product of phi(key) and value into F",
-        "add phi(key) into Z",
-        "for each query compute denominator as phi(query) dot Z",
-        "compute numerator as F transpose times phi(query)",
+        "add outer product of phi(key) and value into F; add phi(key) into Z",
+        "for each query compute denominator as phi(query) dot Z; compute numerator as F transpose times phi(query)",
         "divide numerator by denominator to get the output row; then report all output rows",
     ],
 };

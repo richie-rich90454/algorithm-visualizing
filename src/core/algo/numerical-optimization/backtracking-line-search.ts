@@ -87,18 +87,20 @@ export function backtrackingLineSearch(
 }
 
 function makePoints(result: LineSearchResult): VisualEntity[] {
-    const entities: VisualEntity[] = [{
-        id: "start",
-        type: "node",
-        label: `start ${result.start.toFixed(3)}`,
-        value: result.start,
-        state: "idle",
-        x: result.start,
-        y: result.fStart,
-        width: 0,
-        height: 0,
-        metadata: { role: "start" },
-    }];
+    const entities: VisualEntity[] = [
+        {
+            id: "start",
+            type: "node",
+            label: `start ${result.start.toFixed(3)}`,
+            value: result.start,
+            state: "idle",
+            x: result.start,
+            y: result.fStart,
+            width: 0,
+            height: 0,
+            metadata: { role: "start" },
+        },
+    ];
     for (const trial of result.trials) {
         entities.push({
             id: `trial-${trial.t}`,
@@ -117,7 +119,14 @@ function makePoints(result: LineSearchResult): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { start?: number; direction?: number; slope?: number; rho?: number; c1?: number } | null) ?? {};
+    const task =
+        (input as {
+            start?: number;
+            direction?: number;
+            slope?: number;
+            rho?: number;
+            c1?: number;
+        } | null) ?? {};
     const start = typeof task.start === "number" ? task.start : 0;
     const direction = typeof task.direction === "number" ? task.direction : 6;
     const slope = typeof task.slope === "number" ? task.slope : -36;
@@ -138,6 +147,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makePoints({ ...result, trials: [] }),
+        edges: [],
+        description: `Objective at the start is ${result.fStart.toFixed(5)}; each trial is checked against the Armijo bound.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { start, direction, slope, fStart: result.fStart, step: 0, accepted: false },
+    };
+    step += 1;
+
     for (let i = 0; i < result.trials.length; i += 1) {
         const trial = result.trials[i];
         yield {
@@ -145,11 +165,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makePoints({ ...result, trials: result.trials.slice(0, i + 1) }),
             edges: [],
             description: `Trial t=${trial?.t.toFixed(4)}: objective ${trial?.value.toFixed(5)} against Armijo bound ${trial?.bound.toFixed(5)} - ${trial?.accepted ? "accepted" : "too large, shrink"}.`,
-            codeLineNumber: 3,
+            codeLineNumber: trial?.accepted ? 3 : 2,
             layout: "point",
-            meta: { start, step: trial?.t ?? 0, value: trial?.value ?? 0, bound: trial?.bound ?? 0, accepted: trial?.accepted ?? false },
+            meta: {
+                start,
+                step: trial?.t ?? 0,
+                value: trial?.value ?? 0,
+                bound: trial?.bound ?? 0,
+                accepted: trial?.accepted ?? false,
+            },
         };
         step += 1;
+        if (!trial?.accepted) {
+            yield {
+                stepNumber: step,
+                entities: makePoints({ ...result, trials: result.trials.slice(0, i + 1) }),
+                edges: [],
+                description: `Trial step ${trial?.t.toFixed(4)} is too large; multiply by rho and try again.`,
+                codeLineNumber: 5,
+                layout: "point",
+                meta: { start, step: trial?.t ?? 0, accepted: false },
+            };
+            step += 1;
+        }
     }
 
     const last = result.trials[result.trials.length - 1];
@@ -158,9 +196,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makePoints(result),
         edges: [],
         description: `Chosen step ${result.step.toFixed(5)} lowers the objective from ${result.fStart.toFixed(5)} to ${result.fTrial.toFixed(5)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "point",
-        meta: { start, direction, slope, step: result.step, fStart: result.fStart, fTrial: result.fTrial, accepted: last?.accepted ?? false, trials: result.trials.length },
+        meta: {
+            start,
+            direction,
+            slope,
+            step: result.step,
+            fStart: result.fStart,
+            fTrial: result.fTrial,
+            accepted: last?.accepted ?? false,
+            trials: result.trials.length,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makePoints(result),
+        edges: [],
+        description: `Line search stops at step ${result.step.toFixed(5)} after ${result.trials.length} trial(s).`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: { start, step: result.step, accepted: last?.accepted ?? false },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makePoints(result),
+        edges: [],
+        description: `Done: new objective ${result.fTrial.toFixed(5)}.`,
+        codeLineNumber: 7,
+        layout: "point",
+        meta: {
+            start,
+            step: result.step,
+            fTrial: result.fTrial,
+            accepted: last?.accepted ?? false,
+        },
     };
 }
 

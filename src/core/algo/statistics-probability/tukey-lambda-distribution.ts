@@ -44,12 +44,21 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { lambda?: number; location?: number; scale?: number; points?: number; pMin?: number } | null) ?? {};
+    const task =
+        (input as {
+            lambda?: number;
+            location?: number;
+            scale?: number;
+            points?: number;
+            pMin?: number;
+        } | null) ?? {};
     const lambda = typeof task.lambda === "number" ? task.lambda : 0.5;
     const location = typeof task.location === "number" ? task.location : 0;
     const scale = typeof task.scale === "number" && task.scale > 0 ? task.scale : 1;
-    const points = typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 60;
-    const pMin = typeof task.pMin === "number" && task.pMin > 0 && task.pMin < 0.5 ? task.pMin : 0.005;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 60;
+    const pMin =
+        typeof task.pMin === "number" && task.pMin > 0 && task.pMin < 0.5 ? task.pMin : 0.005;
     const pMax = 1 - pMin;
 
     const quantileAt = (p: number): number => {
@@ -77,24 +86,93 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Building the Tukey lambda quantile curve with shape ${lambda}, location ${location}, and scale ${scale}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { lambda, location, scale, points, pMin, ps, quantiles: [], density: [], median: location, iqr: 0, meanNumeric: 0, complete: false },
+        meta: {
+            lambda,
+            location,
+            scale,
+            points,
+            pMin,
+            ps,
+            quantiles: [],
+            density: [],
+            median: location,
+            iqr: 0,
+            meanNumeric: 0,
+            complete: false,
+        },
     };
     let step = 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Probability grid from ${pMin} to ${(1 - pMin).toFixed(3)} over ${points + 1} points.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            lambda,
+            location,
+            scale,
+            points,
+            pMin,
+            ps,
+            quantiles: [],
+            density: [],
+            median: location,
+            iqr: 0,
+            meanNumeric: 0,
+            complete: false,
+        },
+    };
     for (let i = 0; i < ps.length; i += 1) {
         const p = ps[i] as number;
         quantiles.push(quantileAt(p));
         density.push(densityAt(p));
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars([...density, ...new Array<number>(points - i).fill(0)], i, false),
             edges: [],
-            description: `At p = ${p.toFixed(4)}: quantile ${quantiles[i]?.toFixed(4)}, density ${density[i]?.toFixed(5)}.`,
+            description: `At p = ${p.toFixed(4)}: quantile ${quantiles[i]?.toFixed(4)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { lambda, location, scale, points, pMin, ps, quantiles: [...quantiles], density: [...density], median: location, iqr: 0, meanNumeric: 0, complete: false },
+            meta: {
+                lambda,
+                location,
+                scale,
+                points,
+                pMin,
+                ps,
+                quantiles: [...quantiles],
+                density: [...density],
+                median: location,
+                iqr: 0,
+                meanNumeric: 0,
+                complete: false,
+            },
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars([...density, ...new Array<number>(points - i).fill(0)], i, false),
+            edges: [],
+            description: `At p = ${p.toFixed(4)}: density ${(density[i] ?? 0).toFixed(5)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                lambda,
+                location,
+                scale,
+                points,
+                pMin,
+                ps,
+                quantiles: [...quantiles],
+                density: [...density],
+                median: location,
+                iqr: 0,
+                meanNumeric: 0,
+                complete: false,
+            },
+        };
     }
 
     const median = quantileAt(0.5);
@@ -106,13 +184,48 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(density, points + 1, true),
+        edges: [],
+        description: `Median ${median.toFixed(4)} and interquartile range ${iqr.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            lambda,
+            location,
+            scale,
+            points,
+            pMin,
+            ps,
+            quantiles,
+            density,
+            median,
+            iqr,
+            meanNumeric: moment,
+            complete: false,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(density, points + 1, true),
         edges: [],
-        description: `Tukey lambda curve complete: median ${median.toFixed(4)}, interquartile range ${iqr.toFixed(4)}.`,
+        description: `Done: Tukey lambda curve complete with mean ${moment.toFixed(4)}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { lambda, location, scale, points, pMin, ps, quantiles, density, median, iqr, meanNumeric: moment, complete: true },
+        meta: {
+            lambda,
+            location,
+            scale,
+            points,
+            pMin,
+            ps,
+            quantiles,
+            density,
+            median,
+            iqr,
+            meanNumeric: moment,
+            complete: true,
+        },
     };
 }
 

@@ -32,11 +32,17 @@ function bruteForceHoles(total: number, cumulative: number, blocks: Block[]): nu
 
 describe("TCP SACK", () => {
     it("finds exactly the unacknowledged holes on the default input", () => {
-        const input = mod.defaultInput as { total: number; cumulativeAck: number; sackBlocks: Block[] };
+        const input = mod.defaultInput as {
+            total: number;
+            cumulativeAck: number;
+            sackBlocks: Block[];
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const last = frames[frames.length - 1];
-        expect(last?.meta["retransmit"]).toEqual(bruteForceHoles(input.total, input.cumulativeAck, input.sackBlocks));
+        expect(last?.meta["retransmit"]).toEqual(
+            bruteForceHoles(input.total, input.cumulativeAck, input.sackBlocks),
+        );
     });
 
     it("matches a brute-force scoreboard over random windows", () => {

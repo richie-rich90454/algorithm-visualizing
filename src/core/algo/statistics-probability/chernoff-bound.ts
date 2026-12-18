@@ -43,7 +43,12 @@ function binomialCoefficient(n: number, k: number): number {
 }
 
 /** Build one bar per possible success count. */
-function makeBars(ks: number[], values: Array<number | null>, current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    ks: number[],
+    values: Array<number | null>,
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return ks.map((k, index) => {
         let state: EntityState = "idle";
         if (done || index < current) {
@@ -70,8 +75,16 @@ function makeBars(ks: number[], values: Array<number | null>, current: number, d
 /** The Chernoff bound generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ChernoffInput | null) ?? {};
-    const trials = Math.max(1, Math.min(60, Math.floor(task.trials ?? 10)));
-    const probability = Math.min(1, Math.max(0, typeof task.probability === "number" ? task.probability : 0.4));
+    const trials = Math.max(1, Math.min(60, Math.floor(Number(task.trials ?? 10)) || 10));
+    const probability = Math.min(
+        1,
+        Math.max(
+            0,
+            typeof task.probability === "number" && Number.isFinite(task.probability)
+                ? task.probability
+                : 0.4,
+        ),
+    );
     const mu = trials * probability;
     const ks = Array.from({ length: trials + 1 }, (_, i) => i);
 
@@ -118,13 +131,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Bounding tails of a Bernoulli sum with ${trials} trials, p=${probability.toFixed(3)}, mean ${mu.toFixed(3)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { trials, probability, mu, ks, pmf: [...pmf], exactUpper: [...exactUpper], exactLower: [...exactLower], bound: [] as number[], tailSide: [...tailSide] },
+        meta: {
+            trials,
+            probability,
+            mu,
+            ks,
+            pmf: [...pmf],
+            exactUpper: [...exactUpper],
+            exactLower: [...exactLower],
+            bound: [] as number[],
+            tailSide: [...tailSide],
+        },
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(ks, new Array<number | null>(ks.length).fill(null), -1, false),
+        edges: [],
+        description: `Exact tails from the binomial pmf: upper at k=0 is ${(exactUpper[0] ?? 0).toFixed(5)}, lower at k=${trials} is ${(exactLower[trials] ?? 0).toFixed(5)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            trials,
+            probability,
+            mu,
+            ks,
+            pmf: [...pmf],
+            exactUpper: [...exactUpper],
+            exactLower: [...exactLower],
+            bound: [] as number[],
+            tailSide: [...tailSide],
+        },
+    };
+    step += 1;
+
     for (let i = 0; i < ks.length; i += 1) {
         const k = ks[i] ?? 0;
-        const shown = [...bounds.slice(0, i + 1), ...new Array<number | null>(ks.length - i - 1).fill(null)];
+        const shown = [
+            ...bounds.slice(0, i + 1),
+            ...new Array<number | null>(ks.length - i - 1).fill(null),
+        ];
+        yield {
+            stepNumber: step,
+            entities: makeBars(ks, shown, i, false),
+            edges: [],
+            description: `k=${k}: the ${tailSide[i]} tail is chosen because k is ${k > mu ? "above" : k < mu ? "below" : "at"} the mean ${mu.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                trials,
+                probability,
+                mu,
+                ks,
+                pmf: [...pmf],
+                exactUpper: [...exactUpper],
+                exactLower: [...exactLower],
+                bound: [...bounds.slice(0, i + 1)],
+                tailSide: [...tailSide],
+            },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: makeBars(ks, shown, i, false),
@@ -132,7 +199,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `k=${k}: ${tailSide[i]} tail, exact ${(tailSide[i] === "upper" ? exactUpper[i] : exactLower[i])!.toFixed(5)}, Chernoff bound ${bounds[i]!.toFixed(5)}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { trials, probability, mu, ks, pmf: [...pmf], exactUpper: [...exactUpper], exactLower: [...exactLower], bound: [...bounds.slice(0, i + 1)], tailSide: [...tailSide] },
+            meta: {
+                trials,
+                probability,
+                mu,
+                ks,
+                pmf: [...pmf],
+                exactUpper: [...exactUpper],
+                exactLower: [...exactLower],
+                bound: [...bounds.slice(0, i + 1)],
+                tailSide: [...tailSide],
+            },
         };
         step += 1;
     }
@@ -143,9 +220,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(ks, bounds, -1, true),
         edges: [],
         description: `Mean ${mu.toFixed(3)}; every bound dominates its exact tail, and the tightest bound is ${tightest.toFixed(5)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { trials, probability, mu, ks, pmf, exactUpper, exactLower, bound: bounds, tailSide, tightest },
+        meta: {
+            trials,
+            probability,
+            mu,
+            ks,
+            pmf,
+            exactUpper,
+            exactLower,
+            bound: bounds,
+            tailSide,
+            tightest,
+        },
     };
 }
 
@@ -183,10 +271,8 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the number of trials and the success probability",
-        "compute the mean as trials times probability",
-        "compute exact binomial probabilities for every success count",
-        "sum them into exact upper and lower tails",
+        "read the number of trials and the success probability; compute the mean as trials times probability",
+        "compute exact binomial probabilities for every success count; sum them into exact upper and lower tails",
         "for each count choose the tail direction and deviation parameter",
         "evaluate the exponential closed form for that direction",
         "done: report exact tails, bounds, and the tightest bound",

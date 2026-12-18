@@ -99,11 +99,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const values = coefficients(window, order);
     const sum = values.reduce((a, b) => a + b, 0);
     const moments = Array.from({ length: order + 1 }, (_, t) =>
-        values.reduce((acc, c, i) => acc + c * (i - center) ** t, 0));
+        values.reduce((acc, c, i) => acc + c * (i - center) ** t, 0),
+    );
 
     yield {
         stepNumber: 0,
-        entities: makeBars(values.map(() => 0), center, -1, false),
+        entities: makeBars(
+            values.map(() => 0),
+            center,
+            -1,
+            false,
+        ),
         edges: [],
         description: `Savitzky-Golay: fit a degree ${order} polynomial in a window of ${window} points and keep the fitted center.`,
         codeLineNumber: 0,
@@ -112,17 +118,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(
+            values.map(() => 0),
+            center,
+            -1,
+            false,
+        ),
+        edges: [],
+        description: `Vandermonde matrix of ${window} window offsets and powers up to ${order}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { window, order, center, sum: 0, coefficients: values.map(() => 0), moments: [] },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(
+            values.map(() => 0),
+            center,
+            -1,
+            false,
+        ),
+        edges: [],
+        description: "Form the normal equations A transpose A.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { window, order, center, sum: 0, coefficients: values.map(() => 0), moments: [] },
+    };
     for (let i = 0; i < values.length; i += 1) {
+        const meta = { window, order, center, sum, coefficients: values.slice(0, i + 1), moments };
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(values, center, i, false),
+                edges: [],
+                description: "Solve for the first row of the least-squares operator.",
+                codeLineNumber: 3,
+                layout: "array",
+                meta,
+            };
+        }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(values, center, i, false),
             edges: [],
             description: `Coefficient at offset ${i - center} is ${values[i]!.toFixed(5)}; the filter is a fixed convolution of the window.`,
-            codeLineNumber: 2,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { window, order, center, sum, coefficients: values.slice(0, i + 1), moments },
+            meta,
         };
-        step += 1;
     }
 
     yield {

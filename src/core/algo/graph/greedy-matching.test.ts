@@ -85,7 +85,9 @@ describe("Greedy Maximal Matching", () => {
             checkFrames(frames);
             const meta = frames[frames.length - 1]?.meta;
             const matched = new Set(meta?.["matchedVertices"] as string[]);
-            const matching = (meta?.["matching"] as string[]).map((key) => key.replace(/^edge-/, "").split("-"));
+            const matching = (meta?.["matching"] as string[]).map((key) =>
+                key.replace(/^edge-/, "").split("-"),
+            );
             const used = new Set<string>();
             for (const edge of matching) {
                 const a = edge[0];
@@ -100,7 +102,9 @@ describe("Greedy Maximal Matching", () => {
             for (const [a, b] of edgesOf(adjacency)) {
                 expect(matched.has(a) || matched.has(b)).toBe(true);
             }
-            expect(matching.length).toBeGreaterThanOrEqual(Math.floor(maximumMatching(adjacency) / 2));
+            expect(matching.length).toBeGreaterThanOrEqual(
+                Math.floor(maximumMatching(adjacency) / 2),
+            );
             expect(meta?.["matchingSize"]).toBe(matching.length);
         }
     });

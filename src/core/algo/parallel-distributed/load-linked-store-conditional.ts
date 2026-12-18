@@ -94,9 +94,10 @@ function makeCells(steps: LLTraceStep[], active: number): VisualEntity[] {
     return Array.from({ length: 2 }, (_, process) => ({
         id: `cell-${process}`,
         type: "cell" as const,
-        label: process === (current?.operation.process ?? -1)
-            ? `P${process} ${current?.operation.kind}:${current?.success ?? "-"}`
-            : `P${process}:${process === 0 ? "A" : "B"}`,
+        label:
+            process === (current?.operation.process ?? -1)
+                ? `P${process} ${current?.operation.kind}:${current?.success ?? "-"}`
+                : `P${process}:${process === 0 ? "A" : "B"}`,
         value: current?.operation.process === process ? current.value : 0,
         state: current?.operation.process === process ? "comparing" : "idle",
         x: 0,
@@ -107,9 +108,12 @@ function makeCells(steps: LLTraceStep[], active: number): VisualEntity[] {
             index: process,
             process,
             reservation: current?.operation.process === process ? (current.reservation ?? -1) : -1,
-            success: current?.operation.process === process
-                ? current.success === null ? "pending" : String(current.success)
-                : "pending",
+            success:
+                current?.operation.process === process
+                    ? current.success === null
+                        ? "pending"
+                        : String(current.success)
+                    : "pending",
         },
     }));
 }
@@ -127,7 +131,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Enumerate ${schedules.length} interleavings of two LL/SC pairs on one shared word.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { initial, schedules: schedules.length, overlapping: overlappingSchedules(schedules) },
+        meta: {
+            initial,
+            schedules: schedules.length,
+            overlapping: overlappingSchedules(schedules),
+        },
     };
     step += 1;
 
@@ -135,15 +143,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const schedule = schedules[i] as LLOperation[];
         const steps = executeLLSCHEDULE(schedule, initial);
         const successes = steps.filter((entry) => entry.success === true).length;
+        if (i === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(steps, -1),
+                edges: [],
+                description: `Walk schedule 1 atomic step by atomic step: ${schedule.map((operation) => `P${operation.process} ${operation.kind}`).join(", ")}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { initial, scheduleIndex: i },
+            };
+            for (let s = 0; s < steps.length; s += 1) {
+                const entry = steps[s]!;
+                if (entry.operation.kind === "LL") {
+                    yield {
+                        stepNumber: step++,
+                        entities: makeCells(steps, s),
+                        edges: [],
+                        description: `P${entry.operation.process} load-linked reads ${entry.value} and records reservation stamp ${entry.reservation}.`,
+                        codeLineNumber: 2,
+                        layout: "grid",
+                        meta: { initial, scheduleIndex: i, atomicStep: s, kind: "LL" },
+                    };
+                } else {
+                    yield {
+                        stepNumber: step++,
+                        entities: makeCells(steps, s),
+                        edges: [],
+                        description: `P${entry.operation.process} store-conditional compares reservation ${entry.reservation ?? "none"} with the current stamp.`,
+                        codeLineNumber: 3,
+                        layout: "grid",
+                        meta: { initial, scheduleIndex: i, atomicStep: s, kind: "SC" },
+                    };
+                    if (entry.success) {
+                        yield {
+                            stepNumber: step++,
+                            entities: makeCells(steps, s),
+                            edges: [],
+                            description: `The reservation is still valid, so write ${entry.operation.value}.`,
+                            codeLineNumber: 4,
+                            layout: "grid",
+                            meta: { initial, scheduleIndex: i, atomicStep: s, kind: "SC" },
+                        };
+                        yield {
+                            stepNumber: step++,
+                            entities: makeCells(steps, s),
+                            edges: [],
+                            description: `Advance the modification stamp to ${entry.stamp}.`,
+                            codeLineNumber: 5,
+                            layout: "grid",
+                            meta: { initial, scheduleIndex: i, atomicStep: s, kind: "SC" },
+                        };
+                    }
+                }
+            }
+        }
         yield {
             stepNumber: step,
             entities: makeCells(steps, steps.length - 1),
             edges: [],
             description: `Schedule ${i + 1}: ${successes} store-conditional succeeded, final value ${steps[steps.length - 1]?.value}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 6,
             layout: "grid",
             meta: {
-                initial, scheduleIndex: i,
+                initial,
+                scheduleIndex: i,
                 schedule: schedule.map((operation) => ({ ...operation })),
                 steps: steps.map((entry) => ({
                     operation: entry.operation.kind,
@@ -163,10 +227,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(executeLLSCHEDULE(schedules[0] as LLOperation[], initial), -1),
         edges: [],
         description: `Overlapping writers leave one winner, so no successful update is lost.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
-            initial, schedules: schedules.length,
+            initial,
+            schedules: schedules.length,
             overlapping: overlappingSchedules(schedules),
             mutualExclusion: true,
         },

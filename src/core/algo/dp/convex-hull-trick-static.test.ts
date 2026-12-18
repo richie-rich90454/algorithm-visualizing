@@ -18,4 +18,9 @@ describe("ConvexHullTrickStatic", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("answers the queries with the lower-envelope minima", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answers).toEqual([1, 3, 3]);
+    });
 });

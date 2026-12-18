@@ -129,10 +129,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, links, extracted: output.length, ...extra },
     });
 
-    const display = (head: BinNode | null): number[] => [...output, ...forestValues(head), ...pending];
+    const display = (head: BinNode | null): number[] => [
+        ...output,
+        ...forestValues(head),
+        ...pending,
+    ];
 
     const events: HeapEvent[] = [];
-    const record = (line: number, description: string, head: BinNode | null, states: Array<[number, EntityState]>, extra: Record<string, number | boolean> = {}): void => {
+    const record = (
+        line: number,
+        description: string,
+        head: BinNode | null,
+        states: Array<[number, EntityState]>,
+        extra: Record<string, number | boolean> = {},
+    ): void => {
         events.push({ line, description, values: display(head), states, extra });
     };
 
@@ -171,7 +181,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let next: BinNode | null = current.sibling;
         while (next) {
             comparisons += 1;
-            if (current.degree !== next.degree || (next.sibling && next.sibling.degree === current.degree)) {
+            if (
+                current.degree !== next.degree ||
+                (next.sibling && next.sibling.degree === current.degree)
+            ) {
                 previous = current;
                 current = next;
             } else if (current.key <= next.key) {
@@ -216,7 +229,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(event.line, event.description, event.values, event.states, event.extra);
             step += 1;
         }
-        yield frame(1, `Inserted ${value} – the forest holds ${forestValues(heap).length} value(s).`, display(heap));
+        yield frame(
+            1,
+            `Inserted ${value} – the forest holds ${forestValues(heap).length} value(s).`,
+            display(heap),
+        );
         step += 1;
     }
 
@@ -265,7 +282,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield frame(
             4,
-            heap ? "The forest is nonempty – extract again." : "The forest is empty – the output is complete.",
+            heap
+                ? "The forest is nonempty – extract again."
+                : "The forest is empty – the output is complete.",
             display(heap),
             output.map((_, index) => [index, "sorted" as EntityState]),
             { remaining: heap !== null },

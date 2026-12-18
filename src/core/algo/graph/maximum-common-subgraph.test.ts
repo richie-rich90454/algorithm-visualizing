@@ -49,7 +49,9 @@ function bruteForceMCIS(g1: Record<string, string[]>, g2: Record<string, string[
         const compatible = (): boolean => {
             for (let a = 0; a < subset.length; a++) {
                 for (let b = a + 1; b < subset.length; b++) {
-                    if (left.adj[subset[a]].has(subset[b]) !== right.adj[assign[a]].has(assign[b])) {
+                    if (
+                        left.adj[subset[a]].has(subset[b]) !== right.adj[assign[a]].has(assign[b])
+                    ) {
                         return false;
                     }
                 }
@@ -93,17 +95,26 @@ describe("Maximum Common Subgraph", () => {
                 (mod.defaultInput as { graph1: Record<string, string[]> }).graph1,
                 (mod.defaultInput as { graph2: Record<string, string[]> }).graph2,
             ],
-            [{ A: ["B"], B: ["A", "C"], C: ["B"] }, { X: ["Y"], Y: ["X", "Z"], Z: ["Y"] }],
+            [
+                { A: ["B"], B: ["A", "C"], C: ["B"] },
+                { X: ["Y"], Y: ["X", "Z"], Z: ["Y"] },
+            ],
             [
                 { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"] },
                 { P: ["Q"], Q: ["P", "R"], R: ["Q", "S"], S: ["R", "P"] },
             ],
-            [{ A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] }, { P: ["Q"], Q: ["P", "R"], R: ["Q", "S"], S: ["R", "P"] }],
+            [
+                { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] },
+                { P: ["Q"], Q: ["P", "R"], R: ["Q", "S"], S: ["R", "P"] },
+            ],
             [
                 { A: ["B", "C", "D"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] },
                 { P: ["Q", "S"], Q: ["P", "R"], R: ["Q", "S"], S: ["R", "P"] },
             ],
-            [{ A: ["B"], B: ["A"], C: ["D"], D: ["C"] }, { P: ["Q"], Q: ["P", "R"], R: ["Q", "S"], S: ["R"] }],
+            [
+                { A: ["B"], B: ["A"], C: ["D"], D: ["C"] },
+                { P: ["Q"], Q: ["P", "R"], R: ["Q", "S"], S: ["R"] },
+            ],
         ];
         for (const [g1, g2] of cases) {
             const all = frames({ graph1: g1, graph2: g2 });
@@ -132,7 +143,9 @@ describe("Maximum Common Subgraph", () => {
         }
         for (let x = 0; x < pairs.length; x++) {
             for (let y = x + 1; y < pairs.length; y++) {
-                expect(left.adj[pairs[x][0]].has(pairs[y][0])).toBe(right.adj[pairs[x][1]].has(pairs[y][1]));
+                expect(left.adj[pairs[x][0]].has(pairs[y][0])).toBe(
+                    right.adj[pairs[x][1]].has(pairs[y][1]),
+                );
             }
         }
         expect(Number(finalMeta(mod.defaultInput, "size"))).toBe(4);

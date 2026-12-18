@@ -58,7 +58,12 @@ function inverse(coefficients: number[]): number[] {
     return out;
 }
 
-function makeBars(x: number[], coefficients: number[], active: number, finished: boolean): VisualEntity[] {
+function makeBars(
+    x: number[],
+    coefficients: number[],
+    active: number,
+    finished: boolean,
+): VisualEntity[] {
     const size = x.length;
     const entities: VisualEntity[] = [];
     for (let i = 0; i < size; i += 1) {
@@ -102,9 +107,10 @@ function makeBars(x: number[], coefficients: number[], active: number, finished:
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { x?: number[] } | null) ?? {};
     const fallback = [1, 2, 3, 4, 4, 3, 2, 1];
-    const x = Array.isArray(task.x) && task.x.length >= 2 && task.x.length <= 32
-        ? task.x.slice(0, 32).map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0))
-        : fallback;
+    const x =
+        Array.isArray(task.x) && task.x.length >= 2 && task.x.length <= 32
+            ? task.x.slice(0, 32).map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0))
+            : fallback;
     const size = x.length;
     const coefficients = Array.from({ length: size }, () => 0);
     const meta = (computed: number, done: boolean) => {
@@ -132,12 +138,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x, coefficients, -1, false),
+        edges: [],
+        description: `N = ${size} input samples; computing ${size} cosine coefficients.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: meta(0, false),
+    };
     for (let k = 0; k < size; k += 1) {
         let sum = 0;
         for (let n = 0; n < size; n += 1) {
             sum += (x[n] ?? 0) * basis(n, k, size);
         }
         coefficients[k] = sum;
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, coefficients, k, false),
+                edges: [],
+                description: `Stored the direct cosine sum as coefficient X[${k}] = ${sum.toFixed(5)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: meta(k + 1, false),
+            };
+        }
         yield {
             stepNumber: step,
             entities: makeBars(x, coefficients, k, false),
@@ -151,11 +177,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(x, coefficients, -1, true),
+        edges: [],
+        description: `All ${size} coefficients computed; applying the type III inverse transform.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: meta(size, false),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(x, coefficients, -1, true),
+        edges: [],
+        description: `Inverse weights X[0] by one half and every other coefficient by two over N = ${size}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: meta(size, false),
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(x, coefficients, -1, true),
         edges: [],
         description: `Inverse DCT-III reconstructs the samples with maximum error ${meta(size, true).roundTripError.toExponential(2)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 6,
         layout: "array",
         meta: meta(size, true),
     };

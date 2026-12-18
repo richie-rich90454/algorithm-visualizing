@@ -22,4 +22,14 @@ describe("Beap", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds every stored key and rejects a missing one via the staircase", () => {
+        const keys = [1, 4, 2, 7, 5, 3];
+        for (const query of keys) {
+            const last = [...mod.run({ keys, query })].at(-1)!;
+            expect(last.description).toBe(`${query} found on the staircase.`);
+        }
+        const missing = [...mod.run({ keys, query: 6 })].at(-1)!;
+        expect(missing.description).toBe("6 stepped off – absent.");
+    });
 });

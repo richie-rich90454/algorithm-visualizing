@@ -104,7 +104,11 @@ function makeSeats(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { seats?: string[] } | null) ?? {};
-    const seats = task.seats ?? ["#.####", ".#####", "#.####", "#####."];
+    const seats = (
+        Array.isArray(task.seats) ? task.seats : ["#.####", ".#####", "#.####", "#####."]
+    )
+        .slice(0, 8)
+        .map((line) => String(line).slice(0, 8));
     const rows = seats.length;
     const width = seats.reduce((max, line) => Math.max(max, line.length), 0);
     const limit = width === 0 ? 1 : 1 << width;

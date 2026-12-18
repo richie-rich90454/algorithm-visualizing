@@ -51,9 +51,10 @@ function makeBars(
 /** The push-sum generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; rounds?: number } | null) ?? {};
-    const initial = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((v) => Number(v) || 0)
-        : [10, 20, 30, 40];
+    const initial =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((v) => Number(v) || 0)
+            : [10, 20, 30, 40];
     const n = initial.length;
     const rounds = Math.max(1, Math.min(40, Math.floor(Number(task.rounds ?? 10)) || 10));
 
@@ -75,7 +76,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Each of ${n} nodes starts with weight 1 and one value: [${initial.join(", ")}].`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { ...base, round: 0, estimates, weights: [...weights], sums: [...sums], error },
+        meta: {
+            ...base,
+            round: 0,
+            estimates: [...estimates],
+            weights: [...weights],
+            sums: [...sums],
+            error,
+        },
     };
     step += 1;
 
@@ -86,7 +94,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Invariant: total sum ${totalSum} over total weight ${totalWeight} gives average ${average}.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { ...base, round: 0, estimates, weights: [...weights], sums: [...sums], error },
+        meta: {
+            ...base,
+            round: 0,
+            estimates: [...estimates],
+            weights: [...weights],
+            sums: [...sums],
+            error,
+        },
     };
     step += 1;
 
@@ -100,7 +115,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 2,
             layout: "array",
             edges: [],
-            meta: { ...base, round: round - 1, estimates, weights: [...weights], sums: [...sums], error },
+            meta: {
+                ...base,
+                round: round - 1,
+                estimates: [...estimates],
+                weights: [...weights],
+                sums: [...sums],
+                error,
+            },
         };
         step += 1;
 
@@ -118,7 +140,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 3,
             layout: "array",
             edges: [],
-            meta: { ...base, round: round - 1, estimates, weights: [...weights], sums: [...sums], error },
+            meta: {
+                ...base,
+                round: round - 1,
+                estimates: [...estimates],
+                weights: [...weights],
+                sums: [...sums],
+                error,
+            },
         };
         step += 1;
 
@@ -131,7 +160,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 4,
             layout: "array",
             edges: [],
-            meta: { ...base, round, estimates, weights: [...weights], sums: [...sums], error },
+            meta: {
+                ...base,
+                round,
+                estimates: [...estimates],
+                weights: [...weights],
+                sums: [...sums],
+                error,
+            },
         };
         step += 1;
 
@@ -146,7 +182,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             codeLineNumber: 5,
             layout: "array",
             edges: [],
-            meta: { ...base, round, estimates: [...estimates], weights: [...weights], sums: [...sums], error: roundError },
+            meta: {
+                ...base,
+                round,
+                estimates: [...estimates],
+                weights: [...weights],
+                sums: [...sums],
+                error: roundError,
+            },
         };
         step += 1;
     }
@@ -159,7 +202,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Round budget exhausted with max error ${finalError.toExponential(2)}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: { ...base, round: rounds, estimates: [...estimates], weights: [...weights], sums: [...sums], error: finalError },
+        meta: {
+            ...base,
+            round: rounds,
+            estimates: [...estimates],
+            weights: [...weights],
+            sums: [...sums],
+            error: finalError,
+        },
     };
     step += 1;
 
@@ -170,7 +220,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: every node's estimate approaches the true average ${average}.`,
         codeLineNumber: 7,
         layout: "array",
-        meta: { ...base, round: rounds, estimates: [...estimates], weights: [...weights], sums: [...sums], error: finalError, done: true },
+        meta: {
+            ...base,
+            round: rounds,
+            estimates: [...estimates],
+            weights: [...weights],
+            sums: [...sums],
+            error: finalError,
+            done: true,
+        },
     };
 }
 

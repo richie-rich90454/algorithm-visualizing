@@ -34,7 +34,15 @@ function gridMinimum(targetX: number, targetY: number, condition: number): numbe
 
 describe("CMA-ES", () => {
     it("finds the grid-search optimum of a scaled bowl", () => {
-        const input = { targetX: 1, targetY: -2, condition: 4, startX: -2, startY: 3, generations: 140, seed: 2026 };
+        const input = {
+            targetX: 1,
+            targetY: -2,
+            condition: 4,
+            startX: -2,
+            startY: 3,
+            generations: 140,
+            seed: 2026,
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const final = frames[frames.length - 1]?.meta;
@@ -51,7 +59,9 @@ describe("CMA-ES", () => {
         const first = [...mod.run(input)];
         const second = [...mod.run(input)];
         checkFrames(first);
-        expect(first[first.length - 1]?.meta["bestValue"]).toBe(second[second.length - 1]?.meta["bestValue"]);
+        expect(first[first.length - 1]?.meta["bestValue"]).toBe(
+            second[second.length - 1]?.meta["bestValue"],
+        );
     });
 
     it("terminates cleanly", () => {

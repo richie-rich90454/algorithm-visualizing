@@ -19,7 +19,10 @@ function outputOf(input: Input): number[] {
 /** Independent replay of the same teaching-core Feistel steps. */
 function reference(input: Input): number[] {
     const mds = [
-        [1, 2, 3, 1], [1, 1, 2, 3], [3, 1, 1, 2], [2, 3, 1, 1],
+        [1, 2, 3, 1],
+        [1, 1, 2, 3],
+        [3, 1, 1, 2],
+        [2, 3, 1, 1],
     ];
     const gmul = (a0: number, b0: number): number => {
         let p = 0;
@@ -46,8 +49,9 @@ function reference(input: Input): number[] {
         }
         return out >>> 0;
     };
-    const keys = Array.from({ length: input.rounds }, (_, i) =>
-        (((input.key[i % input.key.length] ?? 0) + Math.imul(i, 0x9e3779b9)) >>> 0),
+    const keys = Array.from(
+        { length: input.rounds },
+        (_, i) => ((input.key[i % input.key.length] ?? 0) + Math.imul(i, 0x9e3779b9)) >>> 0,
     );
     let left = 0;
     let right = 0;
@@ -124,7 +128,7 @@ describe("Twofish Teaching Core", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(base.rounds + 2);
+        expect(count).toBe(base.rounds + 5);
         expect(generator.next().done).toBe(true);
     });
 });

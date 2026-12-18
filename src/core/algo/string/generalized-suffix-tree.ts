@@ -83,7 +83,13 @@ function toView(
         const [char, childId] = [...node.children.entries()][0] ?? ["", nodeId];
         return toView(trie, childId, incoming + char, parent, counter, compress);
     }
-    const view: ViewNode = { id: counter.value++, edge: incoming, parent, children: [], leaf: node.leaf };
+    const view: ViewNode = {
+        id: counter.value++,
+        edge: incoming,
+        parent,
+        children: [],
+        leaf: node.leaf,
+    };
     for (const [char, childId] of node.children) {
         view.children.push(toView(trie, childId, char, view.id, counter, compress));
     }
@@ -111,15 +117,28 @@ function leafPaths(root: ViewNode): { path: string; doc: number }[] {
     return out;
 }
 
-function render(root: ViewNode, activeDoc: number | null, step: number, description: string, codeLineNumber: number, extra: Record<string, number | string | boolean | number[] | string[]>): VisualFrame {
+function render(
+    root: ViewNode,
+    activeDoc: number | null,
+    step: number,
+    description: string,
+    codeLineNumber: number,
+    extra: Record<string, number | string | boolean | number[] | string[]>,
+): VisualFrame {
     const nodes = flatten(root);
     const entities: VisualEntity[] = nodes.map((node) => {
         let state: EntityState = "idle";
-        if (node.leaf && activeDoc !== null) state = node.leaf.doc === activeDoc ? "sorted" : "visited";
+        if (node.leaf && activeDoc !== null)
+            state = node.leaf.doc === activeDoc ? "sorted" : "visited";
         return {
             id: node.id === root.id ? "node-root" : `node-${node.id}`,
             type: "node" as const,
-            label: node.id === root.id ? "root" : node.leaf ? `d${node.leaf.doc}:${node.leaf.start}` : node.edge,
+            label:
+                node.id === root.id
+                    ? "root"
+                    : node.leaf
+                      ? `d${node.leaf.doc}:${node.leaf.start}`
+                      : node.edge,
             value: node.id,
             state,
             x: 0,
@@ -127,7 +146,12 @@ function render(root: ViewNode, activeDoc: number | null, step: number, descript
             width: 0,
             height: 0,
             metadata: {
-                parentId: node.parent === null ? "root" : node.id === root.id ? "root" : `node-${node.parent}`,
+                parentId:
+                    node.parent === null
+                        ? "root"
+                        : node.parent === root.id
+                          ? "node-root"
+                          : `node-${node.parent}`,
                 doc: node.leaf ? node.leaf.doc : -1,
                 start: node.leaf ? node.leaf.start : -1,
             },
@@ -178,7 +202,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
 
     const rawView = (): ViewNode => toView(trie, 0, "", null, { value: 0 }, false);
-    yield render(rawView(), null, step, `Building a generalized suffix tree for ${strings.length} string(s).`, 0, { docs: strings.length, suffixes: 0 });
+    yield render(
+        rawView(),
+        null,
+        step,
+        `Building a generalized suffix tree for ${strings.length} string(s).`,
+        0,
+        { docs: strings.length, suffixes: 0 },
+    );
+    step += 1;
+
+    yield render(
+        rawView(),
+        null,
+        step,
+        "Root of the shared trie created; inserting every suffix.",
+        1,
+        { docs: strings.length, suffixes: 0 },
+    );
     step += 1;
 
     for (let doc = 0; doc < strings.length; doc += 1) {
@@ -192,7 +233,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 doc,
                 step,
                 `Inserted suffix ${start} of document ${doc}: "${text.slice(start)}${sentinel}".`,
-                3,
+                2,
                 { docs: strings.length, suffixes: inserted },
             );
             step += 1;
@@ -201,11 +242,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const compact = toView(trie, 0, "", null, { value: 0 }, true);
     const nodes = flatten(compact);
-    yield render(compact, 0, step, `Compressed ${trie.length} trie nodes into ${nodes.length} compact tree nodes.`, 6, {
-        docs: strings.length,
-        suffixes: inserted,
-        internalNodes: nodes.filter((n) => !n.leaf).length,
-    });
+    yield render(
+        compact,
+        0,
+        step,
+        `Compressed ${trie.length} trie nodes into ${nodes.length} compact tree nodes.`,
+        3,
+        {
+            docs: strings.length,
+            suffixes: inserted,
+            internalNodes: nodes.filter((n) => !n.leaf).length,
+        },
+    );
+    step += 1;
+    yield render(
+        compact,
+        0,
+        step,
+        `Done: ${nodes.filter((n) => n.leaf).length} leaves across ${strings.length} document(s).`,
+        4,
+        {
+            docs: strings.length,
+            suffixes: inserted,
+            internalNodes: nodes.filter((n) => !n.leaf).length,
+        },
+    );
 }
 
 /** The generalized suffix tree module. */
@@ -244,10 +305,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose a distinct sentinel character for each input string",
         "create a root node for the shared trie",
-        "for each string and each start position insert its suffixed string into the trie",
-        "mark the reached node as a leaf with its document and start position",
-        "compress every non-root node that has a single child into that child",
-        "label the merged edge with the concatenated substrings",
+        "for each string and start position insert its suffixed string and mark the leaf",
+        "compress single-child nodes, concatenating edge labels",
         "done: report the compact generalized suffix tree",
     ],
 };

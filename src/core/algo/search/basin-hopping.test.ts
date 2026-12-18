@@ -88,8 +88,8 @@ describe("Basin Hopping", () => {
 
     it("is deterministic for the same input", () => {
         expect(JSON.stringify(collect())).toBe(JSON.stringify(collect()));
-        expect(JSON.stringify(collect({ start: 7, iterations: 3, step: 4, temperature: 1.5 }))).toBe(
+        expect(
             JSON.stringify(collect({ start: 7, iterations: 3, step: 4, temperature: 1.5 })),
-        );
+        ).toBe(JSON.stringify(collect({ start: 7, iterations: 3, step: 4, temperature: 1.5 })));
     });
 });

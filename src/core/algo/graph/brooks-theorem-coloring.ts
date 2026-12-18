@@ -84,7 +84,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const assigned = color.get(node.label);
             return {
                 ...node,
-                state: assigned === undefined ? "unvisited" : (PALETTE[assigned % PALETTE.length] as EntityState),
+                state:
+                    assigned === undefined
+                        ? "unvisited"
+                        : (PALETTE[assigned % PALETTE.length] as EntityState),
             };
         }),
         edges: edges.map((edge) => ({ ...edge })),
@@ -106,6 +109,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
+    if (n === 0) {
+        yield snapshot("Empty graph – nothing to color.", 0, new Map(), {
+            delta: 0,
+            vertices: 0,
+            colorsUsed: 0,
+        });
+        return;
+    }
+
     const connected = (() => {
         if (n === 0) return true;
         const seen = new Set<string>([labels[0] as string]);
@@ -123,7 +135,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     })();
     const complete = n > 0 && labels.every((label) => (adjacency[label]?.length ?? 0) === n - 1);
     const oddCycle =
-        connected && n >= 3 && n % 2 === 1 && labels.every((label) => (adjacency[label]?.length ?? 0) === 2);
+        connected &&
+        n >= 3 &&
+        n % 2 === 1 &&
+        labels.every((label) => (adjacency[label]?.length ?? 0) === 2);
     const special = complete || oddCycle || !connected;
     yield snapshot(
         complete
@@ -144,7 +159,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const paletteSize = delta + 1;
         for (const vertex of order) {
             const used = new Set(
-                (adjacency[vertex] ?? []).map((other) => color.get(other)).filter((value) => value !== undefined),
+                (adjacency[vertex] ?? [])
+                    .map((other) => color.get(other))
+                    .filter((value) => value !== undefined),
             );
             let chosen = 0;
             while (used.has(chosen)) chosen += 1;
@@ -158,14 +175,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         }
         const finalStates = new Map<string, EntityState>(
-            labels.map((label) => [label, PALETTE[(color.get(label) ?? 0) % PALETTE.length] as EntityState]),
+            labels.map((label) => [
+                label,
+                PALETTE[(color.get(label) ?? 0) % PALETTE.length] as EntityState,
+            ]),
         );
-        yield snapshot(`Coloring complete with ${new Set(color.values()).size} colors.`, 7, finalStates, {
-            delta,
-            colorsUsed: new Set(color.values()).size,
-            colors: colorsText(),
-            mode: "special",
-        });
+        yield snapshot(
+            `Coloring complete with ${new Set(color.values()).size} colors.`,
+            7,
+            finalStates,
+            {
+                delta,
+                colorsUsed: new Set(color.values()).size,
+                colors: colorsText(),
+                mode: "special",
+            },
+        );
         return;
     }
 
@@ -236,7 +261,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const vertex of rest) {
         const used = new Set(
-            (adjacency[vertex] ?? []).map((other) => color.get(other)).filter((value) => value !== undefined),
+            (adjacency[vertex] ?? [])
+                .map((other) => color.get(other))
+                .filter((value) => value !== undefined),
         );
         let chosen = 0;
         while (used.has(chosen)) chosen += 1;
@@ -251,7 +278,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const usedAtV = new Set(
-        (adjacency[v] ?? []).map((other) => color.get(other)).filter((value) => value !== undefined),
+        (adjacency[v] ?? [])
+            .map((other) => color.get(other))
+            .filter((value) => value !== undefined),
     );
     let chosenAtV = 0;
     while (usedAtV.has(chosenAtV)) chosenAtV += 1;
@@ -266,7 +295,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const used = new Set(color.values()).size;
     const finalStates = new Map<string, EntityState>(
-        labels.map((label) => [label, PALETTE[(color.get(label) ?? 0) % PALETTE.length] as EntityState]),
+        labels.map((label) => [
+            label,
+            PALETTE[(color.get(label) ?? 0) % PALETTE.length] as EntityState,
+        ]),
     );
     yield snapshot(`Brooks coloring complete with ${used} colors (Δ = ${delta}).`, 7, finalStates, {
         delta,

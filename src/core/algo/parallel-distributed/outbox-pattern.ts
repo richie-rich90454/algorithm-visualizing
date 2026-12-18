@@ -51,7 +51,13 @@ function makeCells(rows: OutboxRow[], activeId: number): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (const row of rows) {
         const color: EntityState =
-            row.state === "published" ? "sorted" : row.state === "failed" ? "error" : row.id === activeId ? "comparing" : "idle";
+            row.state === "published"
+                ? "sorted"
+                : row.state === "failed"
+                  ? "error"
+                  : row.id === activeId
+                    ? "comparing"
+                    : "idle";
         const values = [`e${row.id}`, row.name, row.state];
         values.forEach((value, col) => {
             entities.push({
@@ -74,18 +80,20 @@ function makeCells(rows: OutboxRow[], activeId: number): VisualEntity[] {
 /** The transactional outbox generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as OutboxInput | null) ?? {};
-    const events: Array<string | number> = Array.isArray(task.events) && task.events.length > 0
-        ? task.events.slice(0, 12)
-        : ["order-created", "payment-charged", "email-queued", "audit-logged"];
+    const events: Array<string | number> =
+        Array.isArray(task.events) && task.events.length > 0
+            ? task.events.slice(0, 12)
+            : ["order-created", "payment-charged", "email-queued", "audit-logged"];
     const rollback = new Set<number>(
         Array.isArray(task.rollback) ? task.rollback.filter((i) => Number.isInteger(i)) : [],
     );
     const failAttempts = new Set<number>(
-        Array.isArray(task.failAttempts) ? task.failAttempts.filter((i) => Number.isInteger(i)) : [],
+        Array.isArray(task.failAttempts)
+            ? task.failAttempts.filter((i) => Number.isInteger(i))
+            : [],
     );
-    const maxPasses = typeof task.maxPasses === "number" && task.maxPasses >= 1
-        ? Math.floor(task.maxPasses)
-        : 5;
+    const maxPasses =
+        typeof task.maxPasses === "number" && task.maxPasses >= 1 ? Math.floor(task.maxPasses) : 5;
 
     const rows: OutboxRow[] = [];
     const committed: number[] = [];
@@ -93,11 +101,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let attempt = 0;
     let step = 0;
 
-    const frame = (
-        description: string,
-        line: number,
-        activeId: number,
-    ): VisualFrame => ({
+    const frame = (description: string, line: number, activeId: number): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(rows, activeId),
         edges: [],
@@ -126,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (rollback.has(i)) {
             yield frame(
                 `Transaction ${i} for "${events[i]}" rolled back: neither the business row nor the outbox row was written.`,
-                2,
+                1,
                 -1,
             );
             continue;
@@ -145,19 +149,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let pass = 0;
     while (rows.some((r) => r.state !== "published") && pass < maxPasses) {
         pass += 1;
-        yield frame(`Relay pass ${pass}: scanning the outbox for pending rows in id order.`, 3, -1);
+        yield frame(`Relay pass ${pass}: scanning the outbox for pending rows in id order.`, 2, -1);
         for (const row of rows) {
             if (row.state === "published") {
                 continue;
             }
             row.state = "publishing";
-            yield frame(`Relay attempts to publish e${row.id} ("${row.name}").`, 4, row.id);
+            yield frame(`Relay attempts to publish e${row.id} ("${row.name}").`, 3, row.id);
             attempt += 1;
             if (failAttempts.has(attempt)) {
                 row.state = "failed";
                 yield frame(
                     `Publish attempt ${attempt} for e${row.id} failed transiently; the row stays in the outbox for retry.`,
-                    5,
+                    4,
                     row.id,
                 );
                 // Stop this pass at a failure so later rows cannot overtake an earlier id.
@@ -165,7 +169,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             } else {
                 row.state = "published";
                 publishedOrder.push(row.id);
-                yield frame(`Published e${row.id}; the relay marks it published in the same local transaction.`, 6, row.id);
+                yield frame(
+                    `Published e${row.id}; the relay marks it published in the same local transaction.`,
+                    5,
+                    row.id,
+                );
             }
         }
     }
@@ -175,7 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         allPublished
             ? `All ${rows.length} outbox rows were published in id order after ${pass} pass(es); ${attempt} attempt(s) total.`
             : `Relay stopped after ${pass} pass(es) with ${rows.filter((r) => r.state !== "published").length} row(s) still pending.`,
-        7,
+        6,
         -1,
     );
 }
@@ -221,14 +229,12 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with an empty outbox table",
-        "for each business event begin a local transaction",
-        "write the business row and the outbox row, then commit together",
+        "for each business event begin a local transaction; write the business row and the outbox row, then commit together",
         "on a failed transaction roll back both writes",
         "repeat relay passes while pending rows remain",
         "scan pending rows in ascending id order",
         "attempt to publish each pending row",
-        "on success mark the row published, on failure leave it pending",
-        "done: all committed events were published at least once",
+        "on success mark the row published, on failure leave it pending; done: all committed events were published at least once",
     ],
 };
 

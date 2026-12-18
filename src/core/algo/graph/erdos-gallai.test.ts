@@ -85,8 +85,6 @@ describe("Erdős–Gallai Test", () => {
     it("terminates and is deterministic", () => {
         const frames = collect([4, 3, 2, 2, 1]);
         expect(frames.length).toBeLessThan(500);
-        expect(JSON.stringify(frames)).toBe(
-            JSON.stringify(collect([4, 3, 2, 2, 1])),
-        );
+        expect(JSON.stringify(frames)).toBe(JSON.stringify(collect([4, 3, 2, 2, 1])));
     });
 });

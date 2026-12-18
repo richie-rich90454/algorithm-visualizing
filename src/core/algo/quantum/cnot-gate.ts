@@ -80,28 +80,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 1,
         entities: makeBars(start, "idle", new Set([2, 3])),
         edges: [],
-        description: "The control qubit is one, so the amplitudes of |10> and |11> will be swapped.",
-        codeLineNumber: 2,
+        description:
+            "The control qubit is one, so the amplitudes of |10> and |11> will be swapped.",
+        codeLineNumber: 1,
         layout: "array",
         meta: { amplitudes: [...start], probabilities: start.map((a) => a * a), gateCount: 0 },
     };
 
     yield {
         stepNumber: 2,
+        entities: makeBars(start, "idle", new Set([0, 1])),
+        edges: [],
+        description: "The |00> and |01> amplitudes are untouched; the control qubit is zero there.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { amplitudes: [...start], probabilities: start.map((a) => a * a), gateCount: 0 },
+    };
+
+    yield {
+        stepNumber: 3,
         entities: makeBars(after, "comparing", new Set([2, 3])),
         edges: [],
         description: "Controlled-NOT swaps those two amplitudes; the other two are unchanged.",
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "array",
         meta: { amplitudes: [...after], probabilities: after.map((a) => a * a), gateCount: 1 },
     };
 
     yield {
-        stepNumber: 3,
+        stepNumber: 4,
         entities: makeBars(after, "sorted", new Set()),
         edges: [],
         description: `Final state has support on |${BASIS[after.findIndex((a) => a === 1)] ?? bits}>.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { amplitudes: [...after], probabilities: after.map((a) => a * a), gateCount: 1 },
     };
@@ -145,8 +156,7 @@ const module: AlgorithmModule = {
         "identify the amplitudes where the control is one",
         "leave the other amplitudes unchanged",
         "swap the amplitudes of the two target cases",
-        "report the resulting amplitudes",
-        "done: report measurement probabilities",
+        "done: report amplitudes and measurement probabilities",
     ],
 };
 

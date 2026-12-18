@@ -37,7 +37,7 @@ describe("Geometric Mean", () => {
             const finalMeta = frames[frames.length - 1]?.meta;
             expect(finalMeta?.["valid"]).toBe(true);
             expect(Number(finalMeta?.["result"])).toBeCloseTo(reference(values), 9);
-            expect(frames.length).toBe(values.length + 2);
+            expect(frames.length).toBe(3 * values.length + 4);
         }
     });
 
@@ -45,7 +45,13 @@ describe("Geometric Mean", () => {
         const values = [1, 2, 4, 8, 16];
         const frames = [...mod.run({ values })];
         const result = Number(frames[frames.length - 1]?.meta["result"]);
-        expect(result).toBeCloseTo(Math.pow(values.reduce((a, b) => a * b, 1), 1 / values.length), 9);
+        expect(result).toBeCloseTo(
+            Math.pow(
+                values.reduce((a, b) => a * b, 1),
+                1 / values.length,
+            ),
+            9,
+        );
     });
 
     it("reports an undefined result for empty or nonpositive input", () => {

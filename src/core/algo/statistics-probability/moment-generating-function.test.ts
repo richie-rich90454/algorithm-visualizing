@@ -8,7 +8,7 @@ import mod from "./moment-generating-function";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], steps: number): void {
-    expect(frames.length).toBe(steps + 2);
+    expect(frames.length).toBe(2 * steps + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -24,7 +24,13 @@ function checkFrames(frames: VisualFrame[], steps: number): void {
 describe("MomentGeneratingFunction", () => {
     it("matches the closed-form Bernoulli generating function", () => {
         for (const p of [0.2, 0.5, 0.6, 0.85]) {
-            const input = { values: [0, 1], probabilities: [1 - p, p], tMin: -3, tMax: 3, steps: 13 };
+            const input = {
+                values: [0, 1],
+                probabilities: [1 - p, p],
+                tMin: -3,
+                tMax: 3,
+                steps: 13,
+            };
             const frames = [...mod.run(input)];
             checkFrames(frames, 13);
             const meta = frames[frames.length - 1]?.meta;
@@ -51,7 +57,8 @@ describe("MomentGeneratingFunction", () => {
         const zeroIndex = ts.findIndex((t) => Math.abs(t) < 1e-12);
         expect(mgf[zeroIndex]).toBeCloseTo(1, 10);
 
-        const M = (t: number) => values.reduce((sum, x, i) => sum + probabilities[i]! * Math.exp(t * x), 0);
+        const M = (t: number) =>
+            values.reduce((sum, x, i) => sum + probabilities[i]! * Math.exp(t * x), 0);
         const h = 1e-4;
         const firstDerivative = (M(h) - M(-h)) / (2 * h);
         const secondDerivative = (M(h) - 2 * M(0) + M(-h)) / (h * h);
@@ -60,7 +67,9 @@ describe("MomentGeneratingFunction", () => {
     });
 
     it("normalizes probabilities that do not sum to one", () => {
-        const frames = [...mod.run({ values: [1, 2], probabilities: [1, 3], tMin: 0, tMax: 2, steps: 5 })];
+        const frames = [
+            ...mod.run({ values: [1, 2], probabilities: [1, 3], tMin: 0, tMax: 2, steps: 5 }),
+        ];
         checkFrames(frames, 5);
         const meta = frames[frames.length - 1]?.meta;
         expect(Number(meta?.["mean"])).toBeCloseTo(1.75, 10);
@@ -74,7 +83,7 @@ describe("MomentGeneratingFunction", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(11);
+        expect(count).toBe(23);
         expect(generator.next().done).toBe(true);
     });
 });

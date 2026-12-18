@@ -54,7 +54,7 @@ function makeBars(values: number[], active: number, done: boolean, lambda: numbe
             type: "bar" as const,
             label: done ? output.toFixed(3) : value.toFixed(3),
             value: done ? output : value,
-            state: done ? "sorted" : (index === active ? "comparing" : "idle"),
+            state: done ? "sorted" : index === active ? "comparing" : "idle",
             x: 0,
             y: 0,
             width: 0,
@@ -66,9 +66,10 @@ function makeBars(values: number[], active: number, done: boolean, lambda: numbe
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; lambda?: number } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((v) => Number(v) || 0)
-        : [-3, -1, 0, 1, 4];
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((v) => Number(v) || 0)
+            : [-3, -1, 0, 1, 4];
     const lambda = typeof task.lambda === "number" ? task.lambda : 0.5;
     const n = values.length;
     let step = 0;
@@ -91,10 +92,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(values, i, false, lambda),
             edges: [],
+            description: `Value ${value.toFixed(3)} is ${value < 0 ? "negative" : "nonnegative"}; selecting the ${value < 0 ? "mirrored" : "shifted Box-Cox"} branch.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                n,
+                lambda,
+                current: i,
+                input: value,
+                branch: value < 0 ? "negative" : "nonnegative",
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(values, i, false, lambda),
+            edges: [],
             description: `${value.toFixed(3)} on the ${value < 0 ? "negative" : "nonnegative"} branch maps to ${output.toFixed(4)}.`,
             codeLineNumber: value < 0 ? 3 : 2,
             layout: "array",
-            meta: { n, lambda, current: i, input: value, output, branch: value < 0 ? "negative" : "nonnegative" },
+            meta: {
+                n,
+                lambda,
+                current: i,
+                input: value,
+                output,
+                branch: value < 0 ? "negative" : "nonnegative",
+            },
         };
         step += 1;
     }
@@ -145,9 +169,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the values and the power parameter lambda",
         "for each value choose the branch by its sign",
-        "if the value is nonnegative compute ((x+1)^lambda - 1) / lambda",
-        "otherwise compute -(((1-x)^(2-lambda) - 1) / (2-lambda))",
-        "use the log limit when lambda is zero or two",
+        "if the value is nonnegative compute ((x+1)^lambda - 1) / lambda, or log1p(x) when lambda is zero",
+        "otherwise compute -(((1-x)^(2-lambda) - 1) / (2-lambda)), or -log1p(-x) when lambda is two",
         "report all transformed values",
     ],
 };

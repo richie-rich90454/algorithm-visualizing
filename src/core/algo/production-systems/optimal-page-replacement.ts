@@ -120,6 +120,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(accesses, frames, capacity, -1, null, -1),
+        edges: [],
+        description: `Walking the ${accesses.length} known future access(es) in order.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 2, cols, capacity, hits, faults, evictions, frames: [], faultLog: [] },
+    };
+    step += 1;
+
+    let firstFault = true;
+    let firstEvict = true;
+    let firstInsert = true;
     for (let i = 0; i < accesses.length; i += 1) {
         const page = accesses[i] ?? 0;
         let victim: number | null = null;
@@ -131,6 +145,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else {
             faults += 1;
             faultLog.push(1);
+            if (firstFault) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(accesses, frames, capacity, i, null, -1),
+                    edges: [],
+                    description: `Access ${page} is not resident: recorded a fault.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: {
+                        rows: 2,
+                        cols,
+                        capacity,
+                        hits,
+                        faults,
+                        evictions,
+                        frames: [...frames],
+                        faultLog: [...faultLog],
+                    },
+                };
+                step += 1;
+                firstFault = false;
+            }
             if (frames.length >= capacity) {
                 let farthest = -1;
                 for (const resident of frames) {
@@ -142,20 +178,86 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
                 }
                 if (victim !== null) {
+                    if (firstEvict) {
+                        yield {
+                            stepNumber: step,
+                            entities: makeCells(accesses, frames, capacity, i, victim, victimNext),
+                            edges: [],
+                            description: `Frames are full; scanning next uses chose page ${victim} with next use ${victimNext === -1 ? "never" : victimNext}.`,
+                            codeLineNumber: 4,
+                            layout: "grid",
+                            meta: {
+                                rows: 2,
+                                cols,
+                                capacity,
+                                hits,
+                                faults,
+                                evictions,
+                                frames: [...frames],
+                                faultLog: [...faultLog],
+                            },
+                        };
+                        step += 1;
+                    }
                     const at = frames.indexOf(victim);
                     if (at >= 0) {
                         frames.splice(at, 1);
                     }
                     evictions += 1;
+                    if (firstEvict) {
+                        yield {
+                            stepNumber: step,
+                            entities: makeCells(accesses, frames, capacity, i, victim, victimNext),
+                            edges: [],
+                            description: `Evicted page ${victim}, whose next use is the farthest away.`,
+                            codeLineNumber: 5,
+                            layout: "grid",
+                            meta: {
+                                rows: 2,
+                                cols,
+                                capacity,
+                                hits,
+                                faults,
+                                evictions,
+                                frames: [...frames],
+                                faultLog: [...faultLog],
+                            },
+                        };
+                        step += 1;
+                        firstEvict = false;
+                    }
                 }
             }
             frames.push(page);
+            if (firstInsert) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(accesses, frames, capacity, i, victim, victimNext),
+                    edges: [],
+                    description: `Inserted page ${page} into the frames.`,
+                    codeLineNumber: 6,
+                    layout: "grid",
+                    meta: {
+                        rows: 2,
+                        cols,
+                        capacity,
+                        hits,
+                        faults,
+                        evictions,
+                        frames: [...frames],
+                        faultLog: [...faultLog],
+                    },
+                };
+                step += 1;
+                firstInsert = false;
+            }
         }
-        const suffix = victim === null
-            ? ""
-            : victimNext === -1
-                ? " (never used again)"
-                : ` (next use at ${victimNext})`;
+        const suffix =
+            victim === null
+                ? ""
+                : victimNext === -1
+                  ? " (never used again)"
+                  : ` (next use at ${victimNext})`;
         yield {
             stepNumber: step,
             entities: makeCells(accesses, frames, capacity, i, victim, victimNext),
@@ -178,6 +280,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    const finalNext = frames.map((page) => nextUse(accesses, page, accesses.length));
+    yield {
+        stepNumber: step,
+        entities: makeCells(accesses, frames, capacity, -1, null, -1),
+        edges: [],
+        description: `Final scan of resident pages [${frames.join(", ")}]: next uses [${finalNext.map((v) => (Number.isFinite(v) ? v : "never")).join(", ")}].`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols,
+            capacity,
+            hits,
+            faults,
+            evictions,
+            frames: [...frames],
+            faultLog: [...faultLog],
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(accesses, frames, capacity, -1, null, -1),
+        edges: [],
+        description: `MIN finished with the minimum ${faults} fault(s), ${hits} hit(s), and ${evictions} eviction(s).`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols,
+            capacity,
+            hits,
+            faults,
+            evictions,
+            frames: [...frames],
+            faultLog: [...faultLog],
+            done: true,
+        },
+    };
 }
 
 /** The optimal page replacement module. */

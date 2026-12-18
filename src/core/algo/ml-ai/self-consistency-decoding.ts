@@ -23,11 +23,7 @@ function makeCells(matrix: Cell[][], revealed: number, current: number): VisualE
         for (let col = 0; col < cells.length; col += 1) {
             const value = cells[col] ?? null;
             const hidden = row >= revealed || value === null;
-            const state: EntityState = hidden
-                ? "unvisited"
-                : row === current
-                  ? "active"
-                  : "sorted";
+            const state: EntityState = hidden ? "unvisited" : row === current ? "active" : "sorted";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -83,9 +79,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const captions = [
         `Collect ${samples.length} sampled answers: ${samples.join(", ")}.`,
-        "Encode each answer as the index of its first occurrence.",
-        `Tally the votes: ${voteLines.join(", ")}.`,
-        `The majority answer is ${winner} with ${counts.get(winner) ?? 0} vote(s).`,
+        "Map each distinct answer to the index of its first occurrence.",
+        `Increment the vote count for every sample: ${voteLines.join(", ")}.`,
+        `Scan the ${order.length} distinct answer(s) in first-appearance order.`,
+        `Keep ${winner}: it has the strictly largest count ${counts.get(winner) ?? 0}.`,
+        `Done: return the majority answer ${winner} with ${counts.get(winner) ?? 0} vote(s).`,
     ];
     for (let frame = 0; frame < captions.length; frame += 1) {
         yield {
@@ -97,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "grid",
             meta: {
                 ...base,
-                phase: frame === 0 ? "samples" : frame === 3 ? "result" : "tally",
+                phase: frame === 0 ? "samples" : frame === captions.length - 1 ? "result" : "tally",
                 answers: order,
                 counts: order.map((answer) => counts.get(answer) ?? 0),
                 winner,

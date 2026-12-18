@@ -30,7 +30,14 @@
  *   - meta carries the dictionary, the current span, and the memo table.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualEdge, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEntity,
+    VisualEdge,
+    VisualFrame,
+} from "@/types";
 
 interface Task {
     source: string[];
@@ -49,22 +56,34 @@ const DEFAULT_TASK: Task = {
 };
 
 function normalize(input: unknown): Task {
-    const task = (input as { source?: unknown; target?: unknown; dictionary?: unknown } | null) ?? {};
+    const task =
+        (input as { source?: unknown; target?: unknown; dictionary?: unknown } | null) ?? {};
     const words = (value: unknown, fallback: string[]): string[] =>
         Array.isArray(value)
-            ? (value as unknown[]).filter((word): word is string => typeof word === "string" && word.length > 0).slice(0, 5)
+            ? (value as unknown[])
+                  .filter((word): word is string => typeof word === "string" && word.length > 0)
+                  .slice(0, 5)
             : [...fallback];
     const source = words(task.source, DEFAULT_TASK.source);
     const target = words(task.target, DEFAULT_TASK.target);
     const dictionary = Array.isArray(task.dictionary)
         ? (task.dictionary as unknown[])
-              .filter((pair): pair is [string, string] => Array.isArray(pair) && pair.length === 2 && typeof pair[0] === "string" && typeof pair[1] === "string")
+              .filter(
+                  (pair): pair is [string, string] =>
+                      Array.isArray(pair) &&
+                      pair.length === 2 &&
+                      typeof pair[0] === "string" &&
+                      typeof pair[1] === "string",
+              )
               .map(([s, t]): [string, string] => [s, t])
         : DEFAULT_TASK.dictionary.map(([s, t]): [string, string] => [s, t]);
     return {
         source: source.length > 0 ? source : [...DEFAULT_TASK.source],
         target: target.length > 0 ? target : [...DEFAULT_TASK.target],
-        dictionary: dictionary.length > 0 ? dictionary : DEFAULT_TASK.dictionary.map(([s, t]): [string, string] => [s, t]),
+        dictionary:
+            dictionary.length > 0
+                ? dictionary
+                : DEFAULT_TASK.dictionary.map(([s, t]): [string, string] => [s, t]),
     };
 }
 
@@ -86,7 +105,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs = new Set(dictionary.map(([s, t]) => `${s}|${t}`));
 
     const best = new Map<string, Cell>();
-    const key = (i1: number, i2: number, j1: number, j2: number): string => `${i1},${i2},${j1},${j2}`;
+    const key = (i1: number, i2: number, j1: number, j2: number): string =>
+        `${i1},${i2},${j1},${j2}`;
     const get = (i1: number, i2: number, j1: number, j2: number): Cell =>
         best.get(key(i1, i2, j1, j2)) ?? { score: 0, split: { kind: "empty" } };
 
@@ -94,7 +114,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let alignment: Array<[number, number]> = [];
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const [i1, i2, j1, j2] = span;
         const entities: VisualEntity[] = [];
         const alignedSources = new Set(alignment.map(([s]) => s));
@@ -156,14 +180,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 dictionary: dictionary.map(([s, t]) => `${s}=${t}`),
                 span: span.join(","),
                 spanScore: get(i1, i2, j1, j2).score,
-                memo: [...best.entries()].map(([entry, cell]) => `${entry}:${cell.score}:${cell.split.kind}`),
+                memo: [...best.entries()].map(
+                    ([entry, cell]) => `${entry}:${cell.score}:${cell.split.kind}`,
+                ),
                 alignment: alignment.map(([s, t]) => `${s}-${t}`),
                 ...extra,
             },
         };
     };
 
-    yield frame(`Align source "${source.join(" ")}" with target "${target.join(" ")}" using ${dictionary.length} dictionary pair(s).`, 0);
+    yield frame(
+        `Align source "${source.join(" ")}" with target "${target.join(" ")}" using ${dictionary.length} dictionary pair(s).`,
+        0,
+    );
 
     for (let lenS = 0; lenS <= n; lenS += 1) {
         for (let lenT = 0; lenT <= m; lenT += 1) {
@@ -199,7 +228,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
 
                     yield frame(`Try every split of the source and target spans.`, 3);
-                    const candidates: Array<{ kind: "straight" | "inverted"; i: number; j: number; score: number }> = [];
+                    const candidates: Array<{
+                        kind: "straight" | "inverted";
+                        i: number;
+                        j: number;
+                        score: number;
+                    }> = [];
                     const consider = (i: number, j: number): void => {
                         candidates.push({
                             kind: "straight",
@@ -220,11 +254,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     for (let j = j1 + 1; j < j2; j += 1) {
                         for (let i = i1; i <= i2; i += 1) consider(i, j);
                     }
-                    const bestOf = (kind: "straight" | "inverted"): { i: number; j: number; score: number } =>
+                    const bestOf = (
+                        kind: "straight" | "inverted",
+                    ): { i: number; j: number; score: number } =>
                         candidates
                             .filter((candidate) => candidate.kind === kind)
                             .reduce(
-                                (best, candidate) => (candidate.score > best.score ? candidate : best),
+                                (best, candidate) =>
+                                    candidate.score > best.score ? candidate : best,
                                 { i: -1, j: -1, score: -1 },
                             );
                     const bestStraight = bestOf("straight");
@@ -237,7 +274,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     );
                     yield frame(
                         `Best inverted split ${bestInverted.i >= 0 ? `at (${bestInverted.i}, ${bestInverted.j})` : "none"} scores ${Math.max(0, bestInverted.score)}.`,
-                        5,
+                        4,
                         { inverted: Math.max(0, bestInverted.score) },
                     );
 
@@ -250,7 +287,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         choice = { kind: "inverted", i: bestInverted.i, j: bestInverted.j };
                     }
                     best.set(key(i1, i2, j1, j2), { score, split: choice });
-                    yield frame(`Keep score ${score} with a ${choice.kind} parse.`, 6, { choice: choice.kind });
+                    yield frame(`Keep score ${score} with a ${choice.kind} parse.`, 4, {
+                        choice: choice.kind,
+                    });
                 }
             }
         }
@@ -262,7 +301,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const [i1, i2, j1, j2] = stack.pop() as [number, number, number, number];
         span = [i1, i2, j1, j2];
         const cell = get(i1, i2, j1, j2);
-        yield frame(`Backtrack span [${i1},${i2}) x [${j1},${j2}): ${cell.split.kind}.`, 7, {
+        yield frame(`Backtrack span [${i1},${i2}) x [${j1},${j2}): ${cell.split.kind}.`, 5, {
             backtrack: cell.split.kind,
         });
         if (cell.split.kind === "terminal") {
@@ -279,7 +318,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     span = [0, n, 0, m];
     yield frame(
         `Done: alignment {${alignment.map(([s, t]) => `${source[s]}-${target[t]}`).join(", ")}} with score ${get(0, n, 0, m).score}.`,
-        8,
+        6,
         { score: get(0, n, 0, m).score },
     );
 }
@@ -297,9 +336,7 @@ const module: AlgorithmModule = {
         "for every pair of spans over source and target, in increasing length",
         "start with the terminal score if the span is a single matching pair",
         "try every split of the source and target spans",
-        "score the straight concatenation of the two sub-spans",
-        "score the inverted concatenation of the two sub-spans",
-        "keep the best score and remember the split and orientation",
+        "score the straight concatenation of the two sub-spans; score the inverted concatenation of the two sub-spans; keep the best score and remember the split and orientation",
         "backtrack from the full span, collecting matched word pairs",
         "done: return the alignment and its score",
     ],

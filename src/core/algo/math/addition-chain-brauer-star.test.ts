@@ -16,4 +16,20 @@ describe("AdditionChainBrauerStar", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("builds a valid star chain that reaches e", () => {
+        for (const e of [2, 5, 10, 15, 100, 255]) {
+            const frames = [...mod.run({ e })];
+            const final = frames[frames.length - 1];
+            const chain = final?.meta["chain"] as number[];
+            expect(final?.meta["valid"]).toBe(true);
+            expect(chain[chain.length - 1]).toBe(e);
+            chain.forEach((x, i) => {
+                if (i === 0) {
+                    expect(x).toBe(1);
+                    return;
+                }
+                expect(chain.slice(0, i)).toContain(x - chain[i - 1]);
+            });
+        }
+    });
 });

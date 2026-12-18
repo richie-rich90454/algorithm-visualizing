@@ -94,7 +94,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const leavesOf = (root: string, kids: Map<string, string[]>): string[] => {
         const out: string[] = [];
+        const seen = new Set<string>();
         const walk = (u: string): void => {
+            if (seen.has(u)) return;
+            seen.add(u);
             const ch = kids.get(u) ?? [];
             if (ch.length === 0) {
                 out.push(u);
@@ -148,6 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let head = 0; head < queue.length; head += 1) {
                 const u = queue[head] as string;
                 for (const c of kids.get(u) ?? []) {
+                    if (depth.has(c)) continue;
                     depth.set(c, (depth.get(u) ?? 0) + 1);
                     queue.push(c);
                 }
@@ -160,7 +164,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "node" as const,
                     label: u,
                     value: u,
-                    state: (u === active ? "comparing" : swapped.has(u) ? "sorted" : "idle") as EntityState,
+                    state: (u === active
+                        ? "comparing"
+                        : swapped.has(u)
+                          ? "sorted"
+                          : "idle") as EntityState,
                     x,
                     y: y.get(u) ?? 0,
                     width: 0,
@@ -255,11 +263,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const hi = Math.max(...maxs);
         minOf.set(u, lo);
         maxOf.set(u, hi);
-        yield snapshot(`Node ${u} covers the interval [${lo}, ${hi}].`, 3, {
-            node: u,
-            min: lo,
-            max: hi,
-        }, u);
+        yield snapshot(
+            `Node ${u} covers the interval [${lo}, ${hi}].`,
+            3,
+            {
+                node: u,
+                min: lo,
+                max: hi,
+            },
+            u,
+        );
 
         if (ch.length >= 2) {
             const first = mins[0] as number;
@@ -280,10 +293,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     u,
                 );
             } else {
-                yield snapshot(`The intervals are ordered, so keep the children of ${u}.`, 5, {
-                    node: u,
-                    swapped: false,
-                }, u);
+                yield snapshot(
+                    `The intervals are ordered, so keep the children of ${u}.`,
+                    5,
+                    {
+                        node: u,
+                        swapped: false,
+                    },
+                    u,
+                );
             }
         }
     }
@@ -298,11 +316,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (a > b) crossings += 1;
         }
     }
-    yield snapshot(
-        `Right leaf order: ${rightOrder.join(", ")}; crossings = ${crossings}.`,
-        6,
-        { crossings, rightOrder: rightOrder.join(",") },
-    );
+    yield snapshot(`Right leaf order: ${rightOrder.join(", ")}; crossings = ${crossings}.`, 6, {
+        crossings,
+        rightOrder: rightOrder.join(","),
+    });
 
     yield snapshot(`Done: the tanglegram has ${crossings} crossing(s).`, 7, {
         crossings,

@@ -72,6 +72,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, mean, m2: 0, m4: 0, excess: 0 },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values),
+        edges: [],
+        description: `Arithmetic mean is ${mean.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, mean, m2: 0, m4: 0, excess: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values),
+        edges: [],
+        description: "Second and fourth central-moment sums start at zero.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, mean, m2: 0, m4: 0, excess: 0 },
+    };
 
     for (let i = 0; i < n; i += 1) {
         const deviation = values[i] - mean;
@@ -92,7 +110,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const m2 = sum2 / n;
     const m4 = sum4 / n;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, -1, false),
+        edges: [],
+        description: `Divide the sums by n: m2 = ${m2.toFixed(4)}, m4 = ${m4.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { n, mean, m2, m4, excess: 0 },
+    };
     const excess = m2 === 0 ? 0 : m4 / (m2 * m2) - 3;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, -1, false),
+        edges: [],
+        description: `Excess kurtosis = m4 / m2^2 - 3 = ${excess.toFixed(6)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { n, mean, m2, m4, excess },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(values, -1, true),

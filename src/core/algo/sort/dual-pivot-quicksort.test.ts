@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import dualPivotQuickSort from "./dual-pivot-quicksort";
 
-const VALID = new Set(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]);
+const VALID = new Set([
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
+]);
 
 describe("DualPivotQuickSort", () => {
     it("yields well-formed array frames and terminates", () => {
@@ -40,7 +52,7 @@ describe("DualPivotQuickSort", () => {
             let last = null;
             for (const frame of generator) last = frame;
             expect(last).not.toBeNull();
-            const out = (last!.entities.map((e) => e.value) as number[]);
+            const out = last!.entities.map((e) => e.value) as number[];
             expect(out).toEqual([...arr].sort((a, b) => a - b));
         }
     });

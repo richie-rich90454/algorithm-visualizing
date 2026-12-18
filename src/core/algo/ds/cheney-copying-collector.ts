@@ -32,7 +32,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { id: "F", fields: ["E"] },
     ];
     const roots: string[] = task.roots ?? ["A"];
-    const capacity = task.capacity ?? 8;
+    const capacity =
+        typeof task.capacity === "number" && Number.isInteger(task.capacity) && task.capacity > 0
+            ? task.capacity
+            : 8;
 
     const byId = new Map(objects.map((object) => [object.id, object]));
     const fromIds = objects.map((object) => object.id);

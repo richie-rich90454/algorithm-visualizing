@@ -63,7 +63,13 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("Minimum Covariance Determinant", () => {
     it("finds the same winning subset as an independent brute-force search", () => {
         const points = [
-            [0, 0], [0.3, 0.1], [0.1, 0.4], [0.2, 0.2], [0.4, 0.3], [8, 9], [9, 8],
+            [0, 0],
+            [0.3, 0.1],
+            [0.1, 0.4],
+            [0.2, 0.2],
+            [0.4, 0.3],
+            [8, 9],
+            [9, 8],
         ];
         const h = 5;
         const frames = [...mod.run({ points, h })];
@@ -74,11 +80,18 @@ describe("Minimum Covariance Determinant", () => {
         expect(determinants.length).toBe(all.length);
         const sortedModule = [...determinants].sort((a, b) => a - b);
         const sortedReference = all.map((subset) => det2(points, subset)).sort((a, b) => a - b);
-        sortedModule.forEach((value, i) => expect(value).toBeCloseTo(sortedReference[i] as number, 12));
-        const expectedBest = all.reduce((best, subset) => (det2(points, subset) < det2(points, best) ? subset : best), all[0] as number[]);
+        sortedModule.forEach((value, i) =>
+            expect(value).toBeCloseTo(sortedReference[i] as number, 12),
+        );
+        const expectedBest = all.reduce(
+            (best, subset) => (det2(points, subset) < det2(points, best) ? subset : best),
+            all[0] as number[],
+        );
         expect(final?.meta["bestSubset"]).toEqual(expectedBest);
         expect(final?.meta["bestDet"] as number).toBeCloseTo(det2(points, expectedBest), 12);
-        expect((final?.meta["bestDet"] as number)).toBeLessThanOrEqual(Math.min(...determinants) + 1e-15);
+        expect(final?.meta["bestDet"] as number).toBeLessThanOrEqual(
+            Math.min(...determinants) + 1e-15,
+        );
     });
 
     it("excludes the outlier in the default example", () => {

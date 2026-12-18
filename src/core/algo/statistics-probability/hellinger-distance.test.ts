@@ -45,20 +45,23 @@ describe("HellingerDistance", () => {
     it("is symmetric and bounded", () => {
         const p = [0.2, 0.5, 0.3];
         const q = [0.6, 0.1, 0.3];
-        const d = (a: number[], b: number[]) => Number([...mod.run({ p: a, q: b })].at(-1)?.meta["distance"]);
+        const d = (a: number[], b: number[]) =>
+            Number([...mod.run({ p: a, q: b })].at(-1)?.meta["distance"]);
         expect(d(q, p)).toBeCloseTo(d(p, q), 10);
         expect(d(p, p)).toBeCloseTo(0, 10);
         expect(d([1, 0], [0, 1])).toBeCloseTo(1, 10);
     });
 
     it("normalizes unnormalized counts", () => {
-        expect(Number([...mod.run({ p: [10, 30], q: [1, 3] })].at(-1)?.meta["distance"])).toBeCloseTo(0, 10);
+        expect(
+            Number([...mod.run({ p: [10, 30], q: [1, 3] })].at(-1)?.meta["distance"]),
+        ).toBeCloseTo(0, 10);
     });
 
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         const frames = [...generator];
-        expect(frames.length).toBe(6);
+        expect(new Set(frames.map((f) => f.codeLineNumber)).size).toBe(mod.pseudocode?.length);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -38,28 +38,40 @@ interface Task {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rawPairs = Array.isArray(task.edges) && task.edges.length > 0
-        ? task.edges
-        : ([
-            ["A", "B"], ["A", "C"], ["B", "C"], ["C", "D"],
-            ["D", "E"], ["E", "A"], ["F", "A"], ["G", "F"],
-        ] as Array<[string, string]>);
+    const rawPairs =
+        Array.isArray(task.edges) && task.edges.length > 0
+            ? task.edges
+            : ([
+                  ["A", "B"],
+                  ["A", "C"],
+                  ["B", "C"],
+                  ["C", "D"],
+                  ["D", "E"],
+                  ["E", "A"],
+                  ["F", "A"],
+                  ["G", "F"],
+              ] as Array<[string, string]>);
     const pairs: Array<[string, string]> = rawPairs
         .filter((p) => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "string")
         .map(([a, b]) => [a, b]);
     const vertices = [...new Set(pairs.flatMap(([a, b]) => [a, b]))].sort();
 
-    const beta = typeof task.beta === "number" && task.beta > 0 && task.beta < 1
-        ? task.beta
-        : 0.85;
-    const maxIterations = Math.min(1000, Math.max(1, Math.floor(Number(task.iterations ?? 200)) || 200));
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
+    const beta = typeof task.beta === "number" && task.beta > 0 && task.beta < 1 ? task.beta : 0.85;
+    const maxIterations = Math.min(
+        1000,
+        Math.max(1, Math.floor(Number(task.iterations ?? 200)) || 200),
+    );
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-10;
 
     const requestedSeeds = Array.isArray(task.goodSeeds)
         ? task.goodSeeds.filter((s): s is string => typeof s === "string" && vertices.includes(s))
         : [];
-    const seedLabels = requestedSeeds.length > 0 ? [...new Set(requestedSeeds)] : [vertices[0] ?? "A"];
-    const seedMass: number[] = vertices.map((v) => (seedLabels.includes(v) ? 1 / seedLabels.length : 0));
+    const seedLabels =
+        requestedSeeds.length > 0 ? [...new Set(requestedSeeds)] : [vertices[0] ?? "A"];
+    const seedMass: number[] = vertices.map((v) =>
+        seedLabels.includes(v) ? 1 / seedLabels.length : 0,
+    );
 
     const outbound: Record<string, string[]> = {};
     const inbound: Record<string, string[]> = {};
@@ -115,13 +127,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 0,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
-        description: `TrustRank seeded on ${seedLabels.join(", ")} with damping ${beta.toFixed(2)}.`,
+        description: `Built incoming-link lists and outgoing degrees for ${vertices.length} vertex/vertices; TrustRank is seeded on ${seedLabels.join(", ")} with damping ${beta.toFixed(2)}.`,
         codeLineNumber: 0,
         layout: "graph",
         meta: meta("setup"),
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: `Initialized the seed distribution over {${seedLabels.join(", ")}}.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: meta("setup"),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: "Set the score vector to the seed distribution.",
+        codeLineNumber: 2,
+        layout: "graph",
+        meta: meta("setup"),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((n) => ({ ...n })),
+        edges: edges.map((e) => ({ ...e })),
+        description: "Repeating until the total change is tiny.",
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: meta("setup"),
+    };
+    step += 1;
     while (iterations < maxIterations && !converged) {
         const next: number[] = vertices.map((vertex, index) => {
             let incoming = 0;
@@ -132,7 +174,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             return (1 - beta) * (seedMass[index] ?? 0) + beta * incoming;
         });
-        residual = next.reduce((sum, value, index) => sum + Math.abs(value - (scores[index] ?? 0)), 0);
+        residual = next.reduce(
+            (sum, value, index) => sum + Math.abs(value - (scores[index] ?? 0)),
+            0,
+        );
         scores = next;
         iterations += 1;
         converged = residual < tolerance;
@@ -143,8 +188,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: nodes.map((n) => ({ ...n })),
                 edges: edges.map((e) => ({ ...e })),
-                description: `Iteration ${iterations}: total change ${residual.toExponential(2)}${converged ? ", converged" : ""}.`,
-                codeLineNumber: converged ? 5 : 2,
+                description: `Iteration ${iterations}: summed trusted mass from in-neighbors.`,
+                codeLineNumber: 4,
+                layout: "graph",
+                meta: meta(converged ? "done" : "iteration"),
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: nodes.map((n) => ({ ...n })),
+                edges: edges.map((e) => ({ ...e })),
+                description: `Iteration ${iterations}: set each score to beta times its sum plus teleport mass.`,
+                codeLineNumber: 5,
+                layout: "graph",
+                meta: meta(converged ? "done" : "iteration"),
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: nodes.map((n) => ({ ...n })),
+                edges: edges.map((e) => ({ ...e })),
+                description: `Iteration ${iterations}: total change ${residual.toExponential(2)}${converged ? ", converged" : ""}; replaced the score vector.`,
+                codeLineNumber: 6,
                 layout: "graph",
                 meta: meta(converged ? "done" : "iteration"),
             };
@@ -157,8 +222,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes.map((n) => ({ ...n })),
         edges: edges.map((e) => ({ ...e })),
-        description: `TrustRank converged after ${iterations} iterations; ${vertices[leader] ?? "?"} has the highest trust.`,
-        codeLineNumber: 6,
+        description: converged
+            ? `Done: TrustRank converged after ${iterations} iterations; ${vertices[leader] ?? "?"} has the highest trust.`
+            : `Done: stopped at the ${iterations}-iteration limit with residual ${residual.toExponential(2)}; ${vertices[leader] ?? "?"} currently has the highest trust (not proven converged).`,
+        codeLineNumber: 7,
         layout: "graph",
         meta: { ...meta("done"), topVertex: vertices[leader], converged },
     };
@@ -169,7 +236,7 @@ const module: AlgorithmModule = {
         intuition:
             "Trust begins only with a few pages known to be trustworthy, then spreads across links like a rumor that loses strength each time it is passed on. A damping term continually re-injects trust at the seed set, so the eventual score of a page reflects how easily a random surfer reaches it from a trusted page. Spam pages that link only to each other stay far from the seeds and receive low scores.",
         invariants: [
-            "The score vector stays nonnegative and sums to one at every iteration.",
+            "The score vector stays nonnegative; it sums to one when every page has an outgoing link.",
             "A fraction beta of rank is propagated along links and the remaining fraction is teleported to the trusted seeds.",
             "A page with no outgoing links contributes nothing to its neighbors.",
         ],
@@ -194,7 +261,16 @@ const module: AlgorithmModule = {
     category: "graph",
     complexity: { time: "O(k * E)", space: "O(V)" },
     defaultInput: {
-        edges: [["A", "B"], ["A", "C"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "A"], ["F", "A"], ["G", "F"]],
+        edges: [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "C"],
+            ["C", "D"],
+            ["D", "E"],
+            ["E", "A"],
+            ["F", "A"],
+            ["G", "F"],
+        ],
         goodSeeds: ["A"],
         beta: 0.85,
         iterations: 200,

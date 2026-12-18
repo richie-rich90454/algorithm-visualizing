@@ -43,7 +43,14 @@ describe("Kuramoto Synchronization", () => {
     });
 
     it("free phases advance exactly at their natural frequencies when coupling is zero", () => {
-        const input = { oscillators: 6, coupling: 0, steps: 10, dt: 0.1, frequencySpread: 0.5, seed: 4 };
+        const input = {
+            oscillators: 6,
+            coupling: 0,
+            steps: 10,
+            dt: 0.1,
+            frequencySpread: 0.5,
+            seed: 4,
+        };
         const frames = [...mod.run(input)];
         const first = frames[0]!;
         const last = frames.at(-1)!;
@@ -52,7 +59,10 @@ describe("Kuramoto Synchronization", () => {
         const final = last.meta["phases"] as Record<string, number>;
         for (const label of Object.keys(initial)) {
             expect(final[label] as number).toBeCloseTo(
-                normalize((initial[label] as number) + input.steps * input.dt * (frequencies[label] as number)),
+                normalize(
+                    (initial[label] as number) +
+                        input.steps * input.dt * (frequencies[label] as number),
+                ),
                 9,
             );
         }

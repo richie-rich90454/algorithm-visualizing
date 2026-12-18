@@ -160,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(thetas, meanPhi, densities, states),
             edges: [],
             description: `Direction ${i}: theta ${(thetas[i] ?? 0).toFixed(2)}, density ${(densities[i] ?? 0).toFixed(5)} after dividing by the normalizer.`,
-            codeLineNumber: i % 4 === 0 ? 2 : i % 4 === 1 ? 3 : i % 4 === 2 ? 4 : 5,
+            codeLineNumber: i % 4 === 0 ? 1 : i % 4 === 1 ? 2 : i % 4 === 2 ? 3 : 4,
             layout: "point",
             meta: {
                 index: i,
@@ -181,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(thetas, meanPhi, densities, finalStates),
         edges: [],
         description: `Done: normalizer ${normalizer.toFixed(4)}, peak density ${peak.toFixed(4)} near theta ${(thetas[peakIndex] ?? 0).toFixed(2)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
         meta: {
             kappa,
@@ -228,12 +228,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build an orthonormal mean and shape basis",
-        "define log density as kappa times alignment plus the beta shape term",
         "integrate the exponential log density over the sphere",
         "for each sample direction compute the log density",
         "divide by the normalizer to obtain the density",
         "record the value and compare with the peak at the mean",
-        "continue until every sample direction is visited",
         "done: report the normalizer and the density profile",
     ],
 };

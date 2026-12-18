@@ -60,7 +60,10 @@ describe("Stacking", () => {
 
     it("a one-hot meta weight reproduces exactly that base model", () => {
         const input: Input = {
-            predictions: [[1, 2], [5, 5]],
+            predictions: [
+                [1, 2],
+                [5, 5],
+            ],
             truth: [1, 2],
             weights: [1, 0],
         };
@@ -72,11 +75,16 @@ describe("Stacking", () => {
     });
 
     it("equal weights reduce to a plain average", () => {
-        const frames = [...mod.run({
-            predictions: [[2, 4], [4, 8]],
-            truth: [0, 0],
-            weights: [0.5, 0.5],
-        })];
+        const frames = [
+            ...mod.run({
+                predictions: [
+                    [2, 4],
+                    [4, 8],
+                ],
+                truth: [0, 0],
+                weights: [0.5, 0.5],
+            }),
+        ];
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["combined"]).toEqual([3, 6]);
     });

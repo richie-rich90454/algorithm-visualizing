@@ -75,8 +75,7 @@ const module: AlgorithmModule = {
             for (let m = 0; m < size; m += 1) {
                 const value = dp[m];
                 const computed = Number.isFinite(value);
-                const state: EntityState =
-                    m === mask ? "active" : computed ? "sorted" : "idle";
+                const state: EntityState = m === mask ? "active" : computed ? "sorted" : "idle";
                 entities.push({
                     id: `cell-${m}`,
                     type: "cell" as const,
@@ -111,9 +110,13 @@ const module: AlgorithmModule = {
         yield frame(0, `List ${n} jobs with processing times, due dates, and weights.`, 0);
 
         for (let mask = 1; mask < size; mask += 1) {
-            yield frame(mask, `Subset ${mask.toString(2).padStart(n, "0")}: schedule these jobs next.`, 1);
+            yield frame(
+                mask,
+                `Subset ${mask.toString(2).padStart(n, "0")}: schedule these jobs next.`,
+                2,
+            );
             const completion = total[mask] ?? 0;
-            yield frame(mask, `Every order of this subset finishes at time ${completion}.`, 2);
+            yield frame(mask, `Every order of this subset finishes at time ${completion}.`, 1);
 
             let best = Number.POSITIVE_INFINITY;
             let bestJob = -1;
@@ -152,16 +155,12 @@ const module: AlgorithmModule = {
             yield frame(mask, `Store dp[${mask}] = ${best} with job ${bestJob} last.`, 5);
         }
 
-        yield frame(
-            size - 1,
-            `Done: the minimum total weighted tardiness is ${dp[size - 1]}.`,
-            6,
-        );
+        yield frame(size - 1, `Done: the minimum total weighted tardiness is ${dp[size - 1]}.`, 6);
     },
     pseudocode: [
         "list the jobs and their processing times",
-        "for every nonempty subset of jobs",
         "the completion time of the subset is the sum of its processing times",
+        "for every nonempty subset of jobs",
         "try each job in the subset as the one scheduled last",
         "add its weighted tardiness at that completion time",
         "keep the smallest total over all last jobs",

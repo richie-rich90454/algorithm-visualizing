@@ -79,6 +79,19 @@ describe("BSTValidation", () => {
         }
     });
 
+    it("terminates on a cyclic child map", () => {
+        const all = [
+            ...module.run({
+                root: "A",
+                nodes: [
+                    { id: "A", key: 1, left: "B" },
+                    { id: "B", key: 2, left: "A" },
+                ],
+            }),
+        ];
+        expect(all.length).toBeGreaterThan(0);
+    });
+
     it("terminates and is deterministic", () => {
         const first = frames();
         const second = frames();

@@ -47,12 +47,30 @@ function oracle(points: Array<[number, number]>) {
     const slope = vertical ? Number.POSITIVE_INFINITY : dirY / dirX;
     const intercept = vertical ? meanX : meanY - slope * meanX;
     const residual = Math.sqrt(
-        points.reduce((sum, [x, y]) => sum + (y - (vertical ? meanY : slope * x + intercept)) ** 2 / (1 + (vertical ? 0 : slope * slope)), 0) / n,
+        points.reduce(
+            (sum, [x, y]) =>
+                sum +
+                (y - (vertical ? meanY : slope * x + intercept)) ** 2 /
+                    (1 + (vertical ? 0 : slope * slope)),
+            0,
+        ) / n,
     );
     const half = Math.hypot((sxx - syy) / 2, sxy);
     const lambdaLarge = (sxx + syy) / 2 + half;
     const lambdaSmall = (sxx + syy) / 2 - half;
-    return { meanX, meanY, sxx, syy, sxy, slope, intercept, residual, lambdaLarge, lambdaSmall, vertical };
+    return {
+        meanX,
+        meanY,
+        sxx,
+        syy,
+        sxy,
+        slope,
+        intercept,
+        residual,
+        lambdaLarge,
+        lambdaSmall,
+        vertical,
+    };
 }
 
 function finalMeta(frames: VisualFrame[]): Record<string, unknown> {

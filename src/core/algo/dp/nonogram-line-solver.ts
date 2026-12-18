@@ -145,10 +145,13 @@ function makeEntities(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const clues = (task.clues ?? [2, 1])
-        .map((c) => Math.max(0, Math.floor(Number(c))))
+    const clues = (Array.isArray(task.clues) ? task.clues : [2, 1])
+        .slice(0, 10)
+        .map((c) => Math.max(0, Math.floor(Number(c)) || 0))
         .filter((c) => c > 0);
-    const n = Math.max(0, Math.min(16, Math.floor(task.length ?? 5)));
+    const n = Number.isFinite(task.length)
+        ? Math.max(0, Math.min(16, Math.floor(task.length as number)))
+        : 5;
     const k = clues.length;
     const rows = n + 3;
     const cols = Math.max(n, k, 1);
@@ -188,9 +191,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     for (let i = 0; i <= n; i += 1) {
-        yield frame(4, `Position ${i}: expand every reachable run count j.`, {
-            dp: new Map<string, EntityState>([[`${i},0`, "comparing"]]),
-        }, { position: i });
+        yield frame(
+            4,
+            `Position ${i}: expand every reachable run count j.`,
+            {
+                dp: new Map<string, EntityState>([[`${i},0`, "comparing"]]),
+            },
+            { position: i },
+        );
 
         for (let j = 0; j <= k; j += 1) {
             const ways = dp[i]?.[j] ?? 0;
@@ -303,7 +311,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? `dp[${n}][${k}] = ${answer}; one legal line is ${line.join("")}.`
             : `dp[${n}][${k}] = 0; no line of length ${n} fits clues [${clues.join(", ")}].`,
         {
-            line: new Map(line.map((ch, c) => [c, ch === "#" ? "sorted" : "idle"] as [number, EntityState])),
+            line: new Map(
+                line.map((ch, c) => [c, ch === "#" ? "sorted" : "idle"] as [number, EntityState]),
+            ),
             dp: new Map<string, EntityState>([[`${n},${k}`, answer > 0 ? "sorted" : "error"]]),
         },
         { ways: answer, line: line.join("") },

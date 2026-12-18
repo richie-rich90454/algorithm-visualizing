@@ -101,6 +101,13 @@ describe("Personalized PageRank (Push)", () => {
         expect(estimateSum + residualSum).toBeCloseTo(1, 6);
     });
 
+    it("falls back to a positive epsilon for degenerate thresholds", () => {
+        const frames = [...module.run({ ...(module.defaultInput as object), epsilon: 0 })];
+        expect(frames.length).toBeGreaterThan(0);
+        const last = frames[frames.length - 1]!;
+        expect(last.meta.epsilon).toBe(0.02);
+    });
+
     it("is deterministic", () => {
         const first = JSON.stringify([...module.run(module.defaultInput)]);
         const second = JSON.stringify([...module.run(module.defaultInput)]);

@@ -55,7 +55,13 @@ function giniOf(ones: number, count: number): number {
 
 /** Find the split with the lowest weighted Gini; returns null when none helps. */
 function bestSplit(points: Point[], labels: number[], indices: number[], currentGini: number) {
-    let best: { feature: number; threshold: number; weighted: number; left: number[]; right: number[] } | null = null;
+    let best: {
+        feature: number;
+        threshold: number;
+        weighted: number;
+        left: number[];
+        right: number[];
+    } | null = null;
     const n = indices.length;
     for (let feature = 0; feature < 2; feature += 1) {
         const values = indices
@@ -80,13 +86,19 @@ function bestSplit(points: Point[], labels: number[], indices: number[], current
                     rightOnes += label;
                 }
             }
-            const nLeft = indices.filter((index) => (points[index] ?? [0, 0])[feature] <= threshold).length;
+            const nLeft = indices.filter(
+                (index) => (points[index] ?? [0, 0])[feature] <= threshold,
+            ).length;
             const nRight = n - nLeft;
             if (nLeft === 0 || nRight === 0) {
                 continue;
             }
-            const weighted = (nLeft / n) * giniOf(leftOnes, nLeft) + (nRight / n) * giniOf(rightOnes, nRight);
-            if (weighted < currentGini - 1e-12 && (best === null || weighted < best.weighted - 1e-12)) {
+            const weighted =
+                (nLeft / n) * giniOf(leftOnes, nLeft) + (nRight / n) * giniOf(rightOnes, nRight);
+            if (
+                weighted < currentGini - 1e-12 &&
+                (best === null || weighted < best.weighted - 1e-12)
+            ) {
                 const left: number[] = [];
                 const right: number[] = [];
                 for (const index of indices) {
@@ -238,14 +250,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!node) {
             continue;
         }
+        const revealedEntities = () =>
+            nodes
+                .slice(0, revealed)
+                .map((current, index) => toEntity(current, index, index === revealed - 1));
+        if (revealed === 1) {
+            yield {
+                stepNumber: step,
+                entities: revealedEntities(),
+                edges: toEdges(nodes, revealed),
+                description: `Root impurity: Gini ${node.gini.toFixed(3)} from ${node.ones} positive of ${node.count} examples.`,
+                codeLineNumber: 1,
+                layout: "tree",
+                meta: {
+                    nodes: revealed,
+                    totalNodes: nodes.length,
+                    maxDepth,
+                    currentGini: node.gini,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: revealedEntities(),
+                edges: toEdges(nodes, revealed),
+                description: `Scan every feature and every midpoint threshold for a candidate split.`,
+                codeLineNumber: 2,
+                layout: "tree",
+                meta: {
+                    nodes: revealed,
+                    totalNodes: nodes.length,
+                    maxDepth,
+                    currentGini: node.gini,
+                },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: revealedEntities(),
+                edges: toEdges(nodes, revealed),
+                description: `Best candidate partitions the examples; weighted child Gini is ${node.weightedGini.toFixed(3)}.`,
+                codeLineNumber: 3,
+                layout: "tree",
+                meta: {
+                    nodes: revealed,
+                    totalNodes: nodes.length,
+                    maxDepth,
+                    currentGini: node.gini,
+                    currentThreshold: node.threshold,
+                },
+            };
+            step += 1;
+        }
         yield {
             stepNumber: step,
-            entities: nodes.slice(0, revealed).map((current, index) => toEntity(current, index, index === revealed - 1)),
+            entities: nodes
+                .slice(0, revealed)
+                .map((current, index) => toEntity(current, index, index === revealed - 1)),
             edges: toEdges(nodes, revealed),
             description: node.isLeaf
                 ? `Node ${revealed - 1} is a leaf: predict class ${node.prediction} (Gini ${node.gini.toFixed(3)}).`
                 : `Node ${revealed - 1} splits on x${node.feature} <= ${node.threshold.toFixed(2)}; weighted Gini ${node.weightedGini.toFixed(3)}.`,
-            codeLineNumber: node.isLeaf ? 4 : 7,
+            codeLineNumber: revealed === 1 ? 4 : node.isLeaf ? 5 : 6,
             layout: "tree",
             meta: {
                 nodes: revealed,

@@ -35,7 +35,10 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
  * @param states Optional `row,col` → state overrides.
  * @returns Cell entities with row/col metadata for the matrix layout.
  */
-function makeCells(table: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
+function makeCells(
+    table: number[][],
+    states: Map<string, EntityState> = new Map(),
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < table.length; row += 1) {
         const values = table[row] ?? [];
@@ -65,9 +68,11 @@ function makeCells(table: number[][], states: Map<string, EntityState> = new Map
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { coefficients?: number[] } | null) ?? {};
-    const rawInput = Array.isArray(task.coefficients) && task.coefficients.length > 0
-        ? task.coefficients.filter((value) => Number.isFinite(value))
-        : [1, 2, 3, 4, 5];
+    const filtered =
+        Array.isArray(task.coefficients) && task.coefficients.length > 0
+            ? task.coefficients.filter((value) => Number.isFinite(value))
+            : [];
+    const rawInput = filtered.length > 0 ? filtered.slice(0, 12) : [1, 2, 3, 4, 5];
 
     let step = 0;
     const frame = (
@@ -133,6 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const epsilon = 1e-9;
     let substituted = false;
+    let zeroRow = false;
 
     for (let row = 2; row <= degree; row += 1) {
         const above = table[row - 2] ?? [];
@@ -152,6 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nextRow.push((c * d - a * b) / pivot);
         }
         table.push(nextRow);
+        if (nextRow.every((value) => Math.abs(value) < epsilon)) zeroRow = true;
 
         const rowStates = new Map<string, EntityState>();
         for (let col = 0; col < width; col += 1) {
@@ -210,7 +217,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    const stable = signChanges === 0;
+    const stable = signChanges === 0 && !zeroRow;
     const verdictStates = new Map<string, EntityState>();
     for (let row = 0; row < table.length; row += 1) {
         verdictStates.set(`${row},0`, stable ? "sorted" : "error");
@@ -219,10 +226,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         table,
         stable
             ? "Done: no sign changes, so every root has a negative real part (Hurwitz stable)."
-            : `Done: ${signChanges} sign change(s), so ${signChanges} root(s) lie in the right half plane.`,
+            : zeroRow && signChanges === 0
+              ? "Done: no sign changes, but a zero row means roots on the imaginary axis, so the polynomial is not Hurwitz stable."
+              : `Done: ${signChanges} sign change(s), so ${signChanges} root(s) lie in the right half plane.`,
         5,
         verdictStates,
-        { stable, signChanges, rightHalfPlane: signChanges, usedEpsilon: substituted },
+        {
+            stable,
+            signChanges,
+            rightHalfPlane: signChanges,
+            marginal: zeroRow,
+            usedEpsilon: substituted,
+        },
     );
 }
 

@@ -65,8 +65,9 @@ function subkeys(key: number[]): number[] {
 }
 
 function toWords(block: number[]): number[] {
-    return Array.from({ length: 4 }, (_, i) =>
-        (((block[i * 2] ?? 0) << 8) | (block[i * 2 + 1] ?? 0)) & 0xffff,
+    return Array.from(
+        { length: 4 },
+        (_, i) => (((block[i * 2] ?? 0) << 8) | (block[i * 2 + 1] ?? 0)) & 0xffff,
     );
 }
 
@@ -142,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(fromWords(words), "active"),
                 edges: [],
                 description: `Round ${r + 1}: added, multiplied mod 65537, and XORed the two Lai-Massey halves.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "array",
                 meta: { step: step, round: r + 1, words: words.slice() },
             };
@@ -184,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(fromWords(words), "active"),
                 edges: [],
                 description: `Inverse round ${8 - r}: undid the multiplication and addition layers.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "array",
                 meta: { step: step, round: 8 - r, words: words.slice() },
             };
@@ -197,8 +198,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(output, "sorted"),
         edges: [],
-        description: `Finished IDEA-style ${mode}; output ${output.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
-        codeLineNumber: 6,
+        description: `Output transform: multiply and add the final four subkeys, giving ${output.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { step, mode, output, rounds: 8 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(output, "sorted"),
+        edges: [],
+        description: `Decryption uses modular inverses and negated additive keys in reverse order.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { step, mode, output, rounds: 8 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(output, "sorted"),
+        edges: [],
+        description: `Emit the ${mode === "encrypt" ? "ciphertext" : "recovered plaintext"} ${output.map((v) => v.toString(16).padStart(2, "0")).join("")}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { step, mode, output, rounds: 8 },
     };
@@ -242,11 +265,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "split the block into four 16-bit words and derive 52 subkeys",
-        "encryption round: multiply words one and four, add words two and three",
-        "t = k5 times (word1 xor word3) modulo 65537; XOR t into words two and four",
-        "t = k6 times (word2 xor word4); XOR t into words one and three",
-        "swap the middle two words after each round except the last",
-        "undetermined output: multiply and add the final four subkeys",
+        "each round: multiply/add four words, apply both Lai-Massey t terms, swap middle except last",
+        "output transform: multiply and add the final four subkeys",
         "decryption uses modular inverses and negated additive keys in reverse",
         "emit the ciphertext or the recovered plaintext",
     ],

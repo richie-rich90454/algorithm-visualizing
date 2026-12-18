@@ -98,7 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const graphA = task.graphA ?? DEFAULT_A;
     const graphB = task.graphB ?? DEFAULT_B;
     const alpha = Math.min(1, Math.max(0, task.alpha ?? 0.5));
-    const iterations = Math.max(1, Math.floor(task.iterations ?? 5));
+    const iterations = Math.min(100, Math.max(1, Math.floor(task.iterations ?? 5)));
 
     const verticesA = [
         ...new Set([...Object.keys(graphA), ...Object.values(graphA).flat()]),
@@ -111,14 +111,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const combined: Record<string, string[]> = {};
     for (const label of [...labelsA, ...labelsB]) combined[label] = [];
+    const addCombined = (u: string, v: string): void => {
+        const from = combined[u];
+        const to = combined[v];
+        if (u === v || !from || !to) return;
+        if (!from.includes(v)) from.push(v);
+        if (!to.includes(u)) to.push(u);
+    };
     for (const [source, targets] of Object.entries(graphA)) {
-        for (const target of targets) combined[`A:${source}`].push(`A:${target}`);
+        for (const target of targets) addCombined(`A:${source}`, `A:${target}`);
     }
     for (const [source, targets] of Object.entries(graphB)) {
-        for (const target of targets) combined[`B:${source}`].push(`B:${target}`);
+        for (const target of targets) addCombined(`B:${source}`, `B:${target}`);
     }
     const nodes = makeGraphNodes([...labelsA, ...labelsB]);
     const edges = makeGraphEdges(combined);
+    for (const edge of edges) edge.directed = false;
 
     const degreeA = degrees(graphA, verticesA);
     const degreeB = degrees(graphB, verticesB);

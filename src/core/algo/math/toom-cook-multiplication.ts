@@ -102,13 +102,7 @@ function toomCookSingleLevel(a: bigint, b: bigint, base: bigint): bigint {
     const points = [-2n, -1n, 0n, 1n, 2n];
     const products = points.map((x) => evaluate(fa, x) * evaluate(fb, x));
 
-    const coefficients: Fraction[] = [
-        frac(0n),
-        frac(0n),
-        frac(0n),
-        frac(0n),
-        frac(0n),
-    ];
+    const coefficients: Fraction[] = [frac(0n), frac(0n), frac(0n), frac(0n), frac(0n)];
 
     for (let j = 0; j < points.length; j += 1) {
         const xj = points[j] ?? 0n;
@@ -126,7 +120,10 @@ function toomCookSingleLevel(a: bigint, b: bigint, base: bigint): bigint {
         }
         const scale = frac(products[j] ?? 0n, denominator);
         for (let i = 0; i < 5; i += 1) {
-            coefficients[i] = addFrac(coefficients[i] ?? frac(0n), frac(scale.n * (basis[i] ?? 0n), scale.d));
+            coefficients[i] = addFrac(
+                coefficients[i] ?? frac(0n),
+                frac(scale.n * (basis[i] ?? 0n), scale.d),
+            );
         }
     }
 
@@ -179,7 +176,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fb = splitLimbs(b, base);
     yield {
         stepNumber: step,
-        entities: makeBars([...fa, ...fb].map((limb) => Number(limb)), -1),
+        entities: makeBars(
+            [...fa, ...fb].map((limb) => Number(limb)),
+            -1,
+        ),
         edges: [],
         description: "Both operands are split into three limbs in the chosen base.",
         codeLineNumber: 1,
@@ -192,10 +192,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const products = points.map((x) => evaluate(fa, x) * evaluate(fb, x));
     yield {
         stepNumber: step,
-        entities: makeBars(products.map((p) => Number(p % 1000000n)), -1),
+        entities: makeBars(
+            products.map((p) => Number(p % 1000000n)),
+            -1,
+        ),
         edges: [],
         description: "Evaluate both limb polynomials at five points and multiply pointwise.",
         codeLineNumber: 2,
+        layout: "array",
+        meta: { points: points.map(String), products: products.map(String) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(
+            products.map((p) => Number(p % 1000000n)),
+            -1,
+        ),
+        edges: [],
+        description:
+            "Interpolate the five point products into product coefficients with exact fractions.",
+        codeLineNumber: 3,
         layout: "array",
         meta: { points: points.map(String), products: products.map(String) },
     };
@@ -205,18 +223,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const digits: number[] = [];
     let remaining = product;
     const displayBase = 1000n;
-    for (let i = 0; i < 5; i += 1) {
+    do {
         digits.push(Number(remaining % displayBase));
         remaining /= displayBase;
-    }
+    } while (remaining > 0n);
     yield {
         stepNumber: step,
         entities: makeBars(digits, -1),
         edges: [],
-        description: `Done: interpolation and recombination give the exact product ${product}.`,
-        codeLineNumber: 3,
+        description: `Recombine the coefficients at base ${base}: the product digits are [${digits.join(", ")}].`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { product: product.toString(), base: base.toString() },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(digits, -1),
+        edges: [],
+        description: `Done: ${a} x ${b} = ${product}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { product: product.toString(), a: a.toString(), b: b.toString() },
     };
 }
 
@@ -255,10 +283,11 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose a base and split each operand into three limbs",
         "view each operand as a polynomial in that base",
-        "evaluate both polynomials at five integer points",
-        "multiply the sampled values pairwise; recombine coefficients at the base to form the product; done: report the exact integer product",
-        "interpolate the four product coefficients with exact fractions",
-            ],
+        "evaluate both polynomials at five integer points and multiply the samples pairwise",
+        "interpolate the five point products into product coefficients with exact fractions",
+        "recombine the coefficients at the base to form the product",
+        "done: report the exact integer product",
+    ],
 };
 
 export default module;

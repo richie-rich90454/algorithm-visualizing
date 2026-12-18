@@ -46,7 +46,7 @@ export function simulateCasper(
     validators: number,
 ): CasperData {
     const checkpoints = Math.max(1, Math.floor(epochs) + 1);
-    const threshold = Math.floor(Math.max(1, validators) * 2 / 3) + 1;
+    const threshold = Math.floor((Math.max(1, validators) * 2) / 3) + 1;
     const voteCounts = Array<number>(checkpoints).fill(0);
     for (const [source, target] of votes) {
         if (target >= 0 && target < checkpoints && source >= 0 && source < checkpoints) {
@@ -56,16 +56,26 @@ export function simulateCasper(
     const justified = new Set<number>([0]);
     for (let pass = 0; pass < checkpoints; pass += 1) {
         for (const [source, target] of votes) {
-            if (target >= 0 && target < checkpoints && source >= 0 && source < checkpoints &&
-                (voteCounts[target] ?? 0) >= threshold && justified.has(source)) {
+            if (
+                target >= 0 &&
+                target < checkpoints &&
+                source >= 0 &&
+                source < checkpoints &&
+                (voteCounts[target] ?? 0) >= threshold &&
+                justified.has(source)
+            ) {
                 justified.add(target);
             }
         }
     }
     const finalized = new Set<number>();
     for (const [source, target] of votes) {
-        if (target === source + 1 && (voteCounts[target] ?? 0) >= threshold &&
-            justified.has(source) && justified.has(target)) {
+        if (
+            target === source + 1 &&
+            (voteCounts[target] ?? 0) >= threshold &&
+            justified.has(source) &&
+            justified.has(target)
+        ) {
             finalized.add(target);
         }
     }
@@ -91,16 +101,34 @@ function makeCells(data: CasperData, states: EntityState[]): VisualEntity[] {
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index, votes: data.voteCounts[index] ?? 0, row: Math.floor(index / 6), col: index % 6 },
+        metadata: {
+            index,
+            votes: data.voteCounts[index] ?? 0,
+            row: Math.floor(index / 6),
+            col: index % 6,
+        },
     }));
 }
 
 /** The Casper FFG generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { epochs?: number; validators?: number; votes?: Array<[number, number]> } | null) ?? {};
+    const task =
+        (input as {
+            epochs?: number;
+            validators?: number;
+            votes?: Array<[number, number]>;
+        } | null) ?? {};
     const votes: Array<[number, number]> = Array.isArray(task.votes)
-        ? task.votes.filter((v) => Array.isArray(v) && v.length === 2).map((v) => [v[0] ?? 0, v[1] ?? 0])
-        : [[0, 1], [0, 1], [0, 1], [1, 2], [1, 2]];
+        ? task.votes
+              .filter((v) => Array.isArray(v) && v.length === 2)
+              .map((v) => [v[0] ?? 0, v[1] ?? 0])
+        : [
+              [0, 1],
+              [0, 1],
+              [0, 1],
+              [1, 2],
+              [1, 2],
+          ];
     const data = simulateCasper(task.epochs ?? 2, votes, task.validators ?? 3);
 
     yield {
@@ -110,7 +138,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Casper FFG with ${data.checkpoints} checkpoints and ${data.validators} validators; a supermajority means ${data.threshold} votes.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { checkpoints: data.checkpoints, threshold: data.threshold, phase: "setup", justified: [], finalized: [] },
+        meta: {
+            checkpoints: data.checkpoints,
+            threshold: data.threshold,
+            phase: "setup",
+            justified: [],
+            finalized: [],
+        },
     };
 
     const voteStates: EntityState[] = Array.from({ length: data.checkpoints }, (_, i) =>
@@ -123,7 +157,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Validator votes tallied per target checkpoint: [${data.voteCounts.join(", ")}]; ${data.threshold} votes form a supermajority link.`,
         codeLineNumber: 1,
         layout: "grid",
-        meta: { checkpoints: data.checkpoints, threshold: data.threshold, phase: "votes", voteCounts: data.voteCounts },
+        meta: {
+            checkpoints: data.checkpoints,
+            threshold: data.threshold,
+            phase: "votes",
+            voteCounts: data.voteCounts,
+        },
     };
 
     const justifiedStates: EntityState[] = Array.from({ length: data.checkpoints }, (_, i) =>
@@ -136,7 +175,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Justification propagates from genesis: checkpoints [${data.justified.join(", ")}] have supermajority links from justified sources.`,
         codeLineNumber: 2,
         layout: "grid",
-        meta: { checkpoints: data.checkpoints, threshold: data.threshold, phase: "justify", justified: data.justified },
+        meta: {
+            checkpoints: data.checkpoints,
+            threshold: data.threshold,
+            phase: "justify",
+            justified: data.justified,
+        },
     };
 
     const finalStates: EntityState[] = Array.from({ length: data.checkpoints }, (_, i) => {
@@ -148,9 +192,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(data, finalStates),
         edges: [],
         description: `Finalized checkpoints [${data.finalized.join(", ")}] each have a direct supermajority link from a justified parent.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            checkpoints: data.checkpoints,
+            threshold: data.threshold,
+            phase: "finalize",
+            justified: data.justified,
+            finalized: data.finalized,
+        },
+    };
+
+    yield {
+        stepNumber: 4,
+        entities: makeCells(data, finalStates),
+        edges: [],
+        description: `Casper FFG done: justified [${data.justified.join(", ")}], finalized [${data.finalized.join(", ")}].`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { checkpoints: data.checkpoints, threshold: data.threshold, phase: "done", justified: data.justified, finalized: data.finalized },
+        meta: {
+            checkpoints: data.checkpoints,
+            threshold: data.threshold,
+            phase: "done",
+            justified: data.justified,
+            finalized: data.finalized,
+        },
     };
 }
 
@@ -184,17 +250,24 @@ const module: AlgorithmModule = {
     name: "Casper FFG",
     category: "parallel-distributed",
     complexity: { time: "O(C*V)", space: "O(C+V)" },
-    defaultInput: { epochs: 2, validators: 3, votes: [[0, 1], [0, 1], [0, 1], [1, 2], [1, 2]] },
+    defaultInput: {
+        epochs: 2,
+        validators: 3,
+        votes: [
+            [0, 1],
+            [0, 1],
+            [0, 1],
+            [1, 2],
+            [1, 2],
+        ],
+    },
     visualType: "grid",
     run,
     pseudocode: [
         "mark genesis as the first justified checkpoint",
         "tally validator votes for each target checkpoint",
-        "a target is justified when a supermajority links from a justified source",
-        "repeat justification until no new checkpoint qualifies",
+        "justify a target when a supermajority links from a justified source",
         "finalize a checkpoint with a direct supermajority link from its parent",
-        "choose the chain headed by the highest justified checkpoint",
-        "slash any validator voting for conflicting links",
         "done: report justified and finalized checkpoints",
     ],
 };

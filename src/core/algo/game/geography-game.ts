@@ -92,7 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: geoCells(line[i] as string, visited),
             edges: [],
             description: `Token travels directed edge ${line[i - 1]} to ${line[i]}, marking ${line[i]} visited and burning the edge.`,
-            codeLineNumber: 2,
+            codeLineNumber: i === 1 ? 1 : 2,
             layout: "grid",
             meta: { start, token: line[i], from: line[i - 1], visited: [...visited] },
         };
@@ -117,33 +117,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: geoCells(end, visited),
         edges: [],
         description: `Solved: start ${start} is ${winning ? "winning (N-position)" : "losing (P-position)"}, so ${winning ? "first" : "second"} player wins with perfect play.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { start, winning, winner: winning ? "first" : "second" },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Geography moves a token along unused directed edges, and a vertex may not be revisited. The player with no unused outgoing edge from the current vertex loses. Because the state includes the visited set, positions are solved by recursive game-tree search with memoization.",
-        "invariants": [
+        intuition:
+            "Geography moves a token along unused directed edges, and a vertex may not be revisited. The player with no unused outgoing edge from the current vertex loses. Because the state includes the visited set, positions are solved by recursive game-tree search with memoization.",
+        invariants: [
             "A visited vertex can never be entered again.",
             "Each move consumes exactly one directed edge.",
-            "A position is winning if some move leads to a losing position for the opponent."
+            "A position is winning if some move leads to a losing position for the opponent.",
         ],
-        "correctness": "The game is finite because edges are consumed and never restored. The recursive rule labels a position winning exactly when it has a move to a losing position, which is the definition of outcome classes for finite perfect-information games, so the computed winner is correct.",
-        "complexityRationale": "The state is a current vertex plus a subset of visited vertices, giving up to O(2^n) states and O(n) recursion depth for the visited set and stack.",
-        "uses": [
+        correctness:
+            "The game is finite because edges are consumed and never restored. The recursive rule labels a position winning exactly when it has a move to a losing position, which is the definition of outcome classes for finite perfect-information games, so the computed winner is correct.",
+        complexityRationale:
+            "The state is a current vertex plus a subset of visited vertices, giving up to O(2^n) states and O(n) recursion depth for the visited set and stack.",
+        uses: [
             "A canonical PSPACE-style game for search demonstrations",
             "Modeling one-use traversal in routing puzzles",
-            "Testing memoized game solvers"
+            "Testing memoized game solvers",
         ],
-        "references": [
+        references: [
             "Fraenkel, Scheinerman, and Ullman, Undirected Geography is PSPACE-complete (1993)",
-            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays"
+            "Berlekamp, Conway, and Guy, Winning Ways for Your Mathematical Plays",
         ],
-        "workedExample": "From start A with edges to B and C, both replies lead eventually to dead-end D where the mover has no outgoing edge. For example A to B to D strands the next player, so A is a losing start position for the first player."
+        workedExample:
+            "From start A with edges to B and C, both replies lead eventually to dead-end D where the mover has no outgoing edge. For example A to B to D strands the next player, so A is a losing start position for the first player.",
     },
     id: "geography-game",
     name: "Geography Game",
@@ -155,10 +158,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with the token on vertex start and mark it visited",
         "a move travels one unused directed edge to a fresh vertex",
-        "the player with no unused outgoing edge loses the game",
-        "search replies by DFS: start A loses since B and C reach D",
-        "play the demo line A to B to D and strand the mover",
-        "winner is first player from N-positions, second from P-positions",
+        "burn the edge, mark the destination visited, and repeat",
+        "the player with no unused outgoing edge loses",
+        "DFS: A loses since B and C reach D; second player wins from P-positions",
     ],
 };
 

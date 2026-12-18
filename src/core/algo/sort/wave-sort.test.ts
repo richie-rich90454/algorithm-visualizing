@@ -27,7 +27,9 @@ describe("Wave Sort", () => {
     });
 
     it("references every pseudocode line on the default input", () => {
-        const lines = new Set(collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number));
+        const lines = new Set(
+            collect(mod.defaultInput).map((frame) => frame.codeLineNumber as number),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(lines.has(line)).toBe(true);
         }
@@ -68,8 +70,8 @@ describe("Wave Sort", () => {
     it("handles tiny and empty inputs", () => {
         expect(collect([]).length).toBeGreaterThan(0);
         const single = collect([5]);
-        expect((single[single.length - 1] as VisualFrame).entities.map((entity) => entity.label)).toEqual([
-            "5",
-        ]);
+        expect(
+            (single[single.length - 1] as VisualFrame).entities.map((entity) => entity.label),
+        ).toEqual(["5"]);
     });
 });

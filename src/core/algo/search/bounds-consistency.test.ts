@@ -19,13 +19,20 @@ function mulberry32(seed: number): () => number {
 
 /** Independent oracle: enumerate every integer point in the initial box. */
 function bruteForceSolutions(problem: BoundsProblem): number[][] {
-    const ranges = problem.domains.map(([lo, hi]) => Array.from({ length: hi - lo + 1 }, (_, index) => lo + index));
+    const ranges = problem.domains.map(([lo, hi]) =>
+        Array.from({ length: hi - lo + 1 }, (_, index) => lo + index),
+    );
     const results: number[][] = [];
     const assignment: number[] = new Array(problem.variables.length).fill(0);
     const place = (index: number): void => {
         if (index === problem.variables.length) {
-            const satisfied = problem.constraints.every((constraint) =>
-                constraint.coefficients.reduce((sum, coefficient, position) => sum + coefficient * (assignment[position] ?? 0), 0) === constraint.bound,
+            const satisfied = problem.constraints.every(
+                (constraint) =>
+                    constraint.coefficients.reduce(
+                        (sum, coefficient, position) =>
+                            sum + coefficient * (assignment[position] ?? 0),
+                        0,
+                    ) === constraint.bound,
             );
             if (satisfied) results.push([...assignment]);
             return;
@@ -89,7 +96,10 @@ describe("Bounds Consistency", () => {
             const constraints = Array.from({ length: count }, () => {
                 let coefficients = Array.from({ length: 3 }, () => Math.floor(rng() * 5) - 2);
                 if (coefficients.every((value) => value === 0)) coefficients = [1, 0, 0];
-                const bound = coefficients.reduce((sum, coefficient, index) => sum + coefficient * (witness[index] as number), 0);
+                const bound = coefficients.reduce(
+                    (sum, coefficient, index) => sum + coefficient * (witness[index] as number),
+                    0,
+                );
                 return { coefficients, bound };
             });
             const problem: BoundsProblem = { variables: ["a", "b", "c"], domains, constraints };
@@ -119,7 +129,13 @@ describe("Bounds Consistency", () => {
             constraints: [{ coefficients: [2], bound: 5 }],
         });
         expect(result.consistent).toBe(false);
-        expect(bruteForceSolutions({ variables: ["x"], domains: [[0, 1]], constraints: [{ coefficients: [2], bound: 5 }] })).toEqual([]);
+        expect(
+            bruteForceSolutions({
+                variables: ["x"],
+                domains: [[0, 1]],
+                constraints: [{ coefficients: [2], bound: 5 }],
+            }),
+        ).toEqual([]);
     });
 
     it("emits well-formed frames covering every pseudocode line", () => {

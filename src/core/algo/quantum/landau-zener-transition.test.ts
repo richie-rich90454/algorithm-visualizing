@@ -50,17 +50,29 @@ describe("LandauZenerTransition", () => {
         checkFrames(frames);
         const meta = finalMeta(frames);
         expect(meta["predicted"]).toBeCloseTo(oracle(input.coupling, input.sweepRate), 12);
-        expect(Math.abs(Number(meta["simulated"]) - oracle(input.coupling, input.sweepRate))).toBeLessThan(0.05);
+        expect(
+            Math.abs(Number(meta["simulated"]) - oracle(input.coupling, input.sweepRate)),
+        ).toBeLessThan(0.05);
     });
 
     it("approaches the adiabatic limit for a slow sweep", () => {
-        const frames = [...mod.run({ coupling: 0.8, sweepRate: 0.05, halfWidth: 30, steps: 900, sampleEvery: 30 })];
+        const frames = [
+            ...mod.run({
+                coupling: 0.8,
+                sweepRate: 0.05,
+                halfWidth: 30,
+                steps: 900,
+                sampleEvery: 30,
+            }),
+        ];
         checkFrames(frames);
         expect(Number(finalMeta(frames)["simulated"])).toBeLessThan(0.1);
     });
 
     it("approaches the diabatic limit for a fast sweep", () => {
-        const frames = [...mod.run({ coupling: 0.8, sweepRate: 8, halfWidth: 15, steps: 300, sampleEvery: 12 })];
+        const frames = [
+            ...mod.run({ coupling: 0.8, sweepRate: 8, halfWidth: 15, steps: 300, sampleEvery: 12 }),
+        ];
         checkFrames(frames);
         expect(Number(finalMeta(frames)["simulated"])).toBeGreaterThan(0.8);
     });

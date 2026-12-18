@@ -153,7 +153,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let folded = startInner;
     let rounds = 0;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(va, vb, bits),
+        edges: [],
+        description: `Set b to the powers of two and commit with the inner product <a, b> = ${startInner}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols: bits,
+            value,
+            bits,
+            inRange,
+            rounds: 0,
+            folded: Number(folded),
+            recovered: Number(folded),
+            accepted: false,
+            modulus,
+        },
+    };
+    step += 1;
+
     while (va.length > 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(va, vb, bits),
+            edges: [],
+            description: `While the vectors have ${va.length} entries, run fold round ${rounds + 1}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: 2,
+                cols: bits,
+                value,
+                bits,
+                inRange,
+                rounds,
+                folded: Number(folded),
+                recovered: Number(folded),
+                accepted: false,
+                modulus,
+            },
+        };
+        step += 1;
+
         if (va.length % 2 === 1) {
             va.push(0n);
             vb.push(0n);
@@ -163,6 +207,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const a2 = va.slice(half);
         const b1 = vb.slice(0, half);
         const b2 = vb.slice(half);
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(va, vb, bits),
+            edges: [],
+            description: `Split into low half a1,b1 of length ${half} and high half a2,b2 of length ${half}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: 2,
+                cols: bits,
+                value,
+                bits,
+                inRange,
+                rounds,
+                folded: Number(folded),
+                recovered: Number(folded),
+                accepted: false,
+                modulus,
+            },
+        };
+        step += 1;
 
         let c1 = 0n; // <a1, b2>
         let c2 = 0n; // <a2, b1>
@@ -179,6 +245,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nextB.push(((b1[i] ?? 0n) + uInv * (b2[i] ?? 0n)) % P);
         }
 
+        yield {
+            stepNumber: step,
+            entities: makeCells(nextA, nextB, bits),
+            edges: [],
+            description: `Fold with challenge u=${uSafe}: cross terms c1=${c1}, c2=${c2}, correction ${correction}.`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: {
+                rows: 2,
+                cols: bits,
+                value,
+                bits,
+                inRange,
+                rounds,
+                folded: Number(folded),
+                correction: Number(correction),
+                recovered: Number(folded),
+                accepted: false,
+                modulus,
+            },
+        };
+        step += 1;
+
         const before = folded;
         folded = inner(nextA, nextB);
         totalCorrection = (totalCorrection + correction) % P;
@@ -186,13 +275,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         va = nextA;
         vb = nextB;
 
-        const recovered = ((folded - totalCorrection) % P + P) % P;
+        const recovered = (((folded - totalCorrection) % P) + P) % P;
         yield {
             stepNumber: step,
             entities: makeCells(va, vb, bits),
             edges: [],
-            description: `Fold round ${rounds}: compress ${half * 2} entries to ${half}; cross term ${correction}; inner product ${before} becomes ${folded}. Recovered so far: ${recovered}.`,
-            codeLineNumber: 2,
+            description: `Replace the vectors with the folded pair: inner product ${before} becomes ${folded}. Recovered so far: ${recovered}.`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: {
                 rows: 2,
@@ -211,14 +300,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const recovered = ((folded - totalCorrection) % P + P) % P;
+    const recovered = (((folded - totalCorrection) % P) + P) % P;
     const accepted = recovered === BigInt(value) && inRange;
     yield {
         stepNumber: step,
         entities: makeCells(va, vb, bits),
         edges: [],
-        description: `After ${rounds} fold round(s) the recovered inner product is ${recovered}, equal to the value ${value}. Range argument accepted: ${accepted}. This toy gives no zero knowledge or security.`,
-        codeLineNumber: 5,
+        description: `After ${rounds} fold round(s) recover the original inner product from the final value and cross terms: ${recovered}.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols: bits,
+            value,
+            bits,
+            inRange,
+            rounds,
+            folded: Number(folded),
+            recovered: Number(recovered),
+            accepted,
+            modulus,
+            note: "toy model: no zero knowledge, not secure",
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(va, vb, bits),
+        edges: [],
+        description: `Accept when the recovered inner product ${recovered} equals the value ${value} and the value is in range: ${accepted}.`,
+        codeLineNumber: 7,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols: bits,
+            value,
+            bits,
+            inRange,
+            rounds,
+            folded: Number(folded),
+            recovered: Number(recovered),
+            accepted,
+            modulus,
+            note: "toy model: no zero knowledge, not secure",
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(va, vb, bits),
+        edges: [],
+        description: `Done: recovered value ${recovered}. This toy reveals the value and gives no secrecy guarantee.`,
+        codeLineNumber: 8,
         layout: "grid",
         meta: {
             rows: 2,

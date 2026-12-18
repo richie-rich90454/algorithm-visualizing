@@ -51,17 +51,24 @@ function makeBars(values: number[], current: number, done: boolean): VisualEntit
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { data?: number[]; w1?: number; w2?: number; gridSize?: number } | null) ?? {};
+    const task =
+        (input as { data?: number[]; w1?: number; w2?: number; gridSize?: number } | null) ?? {};
     const data = task.data ?? [0.4, 0.9, 0.2, 1.4, 0.6, 1.1, 0.3, 0.8];
     const w1 = typeof task.w1 === "number" && task.w1 >= 0 ? task.w1 : 1;
     const w2 = typeof task.w2 === "number" && task.w2 >= 0 ? task.w2 : 1;
-    const gridSize = typeof task.gridSize === "number" ? Math.max(10, Math.min(400, Math.floor(task.gridSize))) : 80;
+    const gridSize =
+        typeof task.gridSize === "number"
+            ? Math.max(10, Math.min(400, Math.floor(task.gridSize)))
+            : 80;
     const n = Math.max(1, data.length);
     const mean = data.reduce((a, b) => a + b, 0) / n;
     const second = data.reduce((a, b) => a + b * b, 0) / n;
     const low = 1 / (10 * mean + 1e-9);
     const high = 20 / (mean + 1e-9);
-    const lambdas = Array.from({ length: gridSize + 1 }, (_, i) => low + ((high - low) * i) / gridSize);
+    const lambdas = Array.from(
+        { length: gridSize + 1 },
+        (_, i) => low + ((high - low) * i) / gridSize,
+    );
 
     yield {
         stepNumber: 0,
@@ -70,9 +77,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Scanning ${gridSize + 1} candidate rates to minimize the GMM objective.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { gridSize, w1, w2, mean, second, lambdas, objective: [], estimate: 0, complete: false },
+        meta: {
+            gridSize,
+            w1,
+            w2,
+            mean,
+            second,
+            lambdas,
+            objective: [],
+            estimate: 0,
+            complete: false,
+        },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(gridSize + 1).fill(0), -1, false),
+        edges: [],
+        description: `Sample mean ${mean.toFixed(4)} and second moment ${second.toFixed(4)} define the moment targets.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            gridSize,
+            w1,
+            w2,
+            mean,
+            second,
+            lambdas,
+            objective: [],
+            estimate: 0,
+            complete: false,
+        },
+    };
     const values: number[] = [];
     let bestIndex = 0;
     for (let i = 0; i < lambdas.length; i += 1) {
@@ -86,13 +122,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Candidate rate ${(lambdas[i] as number).toFixed(4)}: objective ${Number.isFinite(value) ? value.toFixed(6) : "infinite"}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { gridSize, w1, w2, mean, second, lambdas, objective: [...values], estimate: lambdas[bestIndex] as number, complete: false },
+            meta: {
+                gridSize,
+                w1,
+                w2,
+                mean,
+                second,
+                lambdas,
+                objective: [...values],
+                estimate: lambdas[bestIndex] as number,
+                complete: false,
+            },
         };
         step += 1;
     }
 
     const left = lambdas[Math.max(0, bestIndex - 1)] as number;
     const right = lambdas[Math.min(gridSize, bestIndex + 1)] as number;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, gridSize + 1, false),
+        edges: [],
+        description: `Best grid candidate ${(lambdas[bestIndex] as number).toFixed(4)} is bracketed by ${left.toFixed(4)} and ${right.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            gridSize,
+            w1,
+            w2,
+            mean,
+            second,
+            lambdas,
+            objective: [...values],
+            estimate: lambdas[bestIndex] as number,
+            complete: false,
+        },
+    };
     const phi = (Math.sqrt(5) - 1) / 2;
     let a = left;
     let b = right;
@@ -110,9 +175,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, gridSize + 1, true),
         edges: [],
         description: `GMM complete: estimated rate ${estimate.toFixed(6)} from sample mean ${mean.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { gridSize, w1, w2, mean, second, lambdas, objective: values, estimate, complete: true },
+        meta: {
+            gridSize,
+            w1,
+            w2,
+            mean,
+            second,
+            lambdas,
+            objective: values,
+            estimate,
+            complete: true,
+        },
     };
 }
 
@@ -151,10 +226,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read data and nonnegative moment weights w1 and w2",
         "compute the sample mean and sample second moment",
-        "for each candidate rate in a grid evaluate the weighted squared gaps",
-        "record the candidate with the smallest objective",
+        "for each candidate rate in a grid evaluate the weighted squared gaps and record the smallest objective",
         "bracket that candidate with its two grid neighbors",
-        "refine the minimum by golden-section search; then report the estimated rate and the sample moments",
+        "done: refine by golden-section search and report the estimated rate and moments",
     ],
 };
 

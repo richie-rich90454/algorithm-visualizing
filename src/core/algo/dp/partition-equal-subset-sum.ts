@@ -66,9 +66,13 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const values: number[] = Array.isArray(input)
-        ? [...(input as number[])]
-        : [...(task.values ?? [1, 5, 11, 5])];
+    const values: number[] = (
+        Array.isArray(input)
+            ? [...(input as number[])]
+            : [...(Array.isArray(task.values) ? task.values : [1, 5, 11, 5])]
+    )
+        .slice(0, 12)
+        .map((v) => Math.max(0, Math.floor(Number(v)) || 0));
     const n = values.length;
     const total = values.reduce((sum, value) => sum + value, 0);
     const target = Math.floor(total / 2);

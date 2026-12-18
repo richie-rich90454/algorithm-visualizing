@@ -83,10 +83,12 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { length?: number; cuts?: number[] } | null) ?? {};
-    const length = typeof task.length === "number" ? task.length : 7;
-    const cuts = (task.cuts ?? [1, 3, 4, 5]).filter(
-        (cut) => cut > 0 && cut < length,
-    );
+    const length =
+        typeof task.length === "number" && Number.isFinite(task.length) ? task.length : 7;
+    const cuts = (Array.isArray(task.cuts) ? task.cuts : [1, 3, 4, 5])
+        .slice(0, 30)
+        .map((cut) => Number(cut))
+        .filter((cut) => Number.isFinite(cut) && cut > 0 && cut < length);
     let step = 0;
 
     if (length <= 0 || cuts.length === 0) {
@@ -104,9 +106,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const positions = [0, ...[...cuts].sort((a, b) => a - b), length];
     const m = positions.length;
-    const dp: number[][] = Array.from({ length: m }, () =>
-        new Array<number>(m).fill(0),
-    );
+    const dp: number[][] = Array.from({ length: m }, () => new Array<number>(m).fill(0));
 
     yield {
         stepNumber: step,
@@ -135,10 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const j = i + span;
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    dp,
-                    new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
-                ),
+                entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "comparing"]])),
                 edges: [],
                 description: `Interval (${i}, ${j}) spans ${(positions[j] ?? 0) - (positions[i] ?? 0)} units.`,
                 codeLineNumber: 2,
@@ -178,10 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             dp[i][j] = best;
             yield {
                 stepNumber: step,
-                entities: makeCells(
-                    dp,
-                    new Map<string, EntityState>([[`${i},${j}`, "sorted"]]),
-                ),
+                entities: makeCells(dp, new Map<string, EntityState>([[`${i},${j}`, "sorted"]])),
                 edges: [],
                 description: `dp[${i}][${j}] = ${best} with the first cut at ${bestK}.`,
                 codeLineNumber: 3,
@@ -195,10 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = dp[0]?.[m - 1] ?? 0;
     yield {
         stepNumber: step,
-        entities: makeCells(
-            dp,
-            new Map<string, EntityState>([[`0,${m - 1}`, "sorted"]]),
-        ),
+        entities: makeCells(dp, new Map<string, EntityState>([[`0,${m - 1}`, "sorted"]])),
         edges: [],
         description: `Answer: the minimum total cutting cost is ${answer}.`,
         codeLineNumber: 4,
@@ -209,26 +200,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Minimum Cost to Cut a Stick module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        intuition: "Cutting a stick costs the length of the piece being cut, so cutting a short piece first can be much cheaper. For a segment between two fixed positions, the first cut splits it into a left and a right segment that are then solved independently. The table stores the best total for every pair of endpoints.",
+        intuition:
+            "Cutting a stick costs the length of the piece being cut, so cutting a short piece first can be much cheaper. For a segment between two fixed positions, the first cut splits it into a left and a right segment that are then solved independently. The table stores the best total for every pair of endpoints.",
         invariants: [
             "dp[i][j] is the minimum cost to make every requested cut strictly inside positions i..j.",
             "Intervals are processed by increasing length, so both halves are already final when used.",
-            "Adjacent positions need no cut and cost zero."
+            "Adjacent positions need no cut and cost zero.",
         ],
-        correctness: "The first cut inside an interval is at some position k. It costs the full interval length and leaves two independent intervals, each solved optimally. Since every possible first cut is tried and the halves do not interact, the minimum is optimal. Induction on interval length proves the table correct.",
-        complexityRationale: "There are O(m^2) intervals and each tries O(m) cut positions, for O(m^3) time. The table stores O(m^2) values.",
+        correctness:
+            "The first cut inside an interval is at some position k. It costs the full interval length and leaves two independent intervals, each solved optimally. Since every possible first cut is tried and the halves do not interact, the minimum is optimal. Induction on interval length proves the table correct.",
+        complexityRationale:
+            "There are O(m^2) intervals and each tries O(m) cut positions, for O(m^3) time. The table stores O(m^2) values.",
         uses: [
             "Planning cuts on rods, pipes, or lumber",
             "Cost models for guillotine cutting",
-            "A clean example of interval dynamic programming"
+            "A clean example of interval dynamic programming",
         ],
         references: [
             "Cormen et al., Introduction to Algorithms, Chapter 15",
-            "LeetCode problem 1547, Minimum Cost to Cut a Stick"
+            "LeetCode problem 1547, Minimum Cost to Cut a Stick",
         ],
-        workedExample: "For a stick of length 7 with cuts at 1, 3, 4, and 5, cutting at 3 first costs 7, then the left piece of 3 and right piece of 4 cost 3 and 4, and the remaining cuts cost 2. The total is 16."
+        workedExample:
+            "For a stick of length 7 with cuts at 1, 3, 4, and 5, cutting at 3 first costs 7, then the left piece of 3 and right piece of 4 cost 3 and 4, and the remaining cuts cost 2. The total is 16.",
     },
     id: "minimum-cost-cut-stick",
     name: "Minimum Cost to Cut a Stick",

@@ -134,6 +134,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     shown = nums.length;
     yield frame(
+        `Decode the gamma prefixes to recover the buckets [${nums.map((n) => Math.floor(Math.sqrt(n))).join(", ")}].`,
+        6,
+    );
+    step += 1;
+    yield frame(`Read each offset field and rebuild [${zetaDecode(allBits).join(", ")}].`, 7);
+    step += 1;
+    yield frame(
         `Stream decodes to [${zetaDecode(allBits).join(", ")}]; round trip ${roundTrip ? "verified" : "failed"}.`,
         8,
     );

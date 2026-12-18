@@ -93,34 +93,108 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 1,
         entities: makeCells(data.chain, computing),
         edges: [],
-        description: `Compute the chain forward: tick i is the hash of tick i-1, so the work cannot be parallelized away.`,
+        description: `Set the first hash to the seed ${data.seed}.`,
         codeLineNumber: 1,
         layout: "grid",
-        meta: { ticks: data.ticks, seed: data.seed, verified: 0, phase: "compute", chain: data.chain },
+        meta: { ticks: data.ticks, seed: data.seed, verified: 0, phase: "seed", chain: data.chain },
+    };
+    yield {
+        stepNumber: 2,
+        entities: makeCells(data.chain, computing),
+        edges: [],
+        description: `Compute the chain forward: tick i is the hash of tick i-1, so the work cannot be parallelized away.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            ticks: data.ticks,
+            seed: data.seed,
+            verified: 0,
+            phase: "compute",
+            chain: data.chain,
+        },
+    };
+    yield {
+        stepNumber: 3,
+        entities: makeCells(data.chain, computing),
+        edges: [],
+        description: `Store the full sequence of ${data.chain.length} hash(es).`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: {
+            ticks: data.ticks,
+            seed: data.seed,
+            verified: 0,
+            phase: "store",
+            chain: data.chain,
+        },
     };
 
     const verifying: EntityState[] = data.chain.map((_, i) => (i === 0 ? "comparing" : "active"));
     yield {
-        stepNumber: 2,
+        stepNumber: 4,
         entities: makeCells(data.chain, verifying),
         edges: [],
-        description: `Verify each link by hashing the predecessor and comparing with the recorded value.`,
-        codeLineNumber: 2,
+        description: `Recompute each link during verification by hashing the predecessor.`,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { ticks: data.ticks, seed: data.seed, verified: 0, phase: "verify", chain: data.chain },
+        meta: {
+            ticks: data.ticks,
+            seed: data.seed,
+            verified: 0,
+            phase: "verify",
+            chain: data.chain,
+        },
+    };
+    yield {
+        stepNumber: 5,
+        entities: makeCells(data.chain, verifying),
+        edges: [],
+        description: `Compare every recomputed hash with the stored hash.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            ticks: data.ticks,
+            seed: data.seed,
+            verified: 0,
+            phase: "compare",
+            chain: data.chain,
+        },
+    };
+    yield {
+        stepNumber: 6,
+        entities: makeCells(data.chain, verifying),
+        edges: [],
+        description: data.verified
+            ? "Every link matches, so no mismatch is found."
+            : "A mismatch is found, so the timeline is rejected at the first bad link.",
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            ticks: data.ticks,
+            seed: data.seed,
+            verified: data.verified ? 1 : 0,
+            phase: "mismatch",
+            chain: data.chain,
+        },
     };
 
     const final: EntityState[] = data.chain.map(() => (data.verified ? "sorted" : "error"));
     yield {
-        stepNumber: 3,
+        stepNumber: 7,
         entities: makeCells(data.chain, final),
         edges: [],
         description: data.verified
-            ? `All ${data.ticks} tick(s) verify; the chain fixes a trustworthy order for timestamped events.`
-            : "A link in the hash chain failed verification; the claimed elapsed time is invalid.",
-        codeLineNumber: 4,
+            ? `Done: all ${data.ticks} tick(s) verify; the chain fixes a trustworthy order for timestamped events.`
+            : "Done: a link in the hash chain failed verification; the claimed elapsed time is invalid.",
+        codeLineNumber: 7,
         layout: "grid",
-        meta: { ticks: data.ticks, seed: data.seed, verified: data.verified ? 1 : 0, chain: data.chain, phase: "done" },
+        meta: {
+            ticks: data.ticks,
+            seed: data.seed,
+            verified: data.verified ? 1 : 0,
+            chain: data.chain,
+            phase: "done",
+        },
     };
 }
 

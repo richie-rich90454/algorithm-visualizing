@@ -19,4 +19,12 @@ describe("American Flag Sort", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("sorts the input, including negative values", () => {
+        const input = [4, 1, 3, 1, 2, -1];
+        const frames = [...mod.run(input)];
+        const final = frames[frames.length - 1]!;
+        expect(final.entities.map((entity) => entity.value)).toEqual(
+            [...input].sort((a, b) => a - b),
+        );
+    });
 });

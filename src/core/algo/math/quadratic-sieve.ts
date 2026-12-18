@@ -11,13 +11,22 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 function gcd(a: number, b: number): number {
-    a = Math.abs(a); b = Math.abs(b);
-    while (b) { [a, b] = [b, a % b]; }
+    a = Math.abs(a);
+    b = Math.abs(b);
+    while (b) {
+        [a, b] = [b, a % b];
+    }
     return a;
 }
 function modPow(base: number, exp: number, mod: number): number {
-    let r = 1, x = ((base % mod) + mod) % mod, e = exp;
-    while (e > 0) { if (e % 2 === 1) r = (r * x) % mod; x = (x * x) % mod; e = Math.floor(e / 2); }
+    let r = 1,
+        x = ((base % mod) + mod) % mod,
+        e = exp;
+    while (e > 0) {
+        if (e % 2 === 1) r = (r * x) % mod;
+        x = (x * x) % mod;
+        e = Math.floor(e / 2);
+    }
     return r;
 }
 function isResidue(a: number, p: number): boolean {
@@ -27,12 +36,16 @@ function isResidue(a: number, p: number): boolean {
 function primesUpTo(bound: number): number[] {
     const sieve = new Array(bound + 1).fill(true);
     sieve[0] = sieve[1] = false;
-    for (let i = 2; i * i <= bound; i += 1) if (sieve[i]) for (let j = i * i; j <= bound; j += i) sieve[j] = false;
+    for (let i = 2; i * i <= bound; i += 1)
+        if (sieve[i]) for (let j = i * i; j <= bound; j += i) sieve[j] = false;
     const primes: number[] = [];
     for (let i = 2; i <= bound; i += 1) if (sieve[i]) primes.push(i);
     return primes;
 }
-function cells(entries: Array<{ label: string; value: number | string }>, active: number): VisualEntity[] {
+function cells(
+    entries: Array<{ label: string; value: number | string }>,
+    active: number,
+): VisualEntity[] {
     return entries.map((entry, i) => ({
         id: `cell-${i}`,
         type: "cell",
@@ -49,8 +62,12 @@ function cells(entries: Array<{ label: string; value: number | string }>, active
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; B?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.max(15, Math.trunc(task.n)) : 8051;
-    const B = typeof task.B === "number" ? Math.max(5, Math.trunc(task.B)) : 20;
+    // shortcut: n and B are capped so the number arithmetic stays exact and the sieve stays small
+    const n =
+        typeof task.n === "number"
+            ? Math.max(15, Math.min(1_000_000_000, Math.trunc(task.n)))
+            : 8051;
+    const B = typeof task.B === "number" ? Math.max(5, Math.min(1000, Math.trunc(task.B))) : 20;
     const base = [-1, ...primesUpTo(B).filter((p) => p > 1 && isResidue(n, p))];
     const startX = Math.ceil(Math.sqrt(n));
     const relations: Array<{ x: number; q: number; vec: number[]; exp: number[] }> = [];
@@ -58,7 +75,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step++,
-        entities: cells([{ label: "n", value: n }, { label: "B", value: B }, { label: "sqrt(n)", value: startX }], 2),
+        entities: cells(
+            [
+                { label: "n", value: n },
+                { label: "B", value: B },
+                { label: "sqrt(n)", value: startX },
+            ],
+            2,
+        ),
         edges: [],
         description: `Sieve Q(x)=x^2-${n} near x=${startX} with factor base ${base.join(", ")}.`,
         codeLineNumber: 0,
@@ -73,17 +97,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let rest = q;
         for (let i = 0; i < base.length; i += 1) {
             const p = base[i]!;
-            if (p === -1) { if (rest < 0) { vec[i] = 1; exp[i] = 1; rest = -rest; } continue; }
-            while (rest % p === 0) { exp[i] += 1; vec[i] ^= 1; rest /= p; }
+            if (p === -1) {
+                if (rest < 0) {
+                    vec[i] = 1;
+                    exp[i] = 1;
+                    rest = -rest;
+                }
+                continue;
+            }
+            while (rest % p === 0) {
+                exp[i] += 1;
+                vec[i] ^= 1;
+                rest /= p;
+            }
         }
         if (rest === 1) relations.push({ x, q, vec, exp });
         if (rest === 1 && relations.length <= 12) {
             yield {
                 stepNumber: step++,
-                entities: cells([{ label: "x", value: x }, { label: "Q(x)", value: q }, { label: "found", value: relations.length }], 2),
+                entities: cells(
+                    [
+                        { label: "x", value: x },
+                        { label: "Q(x)", value: q },
+                        { label: "found", value: relations.length },
+                    ],
+                    2,
+                ),
                 edges: [],
                 description: `Q(${x}) = ${q} is ${base.join(",")}-smooth; relation ${relations.length} recorded.`,
-                codeLineNumber: 1,
+                codeLineNumber: relations.length % 2 === 1 ? 1 : 2,
                 layout: "grid",
                 meta: { n, B, x, q, relations: relations.length },
             };
@@ -94,11 +136,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let X = 0;
     let Y = 0;
     const m = relations.length;
-    const rows = relations.map((rel, i) => ({ bits: rel.vec.slice(), id: Math.pow(2, i) }));
+    const rows = relations.map((rel, i) => ({ bits: rel.vec.slice(), id: 1n << BigInt(i) }));
     let pivotCol = 0;
     for (let c = 0; c < base.length && pivotCol < m; c += 1) {
         let pivot = -1;
-        for (let r = pivotCol; r < m; r += 1) if (rows[r]!.bits[c]) { pivot = r; break; }
+        for (let r = pivotCol; r < m; r += 1)
+            if (rows[r]!.bits[c]) {
+                pivot = r;
+                break;
+            }
         if (pivot === -1) continue;
         [rows[pivotCol], rows[pivot]] = [rows[pivot]!, rows[pivotCol]!];
         for (let r = 0; r < m; r += 1) {
@@ -110,13 +156,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     for (const row of rows) {
-        if (!row.bits.every((v) => v === 0) || row.id === 0) continue;
+        if (!row.bits.every((v) => v === 0) || row.id === 0n) continue;
         let productX = 1;
         const exponents = new Array(base.length).fill(0);
         for (let i = 0; i < m; i += 1) {
-            if (Math.floor(row.id / Math.pow(2, i)) % 2 !== 1) continue;
+            if (((row.id >> BigInt(i)) & 1n) !== 1n) continue;
             productX = (productX * relations[i]!.x) % n;
-            relations[i]!.exp.forEach((v, k) => { exponents[k] += v; });
+            relations[i]!.exp.forEach((v, k) => {
+                exponents[k] += v;
+            });
         }
         let productY = 1;
         for (let k = 0; k < base.length; k += 1) {
@@ -124,25 +172,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (p === -1) continue;
             for (let e = 0; e < exponents[k]! / 2; e += 1) productY = (productY * p) % n;
         }
-        X = productX; Y = productY;
+        X = productX;
+        Y = productY;
         for (const f of [gcd(X - Y, n), gcd(X + Y, n)]) {
-            if (f > 1 && f < n) { factor = f; break; }
+            if (f > 1 && f < n) {
+                factor = f;
+                break;
+            }
         }
         if (factor) break;
     }
 
     yield {
         stepNumber: step++,
-        entities: cells([{ label: "relations", value: relations.length }, { label: "X", value: X }, { label: "Y", value: Y }], 2),
+        entities: cells(
+            [
+                { label: "relations", value: relations.length },
+                { label: "X", value: X },
+                { label: "Y", value: Y },
+            ],
+            2,
+        ),
         edges: [],
         description: `GF(2) elimination found ${relations.length} relations; congruence X=${X}, Y=${Y} with X^2 = Y^2 mod ${n}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { n, B, relations: relations.length, X, Y },
     };
     yield {
         stepNumber: step,
-        entities: cells([{ label: "n", value: n }, { label: "factor", value: factor }, { label: "cofactor", value: factor ? n / factor : 0 }], 2),
+        entities: cells(
+            [
+                { label: "n", value: n },
+                { label: "factor", value: factor },
+                { label: "cofactor", value: factor ? n / factor : 0 },
+            ],
+            2,
+        ),
         edges: [],
         description: factor
             ? `Done: gcd(X-Y, n) = ${factor}; ${n} = ${factor} * ${n / factor}.`
@@ -163,11 +229,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "choose smoothness bound B and factor base of primes with n a quadratic residue",
-        "for x near sqrt(n), test whether Q(x)=x^2-n factors fully over the base; record each smooth Q(x) as a parity vector of prime exponents",
+        "for x near sqrt(n), test whether Q(x)=x^2-n factors fully over the base",
+        "record each smooth Q(x) as a parity vector of prime exponents",
         "use Gaussian elimination over GF(2) to find a dependency of vectors",
-        "multiply the matching x values into X and halve exponents into Y",
-        "set factor <- gcd(X-Y, n); done: return a nontrivial factor or increase B",
-        ],
+        "multiply the matching x values into X and halve exponents into Y; set factor <- gcd(X-Y, n); done: return a nontrivial factor or increase B",
+    ],
     education: {
         intuition:
             "If two numbers square to the same value modulo n but are not plus or minus each other, their difference shares a factor with n. The sieve hunts for many values x^2-n that factor completely over a small prime base; combining enough of them by matching exponent parities forces such a pair of squares.",

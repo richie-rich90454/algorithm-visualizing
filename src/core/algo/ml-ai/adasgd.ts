@@ -49,19 +49,20 @@ function lossAt(w: number, target: number): number {
 
 /** The AdaSGD generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             target?: number;
             start?: number;
             iterations?: number;
             learningRate?: number;
             momentum?: number;
             epsilon?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const target = typeof task.target === "number" ? task.target : 3;
     const start = typeof task.start === "number" ? task.start : 0;
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 30;
+    const iterations = Number.isFinite(task.iterations)
+        ? Math.min(1000, Math.max(1, Math.floor(task.iterations as number)))
+        : 30;
     const rate = typeof task.learningRate === "number" ? task.learningRate : 0.5;
     const momentum = typeof task.momentum === "number" ? task.momentum : 0.9;
     const epsilon = typeof task.epsilon === "number" ? task.epsilon : 1e-8;
@@ -96,7 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(history, history.length - 1),
             edges: [],
             description: `Iteration ${iteration}: gradient ${gradient.toFixed(3)}, adaptive step ${((rate * velocity) / (Math.sqrt(accumulated) + epsilon)).toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: iteration < iterations ? 5 : 7,
+            codeLineNumber: 1 + ((iteration - 1) % 4),
             layout: "point",
             meta: { iteration, weight: w, loss, gradient, velocity, accumulated },
         };
@@ -108,9 +109,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(history, -1),
         edges: [],
         description: `Finished after ${iterations} iteration(s); weight ${w.toFixed(4)}, loss ${lossAt(w, target).toFixed(6)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
-        meta: { iteration: iterations, weight: w, loss: lossAt(w, target), converged: lossAt(w, target) < 0.01, accumulated },
+        meta: {
+            iteration: iterations,
+            weight: w,
+            loss: lossAt(w, target),
+            converged: lossAt(w, target) < 0.01,
+            accumulated,
+        },
     };
 }
 
@@ -152,10 +159,8 @@ const module: AlgorithmModule = {
         "for each iteration compute the gradient of the loss",
         "update velocity as momentum times velocity plus gradient",
         "add the squared gradient to the accumulator",
-        "divide learning rate times velocity by square root of the accumulator",
-        "subtract that adaptive step from the weight",
-        "record the new loss on the curve",
-        "done: report the final weight and loss",
+        "divide learning rate times velocity by square root of the accumulator and subtract it from the weight",
+        "record the new loss on the curve; done: report the final weight and loss",
     ],
 };
 

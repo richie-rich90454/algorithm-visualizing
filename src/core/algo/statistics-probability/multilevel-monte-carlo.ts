@@ -68,11 +68,22 @@ function variance(values: number[]): number {
     return values.reduce((sum, value) => sum + (value - m) ** 2, 0) / (values.length - 1);
 }
 
-function makeCells(costs: number[], variances: number[], samples: number[], means: number[], active: number, done: boolean): VisualEntity[] {
+function makeCells(
+    costs: number[],
+    variances: number[],
+    samples: number[],
+    means: number[],
+    active: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const columns = [
         (l: number) => ({ label: costs[l]!.toFixed(0), value: costs[l]!, role: "cost" }),
-        (l: number) => ({ label: variances[l]!.toFixed(4), value: variances[l]!, role: "variance" }),
+        (l: number) => ({
+            label: variances[l]!.toFixed(4),
+            value: variances[l]!,
+            role: "variance",
+        }),
         (l: number) => ({ label: samples[l]!.toFixed(0), value: samples[l]!, role: "samples" }),
         (l: number) => ({ label: means[l]!.toFixed(4), value: means[l]!, role: "mean" }),
     ];
@@ -84,7 +95,13 @@ function makeCells(costs: number[], variances: number[], samples: number[], mean
                 type: "cell" as const,
                 label: cell.label,
                 value: cell.value,
-                state: done ? "sorted" : l === active ? "comparing" : l < active ? "visited" : "idle",
+                state: done
+                    ? "sorted"
+                    : l === active
+                      ? "comparing"
+                      : l < active
+                        ? "visited"
+                        : "idle",
                 x: col,
                 y: l,
                 width: 0,
@@ -140,7 +157,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const proportions = Array.from({ length: count }, (_, l) => Math.sqrt(Math.max(0, variances[l] ?? 0) / (costs[l] ?? 1)));
+    const proportions = Array.from({ length: count }, (_, l) =>
+        Math.sqrt(Math.max(0, variances[l] ?? 0) / (costs[l] ?? 1)),
+    );
     const sumProportions = proportions.reduce((a, b) => a + b, 0);
     yield {
         stepNumber: step,
@@ -154,8 +173,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const maxSamples = 20000;
+    // Optimal N_l = sqrt(V_l / C_l) * sum_j sqrt(V_j C_j) / epsilon^2 for a variance target.
+    const costWeight = costs.reduce(
+        (sum, cost, l) => sum + Math.sqrt(Math.max(0, variances[l] ?? 0) * cost),
+        0,
+    );
     for (let l = 0; l < count; l += 1) {
-        samples[l] = Math.min(maxSamples, Math.max(pilot, Math.ceil(((proportions[l] ?? 0) * sumProportions) / (epsilon * epsilon))));
+        const weight = Math.sqrt(Math.max(0, variances[l] ?? 0) / (costs[l] ?? 1));
+        samples[l] = Math.min(
+            maxSamples,
+            Math.max(pilot, Math.ceil((weight * costWeight) / (epsilon * epsilon))),
+        );
     }
     yield {
         stepNumber: step,
@@ -200,7 +228,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const estimatorVariance = levelVariances.reduce((sum, value, l) => sum + value / Math.max(1, samples[l] ?? 1), 0);
+    const estimatorVariance = levelVariances.reduce(
+        (sum, value, l) => sum + value / Math.max(1, samples[l] ?? 1),
+        0,
+    );
     const error = Math.sqrt(estimatorVariance);
     const totalCost = samples.reduce((sum, value, l) => sum + value * (costs[l] ?? 1), 0);
     yield {

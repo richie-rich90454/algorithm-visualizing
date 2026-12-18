@@ -81,9 +81,14 @@ function makeBars(
 /** The Baldwin method generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BaldwinInput | null) ?? {};
-    const rankings = Array.isArray(task.rankings)
+    const rawRankings = Array.isArray(task.rankings)
         ? task.rankings.map((ballot) => ballot.map(Number))
         : DEFAULT_RANKINGS.map((ballot) => [...ballot]);
+    // Renumber candidate ids to 0..k-1: a sparse id (say 1000) would otherwise
+    // size the score arrays and the round loop by the largest id, not the count.
+    const ids = [...new Set(rawRankings.flat())].sort((a, b) => a - b);
+    const rank = new Map(ids.map((id, position) => [id, position] as const));
+    const rankings = rawRankings.map((ballot) => ballot.map((id) => rank.get(id) ?? 0));
     const candidates = Math.max(1, ...rankings.flat().map((candidate) => candidate + 1));
     const survivors = new Set<number>(Array.from({ length: candidates }, (_, index) => index));
     const eliminated = new Set<number>();

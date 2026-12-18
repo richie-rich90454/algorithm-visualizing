@@ -58,7 +58,10 @@ function oracle(graph: Record<string, string[]>): number {
     let best = 0;
     const seen = new Set<string>();
     const key = (rows: number[], count: number): string =>
-        rows.slice(0, count).sort((a, b) => a - b).join(",");
+        rows
+            .slice(0, count)
+            .sort((a, b) => a - b)
+            .join(",");
     const recurse = (rows: number[], count: number): void => {
         const signature = key(rows, count);
         if (seen.has(signature)) {

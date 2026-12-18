@@ -34,12 +34,7 @@ interface Node {
     prev: Node | null;
 }
 
-function makeCells(
-    m: number,
-    n: number,
-    matches: Set<string>,
-    path: Set<string>,
-): VisualEntity[] {
+function makeCells(m: number, n: number, matches: Set<string>, path: Set<string>): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let i = 0; i < m; i += 1) {
         for (let j = 0; j < n; j += 1) {
@@ -69,8 +64,8 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: string; b?: string } | null) ?? {};
-    const a = typeof task.a === "string" ? task.a : "ABCBDAB";
-    const b = typeof task.b === "string" ? task.b : "BDCABA";
+    const a = typeof task.a === "string" ? task.a.slice(0, 30) : "ABCBDAB";
+    const b = typeof task.b === "string" ? task.b.slice(0, 30) : "BDCABA";
     const m = a.length;
     const n = b.length;
 
@@ -116,7 +111,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Visit match position ${j} for a[${i}] in decreasing order.`,
                 codeLineNumber: 2,
                 layout: "grid",
-                meta: { rows: m, cols: n, lcsLength: L, threshold: [...threshold], matches: matches.size, i, j },
+                meta: {
+                    rows: m,
+                    cols: n,
+                    lcsLength: L,
+                    threshold: [...threshold],
+                    matches: matches.size,
+                    i,
+                    j,
+                },
             };
             step += 1;
             let k = 0;
@@ -143,7 +146,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Largest k with threshold < ${j} is ${k}: extend to length ${newLen}, threshold length now ${L}.`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: { rows: m, cols: n, lcsLength: L, threshold: [...threshold], matches: matches.size, i, j, k },
+                meta: {
+                    rows: m,
+                    cols: n,
+                    lcsLength: L,
+                    threshold: [...threshold],
+                    matches: matches.size,
+                    i,
+                    j,
+                    k,
+                },
             };
             step += 1;
         }
@@ -154,7 +166,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `After scanning a[${i}] = ${a[i]}, LCS threshold length is ${L}.`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: m, cols: n, lcsLength: L, threshold: [...threshold], matches: matches.size },
+            meta: {
+                rows: m,
+                cols: n,
+                lcsLength: L,
+                threshold: [...threshold],
+                matches: matches.size,
+            },
         };
         step += 1;
     }
@@ -177,7 +195,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Backtracked the link chain to recover "${lcs}".`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: m, cols: n, lcsLength: L, lcs, threshold: [...threshold], matches: matches.size },
+        meta: {
+            rows: m,
+            cols: n,
+            lcsLength: L,
+            lcs,
+            threshold: [...threshold],
+            matches: matches.size,
+        },
     };
     step += 1;
 
@@ -188,7 +213,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `LCS length ${L}; one longest common subsequence is "${lcs}".`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { rows: m, cols: n, lcsLength: L, lcs, threshold: [...threshold], matches: matches.size },
+        meta: {
+            rows: m,
+            cols: n,
+            lcsLength: L,
+            lcs,
+            threshold: [...threshold],
+            matches: matches.size,
+        },
     };
 }
 

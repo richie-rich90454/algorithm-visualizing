@@ -265,8 +265,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let colorIndex = 0;
     for (const root of roots) {
         const bucket = netByComponent.get(root) ?? [];
-        const subgroup = bucket.reduce((acc, net) => gcd(acc, net), m);
-        const cosetCount = subgroup;
+        const cosetCount = bucket.reduce((acc, net) => gcd(acc, net), m);
         const members = vertices.filter((v) => {
             let cursor = v;
             while (parent.get(cursor) !== null && parent.get(cursor) !== undefined) {
@@ -274,32 +273,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             return cursor === root;
         });
-        for (let coset = 0; coset < cosetCount; coset += 1) {
-            const color = palette[colorIndex % palette.length] ?? "idle";
-            colorIndex += 1;
-            for (const v of members) {
-                for (let k = 0; k < m; k += 1) {
-                    if (k % cosetCount !== coset) {
-                        continue;
-                    }
-                    const id = `node-${v}@${k}`;
-                    componentOf.set(id, coset);
-                    liftNodes.push({
-                        id,
-                        type: "node",
-                        label: `${v}${k}`,
-                        value: k,
-                        state: color,
-                        x: 0,
-                        y: 0,
-                        width: 0,
-                        height: 0,
-                        metadata: { copy: k },
-                    });
-                }
+        const colorBase = colorIndex;
+        colorIndex += cosetCount;
+        for (const v of members) {
+            for (let k = 0; k < m; k += 1) {
+                // The component invariant is k - potential[v] modulo the subgroup order.
+                const coset =
+                    (((k - (potential.get(v) ?? 0)) % cosetCount) + cosetCount) % cosetCount;
+                const id = `node-${v}@${k}`;
+                componentOf.set(id, coset);
+                liftNodes.push({
+                    id,
+                    type: "node",
+                    label: `${v}${k}`,
+                    value: k,
+                    state: palette[(colorBase + coset) % palette.length] ?? "idle",
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
+                    metadata: { copy: k },
+                });
             }
         }
     }
+    const liftSeen = new Set<string>();
     for (const [u, v, voltage] of rawEdges) {
         if (!potential.has(u) || !potential.has(v)) {
             continue;
@@ -310,8 +308,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!componentOf.has(sourceId) || !componentOf.has(targetId)) {
                 continue;
             }
+            const id = `edge-${sourceId}-${targetId}`;
+            if (liftSeen.has(id)) continue;
+            liftSeen.add(id);
             liftEdges.push({
-                id: `edge-${sourceId}-${targetId}`,
+                id,
                 sourceId,
                 targetId,
                 label: String(normalize(voltage)),
@@ -320,14 +321,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
         }
     }
+    const liftAdjacency = new Map<string, string[]>(liftNodes.map((node) => [node.id, []]));
+    for (const edge of liftEdges) {
+        liftAdjacency.get(edge.sourceId)?.push(edge.targetId);
+        liftAdjacency.get(edge.targetId)?.push(edge.sourceId);
+    }
+    const seenLift = new Set<string>();
+    let tracedComponents = 0;
+    for (const node of liftNodes) {
+        if (seenLift.has(node.id)) continue;
+        tracedComponents += 1;
+        const stack = [node.id];
+        seenLift.add(node.id);
+        while (stack.length > 0) {
+            const current = stack.pop() as string;
+            for (const next of liftAdjacency.get(current) ?? []) {
+                if (seenLift.has(next)) continue;
+                seenLift.add(next);
+                stack.push(next);
+            }
+        }
+    }
     yield {
         stepNumber: step++,
         entities: liftNodes.map((node) => ({ ...node })),
         edges: liftEdges.map((edge) => ({ ...edge })),
-        description: `Lifted graph: ${liftNodes.length} vertices and ${liftEdges.length} edges over ${m} copies.`,
+        description: `Lifted graph: ${liftNodes.length} vertices and ${liftEdges.length} edges over ${m} copies; a traversal traces ${tracedComponents} component(s), matching the algebraic count ${components}.`,
         codeLineNumber: 8,
         layout: "graph",
-        meta: { components, copies: m, liftedVertices: liftNodes.length },
+        meta: {
+            components,
+            tracedComponents,
+            copies: m,
+            liftedVertices: liftNodes.length,
+        },
     };
 
     // ---- Line 9: the answer. ----

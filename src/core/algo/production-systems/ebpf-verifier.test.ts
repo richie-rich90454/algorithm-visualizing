@@ -166,6 +166,37 @@ describe("eBPF verifier", () => {
         expect(frames[frames.length - 1]!.meta["verdict"]).toBe("rejected");
     });
 
+    it("checks exactly the stack slots an access touches", () => {
+        const program: ToyInstr[] = [
+            { op: "mov-imm", dst: 3, imm: 7 },
+            { op: "store", base: 10, off: -8, src: 3, size: 1 },
+            { op: "load", dst: 4, base: 10, off: -8, size: 1 },
+            { op: "store", base: 10, off: -25, src: 3, size: 8 },
+            { op: "load", dst: 5, base: 10, off: -25, size: 8 },
+            { op: "mov-imm", dst: 0, imm: 1 },
+            { op: "exit" },
+        ];
+        const result = verify(program, 20);
+        expect(result.verdict).toBe("accepted");
+        const uninitialized: ToyInstr[] = [
+            { op: "load", dst: 4, base: 10, off: -8, size: 1 },
+            { op: "mov-imm", dst: 0, imm: 1 },
+            { op: "exit" },
+        ];
+        expect(verify(uninitialized, 20).verdict).toBe("rejected");
+    });
+
+    it("caps state exploration when the abstract state never repeats", () => {
+        const program: ToyInstr[] = [
+            { op: "mov-ctx", dst: 1 },
+            { op: "add", dst: 1, imm: 1 },
+            { op: "ja", off: -2 },
+        ];
+        const result = verify(program, 20);
+        expect(result.verdict).toBe("rejected");
+        expect(result.errors.some((error) => error.includes("state limit"))).toBe(true);
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;

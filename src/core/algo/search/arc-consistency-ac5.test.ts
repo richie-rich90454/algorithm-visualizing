@@ -53,7 +53,9 @@ function ac3(input: Input): Map<string, Set<number>> {
         const allowed = rel.get(`${xi}->${xj}`) ?? new Set<string>();
         let changed = false;
         for (const value of [...(domains.get(xi) as Set<number>)]) {
-            const supported = [...(domains.get(xj) as Set<number>)].some((other) => allowed.has(`${value},${other}`));
+            const supported = [...(domains.get(xj) as Set<number>)].some((other) =>
+                allowed.has(`${value},${other}`),
+            );
             if (!supported) {
                 (domains.get(xi) as Set<number>).delete(value);
                 changed = true;
@@ -114,13 +116,36 @@ describe("AC-5 Arc Consistency", () => {
         const cases: Input[] = [
             {
                 domains: { X: [1, 2, 3], Y: [1, 2, 3] },
-                constraints: [{ a: "X", b: "Y", pairs: [[1, 1], [2, 2]] }],
+                constraints: [
+                    {
+                        a: "X",
+                        b: "Y",
+                        pairs: [
+                            [1, 1],
+                            [2, 2],
+                        ],
+                    },
+                ],
             },
             {
                 domains: { X: [1, 2], Y: [2, 3], Z: [3, 4] },
                 constraints: [
-                    { a: "X", b: "Y", pairs: [[1, 2], [2, 3]] },
-                    { a: "Y", b: "Z", pairs: [[2, 3], [3, 4]] },
+                    {
+                        a: "X",
+                        b: "Y",
+                        pairs: [
+                            [1, 2],
+                            [2, 3],
+                        ],
+                    },
+                    {
+                        a: "Y",
+                        b: "Z",
+                        pairs: [
+                            [2, 3],
+                            [3, 4],
+                        ],
+                    },
                     { a: "X", b: "Z", pairs: [[1, 4]] },
                 ],
             },
@@ -130,7 +155,16 @@ describe("AC-5 Arc Consistency", () => {
             },
             {
                 domains: { A: [1, 2], B: [] },
-                constraints: [{ a: "A", b: "B", pairs: [[1, 1], [2, 2]] }],
+                constraints: [
+                    {
+                        a: "A",
+                        b: "B",
+                        pairs: [
+                            [1, 1],
+                            [2, 2],
+                        ],
+                    },
+                ],
             },
         ];
         for (const input of cases) {
@@ -150,7 +184,9 @@ describe("AC-5 Arc Consistency", () => {
         const rel = relation(input.constraints);
         for (const c of input.constraints) {
             for (const a of got.get(c.a) as Set<number>) {
-                const supported = [...(got.get(c.b) as Set<number>)].some((b) => rel.get(`${c.a}->${c.b}`)?.has(`${a},${b}`));
+                const supported = [...(got.get(c.b) as Set<number>)].some((b) =>
+                    rel.get(`${c.a}->${c.b}`)?.has(`${a},${b}`),
+                );
                 expect(supported).toBe(true);
             }
         }

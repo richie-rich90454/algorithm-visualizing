@@ -50,12 +50,20 @@ export function rangerStep(
     params: number[],
     grads: number[],
     state: RangerState,
-    config: { lr?: number; beta1?: number; beta2?: number; eps?: number; alpha?: number; lookaheadEvery?: number } = {},
+    config: {
+        lr?: number;
+        beta1?: number;
+        beta2?: number;
+        eps?: number;
+        alpha?: number;
+        lookaheadEvery?: number;
+    } = {},
 ) {
     const d = params.length;
     const lr = config.lr ?? 0.01;
-    const b1 = config.beta1 ?? 0.9;
-    const b2 = config.beta2 ?? 0.9;
+    // Clamp below one so the bias correction and rhoInf stay finite.
+    const b1 = Math.min(0.9999, Math.max(0, config.beta1 ?? 0.9));
+    const b2 = Math.min(0.9999, Math.max(0, config.beta2 ?? 0.9));
     const eps = config.eps ?? 1e-8;
     const alpha = config.alpha ?? 0.5;
     const every = Math.max(1, config.lookaheadEvery ?? 5);
@@ -87,16 +95,30 @@ export function rangerStep(
     }
 
     const stepVec = mhat.map((value, i) => (rect * value) / (Math.sqrt(vhat[i] ?? 0) + eps));
-    const fast = state.slow.map((base, i) => base - lr * (stepVec[i] ?? 0));
+    // params are the fast weights; the slow copy only absorbs them on lookahead steps.
+    const fast = params.map((base, i) => base - lr * (stepVec[i] ?? 0));
     const applied = t % every === 0;
-    const slow = state.slow.map((base, i) => (applied ? base + alpha * ((fast[i] ?? 0) - base) : base));
+    const slow = state.slow.map((base, i) =>
+        applied ? base + alpha * ((fast[i] ?? 0) - base) : base,
+    );
 
     return { t, centered, m, v, mhat, vhat, rho, rect, stepVec, fast, slow, applied };
 }
 
-function bars(values: number[], mode: "idle" | "grad" | "moment" | "fast" | "slow"): VisualEntity[] {
+function bars(
+    values: number[],
+    mode: "idle" | "grad" | "moment" | "fast" | "slow",
+): VisualEntity[] {
     const state: EntityState =
-        mode === "idle" ? "idle" : mode === "grad" ? "comparing" : mode === "moment" ? "active" : mode === "fast" ? "highlight" : "sorted";
+        mode === "idle"
+            ? "idle"
+            : mode === "grad"
+              ? "comparing"
+              : mode === "moment"
+                ? "active"
+                : mode === "fast"
+                  ? "highlight"
+                  : "sorted";
     return values.map((value, index) => ({
         id: `p-${index}`,
         type: "bar" as const,
@@ -235,9 +257,7 @@ const module: AlgorithmModule = {
         "center the gradients by subtracting their mean",
         "update first and second moment estimates",
         "bias-correct the moments and compute RAdam rectification",
-        "form the fast weights with the rectified adaptive step",
-        "every few steps interpolate the slow weights toward the fast weights",
-        "done: report the updated slow weights",
+        "form the fast weights with the rectified adaptive step; every few steps interpolate the slow weights toward the fast weights; done: report the updated slow weights",
     ],
 };
 

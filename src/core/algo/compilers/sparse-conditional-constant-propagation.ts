@@ -57,24 +57,45 @@ const DEFAULT_BLOCKS: Block[] = [
     },
     { succ: [3], instrs: [{ op: "add", def: "y", left: "n", right: 1 }, { op: "jump" }] },
     { succ: [3], instrs: [{ op: "const", def: "z", value: 3 }, { op: "jump" }] },
-    { succ: [4, 5], instrs: [{ op: "phi", def: "w", args: ["y", "z"] }, { op: "br", cond: "w", cmp: "<", other: 0 }] },
-    { succ: [], instrs: [{ op: "add", def: "p", left: "w", right: 1 }, { op: "add", def: "u", left: "z", right: 1 }, { op: "exit" }] },
+    {
+        succ: [4, 5],
+        instrs: [
+            { op: "phi", def: "w", args: ["y", "z"] },
+            { op: "br", cond: "w", cmp: "<", other: 0 },
+        ],
+    },
+    {
+        succ: [],
+        instrs: [
+            { op: "add", def: "p", left: "w", right: 1 },
+            { op: "add", def: "u", left: "z", right: 1 },
+            { op: "exit" },
+        ],
+    },
     { succ: [], instrs: [{ op: "const", def: "q", value: 2 }, { op: "exit" }] },
 ];
 
 function normalize(input: unknown): Block[] {
     const task = (input as { blocks?: unknown } | null) ?? {};
     if (!Array.isArray(task.blocks) || task.blocks.length === 0) {
-        return DEFAULT_BLOCKS.map((b) => ({ succ: [...b.succ], instrs: b.instrs.map((i) => ({ ...i })) }));
+        return DEFAULT_BLOCKS.map((b) => ({
+            succ: [...b.succ],
+            instrs: b.instrs.map((i) => ({ ...i })),
+        }));
     }
     const raw = task.blocks as Array<{ succ?: unknown; instrs?: unknown }>;
     const n = raw.length;
     return raw.map((block) => {
         const succ = Array.isArray(block.succ)
-            ? (block.succ as unknown[]).map(Number).filter((s) => Number.isInteger(s) && s >= 0 && s < n)
+            ? (block.succ as unknown[])
+                  .map(Number)
+                  .filter((s) => Number.isInteger(s) && s >= 0 && s < n)
             : [];
         const instrs = Array.isArray(block.instrs) ? (block.instrs as Instr[]) : [];
-        return { succ: [...new Set(succ)], instrs: instrs.filter((i) => typeof i === "object" && i !== null) };
+        return {
+            succ: [...new Set(succ)],
+            instrs: instrs.filter((i) => typeof i === "object" && i !== null),
+        };
     });
 }
 
@@ -221,26 +242,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (ins.op === "const") {
             const value = ins.value ?? 0;
             if (update(ins.def, value)) {
-                yield frame(`B${b}: ${ins.def} becomes the constant ${value}.`, 3, b);
+                yield frame(`B${b}: ${ins.def} becomes the constant ${value}.`, 8, b);
             }
         } else if (ins.op === "param") {
             if (update(ins.def, null)) {
-                yield frame(`B${b}: parameter ${ins.def} starts overdefined.`, 5, b);
+                yield frame(`B${b}: parameter ${ins.def} starts overdefined.`, 7, b);
             }
         } else if (ins.op === "copy") {
             const source = values.get(ins.src ?? "");
             if (update(ins.def, source)) {
-                yield frame(`B${b}: ${ins.def} copies ${ins.src} as ${format(source)}.`, source === null ? 5 : 3, b);
+                yield frame(
+                    `B${b}: ${ins.def} copies ${ins.src} as ${format(source)}.`,
+                    source === null ? 7 : 8,
+                    b,
+                );
             } else if (source === undefined) {
-                yield frame(`B${b}: ${ins.src} is still undefined, so ${ins.def} stays undefined.`, 4, b);
+                yield frame(
+                    `B${b}: ${ins.src} is still undefined, so ${ins.def} stays undefined.`,
+                    9,
+                    b,
+                );
             }
         } else if (ins.op === "add") {
             const left = values.get(ins.left ?? "");
-            const next: Lattice = left === undefined ? undefined : left === null ? null : left + (ins.right ?? 0);
+            const next: Lattice =
+                left === undefined ? undefined : left === null ? null : left + (ins.right ?? 0);
             if (update(ins.def, next)) {
-                yield frame(`B${b}: ${ins.def} = ${ins.left} + ${ins.right ?? 0} evaluates to ${format(next)}.`, next === null ? 5 : 3, b);
+                yield frame(
+                    `B${b}: ${ins.def} = ${ins.left} + ${ins.right ?? 0} evaluates to ${format(next)}.`,
+                    next === null ? 7 : 8,
+                    b,
+                );
             } else if (next === undefined) {
-                yield frame(`B${b}: ${ins.left} is undefined, so ${ins.def} stays undefined.`, 4, b);
+                yield frame(
+                    `B${b}: ${ins.left} is undefined, so ${ins.def} stays undefined.`,
+                    9,
+                    b,
+                );
             }
         } else if (ins.op === "phi") {
             let acc: Lattice = undefined;
@@ -251,7 +289,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             if (update(ins.def, acc) || acc === undefined) {
-                yield frame(`B${b}: phi ${ins.def} meets its live operands to ${format(acc)}.`, 6, b);
+                yield frame(
+                    `B${b}: phi ${ins.def} meets its live operands to ${format(acc)}.`,
+                    1,
+                    b,
+                );
             }
         } else if (ins.op === "br") {
             const cond = values.get(ins.cond ?? "");
@@ -262,12 +304,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (cond === null) {
                 markEdge(b, trueTarget);
                 markEdge(b, falseTarget);
-                yield frame(`B${b}: the branch condition is overdefined, so both edges become live.`, 8, b);
+                yield frame(
+                    `B${b}: the branch condition is overdefined, so both edges become live.`,
+                    2,
+                    b,
+                );
             } else {
                 const other = ins.other ?? 0;
-                const truth = ins.cmp === ">" ? cond > other : ins.cmp === "==" ? cond === other : cond < other;
+                const truth =
+                    ins.cmp === ">"
+                        ? cond > other
+                        : ins.cmp === "=="
+                          ? cond === other
+                          : cond < other;
                 markEdge(b, truth ? trueTarget : falseTarget);
-                yield frame(`B${b}: branch on constant ${cond} keeps only the ${truth ? "true" : "false"} edge.`, 7, b);
+                yield frame(
+                    `B${b}: branch on constant ${cond} keeps only the ${truth ? "true" : "false"} edge.`,
+                    6,
+                    b,
+                );
             }
         } else if (ins.op === "jump") {
             markEdge(b, blocks[b]?.succ[0]);
@@ -278,23 +333,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const b = work.shift() as number;
         queued.delete(b);
         active.add(b);
-        yield frame(`Pop B${b} from the worklist.`, 1, b);
-        yield frame(`Evaluate every instruction in B${b} against the lattice.`, 2, b);
+        yield frame(`Pop B${b} from the worklist.`, 3, b);
+        yield frame(`Evaluate every instruction in B${b} against the lattice.`, 4, b);
         const before = work.length;
         for (const ins of blocks[b]?.instrs ?? []) {
             yield* evalInstr(b, ins);
         }
         if (work.length > before) {
-            yield frame(`A value or edge changed in B${b}; its users are re-enqueued.`, 9, b);
+            yield frame(`A value or edge changed in B${b}; its users are re-enqueued.`, 5, b);
         }
     }
 
-    yield frame("Done: constants are known and blocks without a live path are unreachable.", 10, -1, {
-        constants: [...values.entries()]
-            .filter(([, v]) => typeof v === "number")
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([v, val]) => `${v}=${val}`),
-    });
+    yield frame(
+        "Done: constants are known and blocks without a live path are unreachable.",
+        10,
+        -1,
+        {
+            constants: [...values.entries()]
+                .filter(([, v]) => typeof v === "number")
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([v, val]) => `${v}=${val}`),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -317,7 +377,7 @@ const module: AlgorithmModule = {
             "Enabling later optimizations such as dead code removal",
         ],
         references: [
-            "M. Wegman, F. Zadeck, \"Constant Propagation with Conditional Branches\", ACM TOPLAS 1991",
+            'M. Wegman, F. Zadeck, "Constant Propagation with Conditional Branches", ACM TOPLAS 1991',
             "S. Muchnick, Advanced Compiler Design and Implementation, Chapter 12",
         ],
         workedExample:
@@ -332,15 +392,15 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "mark only the entry edge executable and every value undefined",
+        "a phi meets the values of its executable incoming edges",
+        "a branch on a non-constant marks both edges executable",
         "take a block from the worklist",
         "evaluate its instructions against the lattice",
+        "a changed value re-enqueues the instructions that use it",
+        "a branch on a constant marks only the chosen edge executable",
+        "otherwise the result is overdefined",
         "a constant operand yields a constant result",
         "an undefined operand leaves the result undefined",
-        "otherwise the result is overdefined",
-        "a phi meets the values of its executable incoming edges",
-        "a branch on a constant marks only the chosen edge executable",
-        "a branch on a non-constant marks both edges executable",
-        "a changed value re-enqueues the instructions that use it",
         "done: report constants and unreachable blocks",
     ],
 };

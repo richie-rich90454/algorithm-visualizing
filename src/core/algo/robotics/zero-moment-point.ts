@@ -325,7 +325,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const x = sample[0] - (sample[2] / g) * (ax[index] ?? 0);
         yield frame(
             `ZMP x = ${round6(sample[0])} - (${round6(sample[2])} / ${g}) · ${round6(ax[index] ?? 0)} = ${round6(x)}.`,
-            2,
+            1,
             {
                 index,
                 zmpX: round6(x),
@@ -335,7 +335,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const y = sample[1] - (sample[2] / g) * (ay[index] ?? 0);
         yield frame(
             `ZMP y = ${round6(sample[1])} - (${round6(sample[2])} / ${g}) · ${round6(ay[index] ?? 0)} = ${round6(y)}.`,
-            3,
+            2,
             {
                 index,
                 zmpY: round6(y),
@@ -347,7 +347,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         flags[index] = inside;
         yield frame(
             `The ZMP (${round6(x)}, ${round6(y)}) is ${inside ? "inside" : "outside"} the support polygon.`,
-            4,
+            3,
             {
                 index,
                 inside,
@@ -368,7 +368,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield frame(
             `Signed margin to the boundary is ${round6(margin)} (${inside ? "stable" : "unstable"}).`,
-            5,
+            4,
             {
                 index,
                 margin: round6(margin),
@@ -377,13 +377,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     current = -1;
-    yield frame(`Worst sample is ${worstIndex} with margin ${round6(minMargin)}.`, 6, {
+    yield frame(`Worst sample is ${worstIndex} with margin ${round6(minMargin)}.`, 5, {
         worstIndex,
         minMargin: round6(minMargin),
     });
     yield frame(
         `Done: the motion is ${minMargin >= 0 ? "balanced" : "unbalanced"}; ${flags.filter((flag) => flag).length} of ${n} ZMP(s) lie inside the support.`,
-        7,
+        6,
         { stable: minMargin >= 0, insideCount: flags.filter((flag) => flag).length },
     );
 }
@@ -403,8 +403,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the center-of-mass samples over time and the foot support polygon",
-        "for each sample, estimate the horizontal acceleration by finite differences",
-        "  zmp_x <- x_com - (z_com / g) · a_x",
+        "for each sample, estimate the horizontal acceleration by finite differences;   zmp_x <- x_com - (z_com / g) · a_x",
         "  zmp_y <- y_com - (z_com / g) · a_y",
         "  test whether the ZMP lies inside the support polygon",
         "  compute the signed margin to the polygon boundary",

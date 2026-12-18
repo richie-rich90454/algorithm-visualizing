@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import mod, { planarSeparator } from "./lipton-tarjan-planar-separator";
 
-function checkFrame(frame: { stepNumber: number; entities: unknown[]; edges: unknown[]; description: string; codeLineNumber?: number; layout: string; meta: object }, lines: number): void {
+function checkFrame(
+    frame: {
+        stepNumber: number;
+        entities: unknown[];
+        edges: unknown[];
+        description: string;
+        codeLineNumber?: number;
+        layout: string;
+        meta: object;
+    },
+    lines: number,
+): void {
     expect(Number.isInteger(frame.stepNumber)).toBe(true);
     expect(frame.entities.length).toBeGreaterThan(0);
     expect(Array.isArray(frame.edges)).toBe(true);
@@ -46,12 +57,25 @@ describe("Lipton Tarjan Planar Separator", () => {
     });
 
     it("balances a path and a star as well as the grid", () => {
-        const path: Record<string, string[]> = { a: ["b"], b: ["a", "c"], c: ["b", "d"], d: ["c", "e"], e: ["d"] };
-        const star: Record<string, string[]> = { c: ["a", "b", "d", "e"], a: ["c"], b: ["c"], d: ["c"], e: ["c"] };
+        const path: Record<string, string[]> = {
+            a: ["b"],
+            b: ["a", "c"],
+            c: ["b", "d"],
+            d: ["c", "e"],
+            e: ["d"],
+        };
+        const star: Record<string, string[]> = {
+            c: ["a", "b", "d", "e"],
+            a: ["c"],
+            b: ["c"],
+            d: ["c"],
+            e: ["c"],
+        };
         for (const graph of [path, star]) {
             const { components, separator, depth, level } = planarSeparator(graph);
             const n = Object.keys(graph).length;
-            for (const comp of components) expect(comp.length).toBeLessThanOrEqual(Math.ceil((2 * n) / 3));
+            for (const comp of components)
+                expect(comp.length).toBeLessThanOrEqual(Math.ceil((2 * n) / 3));
             expect(separator.every((v) => depth.get(v) === level)).toBe(true);
         }
     });

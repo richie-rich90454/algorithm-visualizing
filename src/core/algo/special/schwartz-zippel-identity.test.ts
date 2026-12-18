@@ -18,4 +18,12 @@ describe("SchwartzZippelIdentity", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: the two polynomials agree at every sampled point", () => {
+        for (const frame of mod.run(mod.defaultInput)) {
+            for (const e of frame.entities) {
+                if (e.id.startsWith("pt-") && e.id !== "pt-empty") expect(e.value).toBe(0);
+            }
+        }
+    });
 });

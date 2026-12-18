@@ -37,7 +37,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["C", "F"],
         F: ["D", "E"],
     };
-    const vertices = Object.keys(adjacencyInput).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacencyInput), ...Object.values(adjacencyInput).flat()]),
+    ].sort();
     const edges: Array<{ a: string; b: string; id: string }> = [];
     const seen = new Set<string>();
     for (const a of vertices) {
@@ -72,14 +74,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sourceId: `node-${edge.a}`,
             targetId: `node-${edge.b}`,
             label: "",
-            state:
-                matchedEdges.has(edge.id)
-                    ? "sorted"
-                    : edge.id === scanning
-                      ? "comparing"
-                      : edge.id === rejected
-                        ? "error"
-                        : "idle",
+            state: matchedEdges.has(edge.id)
+                ? "sorted"
+                : edge.id === scanning
+                  ? "comparing"
+                  : edge.id === rejected
+                    ? "error"
+                    : "idle",
             directed: false,
         }));
         return {
@@ -100,10 +101,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield {
-        ...snap("Scanning edges once to build a maximal matching.", 1, "", ""),
+        ...snap(
+            `Deduplicated ${edges.length} undirected edge(s) from the adjacency lists.`,
+            0,
+            "",
+            "",
+        ),
         stepNumber: 0,
     };
-    let step = 1;
+    yield {
+        ...snap("Scanning edges once to build a maximal matching.", 1, "", ""),
+        stepNumber: 1,
+    };
+    let step = 2;
 
     for (const edge of edges) {
         if (!matchedVertices.has(edge.a) && !matchedVertices.has(edge.b)) {
@@ -111,12 +121,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             matchedVertices.add(edge.a);
             matchedVertices.add(edge.b);
             yield {
-                ...snap(`Take ${edge.a}-${edge.b}: both endpoints are free (${matchedEdges.size} chosen).`, 3, edge.id, ""),
+                ...snap(
+                    `Take ${edge.a}-${edge.b}: both endpoints are free (${matchedEdges.size} chosen).`,
+                    3,
+                    edge.id,
+                    "",
+                ),
                 stepNumber: step,
             };
         } else {
             yield {
-                ...snap(`Skip ${edge.a}-${edge.b}: at least one endpoint is already matched.`, 2, edge.id, edge.id),
+                ...snap(
+                    `Skip ${edge.a}-${edge.b}: at least one endpoint is already matched.`,
+                    2,
+                    edge.id,
+                    edge.id,
+                ),
                 stepNumber: step,
             };
         }
@@ -124,9 +144,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        ...snap(`Verified: no remaining edge joins two free vertices.`, 4, "", ""),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
         ...snap(
             `Maximal matching of size ${matchedEdges.size}; no edge joins two free vertices.`,
-            6,
+            5,
             "",
             "",
         ),
@@ -178,10 +203,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "deduplicate the undirected edge list",
         "initialize empty matched-edge and matched-vertex sets",
-        "for each edge in scan order",
-        "if both endpoints are free, add the edge to the matching",
-        "otherwise skip the edge and keep scanning",
-        "after the scan, verify no edge joins two free vertices",
+        "for each edge in scan order, skip unless both endpoints are free",
+        "add the edge and mark both endpoints matched",
+        "after the scan verify no edge joins two free vertices",
         "report the maximal matching and its size",
     ],
 };

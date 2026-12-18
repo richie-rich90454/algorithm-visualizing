@@ -119,21 +119,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { accepted: 0, totalWeight: 0, bottleneck: 0 },
     };
     const order = list.map((_, i) => i).sort((x, y) => (list[x] as E3).w - (list[y] as E3).w);
+    yield FR(
+        step++,
+        N(verts),
+        ME(list),
+        `Sorted edges: ${order.map((i) => `${(list[i] as E3).a}–${(list[i] as E3).b}(${(list[i] as E3).w})`).join(", ")}.`,
+        1,
+    );
     const uf = UF();
     const mst: number[] = [];
     let bottleneck = 0;
     for (const idx of order) {
         const e = list[idx] as E3;
-        if (mst.length >= verts.length - 1) break;
         if (uf.union(e.a, e.b)) {
             mst.push(idx);
-            bottleneck = Math.max(bottleneck, e.w);
             yield {
                 ...FR(
                     step++,
                     N(verts),
                     ME(list, new Map(mst.map((i) => [i, "sorted"] as [number, EntityState]))),
-                    `Adding ${e.a}–${e.b} (weight ${e.w}) to the MST; bottleneck so far ${bottleneck}.`,
+                    `Endpoints of ${e.a}–${e.b} differ: add the edge (weight ${e.w}) to the tree set.`,
                     2,
                 ),
                 meta: {
@@ -142,6 +147,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     bottleneck,
                 },
             };
+            bottleneck = Math.max(bottleneck, e.w);
+            yield {
+                ...FR(
+                    step++,
+                    N(verts),
+                    ME(list, new Map(mst.map((i) => [i, "sorted"] as [number, EntityState]))),
+                    `Bottleneck updated to the largest accepted edge: ${bottleneck}.`,
+                    4,
+                ),
+                meta: {
+                    accepted: mst.length,
+                    totalWeight: mst.reduce((s, i) => s + (list[i] as E3).w, 0),
+                    bottleneck,
+                },
+            };
+        } else {
+            yield FR(
+                step++,
+                N(verts),
+                ME(list, new Map([[idx, "comparing" as EntityState]])),
+                `Skip ${e.a}–${e.b} (weight ${e.w}): its endpoints are already connected, so it would form a cycle.`,
+                3,
+            );
         }
     }
     const weight = mst.reduce((s, i) => s + (list[i] as E3).w, 0);
@@ -158,26 +186,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A minimum bottleneck spanning tree minimizes the largest edge weight rather than the total weight. Every minimum spanning tree is also a minimum bottleneck tree, so the algorithm runs Kruskal's greedy scan and records the maximum edge it accepts. That maximum is the smallest possible bottleneck.",
-        "invariants": [
+        intuition:
+            "A minimum bottleneck spanning tree minimizes the largest edge weight rather than the total weight. Every minimum spanning tree is also a minimum bottleneck tree, so the algorithm runs Kruskal's greedy scan and records the maximum edge it accepts. That maximum is the smallest possible bottleneck.",
+        invariants: [
             "Accepted edges form a spanning forest in nondecreasing weight order.",
             "The bottleneck is the largest weight accepted so far.",
-            "Any spanning tree must contain an edge at least as heavy as the bottleneck."
+            "Any spanning tree must contain an edge at least as heavy as the bottleneck.",
         ],
-        "correctness": "Kruskal produces a minimum spanning tree, and the maximum edge of an MST is a minimum possible bottleneck: if a spanning tree had a smaller maximum edge, it would be a lighter MST contradiction by the cut property. Therefore reporting the MST's heaviest edge gives the minimum bottleneck value.",
-        "complexityRationale": "Sorting edges dominates at O(E log E) time, with O(V + E) space for the tree and union-find structure.",
-        "uses": [
+        correctness:
+            "Kruskal produces a minimum spanning tree, and the maximum edge of an MST is a minimum possible bottleneck: if a spanning tree had a smaller maximum edge, it would be a lighter MST contradiction by the cut property. Therefore reporting the MST's heaviest edge gives the minimum bottleneck value.",
+        complexityRationale:
+            "Sorting edges dominates at O(E log E) time, with O(V + E) space for the tree and union-find structure.",
+        uses: [
             "Finding a connection where the worst link is as good as possible",
             "Bandwidth-limited network design",
-            "A lower-bound heuristic for bottleneck routing problems"
+            "A lower-bound heuristic for bottleneck routing problems",
         ],
-        "references": [
+        references: [
             "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, minimum spanning trees",
-            "Garey and Johnson, Computers and Intractability, bottleneck problems"
+            "Garey and Johnson, Computers and Intractability, bottleneck problems",
         ],
-        "workedExample": "For edges A-B 1, B-C 2, C-D 3, A-C 4, A-D 8, Kruskal accepts weights 1, 2, 3 to span the four vertices. The largest accepted edge is 3, so no spanning tree can avoid an edge of weight at least 3 and the minimum bottleneck is 3."
+        workedExample:
+            "For edges A-B 1, B-C 2, C-D 3, A-C 4, A-D 8, Kruskal accepts weights 1, 2, 3 to span the four vertices. The largest accepted edge is 3, so no spanning tree can avoid an edge of weight at least 3 and the minimum bottleneck is 3.",
     },
     id: "minimum-bottleneck-spanning-tree",
     name: "Minimum Bottleneck Spanning Tree",

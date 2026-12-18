@@ -44,7 +44,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
-    const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
+    const nodes = makeGraphNodes(labels);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const setN = (v: string, s: EntityState): void => {
@@ -79,6 +79,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const cuts = task.cuts ?? 1;
     const edgeKey = (a: string, b: string): string => [a, b].sort().join("|");
+    const symmetric = new Map<string, Set<string>>(labels.map((label) => [label, new Set()]));
+    for (const [u, vs] of Object.entries(adjacency)) {
+        for (const v of vs) {
+            if (u === v) continue;
+            symmetric.get(u)?.add(v);
+            symmetric.get(v)?.add(u);
+        }
+    }
     const live = new Set<string>();
     for (const [u, vs] of Object.entries(adjacency)) for (const v of vs) live.add(edgeKey(u, v));
     yield snap(`Girvan–Newman: score every edge by betweenness, cut the top one.`, 0, {
@@ -86,7 +94,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
     const nbr = (v: string): string[] =>
-        (adjacency[v] ?? []).filter((w) => live.has(edgeKey(v, w)));
+        [...(symmetric.get(v) ?? [])].filter((w) => live.has(edgeKey(v, w)));
+    let performed = 0;
     for (let c = 0; c < cuts; c += 1) {
         const eb = new Map<string, number>();
         for (const s of labels) {
@@ -123,6 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
         }
+        if (eb.size === 0) break;
         let top = "";
         let topV = -1;
         for (const [k, v] of eb)
@@ -131,6 +141,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 top = k;
             }
         live.delete(top);
+        performed += 1;
         const [a, b] = top.split("|") as [string, string];
         clr();
         setE(a, b, "comparing");
@@ -149,7 +160,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
     }
-    yield snap(`Requested ${cuts} cut(s) complete – no more edges removed.`, 3, { cuts });
+    yield snap(`Requested ${cuts} cut(s) complete – ${performed} edge(s) removed.`, 3, { cuts });
     step += 1;
     const comp = new Map<string, number>();
     let nc = 0;
@@ -173,33 +184,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const parts: string[][] = Array.from({ length: nc }, () => []);
     for (const [v, i] of comp) (parts[i as number] as string[]).push(v);
     yield snap(
-        `After ${cuts} cut(s): ${parts.map((p) => `{${p.sort().join(",")}}`).join(" ")}.`,
+        `After ${performed} cut(s): ${parts.map((p) => `{${p.sort().join(",")}}`).join(" ")}.`,
         4,
         { communities: nc },
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Communities are dense groups joined by a few bridge edges, and bridges carry a large share of all shortest paths. Girvan-Newman repeatedly scores every edge by betweenness, removes the highest scorer, and recomputes. Removing bridges peels the graph into its natural communities.",
-        "invariants": [
+        intuition:
+            "Communities are dense groups joined by a few bridge edges, and bridges carry a large share of all shortest paths. Girvan-Newman repeatedly scores every edge by betweenness, removes the highest scorer, and recomputes. Removing bridges peels the graph into its natural communities.",
+        invariants: [
             "Only live edges are candidates for removal and scoring.",
             "The removed edge is always the current maximum betweenness edge.",
-            "After each cut the remaining graph may split into more components."
+            "After each cut the remaining graph may split into more components.",
         ],
-        "correctness": "Edges between communities lie on many cross-group shortest paths and therefore receive high betweenness, so removing the top scorer targets an inter-community link rather than an internal one. Recomputing after each cut accounts for the changed path structure, and repeating produces a hierarchical decomposition into communities.",
-        "complexityRationale": "A full Brandes betweenness pass costs O(V E) and is repeated for each removed edge, giving about O(E^2 V); scratch arrays use O(V + E) space.",
-        "uses": [
+        correctness:
+            "Edges between communities lie on many cross-group shortest paths and therefore receive high betweenness, so removing the top scorer targets an inter-community link rather than an internal one. Recomputing after each cut accounts for the changed path structure, and repeating produces a hierarchical decomposition into communities.",
+        complexityRationale:
+            "A full Brandes betweenness pass costs O(V E) and is repeated for each removed edge, giving about O(E^2 V); scratch arrays use O(V + E) space.",
+        uses: [
             "Community detection in social and biological networks",
             "Finding bridge edges and modular structure",
-            "A hierarchical alternative to label propagation"
+            "A hierarchical alternative to label propagation",
         ],
-        "references": [
+        references: [
             "Girvan and Newman, Community Structure in Social and Biological Networks (2002)",
-            "Brandes, A Faster Algorithm for Betweenness Centrality (2001)"
+            "Brandes, A Faster Algorithm for Betweenness Centrality (2001)",
         ],
-        "workedExample": "The barbell graph has two triangles joined by edge C-D. Edge betweenness is highest on C-D because every shortest path between the halves uses it, so the first cut removes C-D and separates communities {A,B,C} and {D,E,F}."
+        workedExample:
+            "The barbell graph has two triangles joined by edge C-D. Edge betweenness is highest on C-D because every shortest path between the halves uses it, so the first cut removes C-D and separates communities {A,B,C} and {D,E,F}.",
     },
     id: "girvan-newman-edge-betweenness",
     name: "Girvan–Newman (Edge Betweenness)",

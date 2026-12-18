@@ -54,9 +54,36 @@ function bruteMstWeight(n: number, edges: Array<[number, number, number]>): numb
 describe("Quantum Minimum Spanning Tree", () => {
     it("matches Kruskal and an exhaustive subset search on several graphs", () => {
         const graphs: Array<{ n: number; edges: Array<[number, number, number]> }> = [
-            { n: 4, edges: [[0, 1, 1], [0, 2, 5], [1, 2, 2], [2, 3, 3], [1, 3, 7]] },
-            { n: 5, edges: [[0, 1, 2], [0, 2, 4], [1, 2, 1], [1, 3, 7], [2, 3, 3], [2, 4, 5], [3, 4, 2]] },
-            { n: 3, edges: [[0, 1, 6], [0, 2, 2], [1, 2, 4]] },
+            {
+                n: 4,
+                edges: [
+                    [0, 1, 1],
+                    [0, 2, 5],
+                    [1, 2, 2],
+                    [2, 3, 3],
+                    [1, 3, 7],
+                ],
+            },
+            {
+                n: 5,
+                edges: [
+                    [0, 1, 2],
+                    [0, 2, 4],
+                    [1, 2, 1],
+                    [1, 3, 7],
+                    [2, 3, 3],
+                    [2, 4, 5],
+                    [3, 4, 2],
+                ],
+            },
+            {
+                n: 3,
+                edges: [
+                    [0, 1, 6],
+                    [0, 2, 2],
+                    [1, 2, 4],
+                ],
+            },
         ];
         for (const graph of graphs) {
             const quantum = quantumMst(graph.n, graph.edges);
@@ -79,7 +106,11 @@ describe("Quantum Minimum Spanning Tree", () => {
     });
 
     it("handles a graph with a single obvious spanning tree", () => {
-        const edges: Array<[number, number, number]> = [[0, 1, 1], [1, 2, 1], [2, 3, 1]];
+        const edges: Array<[number, number, number]> = [
+            [0, 1, 1],
+            [1, 2, 1],
+            [2, 3, 1],
+        ];
         const result = quantumMst(4, edges);
         expect(result.weight).toBe(3);
         expect(result.selected).toEqual([0, 1, 2]);

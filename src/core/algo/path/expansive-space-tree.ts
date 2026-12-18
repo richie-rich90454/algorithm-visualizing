@@ -69,16 +69,18 @@ function mulberry32(seed: number): () => number {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const rows = Math.max(1, Math.floor(task.rows ?? 6));
-    const cols = Math.max(1, Math.floor(task.cols ?? 6));
+    const rows = Math.max(1, Math.min(20, Math.floor(task.rows ?? 6)));
+    const cols = Math.max(1, Math.min(20, Math.floor(task.cols ?? 6)));
     const blocked = new Set(
-        (task.blocked ?? [
-            [0, 3],
-            [1, 3],
-            [2, 3],
-            [3, 3],
-            [4, 3],
-        ]).map(([r, c]) => `${r},${c}`),
+        (
+            task.blocked ?? [
+                [0, 3],
+                [1, 3],
+                [2, 3],
+                [3, 3],
+                [4, 3],
+            ]
+        ).map(([r, c]) => `${r},${c}`),
     );
     const start: [number, number] = task.start ?? [0, 0];
     const goal: [number, number] = task.goal ?? [rows - 1, cols - 1];
@@ -185,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const sample = free[Math.floor(random() * free.length)] ?? start;
-        yield frame(`Draw target sample (${sample[0]},${sample[1]}).`, 2, { sample });
+        yield frame(`Draw target sample (${sample[0]},${sample[1]}).`, 1, { sample });
         step += 1;
 
         // Voronoi assignment: each free cell votes for its nearest node.
@@ -207,13 +209,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             weights[nearest] = (weights[nearest] ?? 0) + 1;
         }
 
-        yield frame("Assign every free cell to its nearest tree node.", 3, { sample });
+        yield frame("Assign every free cell to its nearest tree node.", 2, { sample });
         step += 1;
 
         const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
         yield frame(
             `Region sizes: ${weights.map((weight, index) => `#${index}=${weight}`).join(", ")}.`,
-            4,
+            2,
             { sample },
         );
         step += 1;
@@ -233,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield frame(
             `Pick node #${chosen} at (${node.r},${node.c}) with region size ${weights[chosen]}.`,
-            5,
+            2,
             { sample, chosen },
         );
         step += 1;
@@ -251,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                       [node.r + dr, node.c],
                   ];
 
-        yield frame(`Step from (${node.r},${node.c}) toward the sample.`, 6, {
+        yield frame(`Step from (${node.r},${node.c}) toward the sample.`, 3, {
             sample,
             chosen,
         });
@@ -282,7 +284,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             added >= 0
                 ? `Add (${tree[added]?.r},${tree[added]?.c}) to the tree as child of #${chosen}.`
                 : "No free unvisited neighbor in the sampled direction; skip.",
-            7,
+            4,
             { sample, chosen, added },
         );
         step += 1;
@@ -307,7 +309,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             reached
                 ? `Path from start to goal has ${path.length - 1} step(s).`
                 : "No path found within the sample budget.",
-            8,
+            5,
         ),
         meta: {
             rows,
@@ -371,13 +373,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the tree with the start cell",
-        "repeat for a fixed number of samples:",
-        "  draw a random free cell as the target sample",
-        "  assign each free cell to its nearest tree node",
-        "  weight of a node = size of its Voronoi region",
-        "  pick a tree node with probability proportional to its weight",
-        "  step from that node one cell toward the sample if the cell is free",
-        "  add the new cell to the tree with its parent",
+        "repeat for a fixed number of samples: draw a random free cell as the target",
+        "assign free cells to nearest nodes, weight regions, and pick a node",
+        "step from that node one cell toward the sample if the cell is free",
+        "add the new cell to the tree with its parent",
         "done: return the start-to-goal path if the goal joined the tree",
     ],
 };

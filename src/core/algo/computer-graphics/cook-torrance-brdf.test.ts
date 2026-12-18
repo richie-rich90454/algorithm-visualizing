@@ -59,7 +59,10 @@ describe("Cook-Torrance BRDF", () => {
             expect(Number.isFinite(value)).toBe(true);
             expect(value).toBeGreaterThanOrEqual(0);
         }
-        const peak = values.reduce((best, value, index) => (value > values[best]! ? index : best), 0);
+        const peak = values.reduce(
+            (best, value, index) => (value > values[best]! ? index : best),
+            0,
+        );
         expect(peak).toBe(0);
         expect(last.meta["peak"]).toBe(0);
     });

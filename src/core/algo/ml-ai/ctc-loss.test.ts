@@ -10,7 +10,7 @@ interface Input {
 }
 
 function checkFrames(frames: VisualFrame[], S: number, T: number): void {
-    expect(frames.length).toBe(T + 1);
+    expect(frames.length).toBe(3 * T);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -44,7 +44,10 @@ function bruteForceLogProbability(input: Input): number {
     const walk = (t: number): void => {
         if (t === input.T) {
             const collapsed = collapse(path);
-            if (collapsed.length === target.length && collapsed.every((v, i) => v === target[i]! + 1)) {
+            if (
+                collapsed.length === target.length &&
+                collapsed.every((v, i) => v === target[i]! + 1)
+            ) {
                 let p = 1;
                 for (let k = 0; k < input.T; k += 1) {
                     p *= Math.exp(input.logProbs[k]![path[k]!]!);
@@ -102,7 +105,7 @@ describe("CTC forward probability", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(input.T + 1);
+        expect(count).toBe(3 * input.T);
         expect(generator.next().done).toBe(true);
     });
 });

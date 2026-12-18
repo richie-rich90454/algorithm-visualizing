@@ -62,20 +62,35 @@ function normalizeVector(vector: [number, number, number]): [number, number, num
     return length > 0 ? [vector[0] / length, vector[1] / length, vector[2] / length] : [0, 0, 1];
 }
 
-function normalize(input: unknown): { height: Field; strength: number; light: [number, number, number] } {
+function normalize(input: unknown): {
+    height: Field;
+    strength: number;
+    light: [number, number, number];
+} {
     const task = (input as { height?: unknown; strength?: unknown; light?: unknown } | null) ?? {};
     const valid =
         Array.isArray(task.height) &&
         task.height.length > 0 &&
         task.height.every((row) => Array.isArray(row) && row.length > 0);
-    const raw = valid ? (task.height as unknown[][]).slice(0, 10).map((row) => row.slice(0, 10).map((v) => Number(v) || 0)) : DEFAULT_HEIGHT.map((row) => [...row]);
+    const raw = valid
+        ? (task.height as unknown[][])
+              .slice(0, 10)
+              .map((row) => row.slice(0, 10).map((v) => Number(v) || 0))
+        : DEFAULT_HEIGHT.map((row) => [...row]);
     const cols = Math.min(...raw.map((row) => row.length));
     const squared = raw.map((row) => row.slice(0, cols));
     const peak = Math.max(1, ...squared.flat());
     const height = squared.map((row) => row.map((value) => value / peak));
-    const strength = Number.isFinite(task.strength) ? Math.max(0, Math.min(10, Number(task.strength))) : DEFAULTS.strength;
-    const lightRaw = Array.isArray(task.light) && task.light.length === 3 ? task.light : DEFAULTS.light;
-    const light = normalizeVector([Number(lightRaw[0]) || 0, Number(lightRaw[1]) || 0, Number(lightRaw[2]) || 0]);
+    const strength = Number.isFinite(task.strength)
+        ? Math.max(0, Math.min(10, Number(task.strength)))
+        : DEFAULTS.strength;
+    const lightRaw =
+        Array.isArray(task.light) && task.light.length === 3 ? task.light : DEFAULTS.light;
+    const light = normalizeVector([
+        Number(lightRaw[0]) || 0,
+        Number(lightRaw[1]) || 0,
+        Number(lightRaw[2]) || 0,
+    ]);
     return { height, strength, light };
 }
 
@@ -87,8 +102,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.from({ length: cols }, () => [0, 0, 1] as [number, number, number]),
     );
     const diffuse: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
-    const specular: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
-    const intensity: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
+    const specular: number[][] = Array.from({ length: rows }, () =>
+        new Array<number>(cols).fill(0),
+    );
+    const intensity: number[][] = Array.from({ length: rows }, () =>
+        new Array<number>(cols).fill(0),
+    );
     const half = normalizeVector([light[0], light[1], light[2] + 1]);
     let current = -1;
     let normal: [number, number, number] = [0, 0, 1];
@@ -97,7 +116,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sample = (r: number, c: number): number =>
         height[Math.max(0, Math.min(rows - 1, r))]?.[Math.max(0, Math.min(cols - 1, c))] ?? 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         for (let r = 0; r < rows; r += 1) {
             for (let c = 0; c < cols; c += 1) {
@@ -108,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities.push({
                     id: `px-${r}-${c}`,
                     type: "cell",
-                    label: index <= current ? intensity[r]?.[c]?.toFixed(2) ?? "0.00" : ".",
+                    label: index <= current ? (intensity[r]?.[c]?.toFixed(2) ?? "0.00") : ".",
                     value: intensity[r]?.[c] ?? 0,
                     state,
                     x: 0,
@@ -141,8 +164,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Shade a ${rows} by ${cols} height field with strength ${strength} and light (${light.join(", ")}).`, 0);
-    yield frame(`Light is normalized to (${light.map((value) => value.toFixed(4)).join(", ")}); view is (0, 0, 1).`, 1);
+    yield frame(
+        `Shade a ${rows} by ${cols} height field with strength ${strength} and light (${light.join(", ")}).`,
+        0,
+    );
+    yield frame(
+        `Light is normalized to (${light.map((value) => value.toFixed(4)).join(", ")}); view is (0, 0, 1).`,
+        1,
+    );
 
     for (let r = 0; r < rows; r += 1) {
         for (let c = 0; c < cols; c += 1) {
@@ -152,29 +181,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             const dhdu = (sample(r, c + 1) - sample(r, c - 1)) / 2;
             const dhdv = (sample(r + 1, c) - sample(r - 1, c)) / 2;
-            yield frame(`Central differences: dH/du = ${dhdu.toFixed(6)}, dH/dv = ${dhdv.toFixed(6)}.`, 3, { dhdu, dhdv });
+            yield frame(
+                `Central differences: dH/du = ${dhdu.toFixed(6)}, dH/dv = ${dhdv.toFixed(6)}.`,
+                2,
+                { dhdu, dhdv },
+            );
 
             normal = normalizeVector([-strength * dhdu, -strength * dhdv, 1]);
             normals[r]![c] = normal;
-            yield frame(`Normal = normalize((${(-strength * dhdu).toFixed(4)}, ${(-strength * dhdv).toFixed(4)}, 1)) = (${normal.map((v) => v.toFixed(4)).join(", ")}).`, 4);
+            yield frame(
+                `Normal = normalize((${(-strength * dhdu).toFixed(4)}, ${(-strength * dhdv).toFixed(4)}, 1)) = (${normal.map((v) => v.toFixed(4)).join(", ")}).`,
+                2,
+            );
 
-            const diffuseValue = Math.max(0, normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2]);
+            const diffuseValue = Math.max(
+                0,
+                normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2],
+            );
             diffuse[r]![c] = diffuseValue;
-            yield frame(`Diffuse = max(0, N · L) = ${diffuseValue.toFixed(6)}.`, 5);
+            yield frame(`Diffuse = max(0, N · L) = ${diffuseValue.toFixed(6)}.`, 3);
 
-            const specularValue = Math.max(0, normal[0] * half[0] + normal[1] * half[1] + normal[2] * half[2]) ** SHININESS;
+            const specularValue =
+                Math.max(0, normal[0] * half[0] + normal[1] * half[1] + normal[2] * half[2]) **
+                SHININESS;
             specular[r]![c] = specularValue;
-            yield frame(`Specular = max(0, N · H)^${SHININESS} = ${specularValue.toFixed(6)}.`, 6);
+            yield frame(`Specular = max(0, N · H)^${SHININESS} = ${specularValue.toFixed(6)}.`, 4);
 
-            const shaded = Math.min(1, AMBIENT + DIFFUSE_GAIN * diffuseValue + SPECULAR_GAIN * specularValue);
+            const shaded = Math.min(
+                1,
+                AMBIENT + DIFFUSE_GAIN * diffuseValue + SPECULAR_GAIN * specularValue,
+            );
             intensity[r]![c] = shaded;
-            yield frame(`Intensity = ${AMBIENT} + ${DIFFUSE_GAIN}·${diffuseValue.toFixed(4)} + ${SPECULAR_GAIN}·${specularValue.toFixed(4)} = ${shaded.toFixed(6)}.`, 7);
+            yield frame(
+                `Intensity = ${AMBIENT} + ${DIFFUSE_GAIN}·${diffuseValue.toFixed(4)} + ${SPECULAR_GAIN}·${specularValue.toFixed(4)} = ${shaded.toFixed(6)}.`,
+                5,
+            );
         }
     }
 
     current = rows * cols;
-    yield frame(`Done: the ${rows} by ${cols} shading map is complete.`, 8, {
-        meanIntensity: round6(intensity.flat().reduce((sum, value) => sum + value, 0) / (rows * cols)),
+    yield frame(`Done: the ${rows} by ${cols} shading map is complete.`, 6, {
+        meanIntensity: round6(
+            intensity.flat().reduce((sum, value) => sum + value, 0) / (rows * cols),
+        ),
     });
 }
 
@@ -189,9 +238,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "input: height field H, bump strength s, light direction L",
         "normalize L; set the view direction V = (0, 0, 1)",
-        "for each pixel (r, c)",
-        "  dhdu <- (H[r, c+1] - H[r, c-1]) / 2; dhdv <- (H[r+1, c] - H[r-1, c]) / 2",
-        "  N <- normalize((-s · dhdu, -s · dhdv, 1))",
+        "for each pixel (r, c);   dhdu <- (H[r, c+1] - H[r, c-1]) / 2; dhdv <- (H[r+1, c] - H[r-1, c]) / 2;   N <- normalize((-s · dhdu, -s · dhdv, 1))",
         "  diffuse <- max(0, N · L)",
         "  specular <- max(0, N · normalize(L + V))^shininess",
         "  intensity <- ambient + kd · diffuse + ks · specular",

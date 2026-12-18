@@ -31,46 +31,104 @@ type Adjacency = Record<string, Array<[string, number]>>;
 type Coords = Record<string, [number, number]>;
 
 /** Euclidean heuristic, admissible when every edge costs at least its length. */
-function heuristic(coords: Coords, node: string, goal: string): number {
+function heuristic(coords: Coords, node: string, goal: string, scale = 1): number {
     const a = coords[node];
     const b = coords[goal];
     if (!a || !b) return 0;
-    return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    return scale * Math.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
 /** The ARA* generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             graph?: Adjacency;
             coords?: Coords;
             start?: string;
             goal?: string;
             epsilons?: number[];
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const adjacency: Adjacency = task.graph ?? {
-        A: [["B", 1], ["D", 1]],
-        B: [["A", 1], ["C", 1], ["E", 1]],
-        C: [["B", 1], ["F", 1]],
-        D: [["A", 1], ["E", 1], ["G", 1]],
-        E: [["B", 1], ["D", 1], ["F", 1], ["H", 1]],
-        F: [["C", 1], ["E", 1], ["I", 1]],
-        G: [["D", 1], ["H", 1]],
-        H: [["E", 1], ["G", 1], ["I", 1]],
-        I: [["F", 1], ["H", 1]],
+        A: [
+            ["B", 1],
+            ["D", 1],
+        ],
+        B: [
+            ["A", 1],
+            ["C", 1],
+            ["E", 1],
+        ],
+        C: [
+            ["B", 1],
+            ["F", 1],
+        ],
+        D: [
+            ["A", 1],
+            ["E", 1],
+            ["G", 1],
+        ],
+        E: [
+            ["B", 1],
+            ["D", 1],
+            ["F", 1],
+            ["H", 1],
+        ],
+        F: [
+            ["C", 1],
+            ["E", 1],
+            ["I", 1],
+        ],
+        G: [
+            ["D", 1],
+            ["H", 1],
+        ],
+        H: [
+            ["E", 1],
+            ["G", 1],
+            ["I", 1],
+        ],
+        I: [
+            ["F", 1],
+            ["H", 1],
+        ],
     };
     const coords: Coords = task.coords ?? {
-        A: [0, 0], B: [1, 0], C: [2, 0],
-        D: [0, 1], E: [1, 1], F: [2, 1],
-        G: [0, 2], H: [1, 2], I: [2, 2],
+        A: [0, 0],
+        B: [1, 0],
+        C: [2, 0],
+        D: [0, 1],
+        E: [1, 1],
+        F: [2, 1],
+        G: [0, 2],
+        H: [1, 2],
+        I: [2, 2],
     };
     const start = task.start ?? "A";
     const goal = task.goal ?? "I";
-    const epsilons = Array.isArray(task.epsilons) && task.epsilons.length > 0
-        ? task.epsilons.map(Number)
-        : [2, 1.5, 1];
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat().map((e) => e[0])])];
+    // Scale coordinates so Euclidean distance never exceeds an edge cost.
+    let scaleRatio = Infinity;
+    for (const [u, pairs] of Object.entries(adjacency)) {
+        for (const [v, weight] of pairs) {
+            const a = coords[u];
+            const b = coords[v];
+            if (!a || !b) continue;
+            const distance = Math.hypot(a[0] - b[0], a[1] - b[1]);
+            if (distance > 0) scaleRatio = Math.min(scaleRatio, weight / distance);
+        }
+    }
+    const hScale = Number.isFinite(scaleRatio) ? scaleRatio : 1;
+    const epsilons =
+        Array.isArray(task.epsilons) && task.epsilons.length > 0
+            ? task.epsilons.map(Number)
+            : [2, 1.5, 1];
+    const vertices = [
+        ...new Set([
+            ...Object.keys(adjacency),
+            ...Object.values(adjacency)
+                .flat()
+                .map((e) => e[0]),
+        ]),
+    ];
 
     const nodes = makeGraphNodes(vertices);
     const edges = makeWeightedEdges(adjacency);
@@ -84,7 +142,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const costs: number[] = [];
     let step = 0;
 
-    const render = (description: string, codeLine: number, expand: string, path: string[], meta: Record<string, number | string | boolean | Array<number | string>>): VisualFrame => {
+    const render = (
+        description: string,
+        codeLine: number,
+        expand: string,
+        path: string[],
+        meta: Record<string, number | string | boolean | Array<number | string>>,
+    ): VisualFrame => {
         const pathEdges = new Set<string>();
         for (let i = 0; i + 1 < path.length; i += 1) {
             pathEdges.add(`${path[i]}-${path[i + 1]}`);
@@ -100,7 +164,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const styled: VisualEdge[] = edges.map((edge) => ({
             ...edge,
-            state: pathEdges.has(`${edge.sourceId.slice(5)}-${edge.targetId.slice(5)}`) ? "path" : "idle",
+            state: pathEdges.has(`${edge.sourceId.slice(5)}-${edge.targetId.slice(5)}`)
+                ? "path"
+                : "idle",
         }));
         return {
             stepNumber: step,
@@ -125,9 +191,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let r = 0; r < epsilons.length; r += 1) {
         const epsilon = epsilons[r] as number;
         if (r > 0) {
+            const reopened = closed.size;
             for (const v of closed) open.add(v);
             closed = new Set();
             if (Number.isFinite(g.get(goal))) open.add(goal);
+            yield render(
+                `Round ${r + 1}: epsilon tightened to ${epsilon} – reopening ${reopened} closed node(s) to repair the previous search.`,
+                1,
+                "",
+                [],
+                { rounds: epsilons.length, round: r + 1, epsilon, costs: [...costs] },
+            );
+            step += 1;
         }
         let expansions = 0;
         let found = false;
@@ -137,7 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let bestF = Number.POSITIVE_INFINITY;
             let bestH = Number.POSITIVE_INFINITY;
             for (const v of open) {
-                const h = heuristic(coords, v, goal);
+                const h = heuristic(coords, v, goal, hScale);
                 const f = (g.get(v) as number) + epsilon * h;
                 if (f < bestF - 1e-12 || (Math.abs(f - bestF) <= 1e-12 && h < bestH)) {
                     bestF = f;
@@ -164,14 +239,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield render(
                 `Round ${r + 1}, epsilon ${epsilon}: expand ${current}, g=${(g.get(current) as number).toFixed(2)}, f=${bestF.toFixed(2)}; ${open.size} node(s) on the frontier.`,
-                3,
+                2,
                 current,
                 [],
                 { rounds: epsilons.length, round: r + 1, epsilon, costs: [...costs], expansions },
             );
             step += 1;
         }
-
         const path: string[] = [];
         if (found) {
             let cursor: string | undefined = goal;
@@ -188,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             found
                 ? `Round ${r + 1} complete: path ${path.join(" -> ")} with cost ${cost.toFixed(2)} after ${expansions} expansion(s).`
                 : `Round ${r + 1}: no path from ${start} to ${goal} exists.`,
-            5,
+            3,
             "",
             found ? path : [],
             {
@@ -208,10 +282,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         costs.length > 0
             ? `Anytime search finished: ${costs.length} improving path(s), final cost ${(costs[costs.length - 1] as number).toFixed(2)} with epsilon ${(epsilons[epsilons.length - 1] as number).toFixed(2)}.`
             : `No path found from ${start} to ${goal}.`,
-        6,
+        4,
         "",
         [],
-        { rounds: epsilons.length, round: epsilons.length, costs: [...costs], bestCost: costs.length > 0 ? costs[costs.length - 1] : -1, roundsUsed: costs.length },
+        {
+            rounds: epsilons.length,
+            round: epsilons.length,
+            costs: [...costs],
+            bestCost: costs.length > 0 ? costs[costs.length - 1] : -1,
+            roundsUsed: costs.length,
+        },
     );
 }
 
@@ -246,20 +326,59 @@ const module: AlgorithmModule = {
     complexity: { time: "O(k (V + E) log V)", space: "O(V)" },
     defaultInput: {
         graph: {
-            A: [["B", 1], ["D", 1]],
-            B: [["A", 1], ["C", 1], ["E", 1]],
-            C: [["B", 1], ["F", 1]],
-            D: [["A", 1], ["E", 1], ["G", 1]],
-            E: [["B", 1], ["D", 1], ["F", 1], ["H", 1]],
-            F: [["C", 1], ["E", 1], ["I", 1]],
-            G: [["D", 1], ["H", 1]],
-            H: [["E", 1], ["G", 1], ["I", 1]],
-            I: [["F", 1], ["H", 1]],
+            A: [
+                ["B", 1],
+                ["D", 1],
+            ],
+            B: [
+                ["A", 1],
+                ["C", 1],
+                ["E", 1],
+            ],
+            C: [
+                ["B", 1],
+                ["F", 1],
+            ],
+            D: [
+                ["A", 1],
+                ["E", 1],
+                ["G", 1],
+            ],
+            E: [
+                ["B", 1],
+                ["D", 1],
+                ["F", 1],
+                ["H", 1],
+            ],
+            F: [
+                ["C", 1],
+                ["E", 1],
+                ["I", 1],
+            ],
+            G: [
+                ["D", 1],
+                ["H", 1],
+            ],
+            H: [
+                ["E", 1],
+                ["G", 1],
+                ["I", 1],
+            ],
+            I: [
+                ["F", 1],
+                ["H", 1],
+            ],
         },
         coords: {
-            A: [0, 0], B: [1, 0], C: [2, 0],
-            D: [0, 1], E: [1, 1], F: [2, 1],
-            G: [0, 2], H: [1, 2], I: [2, 2],
+            A: [0, 0],
+            B: [1, 0],
+            C: [2, 0],
+            D: [0, 1],
+            E: [1, 1],
+            F: [2, 1],
+            G: [0, 2],
+            H: [1, 2],
+            I: [2, 2],
         },
         start: "A",
         goal: "I",
@@ -269,11 +388,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize g-values to infinity and open the start node",
-        "for each epsilon bound from loose to tight",
-        "reopen closed nodes to repair the previous search",
+        "for each tighter epsilon, reopen closed nodes to repair the search",
         "repeatedly expand the open node with smallest g plus epsilon times h",
-        "stop the pass when the goal is selected",
-        "reconstruct and record the improved path",
+        "stop the pass at the goal, reconstruct and record the improved path",
         "done: report the anytime sequence of path costs",
     ],
 };

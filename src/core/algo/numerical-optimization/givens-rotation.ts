@@ -32,12 +32,18 @@ function flatten(matrix: number[][]): number[] {
     return out;
 }
 
-function makeCells(r: number[][], pivotRow: number, pivotCol: number, done: boolean): VisualEntity[] {
+function makeCells(
+    r: number[][],
+    pivotRow: number,
+    pivotCol: number,
+    done: boolean,
+): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < r.length; row += 1) {
         for (let col = 0; col < (r[row]?.length ?? 0); col += 1) {
             let state: EntityState = "unvisited";
-            if (!done && (row === pivotRow || row === pivotCol) && col === pivotCol) state = "comparing";
+            if (!done && (row === pivotRow || row === pivotCol) && col === pivotCol)
+                state = "comparing";
             else if (col >= row) state = done ? "sorted" : "idle";
             const value = r[row]?.[col] ?? 0;
             cells.push({
@@ -68,7 +74,11 @@ function factorizationError(a: number[][], q: number[][], r: number[][]): number
                 qr += (q[i]?.[k] ?? 0) * (r[k]?.[j] ?? 0);
                 qtq += (q[k]?.[i] ?? 0) * (q[k]?.[j] ?? 0);
             }
-            worst = Math.max(worst, Math.abs(qr - (a[i]?.[j] ?? 0)), Math.abs(qtq - (i === j ? 1 : 0)));
+            worst = Math.max(
+                worst,
+                Math.abs(qr - (a[i]?.[j] ?? 0)),
+                Math.abs(qtq - (i === j ? 1 : 0)),
+            );
         }
     }
     return worst;
@@ -103,7 +113,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(r, -1, -1, false),
+        edges: [],
+        description: `R starts as A and Q as the identity; annihilating below the diagonal column by column.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: n, cols: n, n, r: flatten(r), q: flatten(q), error: 0 },
+    };
+
     for (let col = 0; col < n; col += 1) {
+        if (col === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeCells(r, -1, col, false),
+                edges: [],
+                description: `Column loop: clear entries below the diagonal in column ${col}.`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { rows: n, cols: n, n, r: flatten(r), q: flatten(q), error: 0 },
+            };
+        }
         for (let row = n - 1; row > col; row -= 1) {
             const a = r[col]?.[col] ?? 0;
             const b = r[row]?.[col] ?? 0;
@@ -113,17 +144,50 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const radius = Math.hypot(a, b);
             const c = a / radius;
             const s = -b / radius;
+            if (col === 0 && row === n - 1) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(r, row, col, false),
+                    edges: [],
+                    description: `Rotation clears R[${row}][${col}]: c = ${c.toFixed(4)}, s = ${s.toFixed(4)} from a = ${a.toFixed(3)}, b = ${b.toFixed(3)}.`,
+                    codeLineNumber: 3,
+                    layout: "grid",
+                    meta: { rows: n, cols: n, n, r: flatten(r), q: flatten(q), error: 0 },
+                };
+            }
             for (let k = col; k < n; k += 1) {
                 const rj = r[col]?.[k] ?? 0;
                 const ri = r[row]?.[k] ?? 0;
                 r[col]![k] = c * rj - s * ri;
                 r[row]![k] = s * rj + c * ri;
             }
+            if (col === 0 && row === n - 1) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(r, row, col, false),
+                    edges: [],
+                    description: `Applied the rotation to rows ${col} and ${row} of R.`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: { rows: n, cols: n, n, r: flatten(r), q: flatten(q), error: 0 },
+                };
+            }
             for (let k = 0; k < n; k += 1) {
                 const qj = q[k]?.[col] ?? 0;
                 const qi = q[k]?.[row] ?? 0;
                 q[k]![col] = c * qj - s * qi;
                 q[k]![row] = s * qj + c * qi;
+            }
+            if (col === 0 && row === n - 1) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeCells(r, row, col, false),
+                    edges: [],
+                    description: `Applied the transpose rotation to columns ${col} and ${row} of Q.`,
+                    codeLineNumber: 5,
+                    layout: "grid",
+                    meta: { rows: n, cols: n, n, r: flatten(r), q: flatten(q), error: 0 },
+                };
             }
             yield {
                 stepNumber: step,

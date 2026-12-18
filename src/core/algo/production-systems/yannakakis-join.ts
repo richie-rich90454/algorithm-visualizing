@@ -41,21 +41,45 @@ interface YannakakisInput {
 }
 
 const DEFAULT_RELATIONS: Relation[] = [
-    { vars: ["A", "B"], rows: [[1, 10], [2, 20], [3, 30], [9, 90]] },
-    { vars: ["B", "C"], rows: [[10, 100], [20, 200], [30, 300]] },
-    { vars: ["C", "D"], rows: [[100, 7], [200, 8], [300, 9], [900, 0]] },
+    {
+        vars: ["A", "B"],
+        rows: [
+            [1, 10],
+            [2, 20],
+            [3, 30],
+            [9, 90],
+        ],
+    },
+    {
+        vars: ["B", "C"],
+        rows: [
+            [10, 100],
+            [20, 200],
+            [30, 300],
+        ],
+    },
+    {
+        vars: ["C", "D"],
+        rows: [
+            [100, 7],
+            [200, 8],
+            [300, 9],
+            [900, 0],
+        ],
+    },
 ];
 
 function normalize(task: YannakakisInput): Relation[] {
     if (!Array.isArray(task.relations) || task.relations.length < 2) return DEFAULT_RELATIONS;
     return task.relations.map((relation, index) => {
-        const vars = Array.isArray(relation.vars) && relation.vars.length > 0
-            ? relation.vars.map(String)
-            : [`r${index}a`, `r${index}b`];
+        const vars =
+            Array.isArray(relation.vars) && relation.vars.length > 0
+                ? relation.vars.map(String)
+                : [`r${index}a`, `r${index}b`];
         const rows = Array.isArray(relation.rows)
             ? relation.rows
-                .filter((row) => Array.isArray(row) && row.length === vars.length)
-                .map((row) => row.map((value) => Number(value) || 0))
+                  .filter((row) => Array.isArray(row) && row.length === vars.length)
+                  .map((row) => row.map((value) => Number(value) || 0))
             : [];
         return { vars, rows };
     });
@@ -94,7 +118,12 @@ function makeCells(
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { relation: r, tuple: t, removed: isRemoved, vars: relation.vars.join(",") },
+                metadata: {
+                    relation: r,
+                    tuple: t,
+                    removed: isRemoved,
+                    vars: relation.vars.join(","),
+                },
             });
         });
     });
@@ -192,6 +221,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    // The reducer may have deleted tuples from relation 0, so restart the
+    // partial result from the surviving tuples before the tree-order join.
+    resultVars = [...(relations[0]?.vars ?? [])];
+    result = kept(0).map((row) => [...row]);
+
     yield {
         stepNumber: step,
         entities: makeCells(relations, removed, -1, false),
@@ -209,7 +243,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const shared = resultVars.filter((name) => relation.vars.includes(name));
         const resultIndex = shared.map((name) => resultVars.indexOf(name));
         const relationIndex = shared.map((name) => relation.vars.indexOf(name));
-        const newVars = [...resultVars, ...relation.vars.filter((name) => !resultVars.includes(name))];
+        const newVars = [
+            ...resultVars,
+            ...relation.vars.filter((name) => !resultVars.includes(name)),
+        ];
         const joined: number[][] = [];
         for (const partial of result) {
             for (const row of kept(index)) {
@@ -217,11 +254,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     (_, k) => partial[resultIndex[k] ?? 0] === row[relationIndex[k] ?? 0],
                 );
                 if (!compatible) continue;
-                joined.push(newVars.map((name) => {
-                    const left = resultVars.indexOf(name);
-                    if (left >= 0) return partial[left] ?? 0;
-                    return row[relation.vars.indexOf(name)] ?? 0;
-                }));
+                joined.push(
+                    newVars.map((name) => {
+                        const left = resultVars.indexOf(name);
+                        if (left >= 0) return partial[left] ?? 0;
+                        return row[relation.vars.indexOf(name)] ?? 0;
+                    }),
+                );
             }
         }
         result = joined;

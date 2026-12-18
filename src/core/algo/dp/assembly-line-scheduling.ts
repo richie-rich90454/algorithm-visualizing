@@ -74,18 +74,20 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        a?: number[][];
-        t?: number[][];
-        entry?: number[];
-        exit?: number[];
-    } | null) ?? {};
+    const task =
+        (input as {
+            a?: number[][];
+            t?: number[][];
+            entry?: number[];
+            exit?: number[];
+        } | null) ?? {};
     const a = task.a ?? DEFAULT_A;
     const t = task.t ?? DEFAULT_T;
     const entry = task.entry ?? DEFAULT_ENTRY;
     const exit = task.exit ?? DEFAULT_EXIT;
 
-    const lineCount = a.length;
+    // The recurrence has two lines; a shorter input still needs both rows.
+    const lineCount = Math.max(2, a.length);
     const stationCount = a[0]?.length ?? 0;
     const f: number[][] = Array.from({ length: lineCount }, () =>
         new Array<number>(stationCount).fill(Number.POSITIVE_INFINITY),
@@ -100,7 +102,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(f, new Map<string, EntityState>([["0,0", "comparing"], ["1,0", "comparing"]])),
+        entities: makeCells(
+            f,
+            new Map<string, EntityState>([
+                ["0,0", "comparing"],
+                ["1,0", "comparing"],
+            ]),
+        ),
         edges: [],
         description: `Entry times ${entry.join(", ")}: first station costs ${f[0]?.[0]} and ${f[1]?.[0]}.`,
         codeLineNumber: 0,
@@ -157,7 +165,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(f, new Map<string, EntityState>([[`0,${last}`, "sorted"], [`1,${last}`, "sorted"]])),
+        entities: makeCells(
+            f,
+            new Map<string, EntityState>([
+                [`0,${last}`, "sorted"],
+                [`1,${last}`, "sorted"],
+            ]),
+        ),
         edges: [],
         description: `Add exit times: line 0 = ${finish0}, line 1 = ${finish1}; fastest = ${answer}.`,
         codeLineNumber: 4,

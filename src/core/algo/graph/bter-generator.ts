@@ -58,12 +58,20 @@ const pairKey = (a: number, b: number): string => (a < b ? `${a}-${b}` : `${b}-$
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GenInput | null) ?? {};
-    const rawDegrees = Array.isArray(task.degrees) && task.degrees.length >= 4 ? task.degrees : [5, 4, 4, 3, 3, 3, 2, 2, 1, 1];
-    const target = rawDegrees.map((value) => Math.max(0, Math.min(rawDegrees.length - 1, Math.floor(Number(value)) || 0)));
+    const rawDegrees =
+        Array.isArray(task.degrees) && task.degrees.length >= 4
+            ? task.degrees
+            : [5, 4, 4, 3, 3, 3, 2, 2, 1, 1];
+    const target = rawDegrees.map((value) =>
+        Math.max(0, Math.min(rawDegrees.length - 1, Math.floor(Number(value)) || 0)),
+    );
     const n = target.length;
     const seed = Math.floor(Number(task.seed ?? 7)) || 7;
     const rng = makeRng(seed);
-    const labels = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""));
+    const labels = Array.from(
+        { length: n },
+        (_, i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""),
+    );
 
     const nodes = makeGraphNodes(labels);
     const byId = new Map(nodes.map((node) => [node.id, node]));
@@ -73,7 +81,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const blockSizes: number[] = [];
     let droppedStubs = 0;
 
-    const buildEdges = (recent: string[] = []): Array<{ id: string; sourceId: string; targetId: string; label: string; state: EntityState; directed: boolean }> =>
+    const buildEdges = (
+        recent: string[] = [],
+    ): Array<{
+        id: string;
+        sourceId: string;
+        targetId: string;
+        label: string;
+        state: EntityState;
+        directed: boolean;
+    }> =>
         [...edgeSet].sort().map((pair) => {
             const [a, b] = pair.split("-").map(Number);
             const recentEdge = recent.includes(pair);
@@ -130,9 +147,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(`BTER with ${n} vertices and a fixed degree sequence; seed ${seed}.`, 0);
     step += 1;
 
-    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => (target[b] ?? 0) - (target[a] ?? 0) || a - b);
+    const order = Array.from({ length: n }, (_, i) => i).sort(
+        (a, b) => (target[b] ?? 0) - (target[a] ?? 0) || a - b,
+    );
     paintBlock([], "block");
-    yield snap(`Sort vertices by degree: ${order.map((v) => `${labels[v]}(${target[v]})`).join(", ")}.`, 1);
+    yield snap(
+        `Sort vertices by degree: ${order.map((v) => `${labels[v]}(${target[v]})`).join(", ")}.`,
+        1,
+    );
     step += 1;
 
     let index = 0;
@@ -163,13 +185,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (!edgeSet.has(key)) {
                     edgeSet.add(key);
                     added.push(key);
-                    residual[members[a] as number] = Math.max(0, (residual[members[a] as number] ?? 0) - 1);
-                    residual[members[b] as number] = Math.max(0, (residual[members[b] as number] ?? 0) - 1);
+                    residual[members[a] as number] = Math.max(
+                        0,
+                        (residual[members[a] as number] ?? 0) - 1,
+                    );
+                    residual[members[b] as number] = Math.max(
+                        0,
+                        (residual[members[b] as number] ?? 0) - 1,
+                    );
                 }
             }
         }
         paintBlock(members, "block");
-        yield snap(`Close block ${blockId}: ${members.length} vertices form a clique, adding ${added.length} edge(s).`, 3, {}, added);
+        yield snap(
+            `Close block ${blockId}: ${members.length} vertices form a clique, adding ${added.length} edge(s).`,
+            3,
+            {},
+            added,
+        );
         step += 1;
     }
 
@@ -207,7 +240,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     paintBlock([], "done");
-    yield snap(`BTER complete: ${edgeSet.size} edge(s) in ${blockSizes.length} block(s).`, 7, {}, paired);
+    yield snap(
+        `BTER complete: ${edgeSet.size} edge(s) in ${blockSizes.length} block(s).`,
+        7,
+        {},
+        paired,
+    );
 }
 
 const module: AlgorithmModule = {

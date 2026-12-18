@@ -68,7 +68,9 @@ function makeBars(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SpeculativeInput | null) ?? {};
     const start = typeof task.start === "number" ? Math.trunc(task.start) : 0;
-    const draft: number[] = Array.isArray(task.draft) ? task.draft.map((t) => Math.trunc(t)) : [3, 5, 2, 7];
+    const draft: number[] = Array.isArray(task.draft)
+        ? task.draft.map((t) => Math.trunc(t))
+        : [3, 5, 2, 7];
     const transitions: Record<string, number> =
         task.transitions && typeof task.transitions === "object"
             ? task.transitions
@@ -87,13 +89,76 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Draft proposed ${draft.length} tokens; the target model will verify them in one parallel pass.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { start, draft: draft.slice(), output: [], acceptedCount: 0, rejected: false, done: false },
+        meta: {
+            start,
+            draft: draft.slice(),
+            output: [],
+            acceptedCount: 0,
+            rejected: false,
+            done: false,
+        },
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(draft, 0, accepted, -1),
+        edges: [],
+        description: `Set the current token to the start token ${start}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            start,
+            draft: draft.slice(),
+            output: [],
+            acceptedCount: 0,
+            rejected: false,
+            done: false,
+        },
+    };
+    step += 1;
+
     for (let i = 0; i < draft.length; i += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(draft, decided, accepted, -1),
+            edges: [],
+            description: `Token ${i}: verify draft token ${draft[i] ?? 0} in order.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                start,
+                draft: draft.slice(),
+                output: output.slice(),
+                acceptedCount: output.length,
+                rejected: false,
+                done: false,
+            },
+        };
+        step += 1;
+
         const expected = transitions[String(current)] ?? 0;
         const proposal = draft[i] ?? 0;
+        yield {
+            stepNumber: step,
+            entities: makeBars(draft, decided, accepted, -1),
+            edges: [],
+            description: `Token ${i}: the target's greedy next token from ${current} is ${expected}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: {
+                start,
+                draft: draft.slice(),
+                output: output.slice(),
+                acceptedCount: output.length,
+                rejected: false,
+                done: false,
+                expected,
+                proposal,
+            },
+        };
+        step += 1;
+
         const agrees = proposal === expected;
         if (agrees) {
             accepted[i] = true;

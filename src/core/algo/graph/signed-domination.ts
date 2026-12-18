@@ -52,7 +52,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 .map((value) => String(value)),
         ]),
     ].sort();
-    const neighbors = new Map<string, Set<string>>(labels.map((label) => [label, new Set<string>()]));
+    const neighbors = new Map<string, Set<string>>(
+        labels.map((label) => [label, new Set<string>()]),
+    );
     for (const [from, targets] of Object.entries(adjacency)) {
         for (const target of targets) {
             if (from === target || !neighbors.has(from) || !neighbors.has(target)) continue;
@@ -79,7 +81,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const sum = sums[label] ?? 0;
             let state: EntityState = signs[label] === 1 ? "active" : "visited";
             if (sums[label] !== undefined && sum < 1) state = "error";
-            return { ...node, label: `${label}(${signs[label] >= 0 ? "+" : ""}${signs[label]})`, state };
+            return {
+                ...node,
+                label: `${label}(${signs[label] >= 0 ? "+" : ""}${signs[label]})`,
+                state,
+            };
         });
         return {
             stepNumber: step++,
@@ -117,15 +123,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         {},
     );
 
-    const total = 1 << labels.length;
-    for (let mask = 0; mask < total; mask += 1) {
+    // shortcut: 2^n assignments, so cap the enumeration.
+    const total = labels.length >= 31 ? Number.POSITIVE_INFINITY : 1 << labels.length;
+    const limit = Math.min(total, 4096);
+    const exhausted = limit < total;
+    for (let mask = 0; mask < limit; mask += 1) {
         const signs: Record<string, number> = {};
         labels.forEach((label, i) => {
             signs[label] = (mask & (1 << i)) !== 0 ? 1 : -1;
         });
         const weight = Object.values(signs).reduce((sum, value) => sum + value, 0);
         yield snap(
-            `Assignment ${mask + 1}/${total}: ${labels.map((label) => `${label}=${signs[label] > 0 ? "+" : "-"}`).join(" ")} (weight ${weight}).`,
+            `Assignment ${mask + 1}/${Number.isFinite(total) ? total : "many"}: ${labels.map((label) => `${label}=${signs[label] > 0 ? "+" : "-"}`).join(" ")} (weight ${weight}).`,
             1,
             signs,
             {},
@@ -154,17 +163,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         if (!valid) continue;
 
-        yield snap(`Compare the valid weight ${weight} with the best ${bestWeight}.`, 4, signs, sums, {
-            valid,
-            weight,
-        });
+        yield snap(
+            `Compare the valid weight ${weight} with the best ${bestWeight}.`,
+            4,
+            signs,
+            sums,
+            {
+                valid,
+                weight,
+            },
+        );
         if (weight < bestWeight) {
             bestWeight = weight;
             bestSigns = { ...signs };
-            yield snap(`Keep this assignment: the best weight is now ${bestWeight}.`, 5, signs, sums, {
-                valid,
-                weight,
-            });
+            yield snap(
+                `Keep this assignment: the best weight is now ${bestWeight}.`,
+                5,
+                signs,
+                sums,
+                {
+                    valid,
+                    weight,
+                },
+            );
         }
     }
 
@@ -174,11 +195,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     yield {
         ...snap(
-            `Done: the signed domination number is ${bestWeight} (${labels.map((label) => `${label}=${bestSigns[label] > 0 ? "+1" : "-1"}`).join(", ")}).`,
+            exhausted
+                ? `Done: best signed assignment found has weight ${bestWeight} (${labels.map((label) => `${label}=${bestSigns[label] > 0 ? "+1" : "-1"}`).join(", ")}); the search was capped, so optimality is unproven.`
+                : `Done: the signed domination number is ${bestWeight} (${labels.map((label) => `${label}=${bestSigns[label] > 0 ? "+1" : "-1"}`).join(", ")}).`,
             6,
             bestSigns,
             finalSums,
-            { valid: true },
+            { valid: true, exhausted },
         ),
         entities: nodes.map((node) => ({ ...node, state: "sorted" as EntityState })),
     };

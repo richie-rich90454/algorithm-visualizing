@@ -23,7 +23,12 @@ function checkFrames(frames: VisualFrame[], outcomes: number): void {
 }
 
 /** Independent LCG plus a linear scan of the CDF. */
-function referenceDraws(values: number[], probabilities: number[], n: number, seedInput: number): number[] {
+function referenceDraws(
+    values: number[],
+    probabilities: number[],
+    n: number,
+    seedInput: number,
+): number[] {
     const cdf: number[] = [];
     let total = 0;
     for (const p of probabilities) {
@@ -56,7 +61,9 @@ describe("InverseTransformSampling", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames, input.values.length);
         const draws = frames[frames.length - 1]!.meta["draws"] as number[];
-        expect(draws).toEqual(referenceDraws(input.values, input.probabilities, input.samples, input.seed));
+        expect(draws).toEqual(
+            referenceDraws(input.values, input.probabilities, input.samples, input.seed),
+        );
     });
 
     it("approaches the target probabilities over a large sample", () => {
@@ -70,7 +77,14 @@ describe("InverseTransformSampling", () => {
     });
 
     it("maps ordered uniforms to non-decreasing outcomes", () => {
-        const frames = [...mod.run({ values: [10, 20, 30, 40], probabilities: [0.1, 0.2, 0.3, 0.4], samples: 200, seed: 99 })];
+        const frames = [
+            ...mod.run({
+                values: [10, 20, 30, 40],
+                probabilities: [0.1, 0.2, 0.3, 0.4],
+                samples: 200,
+                seed: 99,
+            }),
+        ];
         checkFrames(frames, 4);
         const meta = frames[frames.length - 1]!.meta;
         const uniforms = meta["uniforms"] as number[];
@@ -89,7 +103,7 @@ describe("InverseTransformSampling", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(22);
+        expect(count).toBe(26);
         expect(generator.next().done).toBe(true);
     });
 });

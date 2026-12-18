@@ -18,7 +18,9 @@ function reference(input: Input) {
     for (const edge of input.edges) {
         const [source, target, relation] = edge;
         if (target >= 0 && target < hidden.length) {
-            hidden[target] = (hidden[target] ?? 0) + (input.relationWeights[relation] ?? 0) * (input.features[source] ?? 0);
+            hidden[target] =
+                (hidden[target] ?? 0) +
+                (input.relationWeights[relation] ?? 0) * (input.features[source] ?? 0);
         }
     }
     return hidden.map((message, i) => {
@@ -49,8 +51,27 @@ function checkFrames(frames: VisualFrame[], nodes: number): void {
 describe("Relational GCN", () => {
     it("matches an independent typed-edge aggregation", () => {
         const cases: Input[] = [
-            { features: [1, 2, 3, 4], edges: [[0, 1, 1], [1, 2, 2], [2, 3, 1], [3, 0, 2]], relationWeights: [1, 0.5, -0.5], relu: true },
-            { features: [2, -1, 3], edges: [[0, 1, 1], [0, 2, 1], [2, 1, 2]], relationWeights: [1, 2, -1], relu: false },
+            {
+                features: [1, 2, 3, 4],
+                edges: [
+                    [0, 1, 1],
+                    [1, 2, 2],
+                    [2, 3, 1],
+                    [3, 0, 2],
+                ],
+                relationWeights: [1, 0.5, -0.5],
+                relu: true,
+            },
+            {
+                features: [2, -1, 3],
+                edges: [
+                    [0, 1, 1],
+                    [0, 2, 1],
+                    [2, 1, 2],
+                ],
+                relationWeights: [1, 2, -1],
+                relu: false,
+            },
         ];
         for (const input of cases) {
             const frames = [...mod.run(input)];
@@ -62,7 +83,16 @@ describe("Relational GCN", () => {
     });
 
     it("is independent of edge order", () => {
-        const base: Input = { features: [1, 2, 3], edges: [[0, 1, 1], [2, 1, 2], [1, 0, 2]], relationWeights: [1, 0.7, -0.4], relu: false };
+        const base: Input = {
+            features: [1, 2, 3],
+            edges: [
+                [0, 1, 1],
+                [2, 1, 2],
+                [1, 0, 2],
+            ],
+            relationWeights: [1, 0.7, -0.4],
+            relu: false,
+        };
         const reversed: Input = { ...base, edges: [...base.edges].reverse() as Edge[] };
         const a = [...mod.run(base)].at(-1)?.meta?.["hidden"];
         const b = [...mod.run(reversed)].at(-1)?.meta?.["hidden"];

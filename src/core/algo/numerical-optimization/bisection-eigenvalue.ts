@@ -57,10 +57,10 @@ function makeCells(rows: number[][], active: number, finished: boolean): VisualE
             const state: EntityState = finished
                 ? "sorted"
                 : r === active
-                    ? "comparing"
-                    : r < active
-                        ? "sorted"
-                        : "idle";
+                  ? "comparing"
+                  : r < active
+                    ? "sorted"
+                    : "idle";
             entities.push({
                 id: `cell-${r}-${c}`,
                 type: "cell",
@@ -81,12 +81,14 @@ function makeCells(rows: number[][], active: number, finished: boolean): VisualE
 /** Sturm bisection generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number; iterations?: number } | null) ?? {};
-    const n = typeof task.n === "number" && Number.isFinite(task.n)
-        ? Math.max(2, Math.min(20, Math.floor(task.n)))
-        : 8;
-    const iterations = typeof task.iterations === "number" && Number.isFinite(task.iterations)
-        ? Math.max(1, Math.min(80, Math.floor(task.iterations)))
-        : 30;
+    const n =
+        typeof task.n === "number" && Number.isFinite(task.n)
+            ? Math.max(2, Math.min(20, Math.floor(task.n)))
+            : 8;
+    const iterations =
+        typeof task.iterations === "number" && Number.isFinite(task.iterations)
+            ? Math.max(1, Math.min(80, Math.floor(task.iterations)))
+            : 30;
 
     // Gershgorin bracket [0, 4] contains every eigenvalue of the Laplacian.
     let lower = 0;
@@ -138,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rows, i, false),
             edges: [],
             description: `Step ${i + 1}: midpoint ${mid.toFixed(6)} has ${count} eigenvalue(s) below it; tighten the bracket.`,
-            codeLineNumber: count >= 1 ? 4 : 3,
+            codeLineNumber: i === 0 ? 1 : i === 1 ? 2 : i === 2 ? 5 : count >= 1 ? 4 : 3,
             layout: "grid",
             meta: meta(step, false),
         };

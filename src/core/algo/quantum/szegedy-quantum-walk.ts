@@ -53,7 +53,11 @@ function bars(probabilities: number[], highlight: number): VisualEntity[] {
         type: "bar" as const,
         label: `v${index}: ${probability.toFixed(3)}`,
         value: probability,
-        state: (index === highlight ? "active" : probability > 0 ? "visited" : "idle") as VisualEntity["state"],
+        state: (index === highlight
+            ? "active"
+            : probability > 0
+              ? "visited"
+              : "idle") as VisualEntity["state"],
         x: index,
         y: 0,
         width: 0,
@@ -62,7 +66,11 @@ function bars(probabilities: number[], highlight: number): VisualEntity[] {
     }));
 }
 
-function build(nodes: string[], graph: Record<string, string[]>, nodeIndex: Map<string, number>): DirEdge[] {
+function build(
+    nodes: string[],
+    graph: Record<string, string[]>,
+    nodeIndex: Map<string, number>,
+): DirEdge[] {
     const out: DirEdge[] = [];
     for (const v of nodes) {
         for (const u of graph[v] ?? []) {
@@ -125,15 +133,6 @@ function swap(state: number[], edges: DirEdge[]): number[] {
     return out;
 }
 
-/** One Szegedy step: W = S R S R applied right to left. */
-function walkStep(state: number[], edges: DirEdge[], basis: number[][]): number[] {
-    let out = reflect(state, basis);
-    out = swap(out, edges);
-    out = reflect(out, basis);
-    out = swap(out, edges);
-    return out;
-}
-
 function vertexProbabilities(state: number[], edges: DirEdge[], nodes: string[]): number[] {
     const out = new Array<number>(nodes.length).fill(0);
     edges.forEach((edge, index) => {
@@ -173,9 +172,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { vertices: nodes.length, steps, step: 0, total: 1, start: startIndex },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: bars(vertexProbabilities(state, edges, nodes), startIndex),
+        edges: [],
+        description: `Listed ${edges.length} directed edge(s); each vertex vector is uniform over its outgoing edges.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { vertices: nodes.length, steps, step: 0, edges: edges.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: bars(vertexProbabilities(state, edges, nodes), startIndex),
+        edges: [],
+        description: `Prepared the start vector |u_${start}> as the initial state (norm ${Math.sqrt(vertexProbabilities(state, edges, nodes).reduce((a, b) => a + b, 0)).toFixed(6)}).`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { vertices: nodes.length, steps, step: 0, start: startIndex },
+    };
+    step += 1;
 
     for (let t = 1; t <= steps; t += 1) {
-        state = walkStep(state, edges, basis);
+        state = reflect(state, basis);
+        yield {
+            stepNumber: step,
+            entities: bars(vertexProbabilities(state, edges, nodes), -1),
+            edges: [],
+            description: `Step ${t}: reflect the state about the span of the vertex vectors.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { vertices: nodes.length, steps, step: t },
+        };
+        step += 1;
+        state = swap(state, edges);
+        yield {
+            stepNumber: step,
+            entities: bars(vertexProbabilities(state, edges, nodes), -1),
+            edges: [],
+            description: `Step ${t}: swap the two copies of the graph.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { vertices: nodes.length, steps, step: t },
+        };
+        step += 1;
+        state = reflect(state, basis);
+        state = swap(state, edges);
+        yield {
+            stepNumber: step,
+            entities: bars(vertexProbabilities(state, edges, nodes), -1),
+            edges: [],
+            description: `Step ${t}: reflect and swap once more to complete one walk step.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: { vertices: nodes.length, steps, step: t },
+        };
+        step += 1;
         const probabilities = vertexProbabilities(state, edges, nodes);
         const total = probabilities.reduce((sum, value) => sum + value, 0);
         yield {
@@ -183,7 +235,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(probabilities, -1),
             edges: [],
             description: `After ${t} walk step(s) the vertex probabilities are spread by interference; the total remains ${total.toFixed(6)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 6,
             layout: "array",
             meta: { vertices: nodes.length, steps, step: t, total },
         };
@@ -197,9 +249,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(finalProbabilities, peak),
         edges: [],
         description: `After ${steps} step(s) vertex ${nodes[peak] ?? peak} carries the largest probability; the walk operator preserved normalization exactly.`,
-        codeLineNumber: 4,
+        codeLineNumber: 7,
         layout: "array",
-        meta: { vertices: nodes.length, steps, step: steps, total: finalProbabilities.reduce((a, b) => a + b, 0), peak },
+        meta: {
+            vertices: nodes.length,
+            steps,
+            step: steps,
+            total: finalProbabilities.reduce((a, b) => a + b, 0),
+            peak,
+        },
     };
 }
 

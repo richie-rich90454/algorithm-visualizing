@@ -98,17 +98,22 @@ function relaxedPlan(
         }
     }
     const firstLayer = actions.filter((action) => action.pre.every((fact) => state.has(fact)));
-    const helpfulActions = firstLayer.filter((action) => action.add.some((fact) => goal.includes(fact)));
+    const helpfulActions = firstLayer.filter((action) =>
+        action.add.some((fact) => goal.includes(fact)),
+    );
     return {
         h,
         layers,
-        helpful: (helpfulActions.length > 0 ? helpfulActions : firstLayer).map((action) => action.name),
+        helpful: (helpfulActions.length > 0 ? helpfulActions : firstLayer).map(
+            (action) => action.name,
+        ),
     };
 }
 
 function makeNodes(nodes: NodeInfo[], states: Map<number, EntityState>): VisualEntity[] {
     return nodes.map((node) => {
-        const short = node.stateKey.length > 44 ? `${node.stateKey.slice(0, 41)}...` : node.stateKey;
+        const short =
+            node.stateKey.length > 44 ? `${node.stateKey.slice(0, 41)}...` : node.stateKey;
         return {
             id: `node-${node.id}`,
             type: "node" as const,
@@ -134,8 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const init = new Set(
         Array.isArray(task.init) && task.init.length > 0 ? task.init : ["at(A)", "dirty"],
     );
-    const goal =
-        Array.isArray(task.goal) && task.goal.length > 0 ? task.goal : ["at(C)", "clean"];
+    const goal = Array.isArray(task.goal) && task.goal.length > 0 ? task.goal : ["at(C)", "clean"];
     const actions: Action[] =
         Array.isArray(task.actions) && task.actions.length > 0
             ? task.actions
@@ -156,7 +160,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let expansions = 0;
 
     const rootH = relaxedPlan(init, goal, actions);
-    nodes.push({ id: 0, parent: null, action: "start", stateKey: stateKey(init), g: 0, h: rootH.h });
+    nodes.push({
+        id: 0,
+        parent: null,
+        action: "start",
+        stateKey: stateKey(init),
+        g: 0,
+        h: rootH.h,
+    });
     byKey.set(stateKey(init), 0);
     bestG.set(stateKey(init), 0);
 
@@ -172,7 +183,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "tree",
-            meta: { expansions, hStart: rootH.h === Number.POSITIVE_INFINITY ? 9999 : rootH.h, ...extra },
+            meta: {
+                expansions,
+                hStart: rootH.h === Number.POSITIVE_INFINITY ? 9999 : rootH.h,
+                ...extra,
+            },
         };
         step += 1;
         return frame;
@@ -188,7 +203,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield emit(
         `Heuristic h=${rootH.h === Number.POSITIVE_INFINITY ? "∞" : rootH.h}; helpful actions ${rootH.helpful.join(", ") || "none"}.`,
         2,
-        { h: rootH.h === Number.POSITIVE_INFINITY ? 9999 : rootH.h, helpful: rootH.helpful.join(",") },
+        {
+            h: rootH.h === Number.POSITIVE_INFINITY ? 9999 : rootH.h,
+            helpful: rootH.helpful.join(","),
+        },
     );
 
     interface FrontierEntry {
@@ -205,9 +223,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let goalNode = -1;
 
     while (frontier.length > 0 && expansions < maxExpansions) {
-        frontier.sort(
-            (a, b) => a.h - b.h || a.g - b.g || a.key.localeCompare(b.key),
-        );
+        frontier.sort((a, b) => a.h - b.h || a.g - b.g || a.key.localeCompare(b.key));
         const current = frontier.shift() as FrontierEntry;
         if (current.g > (bestG.get(current.key) ?? Number.POSITIVE_INFINITY)) continue;
         expansions += 1;

@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import mod from "./deficit-round-robin";
+import mod, { simulate } from "./deficit-round-robin";
 import type { VisualFrame } from "@/types";
 
 type FlowInput = { id: string; packets: number[] };
@@ -71,7 +71,9 @@ describe("Deficit Round Robin", () => {
         const frames = [...mod.run({ flows, quantum: 500 })];
         const final = frames[frames.length - 1]?.meta;
         const sent = final?.["sent"] as string[];
-        const expectedPackets = flows.flatMap((flow) => flow.packets.map((size) => `${flow.id}:${size}`));
+        const expectedPackets = flows.flatMap((flow) =>
+            flow.packets.map((size) => `${flow.id}:${size}`),
+        );
         expect([...sent].sort()).toEqual([...expectedPackets].sort());
         expect(sent.length).toBe(expectedPackets.length);
         for (const frame of frames) {
@@ -80,6 +82,18 @@ describe("Deficit Round Robin", () => {
                 expect(deficits.every((value) => value >= 0)).toBe(true);
             }
         }
+    });
+
+    it("sends every packet when sizes dwarf the quantum", () => {
+        const flows: FlowInput[] = [
+            { id: "big", packets: [5000, 3000] },
+            { id: "small", packets: [100] },
+        ];
+        const expected = ["big:3000", "big:5000", "small:100"];
+        expect([...simulate(flows, 10).sent].sort()).toEqual(expected);
+        const frames = [...mod.run({ flows, quantum: 10 })];
+        const sent = frames[frames.length - 1]?.meta["sent"] as string[];
+        expect([...sent].sort()).toEqual(expected);
     });
 
     it("terminates cleanly", () => {

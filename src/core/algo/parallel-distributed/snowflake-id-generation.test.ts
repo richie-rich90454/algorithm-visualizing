@@ -7,7 +7,7 @@ import mod from "./snowflake-id-generation";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], count: number): void {
-    expect(frames.length).toBe(count + 2);
+    expect(frames.length).toBe(5 * count + 2);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -27,7 +27,11 @@ describe("SnowflakeIdGeneration", () => {
         checkFrames(frames, input.count);
         const meta = frames[frames.length - 1]?.meta;
         const ids = meta?.["ids"] as number[];
-        const fields = JSON.parse(String(meta?.["fields"])) as Array<{ timestamp: number; worker: number; sequence: number }>;
+        const fields = JSON.parse(String(meta?.["fields"])) as Array<{
+            timestamp: number;
+            worker: number;
+            sequence: number;
+        }>;
         expect(ids.length).toBe(4);
         for (let i = 0; i < ids.length; i += 1) {
             expect(fields[i]?.worker).toBe(input.workerId);
@@ -64,9 +68,14 @@ describe("SnowflakeIdGeneration", () => {
     });
 
     it("rolls the sequence over when the counter fills", () => {
-        const frames = [...mod.run({ workerId: 1, seqBits: 2, workerBits: 2, epoch: 0, now: 10, count: 6 })];
+        const frames = [
+            ...mod.run({ workerId: 1, seqBits: 2, workerBits: 2, epoch: 0, now: 10, count: 6 }),
+        ];
         const meta = frames[frames.length - 1]?.meta;
-        const fields = JSON.parse(String(meta?.["fields"])) as Array<{ sequence: number; timestamp: number }>;
+        const fields = JSON.parse(String(meta?.["fields"])) as Array<{
+            sequence: number;
+            timestamp: number;
+        }>;
         // With four sequence values per millisecond, six ids span two milliseconds.
         expect(Number(meta?.["wraps"])).toBeGreaterThanOrEqual(1);
         expect(fields[4]?.timestamp).toBe(11);
@@ -83,7 +92,7 @@ describe("SnowflakeIdGeneration", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(7);
+        expect(count).toBe(27);
         expect(generator.next().done).toBe(true);
     });
 });

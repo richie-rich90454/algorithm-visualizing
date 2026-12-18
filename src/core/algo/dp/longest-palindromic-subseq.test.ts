@@ -18,4 +18,9 @@ describe("LongestPalindromicSubseq", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds a palindromic subsequence of length four", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(4);
+    });
 });

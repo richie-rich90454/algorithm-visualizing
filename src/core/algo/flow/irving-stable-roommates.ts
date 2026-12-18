@@ -15,9 +15,7 @@ type Task = { people?: string[]; preferences?: Record<string, string[]> };
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const people = Array.isArray(task.people)
-        ? [...task.people].map(String)
-        : ["A", "B", "C", "D"];
+    const people = Array.isArray(task.people) ? [...task.people].map(String) : ["A", "B", "C", "D"];
     const preferences: Record<string, string[]> = task.preferences ?? {
         A: ["B", "D", "C"],
         B: ["C", "A", "D"],
@@ -53,7 +51,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             metadata: { person: p, listLength: (L.get(p) ?? []).length },
         }));
 
-    const emit = (hot: Set<string>, description: string, codeLineNumber: number, extra: Record<string, number | string | boolean | Array<number | string>> = {}): void => {
+    const emit = (
+        hot: Set<string>,
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | string | boolean | Array<number | string>> = {},
+    ): void => {
         frames.push({
             stepNumber: step,
             entities: nodes(hot),
@@ -80,7 +83,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const removed = list.slice(at + 1);
         L.set(receiver, list.slice(0, at + 1));
         for (const z of removed) {
-            L.set(z, (L.get(z) ?? []).filter((entry) => entry !== receiver));
+            L.set(
+                z,
+                (L.get(z) ?? []).filter((entry) => entry !== receiver),
+            );
             if (holders.get(receiver) === z) {
                 holders.set(receiver, null);
                 free.push(z);
@@ -94,12 +100,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     if (people.length === 0) {
-        emit(new Set(), "No people - no roommate matching exists.", 0, { stable: true, matching: [] });
+        emit(new Set(), "No people - no roommate matching exists.", 0, {
+            stable: true,
+            matching: [],
+        });
         yield* frames;
         return;
     }
 
     emit(new Set(), `Irving's algorithm on ${people.length} people, phase one proposals.`, 0);
+    emit(new Set(people), `All ${people.length} people start in the free set.`, 1);
 
     let guard = 0;
     while (free.length > 0 && guard < 10000) {
@@ -111,26 +121,47 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const y = list[0] as string;
         proposals += 1;
+        emit(
+            new Set([x]),
+            `While a free person remains: ${x} is free and its first choice is ${y}.`,
+            2,
+        );
+        emit(new Set([x, y]), `${x} proposes to ${y}.`, 3);
+        const freeBefore = free.length;
         const removed = deleteAfter(y, x);
         holders.set(y, x);
         emit(
             new Set([x, y]),
-            `${x} proposed to ${y}; ${y} discarded ${removed ? "its worse options" : "nothing new"} and now holds ${x}.`,
-            3,
+            `${y} deletes everyone it ranks below ${x} (${removed ? "some entries removed" : "nothing new"}).`,
+            4,
+        );
+        emit(
+            new Set([x, y]),
+            `${free.length - freeBefore} holder(s) whose match was deleted return to the free set.`,
+            5,
         );
     }
 
     const emptyPeople = people.filter((p) => (L.get(p) ?? []).length === 0);
     if (emptyPeople.length > 0) {
-        emit(new Set(emptyPeople), `Phase one emptied ${emptyPeople.join(", ")} - no stable matching exists.`, 4, {
-            stable: false,
-            matching: [],
-        });
+        emit(
+            new Set(emptyPeople),
+            `Phase one emptied ${emptyPeople.join(", ")} - no stable matching exists.`,
+            4,
+            {
+                stable: false,
+                matching: [],
+            },
+        );
         yield* frames;
         return;
     }
 
-    emit(new Set(), "Phase one complete: every list is a stable table; phase two seeks rotations.", 5);
+    emit(
+        new Set(),
+        "Phase one complete: every list is a stable table; phase two seeks rotations.",
+        6,
+    );
 
     const withChoice = people.filter((p) => (L.get(p) ?? []).length >= 2);
     const stack: string[] = [];
@@ -146,8 +177,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const s = stack[i] as string;
             const list = L.get(s) ?? [];
             const second = list[1];
-            const nextIsLast = second !== undefined &&
-                (L.get(second) ?? []).at(-1) === stack[i + 1];
+            const nextIsLast =
+                second !== undefined && (L.get(second) ?? []).at(-1) === stack[i + 1];
             if (list.length < 2 || (i + 1 < stack.length && !nextIsLast)) {
                 cut = i;
                 break;
@@ -213,18 +244,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const nowEmpty = people.filter((p) => (L.get(p) ?? []).length === 0);
         if (nowEmpty.length > 0) {
             stable = false;
-            emit(new Set(nowEmpty), `Rotation ${rotations} emptied ${nowEmpty.join(", ")} - no stable matching exists.`, 8, {
-                stable: false,
-                matching: [],
-                rotation: rho.join("-"),
-            });
+            emit(
+                new Set(nowEmpty),
+                `Rotation ${rotations} emptied ${nowEmpty.join(", ")} - no stable matching exists.`,
+                7,
+                {
+                    stable: false,
+                    matching: [],
+                    rotation: rho.join("-"),
+                },
+            );
             break;
         }
-        emit(new Set(rho), `Rotation ${rotations} (${rho.join("-")}) eliminated; every list is still nonempty.`, 8, {
-            rotation: rho.join("-"),
-        });
+        emit(
+            new Set(rho),
+            `Rotation ${rotations} (${rho.join("-")}) eliminated; every list is still nonempty.`,
+            7,
+            {
+                rotation: rho.join("-"),
+            },
+        );
     }
 
+    if (rotations === 0) {
+        emit(
+            new Set(),
+            "No rotation was needed: every list is already a singleton or cannot be reduced further.",
+            7,
+            {
+                rotation: "",
+            },
+        );
+    }
     if (stable) {
         const pairs: string[] = [];
         const seen = new Set<string>();
@@ -273,9 +324,9 @@ const module: AlgorithmModule = {
         "let that person propose to its current first choice",
         "the receiver deletes everyone it ranks below the proposer",
         "deleted holders return to the free set",
-        "find a rotation in the stable table and eliminate it",
-        "stop with a matching when all lists have one entry",
-        "report no matching if any list becomes empty",
+        "phase one done: find a rotation in the stable table",
+        "eliminate the rotation's second-choice entries",
+        "done: singleton lists give a matching, an empty list means none",
     ],
     education: {
         intuition:

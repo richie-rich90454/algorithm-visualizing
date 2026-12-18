@@ -167,21 +167,51 @@ function snapshot(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { keys?: number[]; queries?: number[] } | null) ?? {};
-    const keys = Array.from(new Set(Array.isArray(task.keys) && task.keys.length > 0 ? task.keys : [5, 3, 8, 1, 4, 7, 9]));
+    const keys = Array.from(
+        new Set(
+            Array.isArray(task.keys) && task.keys.length > 0 ? task.keys : [5, 3, 8, 1, 4, 7, 9],
+        ),
+    );
     const queries = Array.isArray(task.queries) ? task.queries : [7, 2, 4];
     const ids = new Map(keys.map((k, i) => [k, `dt-${i}`]));
-    const tree: DTree = { root: build([...keys].sort((a, b) => a - b), ids, null) };
+    const tree: DTree = {
+        root: build(
+            [...keys].sort((a, b) => a - b),
+            ids,
+            null,
+        ),
+    };
     const results: number[] = [];
     let step = 0;
 
-    yield snapshot(tree, new Set(), "Built a balanced search tree; accesses will reshape it by dancing.", 0, step, {
-        keys: keys.length,
-        accesses: 0,
-    });
+    yield snapshot(
+        tree,
+        new Set(),
+        "Built a balanced search tree; accesses will reshape it by dancing.",
+        0,
+        step,
+        {
+            keys: keys.length,
+            accesses: 0,
+        },
+    );
     step += 1;
 
     for (const query of queries) {
         let cur = tree.root;
+        yield snapshot(
+            tree,
+            new Set(),
+            `Query ${query}: start at the root ${tree.root?.key ?? -1} and follow key comparisons.`,
+            1,
+            step,
+            {
+                keys: keys.length,
+                accesses: results.length,
+                query,
+            },
+        );
+        step += 1;
         const path: string[] = [];
         while (cur && cur.key !== query) {
             path.push(cur.id);
@@ -205,32 +235,92 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
         if (!cur) continue;
 
+        yield snapshot(
+            tree,
+            new Set(path),
+            `Dance the found node ${cur.key} toward the root with rotations.`,
+            4,
+            step,
+            {
+                keys: keys.length,
+                accesses: results.length,
+                query,
+            },
+        );
+        step += 1;
+
         let dances = 0;
         while (cur.parent) {
             const p = cur.parent;
             const g = p.parent;
-            if (g && (cur === p.left) === (p === g.left)) {
+            const sameDirection = g !== null && (cur === p.left) === (p === g.left);
+            if (sameDirection) {
                 rotate(tree, p);
+                rotate(tree, cur);
+                dances += 1;
+                yield snapshot(
+                    tree,
+                    new Set([cur.id]),
+                    `Dance step ${dances}: same direction, rotated parent ${p.key} before node ${cur.key}.`,
+                    5,
+                    step,
+                    {
+                        keys: keys.length,
+                        accesses: results.length,
+                        query,
+                        dances,
+                    },
+                );
+                step += 1;
+            } else {
+                rotate(tree, cur);
+                dances += 1;
+                yield snapshot(
+                    tree,
+                    new Set([cur.id]),
+                    `Dance step ${dances}: direction change, rotated node ${cur.key} itself.`,
+                    6,
+                    step,
+                    {
+                        keys: keys.length,
+                        accesses: results.length,
+                        query,
+                        dances,
+                    },
+                );
+                step += 1;
             }
-            rotate(tree, cur);
-            dances += 1;
-            yield snapshot(tree, new Set([cur.id]), `Dance step ${dances}: rotated ${cur.key} toward the root.`, 5, step, {
-                keys: keys.length,
-                accesses: results.length,
-                query,
-                dances,
-            });
-            step += 1;
         }
     }
 
+    yield snapshot(
+        tree,
+        new Set(),
+        `Preferred child bits refreshed after every rotation; root is ${tree.root?.key ?? -1}.`,
+        7,
+        step,
+        {
+            keys: keys.length,
+            accesses: results.length,
+            rootKey: tree.root?.key ?? -1,
+        },
+    );
+    step += 1;
+
     const ordered = inOrder(tree.root);
-    yield snapshot(tree, new Set(), `Accesses complete; in-order keys remain ${ordered.join(", ")}.`, 8, step, {
-        results,
-        inOrder: ordered,
-        rootKey: tree.root?.key ?? -1,
-        accesses: results.length,
-    });
+    yield snapshot(
+        tree,
+        new Set(),
+        `Accesses complete; in-order keys remain ${ordered.join(", ")}.`,
+        8,
+        step,
+        {
+            results,
+            inOrder: ordered,
+            rootKey: tree.root?.key ?? -1,
+            accesses: results.length,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

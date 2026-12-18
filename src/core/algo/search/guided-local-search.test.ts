@@ -68,7 +68,8 @@ describe("Guided Local Search", () => {
             expect(penalties).toHaveLength(clauses.length);
             expect(Number(frame.meta.unsatisfied)).toBe(unsatisfied.length);
             const augmented =
-                unsatisfied.length + unsatisfied.reduce((sum, index) => sum + (penalties[index] ?? 0), 0);
+                unsatisfied.length +
+                unsatisfied.reduce((sum, index) => sum + (penalties[index] ?? 0), 0);
             expect(Number(frame.meta.augmented)).toBe(augmented);
             expect(Number(frame.meta.best)).toBeLessThanOrEqual(optimum);
             highest = Math.max(highest, clauses.length - unsatisfied.length);
@@ -103,7 +104,16 @@ describe("Guided Local Search", () => {
     });
 
     it("terminates on empty, single-clause, and contradictory formulas", () => {
-        const inputs: unknown[] = [[], [[1]], [[1, -1]], [[1, 2], [2, 3], [-1, -2, -3]]];
+        const inputs: unknown[] = [
+            [],
+            [[1]],
+            [[1, -1]],
+            [
+                [1, 2],
+                [2, 3],
+                [-1, -2, -3],
+            ],
+        ];
         for (const input of inputs) {
             let frames = 0;
             for (const frame of mod.run(input)) {

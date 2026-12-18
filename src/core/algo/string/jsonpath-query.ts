@@ -227,23 +227,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (Array.isArray(value) && index < value.length) next.push(value[index]);
             }
             candidates = next;
-            yield frame(segment, `Keep element ${index} of each array candidate.`, 4);
+            yield frame(segment, `Keep element ${index} of each array candidate.`, 3);
         } else {
             const name = segment.name ?? "";
             const next: unknown[] = [];
             for (const value of candidates) collect(value, name, next);
             candidates = next;
-            yield frame(segment, `Descend recursively collecting every "${name}".`, 5);
+            yield frame(segment, `Descend recursively collecting every "${name}".`, 4);
         }
 
-        yield frame(segment, `Candidates are now ${candidates.length} value(s).`, 6);
-        yield frame(segment, "Move to the next segment.", 7);
+        yield frame(segment, `Candidates are now ${candidates.length} value(s).`, 5);
+        yield frame(segment, "Move to the next segment.", 6);
     }
 
     yield frame(
         null,
         `Done: ${candidates.length} match(es): ${candidates.map(display).join(", ") || "none"}.`,
-        8,
+        7,
         true,
     );
 }
@@ -293,8 +293,7 @@ const module: AlgorithmModule = {
         "start with the root document as the only candidate",
         "read the next path segment",
         "for '.name', keep children with that key",
-        "for '[*]', expand every child",
-        "for '[index]', keep that element",
+        "for '[*]' expand every child; for '[index]' keep that element",
         "for '..name', descend recursively collecting matches",
         "replace the candidates with the results",
         "repeat until the path is exhausted",

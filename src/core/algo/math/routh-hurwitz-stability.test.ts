@@ -10,7 +10,10 @@ interface Complex {
 
 const add = (a: Complex, b: Complex): Complex => ({ re: a.re + b.re, im: a.im + b.im });
 const sub = (a: Complex, b: Complex): Complex => ({ re: a.re - b.re, im: a.im - b.im });
-const mul = (a: Complex, b: Complex): Complex => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
+const mul = (a: Complex, b: Complex): Complex => ({
+    re: a.re * b.re - a.im * b.im,
+    im: a.re * b.im + a.im * b.re,
+});
 const div = (a: Complex, b: Complex): Complex => {
     const d = b.re * b.re + b.im * b.im;
     return { re: (a.re * b.re + a.im * b.im) / d, im: (a.im * b.re - a.re * b.im) / d };
@@ -18,7 +21,10 @@ const div = (a: Complex, b: Complex): Complex => {
 const abs = (a: Complex): number => Math.hypot(a.re, a.im);
 
 function evaluate(coefficients: number[], z: Complex): Complex {
-    return coefficients.reduce<Complex>((acc, coefficient) => add(mul(acc, z), { re: coefficient, im: 0 }), { re: 0, im: 0 });
+    return coefficients.reduce<Complex>(
+        (acc, coefficient) => add(mul(acc, z), { re: coefficient, im: 0 }),
+        { re: 0, im: 0 },
+    );
 }
 
 /** Durand–Kerner simultaneously approximates every root of a real polynomial. */
@@ -70,7 +76,8 @@ function checkFrames(frames: VisualFrame[], coverage = true): void {
         frame.entities.forEach((entity) => expect(entity.id).toBeTruthy());
         lines.add(frame.codeLineNumber as number);
     });
-    if (coverage) for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) expect(lines.has(i)).toBe(true);
+    if (coverage)
+        for (let i = 0; i < (mod.pseudocode?.length ?? 0); i += 1) expect(lines.has(i)).toBe(true);
 }
 
 describe("Routh–Hurwitz Stability", () => {
@@ -101,10 +108,21 @@ describe("Routh–Hurwitz Stability", () => {
         expect(frames[frames.length - 1]?.meta["usedEpsilon"]).toBe(true);
     });
 
+    it("flags a zero row as marginal rather than stable", () => {
+        // s^3 + s^2 + s + 1 = (s + 1)(s^2 + 1) has roots on the imaginary axis.
+        const frames = [...mod.run({ coefficients: [1, 1, 1, 1] })];
+        const final = frames[frames.length - 1]?.meta;
+        expect(final?.["marginal"]).toBe(true);
+        expect(final?.["signChanges"]).toBe(0);
+        expect(final?.["stable"]).toBe(false);
+    });
+
     it("is deterministic", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
-        expect(second.map((frame) => frame.description)).toEqual(first.map((frame) => frame.description));
+        expect(second.map((frame) => frame.description)).toEqual(
+            first.map((frame) => frame.description),
+        );
         expect(second[second.length - 1]?.meta).toEqual(first[first.length - 1]?.meta);
     });
 

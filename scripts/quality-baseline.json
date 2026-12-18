@@ -26,9 +26,6 @@
   "src/core/algo/geo/polygon-area-shoelace.ts": [
     "todo-marker"
   ],
-  "src/core/algo/geo/rotating-calipers.ts": [
-    "todo-marker"
-  ],
   "src/core/algo/mst/kruskal.ts": [
     "todo-marker"
   ],

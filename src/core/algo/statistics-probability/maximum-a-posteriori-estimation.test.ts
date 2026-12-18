@@ -40,7 +40,15 @@ describe("Maximum A Posteriori Estimation", () => {
     });
 
     it("reduces to the sample proportion under a flat prior", () => {
-        const frames = [...mod.run({ trials: 20, successes: 7, alpha: 1, beta: 1, grid: Array.from({ length: 301 }, (_, i) => (i + 1) / 302) })];
+        const frames = [
+            ...mod.run({
+                trials: 20,
+                successes: 7,
+                alpha: 1,
+                beta: 1,
+                grid: Array.from({ length: 301 }, (_, i) => (i + 1) / 302),
+            }),
+        ];
         const meta = frames[frames.length - 1]?.meta;
         expect(meta?.["analyticMode"]).toBeCloseTo(7 / 20, 5);
         expect(Math.abs(Number(meta?.["gridMode"]) - 7 / 20)).toBeLessThan(1 / 302 + 1e-6);

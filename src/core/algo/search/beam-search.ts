@@ -82,6 +82,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     let beam = [start];
     const seen = new Set<string>([start]);
+    if (start === goal) {
+        yield {
+            stepNumber: step,
+            entities: makeNodes(new Map([[goal, "sorted"]])),
+            edges: [],
+            description: `Goal ${goal} is the start node.`,
+            codeLineNumber: 3,
+            layout: "graph",
+            meta: { level, start, goal, width },
+        };
+        return;
+    }
     while (beam.length > 0 && step < 13) {
         const candidates = [
             ...new Set(beam.flatMap((n) => neighbors(n)).filter((n) => !seen.has(n))),
@@ -146,7 +158,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeNodes(),
         edges: [],
-        description: `Goal ${goal} was pruned from the beam after ${level} level(s).`,
+        description:
+            beam.length > 0
+                ? "Stopped after the step cap – result undecided."
+                : `Goal ${goal} was pruned from the beam after ${level} level(s).`,
         codeLineNumber: 3,
         layout: "graph",
         meta: { level, start, goal, width },
@@ -154,25 +169,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Beam search explores level by level like breadth-first search but keeps only the w best candidates at each level, ranked by a heuristic. A wide beam approaches best-first search; a beam of width 1 is greedy hill climbing.",
-        "invariants": [
+        intuition:
+            "Beam search explores level by level like breadth-first search but keeps only the w best candidates at each level, ranked by a heuristic. A wide beam approaches best-first search; a beam of width 1 is greedy hill climbing.",
+        invariants: [
             "At every level the beam contains at most w nodes.",
-            "Kept nodes are the highest-ranked candidates among all generated children."
+            "Kept nodes are the highest-ranked candidates among all generated children.",
         ],
-        "correctness": "Beam search is an incomplete heuristic method: it is not guaranteed to find the optimal or even any goal, because pruning can discard the only viable path. Its guarantee is that it explores the locally most promising w nodes by the chosen score.",
-        "complexityRationale": "Each of d levels expands w nodes with branching factor b, so O(w * b * d) time. Only the beam and its children are stored, O(w) space.",
-        "uses": [
+        correctness:
+            "Beam search is an incomplete heuristic method: it is not guaranteed to find the optimal or even any goal, because pruning can discard the only viable path. Its guarantee is that it explores the locally most promising w nodes by the chosen score.",
+        complexityRationale:
+            "Each of d levels expands w nodes with branching factor b, so O(w * b * d) time. Only the beam and its children are stored, O(w) space.",
+        uses: [
             "Machine translation and language generation decoding",
             "Speech recognition hypothesis pruning",
-            "Real-time planning under tight memory"
+            "Real-time planning under tight memory",
         ],
-        "references": [
+        references: [
             "Russell and Norvig, Artificial Intelligence: A Modern Approach, Chapter 3",
-            "Lowerre, The Harpy Speech Recognition System, Carnegie Mellon University, 1976"
+            "Lowerre, The Harpy Speech Recognition System, Carnegie Mellon University, 1976",
         ],
-        "workedExample": "With beam width 2, expand start A into B and C; if B and C score best among level-one nodes, keep both and prune the rest. Repeat until the goal G is generated or the beam is exhausted."
+        workedExample:
+            "With beam width 2, expand start A into B and C; if B and C score best among level-one nodes, keep both and prune the rest. Repeat until the goal G is generated or the beam is exhausted.",
     },
     id: "beam-search",
     name: "Beam Search",

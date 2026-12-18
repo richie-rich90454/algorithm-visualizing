@@ -105,9 +105,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0.5, 1],
     ];
     const n = adjacency.length;
-    const withLoops: Matrix = adjacency.map((row, i) =>
-        row.map((v, j) => v + (i === j ? 1 : 0)),
-    );
+    const withLoops: Matrix = adjacency.map((row, i) => row.map((v, j) => v + (i === j ? 1 : 0)));
     const degrees = withLoops.map((row) => row.reduce((a, v) => a + v, 0));
     const norm: Matrix = withLoops.map((row, i) =>
         row.map((v, j) => v / (Math.sqrt(degrees[i] ?? 1) * Math.sqrt(degrees[j] ?? 1))),
@@ -122,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: nodes(features, state("idle")),
         edges: adjacencyEdges(adjacency, "idle"),
-        description: `One GCN layer over ${n} nodes with ${(features[0]?.length ?? 0)} input features.`,
+        description: `One GCN layer over ${n} nodes with ${features[0]?.length ?? 0} input features.`,
         codeLineNumber: 0,
         layout: "graph",
         meta: { n, degrees },
@@ -142,9 +140,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: nodes(features, state("comparing")),
+        edges: adjacencyEdges(adjacency, "idle"),
+        description: "Build the symmetric normalized adjacency D^-1/2 (A + I) D^-1/2.",
+        codeLineNumber: 2,
+        layout: "graph",
+        meta: { n, degrees, norm: rows(norm) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: nodes(aggregated, state("active")),
         edges: adjacencyEdges(adjacency, "idle"),
-        description: "Multiply the normalized adjacency by the feature matrix to average neighbor features.",
+        description:
+            "Multiply the normalized adjacency by the feature matrix to average neighbor features.",
         codeLineNumber: 3,
         layout: "graph",
         meta: { n, degrees, norm: rows(norm), aggregated: rows(aggregated) },
@@ -153,9 +163,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: nodes(z, state("active")),
+        edges: adjacencyEdges(adjacency, "idle"),
+        description: "Multiply the aggregated features by the learned weight matrix.",
+        codeLineNumber: 4,
+        layout: "graph",
+        meta: { n, degrees, z: rows(z), aggregated: rows(aggregated) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: nodes(outputs, state("sorted")),
         edges: adjacencyEdges(adjacency, "active"),
-        description: "Apply the learned weights and ReLU to produce the final node embeddings.",
+        description:
+            "Apply ReLU to obtain the final node embeddings and emit the updated representations.",
         codeLineNumber: 5,
         layout: "graph",
         meta: { n, degrees, outputs: rows(outputs), converged: true },

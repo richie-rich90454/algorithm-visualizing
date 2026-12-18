@@ -48,7 +48,11 @@ export interface DampedRecord {
 }
 
 /** Exponential decay over the elapsed seconds. */
-export function decayPenalty(penalty: number, elapsed: number, halfLife = HALF_LIFE_SECONDS): number {
+export function decayPenalty(
+    penalty: number,
+    elapsed: number,
+    halfLife = HALF_LIFE_SECONDS,
+): number {
     if (elapsed <= 0) return penalty;
     return penalty * Math.pow(0.5, elapsed / halfLife);
 }
@@ -91,11 +95,7 @@ const DEFAULT_EVENTS: FlapEvent[] = [
 ];
 
 /** Three rows over the event timeline: update, penalty, state. */
-function makeCells(
-    records: DampedRecord[],
-    totalEvents: number,
-    current: number,
-): VisualEntity[] {
+function makeCells(records: DampedRecord[], totalEvents: number, current: number): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < 3; row += 1) {
         for (let col = 0; col < totalEvents; col += 1) {
@@ -138,9 +138,13 @@ function makeCells(
 /** The BGP flap damping generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { events?: FlapEvent[] } | null) ?? {};
-    const events: FlapEvent[] = Array.isArray(task.events) && task.events.length > 0
-        ? task.events.map((event) => ({ time: Number(event?.time ?? 0), type: event?.type === "down" ? "down" : "up" }))
-        : DEFAULT_EVENTS;
+    const events: FlapEvent[] =
+        Array.isArray(task.events) && task.events.length > 0
+            ? task.events.map((event) => ({
+                  time: Number(event?.time ?? 0),
+                  type: event?.type === "down" ? "down" : "up",
+              }))
+            : DEFAULT_EVENTS;
 
     const records: DampedRecord[] = [];
     let penalty = 0;
@@ -197,32 +201,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             reuseEvents += 1;
         }
         penalty = Math.min(MAX_PENALTY, penalty + FLAP_PENALTY);
-        yield frame(`Add one flap penalty and cap at the maximum: ${penalty.toFixed(1)}.`, 2, { capped: penalty === MAX_PENALTY });
+        yield frame(`Add one flap penalty and cap at the maximum: ${penalty.toFixed(1)}.`, 1, {
+            capped: penalty === MAX_PENALTY,
+        });
 
         if (reused) {
             action = "reuse";
-            yield frame(`Penalty ${preIncrement.toFixed(1)} fell below the reuse limit, so the route becomes usable again.`, 5);
+            yield frame(
+                `Penalty ${preIncrement.toFixed(1)} fell below the reuse limit, so the route becomes usable again.`,
+                3,
+            );
         }
         if (penalty >= SUPPRESS_LIMIT && !suppressed) {
             suppressEvents += 1;
             suppressed = true;
             action = "suppress";
-            yield frame(`Penalty ${penalty.toFixed(1)} reaches the suppress limit, so withdraw the route from use.`, 3);
+            yield frame(
+                `Penalty ${penalty.toFixed(1)} reaches the suppress limit, so withdraw the route from use.`,
+                2,
+            );
         } else if (suppressed) {
             action = "stay";
-            yield frame(`The route is still suppressed while its penalty decays toward the reuse limit.`, 4);
+            yield frame(
+                `The route is still suppressed while its penalty decays toward the reuse limit.`,
+                3,
+            );
         }
 
         records.push({ time, type: event.type, penalty, suppressed, action });
         yield frame(
             `Record update ${records.length}: ${event.type} at t=${time}s, penalty ${penalty.toFixed(1)}, ${suppressed ? "suppressed" : "available"}.`,
-            6,
+            4,
         );
     }
 
     yield frame(
         `Done: ${suppressEvents} suppression(s), ${reuseEvents} reuse(s), final penalty ${penalty.toFixed(1)}.`,
-        7,
+        5,
     );
 }
 
@@ -236,11 +251,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize penalty to zero and the route to available",
-        "on each update, decay the penalty by the elapsed time",
-        "add one flap penalty and cap at the maximum",
+        "on each update, decay the penalty by the elapsed time and add one flap penalty capped at the maximum",
         "if the penalty reaches the suppress limit, suppress the route",
-        "while suppressed, keep decaying but do not use the route",
-        "once the penalty falls below the reuse limit, unsuppress",
+        "while suppressed, keep decaying but do not use the route; once the penalty falls below the reuse limit, unsuppress",
         "record the penalty and state for this update",
         "done: report suppressed and reused counts and the final penalty",
     ],

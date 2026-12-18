@@ -73,7 +73,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: bars(branch, branch.map(() => "comparing")),
+        entities: bars(
+            branch,
+            branch.map(() => "comparing"),
+        ),
         edges: [],
         description: `Branch net encodes the input function into ${branch.length} latent values.`,
         codeLineNumber: 0,
@@ -84,7 +87,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(first, first.map(() => "active")),
+        entities: bars(
+            first,
+            first.map(() => "active"),
+        ),
         edges: [],
         description: `Trunk net encodes the first of ${trunks.length} query locations.`,
         codeLineNumber: 1,
@@ -95,7 +101,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: bars(branch.map((v, i) => v * (first[i] ?? 0)), branch.map(() => "sorted")),
+        entities: bars(
+            branch.map((v, i) => v * (first[i] ?? 0)),
+            branch.map(() => "sorted"),
+        ),
         edges: [],
         description: "Multiply branch and trunk features elementwise before summing.",
         codeLineNumber: 2,
@@ -104,12 +113,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    for (let q = 0; q < trunks.length; q += 1) {
+        const output = outputs[q] ?? 0;
+        yield {
+            stepNumber: step,
+            entities: bars([output], ["comparing"]),
+            edges: [],
+            description: `Query ${q}: sum the products and add the bias to get ${output.toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                phase: "query",
+                query: q,
+                output,
+                bias,
+                outputs: outputs.slice(0, q + 1),
+                branch,
+                trunk: trunks[q] ?? [],
+            },
+        };
+        step += 1;
+    }
+
     yield {
         stepNumber: step,
-        entities: bars(outputs, outputs.map(() => "active")),
+        entities: bars(
+            outputs,
+            outputs.map(() => "active"),
+        ),
         edges: [],
         description: `Done: predicted outputs at ${outputs.length} queries are ready.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", bias, outputs, branch, trunk: first, converged: true },
     };
@@ -146,17 +180,21 @@ const module: AlgorithmModule = {
     complexity: { time: "O(q * p)", space: "O(q)" },
     defaultInput: {
         branch: [1, -0.5, 2, 0.3],
-        trunks: [[0.5, 1, -0.5, 2], [1, 0, 0.5, 1], [-1, 2, 1, 0]],
+        trunks: [
+            [0.5, 1, -0.5, 2],
+            [1, 0, 0.5, 1],
+            [-1, 2, 1, 0],
+        ],
         bias: 0.1,
     },
     visualType: "array",
     run,
     pseudocode: [
-        "read the branch vector, query trunk vectors and a bias",
-        "encode the input function with the branch network",
+        "read the branch vector, query trunk vectors and a bias; encode the input function with the branch network",
         "for each query encode its location with the trunk network",
-        "multiply branch and trunk features elementwise; then report the predicted outputs at all queries",
+        "multiply branch and trunk features elementwise",
         "sum the products and add the bias for that query",
+        "report the predicted output at every query",
     ],
 };
 

@@ -47,8 +47,8 @@ function gg(a: number, b: number): number {
 }
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { n?: number; B?: number } | null) ?? {};
-    const n = typeof t.n === "number" ? Math.trunc(t.n) : 91;
-    const B = typeof t.B === "number" ? Math.trunc(t.B) : 3;
+    const n = Math.min(1e6, typeof t.n === "number" ? Math.trunc(t.n) : 91);
+    const B = Math.min(200, typeof t.B === "number" ? Math.trunc(t.B) : 3);
     let step = 0;
     if (!(n >= 4) || !(B >= 2)) {
         yield {
@@ -88,7 +88,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ],
             edges: [],
             description: `Stage ${j}: a = 2^${j}!-chain = ${a}; gcd(${a}-1, ${n}) = ${d}.`,
-            codeLineNumber: 1,
+            codeLineNumber: j % 2 === 0 ? 1 : 2,
             layout: "grid",
             meta: { j, a, d },
         };
@@ -102,7 +102,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ],
                 edges: [],
                 description: `Split: ${n} = ${d} x ${Math.trunc(n / d)}.`,
-                codeLineNumber: 2,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { factors: [d, Math.trunc(n / d)] },
             };
@@ -115,7 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ],
                 edges: [],
                 description: `Verify ${d} x ${Math.trunc(n / d)} = ${d * Math.trunc(n / d)}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { factors: [d, Math.trunc(n / d)] },
             };
@@ -127,32 +127,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [C(0, 0, `n=${n}`, n, "highlight")],
         edges: [],
         description: `Bound exhausted with no split – stopping honestly.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { step },
     };
 }
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Pollard's p-1 method finds a factor of n when one prime factor p has the property that p-1 is smooth. It raises a base to increasingly high powers of small primes modulo n; if p-1 divides that exponent, Fermat's theorem makes the base congruent to 1 modulo p, so gcd(base-1, n) reveals p.",
-        "invariants": [
+        intuition:
+            "Pollard's p-1 method finds a factor of n when one prime factor p has the property that p-1 is smooth. It raises a base to increasingly high powers of small primes modulo n; if p-1 divides that exponent, Fermat's theorem makes the base congruent to 1 modulo p, so gcd(base-1, n) reveals p.",
+        invariants: [
             "The running base is a^k modulo n for a growing smooth exponent k.",
             "A nontrivial gcd of base minus one with n gives a proper factor.",
-            "If the smoothness bound is exhausted without success, the method honestly reports failure."
+            "If the smoothness bound is exhausted without success, the method honestly reports failure.",
         ],
-        "correctness": "When p-1 divides the accumulated exponent, Fermat's theorem gives base = 1 mod p while base need not be 1 mod the other factor. Therefore gcd(base-1, n) is divisible by p but not by n, exposing a nontrivial factor. If p-1 is not smooth enough the method simply finds nothing.",
-        "complexityRationale": "The exponentiation chain runs up to the bound B over small prime powers, costing O(B log n) modular operations. Only the running base and a gcd are stored, so space is O(1).",
-        "uses": [
+        correctness:
+            "When p-1 divides the accumulated exponent, Fermat's theorem gives base = 1 mod p while base need not be 1 mod the other factor. Therefore gcd(base-1, n) is divisible by p but not by n, exposing a nontrivial factor. If p-1 is not smooth enough the method simply finds nothing.",
+        complexityRationale:
+            "The exponentiation chain runs up to the bound B over small prime powers, costing O(B log n) modular operations. Only the running base and a gcd are stored, so space is O(1).",
+        uses: [
             "Factoring integers with a smooth prime-minus-one factor",
             "A first example of special-purpose factoring algorithms",
-            "Illustrating the risks of smooth parameters in cryptography"
+            "Illustrating the risks of smooth parameters in cryptography",
         ],
-        "references": [
+        references: [
             "Pollard, Theorems on factorization and primality testing (1974)",
-            "Crandall and Pomerance, Prime Numbers, Section 5.4"
+            "Crandall and Pomerance, Prime Numbers, Section 5.4",
         ],
-        "workedExample": "For n = 91 = 7*13 with bound B = 3, raise 2 to powers of 2 and 3 and test gcd(2^k-1, 91). When the exponent reaches a multiple of 6, which is 7-1, the gcd reveals 7 and the cofactor 13."
+        workedExample:
+            "For n = 91 = 7*13 with bound B = 3, raise 2 to powers of 2 and 3 and test gcd(2^k-1, 91). When the exponent reaches a multiple of 6, which is 7-1, the gcd reveals 7 and the cofactor 13.",
     },
     id: "pollard-p-minus-1",
     name: "Pollard p-1 Factoring",
@@ -163,10 +166,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "pick smoothness bound B and base a = 2",
-        "climb the B-smooth chain, testing gcd(a−1, n)",
+        "climb the B-smooth chain",
+        "test gcd(a−1, n) at each step",
         "a nontrivial gcd splits n = d × cofactor",
-        "verify the split, or stop honestly at an exhausted bound",
-        "done: factor pair, or bound exhausted",
+        "verify the split; done: factor pair, or bound exhausted",
     ],
 };
 export default module;

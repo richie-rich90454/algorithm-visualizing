@@ -16,10 +16,14 @@ describe("DfsRecursive", () => {
     it("finishes and the generator terminates cleanly", () => {
         const generator = dfsRecursive.run(dfsRecursive.defaultInput);
         let frames = 0;
+        let last: { meta: Record<string, unknown> } | undefined;
         for (const frame of generator) {
             expect(frame.entities.length).toBeGreaterThan(0);
+            last = frame;
             frames += 1;
         }
         expect(frames).toBeGreaterThan(0);
+        // Independent oracle: all 5 vertices of the default graph are reachable.
+        expect(last?.meta.visits).toBe(5);
     });
 });

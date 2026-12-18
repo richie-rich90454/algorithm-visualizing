@@ -83,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ),
             edges: [],
             description: `Insert ${k} -> slot ${j} (h=${h(k)}).`,
-            codeLineNumber: 1,
+            codeLineNumber: step === keys.length ? 2 : 1,
             layout: "grid",
             meta: { ops: step },
         };
@@ -111,7 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Lookup ${q}: ${hit ? `found at slot ${j}` : "absent"}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { ops: step },
     };
@@ -122,33 +122,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(table.map((v) => (v === null ? "." : v))),
         edges: [],
         description: `Final: ${n} entries; lookup ${q} ${hit ? "hit" : "miss"} verified.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { hit, n },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Robin Hood hashing is open addressing where a key that has probed farther can displace a key that has probed less. This evens out probe lengths, so the longest probes stay short and lookups terminate early.",
-        "invariants": [
+        intuition:
+            "Robin Hood hashing is open addressing where a key that has probed farther can displace a key that has probed less. This evens out probe lengths, so the longest probes stay short and lookups terminate early.",
+        invariants: [
             "Probe distances within a cluster are nondecreasing.",
             "An evicted key continues probing with a longer distance.",
-            "A lookup can stop at an empty slot or a resident with shorter probe distance."
+            "A lookup can stop at an empty slot or a resident with shorter probe distance.",
         ],
-        "correctness": "Swapping a longer-probing key with a shorter-probing resident keeps both findable and never increases the shorter key distance, so the invariant holds. Because distances are nondecreasing, meeting a resident with a shorter probe proves the target cannot be farther along, so absent keys are detected early.",
-        "complexityRationale": "With good hashing and bounded load, average probes are O(1) and worst-case probes O(log n); each probe is constant work. The table stores one entry per slot, O(n) space.",
-        "uses": [
+        correctness:
+            "Swapping a longer-probing key with a shorter-probing resident keeps both findable and never increases the shorter key distance, so the invariant holds. Because distances are nondecreasing, meeting a resident with a shorter probe proves the target cannot be farther along, so absent keys are detected early.",
+        complexityRationale:
+            "With good hashing and bounded load, average probes are O(1) and worst-case probes O(log n); each probe is constant work. The table stores one entry per slot, O(n) space.",
+        uses: [
             "Hash maps needing predictable probe tails",
             "Caches with tight latency requirements",
-            "Compiler symbol tables"
+            "Compiler symbol tables",
         ],
-        "references": [
+        references: [
             "Celis, Larson, and Munro, Robin Hood Hashing, 1985",
-            "Knuth, The Art of Computer Programming, Vol. 3, Section 6.4 on hashing"
+            "Knuth, The Art of Computer Programming, Vol. 3, Section 6.4 on hashing",
         ],
-        "workedExample": "Hash 12, 5, 21, 8 into a small table; when 21 lands on a shorter-probing resident, that resident steps aside and 21 continues. Lookup of 21 follows the probe sequence and finds it; a key hashing to an early empty slot stops immediately."
+        workedExample:
+            "Hash 12, 5, 21, 8 into a small table; when 21 lands on a shorter-probing resident, that resident steps aside and 21 continues. Lookup of 21 follows the probe sequence and finds it; a key hashing to an early empty slot stops immediately.",
     },
     id: "robin-hood-hashing",
     name: "Robin Hood Hashing",
@@ -160,9 +163,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty table with a hash function and probe order",
         "hash key to its home slot and start probing forward",
-        "insert: if the resident is richer (shorter probe), swap with it",
-        "the evicted rich key continues probing with a longer distance",
-        "repeat until every key sits with a balanced probe distance",
+        "insert: if the resident is richer, swap with it",
         "lookup stops at an empty slot or when the probe exceeds the record",
         "done: table is balanced and the lookup answer is reported",
     ],

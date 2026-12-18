@@ -143,7 +143,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { formula?: string } | null) ?? {};
     let formula: Formula;
     try {
-        formula = parseFormula(typeof task.formula === "string" ? task.formula : "(AG (p -> AF q) & EG q) | EX p");
+        formula = parseFormula(
+            typeof task.formula === "string" ? task.formula : "(AG (p -> AF q) & EG q) | EX p",
+        );
     } catch {
         formula = parseFormula("(AG (p -> AF q) & EG q) | EX p");
     }
@@ -253,12 +255,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     function* label(node: Formula): Generator<VisualFrame, Set<number>, unknown> {
-        yield emit(
-            new Set(),
-            `Labeling subformula ${formatFormula(node)}.`,
-            2,
-            { subformula: formatFormula(node) },
-        );
+        yield emit(new Set(), `Labeling subformula ${formatFormula(node)}.`, 2, {
+            subformula: formatFormula(node),
+        });
         switch (node.kind) {
             case "atom":
                 return new Set(PROPOSITIONS[node.name] ?? []);
@@ -276,65 +275,111 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const right = yield* label(node.right);
                 const result = new Set(left);
                 for (const state of right) result.add(state);
-                yield emit(result, `Union of ${formatFormula(node.left)} and ${formatFormula(node.right)}.`, 3, {
-                    subformula: formatFormula(node),
-                });
+                yield emit(
+                    result,
+                    `Union of ${formatFormula(node.left)} and ${formatFormula(node.right)}.`,
+                    3,
+                    {
+                        subformula: formatFormula(node),
+                    },
+                );
                 return result;
             }
             case "implies": {
                 const left = yield* label(node.left);
                 const right = yield* label(node.right);
-                const result = new Set([...all].filter((state) => !left.has(state) || right.has(state)));
-                yield emit(result, `Implication: ¬left ∪ right gives { ${[...result].join(", ")} }.`, 3, {
-                    subformula: formatFormula(node),
-                });
+                const result = new Set(
+                    [...all].filter((state) => !left.has(state) || right.has(state)),
+                );
+                yield emit(
+                    result,
+                    `Implication: ¬left ∪ right gives { ${[...result].join(", ")} }.`,
+                    3,
+                    {
+                        subformula: formatFormula(node),
+                    },
+                );
                 return result;
             }
             case "EX": {
                 const child = yield* label(node.child);
                 const result = preExists(child);
-                yield emit(result, `EX ${formatFormula(node.child)}: states with a successor in the child set.`, 4, {
-                    subformula: formatFormula(node),
-                });
+                yield emit(
+                    result,
+                    `EX ${formatFormula(node.child)}: states with a successor in the child set.`,
+                    4,
+                    {
+                        subformula: formatFormula(node),
+                    },
+                );
                 return result;
             }
             case "AX": {
                 const child = yield* label(node.child);
                 const result = preForall(child);
-                yield emit(result, `AX ${formatFormula(node.child)}: states whose successors all lie in the child set.`, 4, {
-                    subformula: formatFormula(node),
-                });
+                yield emit(
+                    result,
+                    `AX ${formatFormula(node.child)}: states whose successors all lie in the child set.`,
+                    4,
+                    {
+                        subformula: formatFormula(node),
+                    },
+                );
                 return result;
             }
             case "EF": {
                 const child = yield* label(node.child);
-                return yield* fixedPoint(child, (current) => {
-                    const result = new Set(child);
-                    for (const state of preExists(current)) result.add(state);
-                    return result;
-                }, "EF (least fixed point)", 4);
+                return yield* fixedPoint(
+                    child,
+                    (current) => {
+                        const result = new Set(child);
+                        for (const state of preExists(current)) result.add(state);
+                        return result;
+                    },
+                    "EF (least fixed point)",
+                    4,
+                );
             }
             case "AF": {
                 const child = yield* label(node.child);
-                return yield* fixedPoint(child, (current) => {
-                    const result = new Set(child);
-                    for (const state of preForall(current)) result.add(state);
-                    return result;
-                }, "AF (least fixed point)", 6);
+                return yield* fixedPoint(
+                    child,
+                    (current) => {
+                        const result = new Set(child);
+                        for (const state of preForall(current)) result.add(state);
+                        return result;
+                    },
+                    "AF (least fixed point)",
+                    6,
+                );
             }
             case "EG": {
                 const child = yield* label(node.child);
-                return yield* fixedPoint(child, (current) => {
-                    const result = new Set([...child].filter((state) => preExists(current).has(state)));
-                    return result;
-                }, "EG (greatest fixed point)", 5);
+                return yield* fixedPoint(
+                    child,
+                    (current) => {
+                        const result = new Set(
+                            [...child].filter((state) => preExists(current).has(state)),
+                        );
+                        return result;
+                    },
+                    "EG (greatest fixed point)",
+                    5,
+                );
             }
             case "AG": {
                 const child = yield* label(node.child);
-                return yield* fixedPoint(child, (current) => {
-                    const result = new Set([...child].filter((state) => preForall(current).has(state)));
-                    return result;
-                }, "AG (greatest fixed point)", 7);
+                return yield* fixedPoint(
+                    child,
+                    (current) => {
+                        const result = new Set(
+                            [...child].filter((state) => preForall(current).has(state)),
+                        );
+                        return result;
+                    },
+                    "AG (greatest fixed point)",
+                    7,
+                );
             }
         }
     }

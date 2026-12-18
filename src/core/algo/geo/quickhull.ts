@@ -81,16 +81,18 @@ interface QuickStep {
 /** The QuickHull generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Pt[] } | null) ?? {};
-    const points: Pt[] = (task.points ?? [
-        [0, 0],
-        [4, 1],
-        [2, 4],
-        [1, 2],
-        [5, 3],
-        [3, 0],
-        [5, 5],
-        [0, 3],
-    ]).map((p) => [p[0], p[1]] as Pt);
+    const points: Pt[] = (
+        task.points ?? [
+            [0, 0],
+            [4, 1],
+            [2, 4],
+            [1, 2],
+            [5, 3],
+            [3, 0],
+            [5, 5],
+            [0, 3],
+        ]
+    ).map((p) => [p[0], p[1]] as Pt);
 
     let step = 0;
     const emit = (
@@ -113,7 +115,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             new Map(),
             [],
-            points.length === 0 ? "QuickHull: no points, so the hull is empty." : "QuickHull: one point is its own hull.",
+            points.length === 0
+                ? "QuickHull: no points, so the hull is empty."
+                : "QuickHull: one point is its own hull.",
             0,
             { hull: points.map((_, i) => i) },
         );
@@ -143,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         seeds,
         [],
         `QuickHull: seed points are ${left} (leftmost) and ${right} (rightmost).`,
-        1,
+        0,
         { left, right, count: points.length },
     );
 
@@ -206,6 +210,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const upper = buildSide(left, right, above, 1);
     const lower = buildSide(right, left, below, 1);
 
+    yield emit(
+        new Map<number, EntityState>([
+            ...above.map((i) => [i, "visited"] as [number, EntityState]),
+            ...below.map((i) => [i, "comparing"] as [number, EntityState]),
+        ]),
+        [],
+        `Split the remaining points: ${above.length} above and ${below.length} below the seed line.`,
+        1,
+        { above: above.length, below: below.length },
+    );
+
     for (const s of steps) {
         const states = new Map<number, EntityState>([
             [s.a, "pivot"],
@@ -242,12 +257,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             states,
             edges,
             `QuickHull: farthest point from segment ${s.a}-${s.b} is ${s.c}.`,
-            3,
+            2,
             { a: s.a, b: s.b, c: s.c },
         );
     }
 
     const hull = [left, ...upper, right, ...lower];
+
+    const hullSet = new Set(hull);
+    yield emit(
+        new Map<number, EntityState>(
+            points.map(
+                (_, i) => [i, hullSet.has(i) ? "sorted" : "visited"] as [number, EntityState],
+            ),
+        ),
+        [],
+        `Discard ${points.length - hullSet.size} interior point(s); ${hull.length} extreme vertices remain.`,
+        3,
+        { discarded: points.length - hullSet.size },
+    );
 
     const finalStates = new Map<number, EntityState>();
     for (const idx of hull) {
@@ -257,7 +285,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         finalStates,
         hullEdges(hull),
         `QuickHull: the hull has ${hull.length} extreme points.`,
-        5,
+        4,
         { hull },
     );
 }
@@ -309,8 +337,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "find the leftmost and rightmost points as seeds",
         "split the other points into those above and below the seed line",
-        "on each side pick the point farthest from the current segment",
-        "that farthest point is a hull vertex; recurse on the two outer triangles",
+        "on each side pick the farthest point; it is a hull vertex, so recurse on the outer triangles",
         "discard points inside the closed triangle, which cannot be extreme",
         "join the upper chain, right seed, and lower chain into one polygon",
     ],

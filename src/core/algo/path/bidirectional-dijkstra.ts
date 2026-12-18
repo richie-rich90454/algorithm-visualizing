@@ -104,6 +104,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const start = task.start && wadj[task.start] !== undefined ? task.start : (labels[0] as string);
     const target = task.target ?? "D";
+    // The backward search must follow incoming edges, not outgoing ones.
+    const revAdj: Record<string, Array<[string, number]>> = Object.fromEntries(
+        labels.map((v) => [v, [] as Array<[string, number]>]),
+    );
+    for (const [u, pairs] of Object.entries(wadj)) {
+        for (const [v, w] of pairs) revAdj[v]?.push([u, w]);
+    }
     const df = new Map(labels.map((v) => [v, Infinity]));
     const db = new Map(labels.map((v) => [v, Infinity]));
     const pf = new Map<string, string | null>(labels.map((v) => [v, null]));
@@ -141,7 +148,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 df.set(v, (df.get(u) as number) + c);
                 pf.set(v, u);
             }
-        for (const [v, c] of wadj[w] ?? [])
+        for (const [v, c] of revAdj[w] ?? [])
             if ((db.get(w) as number) + c < (db.get(v) as number)) {
                 db.set(v, (db.get(w) as number) + c);
                 pb.set(v, w);
@@ -160,7 +167,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap(
             `Round ${round + 1}: forward settles ${u} at distance ${df.get(u)}, backward settles ${w} at distance ${db.get(w)}; best via ${meet} costs ${best}.`,
             1,
-            { best, settled: sf.size + sb.size, visits: round + 1 },
+            {
+                best: Number.isFinite(best) ? best : -1,
+                settled: sf.size + sb.size,
+                visits: round + 1,
+            },
         );
         step += 1;
         const fu = extract(df, sf);
@@ -169,30 +180,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             break;
     }
     yield snap(`Search stopped: best meeting vertex ${meet} costs ${best}.`, 3, {
-        best,
+        best: Number.isFinite(best) ? best : -1,
         settled: sf.size + sb.size,
         visits: sf.size + sb.size,
     });
     step += 1;
     const fwd: string[] = [];
     let c: string | null = meet;
-    while (c !== null) {
+    while (c != null) {
         fwd.unshift(c);
-        c = pf.get(c) as string | null;
+        c = pf.get(c) ?? null;
     }
     clr();
     for (const v of fwd) setN(v, "sorted");
     yield snap(
         `Forward settled {${[...sf].join(", ")}}, backward settled {${[...sb].join(", ")}} with frontiers overlapping at ${meet}.`,
         2,
-        { best, settled: sf.size + sb.size, visits: sf.size + sb.size },
+        {
+            best: Number.isFinite(best) ? best : -1,
+            settled: sf.size + sb.size,
+            visits: sf.size + sb.size,
+        },
     );
     step += 1;
     const bwd: string[] = [];
-    let c2: string | null = pb.get(meet) as string | null;
-    while (c2 !== null) {
+    let c2: string | null = pb.get(meet) ?? null;
+    while (c2 != null) {
         bwd.push(c2);
-        c2 = pb.get(c2) as string | null;
+        c2 = pb.get(c2) ?? null;
     }
     const path = [...fwd, ...bwd];
     clr();
@@ -203,7 +218,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Frontiers met at ${meet}: shortest path ${start} to ${target} costs ${best} via ${path.join(" → ")}.`,
         4,
         {
-            distance: best,
+            distance: Number.isFinite(best) ? best : -1,
             path: path.join("→"),
             settled: sf.size + sb.size,
             visits: sf.size + sb.size,
@@ -212,26 +227,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Bidirectional Dijkstra runs two searches at once, one forward from the source and one backward from the target. Each maintains its own frontier ordered by distance from its endpoint. The best meeting vertex minimizes the sum of the two distances, and the algorithm stops when the frontiers can no longer produce a cheaper meeting.",
-        "invariants": [
+        intuition:
+            "Bidirectional Dijkstra runs two searches at once, one forward from the source and one backward from the target. Each maintains its own frontier ordered by distance from its endpoint. The best meeting vertex minimizes the sum of the two distances, and the algorithm stops when the frontiers can no longer produce a cheaper meeting.",
+        invariants: [
             "Each settled vertex has its true distance from that search's endpoint.",
             "The best meeting vertex gives a valid source-to-target path.",
-            "When the smallest forward plus smallest backward distance exceeds the best meeting, no better path exists."
+            "When the smallest forward plus smallest backward distance exceeds the best meeting, no better path exists.",
         ],
-        "correctness": "Dijkstra settles vertices in increasing distance from its endpoint, so once both frontiers reach a candidate whose sum exceeds the best found meeting, any unexplored pair would be at least as expensive. Therefore the best meeting yields the shortest path, and reconstructing through both predecessor trees gives that path.",
-        "complexityRationale": "Two heap-based searches cost O(E log V) worst case, typically much less because they stop early; both frontiers and bookkeeping use O(V + E) space.",
-        "uses": [
+        correctness:
+            "Dijkstra settles vertices in increasing distance from its endpoint, so once both frontiers reach a candidate whose sum exceeds the best found meeting, any unexplored pair would be at least as expensive. Therefore the best meeting yields the shortest path, and reconstructing through both predecessor trees gives that path.",
+        complexityRationale:
+            "Two heap-based searches cost O(E log V) worst case, typically much less because they stop early; both frontiers and bookkeeping use O(V + E) space.",
+        uses: [
             "Fast shortest path queries with known endpoints",
             "Navigation and logistics routing",
-            "A companion to bidirectional BFS for weighted graphs"
+            "A companion to bidirectional BFS for weighted graphs",
         ],
-        "references": [
+        references: [
             "Pohl, Bi-directional Search (1971)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, single-source shortest paths"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, single-source shortest paths",
         ],
-        "workedExample": "From A forward and D backward on the demo graph, the forward search settles A, B, C and the backward settles D, C. They meet at C with forward distance 3 and backward distance 1, giving total cost 4 and the path A-B-C-D."
+        workedExample:
+            "From A forward and D backward on the demo graph, the forward search settles A, B, C and the backward settles D, C. They meet at C with forward distance 3 and backward distance 1, giving total cost 4 and the path A-B-C-D.",
     },
     id: "bidirectional-dijkstra",
     name: "Bidirectional Dijkstra",

@@ -35,7 +35,8 @@ describe("Proof of History", () => {
             for (const ticks of [0, 1, 2, 5, 12]) {
                 const data = simulateProofOfHistory(seed, ticks);
                 const expected = [(seed | 0) >>> 0];
-                for (let i = 1; i <= ticks; i += 1) expected.push(referenceHash(expected[i - 1] ?? 0));
+                for (let i = 1; i <= ticks; i += 1)
+                    expected.push(referenceHash(expected[i - 1] ?? 0));
                 expect(data.chain).toEqual(expected);
                 expect(pohHash(expected[0] ?? 0)).toBe(referenceHash(expected[0] ?? 0));
                 expect(data.verified).toBe(true);

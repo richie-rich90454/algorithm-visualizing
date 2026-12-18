@@ -64,20 +64,21 @@ function normalize(input: unknown): { variables: number; clauses: number[][] } {
         [1, -4],
     ];
     const rawClauses = Array.isArray(task.clauses) ? task.clauses : fallbackClauses;
-    const variables = Math.max(
-        2,
-        Math.min(
-            6,
-            Math.floor(
-                task.variables ??
-                    rawClauses.reduce(
-                        (maximum, clause) =>
-                            Math.max(maximum, ...clause.map((literal) => Math.abs(literal))),
-                        1,
-                    ),
-            ),
-        ),
-    );
+    const requested =
+        typeof task.variables === "number" && Number.isFinite(task.variables)
+            ? task.variables
+            : rawClauses.reduce(
+                  (maximum, clause) =>
+                      Array.isArray(clause)
+                          ? Math.max(
+                                maximum,
+                                ...clause.map((literal) => Math.abs(Number(literal)) || 0),
+                            )
+                          : maximum,
+                  1,
+              );
+    const bounded = Math.floor(requested);
+    const variables = Math.max(2, Math.min(6, Number.isFinite(bounded) ? bounded : 2));
     const clauses = rawClauses
         .filter((clause) => Array.isArray(clause) && clause.length > 0)
         .map((clause) =>
@@ -86,7 +87,10 @@ function normalize(input: unknown): { variables: number; clauses: number[][] } {
                 .filter((literal) => literal !== 0 && Math.abs(literal) <= variables),
         )
         .filter((clause) => clause.length > 0);
-    return { variables, clauses: clauses.length > 0 ? clauses : fallbackClauses };
+    const fallback = fallbackClauses.filter((clause) =>
+        clause.every((literal) => Math.abs(literal) <= variables),
+    );
+    return { variables, clauses: clauses.length > 0 ? clauses : fallback };
 }
 
 /** Count open clauses and detect a conflict under a partial assignment. */

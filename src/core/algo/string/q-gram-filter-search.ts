@@ -43,7 +43,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
     if (pat.length === 0) {
-        yield F(tx(text), `Empty pattern "" - nothing to search for.`, 5, {
+        yield F(tx(text), `Empty pattern "" - nothing to search for.`, 4, {
             comparisons: 0,
             matches: [],
         });
@@ -59,12 +59,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     const matches: number[] = [];
     let comparisons = 0;
-    for (let i = 0; i + pat.length <= text.length && step < 10; i += 1) {
+    for (let i = 0; i + pat.length <= text.length; i += 1) {
         comparisons += 1;
         const w = text.slice(i, i + pat.length);
         const wg = new Set(grams(w));
         const common = pg.filter((g) => wg.has(g)).length;
-        const need = Math.max(0, pg.length - q + 1 - 1);
+        const need = pg.length;
         if (common >= need && w === pat) {
             matches.push(i);
             yield F(
@@ -99,32 +99,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tx(text, fin),
         matches.length
             ? `"${pat}" found at ${matches.join(", ")}.`
-            : `${pat}" does not occur in the text."`,
+            : `"${pat}" does not occur in the text.`,
         4,
         { comparisons, matches },
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The q-gram filter quickly discards text windows that cannot match a pattern by comparing the sets of length-q substrings they contain. If a window shares too few q-grams with the pattern, it cannot be a match, so only promising windows need full verification.",
-        "invariants": [
+        intuition:
+            "The q-gram filter quickly discards text windows that cannot match a pattern by comparing the sets of length-q substrings they contain. If a window shares too few q-grams with the pattern, it cannot be a match, so only promising windows need full verification.",
+        invariants: [
             "Every q-gram of a true match is a q-gram of the pattern, so a matching window shares all of them.",
-            "A window sharing fewer than the required threshold is guaranteed not to be a match and is skipped."
+            "A window sharing fewer than the required threshold is guaranteed not to be a match and is skipped.",
         ],
-        "correctness": "An exact match has identical q-grams, so the filter never discards a true occurrence. For approximate matching a bound derived from the allowed edits gives the minimum number of shared grams, so windows below it cannot qualify and verification is restricted to candidates without losing answers.",
-        "complexityRationale": "Extracting q-grams from the text is O(nq) and each window's gram count is O(q), giving O(nq) time; storing grams uses O(n) space.",
-        "uses": [
+        correctness:
+            "An exact match has identical q-grams, so the filter never discards a true occurrence. For approximate matching a bound derived from the allowed edits gives the minimum number of shared grams, so windows below it cannot qualify and verification is restricted to candidates without losing answers.",
+        complexityRationale:
+            "Extracting q-grams from the text is O(nq) and each window's gram count is O(q), giving O(nq) time; storing grams uses O(n) space.",
+        uses: [
             "Blocking and filtering in record linkage",
             "Accelerating approximate search in large document collections",
-            "A prefilter before edit-distance computation"
+            "A prefilter before edit-distance computation",
         ],
-        "references": [
+        references: [
             "Navarro, A Guided Tour to Approximate String Matching, 2001",
-            "Gravano et al., Using q-grams in a DBMS for Approximate String Processing"
+            "Gravano et al., Using q-grams in a DBMS for Approximate String Processing",
         ],
-        "workedExample": "For pattern \"abc\" with q=2 the grams are \"ab\" and \"bc\". Scanning \"ababcab\", the window \"abc\" at index 2 shares both grams and is verified as a match, while a window like \"bab\" shares fewer grams and is skipped."
+        workedExample:
+            'For pattern "abc" with q=2 the grams are "ab" and "bc". Scanning "ababcab", the window "abc" at index 2 shares both grams and is verified as a match, while a window like "bab" shares fewer grams and is skipped.',
     },
     id: "q-gram-filter-search",
     name: "Q-Gram Filter",
@@ -139,7 +142,7 @@ const module: AlgorithmModule = {
         "slide window across text extracting grams",
         "count shared grams between window and pattern",
         "verify windows meeting threshold by direct compare; record verified window as true match; report all match positions found",
-        ],
+    ],
 };
 
 export default module;

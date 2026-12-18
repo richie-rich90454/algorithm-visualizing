@@ -64,9 +64,10 @@ function makeCells(
 /** The control-variates generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const uniforms = Array.isArray(task.uniforms) && task.uniforms.length > 1
-        ? task.uniforms.map(Number)
-        : [0.08, 0.19, 0.31, 0.44, 0.56, 0.69, 0.82, 0.94];
+    const uniforms =
+        Array.isArray(task.uniforms) && task.uniforms.length > 1
+            ? task.uniforms.slice(0, 500).map((v) => Math.min(1, Math.max(0, Number(v) || 0)))
+            : [0.08, 0.19, 0.31, 0.44, 0.56, 0.69, 0.82, 0.94];
     const controlMean = typeof task.controlMean === "number" ? task.controlMean : 0.5;
     const rows = uniforms.map((u) => ({ u, target: Math.exp(u), control: u }));
     let completed = 0;
@@ -79,12 +80,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const meanC = controls.reduce((s, x) => s + x, 0) / Math.max(1, controls.length);
         let covariance = 0;
         let controlVariance = 0;
-        for (let i = 0; i < rows.length; i += 1) {
+        for (let i = 0; i < view.length; i += 1) {
             covariance += ((targets[i] ?? 0) - meanT) * ((controls[i] ?? 0) - meanC);
             controlVariance += ((controls[i] ?? 0) - meanC) ** 2;
         }
-        covariance /= Math.max(1, rows.length);
-        controlVariance /= Math.max(1, rows.length);
+        covariance /= Math.max(1, view.length);
+        controlVariance /= Math.max(1, view.length);
         const coefficient = controlVariance === 0 ? 0 : covariance / controlVariance;
         const estimate = meanT - coefficient * (meanC - controlMean);
         return {
@@ -94,6 +95,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meanTarget: meanT,
             meanControl: meanC,
             controlMean,
+            covariance,
+            controlVariance,
             coefficient,
             naiveEstimate: meanT,
             controlledEstimate: estimate,
@@ -127,15 +130,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const final = summary();
-    yield {
+    const finalFrame = (description: string, codeLineNumber: number): VisualFrame => ({
         stepNumber: step,
         entities: makeCells(rows, completed, true),
         edges: [],
-        description: `Optimal coefficient c=${final.coefficient.toFixed(4)}; controlled estimate ${final.controlledEstimate.toFixed(4)} versus naive ${final.naiveEstimate.toFixed(4)}.`,
-        codeLineNumber: 5,
+        description,
+        codeLineNumber,
         layout: "grid",
         meta: final,
-    };
+    });
+    yield finalFrame(
+        `Sample means: target ${final.meanTarget.toFixed(4)}, control ${final.meanControl.toFixed(4)}.`,
+        2,
+    );
+    step += 1;
+    yield finalFrame(
+        `Sample covariance between target and control: ${final.covariance.toFixed(4)}.`,
+        3,
+    );
+    step += 1;
+    yield finalFrame(`Sample variance of the control: ${final.controlVariance.toFixed(4)}.`, 4);
+    step += 1;
+    yield finalFrame(
+        `Optimal coefficient c = covariance / control variance = ${final.coefficient.toFixed(4)}.`,
+        5,
+    );
+    step += 1;
+    yield finalFrame(
+        `Subtract c times the control error (${final.meanControl.toFixed(4)} - ${controlMean}): controlled estimate ${final.controlledEstimate.toFixed(4)} vs naive ${final.naiveEstimate.toFixed(4)}.`,
+        6,
+    );
+    step += 1;
+    yield finalFrame(
+        `Done: coefficient c=${final.coefficient.toFixed(4)}; controlled estimate ${final.controlledEstimate.toFixed(4)} versus naive ${final.naiveEstimate.toFixed(4)}.`,
+        7,
+    );
 }
 
 const module: AlgorithmModule = {

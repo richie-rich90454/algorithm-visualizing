@@ -66,7 +66,13 @@ function eig2x2(a: number, b: number, c: number): { q: number[][]; values: numbe
         v1x = 0;
         v1y = 1;
     }
-    return { q: [[v1x, -v1y], [v1y, v1x]], values: [l1, l2] };
+    return {
+        q: [
+            [v1x, -v1y],
+            [v1y, v1x],
+        ],
+        values: [l1, l2],
+    };
 }
 
 /** Reconstruct Q diag(lambda^p) Q^T for a symmetric 2x2 input. */
@@ -76,8 +82,14 @@ function power(a: number, b: number, c: number, p: number, epsilon: number): num
     const d0 = Math.pow(Math.max(0, eig.values[0]) + epsilon, p);
     const d1 = Math.pow(Math.max(0, eig.values[1]) + epsilon, p);
     return [
-        [q[0][0] * q[0][0] * d0 + q[0][1] * q[0][1] * d1, q[0][0] * q[1][0] * d0 + q[0][1] * q[1][1] * d1],
-        [q[0][0] * q[1][0] * d0 + q[0][1] * q[1][1] * d1, q[1][0] * q[1][0] * d0 + q[1][1] * q[1][1] * d1],
+        [
+            q[0][0] * q[0][0] * d0 + q[0][1] * q[0][1] * d1,
+            q[0][0] * q[1][0] * d0 + q[0][1] * q[1][1] * d1,
+        ],
+        [
+            q[0][0] * q[1][0] * d0 + q[0][1] * q[1][1] * d1,
+            q[1][0] * q[1][0] * d0 + q[1][1] * q[1][1] * d1,
+        ],
     ];
 }
 
@@ -108,10 +120,12 @@ function lossAt(matrix: number[][]): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ShampooInput | null) ?? {};
-    const theta = (task.parameters ?? [
-        [1, -0.5],
-        [0.5, -1],
-    ]).map((row) => row.slice());
+    const theta = (
+        task.parameters ?? [
+            [1, -0.5],
+            [0.5, -1],
+        ]
+    ).map((row) => row.slice());
     const gradients = task.gradients ?? [
         [
             [0.8, -0.3],
@@ -156,6 +170,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!g) {
             continue;
         }
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Step ${t + 1}: take gradient G and refresh the two covariance matrices.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { step: t + 1, loss: lossAt(theta), learningRate: lr },
+            };
+            step += 1;
+        }
         const gt = transpose(g);
         const ggT = mm(g, gt);
         const gTg = mm(gt, g);
@@ -165,13 +191,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         right = right.map((row, i) =>
             row.map((value, j) => decay * value + (1 - decay) * (gTg[i]?.[j] ?? 0)),
         );
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Row covariance L and column covariance R updated as running averages of G G^T and G^T G.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { step: t + 1, loss: lossAt(theta), left: left.flat(), right: right.flat() },
+            };
+            step += 1;
+        }
         const fL = power(left[0]?.[0] ?? 0, left[0]?.[1] ?? 0, left[1]?.[1] ?? 0, -0.25, epsilon);
-        const fR = power(right[0]?.[0] ?? 0, right[0]?.[1] ?? 0, right[1]?.[1] ?? 0, -0.25, epsilon);
+        const fR = power(
+            right[0]?.[0] ?? 0,
+            right[0]?.[1] ?? 0,
+            right[1]?.[1] ?? 0,
+            -0.25,
+            epsilon,
+        );
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Symmetrically eigendecomposed L and R to build the minus-one-quarter powers.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { step: t + 1, loss: lossAt(theta), fL: fL.flat(), fR: fR.flat() },
+            };
+            step += 1;
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "comparing"),
+                edges: [],
+                description: `Preconditioners F = L^(-1/4) and H = R^(-1/4) formed from the eigenvalues.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { step: t + 1, loss: lossAt(theta), fL: fL.flat(), fR: fR.flat() },
+            };
+            step += 1;
+        }
         const update = mm(fL, mm(g, fR));
-        for (let i = 0; i < 2; i += 1) {
-            for (let j = 0; j < 2; j += 1) {
+        for (let i = 0; i < theta.length; i += 1) {
+            for (let j = 0; j < (theta[i]?.length ?? 0); j += 1) {
                 theta[i]![j] = (theta[i]?.[j] ?? 0) - lr * (update[i]?.[j] ?? 0);
             }
+        }
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(theta, "active"),
+                edges: [],
+                description: `Applied theta = theta - lr * F * G * H.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { step: t + 1, loss: lossAt(theta), update: update.flat() },
+            };
+            step += 1;
         }
         const eigL = eig2x2(left[0]?.[0] ?? 0, left[0]?.[1] ?? 0, left[1]?.[1] ?? 0);
         const eigR = eig2x2(right[0]?.[0] ?? 0, right[0]?.[1] ?? 0, right[1]?.[1] ?? 0);

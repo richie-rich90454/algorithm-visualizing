@@ -27,7 +27,14 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function cell(id: string, label: string, value: number, row: number, col: number, state: EntityState): VisualEntity {
+function cell(
+    id: string,
+    label: string,
+    value: number,
+    row: number,
+    col: number,
+    state: EntityState,
+): VisualEntity {
     return {
         id,
         type: "cell" as const,
@@ -59,15 +66,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const board = (activeRow: number, done = false): VisualEntity[] => {
         const entities = sequence.map((value, col) =>
-            cell(`term-${col}`, `${value}`, value, 0, col, done ? "sorted" : col === sequence.length - 1 ? "active" : "idle"),
+            cell(
+                `term-${col}`,
+                `${value}`,
+                value,
+                0,
+                col,
+                done ? "sorted" : col === sequence.length - 1 ? "active" : "idle",
+            ),
         );
-        entities.push(cell("candidate", `m = ${candidate}`, candidate, 1, 0, activeRow === 1 ? "comparing" : "idle"));
-        entities.push(cell("collisions", `collisions = ${collisions}`, collisions, 2, 0, activeRow === 2 ? "comparing" : "idle"));
-        entities.push(cell("sums", `sums = ${sums.size}`, sums.size, 3, 0, activeRow === 3 ? "active" : "idle"));
+        entities.push(
+            cell(
+                "candidate",
+                `m = ${candidate}`,
+                candidate,
+                1,
+                0,
+                activeRow === 1 ? "comparing" : "idle",
+            ),
+        );
+        entities.push(
+            cell(
+                "collisions",
+                `collisions = ${collisions}`,
+                collisions,
+                2,
+                0,
+                activeRow === 2 ? "comparing" : "idle",
+            ),
+        );
+        entities.push(
+            cell(
+                "sums",
+                `sums = ${sums.size}`,
+                sums.size,
+                3,
+                0,
+                activeRow === 3 ? "active" : "idle",
+            ),
+        );
         return entities;
     };
 
-    const emit = (line: number, description: string, activeRow: number, done = false): VisualFrame => {
+    const emit = (
+        line: number,
+        description: string,
+        activeRow: number,
+        done = false,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
             entities: board(activeRow, done),
@@ -75,7 +121,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber: line,
             layout: "grid",
-            meta: { sequence: sequence.slice(), candidate, collisions, sumCount: sums.size, accepted },
+            meta: {
+                sequence: sequence.slice(),
+                candidate,
+                collisions,
+                sumCount: sums.size,
+                accepted,
+            },
         };
         step += 1;
         return frame;
@@ -85,29 +137,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     while (sequence.length < terms) {
         accepted = false;
-        yield emit(1, `Need term ${sequence.length + 1}; search above ${sequence[sequence.length - 1]}.`, 0);
+        yield emit(
+            1,
+            `Need term ${sequence.length + 1}; search above ${sequence[sequence.length - 1]}.`,
+            0,
+        );
 
         candidate = (sequence[sequence.length - 1] as number) + 1;
-        while (true) {
+        let found = false;
+        while (candidate < 1000000) {
             yield emit(2, `Try candidate m = ${candidate}.`, 1);
 
             collisions = 0;
             for (const a of sequence) if (sums.has(candidate + a)) collisions += 1;
             if (sums.has(2 * candidate)) collisions += 1;
 
-            yield emit(3, `Check m + a(i) for all i and 2m against the sum set: ${collisions} collision(s).`, 2);
+            yield emit(
+                3,
+                `Check m + a(i) for all i and 2m against the sum set: ${collisions} collision(s).`,
+                2,
+            );
 
-            if (collisions === 0) break;
+            if (collisions === 0) {
+                found = true;
+                break;
+            }
 
-            yield emit(4, `Reject ${candidate} and try ${candidate + 1}.`, 1);
+            yield emit(5, `Reject ${candidate} and try ${candidate + 1}.`, 1);
             candidate += 1;
         }
+        if (!found) break;
 
         for (const a of sequence) sums.add(candidate + a);
         sums.add(2 * candidate);
         sequence.push(candidate);
         accepted = true;
-        yield emit(5, `Accept ${candidate}; the sum set now has ${sums.size} entries.`, 3);
+        yield emit(4, `Accept ${candidate}; the sum set now has ${sums.size} entries.`, 3);
     }
 
     yield emit(6, `Stop after N = ${terms} terms.`, 3);
@@ -128,8 +193,8 @@ const module: AlgorithmModule = {
         "while fewer than N terms:",
         "try the smallest candidate m greater than the last term",
         "check m + a(i) for every earlier term and 2m for a collision",
+        "accept m when nothing collides, inserting all its new sums",
         "if any sum is already present, discard m and try m + 1",
-        "otherwise accept m and insert all its new sums",
         "stop after N terms",
         "done: report the Sidon sequence",
     ],

@@ -50,7 +50,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     for (const k of keys) {
         const j = probe(k);
-        if (j >= 0) table[j] = k;
         yield {
             stepNumber: step,
             entities: cells(
@@ -58,8 +57,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 new Map(j >= 0 ? [[j, "comparing"]] : []),
             ),
             edges: [],
-            description: `Insert ${k} -> slot ${j} (h=${h(k)}).`,
+            description: `Hash ${k} to home ${h(k)}; probe found slot ${j}.`,
             codeLineNumber: 1,
+            layout: "grid",
+            meta: { operations: step },
+        };
+        step += 1;
+        if (j >= 0) table[j] = k;
+        yield {
+            stepNumber: step,
+            entities: cells(
+                table.map((v) => (v === null ? "." : v)),
+                new Map(j >= 0 ? [[j, "sorted"]] : []),
+            ),
+            edges: [],
+            description: `Insert ${k} at slot ${j}.`,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { operations: step },
         };
@@ -87,7 +100,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         edges: [],
         description: `Lookup ${q}: ${hit ? `found at slot ${j}` : "absent"}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { operations: step },
     };
@@ -98,33 +111,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(table.map((v) => (v === null ? "." : v))),
         edges: [],
         description: `Final: ${n} entries; lookup ${q} ${hit ? "hit" : "miss"} verified.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { hit, n },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Hopscotch hashing keeps each key within a small neighborhood of its home bucket by storing a bitmap of occupied slots near the home. On insertion into a free slot farther away, it swaps entries closer until the new key is within the neighborhood. Lookups scan only that fixed neighborhood.",
-        "invariants": [
+        intuition:
+            "Hopscotch hashing keeps each key within a small neighborhood of its home bucket by storing a bitmap of occupied slots near the home. On insertion into a free slot farther away, it swaps entries closer until the new key is within the neighborhood. Lookups scan only that fixed neighborhood.",
+        invariants: [
             "Every key lies within H slots of its home bucket.",
             "The neighborhood bitmap marks occupied slots in that window.",
-            "Swaps preserve the neighborhood property of displaced keys."
+            "Swaps preserve the neighborhood property of displaced keys.",
         ],
-        "correctness": "Hashing gives a home bucket, and the invariant guarantees the key is within H slots, so scanning exactly those slots finds it. Swapping a distant empty slot with a closer occupied one moves the occupant closer to its own home, never farther. Lookups are therefore complete and insertion preserves the invariant.",
-        "complexityRationale": "Lookup scans H slots, O(1) for fixed H. Insertion may perform a bounded number of swaps, expected O(1); space is one array of buckets, O(n).",
-        "uses": [
+        correctness:
+            "Hashing gives a home bucket, and the invariant guarantees the key is within H slots, so scanning exactly those slots finds it. Swapping a distant empty slot with a closer occupied one moves the occupant closer to its own home, never farther. Lookups are therefore complete and insertion preserves the invariant.",
+        complexityRationale:
+            "Lookup scans H slots, O(1) for fixed H. Insertion may perform a bounded number of swaps, expected O(1); space is one array of buckets, O(n).",
+        uses: [
             "Concurrent hash tables",
             "Cache-friendly dictionaries",
-            "High-load hash tables with fast lookups"
+            "High-load hash tables with fast lookups",
         ],
-        "references": [
-            "Maurice Herlihy, Nir Shavit, and Moran Tzafrir, \"Hopscotch Hashing\", DISC 2008",
-            "Donald Knuth, The Art of Computer Programming, Vol. 3, Section 6.4"
+        references: [
+            'Maurice Herlihy, Nir Shavit, and Moran Tzafrir, "Hopscotch Hashing", DISC 2008',
+            "Donald Knuth, The Art of Computer Programming, Vol. 3, Section 6.4",
         ],
-        "workedExample": "With neighborhood H=4, key 21 hashes to bucket 0 but only bucket 3 is free. Insert 21 at 3, then swap it with a resident at bucket 1 whose home is 0, moving 21 to bucket 1. Query 21 scans buckets 0-3 and finds it quickly."
+        workedExample:
+            "With neighborhood H=4, key 21 hashes to bucket 0 but only bucket 3 is free. Insert 21 at 3, then swap it with a resident at bucket 1 whose home is 0, moving 21 to bucket 1. Query 21 scans buckets 0-3 and finds it quickly.",
     },
     id: "hopscotch-hashing",
     name: "Hopscotch Hashing",
@@ -135,10 +151,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize table with empty slots and neighborhood size H",
-        "hash key to home bucket index",
-        "compare neighborhood slots within H of home",
-        "insert by finding empty slot then swapping closer to home",
-        "displace entries preserving neighborhood invariant",
+        "hash key to home bucket index and probe slots within H",
+        "insert by finding an empty slot in the neighborhood",
         "lookup by scanning only H neighborhood slots",
         "done: table holds keys with lookup answer",
     ],

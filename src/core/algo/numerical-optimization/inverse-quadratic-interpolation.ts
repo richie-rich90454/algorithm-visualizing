@@ -61,13 +61,16 @@ function makeBars(a: number, q: number, b: number, active: number): VisualEntity
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { func?: string; a?: number; b?: number; tol?: number; iterations?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            func?: string;
+            a?: number;
+            b?: number;
+            tol?: number;
+            iterations?: number;
+        } | null) ?? {};
     const name: FuncName =
-        typeof task.func === "string" && task.func in FUNCTIONS
-            ? (task.func as FuncName)
-            : "x2-2";
+        typeof task.func === "string" && task.func in FUNCTIONS ? (task.func as FuncName) : "x2-2";
     const f = FUNCTIONS[name];
     let a = typeof task.a === "number" ? task.a : 0;
     let b = typeof task.b === "number" ? task.b : 2;
@@ -110,12 +113,68 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(a, (a + b) / 2, b, 1),
+        edges: [],
+        description: `Third point c set to a = ${a} with value ${fa.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { a, b, fa, fb, bracketed, iterations: 0 },
+    };
+
+    let shownFallback = false;
     for (let k = 0; k < maxIter; k += 1) {
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(a, (a + b) / 2, b, 1),
+                edges: [],
+                description: `Iteration loop: up to ${maxIter} iterations on the bracket [${a.toFixed(4)}, ${b.toFixed(4)}].`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { a, b, fa, fb, bracketed, iterations: 0 },
+            };
+        }
         let q = inverseQuadratic(a, fa, b, fb, c, fc);
         if (!Number.isFinite(q) || q <= Math.min(a, b) || q >= Math.max(a, b)) {
             q = (a + b) / 2;
+            if (!shownFallback) {
+                shownFallback = true;
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(a, q, b, 1),
+                    edges: [],
+                    description: `The estimate fell outside the bracket, so the midpoint ${q.toFixed(8)} was used instead.`,
+                    codeLineNumber: 4,
+                    layout: "array",
+                    meta: { a, b, fa, fb, estimate: q, iterations: 0 },
+                };
+            }
+        }
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(a, q, b, 1),
+                edges: [],
+                description: `Fitted x as a quadratic in f(x) through a, b, c and set f = 0: estimate ${q.toFixed(8)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { a, b, fa, fb, estimate: q, iterations: 0 },
+            };
         }
         const fq = f(q);
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(a, q, b, 1),
+                edges: [],
+                description: `Evaluated f at the new estimate: f(${q.toFixed(6)}) = ${fq.toFixed(6)}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { a, b, fa, fb, estimate: q, residual: Math.abs(fq), iterations: 0 },
+            };
+        }
 
         const oldA = a;
         const oldB = b;
@@ -133,6 +192,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             fc = oldFa;
         }
 
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(a, q, b, 1),
+                edges: [],
+                description: `Replaced the endpoint that keeps the sign change; third point shifted. Bracket [${a.toFixed(4)}, ${b.toFixed(4)}].`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: { a, b, fa, fb, estimate: q, residual: Math.abs(fq), iterations: 1 },
+            };
+        }
         const residual = Math.abs(fq);
         if (residual < bestResidual) {
             bestResidual = residual;
@@ -165,6 +235,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const estimate = bestEstimate;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(a, estimate, b, 1),
+        edges: [],
+        description: `Stopping: residual ${bestResidual.toExponential(2)} or bracket width ${(b - a).toExponential(2)} below tolerance ${tol.toExponential(2)}.`,
+        codeLineNumber: 7,
+        layout: "array",
+        meta: { a, b, fa, fb, bracketed: true, iterations: step - 1 },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(a, estimate, b, 1),

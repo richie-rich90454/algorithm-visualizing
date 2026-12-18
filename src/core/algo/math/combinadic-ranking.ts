@@ -96,7 +96,13 @@ function table(
         type: "cell" as const,
         label: `${row.field}: ${row.value}`,
         value: row.value,
-        state: (done ? "sorted" : active && i === 2 ? "active" : i > 2 && i - 3 < upto ? "visited" : "idle") as EntityState,
+        state: (done
+            ? "sorted"
+            : active && i === 2
+              ? "active"
+              : i > 2 && i - 3 < upto
+                ? "visited"
+                : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -110,7 +116,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = typeof task.n === "number" && task.n >= 1 ? Math.trunc(task.n) : 6;
     const k = typeof task.k === "number" && task.k >= 0 && task.k <= n ? Math.trunc(task.k) : 3;
     const fallback = [1, 3, 5];
-    const raw = Array.isArray(task.subset) ? task.subset.filter((x) => Number.isInteger(x) && x >= 0 && x < n) : [];
+    const raw = Array.isArray(task.subset)
+        ? task.subset.filter((x) => Number.isInteger(x) && x >= 0 && x < n)
+        : [];
     const valid = raw.length === k && raw.every((x, i) => i === 0 || x > raw[i - 1]!);
     const subset = valid ? raw.slice() : fallback.filter((x) => x < n).slice(0, k);
     const tableBin = binomialTable(n, k);
@@ -128,6 +136,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: table(subset, contributions, 0, 0, false, false, [], n, k),
+        edges: [],
+        description: `Write the subset in increasing order: c(0) < c(1) < ... < c(${k - 1}) as [${subset.join(",")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 3 + k + 1, cols: 1, n, k, subset },
+    };
+    step += 1;
+
     let running = 0;
     for (let i = 0; i < subset.length; i += 1) {
         const contribution = contributions[i] ?? 0;
@@ -137,9 +156,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: table(subset, contributions, i + 1, running, true, false, [], n, k),
             edges: [],
             description: `Element c(${i}) = ${subset[i]} contributes C(${subset[i]},${i + 1}) = ${contribution}; rank is now ${running}.`,
-            codeLineNumber: contribution > 0 ? 2 : 3,
+            codeLineNumber: 2,
             layout: "grid",
-            meta: { rows: 3 + k + 1, cols: 1, n, k, position: i, element: subset[i], contribution, rank: running },
+            meta: {
+                rows: 3 + k + 1,
+                cols: 1,
+                n,
+                k,
+                position: i,
+                element: subset[i],
+                contribution,
+                rank: running,
+            },
         };
         step += 1;
     }
@@ -148,12 +176,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const recovered = unrank(rank, n, k, tableBin);
     yield {
         stepNumber: step,
+        entities: table(subset, contributions, k, rank, false, false, [], n, k),
+        edges: [],
+        description: `Unrank ${rank}: for i from ${k} down to 1 pick the largest c with C(c,i) <= remaining and subtract it.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: 3 + k + 1, cols: 1, n, k, rank, recovered },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: table(subset, contributions, k, rank, false, true, recovered, n, k),
         edges: [],
         description: `Done: rank = ${rank}; unranking returns [${recovered.join(",")}].`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: 3 + k + 2, cols: 1, n, k, rank, recovered, roundTrips: recovered.join(",") === subset.join(",") },
+        meta: {
+            rows: 3 + k + 2,
+            cols: 1,
+            n,
+            k,
+            rank,
+            recovered,
+            roundTrips: recovered.join(",") === subset.join(","),
+        },
     };
 }
 
@@ -169,9 +216,9 @@ const module: AlgorithmModule = {
         "build a binomial coefficient table C(i,j) for i up to n and j up to k",
         "write the subset in increasing order as c(0) < c(1) < ... < c(k-1)",
         "for each position i add C(c(i), i+1) to the rank",
-        "to unrank, for i from k down to 1 pick the largest c with C(c,i) <= remaining",
-        "subtract C(c,i) from the remaining rank and continue; return the rank and the recovered subset",
-        ],
+        "to unrank, for i from k down to 1 pick the largest c with C(c,i) <= remaining and subtract C(c,i)",
+        "done: return the rank and the recovered subset",
+    ],
     education: {
         intuition:
             "There is a one-to-one dictionary between k-element subsets and integers below C(n,k). Each element of the subset contributes a binomial coefficient that counts how many smaller combinations come before it, so summing those contributions gives a unique rank and undoing the choices recovers the subset.",

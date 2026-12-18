@@ -162,7 +162,10 @@ function makeNodes(
                     depth: round,
                     votes: data.votes[round]?.[node] ?? 0,
                     certified: data.certified[round]?.[node] ?? false,
-                    parentId: round > 0 ? `header-${round - 1}-${(data.parents[round]?.[node] ?? [])[0] ?? 0}` : "",
+                    parentId:
+                        round > 0
+                            ? `header-${round - 1}-${(data.parents[round]?.[node] ?? [])[0] ?? 0}`
+                            : "",
                 },
             });
         }
@@ -193,9 +196,13 @@ function makeEdges(data: NarwhalResult, activeKeys: Set<string>): VisualEdge[] {
 
 /** The Narwhal/Tusk generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { nodes?: number; rounds?: number; seed?: number; offline?: number[] } | null) ?? {};
-    const nodes = typeof task.nodes === "number" ? Math.max(4, Math.floor(task.nodes)) : 4;
-    const rounds = typeof task.rounds === "number" ? Math.max(1, Math.floor(task.rounds)) : 4;
+    const task =
+        (input as { nodes?: number; rounds?: number; seed?: number; offline?: number[] } | null) ??
+        {};
+    const nodes =
+        typeof task.nodes === "number" ? Math.min(10, Math.max(4, Math.floor(task.nodes))) : 4;
+    const rounds =
+        typeof task.rounds === "number" ? Math.min(12, Math.max(1, Math.floor(task.rounds))) : 4;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 3;
     const offline = Array.isArray(task.offline) ? [...task.offline] : [];
     const data = simulateNarwhalTusk(nodes, rounds, seed, offline);
@@ -210,7 +217,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Narwhal with ${nodes} nodes, f = ${data.f}, quorum ${data.quorum}; workers prepare ${rounds} rounds of headers.`,
         codeLineNumber: 0,
         layout: "graph",
-        meta: { nodes, quorum: data.quorum, phase: "setup", certificates: 0, leaders: [], order: [] },
+        meta: {
+            nodes,
+            quorum: data.quorum,
+            phase: "setup",
+            certificates: 0,
+            leaders: [],
+            order: [],
+        },
     };
 
     for (let round = 0; round < rounds; round += 1) {
@@ -225,7 +239,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(data, round, new Set()),
             edges: makeEdges(data, new Set()),
             description: `Round ${round}: ${count} of ${nodes} headers became certificates with ${data.quorum} votes required.`,
-            codeLineNumber: 3,
+            codeLineNumber: (round % 3) + 1,
             layout: "graph",
             meta: {
                 nodes,
@@ -266,7 +280,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(data, rounds - 1, new Set()),
         edges: makeEdges(data, new Set()),
         description: `Tusk committed ${data.order.length} certificate(s): ${orderStrings.join(" -> ") || "none"}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 5,
         layout: "graph",
         meta: {
             nodes,
@@ -314,15 +328,12 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "configure n nodes with f floor of n minus one over three and quorum 2f+1",
-        "each worker broadcasts a header with a batch digest each round",
+        "configure n nodes with fault bound f and quorum 2f+1",
+        "each worker broadcasts a header with a batch digest",
         "attach a quorum of certified parents from the previous round",
-        "collect votes and certify a header when quorum votes arrive",
-        "for each even round pick a leader with a shared coin",
-        "walk the certified DAG from the leader, parents first",
-        "append each new certificate once to the global order",
-        "replicate the ordered log to every node",
-        "done: report the committed sequence of batch digests",
+        "collect votes and certify a header at quorum",
+        "pick a leader on even rounds and walk the certified DAG",
+        "done: replicate and report the committed sequence",
     ],
 };
 

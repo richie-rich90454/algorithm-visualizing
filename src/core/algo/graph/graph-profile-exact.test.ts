@@ -3,15 +3,28 @@ import type { VisualFrame } from "@/types";
 import profile from "./graph-profile-exact";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const VERTICES = ["A", "B", "C", "D", "E", "F"];
 const EDGES: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "A"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "A"],
     ["C", "D"],
-    ["D", "E"], ["E", "F"], ["F", "D"],
+    ["D", "E"],
+    ["E", "F"],
+    ["F", "D"],
 ];
 
 /** Independent oracle: build the adjacency matrix and scan each row. */
@@ -48,7 +61,13 @@ function oracle(): { min: number; orderings: number } {
     };
     let count = 1;
     for (let i = 2; i <= n; i += 1) count *= i;
-    return { min: permute([], VERTICES.map((_, i) => i)), orderings: count };
+    return {
+        min: permute(
+            [],
+            VERTICES.map((_, i) => i),
+        ),
+        orderings: count,
+    };
 }
 
 let cached: VisualFrame[] | null = null;

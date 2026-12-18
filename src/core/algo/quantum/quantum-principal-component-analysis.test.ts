@@ -14,7 +14,11 @@ const cAdd = (a: C, b: C): C => [a[0] + b[0], a[1] + b[1]];
 const cMul = (a: C, b: C): C => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
 
 function matMul(a: Matrix, b: Matrix): Matrix {
-    return a.map((row) => b[0]!.map((_v, col) => row.reduce((sum, z, k) => cAdd(sum, cMul(z, b[k]![col]!)), [0, 0] as C)));
+    return a.map((row) =>
+        b[0]!.map((_v, col) =>
+            row.reduce((sum, z, k) => cAdd(sum, cMul(z, b[k]![col]!)), [0, 0] as C),
+        ),
+    );
 }
 
 /** Independent exp(i * 2 pi * s * rho) by scaled Taylor series and squaring. */
@@ -22,10 +26,25 @@ function matrixExponential(a: number, b: number, s: number): Matrix {
     const squares = 3;
     const angle = (2 * Math.PI * s) / 2 ** squares;
     const base: Matrix = [
-        [[0, angle * a], [0, angle * b]],
-        [[0, angle * b], [0, angle * (1 - a)]],
+        [
+            [0, angle * a],
+            [0, angle * b],
+        ],
+        [
+            [0, angle * b],
+            [0, angle * (1 - a)],
+        ],
     ];
-    let term: Matrix = [[[1, 0], [0, 0]], [[0, 0], [1, 0]]];
+    let term: Matrix = [
+        [
+            [1, 0],
+            [0, 0],
+        ],
+        [
+            [0, 0],
+            [1, 0],
+        ],
+    ];
     let sum = term.map((row) => row.map((z) => [...z] as C));
     let factorial = 1;
     for (let n = 1; n <= 24; n += 1) {
@@ -55,7 +74,9 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.meta).toBeDefined();
         const amps = frame.meta["amplitudes"] as number[];
         expect(amps.length).toBe(32);
-        expect(amps.reduce((sum, v, i) => (i % 2 === 0 ? sum + v ** 2 + amps[i + 1]! ** 2 : sum), 0)).toBeCloseTo(1, 9);
+        expect(
+            amps.reduce((sum, v, i) => (i % 2 === 0 ? sum + v ** 2 + amps[i + 1]! ** 2 : sum), 0),
+        ).toBeCloseTo(1, 9);
     });
 }
 
@@ -81,14 +102,22 @@ describe("QuantumPrincipalComponentAnalysis", () => {
     });
 
     it("peaks at the integer nearest eight times the dominant eigenvalue", () => {
-        for (const [a, b] of [[0.7, 0.2], [0.9, 0.1], [0.6, -0.3], [0.5, 0.49]]) {
+        for (const [a, b] of [
+            [0.7, 0.2],
+            [0.9, 0.1],
+            [0.6, -0.3],
+            [0.5, 0.49],
+        ]) {
             const frames = [...mod.run({ a, b })];
             checkFrames(frames);
             const final = frames[frames.length - 1]!.meta;
             const lambda0 = final["lambda0"] as number;
             const expectedPeak = Math.round(8 * lambda0) % 8;
             expect(final["peak"]).toBe(expectedPeak);
-            const circular = Math.min(Math.abs(lambda0 - (final["estimate"] as number)), 1 - Math.abs(lambda0 - (final["estimate"] as number)));
+            const circular = Math.min(
+                Math.abs(lambda0 - (final["estimate"] as number)),
+                1 - Math.abs(lambda0 - (final["estimate"] as number)),
+            );
             expect(circular).toBeLessThanOrEqual(0.125 + 1e-9);
             const probs = final["probabilities"] as number[];
             expect(probs.reduce((sum, p) => sum + p, 0)).toBeCloseTo(1, 10);

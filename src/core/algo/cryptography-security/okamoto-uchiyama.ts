@@ -100,7 +100,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { plaintext?: number; nonce?: number } | null) ?? {};
     const plain = Math.max(0, Math.min(PRIME_P - 1, Math.floor(Number(task.plaintext ?? 42)) || 0));
     const nonce = Math.max(0, Math.floor(Number(task.nonce ?? 0)) || 0);
-    const r = (nonce * 31 + plain * 17 + 3) % 97 + 1;
+    const r = ((nonce * 31 + plain * 17 + 3) % 97) + 1;
 
     const { g, h } = findGenerator();
     const cipher = encryptValue(plain, r, g, h);
@@ -120,18 +120,106 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Okamoto-Uchiyama toy setup: p=${PRIME_P}, q=${PRIME_Q}, n=${MODULUS}, g=${g}, h=${h}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { p: PRIME_P, q: PRIME_Q, n: MODULUS, g, h, plaintext: plain, ciphertext: 0, decrypted: 0, homomorphic: false },
+        meta: {
+            p: PRIME_P,
+            q: PRIME_Q,
+            n: MODULUS,
+            g,
+            h,
+            plaintext: plain,
+            ciphertext: 0,
+            decrypted: 0,
+            homomorphic: false,
+        },
     };
     step += 1;
 
     yield {
         stepNumber: step,
-        entities: stateBars([plain, r, modPow(g, plain, MODULUS), modPow(h, r, MODULUS), cipher], 4, false),
+        entities: stateBars([g, PRIME_P], 0, false),
+        edges: [],
+        description: `Pick generator g = ${g} whose order modulo ${PRIME_P}^2 is divisible by ${PRIME_P}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            p: PRIME_P,
+            q: PRIME_Q,
+            n: MODULUS,
+            g,
+            h,
+            plaintext: plain,
+            ciphertext: 0,
+            decrypted: 0,
+            homomorphic: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: stateBars([g, h], 1, false),
+        edges: [],
+        description: `Set h = g^${PRIME_P} mod n = ${h}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            p: PRIME_P,
+            q: PRIME_Q,
+            n: MODULUS,
+            g,
+            h,
+            plaintext: plain,
+            ciphertext: 0,
+            decrypted: 0,
+            homomorphic: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: stateBars(
+            [plain, r, modPow(g, plain, MODULUS), modPow(h, r, MODULUS), cipher],
+            4,
+            false,
+        ),
         edges: [],
         description: `Encrypt m=${plain} with random r=${r}: c = g^m * h^r mod n = ${cipher}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { p: PRIME_P, q: PRIME_Q, n: MODULUS, g, h, plaintext: plain, ciphertext: cipher, decrypted: 0, homomorphic: false },
+        meta: {
+            p: PRIME_P,
+            q: PRIME_Q,
+            n: MODULUS,
+            g,
+            h,
+            plaintext: plain,
+            ciphertext: cipher,
+            decrypted: 0,
+            homomorphic: false,
+        },
+    };
+    step += 1;
+
+    const a = modPow(cipher, PRIME_P - 1, PRIME_P * PRIME_P);
+    yield {
+        stepNumber: step,
+        entities: stateBars([cipher, a, PRIME_P], 1, false),
+        edges: [],
+        description: `Compute a = c^(p-1) mod p^2 = ${a}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            p: PRIME_P,
+            q: PRIME_Q,
+            n: MODULUS,
+            g,
+            h,
+            plaintext: plain,
+            ciphertext: cipher,
+            decrypted: 0,
+            homomorphic: false,
+        },
     };
     step += 1;
 
@@ -142,7 +230,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Decrypt with private p: recovered m=${recovered}, expected ${plain}.`,
         codeLineNumber: 5,
         layout: "array",
-        meta: { p: PRIME_P, q: PRIME_Q, n: MODULUS, g, h, plaintext: plain, ciphertext: cipher, decrypted: recovered, homomorphic: false },
+        meta: {
+            p: PRIME_P,
+            q: PRIME_Q,
+            n: MODULUS,
+            g,
+            h,
+            plaintext: plain,
+            ciphertext: cipher,
+            decrypted: recovered,
+            homomorphic: false,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: stateBars([a, recovered, plain], 1, false),
+        edges: [],
+        description: `Recover m = a * b^(-1) mod p = ${recovered}.`,
+        codeLineNumber: 6,
+        layout: "array",
+        meta: {
+            p: PRIME_P,
+            q: PRIME_Q,
+            n: MODULUS,
+            g,
+            h,
+            plaintext: plain,
+            ciphertext: cipher,
+            decrypted: recovered,
+            homomorphic: false,
+        },
     };
     step += 1;
 

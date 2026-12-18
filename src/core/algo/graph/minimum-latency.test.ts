@@ -9,12 +9,21 @@ import mod from "./minimum-latency";
 type Weighted = Record<string, Array<[string, number]>>;
 
 function verticesOf(graph: Weighted): string[] {
-    return [...new Set([...Object.keys(graph), ...Object.values(graph).flat().map(([v]) => v)])].sort();
+    return [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph)
+                .flat()
+                .map(([v]) => v),
+        ]),
+    ].sort();
 }
 
 function distances(graph: Weighted): Map<string, Map<string, number>> {
     const vertices = verticesOf(graph);
-    const dist = new Map(vertices.map((v) => [v, new Map(vertices.map((w) => [w, v === w ? 0 : Infinity]))]));
+    const dist = new Map(
+        vertices.map((v) => [v, new Map(vertices.map((w) => [w, v === w ? 0 : Infinity]))]),
+    );
     for (const [u, neighbors] of Object.entries(graph)) {
         for (const [v, weight] of neighbors) {
             const row = dist.get(u) as Map<string, number>;
@@ -26,7 +35,8 @@ function distances(graph: Weighted): Map<string, Map<string, number>> {
     for (const k of vertices) {
         for (const i of vertices) {
             for (const j of vertices) {
-                const through = (dist.get(i)?.get(k) ?? Infinity) + (dist.get(k)?.get(j) ?? Infinity);
+                const through =
+                    (dist.get(i)?.get(k) ?? Infinity) + (dist.get(k)?.get(j) ?? Infinity);
                 const row = dist.get(i) as Map<string, number>;
                 if (through < (row.get(j) ?? Infinity)) {
                     row.set(j, through);

@@ -11,7 +11,7 @@ function square(values: number[], n: number): number[][] {
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 1);
+    expect(frames.length).toBe(4 * n - 2);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -75,7 +75,7 @@ describe("IncompleteLU", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(10);
+        expect(count).toBe(34);
         expect(generator.next().done).toBe(true);
     });
 });

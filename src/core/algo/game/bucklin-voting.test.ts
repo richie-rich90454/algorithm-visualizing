@@ -18,13 +18,24 @@ function reference(ballots: number[][], m: number) {
         const qualified = counts.map((n, c) => (n >= majority ? c : -1)).filter((c) => c >= 0);
         if (qualified.length > 0) {
             const top = Math.max(...qualified.map((c) => counts[c] ?? 0));
-            return { winners: qualified.filter((c) => (counts[c] ?? 0) === top), level, majority, counts };
+            return {
+                winners: qualified.filter((c) => (counts[c] ?? 0) === top),
+                level,
+                majority,
+                counts,
+            };
         }
     }
     const firsts = new Array<number>(m).fill(0);
-    for (const ballot of ballots) if (ballot[0] !== undefined) firsts[ballot[0]] = (firsts[ballot[0]] ?? 0) + 1;
+    for (const ballot of ballots)
+        if (ballot[0] !== undefined) firsts[ballot[0]] = (firsts[ballot[0]] ?? 0) + 1;
     const top = Math.max(...firsts);
-    return { winners: firsts.map((n, c) => (n === top ? c : -1)).filter((c) => c >= 0), level: -1, majority, counts: firsts };
+    return {
+        winners: firsts.map((n, c) => (n === top ? c : -1)).filter((c) => c >= 0),
+        level: -1,
+        majority,
+        counts: firsts,
+    };
 }
 
 function checkFrames(frames: VisualFrame[], rows: number, cols: number): void {
@@ -44,10 +55,31 @@ function checkFrames(frames: VisualFrame[], rows: number, cols: number): void {
 describe("Bucklin Voting", () => {
     it("matches an independent tally on varied elections", () => {
         const cases: number[][][] = [
-            [[0, 1, 2], [0, 2, 1], [1, 0, 2], [2, 1, 0], [1, 2, 0]],
-            [[0, 1, 2], [0, 1, 2], [1, 0, 2], [2, 1, 0]],
-            [[0, 1], [1, 0], [0, 1], [1, 0], [0, 1]],
-            [[2, 1, 0], [2, 0, 1], [1, 2, 0]],
+            [
+                [0, 1, 2],
+                [0, 2, 1],
+                [1, 0, 2],
+                [2, 1, 0],
+                [1, 2, 0],
+            ],
+            [
+                [0, 1, 2],
+                [0, 1, 2],
+                [1, 0, 2],
+                [2, 1, 0],
+            ],
+            [
+                [0, 1],
+                [1, 0],
+                [0, 1],
+                [1, 0],
+                [0, 1],
+            ],
+            [
+                [2, 1, 0],
+                [2, 0, 1],
+                [1, 2, 0],
+            ],
         ];
         for (const ballots of cases) {
             const frames = [...mod.run({ ballots, candidates: 3 })];

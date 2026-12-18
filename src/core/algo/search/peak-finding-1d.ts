@@ -79,53 +79,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let lo = 0;
     let hi = arr.length - 1;
-    while (lo < hi && step < 11) {
+    while (lo < hi) {
         const mid = Math.floor((lo + hi) / 2);
         const a = arr[mid];
         const b = arr[mid + 1];
         if (a === undefined || b === undefined) break;
         comparisons += 1;
-        yield {
-            stepNumber: step,
-            entities: makeBars(
-                arr,
-                new Map<number, EntityState>([
-                    [mid, "comparing"],
-                    [mid + 1, "highlight"],
-                ]),
-            ),
-            edges: [],
-            description: `Compare A[${mid}]=${a} with A[${mid + 1}]=${b}; climb toward the larger neighbor.`,
-            codeLineNumber: 1,
-            layout: "array",
-            meta: { comparisons, lo, hi, mid },
-        };
-        step += 1;
+        if (step < 11) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(
+                    arr,
+                    new Map<number, EntityState>([
+                        [mid, "comparing"],
+                        [mid + 1, "highlight"],
+                    ]),
+                ),
+                edges: [],
+                description: `Compare A[${mid}]=${a} with A[${mid + 1}]=${b}; climb toward the larger neighbor.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { comparisons, lo, hi, mid },
+            };
+            step += 1;
+        }
         if (a < b) lo = mid + 1;
         else hi = mid;
-        yield {
-            stepNumber: step,
-            entities: makeBars(
-                arr,
-                new Map<number, EntityState>([[lo, "highlight"], [hi, "highlight"]]),
-            ),
-            edges: [],
-            description: `Climbed toward the larger side – the peak must lie in [${lo}..${hi}].`,
-            codeLineNumber: 2,
-            layout: "array",
-            meta: { comparisons, lo, hi },
-        };
-        step += 1;
-    }
-    let verified = 0;
-    for (let i = 0; i < arr.length; i += 1) {
-        const left = i === 0 ? Number.NEGATIVE_INFINITY : (arr[i - 1] as number);
-        const right = i === arr.length - 1 ? Number.NEGATIVE_INFINITY : (arr[i + 1] as number);
-        if ((arr[i] as number) >= left && (arr[i] as number) >= right) {
-            verified = i;
-            break;
+        if (step < 11) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(
+                    arr,
+                    new Map<number, EntityState>([
+                        [lo, "highlight"],
+                        [hi, "highlight"],
+                    ]),
+                ),
+                edges: [],
+                description: `Climbed toward the larger side – the peak must lie in [${lo}..${hi}].`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { comparisons, lo, hi },
+            };
+            step += 1;
         }
     }
+    const verified = lo;
     yield {
         stepNumber: step,
         entities: makeBars(arr, new Map([[verified, "sorted"]])),
@@ -148,25 +147,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A 1D peak is an element at least as large as its neighbors. The algorithm compares A[mid] with A[mid+1] and climbs toward the larger side; that side is guaranteed to contain a peak, so half the array is discarded each step.",
-        "invariants": [
+        intuition:
+            "A 1D peak is an element at least as large as its neighbors. The algorithm compares A[mid] with A[mid+1] and climbs toward the larger side; that side is guaranteed to contain a peak, so half the array is discarded each step.",
+        invariants: [
             "The current interval contains at least one peak.",
-            "The interval shrinks by roughly half on every step."
+            "The interval shrinks by roughly half on every step.",
         ],
-        "correctness": "If A[mid] is less than A[mid+1], following the right neighbor eventually reaches a local maximum because the array is finite; hence the right half contains a peak. Symmetric reasoning covers the left half, so binary search finds one.",
-        "complexityRationale": "Halving the interval on every comparison gives O(log n) time and only a few index variables, O(1) space.",
-        "uses": [
+        correctness:
+            "If A[mid] is less than A[mid+1], following the right neighbor eventually reaches a local maximum because the array is finite; hence the right half contains a peak. Symmetric reasoning covers the left half, so binary search finds one.",
+        complexityRationale:
+            "Halving the interval on every comparison gives O(log n) time and only a few index variables, O(1) space.",
+        uses: [
             "Finding a local maximum in a one-dimensional signal",
             "Teaching binary search beyond exact-match queries",
-            "First step toward 2D peak finding"
+            "First step toward 2D peak finding",
         ],
-        "references": [
+        references: [
             "Knuth, The Art of Computer Programming, Vol. 3, Section 6.2.1",
-            "MIT 6.046 lecture notes on peak finding"
+            "MIT 6.046 lecture notes on peak finding",
         ],
-        "workedExample": "For [1,3,7,9,5,2], compare at mid value 7 with 9 and move right; the subarray [9,5,2] has 9 as a peak, which the search returns."
+        workedExample:
+            "For [1,3,7,9,5,2], compare at mid value 7 with 9 and move right; the subarray [9,5,2] has 9 as a peak, which the search returns.",
     },
     id: "peak-finding-1d",
     name: "Peak Finding 1D",

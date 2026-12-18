@@ -43,15 +43,24 @@ function nodePosition(i: number, n: number): [number, number] {
     return [Math.round(180 * Math.cos(angle)), Math.round(180 * Math.sin(angle))];
 }
 
-function makeNodes(n: number, values: number[], crashed: boolean[], majority: number | null): VisualEntity[] {
+function makeNodes(
+    n: number,
+    values: number[],
+    crashed: boolean[],
+    majority: number | null,
+): VisualEntity[] {
     return Array.from({ length: n }, (_, i) => {
         const [x, y] = nodePosition(i, n);
-        const state: EntityState = crashed[i] ? "error" : majority !== null && values[i] === majority ? "sorted" : "idle";
+        const state: EntityState = crashed[i]
+            ? "error"
+            : majority !== null && values[i] === majority
+              ? "sorted"
+              : "idle";
         return {
             id: `proc-${i}`,
             type: "node" as const,
             label: `P${i}`,
-            value: crashed[i] ? "crashed" : values[i] ?? 0,
+            value: crashed[i] ? "crashed" : (values[i] ?? 0),
             state,
             x,
             y,
@@ -86,7 +95,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const n = Math.max(3, Math.min(7, Math.floor(task.processes ?? 5)));
     const crashed = Array.from({ length: n }, () => false);
-    const crashList = Array.isArray(task.crashed) ? task.crashed : defaultInput.crashed ?? [];
+    const crashList = Array.isArray(task.crashed) ? task.crashed : (defaultInput.crashed ?? []);
     for (const c of crashList) {
         const idx = Math.max(0, Math.min(n - 1, Math.floor(c)));
         crashed[idx] = true;
@@ -135,15 +144,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (!crashed[i]) values[i] = majority;
             }
         }
-        const desc = majority === null
-            ? `Round ${round}: no strict majority among ${received.length} estimate(s); correct processes keep their own.`
-            : `Round ${round}: strict majority ${majority} among ${received.length} estimate(s); all correct processes adopt it.`;
+        const desc =
+            majority === null
+                ? `Round ${round}: no strict majority among ${received.length} estimate(s); correct processes keep their own.`
+                : `Round ${round}: strict majority ${majority} among ${received.length} estimate(s); all correct processes adopt it.`;
         yield {
             stepNumber: step++,
             entities: makeNodes(n, values, crashed, majority),
             edges: makeEdges(n, crashed),
             description: desc,
-            codeLineNumber: majority === null ? 3 : 4,
+            codeLineNumber: ((round - 1) % 3) + 1,
             layout: "point",
             meta: meta(round, majority, desc),
         };
@@ -160,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(n, values, crashed, decided),
         edges: [],
         description: done,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "point",
         meta: meta(rounds, decided, done),
     };
@@ -201,12 +211,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "assume at most f crashes and n greater than 2f",
         "each correct process starts with an estimate",
-        "for round one to f+1 do the following",
-        "broadcast the current estimate to all processes",
+        "for round one to f+1 broadcast the current estimate",
         "collect estimates sent by correct processes",
-        "if a strict majority value exists, adopt it",
-        "otherwise keep the current estimate",
-        "after f+1 rounds decide the common estimate",
+        "adopt a strict majority, else keep it; decide after f+1 rounds",
     ],
 };
 

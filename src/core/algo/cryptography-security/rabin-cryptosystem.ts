@@ -26,7 +26,16 @@
 
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-const ROWS = ["p", "q", "n = p*q", "message m", "cipher c", "root mod p", "root mod q", "four roots"] as const;
+const ROWS = [
+    "p",
+    "q",
+    "n = p*q",
+    "message m",
+    "cipher c",
+    "root mod p",
+    "root mod q",
+    "four roots",
+] as const;
 
 /** Modular exponentiation with BigInt so products stay exact. */
 function powMod(base: number, exponent: number, modulus: number): number {
@@ -58,7 +67,8 @@ function makeCells(values: Array<string | null>, current: number): VisualEntity[
     const entities: VisualEntity[] = [];
     for (let row = 0; row < ROWS.length; row += 1) {
         const value = values[row];
-        const state: EntityState = row === current ? "comparing" : value !== null ? "sorted" : "idle";
+        const state: EntityState =
+            row === current ? "comparing" : value !== null ? "sorted" : "idle";
         entities.push({
             id: `cell-${row}-0`,
             type: "cell",
@@ -90,8 +100,15 @@ function makeCells(values: Array<string | null>, current: number): VisualEntity[
 /** The Rabin generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { p?: number; q?: number; message?: number } | null) ?? {};
-    const p = typeof task.p === "number" ? task.p : 23;
-    const q = typeof task.q === "number" ? task.q : 47;
+    // The square-root step needs primes congruent to 3 modulo 4.
+    const p =
+        typeof task.p === "number" && task.p >= 3 && Math.floor(task.p) % 4 === 3
+            ? Math.floor(task.p)
+            : 23;
+    const q =
+        typeof task.q === "number" && task.q >= 3 && Math.floor(task.q) % 4 === 3
+            ? Math.floor(task.q)
+            : 47;
     const n = p * q;
     const message = mod(typeof task.message === "number" ? task.message : 389, n);
     const cipher = powMod(message, 2, n);
@@ -158,7 +175,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Square root modulo q: c^((q+1)/4) mod q = ${mq}.`,
         codeLineNumber: 3,
         layout: "grid",
-        meta: { rows: ROWS.length, cols: 2, p, q, n, message, cipher, rootP: mp, rootQ: mq, valid: false },
+        meta: {
+            rows: ROWS.length,
+            cols: 2,
+            p,
+            q,
+            n,
+            message,
+            cipher,
+            rootP: mp,
+            rootQ: mq,
+            valid: false,
+        },
     };
     step += 1;
 
@@ -177,7 +205,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The four sign combinations give square roots ${uniqueRoots.join(", ")} modulo ${n}.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: ROWS.length, cols: 2, p, q, n, message, cipher, rootP: mp, rootQ: mq, roots: uniqueRoots, valid: true },
+        meta: {
+            rows: ROWS.length,
+            cols: 2,
+            p,
+            q,
+            n,
+            message,
+            cipher,
+            rootP: mp,
+            rootQ: mq,
+            roots: uniqueRoots,
+            valid: true,
+        },
     };
     step += 1;
 

@@ -51,7 +51,10 @@ describe("Quantum Decision Tree Search", () => {
     });
 
     it("matches an independent matrix-power oracle simulation", () => {
-        for (const leaves of [[0, 1, 0, 0, 0, 0, 0, 0], [0, 0, 1, 0, 1, 0, 0, 0]]) {
+        for (const leaves of [
+            [0, 1, 0, 0, 0, 0, 0, 0],
+            [0, 0, 1, 0, 1, 0, 0, 0],
+        ]) {
             const frames = [...mod.run({ leaves })];
             const last = frames[frames.length - 1]?.meta;
             const expected = matrixOracle(leaves, last?.["iterations"] as number);

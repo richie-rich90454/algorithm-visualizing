@@ -53,7 +53,7 @@ function makeCells(matrix: number[][], activeRow: number, done: boolean): Visual
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { subjects?: number[][] } | null) ?? {};
     const raw: number[][] = Array.isArray(task.subjects)
-        ? task.subjects.map((row) => row.slice())
+        ? task.subjects.slice(0, 200).map((row) => (Array.isArray(row) ? row.slice(0, 200) : []))
         : [
               [1, 1, 0, 1],
               [1, 0, 0, 1],
@@ -83,7 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(matrix, i, false),
             edges: [],
             description: `Subject ${i + 1} endorsed ${rowTotal} of ${k} treatments.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { n, k, Q: 0, df: Math.max(0, k - 1) },
         };
@@ -98,7 +98,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(matrix, -1, true),
         edges: [],
         description: `Treatment column totals are ${columnTotals.join(", ")}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
         meta: { n, k, Q: 0, df: Math.max(0, k - 1), columnTotals },
     };
@@ -124,7 +124,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(matrix, -1, true),
         edges: [],
         description: `Q statistic is ${Q.toFixed(4)} on ${Math.max(0, k - 1)} degrees of freedom.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "grid",
         meta: { n, k, Q, df: Math.max(0, k - 1), columnTotals },
     };
@@ -135,7 +135,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(matrix, -1, true),
         edges: [],
         description: `Cochran's Q = ${Q.toFixed(4)} with ${Math.max(0, k - 1)} degrees of freedom.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { n, k, Q, df: Math.max(0, k - 1), columnTotals },
     };
@@ -184,11 +184,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the binary subject by treatment matrix",
-        "let n be the number of subjects and k the number of treatments",
         "for each treatment sum its column total G",
         "for each subject sum its row total L",
-        "set the numerator to (k minus 1) times (k times sum of G squared minus total squared)",
-        "set the denominator to k times sum of L minus sum of L squared",
         "set Q to the numerator over the denominator",
         "done: report Q with k minus 1 degrees of freedom",
     ],

@@ -88,9 +88,9 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { rods?: number[] } | null) ?? {};
-    const rods = (task.rods ?? [3, 4, 5, 6]).map((h) =>
-        Number.isFinite(h) ? Math.max(0, Math.floor(h)) : 0,
-    );
+    const rods = (Array.isArray(task.rods) ? task.rods : [3, 4, 5, 6])
+        .slice(0, 10)
+        .map((h) => (Number.isFinite(h) ? Math.max(0, Math.min(10, Math.floor(h))) : 0));
     const n = rods.length;
     const total = rods.reduce((sum, h) => sum + h, 0);
     const offset = total;
@@ -122,7 +122,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(table, new Map([[`0,${offset}`, "highlight"]])),
         edges: [],
-        description: "dp[d] is the best total height with left - right = d; the offset column is difference zero.",
+        description:
+            "dp[d] is the best total height with left - right = d; the offset column is difference zero.",
         codeLineNumber: 1,
         layout: "grid",
         meta: { rods: n, span: total },

@@ -102,15 +102,12 @@ function solve(max: number, allowOne: boolean): CoinageResult {
     return { moves, winning: winningSet, losing: losingSet, best };
 }
 
-function bars(
-    result: CoinageResult,
-    examined: number,
-    final: boolean,
-): VisualEntity[] {
+function bars(result: CoinageResult, examined: number, final: boolean): VisualEntity[] {
     return result.moves.map((move, index) => {
         let state: EntityState = "idle";
         if (final) {
-            state = move === result.best ? "sorted" : result.winning.has(move) ? "visited" : "error";
+            state =
+                move === result.best ? "sorted" : result.winning.has(move) ? "visited" : "error";
         } else if (index === examined) {
             state = "comparing";
         } else if (index < examined) {
@@ -156,21 +153,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step++,
             entities: bars(result, index, false),
             edges: [],
-            description: `Opening ${move}: after naming it the opponent is in a ${result.winning.has(move) ? "winning" : "losing"} position, so the move is ${result.winning.has(move) ? "bad" : "good"}.`,
-            codeLineNumber: result.winning.has(move) ? 5 : 6,
+            description: `Name ${move} and sieve the numbers it makes representable.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { max, allowOne, examined: move, winning, losing, best: result.best },
+        };
+        yield {
+            stepNumber: step++,
+            entities: bars(result, index, false),
+            edges: [],
+            description: `Opening ${move}: the opponent is in a ${result.winning.has(move) ? "winning" : "losing"} position, so the move is ${result.winning.has(move) ? "bad" : "good"}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { max, allowOne, examined: move, winning, losing, best: result.best },
         };
     }
 
     yield {
+        stepNumber: step++,
+        entities: bars(result, -1, false),
+        edges: [],
+        description: `Collected ${winning.length} winning and ${losing.length} losing openings from the sieved legal names.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { max, allowOne, winning, losing, best: result.best },
+    };
+
+    yield {
         stepNumber: step,
         entities: bars(result, -1, true),
         edges: [],
-        description: result.best < 0
-            ? "No winning opening exists in this range; every legal name lets the opponent win."
-            : `Smallest winning opening is ${result.best}; there are ${winning.length} winning and ${losing.length} losing openings.`,
-        codeLineNumber: 6,
+        description:
+            result.best < 0
+                ? "No winning opening exists in this range; every legal name lets the opponent win."
+                : `Smallest winning opening is ${result.best}; there are ${winning.length} winning and ${losing.length} losing openings.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { max, allowOne, winning, losing, best: result.best, count: result.moves.length },
     };
@@ -212,8 +229,6 @@ const module: AlgorithmModule = {
         "limit legal names to the range two through max",
         "sieve the numbers representable by the named coins",
         "collect the legal names absent from that sieve",
-        "a position with no legal name is losing for the player to move",
-        "name each legal move and solve the resulting position",
         "an opening wins if its resulting position is losing",
         "report every winning opening and the smallest one",
     ],

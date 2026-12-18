@@ -29,12 +29,8 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 const DEFAULT_BAD = [
-    0, 1, 0, 2, 1, 0, 1, 1, 0, 2,
-    1, 0, 1, 0, 2, 1,
-    120, 145, 160, 130,
-    2, 1, 0, 1, 2, 0, 1,
-    8, 9, 0, 1, 0, 2, 1, 0,
-    1, 1, 0, 2, 0,
+    0, 1, 0, 2, 1, 0, 1, 1, 0, 2, 1, 0, 1, 0, 2, 1, 120, 145, 160, 130, 2, 1, 0, 1, 2, 0, 1, 8, 9,
+    0, 1, 0, 2, 1, 0, 1, 1, 0, 2, 0,
 ];
 
 /** Sum of a slice of a numeric series, clamped to the available range. */
@@ -85,9 +81,19 @@ function makeCells(
             let state: EntityState = "unvisited";
             if (shown) {
                 if (row === 0) {
-                    state = value > allowedPerMinute ? "error" : col === upto && !finalState ? "comparing" : "visited";
+                    state =
+                        value > allowedPerMinute
+                            ? "error"
+                            : col === upto && !finalState
+                              ? "comparing"
+                              : "visited";
                 } else {
-                    state = value >= threshold ? "error" : col === upto && !finalState ? "comparing" : "visited";
+                    state =
+                        value >= threshold
+                            ? "error"
+                            : col === upto && !finalState
+                              ? "comparing"
+                              : "visited";
                 }
             }
             const label = row === 0 ? String(value) : value.toFixed(1);
@@ -119,15 +125,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             shortWindow?: number;
             threshold?: number;
         } | null) ?? {};
-    const bad = Array.isArray(task.bad) && task.bad.length > 0
-        ? task.bad.map((value) => Math.max(0, Math.round(Number(value) || 0)))
-        : [...DEFAULT_BAD];
-    const requestsPerMinute = Math.max(1, Math.floor(Number(task.requestsPerMinute ?? 1000)) || 1000);
+    const bad =
+        Array.isArray(task.bad) && task.bad.length > 0
+            ? task.bad.map((value) => Math.max(0, Math.round(Number(value) || 0)))
+            : [...DEFAULT_BAD];
+    const requestsPerMinute = Math.max(
+        1,
+        Math.floor(Number(task.requestsPerMinute ?? 1000)) || 1000,
+    );
     const slo = Math.min(0.999999, Math.max(0.5, Number(task.slo ?? 0.999)));
     const budget = 1 - slo;
     const allowedPerMinute = requestsPerMinute * budget;
-    const longWindow = Math.max(1, Math.min(bad.length, Math.floor(Number(task.longWindow ?? 10)) || 10));
-    const shortWindow = Math.max(1, Math.min(longWindow, Math.floor(Number(task.shortWindow ?? 3)) || 3));
+    const longWindow = Math.max(
+        1,
+        Math.min(bad.length, Math.floor(Number(task.longWindow ?? 10)) || 10),
+    );
+    const shortWindow = Math.max(
+        1,
+        Math.min(longWindow, Math.floor(Number(task.shortWindow ?? 3)) || 3),
+    );
     const threshold = Math.max(0.1, Number(task.threshold ?? 14.4) || 14.4);
 
     const longBurns: number[] = [];
@@ -207,7 +223,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (fired) {
             yield {
                 stepNumber: step,
-                entities: makeCells(bad, longBurns, shortBurns, t, threshold, allowedPerMinute, false),
+                entities: makeCells(
+                    bad,
+                    longBurns,
+                    shortBurns,
+                    t,
+                    threshold,
+                    allowedPerMinute,
+                    false,
+                ),
                 edges: [],
                 description: `Minute ${t}: both windows exceed ${threshold}, so the page fires.`,
                 codeLineNumber: 4,
@@ -218,7 +242,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else if (cleared) {
             yield {
                 stepNumber: step,
-                entities: makeCells(bad, longBurns, shortBurns, t, threshold, allowedPerMinute, false),
+                entities: makeCells(
+                    bad,
+                    longBurns,
+                    shortBurns,
+                    t,
+                    threshold,
+                    allowedPerMinute,
+                    false,
+                ),
                 edges: [],
                 description: `Minute ${t}: short window recovered, so the page clears while the long window is still hot.`,
                 codeLineNumber: 5,
@@ -233,7 +265,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const multiAlertMinutes = multis.filter(Boolean).length;
     yield {
         stepNumber: step,
-        entities: makeCells(bad, longBurns, shortBurns, bad.length, threshold, allowedPerMinute, true),
+        entities: makeCells(
+            bad,
+            longBurns,
+            shortBurns,
+            bad.length,
+            threshold,
+            allowedPerMinute,
+            true,
+        ),
         edges: [],
         description: `Done: the single-window rule alerts for ${singleAlertMinutes} minute(s), the multi-window rule for ${multiAlertMinutes}, with a peak long burn rate of ${Math.max(...longBurns).toFixed(1)}.`,
         codeLineNumber: 6,
@@ -274,7 +314,7 @@ const module: AlgorithmModule = {
             "Beyer et al., The Site Reliability Workbook, Chapter 2",
         ],
         workedExample:
-            "With 1000 requests per minute and a 99.9 percent SLO the budget is one failure per minute. A minute with 120 failures burns at rate 120. Ten such minutes inside a ten-minute window average to 48, well above the 14.4 threshold, while the three-minute short window stays above it for only a few minutes.",
+            "With 1000 requests per minute and a 99.9 percent SLO the budget is one failure per minute. A minute with 120 failures burns at rate 120. Across the ten-minute long window the default trace peaks near 56, well above the 14.4 threshold, while the three-minute short window falls back within a few minutes of the spike.",
     },
     id: "error-budget-burn-rate",
     name: "Error Budget Burn Rate",

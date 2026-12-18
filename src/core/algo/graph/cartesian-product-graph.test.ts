@@ -57,9 +57,7 @@ describe("Cartesian Product Graph", () => {
                         const sameK = k1 === k2 && adjacent(input.left, h1, h2);
                         const sameH = h1 === h2 && adjacent(input.right, k1, k2);
                         if (sameK || sameH) {
-                            expected.add(
-                                edgeKey(`node-${h1}|${k1}`, `node-${h2}|${k2}`),
-                            );
+                            expected.add(edgeKey(`node-${h1}|${k1}`, `node-${h2}|${k2}`));
                         }
                     }
                 }

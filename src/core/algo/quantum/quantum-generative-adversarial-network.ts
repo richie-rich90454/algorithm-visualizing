@@ -41,21 +41,37 @@ function makeBars(values: number[], highlight: number, final: boolean): VisualEn
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GanInput | null) ?? {};
-    const target = typeof task.target === "number" && Number.isFinite(task.target)
-        ? Math.max(0.05, Math.min(0.95, task.target))
-        : 0.3;
-    const epochs = typeof task.epochs === "number" ? Math.max(1, Math.min(10, Math.floor(task.epochs))) : 6;
-    const lr = typeof task.lr === "number" && Number.isFinite(task.lr) ? Math.max(0.01, Math.min(0.5, task.lr)) : 0.2;
+    const target =
+        typeof task.target === "number" && Number.isFinite(task.target)
+            ? Math.max(0.05, Math.min(0.95, task.target))
+            : 0.3;
+    const epochs =
+        typeof task.epochs === "number" ? Math.max(1, Math.min(10, Math.floor(task.epochs))) : 6;
+    const lr =
+        typeof task.lr === "number" && Number.isFinite(task.lr)
+            ? Math.max(0.01, Math.min(0.5, task.lr))
+            : 0.2;
     let theta = 0.8;
     let a = 1;
     let b = 0;
     const clamp = (d: number): number => Math.max(1e-12, Math.min(1 - 1e-12, d));
-    const metaFor = (epoch: number, gradA: number, gradB: number, gradTheta: number, done: boolean) => {
+    const metaFor = (
+        epoch: number,
+        gradA: number,
+        gradB: number,
+        gradTheta: number,
+        done: boolean,
+    ) => {
         const p0 = Math.cos(theta / 2) ** 2;
         const p1 = Math.sin(theta / 2) ** 2;
         const d0 = clamp(sigmoid(b));
         const d1 = clamp(sigmoid(a + b));
-        const discriminatorLoss = -(target * Math.log(d0) + (1 - target) * Math.log(d1) + p0 * Math.log(1 - d0) + p1 * Math.log(1 - d1));
+        const discriminatorLoss = -(
+            target * Math.log(d0) +
+            (1 - target) * Math.log(d1) +
+            p0 * Math.log(1 - d0) +
+            p1 * Math.log(1 - d1)
+        );
         const generatorLoss = -(p0 * Math.log(d0) + p1 * Math.log(d1));
         return {
             target,
@@ -77,10 +93,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makeBars([Math.cos(theta / 2) ** 2, Math.sin(theta / 2) ** 2, sigmoid(b), sigmoid(a + b)], -1, false),
+        entities: makeBars(
+            [Math.cos(theta / 2) ** 2, Math.sin(theta / 2) ** 2, sigmoid(b), sigmoid(a + b)],
+            -1,
+            false,
+        ),
         edges: [],
         description: `Initialized a one-qubit generator and a logistic discriminator against a target zero probability of ${target.toFixed(3)}.`,
         codeLineNumber: 0,
+        layout: "array",
+        meta: metaFor(0, 0, 0, 0, false),
+    };
+
+    yield {
+        stepNumber: 1,
+        entities: makeBars(
+            [Math.cos(theta / 2) ** 2, Math.sin(theta / 2) ** 2, sigmoid(b), sigmoid(a + b)],
+            -1,
+            false,
+        ),
+        edges: [],
+        description: `Initial generator rotation ${theta.toFixed(3)} with discriminator weight ${a.toFixed(3)} and bias ${b.toFixed(3)}.`,
+        codeLineNumber: 1,
         layout: "array",
         meta: metaFor(0, 0, 0, 0, false),
     };
@@ -93,23 +127,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const gradA = -(1 - target) * (1 - d1) + p1 * d1;
         const gradB = -target * (1 - d0) - (1 - target) * (1 - d1) + p0 * d0 + p1 * d1;
         const gradTheta = 0.5 * Math.sin(theta) * (Math.log(d1) - Math.log(d0));
+        yield {
+            stepNumber: 2 * epoch,
+            entities: makeBars([p0, p1, d0, d1], 0, false),
+            edges: [],
+            description: `Epoch ${epoch}: generated probabilities ${p0.toFixed(4)}, ${p1.toFixed(4)} and discriminator scores ${d0.toFixed(4)}, ${d1.toFixed(4)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: metaFor(epoch - 1, gradA, gradB, gradTheta, false),
+        };
         a += lr * gradA;
         b += lr * gradB;
         theta = Math.max(0, Math.min(Math.PI, theta + lr * gradTheta));
         yield {
-            stepNumber: epoch,
-            entities: makeBars([Math.cos(theta / 2) ** 2, Math.sin(theta / 2) ** 2, clamp(sigmoid(b)), clamp(sigmoid(a + b))], 0, false),
+            stepNumber: 2 * epoch + 1,
+            entities: makeBars(
+                [
+                    Math.cos(theta / 2) ** 2,
+                    Math.sin(theta / 2) ** 2,
+                    clamp(sigmoid(b)),
+                    clamp(sigmoid(a + b)),
+                ],
+                0,
+                false,
+            ),
             edges: [],
             description: `Epoch ${epoch}: the discriminator ascends its loss gradient and the generator descends its own, moving the generated bit distribution toward the target.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "array",
             meta: metaFor(epoch, gradA, gradB, gradTheta, false),
         };
     }
 
     yield {
-        stepNumber: epochs + 1,
-        entities: makeBars([Math.cos(theta / 2) ** 2, Math.sin(theta / 2) ** 2, clamp(sigmoid(b)), clamp(sigmoid(a + b))], -1, true),
+        stepNumber: 2 * epochs + 2,
+        entities: makeBars(
+            [
+                Math.cos(theta / 2) ** 2,
+                Math.sin(theta / 2) ** 2,
+                clamp(sigmoid(b)),
+                clamp(sigmoid(a + b)),
+            ],
+            -1,
+            false,
+        ),
+        edges: [],
+        description: `Recorded the final losses: discriminator ${metaFor(epochs, 0, 0, 0, false).discriminatorLoss.toFixed(4)} and generator ${metaFor(epochs, 0, 0, 0, false).generatorLoss.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: metaFor(epochs, 0, 0, 0, false),
+    };
+
+    yield {
+        stepNumber: 2 * epochs + 3,
+        entities: makeBars(
+            [
+                Math.cos(theta / 2) ** 2,
+                Math.sin(theta / 2) ** 2,
+                clamp(sigmoid(b)),
+                clamp(sigmoid(a + b)),
+            ],
+            -1,
+            true,
+        ),
         edges: [],
         description: `After ${epochs} epochs the generator zero probability is ${(Math.cos(theta / 2) ** 2).toFixed(4)} against a target of ${target.toFixed(4)}.`,
         codeLineNumber: 5,
@@ -154,8 +234,7 @@ const module: AlgorithmModule = {
         "choose the target bit distribution, epoch count, and learning rate",
         "initialize the generator rotation and the logistic discriminator",
         "compute generated probabilities and the discriminator scores on both bits",
-        "ascend the discriminator loss gradient with respect to weight and bias",
-        "descend the generator loss gradient with respect to the rotation angle",
+        "ascend the discriminator loss gradient and descend the generator gradient",
         "record both losses and the generated distribution for the epoch",
         "done: report the final generator distribution and discriminator scores",
     ],

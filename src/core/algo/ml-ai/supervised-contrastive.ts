@@ -113,18 +113,19 @@ function makeCells(logits: number[][], positives: boolean[][], anchor: number): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SupConInput | null) ?? {};
-    const features = (task.features ?? [
-        [1, 0, 0],
-        [0.9, 0.1, 0],
-        [0.8, 0.2, 0],
-        [0, 1, 0],
-        [0.1, 0.9, 0],
-        [0, 0.8, 0.2],
-    ]).map((row) => [...row]);
+    const features = (
+        task.features ?? [
+            [1, 0, 0],
+            [0.9, 0.1, 0],
+            [0.8, 0.2, 0],
+            [0, 1, 0],
+            [0.1, 0.9, 0],
+            [0, 0.8, 0.2],
+        ]
+    ).map((row) => [...row]);
     const labels = task.labels ?? [0, 0, 0, 1, 1, 1];
-    const temperature = typeof task.temperature === "number" && task.temperature > 0
-        ? task.temperature
-        : 0.5;
+    const temperature =
+        typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 0.5;
     const result = supConLoss(features, labels, temperature);
     const N = features.length;
     let step = 0;
@@ -136,30 +137,88 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `SupCon over ${N} examples; compute normalized cosine logits at temperature ${temperature}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: N, cols: N, N, temperature, logits: result.logits, positives: result.positives, loss: 0 },
+        meta: {
+            rows: N,
+            cols: N,
+            N,
+            temperature,
+            logits: result.logits,
+            positives: result.positives,
+            loss: 0,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(result.logits, result.positives, -1),
+        edges: [],
+        description: `Rows are L2-normalized, so each logit is a cosine similarity over temperature ${temperature}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: N,
+            cols: N,
+            N,
+            temperature,
+            logits: result.logits,
+            positives: result.positives,
+            loss: 0,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(result.logits, result.positives, -1),
+        edges: [],
+        description: `Mark same-label off-diagonal pairs as positive: ${result.positives.map((row) => row.filter(Boolean).length).join(", ")} per anchor.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: N,
+            cols: N,
+            N,
+            temperature,
+            logits: result.logits,
+            positives: result.positives,
+            loss: 0,
+        },
     };
     step += 1;
 
     for (let i = 0; i < N; i += 1) {
-        yield {
-            stepNumber: step,
-            entities: makeCells(result.logits, result.positives, i),
-            edges: [],
-            description: `Anchor ${i}: ${result.positives[i]?.filter(Boolean).length ?? 0} positive pair(s), anchor loss ${(result.perAnchor[i] ?? 0).toFixed(4)}.`,
-            codeLineNumber: i === 0 ? 2 : 4,
-            layout: "grid",
-            meta: {
-                rows: N,
-                cols: N,
-                N,
-                temperature,
-                logits: result.logits,
-                positives: result.positives,
-                perAnchor: result.perAnchor,
-                anchor: i,
-            },
+        const meta = {
+            rows: N,
+            cols: N,
+            N,
+            temperature,
+            logits: result.logits,
+            positives: result.positives,
+            perAnchor: result.perAnchor,
+            anchor: i,
         };
-        step += 1;
+        const positives = result.positives[i]?.filter(Boolean).length ?? 0;
+        const lines: Array<[number, string]> = [
+            [3, `Anchor ${i}: ${positives} positive pair(s).`],
+            [4, `Anchor ${i}: softmax the logits over all other examples.`],
+            [
+                5,
+                `Anchor ${i}: sum negative log probabilities of the positives, loss ${(result.perAnchor[i] ?? 0).toFixed(4)}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(result.logits, result.positives, i),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "grid",
+                meta,
+            };
+            step += 1;
+        }
     }
 
     yield {
@@ -169,7 +228,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Mean SupCon loss over the batch is ${result.loss.toFixed(5)}.`,
         codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: N, cols: N, N, temperature, logits: result.logits, positives: result.positives, loss: result.loss },
+        meta: {
+            rows: N,
+            cols: N,
+            N,
+            temperature,
+            logits: result.logits,
+            positives: result.positives,
+            loss: result.loss,
+        },
     };
 }
 
@@ -203,7 +270,14 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(N^2 * d)", space: "O(N^2)" },
     defaultInput: {
-        features: [[1, 0, 0], [0.9, 0.1, 0], [0.8, 0.2, 0], [0, 1, 0], [0.1, 0.9, 0], [0, 0.8, 0.2]],
+        features: [
+            [1, 0, 0],
+            [0.9, 0.1, 0],
+            [0.8, 0.2, 0],
+            [0, 1, 0],
+            [0.1, 0.9, 0],
+            [0, 0.8, 0.2],
+        ],
         labels: [0, 0, 0, 1, 1, 1],
         temperature: 0.5,
     },

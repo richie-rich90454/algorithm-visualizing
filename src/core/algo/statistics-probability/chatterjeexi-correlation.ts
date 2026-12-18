@@ -45,15 +45,21 @@ function makePoints(xs: number[], ys: number[], active: number, done: boolean): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { x?: number[]; y?: number[] } | null) ?? {};
-    const sourceX = Array.isArray(task.x) ? task.x : [1, 2, 3, 4, 5, 6, 7, 8];
-    const sourceY = Array.isArray(task.y) ? task.y : [2, 1, 4, 3, 6, 5, 8, 7];
+    const sourceX = Array.isArray(task.x) ? task.x.slice(0, 500) : [1, 2, 3, 4, 5, 6, 7, 8];
+    const sourceY = Array.isArray(task.y) ? task.y.slice(0, 500) : [2, 1, 4, 3, 6, 5, 8, 7];
     const n = Math.min(sourceX.length, sourceY.length);
     const xs = sourceX.slice(0, n).map((v) => Number(v) || 0);
     const ys = sourceY.slice(0, n).map((v) => Number(v) || 0);
-    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => xs[a]! - xs[b]! || ys[a]! - ys[b]!);
-    const yOrder = Array.from({ length: n }, (_, i) => i).sort((a, b) => ys[a]! - ys[b]! || xs[a]! - xs[b]!);
+    const order = Array.from({ length: n }, (_, i) => i).sort(
+        (a, b) => xs[a]! - xs[b]! || ys[a]! - ys[b]!,
+    );
+    const yOrder = Array.from({ length: n }, (_, i) => i).sort(
+        (a, b) => ys[a]! - ys[b]! || xs[a]! - xs[b]!,
+    );
     const rankOf = new Array<number>(n).fill(0);
-    yOrder.forEach((index, rank) => { rankOf[index] = rank + 1; });
+    yOrder.forEach((index, rank) => {
+        rankOf[index] = rank + 1;
+    });
     const ranks = order.map((index) => rankOf[index] ?? 0);
     const diffs: number[] = [];
     for (let i = 0; i + 1 < n; i += 1) diffs.push(Math.abs((ranks[i + 1] ?? 0) - (ranks[i] ?? 0)));
@@ -76,17 +82,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makePoints(xs, ys, i, false),
             edges: [],
             description: `Consecutive sorted ranks ${ranks[i]} and ${ranks[i + 1]} differ by ${diffs[i]}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "point",
             meta: { n, xi, sumDiffs, diffs, ranks, current: i },
         };
     }
     yield {
+        stepNumber: step++,
+        entities: makePoints(xs, ys, -1, false),
+        edges: [],
+        description: `The absolute rank jumps sum to ${sumDiffs}.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { n, xi, sumDiffs, diffs, ranks },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makePoints(xs, ys, -1, false),
+        edges: [],
+        description: `Normalized rank-jump term ${n >= 3 ? ((3 * sumDiffs) / (n * n - 1)).toFixed(4) : "n/a (n < 3)"}; xi = ${xi.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: { n, xi, sumDiffs, diffs, ranks },
+    };
+    yield {
         stepNumber: step,
         entities: makePoints(xs, ys, -1, true),
         edges: [],
         description: `Chatterjee's xi = ${xi.toFixed(4)} from a rank-jump sum of ${sumDiffs}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "point",
         meta: { n, xi, sumDiffs, diffs, ranks },
     };
@@ -102,7 +126,7 @@ const module: AlgorithmModule = {
             "The score lies between minus one and one and approaches one as n grows for a strictly increasing function.",
         ],
         correctness:
-            "For a strictly increasing relationship the sorted y ranks are consecutive, their jumps sum to n-1, and xi equals 1-3/(n+1), which tends to one. For a strictly decreasing relationship the jumps sum to (n-1)^2 and xi tends to minus one. Independent or heavily oscillating y values produce much larger jumps. The normalization by n^2-1 keeps the statistic in a fixed range for every sample size.",
+            "For a strictly increasing relationship the sorted y ranks are consecutive, their jumps sum to n-1, and xi equals 1-3/(n+1), which tends to one. A strictly decreasing relationship has the same jump sum n-1 because the ranks simply run backwards, so xi also tends to one: the coefficient detects that y is a function of x, not the direction. Independent or heavily oscillating y values produce much larger jumps and can push xi negative. The normalization by n^2-1 keeps the statistic in a fixed range for every sample size.",
         complexityRationale:
             "Sorting the pairs by x and the values by y costs O(n log n), and the single pass over consecutive ranks costs O(n). The sorted orders, ranks, and jump list require O(n) space.",
         uses: [
@@ -115,7 +139,7 @@ const module: AlgorithmModule = {
             "Chatterjee and Diaconis, Estimating a monotone function from non-parametric data, 2022",
         ],
         workedExample:
-            "For x = 1..5 and y = 1..5 the sorted y ranks are 1,2,3,4,5, so the jumps sum to 4 and xi = 1 - 12/24 = 0.5. For y = 5,4,3,2,1 the jumps sum to 16 and xi = 1 - 48/24 = -1.",
+            "For x = 1..5 and y = 1..5 the sorted y ranks are 1,2,3,4,5, so the jumps sum to 4 and xi = 1 - 12/24 = 0.5. For the reversed y = 5,4,3,2,1 the ranks are 5,4,3,2,1, whose jumps also sum to 4, so xi is again 0.5: the coefficient rewards dependence on x whatever its direction. A scrambled pairing such as 3,1,5,2,4 sums to 11 jumps and gives xi = 1 - 33/24 = -0.375.",
     },
     id: "chatterjeexi-correlation",
     name: "Chatterjee Rank Correlation",
@@ -125,12 +149,11 @@ const module: AlgorithmModule = {
     visualType: "point",
     run,
     pseudocode: [
-        "sort the pairs by the x value",
-        "assign each y value its rank among all y values",
+        "sort the pairs by x and rank the y values",
         "read the ranks in x-sorted order",
-        "sum absolute differences of consecutive ranks",
-        "multiply the sum by three over n squared minus one",
-        "set xi to one minus that quantity; then report the rank correlation xi",
+        "sum the absolute differences of consecutive ranks",
+        "set xi to one minus three times the sum over n squared minus one",
+        "done: report the rank correlation xi",
     ],
 };
 

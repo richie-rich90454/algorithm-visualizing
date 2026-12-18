@@ -49,7 +49,13 @@ function insert(root: TrieNode, pattern: string): void {
     }
 }
 
-function cell(row: number, col: number, label: string, state: EntityState = "idle", value: string = label): VisualEntity {
+function cell(
+    row: number,
+    col: number,
+    label: string,
+    state: EntityState = "idle",
+    value: string = label,
+): VisualEntity {
     return {
         id: `cell-${row}-${col}`,
         type: "cell",
@@ -66,7 +72,10 @@ function cell(row: number, col: number, label: string, state: EntityState = "idl
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { word?: string } | null) ?? {};
-    const word = (typeof task.word === "string" ? task.word : "hyphenation").toLowerCase().replace(/[^a-z]/g, "");
+    const word = (typeof task.word === "string" ? task.word : "hyphenation")
+        .toLowerCase()
+        .replace(/[^a-z]/g, "")
+        .slice(0, 64);
     const padded = `.${word}.`;
 
     let step = 0;
@@ -75,15 +84,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let cursor = -1;
     let matched = "";
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"] = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         padded.split("").forEach((ch, index) => {
             const state: EntityState =
-                index === cursor ? "comparing" : start >= 0 && index >= start && index <= cursor ? "active" : index < start ? "sorted" : "idle";
+                index === cursor
+                    ? "comparing"
+                    : start >= 0 && index >= start && index <= cursor
+                      ? "active"
+                      : index < start
+                        ? "sorted"
+                        : "idle";
             entities.push(cell(0, index, ch === "." ? "·" : ch, state, ch));
         });
         scores.forEach((score, index) => {
-            entities.push(cell(1, index, score === 0 ? "·" : String(score), score % 2 === 1 ? "highlight" : "idle", String(score)));
+            entities.push(
+                cell(
+                    1,
+                    index,
+                    score === 0 ? "·" : String(score),
+                    score % 2 === 1 ? "highlight" : "idle",
+                    String(score),
+                ),
+            );
         });
         return {
             stepNumber: step,
@@ -124,15 +151,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             if (node.weights.some((weight) => weight > 0)) {
-                yield frame(`A pattern ends at "${matched}" with weights [${node.weights.join(", ")}].`, 4);
+                yield frame(
+                    `A pattern ends at "${matched}" with weights [${node.weights.join(", ")}].`,
+                    4,
+                );
                 step += 1;
                 for (let w = 0; w < node.weights.length; w += 1) {
                     const weight = node.weights[w] ?? 0;
                     if (weight > scores[s + w]!) scores[s + w] = weight;
                 }
-                yield frame(`Raise the priorities under "${matched}" to [${node.weights.join(", ")}].`, 5, {
-                    weights: node.weights.slice(),
-                });
+                yield frame(
+                    `Raise the priorities under "${matched}" to [${node.weights.join(", ")}].`,
+                    4,
+                    {
+                        weights: node.weights.slice(),
+                    },
+                );
                 step += 1;
             }
         }
@@ -145,7 +179,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     start = -1;
     cursor = -1;
-    yield frame(`Final priorities: [${scores.join(", ")}]. Odd entries mark breaks.`, 6, { hyphens });
+    yield frame(`Final priorities: [${scores.join(", ")}]. Odd entries mark breaks.`, 5, {
+        hyphens,
+    });
     step += 1;
 
     let result = "";
@@ -153,7 +189,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         result += word[k];
         if (hyphens.includes(k)) result += "-";
     }
-    yield frame(`Hyphenated word: ${result.length > 0 ? result : "(empty)"}.`, 7, { result, hyphens });
+    yield frame(`Hyphenated word: ${result.length > 0 ? result : "(empty)"}.`, 6, {
+        result,
+        hyphens,
+    });
 }
 
 const module: AlgorithmModule = {
@@ -169,8 +208,7 @@ const module: AlgorithmModule = {
         "for each starting position in the padded word:",
         "reset to the trie root",
         "follow the trie while the next padded letter matches",
-        "when a pattern ends, read its digit weights",
-        "keep the maximum weight at each position",
+        "when a pattern ends, read its digit weights and keep the maximum at each position",
         "mark a hyphen after a letter where the final weight is odd",
         "return the word with the hyphens inserted",
     ],

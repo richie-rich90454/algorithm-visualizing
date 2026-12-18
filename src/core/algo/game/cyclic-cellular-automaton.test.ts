@@ -39,7 +39,8 @@ function oracle({ rows, cols, states, steps, seed }: Input): number[][] {
                 for (let dr = -1; dr <= 1; dr += 1) {
                     for (let dc = -1; dc <= 1; dc += 1) {
                         if (dr === 0 && dc === 0) continue;
-                        if (grid[(r + dr + rows) % rows]![(c + dc + cols) % cols] === target) sees = true;
+                        if (grid[(r + dr + rows) % rows]![(c + dc + cols) % cols] === target)
+                            sees = true;
                     }
                 }
                 if (sees) nextGrid[r]![c] = target;
@@ -75,7 +76,10 @@ function checkFrames(frames: VisualFrame[], input: Input): void {
 
 describe("Cyclic Cellular Automaton", () => {
     it("matches the independent synchronous-grid oracle", () => {
-        for (const input of [mod.defaultInput as Input, { rows: 6, cols: 7, states: 4, steps: 12, seed: 7 }]) {
+        for (const input of [
+            mod.defaultInput as Input,
+            { rows: 6, cols: 7, states: 4, steps: 12, seed: 7 },
+        ]) {
             const frames = collect(input);
             const final = frames.at(-1)!;
             const expected = oracle(input);
@@ -92,7 +96,8 @@ describe("Cyclic Cellular Automaton", () => {
             const before = frames[i - 1]!.meta["grid"] as number[];
             const after = frames[i]!.meta["grid"] as number[];
             before.forEach((phase, index) => {
-                const delta = ((after[index]! - phase) % input.states + input.states) % input.states;
+                const delta =
+                    (((after[index]! - phase) % input.states) + input.states) % input.states;
                 expect(delta === 0 || delta === 1).toBe(true);
             });
         }

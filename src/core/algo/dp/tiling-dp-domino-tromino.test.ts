@@ -18,4 +18,9 @@ describe("TilingDpDominoTromino", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("counts five tilings of the 2x3 board", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(5);
+    });
 });

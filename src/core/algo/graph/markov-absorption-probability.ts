@@ -39,8 +39,11 @@ interface Input {
 const FALLBACK_STATES = ["A", "B", "C", "D", "E"];
 const FALLBACK_TRANSITIONS: Transition[] = [
     ["A", "B", 1],
-    ["B", "A", 0.5], ["B", "C", 0.5],
-    ["C", "B", 0.25], ["C", "D", 0.5], ["C", "E", 0.25],
+    ["B", "A", 0.5],
+    ["B", "C", 0.5],
+    ["C", "B", 0.25],
+    ["C", "D", 0.5],
+    ["C", "E", 0.25],
     ["D", "D", 1],
     ["E", "E", 1],
 ];
@@ -48,19 +51,22 @@ const FALLBACK_ABSORBING = ["D", "E"];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const rawTransitions = Array.isArray(task.transitions) && task.transitions.length > 0
-        ? task.transitions
-        : FALLBACK_TRANSITIONS;
+    const rawTransitions =
+        Array.isArray(task.transitions) && task.transitions.length > 0
+            ? task.transitions
+            : FALLBACK_TRANSITIONS;
     const transitions: Transition[] = [];
     for (const entry of rawTransitions) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const probability = Number(entry[2]);
         if (!Number.isFinite(probability) || probability < 0) continue;
         transitions.push([entry[0], entry[1], probability]);
     }
-    const stateOrder = Array.isArray(task.states) && task.states.length > 0
-        ? task.states.filter((s): s is string => typeof s === "string")
-        : FALLBACK_STATES;
+    const stateOrder =
+        Array.isArray(task.states) && task.states.length > 0
+            ? task.states.filter((s): s is string => typeof s === "string")
+            : FALLBACK_STATES;
     const states = [...new Set([...stateOrder, ...transitions.flatMap(([a, b]) => [a, b])])];
     if (states.length === 0) states.push("A");
 
@@ -74,7 +80,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const total = [...row.values()].reduce((sum, p) => sum + p, 0);
         if (total > 0) for (const [target, p] of row) row.set(target, p / total);
     }
-    const declared = Array.isArray(task.absorbing) ? task.absorbing.filter((s) => typeof s === "string") : FALLBACK_ABSORBING;
+    const declared = Array.isArray(task.absorbing)
+        ? task.absorbing.filter((s) => typeof s === "string")
+        : FALLBACK_ABSORBING;
     const absorbing = new Set<string>();
     for (const state of declared) {
         if (states.includes(state)) absorbing.add(state);
@@ -106,6 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
 
     let step = 0;
+    let singular = false;
     const snap = (
         description: string,
         line: number,
@@ -152,13 +161,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    const q: number[][] = transient.map((a) =>
-        transient.map((b) => outgoing.get(a)?.get(b) ?? 0),
+    const q: number[][] = transient.map((a) => transient.map((b) => outgoing.get(a)?.get(b) ?? 0));
+    const r: number[][] = transient.map((a) => absorbList.map((t) => outgoing.get(a)?.get(t) ?? 0));
+    const base: number[][] = q.map((row, i) =>
+        row.map((value, j) => (i === j ? 1 - value : -value)),
     );
-    const r: number[][] = transient.map((a) =>
-        absorbList.map((t) => outgoing.get(a)?.get(t) ?? 0),
-    );
-    const base: number[][] = q.map((row, i) => row.map((value, j) => (i === j ? 1 - value : -value)));
     yield snap(
         `Build I - Q (${transient.length}x${transient.length}) and R (${transient.length}x${absorbList.length}).`,
         1,
@@ -166,10 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { q, r, base },
     );
 
-    function* eliminate(
-        target: string,
-        column: number,
-    ): Generator<VisualFrame, number[], unknown> {
+    function* eliminate(target: string, column: number): Generator<VisualFrame, number[], unknown> {
         const m = transient.length;
         const matrix = base.map((row, i) => [...row, r[i]?.[column] ?? 0]);
         yield snap(
@@ -181,7 +185,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let col = 0; col < m; col += 1) {
             let pivot = col;
             for (let row = col + 1; row < m; row += 1) {
-                if (Math.abs(matrix[row]?.[col] ?? 0) > Math.abs(matrix[pivot]?.[col] ?? 0) + 1e-12) pivot = row;
+                if (Math.abs(matrix[row]?.[col] ?? 0) > Math.abs(matrix[pivot]?.[col] ?? 0) + 1e-12)
+                    pivot = row;
             }
             if (pivot !== col) {
                 const swap = matrix[col] as number[];
@@ -189,8 +194,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 matrix[pivot] = swap;
             }
             const pivotValue = matrix[col]?.[col] ?? 0;
+            if (Math.abs(pivotValue) < 1e-12) singular = true;
             for (let row = col + 1; row < m; row += 1) {
-                const factor = (matrix[row]?.[col] ?? 0) / (Math.abs(pivotValue) < 1e-12 ? 1 : pivotValue);
+                const factor =
+                    (matrix[row]?.[col] ?? 0) / (Math.abs(pivotValue) < 1e-12 ? 1 : pivotValue);
                 if (Math.abs(factor) < 1e-15) continue;
                 for (let k = col; k <= m; k += 1) {
                     matrix[row]![k] = (matrix[row]?.[k] ?? 0) - factor * (matrix[col]?.[k] ?? 0);
@@ -199,7 +206,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     `Pivot on ${transient[col]} = ${pivotValue.toFixed(4)}; eliminate ${transient[row]} with factor ${factor.toFixed(4)}.`,
                     3,
                     target,
-                    { target, pivot: col, eliminating: row, matrix: matrix.map((rowValues) => [...rowValues]) },
+                    {
+                        target,
+                        pivot: col,
+                        eliminating: row,
+                        matrix: matrix.map((rowValues) => [...rowValues]),
+                    },
                 );
             }
         }
@@ -219,7 +231,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return solution;
     }
 
-    const probabilities: number[][] = transient.map(() => new Array<number>(absorbList.length).fill(0));
+    const probabilities: number[][] = transient.map(() =>
+        new Array<number>(absorbList.length).fill(0),
+    );
     for (let t = 0; t < absorbList.length; t += 1) {
         const target = absorbList[t] as string;
         const solution = yield* eliminate(target, t);
@@ -228,15 +242,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const distribution = transient.map((state, i) =>
-        `${state}: ${absorbList.map((t, j) => `${t}=${(probabilities[i]?.[j] ?? 0).toFixed(3)}`).join(", ")}`,
+    const distribution = transient.map(
+        (state, i) =>
+            `${state}: ${absorbList.map((t, j) => `${t}=${(probabilities[i]?.[j] ?? 0).toFixed(3)}`).join(", ")}`,
     );
     for (const node of nodes) node.state = "sorted";
     yield snap(
-        `Done: ${distribution.join("; ")}.`,
+        singular
+            ? `I - Q is singular: some transient state cannot reach an absorbing state, so these values are not absorption probabilities (${distribution.join("; ")}).`
+            : `Done: ${distribution.join("; ")}.`,
         5,
         null,
-        { probabilities, distribution },
+        { probabilities, distribution, singular },
     );
 }
 
@@ -269,7 +286,11 @@ const module: AlgorithmModule = {
     name: "Absorption Probabilities (Markov Chain)",
     category: "graph",
     complexity: { time: "O(T^3 A)", space: "O(T^2 + T A)" },
-    defaultInput: { states: FALLBACK_STATES, transitions: FALLBACK_TRANSITIONS, absorbing: FALLBACK_ABSORBING },
+    defaultInput: {
+        states: FALLBACK_STATES,
+        transitions: FALLBACK_TRANSITIONS,
+        absorbing: FALLBACK_ABSORBING,
+    },
     visualType: "graph",
     run,
     pseudocode: [

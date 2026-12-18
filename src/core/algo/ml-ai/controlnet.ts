@@ -64,16 +64,18 @@ function branch(signal: number[], weights: number[][], d: number): number[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ControlInput | null) ?? {};
-    const baseOutputs: number[][] = Array.isArray(task.baseOutputs) && task.baseOutputs.length > 0
-        ? task.baseOutputs.map((row) => [...row])
-        : [
-              [0.2, -0.1, 0.4],
-              [0.5, 0.3, -0.2],
-              [-0.1, 0.6, 0.2],
-          ];
-    const controlSignals: number[][] = Array.isArray(task.controlSignals) && task.controlSignals.length === baseOutputs.length
-        ? task.controlSignals.map((row) => [...row])
-        : baseOutputs.map((_, t) => [0.4 + 0.1 * t, -0.2 + 0.05 * t]);
+    const baseOutputs: number[][] =
+        Array.isArray(task.baseOutputs) && task.baseOutputs.length > 0
+            ? task.baseOutputs.map((row) => [...row])
+            : [
+                  [0.2, -0.1, 0.4],
+                  [0.5, 0.3, -0.2],
+                  [-0.1, 0.6, 0.2],
+              ];
+    const controlSignals: number[][] =
+        Array.isArray(task.controlSignals) && task.controlSignals.length === baseOutputs.length
+            ? task.controlSignals.map((row) => [...row])
+            : baseOutputs.map((_, t) => [0.4 + 0.1 * t, -0.2 + 0.05 * t]);
     const d = baseOutputs[0]?.length ?? 0;
     const controlWeights: number[][] = Array.isArray(task.controlWeights)
         ? task.controlWeights.map((row) => [...row])
@@ -94,7 +96,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const zeroInitWeights = controlWeights.map((row) => row.map(() => 0));
     const identityCheck = baseOutputs.every((base, t) =>
-        branch(controlSignals[t] ?? [], zeroInitWeights, d).every((v, j) => Math.abs(base[j]! + scale * v - (base[j] ?? 0)) < 1e-12),
+        branch(controlSignals[t] ?? [], zeroInitWeights, d).every(
+            (v, j) => Math.abs(base[j]! + scale * v - (base[j] ?? 0)) < 1e-12,
+        ),
     );
 
     const commonMeta = {
@@ -120,6 +124,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: bars(zeroInitWeights[0] ?? [], "idle", "zero"),
+        edges: [],
+        description:
+            "Initialize every branch convolution weight to zero, so the branch starts as the identity.",
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ...commonMeta, t: -1, phase: "zero-init", zeroWeights: zeroInitWeights },
+    };
+    step += 1;
+
     for (let t = 0; t < T; t += 1) {
         yield {
             stepNumber: step,
@@ -134,10 +150,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield {
             stepNumber: step,
+            entities: bars(
+                (controlOuts[t] ?? []).map((v) => scale * v),
+                "comparing",
+                "scaled",
+            ),
+            edges: [],
+            description: `Step ${t}: multiply the contribution by scale ${scale}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                ...commonMeta,
+                t,
+                phase: "scale",
+                scaled: (controlOuts[t] ?? []).map((v) => scale * v),
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
             entities: bars(outputs[t] ?? [], "active", "out"),
             edges: [],
             description: `Step ${t}: combined output equals base plus ${scale} times the control contribution.`,
-            codeLineNumber: 3,
+            codeLineNumber: 4,
             layout: "array",
             meta: { ...commonMeta, t, phase: "combine" },
         };
@@ -178,7 +214,7 @@ const module: AlgorithmModule = {
             "Rombach et al., High-Resolution Image Synthesis with Latent Diffusion Models, CVPR 2022",
         ],
         workedExample:
-            "For a base feature [0.2, -0.1, 0.4], a control signal [0.4, -0.2], weights mapping it to [0.36, -0.30, 0.28], and scale 1.5, the added residual is [0.54, -0.45, 0.42], so the combined output is [0.74, -0.55, 0.82]. If the weights were zero, the output would stay [0.2, -0.1, 0.4].",
+            "For a base feature [0.2, -0.1, 0.4], a control signal [0.4, -0.2], weights mapping it to [0.28, -0.30, 0.28], and scale 1.5, the added residual is [0.42, -0.45, 0.42], so the combined output is [0.62, -0.55, 0.82]. If the weights were zero, the output would stay [0.2, -0.1, 0.4].",
     },
     id: "controlnet",
     name: "ControlNet Zero-Initialized Conditioning",

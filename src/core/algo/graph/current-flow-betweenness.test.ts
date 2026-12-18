@@ -2,12 +2,24 @@ import { describe, expect, it } from "vitest";
 import currentFlow from "./current-flow-betweenness";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const TREE_VERTICES = [0, 1, 2];
-const TREE_EDGES: Array<[number, number]> = [[0, 1], [1, 2]];
+const TREE_EDGES: Array<[number, number]> = [
+    [0, 1],
+    [1, 2],
+];
 
 /** Independent oracle on a tree: each pair pushes a unit along the unique path. */
 function treeOracle(): Record<string, number> {
@@ -59,6 +71,15 @@ describe("CurrentFlowBetweenness", () => {
         for (const vertex of TREE_VERTICES) {
             expect(scores[String(vertex)]!).toBeCloseTo(oracle[String(vertex)]!, 3);
         }
+    });
+
+    it("reports the current on an edge stored with unsorted endpoints", () => {
+        const all = frames({ vertices: [0, 1, 2], edges: [[1, 0], [1, 2]] });
+        const withPair = all.filter((frame) => frame.meta.pair === "0-2").pop()!;
+        // One unit flows 0 -> 1 -> 2, so edge {0,1} carries -1 as stored 1 -> 0.
+        const currents = withPair.meta.currents as Record<string, number>;
+        expect(currents["1-0"]!).toBeCloseTo(-1, 6);
+        expect(currents["1-2"]!).toBeCloseTo(1, 6);
     });
 
     it("emits well-formed graph frames with in-range pseudocode lines", () => {

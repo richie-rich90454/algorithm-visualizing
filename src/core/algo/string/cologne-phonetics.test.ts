@@ -33,7 +33,8 @@ describe("Cologne Phonetics", () => {
     it("produces the expected codes for hand-checked words", () => {
         expect(finalCode({ text: "Hans" })).toBe("68");
         expect(finalCode({ text: "Wikipedia" })).toBe("3412");
-        expect(finalCode({ text: "Schmidt" })).toBe("8462");
+        expect(finalCode({ text: "Schmidt" })).toBe("862");
+        expect(finalCode({ text: "Müller-Lüdenscheidt" })).toBe("65752682");
     });
 
     it("keeps the documented invariants", () => {
@@ -42,7 +43,9 @@ describe("Cologne Phonetics", () => {
             const code = String(list[list.length - 1]?.meta["code"] ?? "");
             expect(code).toMatch(/^[1-9]*$/);
 
-            const collapsedFrame = list.find((frame) => typeof frame.meta["collapsed"] === "string");
+            const collapsedFrame = list.find(
+                (frame) => typeof frame.meta["collapsed"] === "string",
+            );
             if (collapsedFrame) {
                 const collapsed = String(collapsedFrame.meta["collapsed"]);
                 expect(collapsed).not.toMatch(/(.)\1/);

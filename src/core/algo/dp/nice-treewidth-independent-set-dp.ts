@@ -35,9 +35,29 @@ function popcount(mask: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const vertices = task.vertices ?? ["A", "B", "C", "D"];
-    const edges = task.edges ?? [["A", "B"], ["A", "C"], ["B", "D"]];
-    const bags = task.bags ?? [["A", "B"], ["A", "C"], ["B", "D"]];
-    const parent = task.parent ?? [null, 0, 0];
+    const edges = (
+        Array.isArray(task.edges)
+            ? task.edges
+            : [
+                  ["A", "B"],
+                  ["A", "C"],
+                  ["B", "D"],
+              ]
+    )
+        .filter((e): e is Edge => Array.isArray(e) && e.length >= 2)
+        .slice(0, 60);
+    const bags = (
+        Array.isArray(task.bags)
+            ? task.bags
+            : [
+                  ["A", "B"],
+                  ["A", "C"],
+                  ["B", "D"],
+              ]
+    )
+        .slice(0, 20)
+        .map((bag) => (Array.isArray(bag) ? bag.slice(0, 8) : []));
+    const parent = (Array.isArray(task.parent) ? task.parent : [null, 0, 0]).slice(0, bags.length);
 
     const adjacent = new Set<string>();
     for (const [u, v] of edges) adjacent.add(u < v ? `${u}|${v}` : `${v}|${u}`);
@@ -53,17 +73,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const postorder: number[] = [];
+    const walked = new Set<number>();
     const visit = (b: number): void => {
+        if (walked.has(b) || b < 0 || b >= bags.length) return;
+        walked.add(b);
         for (const c of children[b] ?? []) visit(c);
         postorder.push(b);
     };
     visit(root);
 
     const bagIds = bags.map((_, i) => `X${i}`);
-    const parentMap = new Map<string, string | null>(bagIds.map((id, i) => {
-        const p = parent[i];
-        return [id, p === null || p === undefined || p < 0 ? null : `X${p}`] as [string, string | null];
-    }));
+    const parentMap = new Map<string, string | null>(
+        bagIds.map((id, i) => {
+            const p = parent[i];
+            return [id, p === null || p === undefined || p < 0 ? null : `X${p}`] as [
+                string,
+                string | null,
+            ];
+        }),
+    );
     const nodes = makeTreeNodes(parentMap, bagIds);
     for (const node of nodes) {
         const index = Number(node.id.replace("node-X", ""));
@@ -71,7 +99,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const treeEdges = makeTreeEdges(parentMap, bagIds);
 
-    const table: number[][] = bags.map((bag) => new Array<number>(1 << bag.length).fill(Number.NEGATIVE_INFINITY));
+    const table: number[][] = bags.map((bag) =>
+        new Array<number>(1 << bag.length).fill(Number.NEGATIVE_INFINITY),
+    );
     let step = 0;
     const snapshot = (
         line: number,
@@ -87,9 +117,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ...meta },
     });
 
-    yield snapshot(0, `Graph with ${vertices.length} vertices and a ${bags.length}-bag tree decomposition.`, {
-        vertices: vertices.length,
-    });
+    yield snapshot(
+        0,
+        `Graph with ${vertices.length} vertices and a ${bags.length}-bag tree decomposition.`,
+        {
+            vertices: vertices.length,
+        },
+    );
     yield snapshot(1, `Post-order over bags: ${postorder.map((b) => `X${b}`).join(", ")}.`, {
         bags: bags.length,
     });
@@ -99,10 +133,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const size = bag.length;
         const entity = nodes.find((n) => n.id === `node-X${b}`);
         if (entity) entity.state = "comparing";
-        yield snapshot(2, `Bag X${b} {${bag.join(",")}}: enumerate all ${1 << size} vertex subsets.`, {
-            bag: `X${b}`,
-            states: 1 << size,
-        });
+        yield snapshot(
+            2,
+            `Bag X${b} {${bag.join(",")}}: enumerate all ${1 << size} vertex subsets.`,
+            {
+                bag: `X${b}`,
+                states: 1 << size,
+            },
+        );
 
         const pairs: Array<Array<[number, number]>> = (children[b] ?? []).map((c) => {
             const childBag = bags[c] ?? [];
@@ -118,12 +156,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const childList = children[b] ?? [];
         for (let k = 0; k < childList.length; k += 1) {
             const c = childList[k] ?? 0;
-            const shared = (pairs[k] ?? []).map(([, pb]) => bag[pb]).filter((v): v is string => Boolean(v));
-            yield snapshot(4, `X${b} and child X${c} share {${shared.join(",")}}; only matching states combine.`, {
-                bag: `X${b}`,
-                child: `X${c}`,
-                shared: shared.length,
-            });
+            const shared = (pairs[k] ?? [])
+                .map(([, pb]) => bag[pb])
+                .filter((v): v is string => Boolean(v));
+            yield snapshot(
+                4,
+                `X${b} and child X${c} share {${shared.join(",")}}; only matching states combine.`,
+                {
+                    bag: `X${b}`,
+                    child: `X${c}`,
+                    shared: shared.length,
+                },
+            );
         }
 
         const current = table[b];
@@ -153,7 +197,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 for (let t = 0; t < childTable.length; t += 1) {
                     const ct = childTable[t];
                     if (ct === undefined || !Number.isFinite(ct)) continue;
-                    const agrees = sharedPairs.every(([cb, pb]) => ((t >> cb) & 1) === ((mask >> pb) & 1));
+                    const agrees = sharedPairs.every(
+                        ([cb, pb]) => ((t >> cb) & 1) === ((mask >> pb) & 1),
+                    );
                     if (!agrees) continue;
                     bestChild = Math.max(bestChild, ct - popcount(t & childSharedMask));
                 }
@@ -162,11 +208,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
             if (!feasible) continue;
             current[mask] = value;
-            yield snapshot(3, `X${b} state ${mask.toString(2).padStart(size, "0")} is independent and worth ${value}.`, {
-                bag: `X${b}`,
-                mask,
-                value,
-            });
+            yield snapshot(
+                3,
+                `X${b} state ${mask.toString(2).padStart(size, "0")} is independent and worth ${value}.`,
+                {
+                    bag: `X${b}`,
+                    mask,
+                    value,
+                },
+            );
         }
 
         const best = Math.max(...current.filter((v) => Number.isFinite(v)));
@@ -193,8 +243,16 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n·3^w)", space: "O(n·2^w)" },
     defaultInput: {
         vertices: ["A", "B", "C", "D"],
-        edges: [["A", "B"], ["A", "C"], ["B", "D"]],
-        bags: [["A", "B"], ["A", "C"], ["B", "D"]],
+        edges: [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "D"],
+        ],
+        bags: [
+            ["A", "B"],
+            ["A", "C"],
+            ["B", "D"],
+        ],
         parent: [null, 0, 0],
     },
     visualType: "tree",

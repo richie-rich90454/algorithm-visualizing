@@ -78,6 +78,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
     const parent = new Map(labels.map((v) => [v, v]));
+    const rank = new Map(labels.map((v) => [v, 0]));
     const find = (x: string): string => {
         let r = x;
         while (parent.get(r) !== r) r = parent.get(r) as string;
@@ -102,11 +103,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const ru = find(u);
             const rv = find(v);
             if (ru !== rv) {
-                parent.set(rv, ru);
+                const rankU = rank.get(ru) ?? 0;
+                const rankV = rank.get(rv) ?? 0;
+                const big = rankU >= rankV ? ru : rv;
+                const small = big === ru ? rv : ru;
+                parent.set(small, big);
+                if (rankU === rankV) rank.set(big, rankU + 1);
                 merges += 1;
                 setE(u, v, "active");
                 setN(v, "visited");
-                yield snap(`Union(${u}, ${v}): merged set ${rv} into ${ru}.`, 1, { merges });
+                yield snap(`Union(${u}, ${v}): merged set ${small} into ${big}.`, 1, { merges });
                 step += 1;
             }
         }
@@ -142,26 +148,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A connected component is a maximal group of vertices joined by paths. Union-find starts with each vertex in its own set and merges the sets of the endpoints of every edge. Path compression keeps the trees shallow, so after all edges are processed vertices sharing a root are exactly one component.",
-        "invariants": [
+        intuition:
+            "A connected component is a maximal group of vertices joined by paths. Union-find starts with each vertex in its own set and merges the sets of the endpoints of every edge. Path compression keeps the trees shallow, so after all edges are processed vertices sharing a root are exactly one component.",
+        invariants: [
             "Two vertices are in the same set if and only if a path of processed edges connects them.",
             "A set's root is a stable representative for all its members.",
-            "Path compression only shortens trees and never changes set membership."
+            "Path compression only shortens trees and never changes set membership.",
         ],
-        "correctness": "Initially every singleton is one component. Merging endpoints of an edge preserves the invariant that set membership equals connectivity, and processing all edges makes membership equal connectivity in the whole graph. Grouping by final root therefore lists the connected components exactly.",
-        "complexityRationale": "With union by rank and path compression, each of the E unions and V finds is nearly constant time, O(E alpha(V)), where alpha is the inverse Ackermann function. Parent and rank arrays use O(V) space.",
-        "uses": [
+        correctness:
+            "Initially every singleton is one component. Merging endpoints of an edge preserves the invariant that set membership equals connectivity, and processing all edges makes membership equal connectivity in the whole graph. Grouping by final root therefore lists the connected components exactly.",
+        complexityRationale:
+            "With union by rank and path compression, each of the E unions and V finds is nearly constant time, O(E alpha(V)), where alpha is the inverse Ackermann function. Parent and rank arrays use O(V) space.",
+        uses: [
             "Counting connected regions in grids and graphs",
             "Kruskal's minimum spanning tree and other greedy algorithms",
-            "Dynamic connectivity for networks with incremental edges"
+            "Dynamic connectivity for networks with incremental edges",
         ],
-        "references": [
+        references: [
             "Tarjan, Efficiency of a Good But Not Linear Set Union Algorithm (1975)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, disjoint sets"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, disjoint sets",
         ],
-        "workedExample": "For edges A-B, C-D, and isolated E, union-find starts with five singletons. Processing A-B merges {A,B}, processing C-D merges {C,D}, and E stays alone. Reading three distinct roots gives the three components {A,B}, {C,D}, and {E}."
+        workedExample:
+            "For edges A-B, C-D, and isolated E, union-find starts with five singletons. Processing A-B merges {A,B}, processing C-D merges {C,D}, and E stays alone. Reading three distinct roots gives the three components {A,B}, {C,D}, and {E}.",
     },
     id: "connected-components-union-find",
     name: "Connected Components (Union-Find)",

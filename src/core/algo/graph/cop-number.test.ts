@@ -10,7 +10,9 @@ import type { VisualFrame } from "@/types";
 type Adjacency = Record<string, string[]>;
 
 function setup(adjacency: Adjacency): { n: number; closed: number[][] } {
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const n = Math.min(8, vertices.length);
     const index = new Map(vertices.slice(0, n).map((v, i) => [v, i]));
     const neighbors: Array<Set<number>> = Array.from({ length: n }, () => new Set<number>());
@@ -52,20 +54,27 @@ function oracleCopNumber(adjacency: Adjacency): number {
         const tupleIndex = new Map<string, number>();
         tuples.forEach((tuple, i) => tupleIndex.set(tuple.join(","), i));
         const stateCount = tuples.length * n * 2;
-        const index = (ti: number, robber: number, turn: number): number => (ti * n + robber) * 2 + turn;
+        const index = (ti: number, robber: number, turn: number): number =>
+            (ti * n + robber) * 2 + turn;
         const successors: number[][] = Array.from({ length: stateCount }, () => []);
 
         for (let ti = 0; ti < tuples.length; ti += 1) {
             let moves: number[][] = [[]];
             for (const position of tuples[ti] ?? []) {
                 const next: number[][] = [];
-                for (const prefix of moves) for (const target of closed[position] ?? [position]) next.push([...prefix, target]);
+                for (const prefix of moves)
+                    for (const target of closed[position] ?? [position])
+                        next.push([...prefix, target]);
                 moves = next;
             }
-            const moveIndices = moves.map((move) => tupleIndex.get([...move].sort((a, b) => a - b).join(",")) as number);
+            const moveIndices = moves.map(
+                (move) => tupleIndex.get([...move].sort((a, b) => a - b).join(",")) as number,
+            );
             for (let robber = 0; robber < n; robber += 1) {
-                for (const moveIndex of moveIndices) successors[index(ti, robber, 0)]?.push(index(moveIndex, robber, 1));
-                for (const next of closed[robber] ?? [robber]) successors[index(ti, robber, 1)]?.push(index(ti, next, 0));
+                for (const moveIndex of moveIndices)
+                    successors[index(ti, robber, 0)]?.push(index(moveIndex, robber, 1));
+                for (const next of closed[robber] ?? [robber])
+                    successors[index(ti, robber, 1)]?.push(index(ti, next, 0));
             }
         }
 
@@ -83,7 +92,8 @@ function oracleCopNumber(adjacency: Adjacency): number {
                 if (winning[state]) continue;
                 const turn = state % 2;
                 const next = successors[state] ?? [];
-                const wins = turn === 0 ? next.some((s) => winning[s]) : next.every((s) => winning[s]);
+                const wins =
+                    turn === 0 ? next.some((s) => winning[s]) : next.every((s) => winning[s]);
                 if (wins) {
                     winning[state] = true;
                     changed = true;
@@ -135,7 +145,14 @@ describe("Cop Number", () => {
             { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] },
             { A: ["B"], B: ["A", "C", "D", "E"], C: ["B"], D: ["B"], E: ["B"] },
             { A: ["D", "E"], B: ["D", "E"], C: ["D", "E"], D: ["A", "B", "C"], E: ["A", "B", "C"] },
-            { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"], D: ["E", "F"], E: ["D", "F"], F: ["D", "E"] },
+            {
+                A: ["B", "C"],
+                B: ["A", "C"],
+                C: ["A", "B"],
+                D: ["E", "F"],
+                E: ["D", "F"],
+                F: ["D", "E"],
+            },
             { A: [] },
         ];
         for (const graph of graphs) {
@@ -148,7 +165,9 @@ describe("Cop Number", () => {
     it("agrees with known values", () => {
         const path = collect({ graph: { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"] } });
         expect(Number(path.at(-1)?.meta["copNumber"])).toBe(1);
-        const cycle = collect({ graph: { A: ["B", "E"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D", "A"] } });
+        const cycle = collect({
+            graph: { A: ["B", "E"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D", "A"] },
+        });
         expect(Number(cycle.at(-1)?.meta["copNumber"])).toBe(2);
         const complete = collect({ graph: { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] } });
         expect(Number(complete.at(-1)?.meta["copNumber"])).toBe(1);

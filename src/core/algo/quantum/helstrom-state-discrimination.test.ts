@@ -64,7 +64,10 @@ describe("Helstrom state discrimination", () => {
         for (const input of cases) {
             const { frames, meta } = finalMeta(input);
             checkFrames(frames);
-            expect(Number(meta["success"])).toBeCloseTo(bruteForce(input.angleA, input.angleB, input.prior), 3);
+            expect(Number(meta["success"])).toBeCloseTo(
+                bruteForce(input.angleA, input.angleB, input.prior),
+                3,
+            );
         }
     });
 
@@ -77,9 +80,32 @@ describe("Helstrom state discrimination", () => {
         }
     });
 
+    it("reports a measurement that attains the success probability", () => {
+        const cases: Input[] = [
+            { angleA: 0, angleB: Math.PI / 2, prior: 0.5 },
+            { angleA: 0.4, angleB: 2.1, prior: 0.3 },
+            { angleA: -1.2, angleB: 1.6, prior: 0.8 },
+        ];
+        for (const input of cases) {
+            const { meta } = finalMeta(input);
+            const a = pureState(input.angleA);
+            const b = pureState(input.angleB);
+            const m = meta["measurement"] as [number, number];
+            const perpendicular: [number, number] = [-m[1], m[0]];
+            const achieved =
+                input.prior * (m[0] * a[0] + m[1] * a[1]) ** 2 +
+                (1 - input.prior) * (perpendicular[0] * b[0] + perpendicular[1] * b[1]) ** 2;
+            expect(achieved).toBeCloseTo(Number(meta["success"]), 10);
+        }
+    });
+
     it("is symmetric under swapping the states and complementing the prior", () => {
-        const forward = Number(finalMeta({ angleA: 0.3, angleB: 2.2, prior: 0.35 }).meta["success"]);
-        const swapped = Number(finalMeta({ angleA: 2.2, angleB: 0.3, prior: 0.65 }).meta["success"]);
+        const forward = Number(
+            finalMeta({ angleA: 0.3, angleB: 2.2, prior: 0.35 }).meta["success"],
+        );
+        const swapped = Number(
+            finalMeta({ angleA: 2.2, angleB: 0.3, prior: 0.65 }).meta["success"],
+        );
         expect(swapped).toBeCloseTo(forward, 10);
     });
 
@@ -87,7 +113,9 @@ describe("Helstrom state discrimination", () => {
         const input: Input = { angleA: 0, angleB: Math.PI / 2, prior: 0.5 };
         const first = [...mod.run(input)];
         const second = [...mod.run(input)];
-        expect(second.map((frame) => frame.description)).toEqual(first.map((frame) => frame.description));
+        expect(second.map((frame) => frame.description)).toEqual(
+            first.map((frame) => frame.description),
+        );
         const referenced = new Set(first.map((frame) => frame.codeLineNumber));
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(referenced.has(line)).toBe(true);

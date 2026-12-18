@@ -102,7 +102,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const result = approximate(z);
 
-    const base = { z, samples: odd, pdf: result.pdf, t: result.t, phi: result.phi, terms: result.terms, poly: result.poly, grid: [...grid], values: [...values] };
+    const base = {
+        z,
+        samples: odd,
+        pdf: result.pdf,
+        t: result.t,
+        phi: result.phi,
+        terms: result.terms,
+        poly: result.poly,
+        grid: [...grid],
+        values: [...values],
+    };
 
     yield {
         stepNumber: 0,
@@ -153,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(grid, values, highlight, "done"),
         edges: [],
         description: `Phi(${z.toFixed(3)}) is approximately ${result.phi.toFixed(7)}; symmetry handles negative z. Maximum formula error is below 7.5 times ten to the minus eight.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { ...base, phase: "done", tail: result.pdf * result.poly },
     };
@@ -197,10 +207,7 @@ const module: AlgorithmModule = {
         "set x to the absolute value of z",
         "compute t equals one over one plus p times x",
         "compute the density exp(-x squared / 2) over sqrt(2 pi)",
-        "sum the five weighted powers of t",
         "multiply the density by the polynomial for the tail",
-        "return one minus the tail when z is nonnegative, else the tail",
-        "done: report the approximated cumulative probability",
     ],
 };
 

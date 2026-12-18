@@ -39,7 +39,7 @@ export function samba(
     tokens: number[],
     opts: { layers?: number; window?: number; decay?: number; write?: number } = {},
 ): { perLayer: number[][]; output: number[] } {
-    const layers = Math.max(1, opts.layers ?? 2);
+    const layers = Math.min(50, Math.max(1, Math.floor(opts.layers ?? 2)));
     const window = Math.max(1, opts.window ?? 3);
     const decay = opts.decay ?? 0.5;
     const write = opts.write ?? 1;
@@ -88,7 +88,7 @@ function bars(values: number[], state: EntityState): VisualEntity[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SambaInput | null) ?? {};
     const tokens: number[] = (task.tokens ?? [1, 2, 0.5, -1, 1.5, 0]).slice();
-    const layers = Math.max(1, Math.floor(task.layers ?? 2));
+    const layers = Math.min(50, Math.max(1, Math.floor(task.layers ?? 2)));
     const window = Math.max(1, Math.floor(task.window ?? 3));
     const decay = task.decay ?? 0.5;
     const write = task.write ?? 1;
@@ -116,17 +116,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Layer ${layer + 1}: ${isSsm ? "state-space recurrence" : "sliding-window attention"}.`,
             codeLineNumber: isSsm ? 1 : 2,
             layout: "array",
-            meta: { phase: "layer", layer: layer + 1, mixer: isSsm ? "ssm" : "window-attention", values },
+            meta: {
+                phase: "layer",
+                layer: layer + 1,
+                mixer: isSsm ? "ssm" : "window-attention",
+                values,
+            },
         };
         step += 1;
     }
 
     yield {
         stepNumber: step,
+        entities: bars(perLayer[perLayer.length - 1] ?? output, "visited"),
+        edges: [],
+        description: `Layer outputs are stored as the input to the next layer.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { phase: "store", tokens, layers, window, decay, write },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: bars(output, "sorted"),
         edges: [],
         description: `Done: ${layers} hybrid layer(s) produced the final token stream.`,
-        codeLineNumber: 3,
+        codeLineNumber: 4,
         layout: "array",
         meta: { phase: "done", output, perLayer },
     };

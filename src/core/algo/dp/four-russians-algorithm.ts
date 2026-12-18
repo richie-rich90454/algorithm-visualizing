@@ -58,18 +58,26 @@ function makeCells(n: number, product: number[][], activeRow: number): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { A?: number[][]; B?: number[][]; blockSize?: number } | null) ?? {};
-    const rawA = Array.isArray(task.A) ? task.A : [
-        [1, 0, 1, 0],
-        [0, 1, 0, 1],
-        [1, 1, 0, 0],
-        [0, 0, 1, 1],
-    ];
-    const rawB = Array.isArray(task.B) ? task.B : [
-        [1, 1, 0, 0],
-        [0, 1, 1, 0],
-        [0, 0, 1, 1],
-        [1, 0, 0, 1],
-    ];
+    const rawA = (
+        Array.isArray(task.A)
+            ? task.A
+            : [
+                  [1, 0, 1, 0],
+                  [0, 1, 0, 1],
+                  [1, 1, 0, 0],
+                  [0, 0, 1, 1],
+              ]
+    ).slice(0, 24);
+    const rawB = (
+        Array.isArray(task.B)
+            ? task.B
+            : [
+                  [1, 1, 0, 0],
+                  [0, 1, 1, 0],
+                  [0, 0, 1, 1],
+                  [1, 0, 0, 1],
+              ]
+    ).slice(0, 24);
     const A = rawA.map((row) => row.map((value) => (value ? 1 : 0)));
     const B = rawB.map((row) => row.map((value) => (value ? 1 : 0)));
     const n = A.length;
@@ -88,10 +96,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const log = Math.floor(Math.log2(n));
-    const derived = log < 1 ? 1 : log;
-    const t = typeof task.blockSize === "number" && task.blockSize >= 1
-        ? Math.min(n, Math.floor(task.blockSize))
-        : derived;
+    const derived = Math.min(12, log < 1 ? 1 : log);
+    const t =
+        typeof task.blockSize === "number" && task.blockSize >= 1
+            ? Math.min(n, 12, Math.floor(task.blockSize))
+            : derived;
     const blocks = Math.ceil(n / t);
     const product: number[][] = Array.from({ length: n }, () => Array<number>(n).fill(0));
 

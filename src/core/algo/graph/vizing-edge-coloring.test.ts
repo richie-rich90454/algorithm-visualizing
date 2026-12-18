@@ -82,7 +82,10 @@ function cycle(n: number): Graph {
     const names = Array.from({ length: n }, (_v, i) => String.fromCharCode(65 + i));
     const graph: Graph = {};
     for (let i = 0; i < n; i += 1) {
-        graph[names[i] as string] = [names[(i + 1) % n] as string, names[(i - 1 + n) % n] as string];
+        graph[names[i] as string] = [
+            names[(i + 1) % n] as string,
+            names[(i - 1 + n) % n] as string,
+        ];
     }
     return graph;
 }

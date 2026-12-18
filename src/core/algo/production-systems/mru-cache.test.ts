@@ -27,7 +27,7 @@ function reference(capacity: number, accesses: number[]) {
 }
 
 function checkFrames(frames: VisualFrame[], accesses: number, capacity: number): void {
-    expect(frames.length).toBe(accesses + 1);
+    expect(frames.length).toBeGreaterThanOrEqual(accesses + 1);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

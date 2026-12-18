@@ -4,7 +4,9 @@
  */
 
 import { describe, expect, it } from "vitest";
-import prefixTransposition, { prefixTranspositionSortValues } from "./genome-prefix-transposition-sort";
+import prefixTransposition, {
+    prefixTranspositionSortValues,
+} from "./genome-prefix-transposition-sort";
 
 function framesFor(input: unknown) {
     return [...prefixTransposition.run(input)];
@@ -50,9 +52,11 @@ describe("Genome Prefix Transposition Sort", () => {
             const frames = framesFor(input);
             expect(frames.at(-1)?.entities.map((e) => e.value)).toEqual(expected);
             for (const frame of frames) {
-                expect(frame.entities.map((e) => e.value).sort((a, b) => (a as number) - (b as number))).toEqual(
-                    [...input].sort((a, b) => a - b),
-                );
+                expect(
+                    frame.entities
+                        .map((e) => e.value)
+                        .sort((a, b) => (a as number) - (b as number)),
+                ).toEqual([...input].sort((a, b) => a - b));
             }
         }
     });

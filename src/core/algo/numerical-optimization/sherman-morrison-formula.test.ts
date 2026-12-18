@@ -26,10 +26,14 @@ function toMatrix(flat: number[], n: number): number[][] {
 
 function inverseReference(a: number[][]): number[][] {
     const n = a.length;
-    const m = a.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+    const m = a.map((row, i) => [
+        ...row,
+        ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    ]);
     for (let col = 0; col < n; col += 1) {
         let p = col;
-        for (let r = col + 1; r < n; r += 1) if (Math.abs(m[r]?.[col] ?? 0) > Math.abs(m[p]?.[col] ?? 0)) p = r;
+        for (let r = col + 1; r < n; r += 1)
+            if (Math.abs(m[r]?.[col] ?? 0) > Math.abs(m[p]?.[col] ?? 0)) p = r;
         const t = m[col] as number[];
         m[col] = m[p] as number[];
         m[p] = t;
@@ -53,17 +57,35 @@ describe("Sherman-Morrison formula", () => {
         expect(last?.["singular"]).toBe(false);
         const updated = toMatrix(last?.["updated"] as number[], 2);
         const n = 2;
-        const perturbed = input.matrix.map((row, i) => row.map((value, j) => value + (input.u[i] ?? 0) * (input.v[j] ?? 0)));
+        const perturbed = input.matrix.map((row, i) =>
+            row.map((value, j) => value + (input.u[i] ?? 0) * (input.v[j] ?? 0)),
+        );
         const reference = inverseReference(perturbed);
         for (let i = 0; i < n; i += 1) {
-            for (let j = 0; j < n; j += 1) expect(updated[i]?.[j] ?? 0).toBeCloseTo(reference[i]?.[j] ?? 0, 8);
+            for (let j = 0; j < n; j += 1)
+                expect(updated[i]?.[j] ?? 0).toBeCloseTo(reference[i]?.[j] ?? 0, 8);
         }
     });
 
     it("matches direct inversion on several random rank-one updates", () => {
         const cases = [
-            { matrix: [[5, 1, 0], [1, 4, 1], [0, 1, 6]], u: [1, 0, 2], v: [0, 1, 1] },
-            { matrix: [[3, 1], [2, 4]], u: [1, 1], v: [2, 0] },
+            {
+                matrix: [
+                    [5, 1, 0],
+                    [1, 4, 1],
+                    [0, 1, 6],
+                ],
+                u: [1, 0, 2],
+                v: [0, 1, 1],
+            },
+            {
+                matrix: [
+                    [3, 1],
+                    [2, 4],
+                ],
+                u: [1, 1],
+                v: [2, 0],
+            },
         ];
         for (const input of cases) {
             const n = input.matrix.length;
@@ -72,17 +94,27 @@ describe("Sherman-Morrison formula", () => {
             const last = frames[frames.length - 1]?.meta;
             expect(last?.["singular"]).toBe(false);
             const updated = toMatrix(last?.["updated"] as number[], n);
-            const perturbed = input.matrix.map((row, i) => row.map((value, j) => value + (input.u[i] ?? 0) * (input.v[j] ?? 0)));
+            const perturbed = input.matrix.map((row, i) =>
+                row.map((value, j) => value + (input.u[i] ?? 0) * (input.v[j] ?? 0)),
+            );
             const reference = inverseReference(perturbed);
             for (let i = 0; i < n; i += 1) {
-                for (let j = 0; j < n; j += 1) expect(updated[i]?.[j] ?? 0).toBeCloseTo(reference[i]?.[j] ?? 0, 7);
+                for (let j = 0; j < n; j += 1)
+                    expect(updated[i]?.[j] ?? 0).toBeCloseTo(reference[i]?.[j] ?? 0, 7);
             }
             expect(last?.["error"] as number).toBeLessThan(1e-8);
         }
     });
 
     it("detects a singular update", () => {
-        const input = { matrix: [[1, 0], [0, 1]], u: [-1, 0], v: [1, 0] };
+        const input = {
+            matrix: [
+                [1, 0],
+                [0, 1],
+            ],
+            u: [-1, 0],
+            v: [1, 0],
+        };
         const frames = [...mod.run(input)];
         checkFrames(frames, 2);
         const last = frames[frames.length - 1]?.meta;

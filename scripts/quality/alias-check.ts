@@ -40,6 +40,10 @@ function words(name: string): Set<string> {
 
 const thresholdArg = process.argv.indexOf("--threshold");
 const threshold = thresholdArg === -1 ? 0.6 : Number(process.argv[thresholdArg + 1] ?? 0.6);
+if (!Number.isFinite(threshold)) {
+    console.error(`Invalid --threshold value: ${process.argv[thresholdArg + 1]}`);
+    process.exit(2);
+}
 
 const entries = MANIFEST.map((meta) => ({ id: meta.id, name: meta.name, words: words(meta.name) }));
 

@@ -39,7 +39,9 @@ describe("Dormand-Prince 5(4)", () => {
             const frames = [...mod.run({ lambda, y0: 1, h: 0.005, steps: 200 })];
             checkFrames(frames);
             const last = frames[frames.length - 1]!.meta;
-            expect(Math.abs(Number(last["y"]) - reference(lambda, 1, 0.005, 200))).toBeLessThan(1e-10);
+            expect(Math.abs(Number(last["y"]) - reference(lambda, 1, 0.005, 200))).toBeLessThan(
+                1e-10,
+            );
             expect(Number(last["globalError"])).toBeLessThan(1e-10);
         }
     });

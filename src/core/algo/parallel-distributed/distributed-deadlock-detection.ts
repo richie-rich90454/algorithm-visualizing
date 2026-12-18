@@ -62,7 +62,9 @@ export function sccs(nodes: string[], edges: WaitEdge[]): string[][] {
 /** Components that contain a cycle (size > 1, or a self-loop). */
 export function deadlockedGroups(nodes: string[], edges: WaitEdge[]): string[][] {
     const selfLoops = new Set(edges.filter(([a, b]) => a === b).map(([a]) => a));
-    return sccs(nodes, edges).filter((c) => c.length > 1 || (c.length === 1 && selfLoops.has(c[0] as string)));
+    return sccs(nodes, edges).filter(
+        (c) => c.length > 1 || (c.length === 1 && selfLoops.has(c[0] as string)),
+    );
 }
 
 /** Build process nodes; state and aborted set control the highlight. */
@@ -118,14 +120,25 @@ function pickVictim(group: string[], edges: WaitEdge[], order: string[]): string
 
 /** The distributed deadlock detection generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { processes?: string[]; sites?: number[]; waits?: WaitEdge[] } | null) ?? {};
-    const nodes: string[] = Array.isArray(task.processes) && task.processes.length > 0
-        ? task.processes.map(String)
-        : ["P0", "P1", "P2", "P3"];
-    const sites: number[] = Array.isArray(task.sites) ? task.sites.map((n) => Number(n) || 0) : nodes.map((_, i) => i % 2);
+    const task =
+        (input as { processes?: string[]; sites?: number[]; waits?: WaitEdge[] } | null) ?? {};
+    const nodes: string[] =
+        Array.isArray(task.processes) && task.processes.length > 0
+            ? task.processes.map(String)
+            : ["P0", "P1", "P2", "P3"];
+    const sites: number[] = Array.isArray(task.sites)
+        ? task.sites.map((n) => Number(n) || 0)
+        : nodes.map((_, i) => i % 2);
     const edges: WaitEdge[] = Array.isArray(task.waits)
-        ? task.waits.filter((e) => Array.isArray(e) && e.length === 2).map((e) => [String(e[0]), String(e[1])])
-        : [["P0", "P1"], ["P1", "P2"], ["P2", "P0"], ["P3", "P0"]];
+        ? task.waits
+              .filter((e) => Array.isArray(e) && e.length === 2)
+              .map((e) => [String(e[0]), String(e[1])])
+        : [
+              ["P0", "P1"],
+              ["P1", "P2"],
+              ["P2", "P0"],
+              ["P3", "P0"],
+          ];
     const aborted = new Set<string>();
     const victims: string[] = [];
     let detected = 0;
@@ -138,14 +151,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Assembled ${nodes.length} site processes and ${edges.length} wait-for edges into the global graph.`,
         codeLineNumber: 0,
         layout: "graph",
-        meta: { phase: "build", processes: nodes, sites, victims: [], cycles: 0, deadlockFree: false },
+        meta: {
+            phase: "build",
+            processes: nodes,
+            sites,
+            victims: [],
+            cycles: 0,
+            deadlockFree: false,
+        },
     };
     step += 1;
 
     for (;;) {
-        const activeEdges: WaitEdge[] = edges.filter(([a, b]) => !aborted.has(a) && !aborted.has(b));
-        const groups = deadlockedGroups(nodes.filter((n) => !aborted.has(n)), activeEdges);
+        const activeEdges: WaitEdge[] = edges.filter(
+            ([a, b]) => !aborted.has(a) && !aborted.has(b),
+        );
+        const groups = deadlockedGroups(
+            nodes.filter((n) => !aborted.has(n)),
+            activeEdges,
+        );
         if (groups.length === 0) break;
+
+        const abortedStates = new Map<string, EntityState>();
+        for (const id of aborted) abortedStates.set(id, "swapped");
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(nodes, sites, abortedStates),
+            edges: makeEdges(edges, aborted, new Set()),
+            description: `Scanning the residual wait-for graph with ${activeEdges.length} edge(s).`,
+            codeLineNumber: 1,
+            layout: "graph",
+            meta: {
+                phase: "scan",
+                processes: nodes,
+                sites,
+                victims: [...victims],
+                cycles: detected,
+                group: [],
+            },
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(nodes, sites, abortedStates),
+            edges: makeEdges(edges, aborted, new Set()),
+            description: `Depth-first search finds ${groups.length} cyclic component(s): ${groups.map((g) => `{${g.join(", ")}}`).join(", ")}.`,
+            codeLineNumber: 2,
+            layout: "graph",
+            meta: {
+                phase: "scc",
+                processes: nodes,
+                sites,
+                victims: [...victims],
+                cycles: detected,
+                groups,
+            },
+        };
 
         for (const group of groups) {
             detected += 1;
@@ -157,9 +217,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeNodes(nodes, sites, states),
                 edges: makeEdges(edges, aborted, new Set(group)),
                 description: `Cycle ${detected}: ${group.join(" -> ")} -> ${group[0]} is a distributed deadlock.`,
-                codeLineNumber: 2,
+                codeLineNumber: 3,
                 layout: "graph",
-                meta: { phase: "detect", processes: nodes, sites, victims: [...victims], cycles: detected, group },
+                meta: {
+                    phase: "detect",
+                    processes: nodes,
+                    sites,
+                    victims: [...victims],
+                    cycles: detected,
+                    group,
+                },
             };
             step += 1;
         }
@@ -178,7 +245,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Aborted victim(s) ${victims.slice(-groups.length).join(", ")} to break the cycle(s).`,
             codeLineNumber: 4,
             layout: "graph",
-            meta: { phase: "abort", processes: nodes, sites, victims: [...victims], cycles: detected, group: [] },
+            meta: {
+                phase: "abort",
+                processes: nodes,
+                sites,
+                victims: [...victims],
+                cycles: detected,
+                group: [],
+            },
         };
         step += 1;
     }
@@ -192,7 +266,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(nodes, sites, finalStates),
         edges: makeEdges(edges, aborted, new Set()),
         description: `Deadlock resolved: ${detected} cycle(s) found, ${victims.length} victim(s) aborted, wait-for graph now acyclic.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "graph",
         meta: {
             phase: "done",
@@ -238,7 +312,12 @@ const module: AlgorithmModule = {
     defaultInput: {
         processes: ["P0", "P1", "P2", "P3"],
         sites: [0, 0, 1, 1],
-        waits: [["P0", "P1"], ["P1", "P2"], ["P2", "P0"], ["P3", "P0"]],
+        waits: [
+            ["P0", "P1"],
+            ["P1", "P2"],
+            ["P2", "P0"],
+            ["P3", "P0"],
+        ],
     },
     visualType: "graph",
     run,
@@ -247,9 +326,7 @@ const module: AlgorithmModule = {
         "repeat until no strongly connected component has a cycle",
         "run depth-first search to list strongly connected components",
         "mark each cyclic component as a deadlock",
-        "choose one victim per cyclic component by largest outdegree",
-        "abort the victims and delete every incident edge",
-        "recompute the components on the residual graph",
+        "choose one victim per cyclic component and abort it, deleting incident edges",
         "done: report the victims and a deadlock-free wait-for graph",
     ],
 };

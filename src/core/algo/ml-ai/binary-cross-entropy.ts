@@ -18,17 +18,30 @@ export interface BinaryCrossEntropyResult {
 }
 
 /** Compute the binary cross-entropy for one predicted probability and label. */
-export function binaryCrossEntropyFor(probability: number, label: number, eps = 1e-12): BinaryCrossEntropyResult {
+export function binaryCrossEntropyFor(
+    probability: number,
+    label: number,
+    eps = 1e-12,
+): BinaryCrossEntropyResult {
     const p = Math.max(eps, Math.min(1 - eps, probability));
     const loss = -(label * Math.log(p) + (1 - label) * Math.log(1 - p));
     return { probability: p, label, loss };
 }
 
-function makeCells(results: BinaryCrossEntropyResult[], revealed: number, current: number): VisualEntity[] {
+function makeCells(
+    results: BinaryCrossEntropyResult[],
+    revealed: number,
+    current: number,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const columns = ["p", "label", "correct p", "loss"];
     results.forEach((result, row) => {
-        const values = [result.probability, result.label, result.label > 0 ? result.probability : 1 - result.probability, result.loss];
+        const values = [
+            result.probability,
+            result.label,
+            result.label > 0 ? result.probability : 1 - result.probability,
+            result.loss,
+        ];
         columns.forEach((column, col) => {
             const shown = row <= revealed;
             const state: EntityState = row === current ? "comparing" : shown ? "sorted" : "idle";
@@ -51,12 +64,14 @@ function makeCells(results: BinaryCrossEntropyResult[], revealed: number, curren
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { probabilities?: number[]; labels?: number[] } | null) ?? {};
-    const probabilities: number[] = Array.isArray(task.probabilities) && task.probabilities.length > 0
-        ? task.probabilities
-        : [0.95, 0.8, 0.2, 0.05, 0.5, 0.6];
-    const labels: number[] = Array.isArray(task.labels) && task.labels.length === probabilities.length
-        ? task.labels
-        : [1, 1, 0, 0, 1, 0];
+    const probabilities: number[] =
+        Array.isArray(task.probabilities) && task.probabilities.length > 0
+            ? task.probabilities
+            : [0.95, 0.8, 0.2, 0.05, 0.5, 0.6];
+    const labels: number[] =
+        Array.isArray(task.labels) && task.labels.length === probabilities.length
+            ? task.labels
+            : [1, 1, 0, 0, 1, 0];
     const results = probabilities.map((p, i) => binaryCrossEntropyFor(p, labels[i] ?? 0));
     const losses = results.map((r) => r.loss);
     const mean = losses.reduce((a, b) => a + b, 0) / (losses.length || 1);
@@ -74,6 +89,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(results, -1, -1),
+        edges: [],
+        description: `Clamp each probability into [1e-12, 1 - 1e-12]: ${results.map((r) => r.probability.toFixed(4)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...metaBase, clampedProbabilities: results.map((r) => r.probability) },
+    };
+    step += 1;
+
     for (let i = 0; i < results.length; i += 1) {
         const r = results[i];
         yield {
@@ -87,6 +113,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(results, results.length - 1, -1),
+        edges: [],
+        description: `Accumulated loss over ${losses.length} examples: ${losses.reduce((a, b) => a + b, 0).toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { ...metaBase, totalLoss: losses.reduce((a, b) => a + b, 0) },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -139,8 +176,8 @@ const module: AlgorithmModule = {
         "clamp p away from zero and one for numerical safety",
         "if the label is one take the negative log of p",
         "if the label is zero take the negative log of one minus p",
-        "combine both cases as minus y log p plus one minus y log one minus p",
-        "accumulate the losses over the batch; then report the mean binary cross-entropy",
+        "accumulate the per-example losses over the batch",
+        "report the mean binary cross-entropy",
     ],
 };
 

@@ -124,17 +124,30 @@ describe("Net Relatedness Index", () => {
 
     it("is positive for clustered communities and negative for spread ones", () => {
         const base = mod.defaultInput as Task;
-        const clustered = [...mod.run({ ...base, community: ["D", "E"] })].at(-1)?.meta.nri as number;
+        const clustered = [...mod.run({ ...base, community: ["D", "E"] })].at(-1)?.meta
+            .nri as number;
         const spread = [...mod.run({ ...base, community: ["D", "F"] })].at(-1)?.meta.nri as number;
         expect(clustered).toBeGreaterThan(0);
         expect(spread).toBeLessThan(0);
     });
 
     it("references every pseudocode line", () => {
-        const referenced = new Set([...mod.run(mod.defaultInput)].map((frame) => frame.codeLineNumber));
+        const referenced = new Set(
+            [...mod.run(mod.defaultInput)].map((frame) => frame.codeLineNumber),
+        );
         for (let line = 0; line < (mod.pseudocode?.length ?? 0); line += 1) {
             expect(referenced.has(line)).toBe(true);
         }
+    });
+
+    it("caps the exact null enumeration instead of blowing up", () => {
+        const ids = ["R", ...Array.from({ length: 15 }, (_, i) => `t${i}`)];
+        const parentMap: Record<string, string | null> = { R: null };
+        for (let i = 0; i < 15; i += 1) parentMap[`t${i}`] = "R";
+        const community = Array.from({ length: 7 }, (_, i) => `t${i}`);
+        const last = [...mod.run({ parentMap, ids, branchLengths: {}, community })].at(-1);
+        expect(Number.isFinite(last?.meta.nri as number)).toBe(true);
+        expect(last?.meta.subsets as number).toBeLessThanOrEqual(4096);
     });
 
     it("handles an empty tree, terminates, and is deterministic", () => {

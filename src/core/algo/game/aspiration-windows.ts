@@ -30,7 +30,12 @@ interface Task {
     guess?: number;
 }
 
-function buildTree(depth: number, branch: number, id: { value: number }, parent: string | null): VisualEntity[] {
+function buildTree(
+    depth: number,
+    branch: number,
+    id: { value: number },
+    parent: string | null,
+): VisualEntity[] {
     const current = id.value;
     id.value += 1;
     const nodes: VisualEntity[] = [
@@ -57,7 +62,9 @@ function buildTree(depth: number, branch: number, id: { value: number }, parent:
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const leaves = task.leaves ?? [3, 5, 2, 6, 1, 4, 7, 2, 8, 1, 9, 3, 5, 4, 2, 8, 6, 3, 2, 7, 1, 4, 9, 5, 3, 8, 6];
+    const leaves = task.leaves ?? [
+        3, 5, 2, 6, 1, 4, 7, 2, 8, 1, 9, 3, 5, 4, 2, 8, 6, 3, 2, 7, 1, 4, 9, 5, 3, 8, 6,
+    ];
     const guess = typeof task.guess === "number" ? Math.floor(task.guess) : 5;
     const counter = { value: 0 };
     const nodes = buildTree(3, 3, counter, null);
@@ -69,7 +76,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         list.push(node.id);
         children.set(parent, list);
     }
-    const leafIds = nodes.filter((node) => (children.get(node.id) ?? []).length === 0).map((node) => node.id);
+    const leafIds = nodes
+        .filter((node) => (children.get(node.id) ?? []).length === 0)
+        .map((node) => node.id);
     leafIds.forEach((id, index) => {
         const node = byId.get(id);
         if (node) node.label = String(leaves[index] ?? 0);
@@ -114,7 +123,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const snap = (description: string, codeLineNumber: number, meta: Record<string, MetaValue>): VisualFrame => ({
+    const snap = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, MetaValue>,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: [],
@@ -131,13 +144,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    yield snap(
+        `Choosing the guessed value ${guess} and searching the window [${guess}, ${guess + 1}].`,
+        1,
+        { guess, alpha: guess, beta: guess + 1, passes: 0 },
+    );
+    step += 1;
+
     const first = search(root, true, guess, guess + 1);
     const verdict = first <= guess ? "fail low" : first >= guess + 1 ? "fail high" : "exact";
-    yield snap(
-        `Null-window pass returned ${first}: ${verdict}.`,
-        3,
-        { result: first, alpha: guess, beta: guess + 1, verdict, passes: 1 },
-    );
+    yield snap(`Null-window pass returned ${first}: ${verdict}.`, 2, {
+        result: first,
+        alpha: guess,
+        beta: guess + 1,
+        verdict,
+        passes: 1,
+    });
     step += 1;
 
     let value = first;
@@ -146,30 +168,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         reset();
         value = search(root, true, -Infinity, guess);
         passes += 1;
-        yield snap(
-            `Re-search with window [-inf, ${guess}] returned ${value}.`,
-            5,
-            { result: value, verdict: "fail low", passes },
-        );
+        yield snap(`Re-search with window [-inf, ${guess}] returned ${value}.`, 3, {
+            result: value,
+            verdict: "fail low",
+            passes,
+        });
         step += 1;
     } else if (verdict === "fail high") {
         reset();
         value = search(root, true, guess + 1, Infinity);
         passes += 1;
-        yield snap(
-            `Re-search with window [${guess + 1}, +inf] returned ${value}.`,
-            5,
-            { result: value, verdict: "fail high", passes },
-        );
+        yield snap(`Re-search with window [${guess + 1}, +inf] returned ${value}.`, 3, {
+            result: value,
+            verdict: "fail high",
+            passes,
+        });
         step += 1;
     }
+
+    yield snap(`Painted the evaluated nodes after ${passes} pass(es).`, 4, {
+        value,
+        guess,
+        passes,
+        verdict,
+    });
+    step += 1;
 
     yield {
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: [],
-        description: `Aspiration search found the exact minimax value ${value} in ${passes} pass(es).`,
-        codeLineNumber: 7,
+        description: `Done: aspiration search found the exact minimax value ${value} in ${passes} pass(es).`,
+        codeLineNumber: 5,
         layout: "tree",
         meta: { value, optimal: value, guess, passes, verdict },
     };
@@ -213,11 +243,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build a depth-three game tree with the supplied leaf scores",
         "choose a guessed value g and search the window [g, g+1]",
-        "if the result is inside the window, it is the exact value",
-        "if it fails low, re-search with window [-infinity, g]",
-        "if it fails high, re-search with window [g+1, +infinity]",
+        "classify the result as exact, fail low, or fail high",
+        "if it fails low or high, re-search with the matching half-open window",
         "paint evaluated nodes and report each pass",
-        "report the window result for each pass",
         "done: the exact minimax value with at most three passes",
     ],
 };

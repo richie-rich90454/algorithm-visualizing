@@ -19,7 +19,7 @@ function directProb(theta: number, y: number, N: number): number {
 }
 
 function checkFrames(frames: VisualFrame[], outcomes: number): void {
-    expect(frames.length).toBe(outcomes + 3);
+    expect(frames.length).toBe(outcomes + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("point");
@@ -72,7 +72,7 @@ describe("Qubitization", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(11);
+        expect(count).toBe(12);
         expect(generator.next().done).toBe(true);
     });
 });

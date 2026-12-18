@@ -16,7 +16,10 @@ function checkFrames(frames: VisualFrame[]): void {
     });
 }
 
-interface Packet { arrival: number; service: number }
+interface Packet {
+    arrival: number;
+    service: number;
+}
 
 function bruteForceQueue(packets: Packet[]) {
     const departures: number[] = [];
@@ -51,18 +54,24 @@ describe("CoDel Active Queue Management", () => {
         }
         expect((meta?.["firstAbove"] as number) >= 0).toBe(true);
         const firstDropTime = (meta?.["departures"] as number[])[drops[0]] ?? 0;
-        expect(firstDropTime - (meta?.["firstAbove"] as number)).toBeGreaterThanOrEqual(input.interval);
+        expect(firstDropTime - (meta?.["firstAbove"] as number)).toBeGreaterThanOrEqual(
+            input.interval,
+        );
     });
 
     it("drops nothing when the queue never exceeds the target delay", () => {
-        const frames = [...mod.run({
-            packets: [
-                { arrival: 0, service: 10 }, { arrival: 20, service: 10 },
-                { arrival: 40, service: 10 }, { arrival: 60, service: 10 },
-            ],
-            target: 10,
-            interval: 50,
-        })];
+        const frames = [
+            ...mod.run({
+                packets: [
+                    { arrival: 0, service: 10 },
+                    { arrival: 20, service: 10 },
+                    { arrival: 40, service: 10 },
+                    { arrival: 60, service: 10 },
+                ],
+                target: 10,
+                interval: 50,
+            }),
+        ];
         const meta = frames[frames.length - 1]?.meta;
         expect(meta?.["drops"]).toEqual([]);
         expect(meta?.["droppedCount"]).toBe(0);

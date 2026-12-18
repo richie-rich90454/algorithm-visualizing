@@ -47,9 +47,7 @@ function npv(rate: number, flows: number[]): number {
 function normalize(input: unknown): number[] {
     const task = (input as { cashFlows?: unknown } | null) ?? {};
     if (!Array.isArray(task.cashFlows)) return [...DEFAULT_FLOWS];
-    const flows = task.cashFlows
-        .map(Number)
-        .filter((value) => Number.isFinite(value));
+    const flows = task.cashFlows.map(Number).filter((value) => Number.isFinite(value));
     return flows.length >= 2 ? flows : [...DEFAULT_FLOWS];
 }
 
@@ -120,10 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield snap(`Read ${flows.length} cash flow(s) at periods 0..${flows.length - 1}.`, 0);
-    yield snap(
-        `NPV(r) = sum of c_t / (1 + r)^t; for r = 0 it is ${npv(0, flows).toFixed(3)}.`,
-        1,
-    );
+    yield snap(`NPV(r) = sum of c_t / (1 + r)^t; for r = 0 it is ${npv(0, flows).toFixed(3)}.`, 1);
 
     for (let i = 0; i + 1 < rates.length; i += 1) {
         const left = curve[i] ?? 0;
@@ -141,12 +136,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     if (bracket < 0) {
-        bracket = 0;
-        lo = rates[0] ?? RATE_MIN;
-        hi = rates[rates.length - 1] ?? RATE_MAX;
+        // NPV never changes sign on the grid, so there is no real IRR. Report
+        // that instead of bisecting an arbitrary range and inventing a root.
+        yield snap("No sign change on the rate grid – this cash flow has no IRR.", 2);
+        yield snap("Done: no internal rate of return to report.", 7);
+        return;
     }
     mid = (lo + hi) / 2;
-    yield snap(`Bracket the root in [${lo.toFixed(4)}, ${hi.toFixed(4)}] where NPV changes sign.`, 3);
+    yield snap(
+        `Bracket the root in [${lo.toFixed(4)}, ${hi.toFixed(4)}] where NPV changes sign.`,
+        3,
+    );
 
     while (hi - lo > TOLERANCE) {
         yield snap(`Width ${(hi - lo).toExponential(2)} is above the tolerance.`, 4);

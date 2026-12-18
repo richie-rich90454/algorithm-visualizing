@@ -280,7 +280,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Consolidate ${heap.rootCount()} root(s) after removing ${value}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { heapSize: heap.size, extracted: output.length, roots: heap.rootCount(), links: heap.links },
+            meta: {
+                heapSize: heap.size,
+                extracted: output.length,
+                roots: heap.rootCount(),
+                links: heap.links,
+            },
         };
         step += 1;
 

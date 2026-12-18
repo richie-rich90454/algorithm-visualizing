@@ -52,8 +52,8 @@ interface BankruptcyInput {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BankruptcyInput | null) ?? {};
-    const estate = Math.max(0, task.estate ?? 400);
-    const claims = task.claims ?? [100, 200, 300];
+    const estate = Math.max(0, Number(task.estate ?? 400) || 0);
+    const claims = (task.claims ?? [100, 200, 300]).map((claim) => Math.max(0, Number(claim) || 0));
     const names = task.names ?? claims.map((_, index) => String.fromCharCode(65 + index));
 
     const totalClaims = claims.reduce((sum, claim) => sum + claim, 0);
@@ -91,7 +91,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     id: `cell-${index}-${row}`,
                     type: "cell" as const,
                     label,
-                    value: row === 0 ? (names[index] ?? "") : row === 1 ? claim : row === 2 ? (halves[index] ?? 0) : row === 3 ? (firstAward[index] ?? 0) : row === 4 ? (secondAward[index] ?? 0) : payout(index),
+                    value:
+                        row === 0
+                            ? (names[index] ?? "")
+                            : row === 1
+                              ? claim
+                              : row === 2
+                                ? (halves[index] ?? 0)
+                                : row === 3
+                                  ? (firstAward[index] ?? 0)
+                                  : row === 4
+                                    ? (secondAward[index] ?? 0)
+                                    : payout(index),
                     state,
                     x: 0,
                     y: 0,
@@ -161,9 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(`Water level 0 – ${amount.toFixed(1)} to share.`, line);
         step += 1;
 
-        const stops = [...new Set(caps)]
-            .sort((a, b) => a - b)
-            .filter((cap) => cap < level);
+        const stops = [...new Set(caps)].sort((a, b) => a - b).filter((cap) => cap < level);
         for (const stop of stops) {
             caps.forEach((cap, index) => {
                 award[index] = Math.min(cap, stop);
@@ -195,10 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    yield frame(
-        `First phase budget is min(${estate}, ${totalClaims / 2}) = ${firstBudget}.`,
-        1,
-    );
+    yield frame(`First phase budget is min(${estate}, ${totalClaims / 2}) = ${firstBudget}.`, 1);
     step += 1;
 
     phase = "first";
@@ -221,8 +227,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     phase = "final";
+    const paid = claims.reduce((sum, _, index) => sum + payout(index), 0);
     yield frame(
-        `Done – payouts [${claims.map((_, index) => payout(index).toFixed(1)).join(", ")}] sum to ${estate}.`,
+        `Done – payouts [${claims.map((_, index) => payout(index).toFixed(1)).join(", ")}] sum to ${paid.toFixed(1)}${estate > totalClaims ? ` (estate ${estate} exceeds total claims ${totalClaims})` : ""}.`,
         6,
     );
 }

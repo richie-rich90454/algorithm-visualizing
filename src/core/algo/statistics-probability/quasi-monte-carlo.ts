@@ -34,7 +34,7 @@ function radicalInverse(index: number, base: number): number {
     let n = index;
     while (n > 0) {
         denominator *= base;
-        value += ((n % base) / denominator);
+        value += (n % base) / denominator;
         n = Math.floor(n / base);
     }
     return value;
@@ -89,23 +89,85 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting with the first Halton point from bases 2 and 3 toward a ${samples}-point estimate of pi.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { samples: 1, inside: countInside(1), estimate: 4 * countInside(1), error: Math.abs(4 * countInside(1) - Math.PI) },
+        meta: {
+            samples: 1,
+            inside: countInside(1),
+            estimate: 4 * countInside(1),
+            error: Math.abs(4 * countInside(1) - Math.PI),
+        },
     };
 
     let step = 1;
+    const firstX = radicalInverse(1, 2);
+    const firstY = radicalInverse(1, 3);
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(1),
+        edges: [],
+        description: "Choose coprime bases 2 and 3 for the two coordinates.",
+        codeLineNumber: 1,
+        layout: "point",
+        meta: {
+            samples: 1,
+            inside: countInside(1),
+            estimate: 4 * countInside(1),
+            error: Math.abs(4 * countInside(1) - Math.PI),
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(1),
+        edges: [],
+        description: `First index 1 reflects to x = ${firstX.toFixed(4)} in base 2.`,
+        codeLineNumber: 2,
+        layout: "point",
+        meta: {
+            samples: 1,
+            inside: countInside(1),
+            estimate: 4 * countInside(1),
+            error: Math.abs(4 * countInside(1) - Math.PI),
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(1),
+        edges: [],
+        description: `The same index reflects to y = ${firstY.toFixed(4)} in base 3.`,
+        codeLineNumber: 3,
+        layout: "point",
+        meta: {
+            samples: 1,
+            inside: countInside(1),
+            estimate: 4 * countInside(1),
+            error: Math.abs(4 * countInside(1) - Math.PI),
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(1),
+        edges: [],
+        description: `x^2 + y^2 = ${(firstX * firstX + firstY * firstY).toFixed(4)} is at most one, so the point counts as inside.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: {
+            samples: 1,
+            inside: countInside(1),
+            estimate: 4 * countInside(1),
+            error: Math.abs(4 * countInside(1) - Math.PI),
+        },
+    };
     for (let count = every; count < samples; count += every) {
         const inside = countInside(count);
         const estimate = (4 * inside) / count;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeNodes(count),
             edges: [],
             description: `After ${count} low-discrepancy points, ${inside} lie inside; pi is about ${estimate.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 4,
             layout: "point",
             meta: { samples: count, inside, estimate, error: Math.abs(estimate - Math.PI) },
         };
-        step += 1;
     }
 
     const finalInside = countInside(samples);
@@ -115,7 +177,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(samples),
         edges: [],
         description: `Final estimate ${finalEstimate.toFixed(5)} from ${samples} quasi-random points; error ${Math.abs(finalEstimate - Math.PI).toFixed(5)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "point",
         meta: {
             samples,

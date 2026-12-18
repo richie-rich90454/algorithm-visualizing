@@ -39,7 +39,7 @@ interface Input {
 function applyHadamard(re: number[], im: number[], n: number, q: number): void {
     const bit = 1 << q;
     const inv = Math.SQRT1_2;
-    for (let i = 0; i < (1 << n); i += 1) {
+    for (let i = 0; i < 1 << n; i += 1) {
         if ((i & bit) !== 0) {
             continue;
         }
@@ -92,7 +92,11 @@ function makeBars(probabilities: number[], active: number, done: boolean): Visua
         type: "bar" as const,
         label: value.toFixed(5),
         value,
-        state: done ? ("sorted" as EntityState) : index === active ? ("comparing" as EntityState) : ("idle" as EntityState),
+        state: done
+            ? ("sorted" as EntityState)
+            : index === active
+              ? ("comparing" as EntityState)
+              : ("idle" as EntityState),
         x: 0,
         y: 0,
         width: 0,
@@ -103,12 +107,14 @@ function makeBars(probabilities: number[], active: number, done: boolean): Visua
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const n = typeof task.qubits === "number" && Number.isFinite(task.qubits)
-        ? Math.max(1, Math.min(3, Math.round(task.qubits)))
-        : 3;
-    const seed = typeof task.seed === "number" && Number.isFinite(task.seed)
-        ? Math.max(0, Math.min(1000, Math.round(task.seed)))
-        : 7;
+    const n =
+        typeof task.qubits === "number" && Number.isFinite(task.qubits)
+            ? Math.max(1, Math.min(3, Math.round(task.qubits)))
+            : 3;
+    const seed =
+        typeof task.seed === "number" && Number.isFinite(task.seed)
+            ? Math.max(0, Math.min(1000, Math.round(task.seed)))
+            : 7;
     const dim = 1 << n;
     const { singles, pairs } = coefficients(n, seed);
     const units = Array.from({ length: dim }, (_, s) => phaseUnits(s, n, singles, pairs));
@@ -128,7 +134,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         phaseUnits: [...units],
         phases: units.map((u) => (u * Math.PI) / 4),
         probabilities: probabilities(),
-        mostLikely: probabilities().reduce((best, value, i, all) => (value > (all[best] ?? 0) ? i : best), 0),
+        mostLikely: probabilities().reduce(
+            (best, value, i, all) => (value > (all[best] ?? 0) ? i : best),
+            0,
+        ),
         norm: norm(),
         active,
         done,
@@ -159,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 2;
     for (let s = 0; s < dim; s += 1) {
-        const angle = (units[s] ?? 0) * Math.PI / 4;
+        const angle = ((units[s] ?? 0) * Math.PI) / 4;
         const cosine = Math.cos(angle);
         const sine = Math.sin(angle);
         const currentRe = re[s] ?? 0;
@@ -170,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars(probabilities(), s, false),
             edges: [],
-            description: `Basis state ${s} receives phase ${(units[s] ?? 0)} times pi over four from the commuting diagonal layer.`,
+            description: `Basis state ${s} receives phase ${units[s] ?? 0} times pi over four from the commuting diagonal layer.`,
             codeLineNumber: 2,
             layout: "array",
             meta: meta(s, false),
@@ -193,7 +202,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const final = probabilities();
-    const mostLikely = final.reduce((best, value, i, all) => (value > (all[best] ?? 0) ? i : best), 0);
+    const mostLikely = final.reduce(
+        (best, value, i, all) => (value > (all[best] ?? 0) ? i : best),
+        0,
+    );
     yield {
         stepNumber: step,
         entities: makeBars(final, -1, true),

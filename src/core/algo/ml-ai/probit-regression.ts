@@ -43,7 +43,7 @@ function normalCdf(z: number): number {
     const ax = Math.abs(x);
     const t = 1 / (1 + 0.3275911 * ax);
     const poly =
-        (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t +
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
             0.254829592) *
         t;
     const erf = sign * (1 - poly * Math.exp(-ax * ax));
@@ -92,14 +92,13 @@ function snapshot(
 
 /** The probit regression generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             xs?: number[];
             ys?: number[];
             steps?: number;
             tolerance?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const xs =
         Array.isArray(task.xs) && task.xs.length > 0
             ? task.xs.map(Number).filter(Number.isFinite)
@@ -115,6 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let w0 = 0;
     let w1 = 0;
+    let converged = false;
     let step = 0;
 
     const logLikelihood = (): number => {
@@ -126,8 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return total;
     };
 
-    const probabilities = (): number[] =>
-        xs.map((x) => clampProbability(normalCdf(w0 + w1 * x)));
+    const probabilities = (): number[] => xs.map((x) => clampProbability(normalCdf(w0 + w1 * x)));
 
     yield {
         stepNumber: step,
@@ -260,6 +259,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         if (Math.hypot(d0, d1) < tolerance) {
+            converged = true;
             break;
         }
     }
@@ -272,7 +272,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: w0 = ${w0.toFixed(5)}, w1 = ${w1.toFixed(5)}, log likelihood = ${logLikelihood().toFixed(5)}.`,
         codeLineNumber: 7,
         layout: "point",
-        meta: { w0, w1, p: [...finalP], logLik: logLikelihood(), converged: true },
+        meta: { w0, w1, p: [...finalP], logLik: logLikelihood(), converged },
     };
 }
 

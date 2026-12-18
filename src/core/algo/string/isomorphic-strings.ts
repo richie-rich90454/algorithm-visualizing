@@ -118,7 +118,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? `Lengths agree (${s.length}), so a bijection is possible.`
             : `Lengths differ (${s.length} versus ${t.length}), so no bijection exists.`,
         1,
-        { isomorphic: false },
+        equalLength ? {} : { isomorphic: false },
     );
     step += 1;
 
@@ -126,7 +126,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < Math.max(s.length, t.length); i += 1) {
             matched.add(i);
         }
-        yield frame(-1, "idle", "idle", "The strings are not isomorphic.", 6, { isomorphic: false }, "error");
+        yield frame(
+            -1,
+            "idle",
+            "idle",
+            "The strings are not isomorphic.",
+            6,
+            { isomorphic: false },
+            "error",
+        );
         return;
     }
 
@@ -134,47 +142,87 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const a = s[i] as string;
         const b = t[i] as string;
 
-        yield frame(i, "comparing", "comparing", `Compare s[${i}] = '${a}' with t[${i}] = '${b}'.`, 2);
+        yield frame(
+            i,
+            "comparing",
+            "comparing",
+            `Compare s[${i}] = '${a}' with t[${i}] = '${b}'.`,
+            2,
+        );
         step += 1;
 
         const mappedB = sToT.get(a);
         if (mappedB !== undefined && mappedB !== b) {
-            yield frame(i, "error", "error", `'${a}' already maps to '${mappedB}', not '${b}'.`, 3, {
-                isomorphic: false,
-            });
+            yield frame(
+                i,
+                "error",
+                "error",
+                `'${a}' already maps to '${mappedB}', not '${b}'.`,
+                3,
+                {
+                    isomorphic: false,
+                },
+            );
             step += 1;
             for (let k = 0; k < n; k += 1) {
                 matched.add(k);
             }
-            yield frame(-1, "idle", "idle", "The strings are not isomorphic.", 6, { isomorphic: false }, "error");
+            yield frame(
+                -1,
+                "idle",
+                "idle",
+                "The strings are not isomorphic.",
+                6,
+                { isomorphic: false },
+                "error",
+            );
             return;
         }
         yield frame(
             i,
             "comparing",
             "comparing",
-            mappedB === undefined ? `'${a}' has no mapping yet.` : `'${a}' consistently maps to '${b}'.`,
+            mappedB === undefined
+                ? `'${a}' has no mapping yet.`
+                : `'${a}' consistently maps to '${b}'.`,
             3,
         );
         step += 1;
 
         const mappedA = tToS.get(b);
         if (mappedA !== undefined && mappedA !== a) {
-            yield frame(i, "error", "error", `'${b}' already maps to '${mappedA}', not '${a}'.`, 4, {
-                isomorphic: false,
-            });
+            yield frame(
+                i,
+                "error",
+                "error",
+                `'${b}' already maps to '${mappedA}', not '${a}'.`,
+                4,
+                {
+                    isomorphic: false,
+                },
+            );
             step += 1;
             for (let k = 0; k < n; k += 1) {
                 matched.add(k);
             }
-            yield frame(-1, "idle", "idle", "The strings are not isomorphic.", 6, { isomorphic: false }, "error");
+            yield frame(
+                -1,
+                "idle",
+                "idle",
+                "The strings are not isomorphic.",
+                6,
+                { isomorphic: false },
+                "error",
+            );
             return;
         }
         yield frame(
             i,
             "comparing",
             "comparing",
-            mappedA === undefined ? `'${b}' has no mapping yet.` : `'${b}' consistently maps to '${a}'.`,
+            mappedA === undefined
+                ? `'${b}' has no mapping yet.`
+                : `'${b}' consistently maps to '${a}'.`,
             4,
         );
         step += 1;
@@ -183,7 +231,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             sToT.set(a, b);
             tToS.set(b, a);
             matched.add(i);
-            yield frame(i, "highlight", "highlight", `Record the pair '${a}' <-> '${b}' in both maps.`, 5);
+            yield frame(
+                i,
+                "highlight",
+                "highlight",
+                `Record the pair '${a}' <-> '${b}' in both maps.`,
+                5,
+            );
             step += 1;
         }
     }
@@ -191,9 +245,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < n; i += 1) {
         matched.add(i);
     }
-    yield frame(-1, "idle", "idle", "No conflict was found: the strings are isomorphic.", 6, {
-        isomorphic: true,
-    }, "sorted");
+    yield frame(
+        -1,
+        "idle",
+        "idle",
+        "No conflict was found: the strings are isomorphic.",
+        6,
+        {
+            isomorphic: true,
+        },
+        "sorted",
+    );
 }
 
 /** The Isomorphic Strings module. */

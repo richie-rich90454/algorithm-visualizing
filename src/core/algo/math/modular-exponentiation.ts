@@ -56,7 +56,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const base = typeof task.base === "number" ? Math.trunc(task.base) : 2;
     const exponent = typeof task.exponent === "number" ? Math.trunc(task.exponent) : 10;
     const modulus = typeof task.modulus === "number" ? Math.trunc(task.modulus) : 1000;
-    const m = modulus > 1 ? modulus : 1000;
+    const m = modulus > 1 ? Math.min(5e7, modulus) : 1000;
     const exp = exponent >= 0 ? exponent : 0;
     const bits = exp.toString(2).split("").reverse();
 
@@ -89,19 +89,59 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let bitIndex = 0;
     while (remaining > 0 && bitIndex < bits.length) {
+        yield {
+            stepNumber: step,
+            entities: [...bitCells(bitIndex), ...registers(bitIndex)],
+            edges: [],
+            description: `Exponent ${remaining} is still positive; process bit ${bitIndex}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                base,
+                exponent: exp,
+                modulus: m,
+                result,
+                power,
+                bitIndex,
+                remaining,
+                bits: bits.join(""),
+            },
+        };
+        step += 1;
         const bit = bits[bitIndex] === "1";
+        const beforeSquare = power;
         if (bit) {
             result = (result * power) % m;
         }
-        const beforeSquare = power;
+        yield {
+            stepNumber: step,
+            entities: [...bitCells(bitIndex), ...registers(bitIndex)],
+            edges: [],
+            description: bit
+                ? `Bit ${bitIndex} is 1: multiply result by ${beforeSquare} modulo ${m} → ${result}.`
+                : `Bit ${bitIndex} is 0: leave result at ${result}.`,
+            codeLineNumber: bit ? 2 : 3,
+            layout: "grid",
+            meta: {
+                base,
+                exponent: exp,
+                modulus: m,
+                result,
+                power,
+                bitIndex,
+                remaining,
+                bits: bits.join(""),
+            },
+        };
+        step += 1;
         power = (power * power) % m;
         remaining = Math.trunc(remaining / 2);
         yield {
             stepNumber: step,
             entities: [...bitCells(bitIndex), ...registers(bitIndex)],
             edges: [],
-            description: `Bit ${bitIndex} is ${bits[bitIndex]}${bit ? `, so multiply result by ${beforeSquare} modulo ${m}` : ", so skip the multiplication"}; then square the power and shift the exponent.`,
-            codeLineNumber: bit ? 2 : 3,
+            description: `Square the power to ${power} modulo ${m}; halve the exponent to ${remaining}.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 base,
@@ -125,7 +165,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: ${base}^${exp} modulo ${m} = ${result}, using ${bitIndex} bit step(s).`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { base, exponent: exp, modulus: m, result, bitIndex: bits.length, bits: bits.join("") },
+        meta: {
+            base,
+            exponent: exp,
+            modulus: m,
+            result,
+            bitIndex: bits.length,
+            bits: bits.join(""),
+        },
     };
 }
 
@@ -165,8 +212,8 @@ const module: AlgorithmModule = {
         "set result to 1 modulo m and power to base modulo m",
         "while the exponent is positive",
         "if the current exponent bit is one, multiply result by power modulo m",
-        "otherwise leave result unchanged and square the power modulo m",
-        "halve the exponent and advance to the next bit",
+        "otherwise leave result unchanged",
+        "square the power, halve the exponent, and advance to the next bit",
         "done: report the residue result",
     ],
 };

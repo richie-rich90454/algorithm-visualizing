@@ -40,7 +40,13 @@ interface Node {
 
 /** Shared sentinel standing in for every null child (always black). */
 function makeNil(): Node {
-    const nil: Node = { value: 0, color: "B", left: null as unknown as Node, right: null as unknown as Node, parent: null as unknown as Node };
+    const nil: Node = {
+        value: 0,
+        color: "B",
+        left: null as unknown as Node,
+        right: null as unknown as Node,
+        parent: null as unknown as Node,
+    };
     nil.left = nil;
     nil.right = nil;
     nil.parent = nil;
@@ -295,7 +301,11 @@ function verify(root: Node, NIL: Node): { ok: boolean; inorder: number[]; height
 }
 
 /** Build tree-layout entities from the current red-black tree. */
-function render(root: Node, NIL: Node, states: Map<number, EntityState>): { entities: VisualEntity[]; edges: VisualEdge[] } {
+function render(
+    root: Node,
+    NIL: Node,
+    states: Map<number, EntityState>,
+): { entities: VisualEntity[]; edges: VisualEdge[] } {
     const entities: VisualEntity[] = [];
     const edges: VisualEdge[] = [];
     if (root === NIL) {
@@ -325,7 +335,11 @@ function render(root: Node, NIL: Node, states: Map<number, EntityState>): { enti
             y: 0,
             width: 0,
             height: 0,
-            metadata: { parentId: node.parent === NIL ? "root" : `node-${node.parent.value}`, value: node.value, color: node.color },
+            metadata: {
+                parentId: node.parent === NIL ? "root" : `node-${node.parent.value}`,
+                value: node.value,
+                color: node.color,
+            },
         });
         for (const child of [node.left, node.right]) {
             if (child !== NIL) {
@@ -356,7 +370,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     const active = new Map<number, EntityState>();
 
-    const frame = (message: string, line: number, states: Map<number, EntityState>): VisualFrame => {
+    const frame = (
+        message: string,
+        line: number,
+        states: Map<number, EntityState>,
+    ): VisualFrame => {
         const { entities, edges } = render(ref.root, NIL, states);
         const check = verify(ref.root, NIL);
         return {
@@ -385,7 +403,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         insert(ref, value, NIL);
     }
     active.clear();
-    const built = frame(`Inserted ${values.length} keys; every path has equal black height.`, 0, active);
+    const built = frame(
+        `Inserted ${values.length} keys; every path has equal black height.`,
+        0,
+        active,
+    );
     built.stepNumber = step;
     yield built;
     step += 1;
@@ -393,18 +415,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const target of deletions) {
         active.clear();
         active.set(target, "comparing");
-        const before = frame(`Deleting ${target}; removing a black node may need fixup.`, 1, active);
+        const before = frame(`Deleting ${target}; search from the root.`, 1, active);
         before.stepNumber = step;
         yield before;
         step += 1;
 
+        const splice = frame(
+            `Splice out ${target} (inorder successor if two children) and remember its color.`,
+            2,
+            active,
+        );
+        splice.stepNumber = step;
+        yield splice;
+        step += 1;
+
         remove(ref, target, NIL);
+        const fixup = frame(
+            `If a black node was removed, call delete fixup to move the extra black.`,
+            3,
+            active,
+        );
+        fixup.stepNumber = step;
+        yield fixup;
+        step += 1;
         active.clear();
         for (const value of verify(ref.root, NIL).inorder) {
             active.set(value, "active");
         }
         const check = verify(ref.root, NIL);
-        const after = frame(`After deleting ${target}: ${check.inorder.length} keys, valid ${check.ok}.`, 5, active);
+        const after = frame(
+            `After deleting ${target}: ${check.inorder.length} keys, valid ${check.ok}.`,
+            4,
+            active,
+        );
         after.stepNumber = step;
         yield after;
         step += 1;
@@ -414,7 +457,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const value of verify(ref.root, NIL).inorder) {
         active.set(value, "sorted");
     }
-    const final = frame("Done - the red-black tree still satisfies every invariant.", 7, active);
+    const stop = frame(
+        "Stop when the node is red or reaches the root; the extra black is resolved.",
+        5,
+        active,
+    );
+    stop.stepNumber = step;
+    yield stop;
+    step += 1;
+    const final = frame("Done - the red-black tree still satisfies every invariant.", 6, active);
     final.stepNumber = step;
     yield final;
 }
@@ -455,8 +506,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "build the red-black tree with insert fixup",
         "for each key to delete search from the root",
-        "splice out the node and remember its original color",
-        "if two children replace it with the inorder successor",
+        "splice out the node (successor if two children) and remember its original color",
         "if a black node was removed call delete fixup",
         "recolor or rotate around the sibling to move the extra black",
         "stop when the node is red or reaches the root",

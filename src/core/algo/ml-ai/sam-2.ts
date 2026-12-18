@@ -70,12 +70,21 @@ function makeCells(labels: Label[][], seeds: Set<number>): VisualEntity[] {
 /** Run the mask propagation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Sam2Input | null) ?? {};
-    const rows = typeof task.rows === "number" && task.rows > 0 ? Math.floor(task.rows) : 4;
-    const cols = typeof task.cols === "number" && task.cols > 0 ? Math.floor(task.cols) : 4;
-    const iterations = typeof task.iterations === "number" && task.iterations >= 0
-        ? Math.floor(task.iterations)
-        : 3;
-    const prompt = Array.isArray(task.prompt) ? task.prompt : [[0, 0, 1], [0, 1, 1], [3, 3, 0]];
+    const rows =
+        typeof task.rows === "number" && task.rows > 0 ? Math.min(64, Math.floor(task.rows)) : 4;
+    const cols =
+        typeof task.cols === "number" && task.cols > 0 ? Math.min(64, Math.floor(task.cols)) : 4;
+    const iterations =
+        typeof task.iterations === "number" && task.iterations >= 0
+            ? Math.min(50, Math.floor(task.iterations))
+            : 3;
+    const prompt = Array.isArray(task.prompt)
+        ? task.prompt
+        : [
+              [0, 0, 1],
+              [0, 1, 1],
+              [3, 3, 0],
+          ];
 
     const labels: Label[][] = Array.from({ length: rows }, () => new Array<Label>(cols).fill(-1));
     const seeds = new Set<number>();
@@ -125,11 +134,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let it = 0; it < iterations; it += 1) {
         const snapshot = labels.map((row) => [...row]);
+        yield frame(`Propagation ${it + 1}: snapshot the mask so the update is simultaneous.`, 1);
+
+        let inspected = 0;
+        let totalOnes = 0;
+        let totalZeros = 0;
+        let assigned = 0;
         for (let r = 0; r < rows; r += 1) {
             for (let c = 0; c < cols; c += 1) {
                 if (snapshot[r]?.[c] !== -1) {
                     continue;
                 }
+                inspected += 1;
                 const neighbors = [
                     snapshot[r - 1]?.[c],
                     snapshot[r + 1]?.[c],
@@ -145,21 +161,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         zeros += 1;
                     }
                 }
+                totalOnes += ones;
+                totalZeros += zeros;
                 if (ones > zeros) {
                     labels[r]![c] = 1;
+                    assigned += 1;
                 } else if (zeros > ones) {
                     labels[r]![c] = 0;
+                    assigned += 1;
                 }
             }
         }
         iteration = it + 1;
-        yield frame(`Propagation ${iteration}: unlabeled pixels take the majority label of their seeded neighbors.`, 2);
+        yield frame(
+            `Propagation ${it + 1}: inspect the four neighbors of each of the ${inspected} unlabeled pixel(s).`,
+            2,
+        );
+        yield frame(
+            `Propagation ${it + 1}: ${totalOnes} object vote(s) versus ${totalZeros} background vote(s) counted.`,
+            3,
+        );
+        yield frame(
+            `Propagation ${it + 1}: assign the strict-majority label to ${assigned} pixel(s).`,
+            4,
+        );
     }
 
     for (const [index, label] of seedLabels) {
         labels[Math.floor(index / cols)]![index % cols] = label;
     }
-    yield frame(`Mask propagation finished after ${iterations} iteration(s); seeds remain fixed.`, 5);
+    yield frame(
+        `Mask propagation finished after ${iterations} iteration(s); seeds remain fixed.`,
+        5,
+    );
 }
 
 /** The SAM 2 teaching-core module. */
@@ -192,7 +226,16 @@ const module: AlgorithmModule = {
     name: "SAM 2 (Mask Propagation Core)",
     category: "ml-ai",
     complexity: { time: "O(iterations * rows * cols)", space: "O(rows * cols)" },
-    defaultInput: { rows: 4, cols: 4, prompt: [[0, 0, 1], [0, 1, 1], [3, 3, 0]], iterations: 3 },
+    defaultInput: {
+        rows: 4,
+        cols: 4,
+        prompt: [
+            [0, 0, 1],
+            [0, 1, 1],
+            [3, 3, 0],
+        ],
+        iterations: 3,
+    },
     visualType: "grid",
     run,
     pseudocode: [

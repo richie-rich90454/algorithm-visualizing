@@ -66,7 +66,11 @@ function insertionSort(values: number[], start: number, end: number): number {
 }
 
 /** Stable two-pointer merge of two adjacent sorted runs into a buffer. */
-function mergeRun(values: number[], left: Run, right: Run): { merged: number[]; comparisons: number } {
+function mergeRun(
+    values: number[],
+    left: Run,
+    right: Run,
+): { merged: number[]; comparisons: number } {
     let i = left[0];
     let j = right[0];
     const merged: number[] = [];
@@ -95,15 +99,22 @@ function mergeRun(values: number[], left: Run, right: Run): { merged: number[]; 
 /** Parallel merge sort generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { array?: number[]; workers?: number } | null) ?? {};
-    const source = Array.isArray(task.array) ? task.array.map((value) => Number(value) || 0) : [38, 27, 43, 3, 9, 82, 10, 19, 51, 4];
-    const workers =
-        typeof task.workers === "number" ? Math.max(1, Math.floor(task.workers)) : 4;
+    const source = Array.isArray(task.array)
+        ? task.array.map((value) => Number(value) || 0)
+        : [38, 27, 43, 3, 9, 82, 10, 19, 51, 4];
+    const workers = typeof task.workers === "number" ? Math.max(1, Math.floor(task.workers)) : 4;
     const values = [...source];
     const n = values.length;
     let step = 0;
     let comparisons = 0;
 
-    const frame = (active: Run | null, description: string, line: number, round: number, runs: Run[]): VisualFrame => ({
+    const frame = (
+        active: Run | null,
+        description: string,
+        line: number,
+        round: number,
+        runs: Run[],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(values, active),
         edges: [],
@@ -120,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (n === 0) {
-        yield frame(null, "Empty array - nothing to sort.", 6, 0, []);
+        yield frame(null, "Empty array - nothing to sort.", 4, 0, []);
         return;
     }
 
@@ -130,12 +141,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         runs.push([start, Math.min(n, start + chunkSize)]);
     }
 
-    yield frame(null, `Split ${n} elements into ${runs.length} chunks for ${workers} worker(s).`, 0, 0, runs);
+    yield frame(
+        null,
+        `Split ${n} elements into ${runs.length} chunks for ${workers} worker(s).`,
+        0,
+        0,
+        runs,
+    );
     step += 1;
 
     for (const chunk of runs) {
         comparisons += insertionSort(values, chunk[0], chunk[1]);
-        yield frame(chunk, `Worker sorts chunk [${chunk[0]}, ${chunk[1]}) into ascending order.`, 1, 0, runs);
+        yield frame(
+            chunk,
+            `Worker sorts chunk [${chunk[0]}, ${chunk[1]}) into ascending order.`,
+            1,
+            0,
+            runs,
+        );
         step += 1;
     }
 
@@ -157,16 +180,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const combined: Run = [left[0], right[1]];
             next.push(combined);
             const displayed = [...next, ...current.slice(i + 2)];
-            yield frame(combined, `Merge round ${round + 1}: combine runs [${left[0]}, ${left[1]}) and [${right[0]}, ${right[1]}).`, 3, round + 1, displayed);
+            yield frame(
+                combined,
+                `Merge round ${round + 1}: combine runs [${left[0]}, ${left[1]}) and [${right[0]}, ${right[1]}).`,
+                2,
+                round + 1,
+                displayed,
+            );
             step += 1;
         }
         current = next;
-        yield frame(null, `Round ${round + 1} complete: ${current.length} sorted run(s) remain.`, 4, round + 1, current);
+        yield frame(
+            null,
+            `Round ${round + 1} complete: ${current.length} sorted run(s) remain.`,
+            3,
+            round + 1,
+            current,
+        );
         step += 1;
         round += 1;
     }
 
-    yield frame([0, n], `All ${n} elements are sorted; the parallel merge produced one run.`, 6, round, current);
+    yield frame(
+        [0, n],
+        `All ${n} elements are sorted; the parallel merge produced one run.`,
+        4,
+        round,
+        current,
+    );
 }
 
 /** The parallel merge sort module. */
@@ -204,11 +245,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "split the array into roughly equal chunks, one per worker",
-        "sort each chunk independently with a local sort",
-        "form adjacent pairs of sorted runs",
+        "sort each chunk independently with a local sort; form adjacent pairs of sorted runs",
         "merge each pair with two pointers into one sorted run",
-        "all pairs in a round run concurrently",
-        "repeat the merge rounds until a single run remains",
+        "all pairs in a round run concurrently; repeat the merge rounds until a single run remains",
         "done: report the fully sorted array",
     ],
 };

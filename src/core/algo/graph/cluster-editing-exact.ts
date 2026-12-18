@@ -45,6 +45,8 @@ const DEFAULT_EDGES: Array<[string, string]> = [
     ["D", "A"],
 ];
 
+const MAX_VERTICES = 10;
+
 const SEP = "\u0000";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -170,6 +172,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             finalEdges: [],
             final: true,
         });
+        return;
+    }
+
+    if (vertices.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${vertices.length} vertices; the exact branch-and-bound search is capped at ${MAX_VERTICES}, so the minimum edit count is undecided.`,
+            1,
+            { edits: "undecided", capped: true, best: -1, vertices: vertices.length },
+        );
         return;
     }
 

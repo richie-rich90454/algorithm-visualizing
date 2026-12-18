@@ -53,7 +53,10 @@ function makeBars(x: number[], converged: boolean, active: boolean): VisualEntit
         type: "bar" as const,
         label: value.toFixed(5),
         value,
-        state: (converged ? "sorted" : active ? "comparing" : "idle") as "sorted" | "comparing" | "idle",
+        state: (converged ? "sorted" : active ? "comparing" : "idle") as
+            | "sorted"
+            | "comparing"
+            | "idle",
         x: index,
         y: 0,
         width: 0,
@@ -65,19 +68,24 @@ function makeBars(x: number[], converged: boolean, active: boolean): VisualEntit
 /** The L-BFGS generator for a quadratic objective. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as LbfgsInput | null) ?? {};
-    const H = Array.isArray(task.H) && task.H.length > 0
-        ? task.H.map((row) => [...row])
-        : [
-              [4, 1],
-              [1, 3],
-          ];
+    const H =
+        Array.isArray(task.H) && task.H.length > 0
+            ? task.H.map((row) => [...row])
+            : [
+                  [4, 1],
+                  [1, 3],
+              ];
     const n = H.length;
     const b = Array.isArray(task.b) && task.b.length === n ? [...task.b] : [1, 2].slice(0, n);
-    let x = Array.isArray(task.x0) && task.x0.length === n
-        ? [...task.x0]
-        : Array.from({ length: n }, () => 0);
+    let x =
+        Array.isArray(task.x0) && task.x0.length === n
+            ? [...task.x0]
+            : Array.from({ length: n }, () => 0);
     const m = Math.min(20, Math.max(1, Math.floor(Number(task.m ?? 5)) || 5));
-    const maxIterations = Math.min(500, Math.max(1, Math.floor(Number(task.maxIterations ?? 100)) || 100));
+    const maxIterations = Math.min(
+        500,
+        Math.max(1, Math.floor(Number(task.maxIterations ?? 100)) || 100),
+    );
     const tolerance = Math.max(1e-14, Number(task.tolerance ?? 1e-9));
 
     const gradOf = (v: number[]) => matVec(H, v).map((hx, i) => hx - (b[i] ?? 0));
@@ -128,6 +136,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let j = 0; j < n; j += 1) r[j] = r[j]! + factor * si[j]!;
         }
         const p = r.map((v) => -v);
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, false, true),
+                edges: [],
+                description: `Two-loop recursion: swept the ${sList.length} stored pair(s) from newest to oldest to scale the gradient.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    n,
+                    x: [...x],
+                    f: fOf(x),
+                    gradNorm: norm(g),
+                    iteration: 0,
+                    converged: false,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, false, true),
+                edges: [],
+                description: `Applied the curvature scaling and swept forward through the stored pairs.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    n,
+                    x: [...x],
+                    f: fOf(x),
+                    gradNorm: norm(g),
+                    iteration: 0,
+                    converged: false,
+                },
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(x, false, true),
+                edges: [],
+                description: `Search direction p = [${p.map((v) => v.toFixed(4)).join(", ")}].`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    n,
+                    x: [...x],
+                    f: fOf(x),
+                    gradNorm: norm(g),
+                    iteration: 0,
+                    converged: false,
+                },
+            };
+        }
 
         // Exact line search for a quadratic: minimize f(x + alpha p).
         const Hp = matVec(H, p);
@@ -137,6 +195,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const xNew = x.map((v, i) => v + (s[i] ?? 0));
         const gNew = gradOf(xNew);
         const y = gNew.map((v, i) => v - g[i]!);
+        if (k === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(xNew, false, true),
+                edges: [],
+                description: `Exact line step alpha = ${alpha.toFixed(6)} for the quadratic.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    n,
+                    x: [...xNew],
+                    f: fOf(xNew),
+                    gradNorm: norm(gNew),
+                    iteration: 0,
+                    converged: false,
+                },
+            };
+        }
 
         const sy = dot(s, y);
         if (sy > 1e-16) {
@@ -148,6 +224,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yList.shift();
                 rhoList.shift();
             }
+            if (k === 0) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeBars(xNew, false, true),
+                    edges: [],
+                    description: `Stored the position change and gradient change pair (s dot y = ${sy.toExponential(2)}).`,
+                    codeLineNumber: 5,
+                    layout: "array",
+                    meta: {
+                        n,
+                        x: [...xNew],
+                        f: fOf(xNew),
+                        gradNorm: norm(gNew),
+                        iteration: 0,
+                        converged: false,
+                    },
+                };
+            }
         }
 
         x = xNew;
@@ -158,7 +252,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(x, converged, !converged),
             edges: [],
             description: `Iteration ${k + 1}: objective ${fOf(x).toFixed(8)}, gradient norm ${norm(g).toExponential(2)}${converged ? " - converged" : ""}.`,
-            codeLineNumber: converged ? 5 : 2,
+            codeLineNumber: 6,
             layout: "array",
             meta: {
                 n,
@@ -180,9 +274,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: converged
             ? `Converged to x = [${x.map((v) => v.toFixed(6)).join(", ")}] with objective ${fOf(x).toFixed(10)}.`
             : `Reached the iteration cap; best objective ${fOf(x).toFixed(8)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 7,
         layout: "array",
-        meta: { n, x: [...x], f: fOf(x), gradNorm: norm(g), iteration: maxIterations, converged, done: true },
+        meta: {
+            n,
+            x: [...x],
+            f: fOf(x),
+            gradNorm: norm(g),
+            iteration: maxIterations,
+            converged,
+            done: true,
+        },
     };
 }
 
@@ -217,7 +319,10 @@ const module: AlgorithmModule = {
     category: "numerical-optimization",
     complexity: { time: "O(m * n) per iteration", space: "O(m * n)" },
     defaultInput: {
-        H: [[4, 1], [1, 3]],
+        H: [
+            [4, 1],
+            [1, 3],
+        ],
         b: [1, 2],
         x0: [0, 0],
         m: 5,

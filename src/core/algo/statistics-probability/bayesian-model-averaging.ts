@@ -39,7 +39,12 @@ interface BmaInput {
 }
 
 /** Build one bar per model showing its posterior weight. */
-function makeBars(names: string[], weights: number[], current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    names: string[],
+    weights: number[],
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return names.map((name, index) => {
         let state: EntityState = "idle";
         if (done || index < current) {
@@ -66,9 +71,9 @@ function makeBars(names: string[], weights: number[], current: number, done: boo
 /** Run Bayesian model averaging over the supplied candidate models. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BmaInput | null) ?? {};
-    const models: BmaModel[] = (task.models ?? []).filter(
-        (m) => m && typeof m.bic === "number" && typeof m.estimate === "number",
-    );
+    const models: BmaModel[] = (task.models ?? [])
+        .slice(0, 100)
+        .filter((m) => m && typeof m.bic === "number" && typeof m.estimate === "number");
     const names = models.map((m, i) => m.name || `model-${i}`);
     const bics = models.map((m) => m.bic);
     const estimates = models.map((m) => m.estimate);
@@ -92,8 +97,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return Math.log(prior) - 0.5 * m.bic;
     });
     const maxLog = Math.max(...logWeights);
-    const unnormalized = logWeights.map((v) => Math.exp(v - maxLog));
-    const total = unnormalized.reduce((a, b) => a + b, 0);
+    const unnormalized = logWeights.map((v) =>
+        Number.isFinite(maxLog) ? Math.exp(v - maxLog) : 1,
+    );
+    const total = unnormalized.reduce((a, b) => a + b, 0) || 1;
     const weights = unnormalized.map((v) => v / total);
     const estimate = weights.reduce((acc, w, i) => acc + w * (estimates[i] ?? 0), 0);
     let bestIndex = 0;
@@ -121,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(names, weights, i, false),
             edges: [],
             description: `${names[i]}: BIC ${bics[i]!.toFixed(2)} gives posterior weight ${(weights[i] ?? 0).toFixed(4)}.`,
-            codeLineNumber: i === 0 ? 2 : 4,
+            codeLineNumber: 1 + (i % 3),
             layout: "array",
             meta: { names, bics, weights, estimate, best, count: models.length, revealed: i + 1 },
         };
@@ -133,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(names, weights, -1, true),
         edges: [],
         description: `Posterior weights sum to one; the averaged estimate is ${estimate.toFixed(4)}, favored model ${best}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { names, bics, weights, estimate, best, count: models.length },
     };
@@ -180,10 +187,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read each model's BIC, estimate, and optional prior",
-        "convert each BIC into a log marginal likelihood",
-        "add the log prior to form an unnormalized log weight",
-        "subtract the largest log weight for stability",
-        "exponentiate and normalize into posterior model weights",
+        "convert each BIC into a log marginal likelihood and add the log prior",
+        "subtract the largest log weight, exponentiate, and normalize into weights",
         "average the per-model estimates using those weights",
         "done: report the weights, averaged estimate, and best model",
     ],

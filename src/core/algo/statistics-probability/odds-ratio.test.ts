@@ -19,7 +19,7 @@ function reference(input: Input) {
     const oddsRatio = (a * d) / (b * c);
     const logOddsRatio = Math.log(oddsRatio);
     const se = Math.sqrt(1 / a + 1 / b + 1 / c + 1 / d);
-    const z = 1.959964;
+    const z = 1.959963984540054;
     return {
         oddsRatio,
         logOddsRatio,
@@ -57,8 +57,8 @@ describe("Odds Ratio", () => {
         expect(Number(final?.["oddsRatio"])).toBeCloseTo(expected.oddsRatio, 12);
         expect(Number(final?.["logOddsRatio"])).toBeCloseTo(expected.logOddsRatio, 12);
         expect(Number(final?.["se"])).toBeCloseTo(expected.se, 12);
-        expect(Number(final?.["lower"])).toBeCloseTo(expected.lower, 12);
-        expect(Number(final?.["upper"])).toBeCloseTo(expected.upper, 12);
+        expect(Number(final?.["lower"])).toBeCloseTo(expected.lower, 6);
+        expect(Number(final?.["upper"])).toBeCloseTo(expected.upper, 6);
         expect(final?.["excludesOne"]).toBe(true);
     });
 

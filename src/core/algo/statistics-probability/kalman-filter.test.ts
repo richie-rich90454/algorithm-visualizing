@@ -8,7 +8,7 @@ import mod from "./kalman-filter";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(n + 7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -23,13 +23,7 @@ function checkFrames(frames: VisualFrame[], n: number): void {
     });
 }
 
-function reference(
-    measurements: number[],
-    x0: number,
-    P0: number,
-    Q: number,
-    R: number,
-): number[] {
+function reference(measurements: number[], x0: number, P0: number, Q: number, R: number): number[] {
     let x = x0;
     let P = P0;
     const out: number[] = [];
@@ -45,8 +39,20 @@ function reference(
 
 describe("KalmanFilter", () => {
     it("matches an independent recursion on the estimates", () => {
-        const cases: Array<{ measurements: number[]; initialEstimate: number; initialP: number; Q: number; R: number }> = [
-            { measurements: [10.2, 9.8, 10.5, 9.9], initialEstimate: 10, initialP: 1, Q: 0.01, R: 0.5 },
+        const cases: Array<{
+            measurements: number[];
+            initialEstimate: number;
+            initialP: number;
+            Q: number;
+            R: number;
+        }> = [
+            {
+                measurements: [10.2, 9.8, 10.5, 9.9],
+                initialEstimate: 10,
+                initialP: 1,
+                Q: 0.01,
+                R: 0.5,
+            },
             { measurements: [1, 5, 2, 8, 3], initialEstimate: 0, initialP: 4, Q: 0.1, R: 2 },
             { measurements: [-3, -2.5, -4, -1], initialEstimate: 0, initialP: 10, Q: 0, R: 1 },
             { measurements: [100, 100, 100], initialEstimate: 0, initialP: 1, Q: 0.5, R: 0.5 },
@@ -82,7 +88,9 @@ describe("KalmanFilter", () => {
     });
 
     it("trusts a near-perfect measurement almost immediately", () => {
-        const frames = [...mod.run({ measurements: [7, 7, 7], initialEstimate: 0, initialP: 1, Q: 0, R: 1e-9 })];
+        const frames = [
+            ...mod.run({ measurements: [7, 7, 7], initialEstimate: 0, initialP: 1, Q: 0, R: 1e-9 }),
+        ];
         checkFrames(frames, 3);
         const estimates = frames[frames.length - 1]?.meta["estimates"] as number[];
         expect(estimates[0]).toBeCloseTo(7, 6);
@@ -94,7 +102,7 @@ describe("KalmanFilter", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(10);
+        expect(count).toBe(15);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -35,6 +35,8 @@ type Adjacency = Record<string, string[]>;
 
 const PAGE_STATES: EntityState[] = ["active", "visited", "path", "comparing", "pivot", "highlight"];
 
+const MAX_VERTICES = 8;
+
 function normalizeGraph(graph: Adjacency): {
     vertices: string[];
     adjacency: Map<string, Set<string>>;
@@ -106,7 +108,7 @@ function minimumPagesForOrder(
         const pb = position.get(b) as number;
         const pc = position.get(c) as number;
         const pd = position.get(d) as number;
-        return (pa - pc) * (pa - pd) < 0 && (pb - pc) * (pb - pd) < 0;
+        return (pa - pc) * (pa - pd) < 0 !== (pb - pc) * (pb - pd) < 0;
     };
 
     const pageEdges: number[][] = [];
@@ -199,9 +201,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield snap("Book embedding: place vertices on a spine and edges into non-crossing pages.", 0, {
-        bookThickness: best,
+        bookThickness: "-",
     });
     step += 1;
+
+    // shortcut: every spine order is tried, so the search is V! orders.
+    if (vertices.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${vertices.length} vertices; the exact spine search is capped at ${MAX_VERTICES}, so the book thickness is undecided.`,
+            0,
+            { bookThickness: "undecided", capped: true },
+        );
+        return;
+    }
 
     const orders = allPermutations(vertices);
     if (vertices.length === 0 || edgePairs.length === 0) {
@@ -226,16 +238,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const { pages, assignment } = minimumPagesForOrder(order, edgePairs);
         applyEmbedding(order, assignment);
-        yield snap(
-            `Spine [${order.join(" -> ")}] needs ${pages} page(s).`,
-            3,
-            {
-                order,
-                pages,
-                pagesOfEdges: edgePairs.map(([u, v], index) => `${u}-${v}:p${(assignment[index] ?? 0) + 1}`),
-                bookThickness: Number.isFinite(best) ? best : pages,
-            },
-        );
+        yield snap(`Spine [${order.join(" -> ")}] needs ${pages} page(s).`, 3, {
+            order,
+            pages,
+            pagesOfEdges: edgePairs.map(
+                ([u, v], index) => `${u}-${v}:p${(assignment[index] ?? 0) + 1}`,
+            ),
+            bookThickness: Number.isFinite(best) ? best : pages,
+        });
         step += 1;
 
         if (pages < best) {
@@ -255,17 +265,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     applyEmbedding(bestOrder, bestAssignment);
-    yield snap(
-        `Done: book thickness is ${best} for spine [${bestOrder.join(" -> ")}].`,
-        6,
-        {
-            bookThickness: best,
-            bestOrder,
-            bestPages: edgePairs.map(
-                ([u, v], index) => `${u}-${v}:p${(bestAssignment[index] ?? 0) + 1}`,
-            ),
-        },
-    );
+    yield snap(`Done: book thickness is ${best} for spine [${bestOrder.join(" -> ")}].`, 6, {
+        bookThickness: best,
+        bestOrder,
+        bestPages: edgePairs.map(
+            ([u, v], index) => `${u}-${v}:p${(bestAssignment[index] ?? 0) + 1}`,
+        ),
+    });
 }
 
 const module: AlgorithmModule = {

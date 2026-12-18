@@ -146,7 +146,10 @@ function rollOutcomes(position: number[], first: number, second: number): number
         return applyDice(position, [first, first, first, first]);
     }
     const seen = new Map<string, number[]>();
-    for (const next of [...applyDice(position, [first, second]), ...applyDice(position, [second, first])]) {
+    for (const next of [
+        ...applyDice(position, [first, second]),
+        ...applyDice(position, [second, first]),
+    ]) {
         seen.set(next.join(","), next);
     }
     return [...seen.values()];
@@ -161,8 +164,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { checkers?: number[] } | null) ?? {};
     const raw = task.checkers ?? DEFAULT_CHECKERS;
     const start = new Array<number>(6).fill(0);
+    // shortcut: the state space is C(total+5, 5), cap checkers to keep the run bounded
+    let budget = 8;
     for (let index = 0; index < 6; index += 1) {
-        start[index] = Math.max(0, Math.floor(raw[index] ?? 0));
+        const count = Math.max(0, Math.floor(raw[index] ?? 0));
+        start[index] = Math.min(count, budget);
+        budget -= start[index] ?? 0;
     }
     const total = start.reduce((sum, count) => sum + count, 0);
 
@@ -195,26 +202,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     };
 
-    yield* emit(0, `Home board set up with ${total} checkers and an empty memo table.`, start, new Map(), {
-        total,
-    });
+    yield* emit(
+        0,
+        `Home board set up with ${total} checkers and an empty memo table.`,
+        start,
+        new Map(),
+        {
+            total,
+        },
+    );
 
     function* value(position: number[]): Generator<VisualFrame, number, unknown> {
         const remaining = position.reduce((sum, count) => sum + count, 0);
         if (remaining === 0) {
-            yield* emit(1, "No checkers remain: zero more rolls are needed.", position, new Map([[6, "sorted"]]));
+            yield* emit(
+                1,
+                "No checkers remain: zero more rolls are needed.",
+                position,
+                new Map([[6, "sorted"]]),
+            );
             return 0;
         }
 
         const key = position.join(",");
         const cached = memo.get(key);
         if (cached !== undefined) {
-            yield* emit(2, `Position [${key}] is memoized: ${cached.toFixed(3)} expected rolls.`, position, new Map(), {
-                value: cached,
-            });
+            yield* emit(
+                2,
+                `Position [${key}] is memoized: ${cached.toFixed(3)} expected rolls.`,
+                position,
+                new Map(),
+                {
+                    value: cached,
+                },
+            );
             return cached;
         }
-        yield* emit(2, `Memo lookup [${key}]: miss, so compute it.`, position, new Map(), { value: 0 });
+        yield* emit(2, `Memo lookup [${key}]: miss, so compute it.`, position, new Map(), {
+            value: 0,
+        });
 
         let weighted = 0;
         for (let first = 1; first <= 6; first += 1) {
@@ -243,7 +269,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     if (candidate < best) {
                         best = candidate;
                         yield* emit(
-                            5,
+                            4,
                             `Better continuation: ${candidate.toFixed(3)} expected rolls.`,
                             next,
                             new Map(),
@@ -256,17 +282,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         const result = 1 + weighted / 36;
-        yield* emit(6, `One roll plus the 36-outcome average: ${result.toFixed(3)} expected rolls.`, position, new Map(), {
+        yield* emit(
+            5,
+            `One roll plus the 36-outcome average: ${result.toFixed(3)} expected rolls.`,
+            position,
+            new Map(),
+            {
+                value: result,
+            },
+        );
+        memo.set(key, result);
+        yield* emit(6, `Memoize [${key}] → ${result.toFixed(3)}.`, position, new Map(), {
             value: result,
         });
-        memo.set(key, result);
-        yield* emit(7, `Memoize [${key}] → ${result.toFixed(3)}.`, position, new Map(), { value: result });
         return result;
     }
 
     const answer = yield* value(start);
     yield* emit(
-        8,
+        7,
         `Optimal play bears off in ${answer.toFixed(3)} expected rolls.`,
         start,
         new Map([[6, "sorted"]]),
@@ -314,8 +348,7 @@ const module: AlgorithmModule = {
         "if no checkers remain, the position needs zero more rolls",
         "if the position is memoized, reuse its expected value",
         "for each of the 36 dice outcomes",
-        "enumerate the legal move sequences for that roll",
-        "pick the sequence with the smallest continuation value",
+        "enumerate the legal move sequences for that roll and pick the smallest continuation",
         "add one roll and average the outcomes",
         "store the expected value in the memo table",
         "return the expected rolls for the starting position",

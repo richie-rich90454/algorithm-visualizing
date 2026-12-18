@@ -92,8 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const degree = (v: string): number => adjacency[v].length;
-    const byDegree = (a: string, b: string): number =>
-        degree(a) - degree(b) || a.localeCompare(b);
+    const byDegree = (a: string, b: string): number => degree(a) - degree(b) || a.localeCompare(b);
 
     const color = (placed: Set<string>, current: string, fresh: string[]): void => {
         for (const n of nodes) n.state = "unvisited";
@@ -122,9 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap("Start a BFS at the unvisited vertex of smallest degree.", 0, {});
     step += 1;
     while (order.length < labels.length) {
-        const start = labels
-            .filter((v) => !visited.has(v))
-            .sort(byDegree)[0] as string;
+        const start = labels.filter((v) => !visited.has(v)).sort(byDegree)[0] as string;
         const queue: string[] = [start];
         visited.add(start);
         yield snap(`New BFS root ${start} (smallest unvisited degree).`, 1, {});
@@ -134,9 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             order.push(v);
             yield snap(`Popped ${v} – appended to the order.`, 2, { position: order.length - 1 });
             step += 1;
-            const fresh = adjacency[v]
-                .filter((u) => !visited.has(u))
-                .sort(byDegree);
+            const fresh = adjacency[v].filter((u) => !visited.has(u)).sort(byDegree);
             for (const u of fresh) {
                 visited.add(u);
                 queue.push(u);
@@ -162,11 +157,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     for (const n of nodes) n.state = "sorted";
-    yield snap(
-        `Reverse order ${rcm.join("→")} has bandwidth ${bandwidth}.`,
-        4,
-        { bandwidth, order: rcm.join(","), expansions: root },
-    );
+    yield snap(`Reverse order ${rcm.join("→")} has bandwidth ${bandwidth}.`, 4, {
+        bandwidth,
+        order: rcm.join(","),
+        expansions: root,
+    });
 }
 
 const module: AlgorithmModule = {

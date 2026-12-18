@@ -153,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fs = new Map<number, EntityState>();
     if (found >= 0) fs.set(found, "sorted");
     const rank = ins.filter((v) => v < q).length;
-    yield {
+    const finalFrame: VisualFrame = {
         stepNumber: step,
         entities: ins.length
             ? nodes(ins, par, fs)
@@ -179,6 +179,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         codeLineNumber: 3,
         layout: "tree",
         meta: { ops: step, found: found >= 0, rank },
+    };
+    yield finalFrame;
+    yield {
+        ...finalFrame,
+        stepNumber: step + 1,
+        description: `Done: preferred paths adapt; rank ${rank}, search ${found >= 0 ? "hit" : "miss"}.`,
+        codeLineNumber: 4,
     };
 }
 
@@ -216,8 +223,6 @@ const module: AlgorithmModule = {
         "insert keys building preferred-path auxiliary trees",
         "search marks the touched path as preferred for next time",
         "restructure auxiliary trees to match new preferences",
-        "recently searched keys stay in shallow auxiliary trees",
-        "competitive ratio tracks the offline optimal logarithmically",
         "done: preferred paths adapt and the search answer is reported",
     ],
 };

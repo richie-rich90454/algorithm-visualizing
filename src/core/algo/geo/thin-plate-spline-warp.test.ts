@@ -68,6 +68,17 @@ describe("Thin-Plate Spline Warp", () => {
         }
     });
 
+    it("handles a control set that does not match the default size", () => {
+        const controls: Vec[] = [
+            [0, 0],
+            [3, 0],
+            [0, 3],
+        ];
+        const frames = framesFor({ controls });
+        expect(frames.length).toBeGreaterThan(0);
+        expect(finalGrid({ controls }).length).toBe(49);
+    });
+
     it("emits well-formed frames that reference every pseudocode line", () => {
         const frames = framesFor(mod.defaultInput);
         expect(frames.length).toBeGreaterThan(50);

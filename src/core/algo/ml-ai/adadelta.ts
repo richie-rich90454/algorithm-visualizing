@@ -97,9 +97,13 @@ const fitEdge: VisualEdge = {
 
 /** The Adadelta generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { points?: Point[]; learningRate?: number; rho?: number; epochs?: number } | null
-    ) ?? {};
+    const task =
+        (input as {
+            points?: Point[];
+            learningRate?: number;
+            rho?: number;
+            epochs?: number;
+        } | null) ?? {};
     const points: Point[] = task.points ?? [
         [0, 1],
         [1, 3],
@@ -110,7 +114,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rho = typeof task.rho === "number" ? Math.min(0.9999, Math.max(0, task.rho)) : 0.9;
     const learningRate =
         typeof task.learningRate === "number" && task.learningRate > 0 ? task.learningRate : 0.1;
-    const epochs = typeof task.epochs === "number" ? Math.max(1, Math.floor(task.epochs)) : 40;
+    const rawEpochs = Math.floor(typeof task.epochs === "number" ? task.epochs : 40);
+    const epochs = Math.min(1000, Math.max(1, Number.isFinite(rawEpochs) ? rawEpochs : 40));
     const epsilon = 1e-6;
 
     let w = 0;
@@ -152,7 +157,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(points, w, b),
             edges: [fitEdge],
             description: `Epoch ${epoch}: Adadelta step for w is ${updateW.toFixed(4)}, line y = ${w.toFixed(3)}x + ${b.toFixed(3)}, loss ${loss.toFixed(4)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1 + ((epoch - 1) % 4),
             layout: "point",
             meta: { epoch, w, b, loss, accW, accB, deltaW, deltaB, initialLoss },
         };
@@ -164,9 +169,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(points, w, b),
         edges: [fitEdge],
         description: `After ${epochs} Adadelta updates the line is y = ${w.toFixed(3)}x + ${b.toFixed(3)} with loss ${loss.toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
-        meta: { converged: loss < initialLoss, w, b, loss, accW, accB, deltaW, deltaB, initialLoss },
+        meta: {
+            converged: loss < initialLoss,
+            w,
+            b,
+            loss,
+            accW,
+            accB,
+            deltaW,
+            deltaB,
+            initialLoss,
+        },
     };
 }
 
@@ -216,11 +231,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize parameters and both squared accumulators to zero",
-        "repeat for a fixed number of epochs",
-        "compute the mean gradient over all points",
+        "repeat for a fixed number of epochs: compute the mean gradient over all points",
         "form each update as minus global scale times root of update accumulator over root of gradient accumulator times gradient",
-        "update the gradient accumulator with decay times old plus one minus decay times gradient squared",
-        "update the update accumulator with decay times old plus one minus decay times update squared",
+        "update the gradient accumulator with gradient squared and the update accumulator with update squared",
         "add the updates to the parameters",
         "done: report the fitted line and final loss",
     ],

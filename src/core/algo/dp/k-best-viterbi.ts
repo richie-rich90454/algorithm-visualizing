@@ -84,18 +84,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             emission?: number[][];
             k?: number;
         } | null) ?? {};
-    const initial = task.initial ?? [0, 0];
+    const initial = (task.initial ?? [0, 0]).slice(0, 20);
     const transition = task.transition ?? [
         [1, 0],
         [0, 1],
     ];
-    const emission = task.emission ?? [
-        [0, 1],
-        [1, 0],
-        [0, 2],
-        [2, 0],
-    ];
-    const K = Math.max(1, task.k ?? 3);
+    const emission = (
+        task.emission ?? [
+            [0, 1],
+            [1, 0],
+            [0, 2],
+            [2, 0],
+        ]
+    ).slice(0, 50);
+    const K = Math.max(1, Math.min(20, Math.floor(Number(task.k ?? 3)) || 3));
     const T = emission.length;
     const S = initial.length;
     const lists: number[][][] = Array.from({ length: T }, () =>
@@ -134,7 +136,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let t = 1; t < T; t += 1) {
         yield frame(
             1,
-            new Map(Array.from({ length: S }, (_, s) => [`${t},${s}`, "active"] as [string, EntityState])),
+            new Map(
+                Array.from(
+                    { length: S },
+                    (_, s) => [`${t},${s}`, "active"] as [string, EntityState],
+                ),
+            ),
             `Step ${t}: extend the retained scores from step ${t - 1}.`,
             { t },
         );
@@ -143,7 +150,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 2,
                 new Map([
                     [`${t},${s}`, "active"],
-                    ...Array.from({ length: S }, (_, p) => [`${t - 1},${p}`, "comparing"] as [string, EntityState]),
+                    ...Array.from(
+                        { length: S },
+                        (_, p) => [`${t - 1},${p}`, "comparing"] as [string, EntityState],
+                    ),
                 ]),
                 `Build the candidate list for state ${s}.`,
                 { t, s },
@@ -159,7 +169,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 3,
                 new Map([
                     [`${t},${s}`, "active"],
-                    ...Array.from({ length: S }, (_, p) => [`${t - 1},${p}`, "highlight"] as [string, EntityState]),
+                    ...Array.from(
+                        { length: S },
+                        (_, p) => [`${t - 1},${p}`, "highlight"] as [string, EntityState],
+                    ),
                 ]),
                 `State ${s} has ${candidates.length} candidates: ${candidates.join(", ")}.`,
                 { t, s, candidates: [...candidates] },
@@ -176,20 +189,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const finalScores = lists[T - 1]!
-        .flat()
+    const finalScores = lists[T - 1]!.flat()
         .sort((a, b) => b - a)
         .slice(0, K);
     yield frame(
         5,
-        new Map(Array.from({ length: S }, (_, s) => [`${T - 1},${s}`, "highlight"] as [string, EntityState])),
+        new Map(
+            Array.from(
+                { length: S },
+                (_, s) => [`${T - 1},${s}`, "highlight"] as [string, EntityState],
+            ),
+        ),
         `Merge the last column into the global top ${finalScores.length}: ${finalScores.join(", ")}.`,
         { finalScores: [...finalScores] },
     );
 
     yield frame(
         6,
-        new Map(Array.from({ length: S }, (_, s) => [`${T - 1},${s}`, "sorted"] as [string, EntityState])),
+        new Map(
+            Array.from(
+                { length: S },
+                (_, s) => [`${T - 1},${s}`, "sorted"] as [string, EntityState],
+            ),
+        ),
         `Done: the K best path scores are ${finalScores.join(", ")}.`,
         { bestScores: [...finalScores] },
     );

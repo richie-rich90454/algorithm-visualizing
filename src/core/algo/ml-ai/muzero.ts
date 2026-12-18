@@ -64,18 +64,32 @@ function makeBars(scores: number[], active: number): VisualEntity[] {
 /** The MuZero-style latent search generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MuzeroInput | null) ?? {};
-    const hidden = Array.isArray(task.hidden) && task.hidden.length > 0 ? [...task.hidden] : [1, 0.5, -0.5];
+    const hidden =
+        Array.isArray(task.hidden) && task.hidden.length > 0 ? [...task.hidden] : [1, 0.5, -0.5];
     const dim = hidden.length;
-    const actions: number[][] = Array.isArray(task.actions) && task.actions.length > 0
-        ? task.actions.map((a) => [...a])
-        : [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const actions: number[][] =
+        Array.isArray(task.actions) && task.actions.length > 0
+            ? task.actions.map((a) => [...a])
+            : [
+                  [1, 0, 0],
+                  [0, 1, 0],
+                  [0, 0, 1],
+              ];
     const gamma = typeof task.gamma === "number" ? Math.min(1, Math.max(0, task.gamma)) : 0.9;
-    const rewardWeights = Array.isArray(task.rewardWeights) && task.rewardWeights.length === dim ? [...task.rewardWeights] : [1, 0.5, 0];
-    const valueWeights = Array.isArray(task.valueWeights) && task.valueWeights.length === dim ? [...task.valueWeights] : [0.5, 1, 0.2];
-    const policyWeights: number[][] = Array.isArray(task.policyWeights) && task.policyWeights.length === actions.length
-        ? task.policyWeights.map((row) => [...row])
-        : actions.map(() => hidden.map(() => 0));
-    const temperature = typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 1;
+    const rewardWeights =
+        Array.isArray(task.rewardWeights) && task.rewardWeights.length === dim
+            ? [...task.rewardWeights]
+            : [1, 0.5, 0];
+    const valueWeights =
+        Array.isArray(task.valueWeights) && task.valueWeights.length === dim
+            ? [...task.valueWeights]
+            : [0.5, 1, 0.2];
+    const policyWeights: number[][] =
+        Array.isArray(task.policyWeights) && task.policyWeights.length === actions.length
+            ? task.policyWeights.map((row) => [...row])
+            : actions.map(() => hidden.map(() => 0));
+    const temperature =
+        typeof task.temperature === "number" && task.temperature > 0 ? task.temperature : 1;
 
     const scores: number[] = [];
     const rewards: number[] = [];
@@ -94,25 +108,117 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeBars(scores.map(() => 0), -1),
+        entities: makeBars(
+            scores.map(() => 0),
+            -1,
+        ),
         edges: [],
         description: `MuZero latent search over ${actions.length} action(s) in a ${dim}-dimensional hidden state.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { action: -1, hidden: [...hidden], scores: scores.map(() => 0), rewards: [], values: [], chosen: -1, policy, temperature },
+        meta: {
+            action: -1,
+            hidden: [...hidden],
+            scores: scores.map(() => 0),
+            rewards: [],
+            values: [],
+            chosen: -1,
+            policy,
+            temperature,
+        },
     };
     step += 1;
 
     for (let index = 0; index < actions.length; index += 1) {
+        const actionVec = actions[index] ?? [];
+        const nextHidden = hidden.map((value, i) => value + (actionVec[i] ?? 0));
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                scores.map((score, i) => (i <= index ? score : 0)),
+                index,
+            ),
+            edges: [],
+            description: `Action ${index}: dynamics give next hidden state [${nextHidden.map((v) => v.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: {
+                action: index,
+                hidden: [...hidden],
+                nextHidden,
+                scores: scores.map(() => 0),
+                rewards: [],
+                values: [],
+                chosen: -1,
+                policy,
+                temperature,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                scores.map((score, i) => (i <= index ? score : 0)),
+                index,
+            ),
+            edges: [],
+            description: `Action ${index}: predicted reward ${(rewards[index] ?? 0).toFixed(3)} and value ${(values[index] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                action: index,
+                hidden: [...hidden],
+                nextHidden,
+                scores: scores.map(() => 0),
+                rewards: rewards.slice(0, index + 1),
+                values: values.slice(0, index + 1),
+                chosen: -1,
+                policy,
+                temperature,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                scores.map((score, i) => (i <= index ? score : 0)),
+                index,
+            ),
+            edges: [],
+            description: `Action ${index}: backup score = reward + ${gamma} * value = ${(scores[index] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                action: index,
+                hidden: [...hidden],
+                nextHidden,
+                scores: scores.map((score, i) => (i <= index ? score : 0)),
+                rewards: rewards.slice(0, index + 1),
+                values: values.slice(0, index + 1),
+                chosen: -1,
+                policy,
+                temperature,
+            },
+        };
+        step += 1;
         const shown = scores.map((score, i) => (i <= index ? score : 0));
         yield {
             stepNumber: step,
             entities: makeBars(shown, index),
             edges: [],
-            description: `Action ${index}: learned dynamics predict reward ${(rewards[index] ?? 0).toFixed(3)} and value ${(values[index] ?? 0).toFixed(3)}, score ${(scores[index] ?? 0).toFixed(3)}.`,
+            description: `Action ${index}: recorded score ${(scores[index] ?? 0).toFixed(3)}.`,
             codeLineNumber: 4,
             layout: "array",
-            meta: { action: index, hidden: [...hidden], scores: shown, rewards: rewards.slice(0, index + 1), values: values.slice(0, index + 1), chosen: -1, policy, temperature },
+            meta: {
+                action: index,
+                hidden: [...hidden],
+                scores: shown,
+                rewards: rewards.slice(0, index + 1),
+                values: values.slice(0, index + 1),
+                chosen: -1,
+                policy,
+                temperature,
+            },
         };
         step += 1;
     }
@@ -122,9 +228,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(scores, chosen),
         edges: [],
         description: `Chosen action ${chosen} with score ${(scores[chosen] ?? 0).toFixed(3)}; policy ${policy.map((p) => p.toFixed(3)).join(", ")}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { action: chosen, hidden: [...hidden], scores, rewards, values, chosen, policy, temperature },
+        meta: {
+            action: chosen,
+            hidden: [...hidden],
+            scores,
+            rewards,
+            values,
+            chosen,
+            policy,
+            temperature,
+        },
     };
 }
 
@@ -160,19 +275,26 @@ const module: AlgorithmModule = {
     complexity: { time: "O(actions * hiddenDim)", space: "O(actions * hiddenDim)" },
     defaultInput: {
         hidden: [1, 0.5, -0.5],
-        actions: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        actions: [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1],
+        ],
         gamma: 0.9,
         rewardWeights: [1, 0.5, 0],
         valueWeights: [0.5, 1, 0.2],
-        policyWeights: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        policyWeights: [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1],
+        ],
         temperature: 1,
     },
     visualType: "array",
     run,
     pseudocode: [
         "read the hidden state and the learned model weights",
-        "for each candidate action",
-        "apply learned dynamics to get the next hidden state",
+        "for each candidate action apply learned dynamics to get the next hidden state",
         "predict reward and value from the next hidden state",
         "form the backup score as reward plus gamma times value",
         "record the score for the action",

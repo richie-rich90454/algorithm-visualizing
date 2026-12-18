@@ -39,7 +39,14 @@
  *   - The outer damping prevents oscillation between two nearby policies.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface MeanFieldInput {
     states?: string[];
@@ -56,8 +63,12 @@ const MAX_OUTER = 30;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MeanFieldInput | null) ?? {};
-    const names = task.states ?? ["A", "B", "C"];
-    const actions = task.actions ?? [[0, 1], [0, 1], [0, 1]];
+    const names = (Array.isArray(task.states) ? task.states : ["A", "B", "C"]).slice(0, 20);
+    const actions = task.actions ?? [
+        [0, 1],
+        [0, 1],
+        [0, 1],
+    ];
     const transitions = task.transitions ?? [
         [[1], [0]],
         [[2], [1]],
@@ -84,7 +95,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return row;
     };
 
-    const expected = (row: number[], v: number[]): number => row.reduce((sum, prob, t) => sum + prob * (v[t] ?? 0), 0);
+    const expected = (row: number[], v: number[]): number =>
+        row.reduce((sum, prob, t) => sum + prob * (v[t] ?? 0), 0);
 
     const rewardAt = (s: number, a: number, m: number[]): number =>
         (reward[s]?.[a] ?? 0) - (congestion[s] ?? 0) * (m[s] ?? 0);
@@ -141,7 +153,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 0;
-    const nodes = (m: number[], v: number[], policy: number[], active: EntityState): VisualEntity[] =>
+    const nodes = (
+        m: number[],
+        v: number[],
+        policy: number[],
+        active: EntityState,
+    ): VisualEntity[] =>
         names.map((name, s) => ({
             id: `state-${s}`,
             type: "node",
@@ -152,7 +169,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index: s, action: policy[s] ?? -1, value: Number((v[s] ?? 0).toFixed(4)), meanField: Number((m[s] ?? 0).toFixed(4)) },
+            metadata: {
+                index: s,
+                action: policy[s] ?? -1,
+                value: Number((v[s] ?? 0).toFixed(4)),
+                meanField: Number((m[s] ?? 0).toFixed(4)),
+            },
         }));
 
     const edges = (policy: number[]): VisualEdge[] => {
@@ -211,7 +233,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     let m = [...mu0];
-    yield emit(`Initialize the mean field to mu0 = [${m.map((x) => x.toFixed(3)).join(", ")}].`, 1, m, zero, names.map(() => -1), "unvisited");
+    yield emit(
+        `Initialize the mean field to mu0 = [${m.map((x) => x.toFixed(3)).join(", ")}].`,
+        1,
+        m,
+        zero,
+        names.map(() => -1),
+        "unvisited",
+    );
 
     let policy: number[] = names.map(() => -1);
     let stable = 0;
@@ -291,7 +320,11 @@ const module: AlgorithmModule = {
     complexity: { time: "O(I (|S|^2 |A| + |S|^3))", space: "O(|S|^2 + |S| |A|)" },
     defaultInput: {
         states: ["A", "B", "C"],
-        actions: [[0, 1], [0, 1], [0, 1]],
+        actions: [
+            [0, 1],
+            [0, 1],
+            [0, 1],
+        ],
         transitions: [
             [[1], [0]],
             [[2], [1]],

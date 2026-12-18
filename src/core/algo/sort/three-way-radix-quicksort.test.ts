@@ -41,6 +41,8 @@ describe("three-way-radix-quicksort", () => {
             expect(frame.meta).toHaveProperty("partitions");
             expect(frame.meta).toHaveProperty("swaps");
         });
-        expect(sortedResult([170, 45, 75, 90, 802, 24, 2, 66])).toEqual([2, 24, 45, 66, 75, 90, 170, 802]);
+        expect(sortedResult([170, 45, 75, 90, 802, 24, 2, 66])).toEqual([
+            2, 24, 45, 66, 75, 90, 170, 802,
+        ]);
     });
 });

@@ -85,7 +85,8 @@ function normalize(input: unknown): Required<Task> {
 const round6 = (value: number): number => Number(value.toFixed(6));
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const { s0, v0, rate, kappa, theta, xi, rho, maturity, steps, paths, strike } = normalize(input);
+    const { s0, v0, rate, kappa, theta, xi, rho, maturity, steps, paths, strike } =
+        normalize(input);
     const dt = maturity / steps;
     const sqrtDt = Math.sqrt(dt);
     const correlation = Math.sqrt(Math.max(0, 1 - rho * rho));
@@ -109,7 +110,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let meanPayoff = 0;
     let stepNumber = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = prices.map((price, index) => {
             const state: EntityState = price >= strike ? "sorted" : "unvisited";
             return {
@@ -165,12 +170,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             zVariance[p] = normal();
             zPrice[p] = normal();
         }
-        yield frame(`Draw two independent standard normals for each of the ${paths} path(s).`, 3, { step: t });
+        yield frame(`Draw two independent standard normals for each of the ${paths} path(s).`, 3, {
+            step: t,
+        });
 
         for (let p = 0; p < paths; p += 1) {
             zPrice[p] = rho * (zVariance[p] as number) + correlation * (zPrice[p] as number);
         }
-        yield frame(`Correlate the price shock with the variance shock at rho = ${rho}.`, 4, { step: t });
+        yield frame(`Correlate the price shock with the variance shock at rho = ${rho}.`, 4, {
+            step: t,
+        });
 
         const varianceUsed = new Array<number>(paths);
         for (let p = 0; p < paths; p += 1) {
@@ -190,24 +199,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         for (let p = 0; p < paths; p += 1) {
             const variance = varianceUsed[p] as number;
-            const growth = Math.exp((rate - 0.5 * variance) * dt + Math.sqrt(variance) * sqrtDt * (zPrice[p] as number));
+            const growth = Math.exp(
+                (rate - 0.5 * variance) * dt + Math.sqrt(variance) * sqrtDt * (zPrice[p] as number),
+            );
             prices[p] = (prices[p] as number) * growth;
         }
-        yield frame(`Advance every price by its log-normal increment; mean price ${round6(prices.reduce((a, b) => a + b, 0) / paths)}.`, 6, {
-            step: t,
-            meanPrice: round6(prices.reduce((a, b) => a + b, 0) / paths),
-        });
+        yield frame(
+            `Advance every price by its log-normal increment; mean price ${round6(prices.reduce((a, b) => a + b, 0) / paths)}.`,
+            5,
+            {
+                step: t,
+                meanPrice: round6(prices.reduce((a, b) => a + b, 0) / paths),
+            },
+        );
     }
 
     meanPayoff = prices.reduce((sum, price) => sum + Math.max(0, price - strike), 0) / paths;
     priceEstimate = Math.exp(-rate * maturity) * meanPayoff;
     yield frame(
         `Average payoff max(S_T - ${strike}, 0) is ${round6(meanPayoff)}; discounting by e^{-${rate}·${maturity}} is next.`,
-        7,
+        6,
         { meanPayoff: round6(meanPayoff) },
     );
 
-    yield frame(`Done: estimated call price ${round6(priceEstimate)} from ${paths} path(s).`, 8, {
+    yield frame(`Done: estimated call price ${round6(priceEstimate)} from ${paths} path(s).`, 7, {
         price: round6(priceEstimate),
         meanPayoff: round6(meanPayoff),
     });
@@ -254,8 +269,7 @@ const module: AlgorithmModule = {
         "for each time step",
         "  draw independent normals z_v and z_s for every path",
         "  correlate them: z_s <- rho·z_v + sqrt(1 - rho^2)·z_s",
-        "  update variance: v <- max(0, v + kappa(theta - v)dt + xi sqrt(v) sqrt(dt) z_v)",
-        "  update price: S <- S · exp((r - v/2)dt + sqrt(v) sqrt(dt) z_s)",
+        "  update variance: v <- max(0, v + kappa(theta - v)dt + xi sqrt(v) sqrt(dt) z_v);   update price: S <- S · exp((r - v/2)dt + sqrt(v) sqrt(dt) z_s)",
         "estimate the price as e^{-rT} times the mean payoff max(S_T - K, 0)",
         "done: report the estimated price and the mean terminal statistics",
     ],

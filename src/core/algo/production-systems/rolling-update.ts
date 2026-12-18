@@ -81,10 +81,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Updating ${total} instances in batches of ${batchSize}, requiring ${minAvailable} available.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { total, batchSize, maxUnavailable, minAvailable, updated: 0, aborted: false, states: [...states] },
+        meta: {
+            total,
+            batchSize,
+            maxUnavailable,
+            minAvailable,
+            updated: 0,
+            aborted: false,
+            states: [...states],
+        },
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeBars(states, []),
+        edges: [],
+        description: `Marked all ${total} instance(s) as old; ${minAvailable} must stay available.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            total,
+            batchSize,
+            maxUnavailable,
+            minAvailable,
+            updated: 0,
+            aborted: false,
+            states: [...states],
+        },
+    };
+    step += 1;
+
+    let firstBatch = true;
     while (updated < total && !aborted) {
         const batch: number[] = [];
         for (let i = updated; i < Math.min(updated + batchSize, total); i += 1) {
@@ -92,6 +120,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         for (const i of batch) {
             states[i] = "updating";
+        }
+        if (firstBatch) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(states, batch),
+                edges: [],
+                description: `Draining batch [${batch.join(", ")}] and marking it updating.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    total,
+                    batchSize,
+                    maxUnavailable,
+                    minAvailable,
+                    updated,
+                    aborted: false,
+                    states: [...states],
+                },
+            };
+            step += 1;
         }
         const available = states.filter((s) => s !== "updating").length;
         const capacityOk = available >= minAvailable;
@@ -102,11 +150,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Restarting instances ${batch.join(", ")}; ${available} available, minimum ${minAvailable}.`,
             codeLineNumber: capacityOk ? 3 : 4,
             layout: "array",
-            meta: { total, batchSize, maxUnavailable, minAvailable, updated, aborted: false, states: [...states] },
+            meta: {
+                total,
+                batchSize,
+                maxUnavailable,
+                minAvailable,
+                updated,
+                aborted: false,
+                states: [...states],
+            },
         };
         step += 1;
 
         const batchHealthy = batch.every((i) => healthy[i] !== false);
+        if (firstBatch && capacityOk) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(states, batch),
+                edges: [],
+                description: `Availability holds; checking health of [${batch.join(", ")}]: ${batchHealthy ? "all healthy" : "a failure was found"}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    total,
+                    batchSize,
+                    maxUnavailable,
+                    minAvailable,
+                    updated,
+                    aborted: false,
+                    states: [...states],
+                },
+            };
+            step += 1;
+            firstBatch = false;
+        }
         if (!capacityOk || !batchHealthy) {
             for (const i of batch) {
                 states[i] = "old";
@@ -119,9 +196,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: capacityOk
                     ? `An instance in the batch failed its health check; the batch is rolled back.`
                     : `Availability would fall to ${available}, below the minimum ${minAvailable}; the batch is rolled back.`,
-                codeLineNumber: 5,
+                codeLineNumber: capacityOk ? 4 : 3,
                 layout: "array",
-                meta: { total, batchSize, maxUnavailable, minAvailable, updated, aborted: true, states: [...states] },
+                meta: {
+                    total,
+                    batchSize,
+                    maxUnavailable,
+                    minAvailable,
+                    updated,
+                    aborted: true,
+                    states: [...states],
+                },
             };
             step += 1;
             break;
@@ -136,9 +221,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(states, []),
             edges: [],
             description: `Batch healthy; ${updated} of ${total} instances now run the new version.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { total, batchSize, maxUnavailable, minAvailable, updated, aborted: false, states: [...states] },
+            meta: {
+                total,
+                batchSize,
+                maxUnavailable,
+                minAvailable,
+                updated,
+                aborted: false,
+                states: [...states],
+            },
         };
         step += 1;
     }
@@ -150,9 +243,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: aborted
             ? `Rollout paused after ${updated} instances; the batch was rolled back.`
             : `Rollout complete: all ${updated} instances run the new version.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { total, batchSize, maxUnavailable, minAvailable, updated, aborted, states: [...states] },
+        meta: {
+            total,
+            batchSize,
+            maxUnavailable,
+            minAvailable,
+            updated,
+            aborted,
+            states: [...states],
+        },
     };
 }
 
@@ -186,7 +287,12 @@ const module: AlgorithmModule = {
     name: "Rolling Update",
     category: "production-systems",
     complexity: { time: "O(n)", space: "O(n)" },
-    defaultInput: { total: 8, batchSize: 2, maxUnavailable: 2, healthy: [true, true, true, true, true, true, true, true] },
+    defaultInput: {
+        total: 8,
+        batchSize: 2,
+        maxUnavailable: 2,
+        healthy: [true, true, true, true, true, true, true, true],
+    },
     visualType: "array",
     run,
     pseudocode: [
@@ -194,8 +300,7 @@ const module: AlgorithmModule = {
         "mark every instance as old",
         "drain the next batch and mark it updating",
         "if available instances fall below the floor then roll back",
-        "otherwise check each restarted instance for health",
-        "if any health check fails then roll back the batch",
+        "otherwise check each restarted instance for health, rolling back if any fails",
         "commit healthy instances and advance to the next batch",
         "done: report the updated count and any abort",
     ],

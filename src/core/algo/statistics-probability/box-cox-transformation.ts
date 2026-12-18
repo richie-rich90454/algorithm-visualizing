@@ -29,7 +29,12 @@ function transform(x: number, lambda: number): number {
     return Math.abs(lambda) < 1e-12 ? Math.log(x) : (x ** lambda - 1) / lambda;
 }
 
-function makeBars(values: number[], lambda: number, states: Map<number, EntityState>, done: boolean): VisualEntity[] {
+function makeBars(
+    values: number[],
+    lambda: number,
+    states: Map<number, EntityState>,
+    done: boolean,
+): VisualEntity[] {
     return values.map((value, index) => ({
         id: `bar-${index}`,
         type: "bar" as const,
@@ -47,7 +52,7 @@ function makeBars(values: number[], lambda: number, states: Map<number, EntitySt
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; lambda?: number } | null) ?? {};
     const values: number[] = Array.isArray(task.values)
-        ? task.values.map((v) => Math.max(1e-6, Number(v) || 1e-6))
+        ? task.values.slice(0, 500).map((v) => Math.max(1e-6, Number(v) || 1e-6))
         : [1, 2, 4, 8, 16, 32];
     const lambda = typeof task.lambda === "number" ? task.lambda : 0.5;
     const n = values.length;
@@ -69,17 +74,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, lambda, transformed: values.map((v) => transform(v, lambda)), ...extra },
     });
 
-    yield frame(new Map(), false, `Applying the Box-Cox transform with lambda ${lambda} to ${n} positive value(s).`, 0);
+    yield frame(
+        new Map(),
+        false,
+        `Applying the Box-Cox transform with lambda ${lambda} to ${n} positive value(s).`,
+        0,
+    );
+    step += 1;
+
+    yield frame(
+        new Map(),
+        false,
+        Math.abs(lambda) < 1e-12
+            ? "Lambda is zero within tolerance, so every value uses the natural logarithm branch."
+            : `Lambda ${lambda} is nonzero, so every value uses (x^lambda - 1)/lambda.`,
+        1,
+    );
     step += 1;
 
     for (let i = 0; i < n; i += 1) {
         const value = values[i] ?? 0;
         const output = transform(value, lambda);
-        yield frame(new Map([[i, "comparing"]]), false, `Value ${value.toFixed(3)} maps to ${output.toFixed(4)} under the power transform.`, 2, { current: i });
+        yield frame(
+            new Map([[i, "comparing"]]),
+            false,
+            `Value ${value.toFixed(3)} maps to ${output.toFixed(4)} under the power transform.`,
+            2 + (i % 2),
+            { current: i },
+        );
         step += 1;
     }
 
-    yield frame(new Map(), true, `Transformed all ${n} value(s) with lambda ${lambda}; the log case is used when lambda is zero.`, 4);
+    yield frame(
+        new Map(),
+        true,
+        `Transformed all ${n} value(s) with lambda ${lambda}; the log case is used when lambda is zero.`,
+        4,
+    );
 }
 
 /** The Box-Cox transformation module. */

@@ -55,7 +55,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["C", 0.4],
         ],
     };
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat().map(([to]) => to)])];
+    const labels = [
+        ...new Set([
+            ...Object.keys(adjacency),
+            ...Object.values(adjacency)
+                .flat()
+                .map(([to]) => to),
+        ]),
+    ];
     const nodes: VisualEntity[] = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
     const edges: VisualEdge[] = makeWeightedEdges(adjacency);
     for (const edge of edges) edge.directed = true;
@@ -81,7 +88,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         for (const node of nodes) {
             const label = String(node.metadata.label);
-            node.state = activeNow.has(label) ? "sorted" : newlyActive.has(label) ? "comparing" : "unvisited";
+            node.state = newlyActive.has(label)
+                ? "comparing"
+                : activeNow.has(label)
+                  ? "sorted"
+                  : "unvisited";
         }
         for (const edge of edges) edge.state = usedEdges.has(edge.id) ? "path" : "idle";
         return {
@@ -102,7 +113,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield emit(active, new Set(), new Set(), `Linear threshold diffusion starts with ${active.size} active vertex(es).`, 0);
+    yield emit(
+        active,
+        new Set(),
+        new Set(),
+        `Linear threshold diffusion starts with ${active.size} active vertex(es).`,
+        0,
+    );
     step += 1;
 
     let rounds = 0;
@@ -139,7 +156,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
 
-        if (newly.size === 0) break;
+        if (newly.size === 0) {
+            yield emit(
+                active,
+                new Set(),
+                new Set(),
+                "No vertex reaches its threshold: the process has settled.",
+                3,
+            );
+            step += 1;
+            break;
+        }
         for (const label of newly) active.add(label);
         rounds += 1;
         yield emit(
@@ -219,11 +246,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start from the seed set of active vertices",
         "sum incoming weighted influence for every inactive vertex",
-        "activate any vertex whose sum reaches its threshold",
-        "apply all activations of the round simultaneously",
+        "activate any vertex whose sum reaches its threshold, applying all activations of the round simultaneously",
         "repeat while at least one vertex activated",
-        "report the settled active set",
-        "done: diffusion has reached a fixed point",
+        "done: report the settled active set",
     ],
 };
 

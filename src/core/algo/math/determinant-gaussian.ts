@@ -80,11 +80,13 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { matrix?: number[][] } | null) ?? {};
-    const raw = Array.isArray(task.matrix) ? task.matrix : [
-        [2, 1, 3],
-        [1, 3, 2],
-        [3, 1, 4],
-    ];
+    const raw = Array.isArray(task.matrix)
+        ? task.matrix
+        : [
+              [2, 1, 3],
+              [1, 3, 2],
+              [3, 1, 4],
+          ];
     const n = raw.length;
     const matrix: number[][] = raw.slice(0, n).map((row, index) => {
         const source = Array.isArray(row) ? row : [];
@@ -116,6 +118,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let swaps = 0;
 
     for (let col = 0; col < n; col += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(matrix, col, col, false),
+            edges: [],
+            description: `Column ${col}: choose a pivot and process the column.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: n,
+                cols: n,
+                matrix: flatten(matrix),
+                det: product * sign,
+                swaps,
+                pivot: col,
+            },
+        };
+        step += 1;
+
         let pivot = col;
         for (let row = col + 1; row < n; row += 1) {
             if (Math.abs(matrix[row]?.[col] ?? 0) > Math.abs(matrix[pivot]?.[col] ?? 0)) {
@@ -173,6 +193,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         product *= pivotValue;
+        yield {
+            stepNumber: step,
+            entities: makeCells(matrix, col, col, false),
+            edges: [],
+            description: `Multiply the running product by pivot ${pivotValue.toFixed(2)}: partial determinant ${(product * sign).toFixed(4)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: n,
+                cols: n,
+                matrix: flatten(matrix),
+                det: product * sign,
+                swaps,
+                pivot: col,
+            },
+        };
+        step += 1;
+
         for (let row = col + 1; row < n; row += 1) {
             const factor = (matrix[row]?.[col] ?? 0) / pivotValue;
             for (let c = col; c < n; c += 1) {
@@ -184,8 +222,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeCells(matrix, -1, -1, false),
             edges: [],
-            description: `Column ${col}: pivot ${pivotValue.toFixed(2)}, multiplied into the product and eliminated below; partial product ${(product * sign).toFixed(4)}.`,
-            codeLineNumber: 3,
+            description: `Column ${col}: eliminate every entry below the pivot with row operations; partial product ${(product * sign).toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows: n,
@@ -205,7 +243,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(matrix, -1, -1, true),
         edges: [],
         description: `Done: the triangular diagonal product ${Math.abs(product).toFixed(4)} with ${swaps} row swap(s) gives determinant ${determinant.toFixed(4)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: n,
@@ -259,10 +297,11 @@ const module: AlgorithmModule = {
     pseudocode: [
         "copy the matrix and set the product and sign to one",
         "for each column from left to right",
-        "if the pivot is zero, the determinant is zero; select the largest magnitude entry as the pivot; if rows were swapped, negate the sign",
-        "multiply the running product by the pivot value; eliminate every entry below the pivot with row operations",
+        "if the pivot is zero the determinant is zero; otherwise select the largest magnitude entry and negate the sign on a swap",
+        "multiply the running product by the pivot value",
+        "eliminate every entry below the pivot with row operations",
         "done: report the product times the sign as the determinant",
-        ],
+    ],
 };
 
 export default module;

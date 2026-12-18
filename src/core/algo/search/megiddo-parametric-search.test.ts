@@ -18,7 +18,9 @@ describe("MegiddoParametricSearch", () => {
             const sorted = [...values].sort((a, b) => a - b);
             for (let k = 1; k <= len; k += 1) {
                 const frames = [...megiddo.run({ values, k })];
-                expect(frames.at(-1)?.meta.answer, `k=${k} of ${values.join(",")}`).toBe(sorted[k - 1]);
+                expect(frames.at(-1)?.meta.answer, `k=${k} of ${values.join(",")}`).toBe(
+                    sorted[k - 1],
+                );
             }
         }
     });

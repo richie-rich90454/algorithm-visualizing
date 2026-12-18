@@ -46,7 +46,12 @@ function makeBars(values: number[], states: Map<number, EntityState>): VisualEnt
 }
 
 /** Mark every index in [lo, hi) with the given state. */
-function markRange(states: Map<number, EntityState>, lo: number, hi: number, state: EntityState): void {
+function markRange(
+    states: Map<number, EntityState>,
+    lo: number,
+    hi: number,
+    state: EntityState,
+): void {
     for (let i = lo; i < hi; i += 1) {
         states.set(i, state);
     }
@@ -64,7 +69,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const frames: VisualFrame[] = [];
     let step = 0;
-    const push = (states: Map<number, EntityState>, description: string, line: number, extra: MetaExtra): void => {
+    const push = (
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        extra: MetaExtra,
+    ): void => {
         frames.push({
             stepNumber: step,
             entities: makeBars(arr, states),
@@ -136,7 +146,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const runStates = new Map<number, EntityState>();
             starts.forEach((start, index) => {
-                markRange(runStates, start, Math.min(hi, start + runSize), index % 2 === 0 ? "visited" : "active");
+                markRange(
+                    runStates,
+                    start,
+                    Math.min(hi, start + runSize),
+                    index % 2 === 0 ? "visited" : "active",
+                );
             });
             push(
                 runStates,
@@ -174,7 +189,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             const doneStates = new Map<number, EntityState>();
             markRange(doneStates, lo, hi, "sorted");
-            push(doneStates, `Funnel complete: [${lo}, ${hi}) is one sorted run.`, 3, { phase: "merged", runCount: 1 });
+            push(doneStates, `Funnel complete: [${lo}, ${hi}) is one sorted run.`, 3, {
+                phase: "merged",
+                runCount: 1,
+            });
         };
 
         sortRange(0, arr.length);
@@ -182,7 +200,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalStates = new Map<number, EntityState>();
     markRange(finalStates, 0, arr.length, "sorted");
-    push(finalStates, "All runs merged; the array is in nondecreasing order.", 4, { phase: "done", runCount: 1 });
+    push(finalStates, "All runs merged; the array is in nondecreasing order.", 4, {
+        phase: "done",
+        runCount: 1,
+    });
 
     for (const frame of frames) {
         yield frame;

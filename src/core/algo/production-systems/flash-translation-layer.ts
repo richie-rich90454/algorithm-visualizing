@@ -53,7 +53,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (b === exclude) continue;
             for (let p = 0; p < PAGES; p += 1) {
                 const index = b * PAGES + p;
-                if (pageLogical[index] === -1 && !pageInvalid[index] && blockErase[b]! < bestErase) {
+                if (
+                    pageLogical[index] === -1 &&
+                    !pageInvalid[index] &&
+                    blockErase[b]! < bestErase
+                ) {
                     bestErase = blockErase[b]!;
                     best = index;
                 }
@@ -140,7 +144,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (freePages <= PAGES && !stalled) {
             let victim = -1;
             for (let b = 0; b < BLOCKS; b += 1) {
-                if (blockInvalid[b]! > 0 && (victim < 0 || blockInvalid[b]! > blockInvalid[victim]!)) {
+                if (
+                    blockInvalid[b]! > 0 &&
+                    (victim < 0 || blockInvalid[b]! > blockInvalid[victim]!)
+                ) {
                     victim = b;
                 }
             }
@@ -180,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: entities(victim, highlight),
                 edges: [],
                 description: `Copied the victim's valid pages into free pages elsewhere and updated the map.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "grid",
                 meta: meta({ write: w, logical, victim }),
             };
@@ -205,7 +212,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: entities(),
                 edges: [],
                 description: `Erased block ${victim}; it now has ${blockErase[victim]} erase(s) and ${freePages} page(s) are free.`,
-                codeLineNumber: 4,
+                codeLineNumber: 2,
                 layout: "grid",
                 meta: meta({ write: w, logical, victim }),
             };
@@ -226,7 +233,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entities(-1, new Set(), target),
             edges: [],
             description: `Wrote logical page ${logical} to physical page ${target} and invalidated its old copy.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "grid",
             meta: meta({ write: w, logical }),
         };
@@ -237,7 +244,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: entities(),
             edges: [],
             description: `Map now points logical page ${logical} at physical page ${map.get(logical)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "grid",
             meta: meta({ write: w, logical }),
         };
@@ -250,7 +257,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities(),
         edges: [],
         description: `Done after ${writes} write(s): ${gcCount} garbage collection(s), ${collected} total erases, ${freePages} free page(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "grid",
         meta: meta({ write: writes - 1 }),
     };
@@ -292,9 +299,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize the physical blocks and clear the logical-to-physical map",
         "for each logical page write",
-        "if free physical pages fall below two blocks, choose the block with the most invalid pages",
-        "copy the victim's valid pages into free pages elsewhere and update the map",
-        "erase the victim block and count the erase",
+        "if free physical pages fall below two blocks, choose the block with the most invalid pages; copy the victim's valid pages into free pages elsewhere and update the map; erase the victim block and count the erase",
         "invalidate the page's old physical copy and write the new data",
         "record the logical-to-physical mapping",
         "done: report the map, erase counts, and collected pages",

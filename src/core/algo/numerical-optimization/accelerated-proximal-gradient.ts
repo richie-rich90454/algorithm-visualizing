@@ -50,8 +50,12 @@ function makeBars(x: Vec2, value: number, step: number): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
-    const lambda = Number.isFinite(task.lambda) && Number(task.lambda) >= 0 ? Number(task.lambda) : 0.5;
-    const iterations = Math.min(1000, Math.max(1, Math.floor(Number(task.iterations ?? 200)) || 200));
+    const lambda =
+        Number.isFinite(task.lambda) && Number(task.lambda) >= 0 ? Number(task.lambda) : 0.5;
+    const iterations = Math.min(
+        1000,
+        Math.max(1, Math.floor(Number(task.iterations ?? 200)) || 200),
+    );
     // A = [[1,1],[0,1]], so A^T A has largest eigenvalue (3+sqrt5)/2.
     const L = (3 + Math.sqrt(5)) / 2;
     const step = 1 / L;
@@ -71,37 +75,129 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let stepNo = 1;
+    let frameNo = 1;
     for (; stepNo <= iterations; stepNo += 1) {
         const gy: Vec2 = [y[0] + y[1] - 3, y[0] + 2 * y[1] - 5];
+        if (stepNo === 1) {
+            yield {
+                stepNumber: frameNo,
+                entities: makeBars(y, objective(y, lambda), step),
+                edges: [],
+                description: `Gradient at the extrapolated point y=(${y[0].toFixed(4)}, ${y[1].toFixed(4)}): (${gy[0].toFixed(4)}, ${gy[1].toFixed(4)}).`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    x: [...y],
+                    objective: objective(y, lambda),
+                    stepSize: step,
+                    lambda,
+                    iteration: 0,
+                    momentum: t,
+                },
+            };
+            frameNo += 1;
+        }
         const z0 = y[0] - step * gy[0];
         const z1 = y[1] - step * gy[1];
         const next: Vec2 = [soft(z0, lambda * step), soft(z1, lambda * step)];
+        if (stepNo === 1) {
+            yield {
+                stepNumber: frameNo,
+                entities: makeBars(next, objective(next, lambda), step),
+                edges: [],
+                description: `Gradient step then soft thresholding gives x=(${next[0].toFixed(4)}, ${next[1].toFixed(4)}).`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    x: [...next],
+                    objective: objective(next, lambda),
+                    stepSize: step,
+                    lambda,
+                    iteration: 0,
+                    momentum: t,
+                },
+            };
+            frameNo += 1;
+        }
         const tNext = (1 + Math.sqrt(1 + 4 * t * t)) / 2;
         const beta = (t - 1) / tNext;
+        if (stepNo === 1) {
+            yield {
+                stepNumber: frameNo,
+                entities: makeBars(next, objective(next, lambda), step),
+                edges: [],
+                description: `Momentum grows from ${t.toFixed(4)} to ${tNext.toFixed(4)} (weight ${beta.toFixed(4)}).`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    x: [...next],
+                    objective: objective(next, lambda),
+                    stepSize: step,
+                    lambda,
+                    iteration: 0,
+                    momentum: tNext,
+                },
+            };
+            frameNo += 1;
+        }
         const nextY: Vec2 = [next[0] + beta * (next[0] - x[0]), next[1] + beta * (next[1] - x[1])];
+        if (stepNo === 1) {
+            yield {
+                stepNumber: frameNo,
+                entities: makeBars(nextY, objective(nextY, lambda), step),
+                edges: [],
+                description: `Extrapolate to y=(${nextY[0].toFixed(4)}, ${nextY[1].toFixed(4)}) using the momentum weight.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    x: [...nextY],
+                    objective: objective(nextY, lambda),
+                    stepSize: step,
+                    lambda,
+                    iteration: 0,
+                    momentum: tNext,
+                },
+            };
+            frameNo += 1;
+        }
         x = next;
         y = nextY;
         t = tNext;
 
         yield {
-            stepNumber: stepNo,
+            stepNumber: frameNo,
             entities: makeBars(x, objective(x, lambda), step),
             edges: [],
             description: `Iteration ${stepNo}: x=(${x[0].toFixed(7)}, ${x[1].toFixed(7)}), objective ${objective(x, lambda).toFixed(9)}, momentum t=${t.toFixed(2)}.`,
-            codeLineNumber: stepNo === 1 ? 3 : 6,
+            codeLineNumber: 5,
             layout: "array",
-            meta: { x: [...x], objective: objective(x, lambda), stepSize: step, lambda, iteration: stepNo, momentum: t },
+            meta: {
+                x: [...x],
+                objective: objective(x, lambda),
+                stepSize: step,
+                lambda,
+                iteration: stepNo,
+                momentum: t,
+            },
         };
+        frameNo += 1;
     }
 
     yield {
-        stepNumber: stepNo,
+        stepNumber: frameNo,
         entities: makeBars(x, objective(x, lambda), step),
         edges: [],
         description: `After ${iterations} iterations x=(${x[0].toFixed(8)}, ${x[1].toFixed(8)}) with objective ${objective(x, lambda).toFixed(10)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "array",
-        meta: { x: [...x], objective: objective(x, lambda), stepSize: step, lambda, iteration: iterations, momentum: t },
+        meta: {
+            x: [...x],
+            objective: objective(x, lambda),
+            stepSize: step,
+            lambda,
+            iteration: iterations,
+            momentum: t,
+        },
     };
 }
 
@@ -138,8 +234,7 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the regularization weight and iteration count",
-        "set the iterate and extrapolated point to zero and momentum to one",
+        "set x, y to zero and momentum t to one; read lambda and iteration count",
         "compute the smooth gradient at the extrapolated point",
         "take a gradient step and apply soft thresholding",
         "update the momentum parameter from the previous value",

@@ -55,9 +55,15 @@ function layer(state: Complex[], qubit: number): Complex[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TransformInput | null) ?? {};
-    const qubits = Math.max(2, Math.min(4, typeof task.qubits === "number" ? Math.round(task.qubits) : 3));
+    const qubits = Math.max(
+        2,
+        Math.min(4, typeof task.qubits === "number" ? Math.round(task.qubits) : 3),
+    );
     const size = 2 ** qubits;
-    const basis = Math.max(0, Math.min(size - 1, typeof task.basis === "number" ? Math.floor(task.basis) : 0));
+    const basis = Math.max(
+        0,
+        Math.min(size - 1, typeof task.basis === "number" ? Math.floor(task.basis) : 0),
+    );
     const flat = (amps: Complex[]): number[] => amps.flatMap((z) => [z[0], z[1]]);
     const metaFor = (amps: Complex[], applied: number, done: boolean) => ({
         qubits,
@@ -70,7 +76,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         done,
     });
 
-    let state: Complex[] = Array.from({ length: size }, (_, i) => [i === basis ? 1 : 0, 0] as Complex);
+    let state: Complex[] = Array.from(
+        { length: size },
+        (_, i) => [i === basis ? 1 : 0, 0] as Complex,
+    );
     yield {
         stepNumber: 0,
         entities: makeBars(state, basis, false),
@@ -81,10 +90,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: metaFor(state, 0, false),
     };
 
+    yield {
+        stepNumber: 1,
+        entities: makeBars(state, basis, false),
+        edges: [],
+        description: `The input state has a single amplitude of one at index ${basis}; every other amplitude is zero.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: metaFor(state, 0, false),
+    };
+
     for (let q = 0; q < qubits; q += 1) {
         state = layer(state, q);
         yield {
-            stepNumber: q + 1,
+            stepNumber: q + 2,
             entities: makeBars(state, -1, false),
             edges: [],
             description: `Applied Hadamard to qubit ${q}: each pair of amplitudes is now added and subtracted with a factor of one over the square root of two.`,
@@ -103,14 +122,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         return bits % 2 === 0 ? 1 : -1;
     };
+    const signs = state.map((_z, i) => sign(i));
     yield {
-        stepNumber: qubits + 1,
+        stepNumber: qubits + 2,
+        entities: makeBars(state, -1, false),
+        edges: [],
+        description: `Recorded the amplitudes after the final layer; the parity signs are ${signs.map((s) => (s > 0 ? "+" : "-")).join("")}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { ...metaFor(state, qubits, false), signs },
+    };
+
+    yield {
+        stepNumber: qubits + 3,
         entities: makeBars(state, -1, true),
         edges: [],
         description: `The Walsh-Hadamard transform is complete: every outcome has probability ${(1 / size).toFixed(4)} and signs follow the bitwise dot product with the input.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { ...metaFor(state, qubits, true), signs: state.map((_z, i) => sign(i)) },
+        meta: { ...metaFor(state, qubits, true), signs },
     };
 }
 
@@ -149,9 +179,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose n and the input basis index, then size the state vector to 2^n",
         "set a single amplitude to one at the input index",
-        "for each qubit q from zero to n-1",
-        "pair amplitudes whose indices differ in bit q",
-        "replace each pair by its sum and difference over the square root of two",
+        "for each qubit apply a Hadamard layer, pairing amplitudes and replacing each pair by sum and difference over sqrt two",
         "record the amplitudes after the layer",
         "done: report the uniform magnitudes and parity signs",
     ],

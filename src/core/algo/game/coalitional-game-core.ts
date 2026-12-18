@@ -26,7 +26,15 @@ function keyOf(subset: number[]): string {
 function buildGame(players: number, raw: Record<string, number>): Game {
     const values = new Map<string, number>();
     for (const [key, value] of Object.entries(raw)) {
-        values.set(key.split(",").filter((s) => s.trim() !== "").map(Number).sort((a, b) => a - b).join(","), Number(value));
+        values.set(
+            key
+                .split(",")
+                .filter((s) => s.trim() !== "")
+                .map(Number)
+                .sort((a, b) => a - b)
+                .join(","),
+            Number(value),
+        );
     }
     const all = Array.from({ length: players }, (_, i) => i);
     const coalitions: number[][] = [];
@@ -56,7 +64,8 @@ function enumerateImputations(game: Game, step: number): number[][] {
             return;
         }
         const floor = Math.max(lower[index], 0);
-        for (let x = floor; x <= remaining; x += step) visit(index + 1, remaining - x, [...current, x]);
+        for (let x = floor; x <= remaining && out.length < 2000; x += step)
+            visit(index + 1, remaining - x, [...current, x]);
     };
     if (step > 0) visit(0, game.vAll, []);
     return out;
@@ -91,11 +100,20 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { players?: number; values?: Record<string, number>; step?: number } | null) ?? {};
-    const players = Math.min(5, Math.max(2, Math.floor(typeof task.players === "number" ? task.players : 3)));
+    const task =
+        (input as { players?: number; values?: Record<string, number>; step?: number } | null) ??
+        {};
+    const players = Math.min(
+        5,
+        Math.max(2, Math.floor(typeof task.players === "number" ? task.players : 3)),
+    );
     const values: Record<string, number> = task.values ?? {
-        "0": 0, "1": 0, "2": 0,
-        "0,1": 4, "0,2": 4, "1,2": 4,
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "0,1": 4,
+        "0,2": 4,
+        "1,2": 4,
         "0,1,2": 6,
     };
     const step = Math.max(1, Math.floor(typeof task.step === "number" ? task.step : 1));
@@ -111,7 +129,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Testing the core of a ${players}-player game with v(N)=${game.vAll} over ${candidates.length} candidate imputations.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: Math.min(12, survivors.length), cols: players, players, vAll: game.vAll, candidates: candidates.length, survivors: survivors.length, core: [], nonempty: false },
+        meta: {
+            rows: Math.min(12, survivors.length),
+            cols: players,
+            players,
+            vAll: game.vAll,
+            candidates: candidates.length,
+            survivors: survivors.length,
+            core: [],
+            nonempty: false,
+        },
+    };
+    stepNo += 1;
+    yield {
+        stepNumber: stepNo,
+        entities: makeCells(survivors, players, null, false),
+        edges: [],
+        description: `Enumerate imputations that sum to v(N)=${game.vAll} in steps of ${step}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: Math.min(12, survivors.length),
+            cols: players,
+            players,
+            vAll: game.vAll,
+            candidates: candidates.length,
+            survivors: survivors.length,
+            core: [],
+            nonempty: false,
+        },
+    };
+    stepNo += 1;
+    yield {
+        stepNumber: stepNo,
+        entities: makeCells(survivors, players, null, false),
+        edges: [],
+        description:
+            "Keep only nonnegative imputations that pay every player at least their singleton value.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: Math.min(12, survivors.length),
+            cols: players,
+            players,
+            vAll: game.vAll,
+            candidates: candidates.length,
+            survivors: survivors.length,
+            core: [],
+            nonempty: false,
+        },
     };
     stepNo += 1;
 
@@ -119,6 +185,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (coalition.length === 0 || coalition.length === players) continue;
         const required = valueOf(game, coalition);
         const before = survivors.length;
+        yield {
+            stepNumber: stepNo,
+            entities: makeCells(survivors, players, new Set(coalition), false),
+            edges: [],
+            description: `Check proper coalition {${coalition.join(",")}} against its value ${required}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: Math.min(12, survivors.length),
+                cols: players,
+                players,
+                vAll: game.vAll,
+                candidates: candidates.length,
+                survivors: survivors.length,
+                core: [],
+                nonempty: false,
+                coalition: [...coalition],
+                required,
+            },
+        };
+        stepNo += 1;
         survivors = survivors.filter((allocation) => {
             let sum = 0;
             for (const member of coalition) sum += allocation[member] ?? 0;
@@ -129,7 +216,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(survivors, players, new Set(coalition), false),
             edges: [],
             description: `Coalition {${coalition.join(",")}} must receive at least ${required}; ${before - survivors.length} imputation(s) eliminated, ${survivors.length} remain.`,
-            codeLineNumber: 3,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
                 rows: Math.min(12, survivors.length),
@@ -151,9 +238,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: stepNo,
         entities: makeCells(survivors, players, null, true),
         edges: [],
-        description: survivors.length === 0
-            ? `The core is empty: no imputation satisfies every coalition constraint.`
-            : `The core contains ${survivors.length} imputation(s), shown as payoff rows.`,
+        description: `After all coalition constraints, ${survivors.length} imputation(s) survive and form the core.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: Math.min(12, survivors.length),
+            cols: players,
+            players,
+            vAll: game.vAll,
+            candidates: candidates.length,
+            survivors: survivors.length,
+            core: survivors.map((s) => s.join(",")),
+            nonempty: survivors.length > 0,
+        },
+    };
+    stepNo += 1;
+
+    yield {
+        stepNumber: stepNo,
+        entities: makeCells(survivors, players, null, true),
+        edges: [],
+        description:
+            survivors.length === 0
+                ? `The core is empty: no imputation satisfies every coalition constraint.`
+                : `The core contains ${survivors.length} imputation(s), shown as payoff rows.`,
         codeLineNumber: 6,
         layout: "grid",
         meta: {

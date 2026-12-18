@@ -27,9 +27,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run: function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const task = (input as { weights?: number[] } | null) ?? {};
-        const raw = Array.isArray(task.weights) && task.weights.length > 0
-            ? task.weights.filter((w) => Number.isFinite(w) && w >= 0).slice(0, 8)
-            : [8, 5, 3, 2, 1];
+        const raw =
+            Array.isArray(task.weights) && task.weights.length > 0
+                ? task.weights.filter((w) => Number.isFinite(w) && w >= 0).slice(0, 8)
+                : [8, 5, 3, 2, 1];
         const weights = raw.length > 0 ? [...raw].sort((a, b) => b - a) : [8, 5, 3, 2, 1];
         const n = weights.length;
         const maxLevel = 2 * n + 2;
@@ -47,7 +48,12 @@ const module: AlgorithmModule = {
         }
         const memo = new Map<string, number>();
         const trace: Trace[] = [];
-        const solve = (level: number, available: number, scheduled: number, used: number): number => {
+        const solve = (
+            level: number,
+            available: number,
+            scheduled: number,
+            used: number,
+        ): number => {
             if (used >= n) return 0;
             if (level > maxLevel) return INF;
             const a = Math.min(available, n - used);
@@ -74,7 +80,15 @@ const module: AlgorithmModule = {
                 }
             }
             memo.set(key, best);
-            trace.push({ level, available: a, scheduled: b, used, internal: bestInternal, leaves: bestLeaves, best });
+            trace.push({
+                level,
+                available: a,
+                scheduled: b,
+                used,
+                internal: bestInternal,
+                leaves: bestLeaves,
+                best,
+            });
             return best;
         };
 
@@ -96,7 +110,11 @@ const module: AlgorithmModule = {
                 const fields = row === level ? [available, scheduled, leaves, cost] : [0, 0, 0, 0];
                 for (let col = 0; col < 4; col += 1) {
                     const isCurrent = row === level;
-                    const state: EntityState = isCurrent ? (col === 3 ? "sorted" : "active") : "idle";
+                    const state: EntityState = isCurrent
+                        ? col === 3
+                            ? "sorted"
+                            : "active"
+                        : "idle";
                     entities.push({
                         id: `cell-${row}-${col}`,
                         type: "cell" as const,
@@ -188,7 +206,7 @@ const module: AlgorithmModule = {
                 entry.used,
                 entry.best,
                 `Memoize level ${entry.level} frontier (${entry.available}, ${entry.scheduled}, ${entry.used}) = ${entry.best}.`,
-                6,
+                2,
             );
         }
 
@@ -199,17 +217,16 @@ const module: AlgorithmModule = {
             n,
             bestCost,
             `Done: the minimum weighted code length is ${bestCost}.`,
-            7,
+            6,
         );
     },
     pseudocode: [
         "sort the symbol weights from largest to smallest",
         "start at cost level zero with one available node",
-        "for each cost level in increasing order",
+        "for each cost level in increasing order: keep the cheapest cost for each frontier state",
         "choose how many available nodes become internal",
         "the rest become leaves at this cost and take the next largest weights",
         "internal nodes schedule one child one level later and one two levels later",
-        "keep the cheapest cost for each frontier state",
         "done: the best cost is the minimum weighted code length",
     ],
     education: {

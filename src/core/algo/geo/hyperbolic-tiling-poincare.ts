@@ -51,8 +51,7 @@ function distance2(u: P, v: P): number {
 
 /** Hyperbolic distance in the Poincaré disk. */
 function hyperbolicDistance(u: P, v: P): number {
-    const argument =
-        1 + (2 * distance2(u, v)) / ((1 - norm2(u)) * (1 - norm2(v)));
+    const argument = 1 + (2 * distance2(u, v)) / ((1 - norm2(u)) * (1 - norm2(v)));
     return Math.acosh(Math.max(1, argument));
 }
 
@@ -128,6 +127,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const q = Math.max(3, Math.round(task.q ?? 4));
     const depth = Math.max(1, Math.min(6, Math.round(task.depth ?? DEPTH)));
 
+    if ((p - 2) * (q - 2) <= 4) {
+        yield {
+            stepNumber: 0,
+            entities: [],
+            edges: [],
+            description: `{${p}, ${q}} is not a hyperbolic tiling – nothing to draw.`,
+            codeLineNumber: 0,
+            layout: "point",
+            meta: { p, q },
+        };
+        return;
+    }
+
     const angleA = Math.PI / p;
     const angleB = Math.PI / q;
 
@@ -177,7 +189,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const snapshot = (extraNodes: VisualEntity[] = []) => ({
-        entities: [...vertices.map((point, index) => node(`v-${index}`, point, "visited")), ...extraNodes],
+        entities: [
+            ...vertices.map((point, index) => node(`v-${index}`, point, "visited")),
+            ...extraNodes,
+        ],
         edges: edges.map((edge) => ({ ...edge })),
     });
 

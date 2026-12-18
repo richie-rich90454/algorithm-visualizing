@@ -36,7 +36,12 @@ interface MgfInput {
 }
 
 /** Build bars for the M(t) curve. */
-function makeBars(ts: number[], mgf: Array<number | null>, current: number, done: boolean): VisualEntity[] {
+function makeBars(
+    ts: number[],
+    mgf: Array<number | null>,
+    current: number,
+    done: boolean,
+): VisualEntity[] {
     return ts.map((t, index) => {
         const value = mgf[index] ?? 0;
         let state: EntityState = "idle";
@@ -48,7 +53,8 @@ function makeBars(ts: number[], mgf: Array<number | null>, current: number, done
         return {
             id: `bar-${index}`,
             type: "bar" as const,
-            label: mgf[index] === null ? `t=${t.toFixed(2)}` : `${t.toFixed(2)}: ${value.toFixed(3)}`,
+            label:
+                mgf[index] === null ? `t=${t.toFixed(2)}` : `${t.toFixed(2)}: ${value.toFixed(3)}`,
             value,
             state,
             x: 0,
@@ -64,11 +70,14 @@ function makeBars(ts: number[], mgf: Array<number | null>, current: number, done
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MgfInput | null) ?? {};
     const values: number[] = Array.isArray(task.values) ? [...task.values] : [0, 1];
-    const rawProbabilities: number[] = Array.isArray(task.probabilities) ? [...task.probabilities] : [0.4, 0.6];
+    const rawProbabilities: number[] = Array.isArray(task.probabilities)
+        ? [...task.probabilities]
+        : [0.4, 0.6];
     const probabilitySum = rawProbabilities.reduce((a, b) => a + b, 0);
-    const probabilities = probabilitySum === 0
-        ? rawProbabilities.map(() => 1 / rawProbabilities.length)
-        : rawProbabilities.map((p) => p / probabilitySum);
+    const probabilities =
+        probabilitySum === 0
+            ? rawProbabilities.map(() => 1 / rawProbabilities.length)
+            : rawProbabilities.map((p) => p / probabilitySum);
     const tMin = typeof task.tMin === "number" ? task.tMin : -2;
     const tMax = typeof task.tMax === "number" ? task.tMax : 2;
     const steps = Math.max(2, Math.floor(task.steps ?? 9));
@@ -89,6 +98,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { steps, ts, mgf: [] as number[], mean, secondMoment, variance },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(ts, unknown, -1, false),
+        edges: [],
+        description: `Probabilities normalized to sum to one: ${probabilities.map((p) => p.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { steps, ts, mgf: [] as number[], mean, secondMoment, variance },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(ts, unknown, -1, false),
+        edges: [],
+        description: `Mean ${mean.toFixed(4)} and second moment ${secondMoment.toFixed(4)} from the probabilities.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { steps, ts, mgf: [] as number[], mean, secondMoment, variance },
+    };
 
     const mgf: number[] = [];
     for (let i = 0; i < steps; i += 1) {
@@ -100,23 +127,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         mgf.push(value);
         const display = [...mgf, ...new Array<number | null>(steps - mgf.length).fill(null)];
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(ts, display, i, false),
             edges: [],
-            description: `M(${t.toFixed(3)}) = ${value.toFixed(6)} from the weighted exponentials.`,
-            codeLineNumber: 1,
+            description: `At t=${t.toFixed(3)}: weighted sum of exp(t x) over ${values.length} outcome(s) gives ${value.toFixed(6)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { steps, ts, mgf: [...mgf], mean, secondMoment, variance },
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(ts, display, i, false),
+            edges: [],
+            description: `Store M(${t.toFixed(3)}) = ${value.toFixed(6)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { steps, ts, mgf: [...mgf], mean, secondMoment, variance },
+        };
     }
 
+    const h = 1e-5;
+    const mgfAt = (delta: number): number =>
+        values.reduce((sum, x, i) => sum + (probabilities[i] ?? 0) * Math.exp(delta * x), 0);
+    const numericalFirst = (mgfAt(h) - mgfAt(-h)) / (2 * h);
+    yield {
+        stepNumber: step++,
+        entities: makeBars(ts, mgf, -1, false),
+        edges: [],
+        description: `Numerical derivative at zero ${numericalFirst.toFixed(4)} confirms the mean ${mean.toFixed(4)}.`,
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { steps, ts, mgf, mean, secondMoment, variance },
+    };
     yield {
         stepNumber: step,
         entities: makeBars(ts, mgf, -1, true),
         edges: [],
-        description: `M(0) = ${mgf[0]?.toFixed(6)}; mean ${mean.toFixed(4)}, second moment ${secondMoment.toFixed(4)}, variance ${variance.toFixed(4)}.`,
-        codeLineNumber: 4,
+        description: `Done: M(0) = ${mgf[ts.indexOf(0)]?.toFixed(6)}; mean ${mean.toFixed(4)}, second moment ${secondMoment.toFixed(4)}, variance ${variance.toFixed(4)}.`,
+        codeLineNumber: 6,
         layout: "array",
         meta: { steps, ts, mgf, mean, secondMoment, variance },
     };

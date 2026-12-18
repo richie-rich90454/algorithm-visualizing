@@ -7,7 +7,11 @@ import mod from "./mark-and-sweep-garbage-collection";
 import type { VisualFrame } from "@/types";
 
 /** Independent breadth-first reachability reference. */
-function reachable(objects: string[], refs: Record<string, string[]>, roots: string[]): Set<string> {
+function reachable(
+    objects: string[],
+    refs: Record<string, string[]>,
+    roots: string[],
+): Set<string> {
     const known = new Set(objects);
     const seen = new Set<string>();
     const queue = roots.filter((id) => known.has(id));
@@ -44,7 +48,11 @@ function checkFrames(frames: VisualFrame[], nObjects: number, nEdges: number): v
 
 describe("Mark and sweep garbage collection", () => {
     it("marks exactly the reachable set and collects the rest", () => {
-        const input = mod.defaultInput as { objects: string[]; refs: Record<string, string[]>; roots: string[] };
+        const input = mod.defaultInput as {
+            objects: string[];
+            refs: Record<string, string[]>;
+            roots: string[];
+        };
         const frames = [...mod.run(input)] as VisualFrame[];
         const edgeCount = Object.values(input.refs).reduce((s, list) => s + list.length, 0);
         checkFrames(frames, input.objects.length, edgeCount);
@@ -67,7 +75,9 @@ describe("Mark and sweep garbage collection", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames, 4, 4);
         const finalMeta = frames[frames.length - 1]?.meta;
-        expect(new Set(finalMeta?.["reachable"] as string[])).toEqual(new Set(["X", "Y", "Z", "W"]));
+        expect(new Set(finalMeta?.["reachable"] as string[])).toEqual(
+            new Set(["X", "Y", "Z", "W"]),
+        );
         expect(finalMeta?.["collected"]).toEqual([]);
     });
 

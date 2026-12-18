@@ -25,12 +25,17 @@ function checkFrames(frames: VisualFrame[]): void {
         expect(frame.meta).toBeDefined();
         const amps = frame.meta["amplitudes"] as number[];
         expect(amps.length).toBe(8);
-        expect(amps.reduce((sum, v, i) => (i % 2 === 0 ? sum + v ** 2 + amps[i + 1]! ** 2 : sum), 0)).toBeCloseTo(1, 10);
+        expect(
+            amps.reduce((sum, v, i) => (i % 2 === 0 ? sum + v ** 2 + amps[i + 1]! ** 2 : sum), 0),
+        ).toBeCloseTo(1, 10);
     });
 }
 
 function toPairs(flat: number[]): C[] {
-    return Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i] ?? 0, flat[2 * i + 1] ?? 0]);
+    return Array.from({ length: flat.length / 2 }, (_, i) => [
+        flat[2 * i] ?? 0,
+        flat[2 * i + 1] ?? 0,
+    ]);
 }
 
 describe("QuantumPhaseKickback", () => {
@@ -38,7 +43,12 @@ describe("QuantumPhaseKickback", () => {
         for (const theta of [0, 0.6, 1.2, Math.PI]) {
             const frames = [...mod.run({ theta })];
             checkFrames(frames);
-            let state: C[] = [[0, 0], [s, 0], [0, 0], [s, 0]];
+            let state: C[] = [
+                [0, 0],
+                [s, 0],
+                [0, 0],
+                [s, 0],
+            ];
             state[3] = cMul(state[3]!, [Math.cos(theta), Math.sin(theta)]);
             const next: C[] = state.map((z) => [...z] as C);
             for (const offset of [0, 1]) {
@@ -60,7 +70,8 @@ describe("QuantumPhaseKickback", () => {
         const frames = [...mod.run({ theta })];
         checkFrames(frames);
         const before = toPairs(frames[2]!.meta["amplitudes"] as number[]);
-        const phase = Math.atan2(before[3]![1], before[3]![0]) - Math.atan2(before[1]![1], before[1]![0]);
+        const phase =
+            Math.atan2(before[3]![1], before[3]![0]) - Math.atan2(before[1]![1], before[1]![0]);
         expect(phase).toBeCloseTo(theta, 11);
         const final = frames[frames.length - 1]!;
         expect(final.meta["targetProb1"]).toBeCloseTo(1, 11);

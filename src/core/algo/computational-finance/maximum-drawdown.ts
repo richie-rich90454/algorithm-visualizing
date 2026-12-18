@@ -58,7 +58,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let current = -1;
     let stepNumber = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = prices.map((price, at) => {
             let state: EntityState = "idle";
             if (at === current) state = "comparing";
@@ -110,11 +114,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             peakIndex = t;
             yield frame(`New peak ${peak} at time ${t}.`, 2, { time: t, peak, peakIndex });
         } else {
-            yield frame(`Price ${price} is below the peak ${peak}; the peak stays at time ${peakIndex}.`, 2, {
-                time: t,
-                peak,
-                peakIndex,
-            });
+            yield frame(
+                `Price ${price} is below the peak ${peak}; the peak stays at time ${peakIndex}.`,
+                2,
+                {
+                    time: t,
+                    peak,
+                    peakIndex,
+                },
+            );
         }
 
         const drawdown = (peak - price) / peak;
@@ -128,25 +136,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             maxDrawdown = drawdown;
             maxPeakIndex = peakIndex;
             maxTroughIndex = t;
-            yield frame(`New maximum drawdown ${maxDrawdown.toFixed(6)} from time ${maxPeakIndex} to ${maxTroughIndex}.`, 4, {
-                time: t,
-                maxDrawdown: Number(maxDrawdown.toFixed(6)),
-            });
+            yield frame(
+                `New maximum drawdown ${maxDrawdown.toFixed(6)} from time ${maxPeakIndex} to ${maxTroughIndex}.`,
+                4,
+                {
+                    time: t,
+                    maxDrawdown: Number(maxDrawdown.toFixed(6)),
+                },
+            );
         } else {
-            yield frame(`Drawdown ${drawdown.toFixed(6)} does not beat the maximum ${maxDrawdown.toFixed(6)}.`, 4, {
-                time: t,
-                maxDrawdown: Number(maxDrawdown.toFixed(6)),
-            });
+            yield frame(
+                `Drawdown ${drawdown.toFixed(6)} does not beat the maximum ${maxDrawdown.toFixed(6)}.`,
+                4,
+                {
+                    time: t,
+                    maxDrawdown: Number(maxDrawdown.toFixed(6)),
+                },
+            );
         }
 
-        yield frame(`Advance to the next price (${t + 1} of ${n}).`, 5, { time: t });
+        yield frame(`Advance to the next price (${t + 1} of ${n}).`, 4, { time: t });
     }
 
     current = -1;
     yield frame(
         `Done: maximum drawdown ${(maxDrawdown * 100).toFixed(2)}% from ${prices[maxPeakIndex]} at time ${maxPeakIndex} to ${prices[maxTroughIndex]} at time ${maxTroughIndex}.`,
-        6,
-        { recovery: maxDrawdown > 0 ? prices.slice(maxTroughIndex).some((p) => p >= (prices[maxPeakIndex] as number)) : true },
+        5,
+        {
+            recovery:
+                maxDrawdown > 0
+                    ? prices
+                          .slice(maxTroughIndex)
+                          .some((p) => p >= (prices[maxPeakIndex] as number))
+                    : true,
+        },
     );
 }
 
@@ -190,8 +213,7 @@ const module: AlgorithmModule = {
         "for each price p at time t",
         "if p is above the peak, set peak <- p and peak index <- t",
         "drawdown <- (peak - p) / peak",
-        "if drawdown exceeds the maximum, record it with its peak and trough",
-        "advance to the next price",
+        "if drawdown exceeds the maximum, record it with its peak and trough; advance to the next price",
         "done: report the maximum drawdown and its interval",
     ],
 };

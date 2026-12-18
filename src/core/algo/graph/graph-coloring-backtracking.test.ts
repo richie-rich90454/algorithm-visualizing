@@ -77,7 +77,13 @@ describe("Exact Graph Coloring by Backtracking", () => {
             (mod.defaultInput as { adjacency: Adj }).adjacency,
             { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] },
             { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C"] },
-            { A: ["B", "C", "D", "E"], B: ["A", "C", "D", "E"], C: ["A", "B", "D", "E"], D: ["A", "B", "C", "E"], E: ["A", "B", "C", "D"] },
+            {
+                A: ["B", "C", "D", "E"],
+                B: ["A", "C", "D", "E"],
+                C: ["A", "B", "D", "E"],
+                D: ["A", "B", "C", "E"],
+                E: ["A", "B", "C", "D"],
+            },
         ];
         for (const adjacency of graphs) {
             const frames = [...mod.run({ adjacency })];

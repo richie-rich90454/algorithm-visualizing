@@ -37,7 +37,10 @@ function erf(x: number): number {
     const sign = x < 0 ? -1 : 1;
     const ax = Math.abs(x);
     const t = 1 / (1 + 0.3275911 * ax);
-    const poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+    const poly =
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+            0.254829592) *
+        t;
     return sign * (1 - poly * Math.exp(-ax * ax));
 }
 
@@ -141,7 +144,15 @@ function makeCells(labels: string[][], activeRow: number, done: boolean): Visual
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { mu?: number[]; sigma?: number[]; outcome?: string; beta?: number; tau?: number; epsilon?: number } | null) ?? {};
+    const task =
+        (input as {
+            mu?: number[];
+            sigma?: number[];
+            outcome?: string;
+            beta?: number;
+            tau?: number;
+            epsilon?: number;
+        } | null) ?? {};
     const mu: [number, number] = [
         typeof task.mu?.[0] === "number" ? task.mu[0] : 25,
         typeof task.mu?.[1] === "number" ? task.mu[1] : 27,
@@ -154,15 +165,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const beta = typeof task.beta === "number" ? task.beta : 25 / 6;
     const tau = typeof task.tau === "number" ? task.tau : 25 / 300;
     const epsilon = typeof task.epsilon === "number" ? task.epsilon : 0.1;
-    const result = trueskillUpdate({ mu1: mu[0], sigma1: sigma[0], mu2: mu[1], sigma2: sigma[1], outcome, beta, tau, epsilon });
+    const result = trueskillUpdate({
+        mu1: mu[0],
+        sigma1: sigma[0],
+        mu2: mu[1],
+        sigma2: sigma[1],
+        outcome,
+        beta,
+        tau,
+        epsilon,
+    });
     const display0 = mu[0] - 3 * sigma[0];
     const display1 = mu[1] - 3 * sigma[1];
     let step = 0;
 
     const labels = (m: [number, number], s2: [number, number], d: [number, number]): string[][] => [
-        [`mu1=${m[0].toFixed(3)}`, `sigma1=${Math.sqrt(s2[0]).toFixed(3)}`, `var1=${s2[0].toFixed(3)}`, `skill1=${d[0].toFixed(3)}`],
-        [`mu2=${m[1].toFixed(3)}`, `sigma2=${Math.sqrt(s2[1]).toFixed(3)}`, `var2=${s2[1].toFixed(3)}`, `skill2=${d[1].toFixed(3)}`],
-        [`c=${result.c.toFixed(3)}`, `t=${result.t.toFixed(3)}`, `v=${result.v.toFixed(4)}`, `w=${result.w.toFixed(4)}`],
+        [
+            `mu1=${m[0].toFixed(3)}`,
+            `sigma1=${Math.sqrt(s2[0]).toFixed(3)}`,
+            `var1=${s2[0].toFixed(3)}`,
+            `skill1=${d[0].toFixed(3)}`,
+        ],
+        [
+            `mu2=${m[1].toFixed(3)}`,
+            `sigma2=${Math.sqrt(s2[1]).toFixed(3)}`,
+            `var2=${s2[1].toFixed(3)}`,
+            `skill2=${d[1].toFixed(3)}`,
+        ],
+        [
+            `c=${result.c.toFixed(3)}`,
+            `t=${result.t.toFixed(3)}`,
+            `v=${result.v.toFixed(4)}`,
+            `w=${result.w.toFixed(4)}`,
+        ],
     ];
 
     const emit = (
@@ -203,14 +238,71 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const initialVariance: [number, number] = [sigma[0] * sigma[0], sigma[1] * sigma[1]];
     const initialDisplay: [number, number] = [display0, display1];
-    yield emit(mu, initialVariance, initialDisplay, `Two players start at mu = (${mu[0].toFixed(2)}, ${mu[1].toFixed(2)}) with sigma = (${sigma[0].toFixed(2)}, ${sigma[1].toFixed(2)}); the result is a ${outcome} for player 1.`, 0, 0);
-    yield emit(mu, initialVariance, initialDisplay, `Performance uncertainty combines both skills and the per-game noise: c = sqrt(2 beta^2 + var1 + var2) = ${result.c.toFixed(4)}.`, 1, 2);
-    yield emit(mu, initialVariance, initialDisplay, `Normalize the mean difference: t = (mu1 - mu2)/c = ${result.t.toFixed(4)}.`, 2, 2);
-    yield emit(mu, initialVariance, initialDisplay, `Compute the truncated-Gaussian factors v = ${result.v.toFixed(4)} and w = ${result.w.toFixed(4)}.`, 3, 2);
-    yield emit(result.mu, result.sigma2, result.display, `Update player 1: mu1 becomes ${result.mu[0].toFixed(3)} and var1 becomes ${result.sigma2[0].toFixed(3)}.`, 4, 0);
-    yield emit(result.mu, result.sigma2, result.display, `Update player 2: mu2 becomes ${result.mu[1].toFixed(3)} and var2 becomes ${result.sigma2[1].toFixed(3)}.`, 5, 1);
-    yield emit(result.mu, result.sigma2, result.display, `Add the dynamics term tau^2 = ${(tau * tau).toFixed(4)} to both variances so future games can still move the ratings.`, 6, 1);
-    yield emit(result.mu, result.sigma2, result.display, `Done: player 1 ${result.display[0].toFixed(2)} and player 2 ${result.display[1].toFixed(2)} on the conservative mu - 3 sigma scale.`, 7, 0, true);
+    yield emit(
+        mu,
+        initialVariance,
+        initialDisplay,
+        `Two players start at mu = (${mu[0].toFixed(2)}, ${mu[1].toFixed(2)}) with sigma = (${sigma[0].toFixed(2)}, ${sigma[1].toFixed(2)}); the result is a ${outcome} for player 1.`,
+        0,
+        0,
+    );
+    yield emit(
+        mu,
+        initialVariance,
+        initialDisplay,
+        `Performance uncertainty combines both skills and the per-game noise: c = sqrt(2 beta^2 + var1 + var2) = ${result.c.toFixed(4)}.`,
+        1,
+        2,
+    );
+    yield emit(
+        mu,
+        initialVariance,
+        initialDisplay,
+        `Normalize the mean difference: t = (mu1 - mu2)/c = ${result.t.toFixed(4)}.`,
+        2,
+        2,
+    );
+    yield emit(
+        mu,
+        initialVariance,
+        initialDisplay,
+        `Compute the truncated-Gaussian factors v = ${result.v.toFixed(4)} and w = ${result.w.toFixed(4)}.`,
+        3,
+        2,
+    );
+    yield emit(
+        result.mu,
+        result.sigma2,
+        result.display,
+        `Update player 1: mu1 becomes ${result.mu[0].toFixed(3)} and var1 becomes ${result.sigma2[0].toFixed(3)}.`,
+        4,
+        0,
+    );
+    yield emit(
+        result.mu,
+        result.sigma2,
+        result.display,
+        `Update player 2: mu2 becomes ${result.mu[1].toFixed(3)} and var2 becomes ${result.sigma2[1].toFixed(3)}.`,
+        5,
+        1,
+    );
+    yield emit(
+        result.mu,
+        result.sigma2,
+        result.display,
+        `Add the dynamics term tau^2 = ${(tau * tau).toFixed(4)} to both variances so future games can still move the ratings.`,
+        6,
+        1,
+    );
+    yield emit(
+        result.mu,
+        result.sigma2,
+        result.display,
+        `Done: player 1 ${result.display[0].toFixed(2)} and player 2 ${result.display[1].toFixed(2)} on the conservative mu - 3 sigma scale.`,
+        7,
+        0,
+        true,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -244,7 +336,14 @@ const module: AlgorithmModule = {
     name: "TrueSkill Rating",
     category: "game",
     complexity: { time: "O(1)", space: "O(1)" },
-    defaultInput: { mu: [25, 27], sigma: [8.333, 7.5], outcome: "win", beta: 4.167, tau: 0.083, epsilon: 0.1 },
+    defaultInput: {
+        mu: [25, 27],
+        sigma: [8.333, 7.5],
+        outcome: "win",
+        beta: 4.167,
+        tau: 0.083,
+        epsilon: 0.1,
+    },
     visualType: "grid",
     run,
     pseudocode: [

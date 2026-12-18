@@ -9,7 +9,9 @@ function referenceLogRatio(current: number, proposal: number, step: number): num
     const logTarget = (x: number) => (-x * x) / 2;
     const center = (x: number) => x + (step * step * -x) / 2;
     const logQ = (from: number, to: number) => -((to - center(from)) ** 2) / (2 * step * step);
-    return logTarget(proposal) + logQ(proposal, current) - logTarget(current) - logQ(current, proposal);
+    return (
+        logTarget(proposal) + logQ(proposal, current) - logTarget(current) - logQ(current, proposal)
+    );
 }
 
 function checkFrames(frames: VisualFrame[]): void {

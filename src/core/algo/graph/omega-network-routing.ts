@@ -50,9 +50,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const fallback = Array.from({ length: size }, (_, index) => size - 1 - index);
     const supplied = Array.isArray(task.permutation) ? task.permutation : [];
-    const valid = supplied.length === size
-        && new Set(supplied).size === size
-        && supplied.every((value) => Number.isInteger(value) && value >= 0 && value < size);
+    const valid =
+        supplied.length === size &&
+        new Set(supplied).size === size &&
+        supplied.every((value) => Number.isInteger(value) && value >= 0 && value < size);
     const permutation = valid ? supplied : fallback;
 
     const shuffle = (wire: number): number => (wire === size - 1 ? wire : (2 * wire) % (size - 1));
@@ -122,9 +123,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 edges.push({
                     id: `link-${stage}-${index}-${port}`,
                     sourceId: `sw-${stage}-${index}`,
-                    targetId: stage + 1 < stages
-                        ? `sw-${stage + 1}-${Math.floor(wire / 2)}`
-                        : `out-${wire}`,
+                    targetId:
+                        stage + 1 < stages
+                            ? `sw-${stage + 1}-${Math.floor(wire / 2)}`
+                            : `out-${wire}`,
                     label: "",
                     state: "idle",
                     directed: true,
@@ -137,7 +139,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
 
     let step = 0;
-    const frame = (description: string, line: number, meta: Record<string, MetaValue> = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        meta: Record<string, MetaValue> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
@@ -147,11 +153,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(
-        `Omega network: ${stages} stage(s) of ${size / 2} switches for ${size} ports.`,
-        0,
-        { stages, switches: stages * (size / 2), links: edges.length },
-    );
+    yield frame(`Omega network: ${stages} stage(s) of ${size / 2} switches for ${size} ports.`, 0, {
+        stages,
+        switches: stages * (size / 2),
+        links: edges.length,
+    });
 
     const used = new Set<string>();
     const results: Array<[number, number, boolean]> = [];
@@ -166,20 +172,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         let wire = source;
         let conflicts = 0;
-        yield frame(`Start on wire ${wire}; the destination bits will be consumed from the top.`, 2, {
-            source,
-            destination,
-            wire,
-        });
+        yield frame(
+            `Start on wire ${wire}; the destination bits will be consumed from the top.`,
+            2,
+            {
+                source,
+                destination,
+                wire,
+            },
+        );
 
         for (let stage = 0; stage < stages; stage += 1) {
             const index = Math.floor(wire / 2);
             const port = (destination >> (stages - 1 - stage)) & 1;
-            yield frame(
-                `Stage ${stage}: wire ${wire} enters switch ${index}.`,
-                3,
-                { source, destination, stage, switch: index, wire },
-            );
+            yield frame(`Stage ${stage}: wire ${wire} enters switch ${index}.`, 3, {
+                source,
+                destination,
+                stage,
+                switch: index,
+                wire,
+            });
             yield frame(
                 `Destination bit ${stages - 1 - stage} is ${port}, so leave through port ${port}.`,
                 4,
@@ -211,12 +223,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
 
             wire = stage + 1 < stages ? shuffle(2 * index + port) : 2 * index + port;
-            yield frame(`The packet leaves on wire ${wire}${stage + 1 < stages ? " after the perfect shuffle" : ""}.`, 6, {
-                source,
-                destination,
-                stage,
-                wire,
-            });
+            yield frame(
+                `The packet leaves on wire ${wire}${stage + 1 < stages ? " after the perfect shuffle" : ""}.`,
+                6,
+                {
+                    source,
+                    destination,
+                    stage,
+                    wire,
+                },
+            );
         }
 
         const outputNode = nodeById.get(`out-${wire}`);
@@ -229,7 +245,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         `Done: ${results.filter((result) => !result[2]).length} source(s) clear, ${totalConflicts} collision(s) total.`,
         7,
-        { results: results.map(([source, destination, blocked]) => [source, destination, blocked ? 1 : 0]), conflicts: totalConflicts },
+        {
+            results: results.map(([source, destination, blocked]) => [
+                source,
+                destination,
+                blocked ? 1 : 0,
+            ]),
+            conflicts: totalConflicts,
+        },
     );
 }
 

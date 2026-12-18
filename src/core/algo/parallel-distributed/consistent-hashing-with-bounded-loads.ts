@@ -35,32 +35,6 @@ interface KeySpec {
     hash: number;
 }
 
-/** Assign each key to the first clockwise node with spare capacity. */
-function assign(nodes: NodeSpec[], keys: KeySpec[], capacity: number): Map<string, string> {
-    const ring = [...nodes].sort((a, b) => a.position - b.position);
-    const load = new Map<string, number>();
-    for (const node of ring) {
-        load.set(node.id, 0);
-    }
-    const result = new Map<string, string>();
-    const ordered = [...keys].sort((a, b) => a.hash - b.hash);
-    for (const key of ordered) {
-        let start = ring.findIndex((node) => node.position >= key.hash);
-        if (start === -1) {
-            start = 0;
-        }
-        for (let step = 0; step < ring.length; step += 1) {
-            const candidate = ring[(start + step) % ring.length] as NodeSpec;
-            if ((load.get(candidate.id) ?? 0) < capacity) {
-                result.set(key.id, candidate.id);
-                load.set(candidate.id, (load.get(candidate.id) ?? 0) + 1);
-                break;
-            }
-        }
-    }
-    return result;
-}
-
 /** Build ring-node and key entities plus assignment edges for one frame. */
 function makeFrame(
     step: number,
@@ -70,6 +44,8 @@ function makeFrame(
     upto: number,
     capacity: number,
 ): VisualFrame {
+    const ordered = [...keys].sort((a, b) => a.hash - b.hash);
+    const rankOf = new Map(ordered.map((key, rank) => [key.id, rank]));
     const entities: VisualEntity[] = [];
     for (const node of nodes) {
         const load = [...assignment.values()].filter((id) => id === node.id).length;
@@ -88,13 +64,14 @@ function makeFrame(
     }
     for (let i = 0; i < keys.length; i += 1) {
         const key = keys[i] as KeySpec;
-        const placed = i <= upto;
+        const rank = rankOf.get(key.id) ?? i;
+        const placed = rank <= upto;
         entities.push({
             id: `key-${key.id}`,
             type: "node",
             label: key.id,
             value: key.hash,
-            state: i === upto ? "comparing" : placed ? "visited" : "idle",
+            state: rank === upto ? "comparing" : placed ? "visited" : "idle",
             x: 0.78 * Math.cos(2 * Math.PI * key.hash),
             y: 0.78 * Math.sin(2 * Math.PI * key.hash),
             width: 0,
@@ -103,7 +80,6 @@ function makeFrame(
         });
     }
     const edges: VisualEdge[] = [];
-    const ordered = [...keys].sort((a, b) => a.hash - b.hash);
     for (let i = 0; i < ordered.length && i <= upto; i += 1) {
         const key = ordered[i] as KeySpec;
         const node = assignment.get(key.id);
@@ -146,42 +122,73 @@ function makeFrame(
 
 /** The bounded-load consistent hashing generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { nodes?: NodeSpec[]; keys?: KeySpec[]; capacity?: number } | null
-    ) ?? {};
-    const nodes: NodeSpec[] = Array.isArray(task.nodes)
-        ? task.nodes.map((n, i) => ({ id: String(n.id ?? i), position: ((Number(n.position) % 1) + 1) % 1 }))
-        : [
-              { id: "A", position: 0.1 },
-              { id: "B", position: 0.45 },
-              { id: "C", position: 0.8 },
-          ];
+    const task =
+        (input as { nodes?: NodeSpec[]; keys?: KeySpec[]; capacity?: number } | null) ?? {};
+    const nodes: NodeSpec[] =
+        Array.isArray(task.nodes) && task.nodes.length > 0
+            ? task.nodes.map((n, i) => ({
+                  id: String(n.id ?? i),
+                  position: ((Number(n.position) % 1) + 1) % 1,
+              }))
+            : [
+                  { id: "A", position: 0.1 },
+                  { id: "B", position: 0.45 },
+                  { id: "C", position: 0.8 },
+              ];
     const keys: KeySpec[] = Array.isArray(task.keys)
         ? task.keys.map((k, i) => ({ id: String(k.id ?? i), hash: ((Number(k.hash) % 1) + 1) % 1 }))
         : [0.05, 0.2, 0.3, 0.5, 0.6, 0.7, 0.85, 0.95].map((h, i) => ({ id: `k${i}`, hash: h }));
     const capacity = Math.max(1, Math.floor(Number(task.capacity ?? 3)) || 3);
 
-    const finalAssignment = assign(nodes, keys, capacity);
     const ordered = [...keys].sort((a, b) => a.hash - b.hash);
+    const ring = [...nodes].sort((a, b) => a.position - b.position);
+    const load = new Map<string, number>(ring.map((node) => [node.id, 0]));
+    const assignment = new Map<string, string>();
     let step = 0;
-    yield makeFrame(step, nodes, keys, new Map(), -1, capacity);
+    yield makeFrame(step, nodes, keys, assignment, -1, capacity);
+    step += 1;
+
+    const orderFrame = makeFrame(step, nodes, keys, assignment, -1, capacity);
+    orderFrame.description = `Sort the ${keys.length} keys by hash: ${ordered.map((key) => `${key.id}@${key.hash.toFixed(2)}`).join(", ")}.`;
+    orderFrame.codeLineNumber = 1;
+    yield orderFrame;
     step += 1;
 
     for (let i = 0; i < ordered.length; i += 1) {
-        const partial = new Map<string, string>();
-        for (let j = 0; j <= i; j += 1) {
-            const key = ordered[j] as KeySpec;
-            const node = finalAssignment.get(key.id);
-            if (node !== undefined) {
-                partial.set(key.id, node);
+        const key = ordered[i] as KeySpec;
+        let start = ring.findIndex((node) => node.position >= key.hash);
+        if (start === -1) {
+            start = 0;
+        }
+        const startFrame = makeFrame(step, nodes, keys, assignment, i, capacity);
+        startFrame.description = `Key ${key.id} (hash ${key.hash.toFixed(3)}): start at the first node clockwise, ${(ring[start] as NodeSpec).id}.`;
+        startFrame.codeLineNumber = 2;
+        yield startFrame;
+        step += 1;
+        for (let s = 0; s < ring.length; s += 1) {
+            const candidate = ring[(start + s) % ring.length] as NodeSpec;
+            const candidateLoad = load.get(candidate.id) ?? 0;
+            const hasRoom = candidateLoad < capacity;
+            const consider = makeFrame(step, nodes, keys, assignment, i, capacity);
+            consider.description = `Key ${key.id}: consider node ${candidate.id} (${candidateLoad}/${capacity})${hasRoom ? " - has room" : " - full, walk clockwise"}.`;
+            consider.codeLineNumber = 3;
+            yield consider;
+            step += 1;
+            if (hasRoom) {
+                assignment.set(key.id, candidate.id);
+                load.set(candidate.id, candidateLoad + 1);
+                const placed = makeFrame(step, nodes, keys, assignment, i, capacity);
+                placed.description = `Assign key ${key.id} to node ${candidate.id}; load is now ${candidateLoad + 1}/${capacity}.`;
+                placed.codeLineNumber = 4;
+                yield placed;
+                step += 1;
+                break;
             }
         }
-        yield makeFrame(step, nodes, keys, partial, i, capacity);
-        step += 1;
     }
 
-    const frame = makeFrame(step, nodes, keys, finalAssignment, ordered.length - 1, capacity);
-    frame.description = `Placement complete: ${finalAssignment.size}/${keys.length} keys placed; no node exceeds capacity ${capacity}.`;
+    const frame = makeFrame(step, nodes, keys, assignment, ordered.length - 1, capacity);
+    frame.description = `Placement complete: ${assignment.size}/${keys.length} keys placed; no node exceeds capacity ${capacity}.`;
     frame.codeLineNumber = 5;
     yield frame;
 }

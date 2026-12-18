@@ -55,11 +55,22 @@ describe("Faster R-CNN", () => {
     });
 
     it("RoI pooling matches an independent brute-force implementation", () => {
-        const featureMap = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16]];
+        const featureMap = [
+            [1, 2, 3, 4],
+            [5, 6, 7, 8],
+            [9, 10, 11, 12],
+            [13, 14, 15, 16],
+        ];
         const roi: Box = [0.5, 0.5, 3.5, 3.5];
         expect(roiPool(featureMap, roi, 2, 2)).toEqual(bruteForcePool(featureMap, roi, 2, 2));
         expect(roiPool(featureMap, [0, 0, 4, 4], 1, 1)).toEqual([[16]]);
-        expect(roiPool(featureMap, [0, 0, 2, 2], 2, 2)).toEqual(bruteForcePool(featureMap, [0, 0, 2, 2], 2, 2));
+        expect(roiPool(featureMap, [0, 0, 4, 4], 2, 2)).toEqual([
+            [6, 8],
+            [14, 16],
+        ]);
+        expect(roiPool(featureMap, [0, 0, 2, 2], 2, 2)).toEqual(
+            bruteForcePool(featureMap, [0, 0, 2, 2], 2, 2),
+        );
     });
 
     it("emits well-formed frames and terminates", () => {

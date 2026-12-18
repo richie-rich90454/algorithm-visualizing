@@ -71,7 +71,9 @@ function makePoints(result: HalleyResult): VisualEntity[] {
         type: "node" as const,
         label: `x${index}=${x.toFixed(6)}`,
         value: x,
-        state: (index === result.trace.length - 1 && result.converged ? "sorted" : "idle") as "sorted" | "idle",
+        state: (index === result.trace.length - 1 && result.converged ? "sorted" : "idle") as
+            | "sorted"
+            | "idle",
         x,
         y: result.values[index] ?? 0,
         width: 0,
@@ -81,10 +83,17 @@ function makePoints(result: HalleyResult): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { start?: number; iterations?: number; tolerance?: number; polynomial?: string } | null) ?? {};
+    const task =
+        (input as {
+            start?: number;
+            iterations?: number;
+            tolerance?: number;
+            polynomial?: string;
+        } | null) ?? {};
     const start = typeof task.start === "number" ? task.start : 1.5;
     const iterations = Math.min(50, Math.max(1, Math.floor(Number(task.iterations ?? 20)) || 20));
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-12;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-12;
     const useCube = task.polynomial !== "square";
     const f = useCube ? (x: number): number => x * x * x - 2 : (x: number): number => x * x - 2;
     const fp = useCube ? (x: number): number => 3 * x * x : (x: number): number => 2 * x;
@@ -94,37 +103,107 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: 0,
-        entities: makePoints({ ...result, trace: [result.trace[0] ?? start], values: [result.values[0] ?? 0] }),
+        entities: makePoints({
+            ...result,
+            trace: [result.trace[0] ?? start],
+            values: [result.values[0] ?? 0],
+        }),
         edges: [],
         description: `Find a root of ${label} with Halley's method from x=${start}.`,
         codeLineNumber: 0,
         layout: "point",
-        meta: { polynomial: label, start, iteration: 0, root: start, residual: result.values[0] ?? 0, converged: false },
+        meta: {
+            polynomial: label,
+            start,
+            iteration: 0,
+            root: start,
+            residual: result.values[0] ?? 0,
+            converged: false,
+        },
     };
 
     for (let i = 1; i < result.trace.length; i += 1) {
         const point = result.trace[i] ?? 0;
+        if (i === 1) {
+            yield {
+                stepNumber: 1,
+                entities: makePoints({
+                    ...result,
+                    trace: result.trace.slice(0, i + 1),
+                    values: result.values.slice(0, i + 1),
+                }),
+                edges: [],
+                description: `Applied the Halley update x minus two f f prime over the denominator at x=${point.toFixed(10)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: {
+                    polynomial: label,
+                    start,
+                    iteration: i,
+                    root: point,
+                    residual: result.values[i] ?? 0,
+                    converged: false,
+                },
+            };
+        }
         yield {
-            stepNumber: i,
-            entities: makePoints({ ...result, trace: result.trace.slice(0, i + 1), values: result.values.slice(0, i + 1) }),
+            stepNumber: i + 1,
+            entities: makePoints({
+                ...result,
+                trace: result.trace.slice(0, i + 1),
+                values: result.values.slice(0, i + 1),
+            }),
             edges: [],
             description: `Iteration ${i}: x=${point.toFixed(10)}, residual ${(result.values[i] ?? 0).toExponential(3)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: i === 1 ? 1 : i === 2 ? 2 : i === 3 ? 4 : 3,
             layout: "point",
-            meta: { polynomial: label, start, iteration: i, root: point, residual: result.values[i] ?? 0, converged: false },
+            meta: {
+                polynomial: label,
+                start,
+                iteration: i,
+                root: point,
+                residual: result.values[i] ?? 0,
+                converged: false,
+            },
         };
     }
 
+    const loopOffset = result.trace.length > 1 ? 1 : 0;
     yield {
-        stepNumber: result.trace.length,
+        stepNumber: result.trace.length + loopOffset,
+        entities: makePoints(result),
+        edges: [],
+        description: result.converged
+            ? `Residual is below the tolerance; stopping the iteration.`
+            : `Iteration limit reached; stopping the iteration.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: {
+            polynomial: label,
+            start,
+            iteration: result.trace.length - 1,
+            root: result.root,
+            residual: result.values[result.values.length - 1] ?? 0,
+            converged: result.converged,
+        },
+    };
+    yield {
+        stepNumber: result.trace.length + loopOffset + 1,
         entities: makePoints(result),
         edges: [],
         description: result.converged
             ? `Converged to root ${result.root.toFixed(12)} after ${result.trace.length - 1} iteration(s).`
             : `Stopped without convergence; last residual ${(result.values[result.values.length - 1] ?? 0).toExponential(3)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "point",
-        meta: { polynomial: label, start, iteration: result.trace.length - 1, root: result.root, residual: result.values[result.values.length - 1] ?? 0, converged: result.converged },
+        meta: {
+            polynomial: label,
+            start,
+            iteration: result.trace.length - 1,
+            root: result.root,
+            residual: result.values[result.values.length - 1] ?? 0,
+            converged: result.converged,
+        },
     };
 }
 

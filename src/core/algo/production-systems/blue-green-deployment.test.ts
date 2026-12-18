@@ -48,7 +48,9 @@ describe("BlueGreenDeployment", () => {
             [true, [true], false],
         ];
         for (const [ready, tests, bake] of cases) {
-            const frames = [...mod.run({ greenReady: ready, smokeTests: tests, bakeSucceeded: bake })];
+            const frames = [
+                ...mod.run({ greenReady: ready, smokeTests: tests, bakeSucceeded: bake }),
+            ];
             checkFrames(frames);
             const final = frames[frames.length - 1]!.meta;
             const expected = reference(ready, tests, bake);

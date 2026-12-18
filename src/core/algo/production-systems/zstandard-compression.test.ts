@@ -59,7 +59,9 @@ describe("Zstandard-Style Compression", () => {
                 }
             }
         }
-        const literals = new Set(tokens.filter((token) => token.startsWith("L|")).map((token) => token.slice(2)));
+        const literals = new Set(
+            tokens.filter((token) => token.startsWith("L|")).map((token) => token.slice(2)),
+        );
         for (const char of literals) {
             expect(bits).toContain(codes.find((code) => code.char === char)?.bits);
         }

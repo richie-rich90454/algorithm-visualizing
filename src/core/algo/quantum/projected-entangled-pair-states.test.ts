@@ -13,12 +13,20 @@ function multiply(left: Complex, right: Complex): Complex {
     return [left[0] * right[0] - left[1] * right[1], left[0] * right[1] + left[1] * right[0]];
 }
 
-function tensor(site: number, spin: number, l: number, r: number, u: number, d: number, product: boolean): Complex {
+function tensor(
+    site: number,
+    spin: number,
+    l: number,
+    r: number,
+    u: number,
+    d: number,
+    product: boolean,
+): Complex {
     if (product) {
         const factor = Math.sin((site + 1) * (spin + 1) * 0.7);
         return l === 0 && r === 0 && u === 0 && d === 0 ? [factor, 0] : [0, 0];
     }
-    const magnitude = (spin + 1) + 0.5 * (l + 2 * r + 3 * u + 4 * d) + site * 0.25;
+    const magnitude = spin + 1 + 0.5 * (l + 2 * r + 3 * u + 4 * d) + site * 0.25;
     const angle = 0.3 * (l + 2 * r + 3 * u + 4 * d + spin + site);
     return [magnitude * Math.cos(angle), magnitude * Math.sin(angle)];
 }
@@ -57,7 +65,9 @@ function referenceAmplitudes(product: boolean): { re: number[]; im: number[] } {
             }
         }
     }
-    const norm = Math.sqrt(re.reduce((sum, value, index) => sum + value * value + (im[index] ?? 0) ** 2, 0));
+    const norm = Math.sqrt(
+        re.reduce((sum, value, index) => sum + value * value + (im[index] ?? 0) ** 2, 0),
+    );
     return { re: re.map((value) => value / norm), im: im.map((value) => value / norm) };
 }
 
@@ -104,8 +114,12 @@ describe("projected entangled pair states", () => {
             const s01 = (index >> 2) & 1;
             const s10 = (index >> 1) & 1;
             const s11 = index & 1;
-            return Math.sin(1 * (s00 + 1) * 0.7) * Math.sin(2 * (s01 + 1) * 0.7)
-                * Math.sin(3 * (s10 + 1) * 0.7) * Math.sin(4 * (s11 + 1) * 0.7);
+            return (
+                Math.sin(1 * (s00 + 1) * 0.7) *
+                Math.sin(2 * (s01 + 1) * 0.7) *
+                Math.sin(3 * (s10 + 1) * 0.7) *
+                Math.sin(4 * (s11 + 1) * 0.7)
+            );
         });
         const norm = Math.sqrt(products.reduce((sum, value) => sum + value * value, 0));
         for (let index = 0; index < 16; index += 1) {

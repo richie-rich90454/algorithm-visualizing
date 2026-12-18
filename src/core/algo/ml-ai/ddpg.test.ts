@@ -17,7 +17,8 @@ interface Input {
     theta: number;
 }
 
-const qValue = (w: number[], action: number, state: number) => (w[0] ?? 0) * action + (w[1] ?? 0) * state;
+const qValue = (w: number[], action: number, state: number) =>
+    (w[0] ?? 0) * action + (w[1] ?? 0) * state;
 
 /** Independent replay of a linear-critic DDPG step. */
 function reference(input: Input) {
@@ -28,7 +29,9 @@ function reference(input: Input) {
     for (let i = 0; i < input.steps; i += 1) {
         const action = theta * input.state;
         const q = qValue(w, action, input.state);
-        const y = input.reward + input.gamma * qValue(wTarget, thetaTarget * input.nextState, input.nextState);
+        const y =
+            input.reward +
+            input.gamma * qValue(wTarget, thetaTarget * input.nextState, input.nextState);
         const error = y - q;
         w[0] = (w[0] ?? 0) + input.criticRate * error * action;
         w[1] = (w[1] ?? 0) + input.criticRate * error * input.state;
@@ -58,8 +61,30 @@ function checkFrames(frames: VisualFrame[]): void {
 describe("DDPG", () => {
     it("matches an independent replay of online and target parameters", () => {
         const cases: Input[] = [
-            { state: 1, nextState: 0.8, reward: 1, gamma: 0.9, criticRate: 0.1, actorRate: 0.1, tau: 0.05, steps: 8, w: [0.5, 0.2], theta: 0.3 },
-            { state: -1.5, nextState: 2, reward: -0.5, gamma: 0.5, criticRate: 0.2, actorRate: 0.05, tau: 0.2, steps: 5, w: [1, -1], theta: 0.7 },
+            {
+                state: 1,
+                nextState: 0.8,
+                reward: 1,
+                gamma: 0.9,
+                criticRate: 0.1,
+                actorRate: 0.1,
+                tau: 0.05,
+                steps: 8,
+                w: [0.5, 0.2],
+                theta: 0.3,
+            },
+            {
+                state: -1.5,
+                nextState: 2,
+                reward: -0.5,
+                gamma: 0.5,
+                criticRate: 0.2,
+                actorRate: 0.05,
+                tau: 0.2,
+                steps: 5,
+                w: [1, -1],
+                theta: 0.7,
+            },
             mod.defaultInput as Input,
         ];
         for (const input of cases) {
@@ -68,7 +93,9 @@ describe("DDPG", () => {
             const expected = reference(input);
             const final = frames[frames.length - 1]?.meta;
             (final?.["w"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.w[i]!, 5));
-            (final?.["wTarget"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.wTarget[i]!, 5));
+            (final?.["wTarget"] as number[]).forEach((v, i) =>
+                expect(v).toBeCloseTo(expected.wTarget[i]!, 5),
+            );
             expect(final?.["theta"]).toBeCloseTo(expected.theta, 5);
             expect(final?.["thetaTarget"]).toBeCloseTo(expected.thetaTarget, 5);
         }
@@ -77,7 +104,7 @@ describe("DDPG", () => {
     it("moves targets slowly toward the online weights", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
-        const first = frames[1]?.meta;
+        const first = frames.find((frame) => frame.codeLineNumber === 5)?.meta;
         const w = first?.["w"] as number[];
         const wTarget = first?.["wTarget"] as number[];
         const tau = input.tau;

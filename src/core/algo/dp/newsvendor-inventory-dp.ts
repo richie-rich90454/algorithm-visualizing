@@ -56,10 +56,7 @@ const DEFAULTS = {
     probability: [0.25, 0.5, 0.25],
 };
 
-function makeCells(
-    dp: number[][],
-    states: Map<string, EntityState> = new Map(),
-): VisualEntity[] {
+function makeCells(dp: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < dp.length; row += 1) {
         const line = dp[row];
@@ -93,23 +90,25 @@ function normalize(input: unknown): Required<Input> {
         price: task.price ?? DEFAULTS.price,
         holdingCost: task.holdingCost ?? DEFAULTS.holdingCost,
         salvage: task.salvage ?? DEFAULTS.salvage,
-        demand: Array.isArray(task.demand) && task.demand.length > 0 ? task.demand : DEFAULTS.demand,
-        probability: Array.isArray(task.probability) && task.probability.length > 0
-            ? task.probability
-            : DEFAULTS.probability,
+        demand:
+            Array.isArray(task.demand) && task.demand.length > 0
+                ? task.demand.slice(0, 20)
+                : DEFAULTS.demand,
+        probability:
+            Array.isArray(task.probability) && task.probability.length > 0
+                ? task.probability.slice(0, 20)
+                : DEFAULTS.probability,
     };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const { periods, capacity, orderCost, price, holdingCost, salvage, demand, probability } =
         normalize(input);
-    const values: number[][] = Array.from(
-        { length: periods + 1 },
-        () => new Array<number>(capacity + 1).fill(0),
+    const values: number[][] = Array.from({ length: periods + 1 }, () =>
+        new Array<number>(capacity + 1).fill(0),
     );
-    const order: number[][] = Array.from(
-        { length: periods + 1 },
-        () => new Array<number>(capacity + 1).fill(0),
+    const order: number[][] = Array.from({ length: periods + 1 }, () =>
+        new Array<number>(capacity + 1).fill(0),
     );
     let step = 0;
 
@@ -132,7 +131,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(
             values,
             new Map<string, EntityState>(
-                Array.from({ length: capacity + 1 }, (_v, s) => [`${periods},${s}`, "sorted"] as [string, EntityState]),
+                Array.from(
+                    { length: capacity + 1 },
+                    (_v, s) => [`${periods},${s}`, "sorted"] as [string, EntityState],
+                ),
             ),
         ),
         edges: [],
@@ -157,7 +159,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let s = 0; s <= capacity; s += 1) {
             yield {
                 stepNumber: step,
-                entities: makeCells(values, new Map<string, EntityState>([[`${t},${s}`, "comparing"]])),
+                entities: makeCells(
+                    values,
+                    new Map<string, EntityState>([[`${t},${s}`, "comparing"]]),
+                ),
                 edges: [],
                 description: `Starting inventory ${s} in period ${t}.`,
                 codeLineNumber: 3,
@@ -203,7 +208,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 stepNumber: step,
                 entities: makeCells(
                     values,
-                    new Map<string, EntityState>([[`${t},${s}`, "sorted"]])),
+                    new Map<string, EntityState>([[`${t},${s}`, "sorted"]]),
+                ),
                 edges: [],
                 description: `V[${t}][${s}] = ${Math.round(best * 100) / 100} by ordering ${bestQ}.`,
                 codeLineNumber: 5,

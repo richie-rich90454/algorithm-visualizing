@@ -53,7 +53,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(arr),
         edges: [],
-        description: "Top-down merge sort: each merge appends a sentinel to both halves so the copy loop needs no bounds test.",
+        description:
+            "Top-down merge sort: each merge appends a sentinel to both halves so the copy loop needs no bounds test.",
         codeLineNumber: 0,
         layout: "array",
         meta: { merges, sentinelComparisons },
@@ -105,7 +106,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: caption,
                 codeLineNumber: 2,
                 layout: "array",
-                meta: { merges, sentinelComparisons, lo, hi, sentinelUsed: leftSentinel || rightSentinel },
+                meta: {
+                    merges,
+                    sentinelComparisons,
+                    lo,
+                    hi,
+                    sentinelUsed: leftSentinel || rightSentinel,
+                },
             };
             step += 1;
 

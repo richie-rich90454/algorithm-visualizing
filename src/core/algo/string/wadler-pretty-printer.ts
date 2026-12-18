@@ -29,7 +29,8 @@ interface Command {
 
 const text = (value: string): Doc => ({ kind: "text", text: value });
 const line: Doc = { kind: "line" };
-const concat = (...docs: Doc[]): Doc => docs.reduce((left, right) => ({ kind: "concat", left, right }), text(""));
+const concat = (...docs: Doc[]): Doc =>
+    docs.reduce((left, right) => ({ kind: "concat", left, right }), text(""));
 const nest = (indent: number, doc: Doc): Doc => ({ kind: "nest", indent, doc });
 const group = (doc: Doc): Doc => ({ kind: "group", doc });
 
@@ -45,13 +46,29 @@ function join(docs: Doc[], separator: Doc): Doc {
 function pretty(value: unknown): Doc {
     if (Array.isArray(value)) {
         if (value.length === 0) return text("[]");
-        return group(concat(text("["), nest(2, concat(line, join(value.map(pretty), concat(text(","), line)))), line, text("]")));
+        return group(
+            concat(
+                text("["),
+                nest(2, concat(line, join(value.map(pretty), concat(text(","), line)))),
+                line,
+                text("]"),
+            ),
+        );
     }
     if (value !== null && typeof value === "object") {
         const entries = Object.entries(value as Record<string, unknown>);
         if (entries.length === 0) return text("{}");
-        const fields = entries.map(([key, item]) => concat(text(`${JSON.stringify(key)}: `), pretty(item)));
-        return group(concat(text("{"), nest(2, concat(line, join(fields, concat(text(","), line)))), line, text("}")));
+        const fields = entries.map(([key, item]) =>
+            concat(text(`${JSON.stringify(key)}: `), pretty(item)),
+        );
+        return group(
+            concat(
+                text("{"),
+                nest(2, concat(line, join(fields, concat(text(","), line)))),
+                line,
+                text("}"),
+            ),
+        );
     }
     return text(JSON.stringify(value) ?? String(value));
 }
@@ -76,7 +93,11 @@ function fits(remaining: number, stack: Command[]): boolean {
                 work.push({ indent: command.indent, mode: command.mode, doc: doc.left });
                 break;
             case "nest":
-                work.push({ indent: command.indent + doc.indent, mode: command.mode, doc: doc.doc });
+                work.push({
+                    indent: command.indent + doc.indent,
+                    mode: command.mode,
+                    doc: doc.doc,
+                });
                 break;
             case "group":
                 work.push({ indent: command.indent, mode: "flat", doc: doc.doc });
@@ -88,10 +109,16 @@ function fits(remaining: number, stack: Command[]): boolean {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { width?: number; value?: unknown } | null) ?? {};
-    const width = Number.isInteger(task.width) && (task.width as number) > 0 ? (task.width as number) : 40;
-    const value = task.value !== undefined
-        ? task.value
-        : { name: "opencode", tags: ["algorithms", "visualization", "string"], nested: { a: 1, b: [2, 3] } };
+    const width =
+        Number.isInteger(task.width) && (task.width as number) > 0 ? (task.width as number) : 40;
+    const value =
+        task.value !== undefined
+            ? task.value
+            : {
+                  name: "opencode",
+                  tags: ["algorithms", "visualization", "string"],
+                  nested: { a: 1, b: [2, 3] },
+              };
     const document = pretty(value);
 
     let output = "";
@@ -101,7 +128,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lastFits = true;
     let groups = 0;
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"] = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: [...output].map((ch, index) => ({
             id: `out-${index}`,
@@ -139,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             groups += 1;
             yield frame(
                 `The flattened group ${lastFits ? "fits" : "does not fit"} in ${width - column} column(s).`,
-                4,
+                2,
                 { indent: command.indent, fits: lastFits },
             );
             step += 1;
@@ -151,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             case "text": {
                 output += doc.text;
                 column += doc.text.length;
-                yield frame(`Write ${JSON.stringify(doc.text)}; column is now ${column}.`, 2);
+                yield frame(`Write ${JSON.stringify(doc.text)}; column is now ${column}.`, 6);
                 step += 1;
                 break;
             }
@@ -159,34 +190,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (command.mode === "flat") {
                     output += " ";
                     column += 1;
-                    yield frame(`Flat line becomes a space; column is now ${column}.`, 3, { rendered: " " });
+                    yield frame(`Flat line becomes a space; column is now ${column}.`, 5, {
+                        rendered: " ",
+                    });
                 } else {
                     output += `\n${" ".repeat(command.indent)}`;
                     column = command.indent;
-                    yield frame(`Break line becomes a newline and ${command.indent} space(s).`, 3, { rendered: "\n" });
+                    yield frame(`Break line becomes a newline and ${command.indent} space(s).`, 5, {
+                        rendered: "\n",
+                    });
                 }
                 step += 1;
                 break;
             }
             case "nest": {
-                stack.push({ indent: command.indent + doc.indent, mode: command.mode, doc: doc.doc });
-                yield frame(`Nest the next document by ${doc.indent}, for indent ${command.indent + doc.indent}.`, 5, {
+                stack.push({
                     indent: command.indent + doc.indent,
+                    mode: command.mode,
+                    doc: doc.doc,
                 });
+                yield frame(
+                    `Nest the next document by ${doc.indent}, for indent ${command.indent + doc.indent}.`,
+                    4,
+                    {
+                        indent: command.indent + doc.indent,
+                    },
+                );
                 step += 1;
                 break;
             }
             case "concat": {
                 stack.push({ indent: command.indent, mode: command.mode, doc: doc.right });
                 stack.push({ indent: command.indent, mode: command.mode, doc: doc.left });
-                yield frame("Push the right part, then the left part, so the left renders first.", 6);
+                yield frame(
+                    "Push the right part, then the left part, so the left renders first.",
+                    3,
+                );
                 step += 1;
                 break;
             }
         }
     }
 
-    yield frame(`Done: ${output.split("\n").length} line(s) within width ${width}.`, 7, { lines: output.split("\n").length });
+    yield frame(`Done: ${output.split("\n").length} line(s) within width ${width}.`, 7, {
+        lines: output.split("\n").length,
+    });
 }
 
 const module: AlgorithmModule = {
@@ -196,18 +244,22 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n · w)", space: "O(n)" },
     defaultInput: {
         width: 40,
-        value: { name: "opencode", tags: ["algorithms", "visualization", "string"], nested: { a: 1, b: [2, 3] } },
+        value: {
+            name: "opencode",
+            tags: ["algorithms", "visualization", "string"],
+            nested: { a: 1, b: [2, 3] },
+        },
     },
     visualType: "text",
     run,
     pseudocode: [
         "start with the document and the page width",
         "pop the next command (indent, mode, document)",
-        "text: write it and advance the column",
-        "line: write a space in flat mode, or a newline and indent in break mode",
         "group: test whether the flattened document fits the rest of the line",
-        "nest: push the document with a deeper indent",
         "concat: push the right part, then the left part",
+        "nest: push the document with a deeper indent",
+        "line: write a space in flat mode, or a newline and indent in break mode",
+        "text: write it and advance the column",
         "done: return the rendered text",
     ],
     education: {
@@ -232,7 +284,7 @@ const module: AlgorithmModule = {
             "Oppen, Prettyprinting, ACM Transactions on Programming Languages and Systems, 1980",
         ],
         workedExample:
-            "At width 40 the array [\"algorithms\", \"visualization\", \"string\"] does not fit flat inside its parent, so its group breaks: the opening bracket stays, each element moves to an indented line, and the closing bracket returns to the parent indent.",
+            'At width 40 the array ["algorithms", "visualization", "string"] does not fit flat inside its parent, so its group breaks: the opening bracket stays, each element moves to an indented line, and the closing bracket returns to the parent indent.',
     },
 };
 

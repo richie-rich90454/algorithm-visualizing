@@ -68,7 +68,9 @@ function polynomialToString(counts: number[]): string {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
     const adjacency = task.graph ?? DEFAULT_GRAPH;
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const n = labels.length;
     const nodes = makeGraphNodes(n > 0 ? labels : ["A"]);
     const edges = makeGraphEdges(adjacency);
@@ -102,6 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const v = index.get(target);
             if (v === undefined || u === v) continue;
             neighborMask[u] |= 1 << v;
+            neighborMask[v] |= 1 << u;
         }
     }
 
@@ -113,6 +116,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield snap(`Enumerate all ${1 << n} vertex subsets of the graph.`, 1);
     step += 1;
 
+    const MAX_VERTICES = 16;
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exhaustive subset enumeration is capped at ${MAX_VERTICES}.`,
+            1,
+            { capped: true },
+        );
+        return;
+    }
+
     for (let mask = 0; mask <= full; mask += 1) {
         let dominated = mask;
         for (let i = 0; i < n; i += 1) {
@@ -123,11 +136,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if ((mask & (1 << i)) !== 0) nodes[i].state = "comparing";
             else if ((dominated & (1 << i)) !== 0) nodes[i].state = "visited";
         }
-        yield snap(`Subset {${labels.filter((_, i) => (mask & (1 << i)) !== 0).join(", ")}} dominates ${popcount(dominated)} vertices.`, 2, {
-            mask,
-            dominated,
-            size: popcount(mask),
-        });
+        yield snap(
+            `Subset {${labels.filter((_, i) => (mask & (1 << i)) !== 0).join(", ")}} dominates ${popcount(dominated)} vertices.`,
+            2,
+            {
+                mask,
+                dominated,
+                size: popcount(mask),
+            },
+        );
         step += 1;
 
         if (dominated === full) {

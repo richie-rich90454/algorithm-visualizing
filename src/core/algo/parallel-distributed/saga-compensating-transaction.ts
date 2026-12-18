@@ -73,7 +73,16 @@ export function simulateSaga(steps: number, failAt: number): SagaData {
             }
         }
     }
-    return { steps: n, failAt: failure, failed: failure !== 0, balance, contributions, states, log, compensatedOrder };
+    return {
+        steps: n,
+        failAt: failure,
+        failed: failure !== 0,
+        balance,
+        contributions,
+        states,
+        log,
+        compensatedOrder,
+    };
 }
 
 /** Build the step bars for a simulation prefix. */
@@ -117,7 +126,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: {
                 steps,
                 failAt: data.failAt,
-                balance: final ? data.balance : data.contributions.slice(0, count).reduce((a, b) => a + b, 0),
+                balance: final
+                    ? data.balance
+                    : data.contributions.slice(0, count).reduce((a, b) => a + b, 0),
                 log: data.log.slice(0, final ? data.log.length : count),
                 compensatedOrder: final ? data.compensatedOrder : [],
                 failed: data.failed,
@@ -125,23 +136,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield show(0, 0, `Starting a ${steps}-step saga${data.failed ? ` with step ${data.failAt} set to fail` : " with no failures"}.`);
+    yield show(
+        0,
+        0,
+        `Starting a ${steps}-step saga${data.failed ? ` with step ${data.failAt} set to fail` : " with no failures"}.`,
+    );
 
     for (let i = 1; i <= steps; i += 1) {
         if (i === data.failAt) {
             break;
         }
-        yield show(i, 2, `Local transaction T${i} commits, adding ${i} to the balance.`);
+        yield show(i, 1, `Local transaction T${i} commits, adding ${i} to the balance.`);
     }
     if (data.failed) {
-        yield show(data.failAt, 3, `Transaction T${data.failAt} fails, so compensations must undo committed steps.`);
+        yield show(
+            data.failAt,
+            2,
+            `Transaction T${data.failAt} fails, so compensations must undo committed steps.`,
+        );
         for (let k = 0; k < data.compensatedOrder.length; k += 1) {
-            yield show(steps, 5, `Compensation C${data.compensatedOrder[k]} runs in reverse order.`);
+            yield show(
+                steps,
+                3,
+                `Compensation C${data.compensatedOrder[k]} runs in reverse order.`,
+            );
         }
     }
     yield show(
         steps,
-        7,
+        4,
         data.failed
             ? `Saga rolled back: compensations [${data.compensatedOrder.join(", ")}] restored balance to ${data.balance}.`
             : `Saga committed: all ${steps} transactions succeeded, final balance ${data.balance}.`,
@@ -183,13 +206,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "list the local transactions T1 through Tn",
-        "for each step from one to n",
+        "list the local transactions T1 through Tn; for each step from one to n",
         "execute the step and add its effect to the balance",
-        "if the step fails, stop the forward pass",
-        "for each committed step in reverse order",
-        "run its compensating action and subtract its effect",
-        "report a committed saga or a fully rolled back one",
+        "if the step fails, stop the forward pass; for each committed step in reverse order",
+        "run its compensating action and subtract its effect; report a committed saga or a fully rolled back one",
         "done: emit the final balance and the ledger",
     ],
 };

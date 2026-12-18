@@ -51,13 +51,20 @@ const FALLBACK_TASKS: Task[] = [
 ];
 
 const FALLBACK_EDGES: Array<[string, string]> = [
-    ["A", "B"], ["A", "C"], ["B", "D"], ["C", "D"],
-    ["C", "E"], ["D", "F"], ["E", "G"], ["F", "G"],
+    ["A", "B"],
+    ["A", "C"],
+    ["B", "D"],
+    ["C", "D"],
+    ["C", "E"],
+    ["D", "F"],
+    ["E", "G"],
+    ["F", "G"],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const rawTasks = Array.isArray(task.tasks) && task.tasks.length > 0 ? task.tasks : FALLBACK_TASKS;
+    const rawTasks =
+        Array.isArray(task.tasks) && task.tasks.length > 0 ? task.tasks : FALLBACK_TASKS;
     const tasks: Task[] = [];
     const taskIds = new Set<string>();
     for (const entry of rawTasks) {
@@ -72,11 +79,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const ids = tasks.map((t) => t.id);
     const idSet = new Set(ids);
     const cost = new Map(tasks.map((t) => [t.id, t.cost]));
-    const rawEdges = Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : FALLBACK_EDGES;
+    const rawEdges =
+        Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : FALLBACK_EDGES;
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b || !idSet.has(a) || !idSet.has(b)) continue;
         const key = `${a}|${b}`;
@@ -84,9 +93,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         seen.add(key);
         pairs.push([a, b]);
     }
-    const processors = Number.isInteger(task.processors) && (task.processors as number) > 0
-        ? Math.min(task.processors as number, 4)
-        : 2;
+    const processors =
+        Number.isInteger(task.processors) && (task.processors as number) > 0
+            ? Math.min(task.processors as number, 4)
+            : 2;
 
     const successors = new Map<string, string[]>(ids.map((id) => [id, []]));
     const predecessors = new Map<string, string[]>(ids.map((id) => [id, []]));
@@ -135,12 +145,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snap(
-        `HEFT on ${ids.length} task(s) and ${processors} processor(s).`,
-        0,
-        null,
-        { tasks: ids.length, processors },
-    );
+    yield snap(`HEFT on ${ids.length} task(s) and ${processors} processor(s).`, 0, null, {
+        tasks: ids.length,
+        processors,
+    });
 
     const indegree = new Map<string, number>(ids.map((id) => [id, 0]));
     for (const [, b] of pairs) indegree.set(b, (indegree.get(b) ?? 0) + 1);
@@ -159,12 +167,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     if (topological.length !== ids.length) {
-        yield snap(
-            `The precedence graph has a cycle, so no valid schedule exists.`,
-            0,
-            null,
-            { error: "cycle" },
-        );
+        yield snap(`The precedence graph has a cycle, so no valid schedule exists.`, 0, null, {
+            error: "cycle",
+        });
         return;
     }
 
@@ -172,7 +177,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = topological.length - 1; i >= 0; i -= 1) {
         const u = topological[i] as string;
         let bestSuccessor = 0;
-        for (const v of successors.get(u) ?? []) bestSuccessor = Math.max(bestSuccessor, rank.get(v) ?? 0);
+        for (const v of successors.get(u) ?? [])
+            bestSuccessor = Math.max(bestSuccessor, rank.get(v) ?? 0);
         const value = (cost.get(u) ?? 1) + bestSuccessor;
         rank.set(u, value);
         yield snap(
@@ -183,13 +189,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    const order = [...ids].sort((a, b) => (rank.get(b) ?? 0) - (rank.get(a) ?? 0) || a.localeCompare(b));
-    yield snap(
-        `Priority order by decreasing rank: ${order.join(", ")}.`,
-        2,
-        null,
-        { order: order.join(",") },
+    const order = [...ids].sort(
+        (a, b) => (rank.get(b) ?? 0) - (rank.get(a) ?? 0) || a.localeCompare(b),
     );
+    yield snap(`Priority order by decreasing rank: ${order.join(", ")}.`, 2, null, {
+        order: order.join(","),
+    });
 
     const availability = new Array<number>(processors).fill(0);
     const startTime = new Map<string, number>();
@@ -209,12 +214,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 start = Math.max(start, finishTime.get(pred) ?? 0);
             }
             const finish = start + (cost.get(u) ?? 1);
-            yield snap(
-                `Processor ${p}: earliest start ${start}, finish ${finish}.`,
-                4,
-                u,
-                { task: u, processor: p, start, finish },
-            );
+            yield snap(`Processor ${p}: earliest start ${start}, finish ${finish}.`, 4, u, {
+                task: u,
+                processor: p,
+                start,
+                finish,
+            });
             if (finish < bestFinish) {
                 bestFinish = finish;
                 bestStart = start;
@@ -231,12 +236,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             { task: u, processor: bestProcessor, start: bestStart, finish: bestFinish },
         );
         availability[bestProcessor] = bestFinish;
-        yield snap(
-            `Processor ${bestProcessor} is now available at ${bestFinish}.`,
-            6,
-            u,
-            { task: u, processor: bestProcessor, available: bestFinish, availability: [...availability] },
-        );
+        yield snap(`Processor ${bestProcessor} is now available at ${bestFinish}.`, 6, u, {
+            task: u,
+            processor: bestProcessor,
+            available: bestFinish,
+            availability: [...availability],
+        });
     }
 
     const makespan = Math.max(0, ...finishTime.values());
@@ -244,12 +249,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         (u) => `${u}@${assigned.get(u)}:${startTime.get(u)}-${finishTime.get(u)}`,
     );
     for (const node of nodes) node.state = "sorted";
-    yield snap(
-        `Done: makespan ${makespan} over ${processors} processor(s).`,
-        7,
-        null,
-        { makespan, availability: [...availability], schedule },
-    );
+    yield snap(`Done: makespan ${makespan} over ${processors} processor(s).`, 7, null, {
+        makespan,
+        availability: [...availability],
+        schedule,
+    });
 }
 
 const module: AlgorithmModule = {

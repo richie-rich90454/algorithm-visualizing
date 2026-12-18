@@ -67,19 +67,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const d = input as In;
     const verts = d.vertices.map(String);
     const list: E3[] = d.edges.map((e) => ({ a: String(e[0]), b: String(e[1]), w: e[2] }));
+    const full = (1 << verts.length) - 1;
     let step = 0;
-    yield FR(step++, N(verts), ME(list), "Cactus of all min cuts for the unit triangle K3.", 0);
+    yield FR(
+        step++,
+        N(verts),
+        ME(list),
+        `Min-cut cactus input: ${verts.length} vertices, ${list.length} edge(s).`,
+        0,
+    );
+    // Exhaustive cut enumeration is exponential, so cap it at 20 vertices.
+    const exact = verts.length <= 20;
     let opt = Infinity;
-    for (let mask = 1; mask < (1 << verts.length) - 1; mask += 1) {
-        const side = new Set(verts.filter((_, i) => (mask >> i) & 1));
-        const c = list.filter((e) => side.has(e.a) !== side.has(e.b)).reduce((s, e) => s + e.w, 0);
-        opt = Math.min(opt, c);
+    let numCuts = 0;
+    if (exact) {
+        const seen = new Set<number>();
+        for (let mask = 1; mask < full; mask += 1) {
+            const side = new Set(verts.filter((_, i) => (mask >> i) & 1));
+            const c = list
+                .filter((e) => side.has(e.a) !== side.has(e.b))
+                .reduce((s, e) => s + e.w, 0);
+            if (c < opt) {
+                opt = c;
+                seen.clear();
+                numCuts = 0;
+            }
+            if (c === opt) {
+                const canonical = Math.min(mask, full ^ mask);
+                if (!seen.has(canonical)) {
+                    seen.add(canonical);
+                    numCuts += 1;
+                }
+            }
+        }
+    } else {
+        for (const v of verts) {
+            const c = list.filter((e) => (e.a === v) !== (e.b === v)).reduce((s, e) => s + e.w, 0);
+            opt = Math.min(opt, c);
+        }
+    }
+    if (opt === Infinity) {
+        opt = 0;
     }
     yield FR(
         step++,
         N(verts),
         ME(list),
-        `Min-cut value = ${opt}: every singleton cut has exactly 2 unit edges.`,
+        exact
+            ? `Min-cut value = ${opt} over every partition, with ${numCuts} distinct minimum cut(s).`
+            : `Too many vertices for exhaustive enumeration; the best singleton cut is ${opt}.`,
         1,
     );
     const singles = verts.map((v) => ({
@@ -99,7 +135,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step++,
         N(verts),
         ME(list),
-        "Cactus: a 3-cycle where each vertex maps to one original vertex; cutting any 2 cycle edges gives a min cut.",
+        exact
+            ? `Cactus summary: ${numCuts} distinct minimum cut(s), each represented by one cycle edge.`
+            : "Cactus construction is skipped beyond 20 vertices.",
         3,
     );
     yield {
@@ -107,39 +145,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step++,
             N(verts),
             ME(list, new Map(list.map((_, i) => [i, "sorted"] as [number, EntityState]))),
-            `Cactus complete: value ${opt}, 3 distinct minimum cuts stored in O(V) space.`,
+            exact
+                ? `Cactus complete: value ${opt}, ${numCuts} distinct minimum cuts.`
+                : `Done: best singleton cut ${opt} (not verified exact).`,
             4,
         ),
-        meta: { cutValue: opt, numCuts: 3 },
+        meta: { cutValue: opt, numCuts, exact },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A minimum cut cactus is a compact graph that represents all global minimum cuts of an undirected graph. Its edges are arranged in directed cycles so that removing any one cactus edge yields a minimum cut of the original graph. On simple graphs the cactus often coincides with the graph itself.",
-        "invariants": [
+        intuition:
+            "A minimum cut cactus is a compact graph that represents all global minimum cuts of an undirected graph. Its edges are arranged in directed cycles so that removing any one cactus edge yields a minimum cut of the original graph. On simple graphs the cactus often coincides with the graph itself.",
+        invariants: [
             "Every cactus edge lies on a cycle representing a family of minimum cuts.",
             "Deleting any single cactus edge reproduces a global minimum cut.",
-            "The cactus records all minimum cuts without listing them one by one."
+            "The cactus records all minimum cuts without listing them one by one.",
         ],
-        "correctness": "Every min cut of the original graph corresponds to cutting one edge of the cactus, and conversely each cactus edge defines a min cut. Because the edge weights equal the global minimum cut value on the cycles, all minimum cuts are captured and no non-minimum cut is introduced.",
-        "complexityRationale": "Finding the global minimum cut and enumerating candidate cuts dominates, around O(V^2 E) for the dense scan used here. The cactus adjacency and cut lists use O(V^2) space.",
-        "uses": [
+        correctness:
+            "Every min cut of the original graph corresponds to cutting one edge of the cactus, and conversely each cactus edge defines a min cut. Because the edge weights equal the global minimum cut value on the cycles, all minimum cuts are captured and no non-minimum cut is introduced.",
+        complexityRationale:
+            "Enumerating every vertex subset costs O(2^V) partitions and scoring each against the edge list costs O(E), so O(2^V · E); the enumeration is capped at 20 vertices. The vertex, edge, and cut-count state uses O(V + E) space.",
+        uses: [
             "Representing all minimum cuts of a network compactly",
             "Reliability analysis under multiple failure scenarios",
-            "A preprocessing step for certain Steiner and cut problems"
+            "A preprocessing step for certain Steiner and cut problems",
         ],
-        "references": [
+        references: [
             "Diniz, Francez, and others, The Minimum Cut Cactus and its Applications (research literature)",
-            "Ahuja, Magnanti, and Orlin, Network Flows, min-cut structure"
+            "Ahuja, Magnanti, and Orlin, Network Flows, min-cut structure",
         ],
-        "workedExample": "Triangle vertices 0,1,2 with unit edges. The global minimum cut has weight 2, achieved by isolating any single vertex, so there are three minimum cuts. The cactus is the triangle itself; removing edge 0-1, 1-2, or 0-2 yields one of those three cuts."
+        workedExample:
+            "Triangle vertices 0,1,2 with unit edges. The global minimum cut has weight 2, achieved by isolating any single vertex, so there are three minimum cuts. The cactus is the triangle itself; removing edge 0-1, 1-2, or 0-2 yields one of those three cuts.",
     },
     id: "min-cut-cactus",
     name: "Min-Cut Cactus",
     category: "flow",
-    complexity: { time: "O(V^2 E)", space: "O(V^2)" },
+    complexity: { time: "O(2^V · E)", space: "O(V + E)" },
     defaultInput: {
         vertices: ["0", "1", "2"],
         edges: [

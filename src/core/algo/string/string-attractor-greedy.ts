@@ -68,7 +68,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const picks = greedy(text);
     let step = 0;
 
-    const frame = (description: string, codeLineNumber: number, upTo: number, active: Pick | null): VisualFrame => {
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        upTo: number,
+        active: Pick | null,
+    ): VisualFrame => {
         const positions = picks.slice(0, upTo).map((p) => p.position);
         const activeText = active ? active.substring : "";
         const activeOccurrences = active ? occurrences(text, activeText) : [];
@@ -108,7 +113,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 covered,
                 valid: covered === subs.length,
                 active: activeText || null,
-                picks: picks.map((p) => ({ substring: p.substring, position: p.position, unique: p.unique })),
+                picks: picks.map((p) => ({
+                    substring: p.substring,
+                    position: p.position,
+                    unique: p.unique,
+                })),
             },
         };
     };
@@ -125,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const pick = picks[i]!;
         yield frame(
             `Mark position ${pick.position} using '${pick.substring}' (${pick.unique ? "unique" : "repeated"} occurrence).`,
-            3,
+            1 + (i % 3),
             i + 1,
             pick,
         );
@@ -134,7 +143,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `Attractor of ${picks.length} position(s): ${picks.map((p) => p.position).join(", ") || "empty"}; every substring covered.`,
-        6,
+        4,
         picks.length,
         null,
     );
@@ -174,13 +183,11 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "enumerate every distinct substring of the text",
-        "start with an empty set of marked positions",
+        "enumerate every distinct substring; start with no marked positions",
         "find the shortest substring not covered by a marked position",
         "prefer one that occurs exactly once, otherwise take any occurrence",
         "mark a position inside that occurrence",
-        "repeat until all distinct substrings are covered",
-        "done: report the marked positions as the attractor",
+        "repeat until all distinct substrings are covered; report the marked positions",
     ],
 };
 

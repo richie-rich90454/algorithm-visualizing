@@ -97,7 +97,9 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const limit = typeof task.n === "number" && task.n >= 1 ? Math.floor(task.n) : 60;
+    // Cap the scan: every value spawns several frames holding the whole grid.
+    const limit =
+        typeof task.n === "number" && task.n >= 1 ? Math.min(500, Math.floor(task.n)) : 60;
 
     const found = new Set<number>();
     const checked = new Set<number>();
@@ -175,13 +177,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 /** The refactorable number module, registered with the engine. */
 const module: AlgorithmModule = {
     education: {
-        intuition: "Count how many divisors a number has, then ask whether that count divides the number. Numbers that pass have a neat self-referential property: the number is a multiple of its own divisor count.",
+        intuition:
+            "Count how many divisors a number has, then ask whether that count divides the number. Numbers that pass have a neat self-referential property: the number is a multiple of its own divisor count.",
         invariants: [
             "Every number before the current one has been classified.",
             "The divisor count is exact because trial division visits every factor pair once.",
         ],
-        correctness: "For each d up to sqrt(n), the loop finds the pair (d, n/d) exactly when d divides n, adding one for a square root and two otherwise. That enumerates every positive divisor once, so the count is tau(n). The test n % tau(n) === 0 is then literally the definition of refactorable.",
-        complexityRationale: "Trial division to sqrt(n) costs O(sqrt n) per number, so the scan is O(n sqrt n). The grid and result list are O(n).",
+        correctness:
+            "For each d up to sqrt(n), the loop finds the pair (d, n/d) exactly when d divides n, adding one for a square root and two otherwise. That enumerates every positive divisor once, so the count is tau(n). The test n % tau(n) === 0 is then literally the definition of refactorable.",
+        complexityRationale:
+            "Trial division to sqrt(n) costs O(sqrt n) per number, so the scan is O(n sqrt n). The grid and result list are O(n).",
         uses: [
             "Recreational number theory",
             "Teaching divisor counting and multiplicative functions",
@@ -191,7 +196,8 @@ const module: AlgorithmModule = {
             "OEIS A033950: Refactorable numbers",
             "Sloane and Plouffe, The Encyclopedia of Integer Sequences, 1995",
         ],
-        workedExample: "8 has divisors 1, 2, 4, 8, so tau(8) = 4. Since 8 = 2 * 4, 8 is refactorable. 10 also has four divisors, but 10 is not a multiple of 4, so 10 is not.",
+        workedExample:
+            "8 has divisors 1, 2, 4, 8, so tau(8) = 4. Since 8 = 2 * 4, 8 is refactorable. 10 also has four divisors, but 10 is not a multiple of 4, so 10 is not.",
     },
     id: "refactorable-numbers",
     name: "Refactorable Numbers",

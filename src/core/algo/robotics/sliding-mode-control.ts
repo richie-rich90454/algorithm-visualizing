@@ -90,7 +90,8 @@ function normalize(input: unknown): Task {
 const round6 = (value: number): number => Number(value.toFixed(6));
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const { setpoint, lambda, gain, boundary, dt, steps, initialPosition, initialVelocity } = normalize(input);
+    const { setpoint, lambda, gain, boundary, dt, steps, initialPosition, initialVelocity } =
+        normalize(input);
     let position = initialPosition;
     let velocity = initialVelocity;
     const history: number[] = [];
@@ -101,7 +102,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let current = -1;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = Array.from({ length: steps }, (_, index) => {
             const value = history[index];
             const known = value !== undefined;
@@ -152,7 +157,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Read setpoint ${setpoint}, lambda ${lambda}, gain ${gain}, boundary ${boundary}, dt ${dt}, ${steps} step(s).`,
         0,
     );
-    yield frame(`Initialize position ${position}, velocity ${velocity}, so the error is ${(setpoint - position).toFixed(3)}.`, 1);
+    yield frame(
+        `Initialize position ${position}, velocity ${velocity}, so the error is ${(setpoint - position).toFixed(3)}.`,
+        1,
+    );
 
     for (let t = 0; t < steps; t += 1) {
         current = t;
@@ -161,54 +169,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const error = setpoint - position;
         const errorDot = -velocity;
         errors.push(error);
-        yield frame(`Error e = ${setpoint} - ${position.toFixed(4)} = ${error.toFixed(4)} and edot = -v = ${errorDot.toFixed(4)}.`, 3, {
-            step: t,
-            error: round6(error),
-        });
+        yield frame(
+            `Error e = ${setpoint} - ${position.toFixed(4)} = ${error.toFixed(4)} and edot = -v = ${errorDot.toFixed(4)}.`,
+            2,
+            {
+                step: t,
+                error: round6(error),
+            },
+        );
 
         const surface = errorDot + lambda * error;
         surfaces.push(surface);
-        yield frame(`Surface s = edot + ${lambda}·e = ${surface.toFixed(4)}.`, 4, {
+        yield frame(`Surface s = edot + ${lambda}·e = ${surface.toFixed(4)}.`, 2, {
             step: t,
             surface: round6(surface),
         });
 
         const saturated = clamp(surface / boundary, -1, 1);
-        yield frame(`Saturation sat(s/phi) = sat(${surface.toFixed(4)} / ${boundary}) = ${saturated.toFixed(4)}.`, 5, {
-            step: t,
-            saturated: round6(saturated),
-        });
+        yield frame(
+            `Saturation sat(s/phi) = sat(${surface.toFixed(4)} / ${boundary}) = ${saturated.toFixed(4)}.`,
+            3,
+            {
+                step: t,
+                saturated: round6(saturated),
+            },
+        );
 
         const control = lambda * errorDot + gain * saturated;
         controls.push(control);
-        yield frame(`Control u = ${lambda}·${errorDot.toFixed(4)} + ${gain}·${saturated.toFixed(4)} = ${control.toFixed(4)}.`, 6, {
-            step: t,
-            control: round6(control),
-        });
+        yield frame(
+            `Control u = ${lambda}·${errorDot.toFixed(4)} + ${gain}·${saturated.toFixed(4)} = ${control.toFixed(4)}.`,
+            4,
+            {
+                step: t,
+                control: round6(control),
+            },
+        );
 
         velocity += control * dt;
         position += velocity * dt;
         history.push(position);
         if (reachingStep < 0 && Math.abs(surface) <= boundary) reachingStep = t;
-        yield frame(`Plant: v = ${velocity.toFixed(4)}, x = ${position.toFixed(4)} after dt ${dt}.`, 7, {
-            step: t,
-            position: round6(position),
-            velocity: round6(velocity),
-        });
+        yield frame(
+            `Plant: v = ${velocity.toFixed(4)}, x = ${position.toFixed(4)} after dt ${dt}.`,
+            5,
+            {
+                step: t,
+                position: round6(position),
+                velocity: round6(velocity),
+            },
+        );
     }
 
     current = -1;
     const settledError = Math.abs(setpoint - position);
     yield frame(
         `Done: position ${position.toFixed(4)}, settled error ${settledError.toFixed(4)}, reaching step ${reachingStep < 0 ? "none" : reachingStep}.`,
-        8,
+        6,
         { settledError: round6(settledError) },
     );
-    yield frame(`The sliding surface kept |s| below ${boundary} after step ${reachingStep < 0 ? "never" : reachingStep}.`, 9, {
-        inBoundary: reachingStep >= 0,
-        settledError: round6(settledError),
-        reachingStep,
-    });
+    yield frame(
+        `The sliding surface kept |s| below ${boundary} after step ${reachingStep < 0 ? "never" : reachingStep}.`,
+        7,
+        {
+            inBoundary: reachingStep >= 0,
+            settledError: round6(settledError),
+            reachingStep,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -222,9 +250,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read setpoint, lambda, gain k, boundary phi, dt, and the number of steps",
         "initialize position x and velocity v",
-        "for each time step t",
-        "  error e <- setpoint - x; edot <- -v",
-        "  surface s <- edot + lambda·e",
+        "for each time step t;   error e <- setpoint - x; edot <- -v;   surface s <- edot + lambda·e",
         "  saturated <- clamp(s / phi, -1, 1)",
         "  control u <- lambda·edot + k·saturated",
         "  v <- v + u·dt; x <- x + v·dt; record the step",

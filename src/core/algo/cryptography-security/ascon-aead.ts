@@ -29,7 +29,20 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 const MASK = (1n << 64n) - 1n;
-const ROUND_CONSTANTS = [0xf0n, 0xe1n, 0xd2n, 0xc3n, 0xb4n, 0xa5n, 0x96n, 0x87n, 0x78n, 0x69n, 0x5an, 0x4bn];
+const ROUND_CONSTANTS = [
+    0xf0n,
+    0xe1n,
+    0xd2n,
+    0xc3n,
+    0xb4n,
+    0xa5n,
+    0x96n,
+    0x87n,
+    0x78n,
+    0x69n,
+    0x5an,
+    0x4bn,
+];
 const IV = 0x80400c0600000000n;
 const RATE = 8;
 
@@ -140,7 +153,12 @@ function finalize(state: bigint[], key: number[]): number[] {
 }
 
 /** Encrypt and authenticate with Ascon-128; returns the ciphertext and tag. */
-export function asconEncrypt(key: number[], nonce: number[], ad: number[], plaintext: number[]): { ciphertext: number[]; tag: number[] } {
+export function asconEncrypt(
+    key: number[],
+    nonce: number[],
+    ad: number[],
+    plaintext: number[],
+): { ciphertext: number[]; tag: number[] } {
     const state = initialize(key, nonce);
     if (ad.length > 0) {
         absorbAssociatedData(state, ad);
@@ -164,7 +182,13 @@ export function asconEncrypt(key: number[], nonce: number[], ad: number[], plain
 }
 
 /** Verify the tag and decrypt; returns null when authentication fails. */
-export function asconDecrypt(key: number[], nonce: number[], ad: number[], ciphertext: number[], tag: number[]): number[] | null {
+export function asconDecrypt(
+    key: number[],
+    nonce: number[],
+    ad: number[],
+    ciphertext: number[],
+    tag: number[],
+): number[] | null {
     const state = initialize(key, nonce);
     if (ad.length > 0) {
         absorbAssociatedData(state, ad);
@@ -230,16 +254,21 @@ function stateCells(state: bigint[], output: number[], state0: EntityState): Vis
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AsconInput | null) ?? {};
-    const key = Array.isArray(task.key) && task.key.length >= 16
-        ? task.key.slice(0, 16).map((v) => v & 0xff)
-        : Array.from({ length: 16 }, (_, i) => i);
-    const nonce = Array.isArray(task.nonce) && task.nonce.length >= 16
-        ? task.nonce.slice(0, 16).map((v) => v & 0xff)
-        : Array.from({ length: 16 }, (_, i) => 0xa0 + i);
-    const ad = Array.isArray(task.associatedData) ? task.associatedData.map((v) => v & 0xff) : [1, 2, 3];
-    const plaintext = Array.isArray(task.plaintext) && task.plaintext.length > 0
-        ? task.plaintext.map((v) => v & 0xff)
-        : [0x41, 0x53, 0x43, 0x4f, 0x4e, 0x21, 0x21, 0x21, 0x21, 0x21];
+    const key =
+        Array.isArray(task.key) && task.key.length >= 16
+            ? task.key.slice(0, 16).map((v) => v & 0xff)
+            : Array.from({ length: 16 }, (_, i) => i);
+    const nonce =
+        Array.isArray(task.nonce) && task.nonce.length >= 16
+            ? task.nonce.slice(0, 16).map((v) => v & 0xff)
+            : Array.from({ length: 16 }, (_, i) => 0xa0 + i);
+    const ad = Array.isArray(task.associatedData)
+        ? task.associatedData.map((v) => v & 0xff)
+        : [1, 2, 3];
+    const plaintext =
+        Array.isArray(task.plaintext) && task.plaintext.length > 0
+            ? task.plaintext.map((v) => v & 0xff)
+            : [0x41, 0x53, 0x43, 0x4f, 0x4e, 0x21, 0x21, 0x21, 0x21, 0x21];
 
     const state = initialize(key, nonce);
     let step = 0;
@@ -250,7 +279,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Ascon-128 initialized from a 128-bit key and nonce; the 320-bit state is five 64-bit words.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 2, cols: 5, phase: "init", blocks: 0, ciphertext: [], tag: [], verified: false },
+        meta: {
+            rows: 2,
+            cols: 5,
+            phase: "init",
+            blocks: 0,
+            ciphertext: [],
+            tag: [],
+            verified: false,
+        },
     };
     step += 1;
 
@@ -260,14 +297,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: stateCells(state, [], "visited"),
             edges: [],
-            description: `Absorbed ${ad.length} byte(s) of associated data and applied the domain-separation bit.`,
-            codeLineNumber: 2,
+            description: `Absorbed ${ad.length} byte(s) of associated data with 6-round permutations.`,
+            codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: 2, cols: 5, phase: "ad", blocks: 1, ciphertext: [], tag: [], verified: false },
+            meta: {
+                rows: 2,
+                cols: 5,
+                phase: "ad",
+                blocks: 1,
+                ciphertext: [],
+                tag: [],
+                verified: false,
+            },
         };
         step += 1;
     }
     state[4] = (state[4] ?? 0n) ^ (1n << 63n);
+    yield {
+        stepNumber: step,
+        entities: stateCells(state, [], "visited"),
+        edges: [],
+        description: "Set the domain-separation bit in x4 before absorbing the plaintext.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols: 5,
+            phase: "domain",
+            blocks: 0,
+            ciphertext: [],
+            tag: [],
+            verified: false,
+        },
+    };
+    step += 1;
 
     const ciphertext: number[] = [];
     let offset = 0;
@@ -283,7 +346,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Encrypted block ${offset / RATE}: squeezed 8 ciphertext bytes and permuted with 6 rounds.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { rows: 2, cols: 5, phase: "encrypt", blocks: offset / RATE, ciphertext: [...ciphertext], tag: [], verified: false },
+            meta: {
+                rows: 2,
+                cols: 5,
+                phase: "encrypt",
+                blocks: offset / RATE,
+                ciphertext: [...ciphertext],
+                tag: [],
+                verified: false,
+            },
         };
         step += 1;
     }
@@ -297,10 +368,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: stateCells(state, ciphertext, "sorted"),
         edges: [],
-        description: `Finalized with 12 rounds; the tag is ${tag.map(hex).join(" ")}.`,
-        codeLineNumber: 6,
+        description: `Padded the last block and finalized with 12 rounds and the key; the tag is ${tag.map(hex).join(" ")}.`,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: 2, cols: 5, phase: "done", blocks: Math.ceil(plaintext.length / RATE), ciphertext, tag, verified: true },
+        meta: {
+            rows: 2,
+            cols: 5,
+            phase: "done",
+            blocks: Math.ceil(plaintext.length / RATE),
+            ciphertext,
+            tag,
+            verified: true,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: stateCells(state, ciphertext, "sorted"),
+        edges: [],
+        description: `Output ${ciphertext.length} ciphertext byte(s) and the 16-byte tag ${tag.map(hex).join(" ")}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 2,
+            cols: 5,
+            phase: "output",
+            blocks: Math.ceil(plaintext.length / RATE),
+            ciphertext,
+            tag,
+            verified: true,
+        },
     };
 }
 
@@ -342,13 +439,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "load the key and nonce into the 320-bit state",
-        "apply 12 permutation rounds and mix in the key",
+        "load the key and nonce, permute 12 rounds, then mix in the key",
         "absorb each associated-data block with 6 rounds",
         "set the domain-separation bit",
-        "for each plaintext block XOR it into the state and squeeze the ciphertext",
-        "apply 6 permutation rounds between blocks",
-        "pad the last block and apply 12 final rounds with the key",
+        "for each plaintext block XOR it into the state, squeeze ciphertext, and permute",
+        "pad the last block and finalize with 12 rounds and the key",
         "output the ciphertext and the 16-byte tag",
     ],
 };

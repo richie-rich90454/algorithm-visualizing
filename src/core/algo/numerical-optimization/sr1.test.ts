@@ -39,8 +39,12 @@ function reference(input: Input): { x: Vec2; B: Matrix2; secantResidual: number 
         const r: Vec2 = [y[0] - (B[0] * s[0] + B[1] * s[1]), y[1] - (B[2] * s[0] + B[3] * s[1])];
         const denom = dot(r, s);
         if (Math.abs(denom) > 1e-12) {
-            B = [B[0] + (r[0] * r[0]) / denom, B[1] + (r[0] * r[1]) / denom,
-                 B[2] + (r[1] * r[0]) / denom, B[3] + (r[1] * r[1]) / denom];
+            B = [
+                B[0] + (r[0] * r[0]) / denom,
+                B[1] + (r[0] * r[1]) / denom,
+                B[2] + (r[1] * r[0]) / denom,
+                B[3] + (r[1] * r[1]) / denom,
+            ];
         }
         const updated = matVec(B, s);
         secantResidual = Math.hypot(updated[0] - y[0], updated[1] - y[1]);
@@ -68,9 +72,33 @@ function checkFrames(frames: VisualFrame[], iterations: number): void {
 describe("Sr1", () => {
     it("matches an independent SR1 reference", () => {
         const inputs: Input[] = [
-            { A: [[4, 1], [1, 3]], b: [1, 2], x0: [2, -1], iterations: 6 },
-            { A: [[7, 2], [2, 5]], b: [-1, 3], x0: [4, 4], iterations: 6 },
-            { A: [[2, 0], [0, 9]], b: [6, -3], x0: [0, 0], iterations: 4 },
+            {
+                A: [
+                    [4, 1],
+                    [1, 3],
+                ],
+                b: [1, 2],
+                x0: [2, -1],
+                iterations: 6,
+            },
+            {
+                A: [
+                    [7, 2],
+                    [2, 5],
+                ],
+                b: [-1, 3],
+                x0: [4, 4],
+                iterations: 6,
+            },
+            {
+                A: [
+                    [2, 0],
+                    [0, 9],
+                ],
+                b: [6, -3],
+                x0: [0, 0],
+                iterations: 4,
+            },
         ];
         for (const input of inputs) {
             const frames = [...mod.run(input)];
@@ -84,7 +112,15 @@ describe("Sr1", () => {
     });
 
     it("converges to the exact quadratic minimizer", () => {
-        const input: Input = { A: [[4, 1], [1, 3]], b: [1, 2], x0: [2, -1], iterations: 8 };
+        const input: Input = {
+            A: [
+                [4, 1],
+                [1, 3],
+            ],
+            b: [1, 2],
+            x0: [2, -1],
+            iterations: 8,
+        };
         const final = [...mod.run(input)].pop()?.meta;
         const x = final?.["x"] as number[];
         expect(x[0]).toBeCloseTo(1 / 11, 7);
@@ -93,7 +129,15 @@ describe("Sr1", () => {
     });
 
     it("skips a singular update when the Hessian is already exact", () => {
-        const input: Input = { A: [[1, 0], [0, 1]], b: [1, 2], x0: [0, 0], iterations: 3 };
+        const input: Input = {
+            A: [
+                [1, 0],
+                [0, 1],
+            ],
+            b: [1, 2],
+            x0: [0, 0],
+            iterations: 3,
+        };
         const frames = [...mod.run(input)];
         const final = frames[frames.length - 1]?.meta;
         expect(final?.["converged"]).toBe(true);

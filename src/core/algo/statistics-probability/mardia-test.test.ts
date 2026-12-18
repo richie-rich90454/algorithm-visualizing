@@ -54,8 +54,24 @@ function moments(data: Matrix): { skewness: number; kurtosis: number } {
         return value;
     });
     const n = data.length;
+    // Textbook Mardia skewness b1 = (1/n^2) sum_ij g_ij^3 over all cross pairs.
+    const whitened = data.map((row) => [
+        (inverse[0]?.[0] ?? 0) * ((row[0] ?? 0) - (mean[0] ?? 0)) +
+            (inverse[0]?.[1] ?? 0) * ((row[1] ?? 0) - (mean[1] ?? 0)),
+        (inverse[1]?.[0] ?? 0) * ((row[0] ?? 0) - (mean[0] ?? 0)) +
+            (inverse[1]?.[1] ?? 0) * ((row[1] ?? 0) - (mean[1] ?? 0)),
+    ]);
+    let skewSum = 0;
+    for (let i = 0; i < n; i += 1) {
+        for (let j = 0; j < n; j += 1) {
+            const g =
+                ((data[i]?.[0] ?? 0) - (mean[0] ?? 0)) * (whitened[j]?.[0] ?? 0) +
+                ((data[i]?.[1] ?? 0) - (mean[1] ?? 0)) * (whitened[j]?.[1] ?? 0);
+            skewSum += g ** 3;
+        }
+    }
     return {
-        skewness: distances.reduce((sum, d) => sum + d ** 3, 0) / n,
+        skewness: skewSum / (n * n),
         kurtosis: distances.reduce((sum, d) => sum + d ** 2, 0) / n,
     };
 }

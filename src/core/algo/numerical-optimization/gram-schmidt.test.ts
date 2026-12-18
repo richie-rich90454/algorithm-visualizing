@@ -55,7 +55,9 @@ describe("Classical Gram-Schmidt", () => {
         for (const seed of [2, 5, 9]) {
             const random = rng(seed);
             const n = 4;
-            const matrix = Array.from({ length: n }, () => Array.from({ length: n }, () => random() * 2 - 1));
+            const matrix = Array.from({ length: n }, () =>
+                Array.from({ length: n }, () => random() * 2 - 1),
+            );
             const frames = [...mod.run({ matrix })];
             checkFrames(frames, n);
             const last = frames[frames.length - 1]?.meta;

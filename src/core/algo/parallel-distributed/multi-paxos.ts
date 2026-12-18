@@ -55,7 +55,16 @@ export function simulateMultiPaxos(
     const accepts = proposals.map(() => available);
     const chosen = accepts.map((count) => count >= quorum);
     const chosenValues = proposals.filter((_, slot) => chosen[slot]);
-    return { acceptors: n, quorum, promises, failed: [...failedSet], proposals, accepts, chosen, chosenValues };
+    return {
+        acceptors: n,
+        quorum,
+        promises,
+        failed: [...failedSet],
+        proposals,
+        accepts,
+        chosen,
+        chosenValues,
+    };
 }
 
 /** Build leader + acceptor nodes with the given acceptor states. */
@@ -105,11 +114,14 @@ function makeEdges(data: MultiPaxosData, phase: EntityState): VisualEdge[] {
 
 /** The Multi-Paxos generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { acceptors?: number; proposals?: number[]; failed?: number[] } | null) ?? {};
-    const acceptors = typeof task.acceptors === "number" ? Math.max(1, Math.floor(task.acceptors)) : 5;
-    const proposals = Array.isArray(task.proposals) && task.proposals.length > 0
-        ? [...task.proposals]
-        : [7, 3, 9];
+    const task =
+        (input as { acceptors?: number; proposals?: number[]; failed?: number[] } | null) ?? {};
+    const acceptors =
+        typeof task.acceptors === "number" ? Math.max(1, Math.floor(task.acceptors)) : 5;
+    const proposals =
+        Array.isArray(task.proposals) && task.proposals.length > 0
+            ? [...task.proposals]
+            : [7, 3, 9];
     const failed = Array.isArray(task.failed) ? [...task.failed] : [];
     const data = simulateMultiPaxos(acceptors, proposals, failed);
     const idleStates = () => Array<EntityState>(acceptors).fill("idle");
@@ -126,21 +138,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const promiseStates = idleStates().map((_, index) =>
-        data.failed.includes(index) ? "error" as const : "sorted" as const,
+        data.failed.includes(index) ? ("error" as const) : ("sorted" as const),
     );
     yield {
         stepNumber: step++,
         entities: makeNodes(promiseStates),
         edges: makeEdges(data, "active"),
         description: `Prepare round: ${data.promises} promise(s) from ${acceptors - data.failed.length} live acceptor(s); quorum is ${data.quorum}.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "graph",
-        meta: { acceptors, quorum: data.quorum, phase: "prepare", promises: data.promises, chosenValues: [] },
+        meta: {
+            acceptors,
+            quorum: data.quorum,
+            phase: "prepare",
+            promises: data.promises,
+            chosenValues: [],
+        },
     };
 
     for (let slot = 0; slot < proposals.length; slot += 1) {
         const states: EntityState[] = idleStates().map((_, index) =>
-            data.failed.includes(index) ? "error" as const : "active" as const,
+            data.failed.includes(index) ? ("error" as const) : ("active" as const),
         );
         if (data.chosen[slot]) {
             states[data.acceptors - 1] = "sorted";
@@ -150,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(states),
             edges: makeEdges(data, "comparing"),
             description: `Slot ${slot}: accept value ${proposals[slot]} received ${data.accepts[slot]} accept(s) of ${data.quorum} needed - ${data.chosen[slot] ? "chosen" : "not chosen"}.`,
-            codeLineNumber: 4,
+            codeLineNumber: step % 2 === 0 ? 2 : 3,
             layout: "graph",
             meta: {
                 acceptors,
@@ -167,16 +185,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeNodes(idleStates().map((_, index) =>
-            data.chosenValues.length > 0
-                ? (data.failed.includes(index) ? "error" as const : "sorted" as const)
-                : "unvisited" as const,
-        )),
+        entities: makeNodes(
+            idleStates().map((_, index) =>
+                data.chosenValues.length > 0
+                    ? data.failed.includes(index)
+                        ? ("error" as const)
+                        : ("sorted" as const)
+                    : ("unvisited" as const),
+            ),
+        ),
         edges: makeEdges(data, data.chosenValues.length > 0 ? "active" : "idle"),
         description: `Term complete: ${data.chosenValues.length} of ${proposals.length} slot(s) chosen - [${data.chosenValues.join(", ")}].`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "graph",
-        meta: { acceptors, quorum: data.quorum, phase: "done", promises: data.promises, chosenValues: [...data.chosenValues] },
+        meta: {
+            acceptors,
+            quorum: data.quorum,
+            phase: "done",
+            promises: data.promises,
+            chosenValues: [...data.chosenValues],
+        },
     };
 }
 
@@ -216,11 +244,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "elect a leader and pick a fresh ballot number",
         "send prepare to every acceptor and collect promises",
-        "proceed only when a majority has promised",
         "for each log slot send accept with the chosen value",
-        "count accepted replies from the acceptors",
-        "mark the slot chosen when the count reaches a majority",
-        "carry any previously chosen value into later ballots",
+        "mark the slot chosen when a majority accepts",
         "done: report the committed log of chosen values",
     ],
 };

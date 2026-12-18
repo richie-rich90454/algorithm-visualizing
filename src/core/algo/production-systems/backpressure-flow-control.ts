@@ -56,9 +56,10 @@ function makeBars(history: number[], current: number, capacity: number): VisualE
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BackpressureInput | null) ?? {};
     const capacity = Math.max(1, Math.floor(Number(task.capacity ?? 5)) || 5);
-    const arrivals = Array.isArray(task.arrivals) && task.arrivals.length > 0
-        ? task.arrivals.map((a) => Math.max(0, Math.floor(Number(a) || 0)))
-        : [3, 2, 4, 1, 5, 2, 3, 1];
+    const arrivals =
+        Array.isArray(task.arrivals) && task.arrivals.length > 0
+            ? task.arrivals.map((a) => Math.max(0, Math.floor(Number(a) || 0)))
+            : [3, 2, 4, 1, 5, 2, 3, 1];
     const service = Math.max(0, Math.floor(Number(task.service ?? 2)) || 0);
 
     let credits = capacity;
@@ -88,16 +89,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(-1, `Bounded buffer of ${capacity} slots; the producer may hold at most ${capacity} credits.`, 0);
+    yield frame(
+        -1,
+        `Bounded buffer of ${capacity} slots; the producer may hold at most ${capacity} credits.`,
+        0,
+    );
 
     for (let t = 0; t < arrivals.length; t += 1) {
         if (t === 0) yield frame(t, "Each time step the producer offers new items.", 1);
         const offer = arrivals[t] ?? 0;
-        yield frame(t, `Time ${t}: the producer offers ${offer} item(s) with ${credits} credit(s) available.`, 2);
+        yield frame(
+            t,
+            `Time ${t}: the producer offers ${offer} item(s) with ${credits} credit(s) available.`,
+            2,
+        );
 
         const admit = Math.min(offer, credits);
         heldBack += offer - admit;
-        yield frame(t, `Admit ${admit} of ${offer}; ${offer - admit} item(s) are held back by backpressure.`, 3);
+        yield frame(
+            t,
+            `Admit ${admit} of ${offer}; ${offer - admit} item(s) are held back by backpressure.`,
+            3,
+        );
 
         queue += admit;
         credits -= admit;
@@ -110,12 +123,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         credits += drained;
         served += drained;
         history[t] = queue;
-        yield frame(t, `The consumer serves ${drained} item(s), returning ${drained} credit(s); queue is ${queue}.`, 5);
+        yield frame(
+            t,
+            `The consumer serves ${drained} item(s), returning ${drained} credit(s); queue is ${queue}.`,
+            5,
+        );
 
-        yield frame(t, `Record queue ${queue}, credits ${credits}, served ${served}, held back ${heldBack}.`, 6);
+        yield frame(
+            t,
+            `Record queue ${queue}, credits ${credits}, served ${served}, held back ${heldBack}.`,
+            5,
+        );
     }
 
-    yield frame(arrivals.length, `Done: ${served} item(s) served and ${heldBack} held back; the queue never exceeded ${capacity}.`, 7);
+    yield frame(
+        arrivals.length,
+        `Done: ${served} item(s) served and ${heldBack} held back; the queue never exceeded ${capacity}.`,
+        6,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -132,8 +157,7 @@ const module: AlgorithmModule = {
         "read how many items the producer offers",
         "admit only as many as the available credits allow",
         "add the admitted items to the queue and spend credits",
-        "serve the consumer from the queue and return credits",
-        "record the queue length, credits and items held back",
+        "serve the consumer from the queue and return credits; record the queue length, credits and items held back",
         "done: report totals for served and backpressured items",
     ],
     education: {

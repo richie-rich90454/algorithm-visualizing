@@ -146,8 +146,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const constraints: Constraint[] =
         Array.isArray(task.constraints) && task.constraints.length > 0
             ? task.constraints
-                  .filter((c): c is Constraint =>
-                      !!c && Array.isArray(c.a) && c.a.length === 2 && typeof c.b === "number")
+                  .filter(
+                      (c): c is Constraint =>
+                          !!c && Array.isArray(c.a) && c.a.length === 2 && typeof c.b === "number",
+                  )
                   .map((c) => ({ a: [c.a[0], c.a[1]] as [number, number], b: c.b }))
             : [
                   { a: [-1, 0], b: -1 },
@@ -157,7 +159,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   { a: [1, 1], b: 6 },
               ];
     const radius = typeof task.radius === "number" && task.radius > 0 ? task.radius : 10;
-    const iterations = typeof task.iterations === "number" && task.iterations >= 1 ? Math.floor(task.iterations) : 30;
+    const iterations =
+        typeof task.iterations === "number" && task.iterations >= 1
+            ? Math.floor(task.iterations)
+            : 30;
     const feasibleVertices = vertices(constraints);
     let ellipsoid: Ellipsoid = { cx: 0, cy: 0, q00: radius * radius, q01: 0, q11: radius * radius };
     let step = 0;
@@ -195,6 +200,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let cutCount = 0;
     for (let iteration = 0; iteration < iterations; iteration += 1) {
         const bad = violated(constraints, ellipsoid);
+        if (iteration === 0) {
+            yield {
+                stepNumber: step++,
+                entities: makeEntities(ellipsoid, feasibleVertices),
+                edges: [],
+                description: bad
+                    ? `At the center (${ellipsoid.cx.toFixed(3)}, ${ellipsoid.cy.toFixed(3)}) the violated constraint (${bad.a[0]}, ${bad.a[1]}) dot x <= ${bad.b} was found.`
+                    : `At the center (${ellipsoid.cx.toFixed(3)}, ${ellipsoid.cy.toFixed(3)}) no constraint is violated.`,
+                codeLineNumber: 1,
+                layout: "point",
+                meta: meta(iteration, false, !bad, determinant(ellipsoid)),
+            };
+            if (bad) {
+                yield {
+                    stepNumber: step++,
+                    entities: makeEntities(ellipsoid, feasibleVertices),
+                    edges: [],
+                    description: `Condition check: no violated constraint? no, so shrink the ellipsoid and continue.`,
+                    codeLineNumber: 2,
+                    layout: "point",
+                    meta: meta(iteration, false, false, determinant(ellipsoid)),
+                };
+            }
+        }
         if (!bad) {
             yield {
                 stepNumber: step++,
@@ -214,7 +243,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeEntities(ellipsoid, feasibleVertices),
             edges: [],
             description: `Cut ${cutCount}: violated constraint (${bad.a[0]}, ${bad.a[1]}) dot x <= ${bad.b}; volume shrank by 16/27.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "point",
             meta: meta(cutCount, false, false, determinant(ellipsoid)),
         };
@@ -222,13 +251,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalFeasible = !violated(constraints, ellipsoid);
     yield {
+        stepNumber: step++,
+        entities: makeEntities(ellipsoid, feasibleVertices),
+        edges: [],
+        description: `Iteration limit or feasibility reached after ${cutCount} cut(s); stopping the repeat loop.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: meta(cutCount, true, finalFeasible, determinant(ellipsoid)),
+    };
+    yield {
         stepNumber: step,
         entities: makeEntities(ellipsoid, feasibleVertices),
         edges: [],
         description: finalFeasible
             ? `Feasible center (${ellipsoid.cx.toFixed(3)}, ${ellipsoid.cy.toFixed(3)}) after ${cutCount} cut(s).`
             : `Stopped after ${cutCount} cut(s) without a feasible center.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
         meta: meta(cutCount, true, finalFeasible, determinant(ellipsoid)),
     };
@@ -282,9 +320,7 @@ const module: AlgorithmModule = {
         "start with a ball that contains the feasible region",
         "at the center find any violated constraint",
         "if none is found, the center is feasible and stop",
-        "compute the shape matrix times the constraint normal",
-        "move the center by one third of the normalized direction",
-        "fit the minimum ellipsoid around the surviving half",
+        "shrink to the minimum ellipsoid around the surviving half",
         "repeat until feasible or the iteration limit is reached",
         "done: report the center and the final volume bound",
     ],

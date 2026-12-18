@@ -99,7 +99,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const gamma = typeof task.gamma === "number" ? task.gamma : 0.9;
     const rhoBar = typeof task.rhoBar === "number" ? task.rhoBar : 1;
     const cBar = typeof task.cBar === "number" ? task.cBar : 1;
-    const steps = vTraceTargets({ rewards, values, nextValues, probs, targetProbs, gamma, rhoBar, cBar });
+    const steps = vTraceTargets({
+        rewards,
+        values,
+        nextValues,
+        probs,
+        targetProbs,
+        gamma,
+        rhoBar,
+        cBar,
+    });
     const T = steps.length;
     const cols = 6;
     let step = 0;
@@ -113,17 +122,62 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: T, cols, targets: steps.map((s) => s.target) },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(steps, T + 1),
+        edges: [],
+        description: `Truncated rho values: ${steps.map((s) => s.rho.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: T, cols, rhos: steps.map((s) => s.rho), targets: steps.map((s) => s.target) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(steps, T + 1),
+        edges: [],
+        description: `Truncated c values: ${steps.map((s) => s.c.toFixed(3)).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: T, cols, cs: steps.map((s) => s.c), targets: steps.map((s) => s.target) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(steps, T + 1),
+        edges: [],
+        description: `Initialize the horizon target to the bootstrap value ${(nextValues[T - 1] ?? 0).toFixed(3)}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows: T, cols, targets: steps.map((s) => s.target) },
+    };
+    step += 1;
+
     for (let r = T - 1; r >= 0; r -= 1) {
-        yield {
-            stepNumber: step,
-            entities: makeCells(steps, r),
-            edges: [],
-            description: `Step ${r}: rho=${(steps[r]?.rho ?? 0).toFixed(3)}, c=${(steps[r]?.c ?? 0).toFixed(3)}, target=${(steps[r]?.target ?? 0).toFixed(3)}.`,
-            codeLineNumber: r === T - 1 ? 2 : 4,
-            layout: "grid",
-            meta: { rows: T, cols, current: r, targets: steps.map((s) => s.target) },
-        };
-        step += 1;
+        const lines: Array<[number, string]> = [
+            [
+                4,
+                `Step ${r}: walk backward from the horizon, target ${(steps[r]?.target ?? 0).toFixed(3)}.`,
+            ],
+            [
+                5,
+                `Step ${r}: V + rho ${(steps[r]?.rho ?? 0).toFixed(3)} times TD error + gamma c continuation = ${(steps[r]?.target ?? 0).toFixed(3)}.`,
+            ],
+        ];
+        for (const [line, description] of lines) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(steps, r),
+                edges: [],
+                description,
+                codeLineNumber: line,
+                layout: "grid",
+                meta: { rows: T, cols, current: r, targets: steps.map((s) => s.target) },
+            };
+            step += 1;
+        }
     }
     yield {
         stepNumber: step,

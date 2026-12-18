@@ -122,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(values, i, bestStart, bestEnd),
                 edges: [],
                 description: `Negative value: swap the roles of max and min.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "array",
                 meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal, index: i },
             };
@@ -138,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values, i, bestStart, bestEnd),
             edges: [],
             description: `Multiplied extremes: max ${maxVal} from ${maxStart}, min ${minVal} from ${minStart}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal, index: i },
         };
@@ -151,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(values, i, bestStart, bestEnd),
                 edges: [],
                 description: `Reset max to ${v} alone at index ${i}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "array",
                 meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal, index: i },
             };
@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(values, i, bestStart, bestEnd),
                 edges: [],
                 description: `Reset min to ${v} alone at index ${i}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "array",
                 meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal, index: i },
             };
@@ -182,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(values, i, bestStart, bestEnd),
             edges: [],
             description: `Index ${i}: best product so far is ${best} over indices ${bestStart} to ${bestEnd}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "array",
             meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal, index: i },
         };
@@ -194,7 +194,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, -1, bestStart, bestEnd),
         edges: [],
         description: "Continue to the next value until the scan is complete.",
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
         meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal },
     };
@@ -205,7 +205,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, -1, bestStart, bestEnd),
         edges: [],
         description: `Done: maximum product ${best} from index ${bestStart} to ${bestEnd}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "array",
         meta: { best, bestStart, bestEnd, currMin: minVal, currMax: maxVal },
     };
@@ -245,8 +245,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize maxVal, minVal and best to the first value",
-        "for each remaining value v from left to right",
-        "if v is negative swap the roles of maxVal and minVal",
+        "for each remaining value v: if v is negative swap the roles of maxVal and minVal",
         "multiply the extremes by v and remember their start indices",
         "reset an extreme to v alone when v is larger or smaller",
         "update best and its bounds when maxVal exceeds best",

@@ -122,8 +122,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(scores, [], -1),
         edges: [],
-        description: "Measure how peaked each query row is by max minus mean.",
+        description: `Scaled dot-product scores of ${queries.length} queries against ${keys.length} keys.`,
         codeLineNumber: 1,
+        layout: "matrix",
+        meta: { phase: "scores", rows: queries.length, cols: keys.length, scores, measures: [], selected: [], attention: [], output: [] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(scores, [], -1),
+        edges: [],
+        description: "Measure how peaked each query row is by max minus mean.",
+        codeLineNumber: 2,
         layout: "matrix",
         meta: { phase: "measure", rows: queries.length, cols: keys.length, scores, measures, selected: [], attention: [], output: [] },
     };
@@ -134,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(scores, selected, -1),
         edges: [],
         description: `Keep only the ${topK} highest scoring keys for each query.`,
-        codeLineNumber: 2,
+        codeLineNumber: 3,
         layout: "matrix",
         meta: { phase: "select", rows: queries.length, cols: keys.length, scores, measures, selected, attention: [], output: [] },
     };
@@ -144,10 +155,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(scores, selected, -1),
         edges: [],
-        description: "Apply softmax over the selected keys and sum their value vectors.",
-        codeLineNumber: 3,
+        description: "Apply softmax over only the selected key scores.",
+        codeLineNumber: 4,
         layout: "matrix",
-        meta: { phase: "done", rows: queries.length, cols: keys.length, scores, measures, selected, attention, output: output.map((row) => row.map((v) => Number(v.toFixed(8)))) },
+        meta: { phase: "softmax", rows: queries.length, cols: keys.length, scores, measures, selected, attention, output: [] },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(scores, selected, -1),
+        edges: [],
+        description: "Sum the selected value vectors with those weights.",
+        codeLineNumber: 5,
+        layout: "matrix",
+        meta: { phase: "output", rows: queries.length, cols: keys.length, scores, measures, selected, attention, output: output.map((row) => row.map((v) => Number(v.toFixed(8)))) },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(scores, selected, -1),
+        edges: [],
+        description: "Done: report the sparse attention and its output.",
+        codeLineNumber: 6,
+        layout: "matrix",
+        meta: { phase: "done", rows: queries.length, cols: keys.length, scores, measures, selected, attention, output: output.map((row) => row.map((v) => Number(v.toFixed(8)))), converged: true },
     };
 }
 

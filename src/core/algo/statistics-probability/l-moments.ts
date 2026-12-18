@@ -80,9 +80,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const b3 = n >= 4 ? sum3 / (n * (n - 1) * (n - 2) * (n - 3)) : 0;
 
     const L1 = b0;
-    const L2 = 2 * b1 - b0;
-    const L3 = 6 * b2 - 6 * b1 + b0;
-    const L4 = 20 * b3 - 30 * b2 + 12 * b1 - b0;
+    const L2 = n >= 2 ? 2 * b1 - b0 : 0;
+    const L3 = n >= 3 ? 6 * b2 - 6 * b1 + b0 : 0;
+    const L4 = n >= 4 ? 20 * b3 - 30 * b2 + 12 * b1 - b0 : 0;
     const tau3 = L2 === 0 ? 0 : L3 / L2;
     const tau4 = L2 === 0 ? 0 : L4 / L2;
 

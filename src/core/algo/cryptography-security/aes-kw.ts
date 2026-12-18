@@ -33,13 +33,13 @@ const MUL = 0x9e3779b97f4a7c15n;
 function rotl(value: bigint, shift: number): bigint {
     const n = shift & 127;
     if (n === 0) return value & MASK128;
-    return (((value << BigInt(n)) | (value >> BigInt(128 - n))) & MASK128);
+    return ((value << BigInt(n)) | (value >> BigInt(128 - n))) & MASK128;
 }
 
 function rotr(value: bigint, shift: number): bigint {
     const n = shift & 127;
     if (n === 0) return value & MASK128;
-    return (((value >> BigInt(n)) | (value << BigInt(128 - n))) & MASK128);
+    return ((value >> BigInt(n)) | (value << BigInt(128 - n))) & MASK128;
 }
 
 function oddInverse(value: bigint): bigint {
@@ -115,7 +115,10 @@ export function aesKwUnwrap(wrapped: bigint[], kek: number): UnwrapResult {
     const blocks = wrapped.slice(1);
     for (let round = 5; round >= 0; round -= 1) {
         for (let i = blocks.length; i >= 1; i -= 1) {
-            const b = toyInverse(((a ^ BigInt(blocks.length * round + i)) << 64n) | (blocks[i - 1] ?? 0n), kek);
+            const b = toyInverse(
+                ((a ^ BigInt(blocks.length * round + i)) << 64n) | (blocks[i - 1] ?? 0n),
+                kek,
+            );
             a = b >> 64n;
             blocks[i - 1] = b & MASK64;
         }
@@ -155,12 +158,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const check = aesKwUnwrap(wrapped, kek);
     let step = 0;
 
-    const frame = (round: number, blockIndex: number, a: bigint, description: string, line: number): VisualFrame => ({
+    const frame = (
+        round: number,
+        blockIndex: number,
+        a: bigint,
+        description: string,
+        line: number,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: [
             ...rowCells(0, chainBytes(a), "pivot"),
-            ...rowCells(1, chainBytes(blockIndex >= 0 ? (source[blockIndex] ?? 0n) : 0n), blockIndex >= 0 ? "active" : "unvisited"),
-            ...rowCells(2, chainBytes(wrapped[(blockIndex + 1) % wrapped.length] ?? 0n), blockIndex >= 0 ? "sorted" : "unvisited"),
+            ...rowCells(
+                1,
+                chainBytes(blockIndex >= 0 ? (source[blockIndex] ?? 0n) : 0n),
+                blockIndex >= 0 ? "active" : "unvisited",
+            ),
+            ...rowCells(
+                2,
+                chainBytes(wrapped[(blockIndex + 1) % wrapped.length] ?? 0n),
+                blockIndex >= 0 ? "sorted" : "unvisited",
+            ),
         ],
         edges: [],
         description,
@@ -178,16 +195,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(0, -1, IV, "Set the chain value A to the repeated byte A6.", 0);
+    yield frame(0, -1, IV, "A ← A6 repeated eight times.", 0);
     let a = IV;
+    const live = [...source];
     for (let round = 0; round < 6; round += 1) {
+        yield frame(round, -1, a, `Round ${round + 1} of 6 begins with chain value A.`, 1);
         for (let i = 0; i < source.length; i += 1) {
-            const b = toyBlock((a << 64n) | (source[i] ?? 0n), kek);
+            yield frame(round, i, a, `Block ${i + 1}: encrypt A concatenated with R_${i + 1}.`, 2);
+            const b = toyBlock((a << 64n) | (live[i] ?? 0n), kek);
             a = (b >> 64n) ^ BigInt(source.length * round + i + 1);
-            yield frame(round + 1, i, a, `Round ${round + 1}, block ${i + 1}: encrypt A and R into B, then mix the counter into A.`, 1);
+            yield frame(
+                round,
+                i,
+                a,
+                `A ← left half of B xor counter ${source.length * round + i + 1}.`,
+                3,
+            );
+            live[i] = b & MASK64;
+            yield frame(round, i, a, `R_${i + 1} ← right half of B.`, 4);
         }
     }
-    yield frame(6, source.length - 1, a, `Unwrapping recovers the key and checks that A equals A6: ${check.integrity ? "accepted" : "rejected"}.`, 2);
+    yield frame(
+        6,
+        source.length - 1,
+        a,
+        `Unwrap reverses the rounds and checks the recovered chain value against A6: ${check.integrity ? "accepted" : "rejected"}.`,
+        5,
+    );
+    yield frame(
+        6,
+        source.length - 1,
+        a,
+        `Done: ${wrapped.length} wrapped block(s) with integrity ${check.integrity ? "ok" : "failed"}.`,
+        6,
+    );
 }
 
 const module: AlgorithmModule = {

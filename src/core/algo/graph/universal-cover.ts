@@ -24,7 +24,14 @@
  *   - The root stays YELLOW (highlight) throughout.
  *   - Each node label is the vertex where its walk ends.
  */
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Input {
     edges?: Array<[string, string]>;
@@ -33,7 +40,10 @@ interface Input {
 }
 
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "A"],
 ];
 
 interface Lift {
@@ -48,7 +58,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = [a, b].sort().join("|");
@@ -66,13 +77,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         adjacency[i]?.push(j);
         adjacency[j]?.push(i);
     }
-    const rootLabel = typeof task.root === "string" && index.has(task.root) ? task.root : (labels[0] as string);
+    const rootLabel =
+        typeof task.root === "string" && index.has(task.root) ? task.root : (labels[0] as string);
     const root = index.get(rootLabel) ?? 0;
-    const depth = typeof task.depth === "number" ? Math.max(1, Math.min(5, Math.floor(task.depth))) : 3;
+    const depth =
+        typeof task.depth === "number" ? Math.max(1, Math.min(5, Math.floor(task.depth))) : 3;
     const cap = 80;
 
     const lifts: Lift[] = [{ walk: [root], parent: -1, level: 0 }];
     const levels: number[] = [1];
+    let capped = false;
 
     let step = 0;
     const snap = (
@@ -154,20 +168,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const previous = lift.walk.length > 1 ? lift.walk[lift.walk.length - 2] : -1;
             for (const next of adjacency[endpoint] ?? []) {
                 if (next === previous) continue;
-                if (lifts.length >= cap) break;
+                if (lifts.length >= cap) {
+                    capped = true;
+                    break;
+                }
                 const parent = lifts.indexOf(lift);
                 lifts.push({ walk: [...lift.walk, next], parent, level });
                 created += 1;
             }
-            if (lifts.length >= cap) break;
+            if (lifts.length >= cap) {
+                capped = true;
+                break;
+            }
         }
         levels[level] = created;
         if (created === 0) {
-            yield snap(`Level ${level}: every branch has collapsed; the cover is complete within the cap.`, 4, level, {
-                nodes: lifts.length,
-                edges: lifts.length - 1,
+            yield snap(
+                capped
+                    ? `Level ${level}: the ${cap}-lift cap stopped expansion before every branch was unfolded.`
+                    : `Level ${level}: every branch has collapsed; the cover is complete.`,
+                4,
                 level,
-            });
+                {
+                    nodes: lifts.length,
+                    edges: lifts.length - 1,
+                    level,
+                    capped,
+                },
+            );
             break;
         }
         yield snap(
@@ -185,14 +213,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield snap(
-        `Reached the requested depth ${depth}: stop expanding and keep the finite subtree.`,
+        capped
+            ? `Stopped at the ${cap}-lift cap before depth ${depth}; the unfolded subtree is partial.`
+            : `Reached the requested depth ${depth}: stop expanding and keep the finite subtree.`,
         4,
         depth,
-        { nodes: lifts.length, edges: lifts.length - 1, depth },
+        { nodes: lifts.length, edges: lifts.length - 1, depth, capped },
     );
 
     yield snap(
-        `Done: ${lifts.length} lifts and ${lifts.length - 1} edges form a tree that locally looks like the original graph.`,
+        capped
+            ? `Done: ${lifts.length} lifts and ${lifts.length - 1} edges form a partial tree (cap ${cap}); deeper lifts were not unfolded.`
+            : `Done: ${lifts.length} lifts and ${lifts.length - 1} edges form a tree that locally looks like the original graph.`,
         5,
         depth,
         {
@@ -201,7 +233,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             levels,
             root: rootLabel,
             depth,
-            tree: lifts.length - 1 === lifts.reduce((count, lift) => count + (lift.parent >= 0 ? 1 : 0), 0),
+            tree:
+                lifts.length - 1 ===
+                lifts.reduce((count, lift) => count + (lift.parent >= 0 ? 1 : 0), 0),
         },
         true,
     );

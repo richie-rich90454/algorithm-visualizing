@@ -149,33 +149,31 @@ function makeEntities(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const obs = (task.observations ?? [0, 1, 0, 0, 1]).slice(0, 8).map((o) => Math.floor(Number(o)));
+    const obs = (task.observations ?? [0, 1, 0, 0, 1])
+        .slice(0, 8)
+        .map((o) => Math.floor(Number(o)));
     const states = (task.states ?? ["A", "B"]).slice(0, 4);
     const sCount = states.length;
     const start = task.start ?? [0.6, 0.4];
-    const transition =
-        task.transition ??
-        [
-            [0.7, 0.3],
-            [0.4, 0.6],
-        ];
-    const duration =
-        task.duration ??
-        [
-            [0.5, 0.3, 0.2],
-            [0.2, 0.5, 0.3],
-        ];
-    const emission =
-        task.emission ??
-        [
-            [0.8, 0.2],
-            [0.3, 0.7],
-        ];
+    const transition = task.transition ?? [
+        [0.7, 0.3],
+        [0.4, 0.6],
+    ];
+    const duration = task.duration ?? [
+        [0.5, 0.3, 0.2],
+        [0.2, 0.5, 0.3],
+    ];
+    const emission = task.emission ?? [
+        [0.8, 0.2],
+        [0.3, 0.7],
+    ];
 
     const tMax = obs.length;
     const dMax = Math.max(1, Math.min(4, ...duration.map((row) => row.length)));
 
-    const alpha: number[][] = Array.from({ length: tMax + 1 }, () => new Array<number>(sCount).fill(0));
+    const alpha: number[][] = Array.from({ length: tMax + 1 }, () =>
+        new Array<number>(sCount).fill(0),
+    );
     const rows = tMax + 3;
     const cols = Math.max(tMax, sCount, 1);
 
@@ -205,40 +203,75 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     for (let t = 1; t <= tMax; t += 1) {
-        yield frame(6, `End time ${t}: extend every segment that finishes here.`, {
-            obs: new Map<number, EntityState>([[t - 1, "active"]]),
-        }, { t });
+        yield frame(
+            1,
+            `End time ${t}: extend every segment that finishes here.`,
+            {
+                obs: new Map<number, EntityState>([[t - 1, "active"]]),
+            },
+            { t },
+        );
 
         for (let s = 0; s < sCount; s += 1) {
-            yield frame(1, `State ${states[s] ?? s}: alpha[${t}][${s}] collects segments ending at ${t}.`, {
-                state: new Map<number, EntityState>([[s, "active"]]),
-                alpha: new Map<string, EntityState>([[`${t},${s}`, "comparing"]]),
-            }, { t, state: s });
+            yield frame(
+                1,
+                `State ${states[s] ?? s}: alpha[${t}][${s}] collects segments ending at ${t}.`,
+                {
+                    state: new Map<number, EntityState>([[s, "active"]]),
+                    alpha: new Map<string, EntityState>([[`${t},${s}`, "comparing"]]),
+                },
+                { t, state: s },
+            );
 
             for (let d = 1; d <= Math.min(dMax, t); d += 1) {
                 const dur = duration[s]?.[d - 1] ?? 0;
-                yield frame(2, `Duration ${d} for state ${states[s] ?? s}: the segment starts at ${t - d}.`, {
-                    alpha: new Map<string, EntityState>([[`${t},${s}`, "comparing"]]),
-                    obs: new Map(Array.from({ length: d }, (_, u) => [t - d + u, "highlight"] as [number, EntityState])),
-                }, { t, state: s, duration: d });
+                yield frame(
+                    2,
+                    `Duration ${d} for state ${states[s] ?? s}: the segment starts at ${t - d}.`,
+                    {
+                        alpha: new Map<string, EntityState>([[`${t},${s}`, "comparing"]]),
+                        obs: new Map(
+                            Array.from(
+                                { length: d },
+                                (_, u) => [t - d + u, "highlight"] as [number, EntityState],
+                            ),
+                        ),
+                    },
+                    { t, state: s, duration: d },
+                );
 
                 let emitProduct = 1;
                 for (let u = t - d; u < t; u += 1) {
                     emitProduct *= emission[s]?.[obs[u] ?? 0] ?? 0;
                 }
-                yield frame(3, `Emission product over ${d} step(s) is ${fmt(emitProduct)}.`, {
-                    alpha: new Map<string, EntityState>([[`${t},${s}`, "comparing"]]),
-                    obs: new Map(Array.from({ length: d }, (_, u) => [t - d + u, "highlight"] as [number, EntityState])),
-                }, { t, state: s, duration: d, emissionProduct: emitProduct });
+                yield frame(
+                    3,
+                    `Emission product over ${d} step(s) is ${fmt(emitProduct)}.`,
+                    {
+                        alpha: new Map<string, EntityState>([[`${t},${s}`, "comparing"]]),
+                        obs: new Map(
+                            Array.from(
+                                { length: d },
+                                (_, u) => [t - d + u, "highlight"] as [number, EntityState],
+                            ),
+                        ),
+                    },
+                    { t, state: s, duration: d, emissionProduct: emitProduct },
+                );
 
                 let contribution = 0;
                 if (t - d === 0) {
                     const base = (start[s] ?? 0) * dur * emitProduct;
                     contribution += base;
-                    yield frame(4, `First segment: pi[${s}] * D[${s}][${d}] * emissions = ${fmt(base)}.`, {
-                        alpha: new Map<string, EntityState>([[`${t},${s}`, "comparing"]]),
-                        state: new Map<number, EntityState>([[s, "active"]]),
-                    }, { t, state: s, duration: d, contribution: base });
+                    yield frame(
+                        4,
+                        `First segment: pi[${s}] * D[${s}][${d}] * emissions = ${fmt(base)}.`,
+                        {
+                            alpha: new Map<string, EntityState>([[`${t},${s}`, "comparing"]]),
+                            state: new Map<number, EntityState>([[s, "active"]]),
+                        },
+                        { t, state: s, duration: d, contribution: base },
+                    );
                 } else {
                     for (let p = 0; p < sCount; p += 1) {
                         const prev = alpha[t - d]?.[p] ?? 0;
@@ -255,7 +288,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                                     [`${t - d},${p}`, "active"],
                                     [`${t},${s}`, "comparing"],
                                 ]),
-                                state: new Map<number, EntityState>([[p, "active"], [s, "comparing"]]),
+                                state: new Map<number, EntityState>([
+                                    [p, "active"],
+                                    [s, "comparing"],
+                                ]),
                             },
                             { t, state: s, duration: d, previous: p, contribution: part },
                         );
@@ -263,19 +299,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
 
                 alpha[t]![s] = (alpha[t]?.[s] ?? 0) + contribution;
-                yield frame(5, `alpha[${t}][${s}] = ${fmt(alpha[t]?.[s] ?? 0)} after duration ${d}.`, {
-                    alpha: new Map<string, EntityState>([[`${t},${s}`, "highlight"]]),
-                }, { t, state: s, duration: d, alpha: alpha[t]?.[s] ?? 0 });
+                yield frame(
+                    2,
+                    `alpha[${t}][${s}] = ${fmt(alpha[t]?.[s] ?? 0)} after duration ${d}.`,
+                    {
+                        alpha: new Map<string, EntityState>([[`${t},${s}`, "highlight"]]),
+                    },
+                    { t, state: s, duration: d, alpha: alpha[t]?.[s] ?? 0 },
+                );
             }
         }
     }
 
     const total = tMax === 0 ? 1 : (alpha[tMax] ?? []).reduce((sum, value) => sum + value, 0);
     yield frame(
-        7,
+        5,
         `Likelihood of ${obs.join("")} is the sum over final states: ${fmt(total)}.`,
         {
-            alpha: new Map(Array.from({ length: sCount }, (_, s) => [`${tMax},${s}`, "sorted"] as [string, EntityState])),
+            alpha: new Map(
+                Array.from(
+                    { length: sCount },
+                    (_, s) => [`${tMax},${s}`, "sorted"] as [string, EntityState],
+                ),
+            ),
         },
         { total },
     );
@@ -307,12 +353,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up alpha[0][s] <- 0, observations, durations, emissions, and start weights pi",
-        "alpha[t][s] is the probability that the first t observations end with a segment of state s at t",
-        "for each possible duration d of a segment ending at t: extend from t-d",
+        "for end times t from 1 to T and each state s: alpha[t][s] collects segments ending at t",
+        "for each possible duration d: add the contribution to alpha[t][s]",
         "multiply by duration prob D[s][d] and the emission product over the d observations",
         "if t-d = 0 use pi[s], otherwise sum over previous states p: alpha[t-d][p] * A[p][s]",
-        "add the contribution to alpha[t][s] and repeat for every state s",
-        "process end times t from 1 to T in increasing order",
         "answer <- sum over s of alpha[T][s], the likelihood of the observation sequence",
     ],
     education: {

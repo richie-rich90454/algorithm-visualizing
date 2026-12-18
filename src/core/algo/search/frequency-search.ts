@@ -54,7 +54,9 @@ function makeBars(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FrequencyTask | null) ?? {};
-    const items = Array.isArray(task.items) ? [...(task.items as number[])] : [5, 3, 5, 1, 2, 5, 4, 3, 5];
+    const items = Array.isArray(task.items)
+        ? [...(task.items as number[])]
+        : [5, 3, 5, 1, 2, 5, 4, 3, 5];
     const query = typeof task.query === "number" ? task.query : 4;
     const n = items.length;
 
@@ -76,13 +78,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { query, size: n, ...extra },
     });
 
-    yield emit(items, items.map(() => 1), new Map(), `Frequency search for ${query} among ${n} items.`, 0, {
-        comparisons: 0,
-    });
+    yield emit(
+        items,
+        items.map(() => 1),
+        new Map(),
+        `Frequency search for ${query} among ${n} items.`,
+        0,
+        {
+            comparisons: 0,
+        },
+    );
     step += 1;
 
     if (n === 0) {
-        yield emit([], [], new Map(), "The item list is empty, so the query cannot be found.", 6, {
+        yield emit([], [], new Map(), "The item list is empty, so the query cannot be found.", 5, {
             found: false,
             position: -1,
             comparisons: 0,
@@ -179,7 +188,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Map(ordered.map((_, index) => [index, "sorted" as EntityState])),
         `Frequency order used ${comparisons} comparison(s) versus ${naiveComparisons} in original order.`,
         5,
-        { found: true, position, comparisons, naiveComparisons, saved: naiveComparisons - comparisons },
+        {
+            found: true,
+            position,
+            comparisons,
+            naiveComparisons,
+            saved: naiveComparisons - comparisons,
+        },
     );
 }
 

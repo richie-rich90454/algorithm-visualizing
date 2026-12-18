@@ -41,12 +41,7 @@ import type { AlgorithmModule, EntityState, MetaValue, VisualEntity, VisualFrame
 
 type Clause = number[];
 
-const DEFAULT_CLAUSES: Clause[] = [
-    [1, 2],
-    [-1, 3],
-    [-2, 3],
-    [-3],
-];
+const DEFAULT_CLAUSES: Clause[] = [[1, 2], [-1, 3], [-2, 3], [-3]];
 const DEFAULT_SUPPORT: Clause[] = [[-3]];
 
 function clauseKey(clause: Clause): string {
@@ -60,7 +55,8 @@ function normalize(value: unknown): Clause[] | null {
         if (!Array.isArray(entry)) return null;
         const clause: Clause = [];
         for (const literal of entry) {
-            if (typeof literal !== "number" || !Number.isInteger(literal) || literal === 0) return null;
+            if (typeof literal !== "number" || !Number.isInteger(literal) || literal === 0)
+                return null;
             clause.push(literal);
         }
         result.push(clause);
@@ -87,10 +83,7 @@ function resolve(a: Clause, b: Clause, literal: number): Clause | null {
     return [...merged].sort((x, y) => x - y);
 }
 
-function makeBars(
-    clauses: Clause[],
-    states: Map<number, EntityState> = new Map(),
-): VisualEntity[] {
+function makeBars(clauses: Clause[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
     return clauses.map((clause, index) => ({
         id: `clause-${index}`,
         type: "bar" as const,

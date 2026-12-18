@@ -21,18 +21,20 @@ interface Rule {
 function normalizeRules(raw: unknown): Rule[] {
     if (!Array.isArray(raw)) return [];
     const rules: Rule[] = [];
-    for (const item of raw) {
+    for (const item of raw.slice(0, 20)) {
         const rule = (item ?? {}) as { from?: unknown; to?: unknown; terminal?: unknown };
-        const from = typeof rule.from === "string" ? rule.from : "";
+        const from = typeof rule.from === "string" ? rule.from.slice(0, 100) : "";
         if (from.length === 0) continue;
         rules.push({
             from,
-            to: typeof rule.to === "string" ? rule.to : "",
+            to: typeof rule.to === "string" ? rule.to.slice(0, 100) : "",
             terminal: rule.terminal === true,
         });
     }
     return rules;
 }
+
+const WORK_LIMIT = 2000;
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; rules?: unknown } | null) ?? {};
@@ -42,7 +44,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const rules = normalizeRules(task.rules);
     const activeRules = rules.length > 0 ? rules : defaultRules;
-    let text = typeof task.text === "string" ? task.text : "111+11";
+    let text = (typeof task.text === "string" ? task.text : "111+11").slice(0, 400);
 
     let step = 0;
     let ruleIndex = -1;
@@ -50,7 +52,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let replacedLength = 0;
     let rewrites = 0;
 
-    const frame = (description: string, codeLineNumber: number, meta: VisualFrame["meta"] = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        codeLineNumber: number,
+        meta: VisualFrame["meta"] = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: [...text].map((ch, index) => ({
             id: `char-${index}`,
@@ -60,8 +66,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state: (index >= replacedAt && index < replacedAt + replacedLength
                 ? "swapped"
                 : index >= replacedAt && replacedAt >= 0
-                    ? "sorted"
-                    : "idle") as EntityState,
+                  ? "sorted"
+                  : "idle") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -76,13 +82,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     yield frame(`Start with "${text}" and ${activeRules.length} ordered rule(s).`, 0, {
-        rules: activeRules.map((rule) => `${rule.from} -> ${rule.to}${rule.terminal ? " (terminal)" : ""}`),
+        rules: activeRules.map(
+            (rule) => `${rule.from} -> ${rule.to}${rule.terminal ? " (terminal)" : ""}`,
+        ),
     });
     step += 1;
 
     // Cap the rewrite count so a non-terminating rule set cannot hang the generator.
     let haltReason = "";
     while (rewrites < 500 && haltReason === "") {
+        if (text.length > WORK_LIMIT) {
+            haltReason = `work string exceeds ${WORK_LIMIT} characters`;
+            break;
+        }
         yield frame(`Scan the rules from the top for a pattern in "${text}".`, 1);
         step += 1;
 
@@ -106,14 +118,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const rule = activeRules[chosen] as Rule;
         ruleIndex = chosen;
-        yield frame(`Rule ${chosen} matches at position ${at}: "${rule.from}".`, 2, { position: at });
+        yield frame(`Rule ${chosen} matches at position ${at}: "${rule.from}".`, 2, {
+            position: at,
+        });
         step += 1;
 
         text = text.slice(0, at) + rule.to + text.slice(at + rule.from.length);
         replacedAt = at;
         replacedLength = rule.to.length;
         rewrites += 1;
-        yield frame(`Replace "${rule.from}" with "${rule.to}" to get "${text}".`, 3, { position: at });
+        yield frame(`Replace "${rule.from}" with "${rule.to}" to get "${text}".`, 3, {
+            position: at,
+        });
         step += 1;
 
         if (rule.terminal) {
@@ -126,10 +142,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    yield frame(`Done after ${rewrites} rewrite(s): "${text}" (${haltReason || "rewrite cap reached"}).`, 6, {
-        halted: true,
-        capped: haltReason === "",
-    });
+    yield frame(
+        `Done after ${rewrites} rewrite(s): "${text}" (${haltReason || "rewrite cap reached"}).`,
+        6,
+        {
+            halted: true,
+            capped: haltReason === "",
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -177,7 +197,7 @@ const module: AlgorithmModule = {
             "Sipser, Introduction to the Theory of Computation, 3rd edition",
         ],
         workedExample:
-            "Starting from 111+11 with rules 1+ -> +1 and + -> (terminal): the first rule moves the plus left one digit at a time until the string is +1111, then the terminal rule deletes the plus, leaving 1111.",
+            "Starting from 111+11 with rules 1+ -> +1 and + -> (terminal): the first rule moves the plus left one digit at a time until the string is +11111, then the terminal rule deletes the plus, leaving 11111.",
     },
 };
 

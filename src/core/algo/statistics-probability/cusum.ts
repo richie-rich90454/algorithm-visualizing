@@ -69,6 +69,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "array",
         meta: { n: series.length, target, k, h, signals: [], hi, lo, trail: [] },
     };
+    yield {
+        stepNumber: 1,
+        entities: makeBars(series, -1, signals, false),
+        edges: [],
+        description: `Upper and lower accumulators start at zero with allowance ${k} and decision interval ${h}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n: series.length, target, k, h, signals: [], hi, lo, trail: [] },
+    };
+    let step = 2;
     for (let i = 0; i < series.length; i += 1) {
         const x = series[i]!;
         hi = Math.max(0, hi + (x - target - k));
@@ -81,21 +91,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             lo = 0;
         }
         yield {
-            stepNumber: i + 1,
+            stepNumber: step,
             entities: makeBars(series, i, signals, false),
             edges: [],
             description: `Observation ${i}: value ${x.toFixed(2)}, upper CUSUM ${hi.toFixed(3)}${signal ? " - signal" : ""}.`,
-            codeLineNumber: signal ? 5 : 2,
+            codeLineNumber: signal ? 3 : 2,
             layout: "array",
             meta: { n: series.length, target, k, h, signals: [...signals], hi, lo, trail: [...trail], current: i },
         };
+        step += 1;
     }
     yield {
-        stepNumber: series.length + 1,
+        stepNumber: step,
         entities: makeBars(series, -1, signals, true),
         edges: [],
         description: `CUSUM scan done: ${signals.length} signal(s) at ${signals.length ? signals.join(", ") : "no time"}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n: series.length, target, k, h, signals, hi, lo, trail },
     };
@@ -135,11 +146,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the observation series, target, allowance, and limit",
-        "set upper and lower accumulators to zero",
-        "for each observation update the upper accumulator",
-        "update the lower accumulator in the same way",
-        "if an accumulator passes the limit, record a signal and reset",
-        "otherwise carry the accumulators forward",
+        "set both accumulators to zero",
+        "for each observation update the upper and lower accumulators",
+        "if an accumulator passes the limit, record a signal and reset both",
         "done: report all signal times",
     ],
 };

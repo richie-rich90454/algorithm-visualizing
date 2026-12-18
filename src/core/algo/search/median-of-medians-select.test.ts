@@ -22,4 +22,14 @@ describe("MedianOfMediansSelect", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("clamps a missing or out-of-range k to the array length", () => {
+        const answer = (input: unknown): number | undefined => {
+            const frames = [...medianOfMediansSelect.run(input)];
+            return frames[frames.length - 1]?.meta.answer as number | undefined;
+        };
+        expect(answer({ array: [1, 2], k: 0 })).toBe(2);
+        expect(answer({ array: [3], k: 9 })).toBe(3);
+        expect(answer({ array: [4, 1, 3], k: 2 })).toBe(3);
+    });
 });

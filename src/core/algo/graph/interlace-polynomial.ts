@@ -38,17 +38,14 @@
  *   - Isolated vertices multiply q by x.
  */
 
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEdge,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 interface InterlaceInput {
     graph?: Record<string, string[]>;
 }
+
+const MAX_VERTICES = 14;
 
 const DEFAULT_GRAPH: Record<string, string[]> = {
     A: ["B", "E"],
@@ -96,7 +93,8 @@ function polynomialToString(coefficients: number[]): string {
         if (coefficient === 0) {
             continue;
         }
-        const sign = terms.length === 0 ? (coefficient < 0 ? "−" : "") : coefficient < 0 ? " − " : " + ";
+        const sign =
+            terms.length === 0 ? (coefficient < 0 ? "−" : "") : coefficient < 0 ? " − " : " + ";
         const magnitude = Math.abs(coefficient);
         const monomial = degree === 0 ? "" : degree === 1 ? "x" : `x^${degree}`;
         terms.push(`${sign}${magnitude === 1 && degree > 0 ? "" : magnitude}${monomial}`);
@@ -161,18 +159,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         extra: Record<string, MetaValue> = {},
         final = false,
     ): VisualFrame => {
-        const members = new Set(
-            labels.filter((_, i) => ((subset >> i) & 1) === 1),
-        );
+        const members = new Set(labels.filter((_, i) => ((subset >> i) & 1) === 1));
         return {
             stepNumber: step++,
             entities: nodes.map((node) => ({
                 ...node,
-                state: final
-                    ? "sorted"
-                    : members.has(node.label)
-                      ? "active"
-                      : "unvisited",
+                state: final ? "sorted" : members.has(node.label) ? "active" : "unvisited",
             })),
             edges: edges.map((edge) => {
                 const u = edge.sourceId.replace(/^node-/, "");
@@ -194,6 +186,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     yield snap("Start the nullity histogram at zero for every value.", 0, 0);
+
+    if (labels.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${labels.length} vertices; the exact enumeration is capped at ${MAX_VERTICES}, so the polynomial is undecided.`,
+            6,
+            0,
+            { polynomial: "undecided", capped: true },
+        );
+        return;
+    }
 
     for (let subset = 0; subset < 1 << n; subset += 1) {
         const members = labels.filter((_, i) => ((subset >> i) & 1) === 1);
@@ -253,10 +255,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     const polynomial = polynomialToString(trimmed);
-    yield snap(`Done – q(G; x) = ${polynomial}.`, 6, (1 << n) - 1, {
-        polynomial,
-        coefficients: [...trimmed],
-    }, true);
+    yield snap(
+        `Done – q(G; x) = ${polynomial}.`,
+        6,
+        (1 << n) - 1,
+        {
+            polynomial,
+            coefficients: [...trimmed],
+        },
+        true,
+    );
 }
 
 /** The interlace polynomial module, registered with the engine. */
@@ -301,7 +309,7 @@ const module: AlgorithmModule = {
             "M. Aigner and H. van der Holst, Interlace polynomials, 2004",
         ],
         workedExample:
-            "For a single edge, the subsets are ∅ (nullity 0), {u} (nullity 1), {v} (nullity 1), and {u, v} (rank 1, nullity 1). The histogram is count[0] = 1 and count[1] = 3, so q(x) = 1 + 3(x − 1) = 3x − 2. At x = 2 this gives 4 = 2^2 as required.",
+            "For a single edge, ∅ has nullity 0, each singleton has nullity 1, and {u, v} has full rank 2 because its 2 × 2 adjacency matrix is invertible over GF(2), so its nullity is 0. The histogram is count[0] = 2 and count[1] = 2, so q(x) = 2 + 2(x − 1) = 2x. At x = 2 this gives 4 = 2^2 as required.",
     },
 };
 

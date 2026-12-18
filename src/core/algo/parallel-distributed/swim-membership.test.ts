@@ -38,7 +38,16 @@ describe("SWIM membership", () => {
     it("converges every live member on the death of a failed node", () => {
         const n = 8;
         const failed = 5;
-        const frames = [...mod.run({ nodes: n, failed, flaky: -1, rounds: 200, indirectK: 2, suspectThreshold: 2 })];
+        const frames = [
+            ...mod.run({
+                nodes: n,
+                failed,
+                flaky: -1,
+                rounds: 200,
+                indirectK: 2,
+                suspectThreshold: 2,
+            }),
+        ];
         checkFrames(frames, n);
         const metaFrame = finalMeta(frames);
         expect(metaFrame["deadKnown"]).toBe(n - 1);
@@ -55,7 +64,16 @@ describe("SWIM membership", () => {
     it("never marks a flaky member dead when indirect relays answer", () => {
         const n = 6;
         const flaky = 2;
-        const frames = [...mod.run({ nodes: n, failed: -1, flaky, rounds: 30, indirectK: 2, suspectThreshold: 2 })];
+        const frames = [
+            ...mod.run({
+                nodes: n,
+                failed: -1,
+                flaky,
+                rounds: 30,
+                indirectK: 2,
+                suspectThreshold: 2,
+            }),
+        ];
         checkFrames(frames, n);
         const statuses = finalMeta(frames)["statuses"] as string[];
         for (let observer = 0; observer < n; observer += 1) {

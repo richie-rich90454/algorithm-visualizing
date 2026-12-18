@@ -93,7 +93,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, swaps, ...extra },
     });
 
-    yield frame(new Map(), "Initial array - the comparator schedule is fixed before any data is seen.", 0);
+    yield frame(
+        new Map(),
+        "Initial array - the comparator schedule is fixed before any data is seen.",
+        0,
+    );
     step += 1;
 
     const pair = (a: number, b: number, state: EntityState): Map<number, EntityState> =>
@@ -122,27 +126,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const b = arr[right] as number;
             comparisons += 1;
 
-            yield frame(pair(left, right, "comparing"), `Stage ${i}: compare-exchange wires ${left} and ${right}.`, 1, {
-                gate: `${left}-${right}`,
-            });
+            yield frame(
+                pair(left, right, "comparing"),
+                `Stage ${i}: compare-exchange wires ${left} and ${right}.`,
+                1,
+                {
+                    gate: `${left}-${right}`,
+                },
+            );
             step += 1;
 
             if (a > b) {
                 arr[left] = b;
                 arr[right] = a;
                 swaps += 1;
-                yield frame(pair(left, right, "swapped"), `${a} > ${b} - swap, the larger value moves right.`, 2, {
-                    gate: `${left}-${right}`,
-                });
+                yield frame(
+                    pair(left, right, "swapped"),
+                    `${a} > ${b} - swap, the larger value moves right.`,
+                    2,
+                    {
+                        gate: `${left}-${right}`,
+                    },
+                );
             } else {
-                yield frame(pair(left, right, "highlight"), `${a} ≤ ${b} - the pair is already ordered.`, 3, {
-                    gate: `${left}-${right}`,
-                });
+                yield frame(
+                    pair(left, right, "highlight"),
+                    `${a} ≤ ${b} - the pair is already ordered.`,
+                    3,
+                    {
+                        gate: `${left}-${right}`,
+                    },
+                );
             }
             step += 1;
         }
 
-        yield frame(prefix(i + 1, new Map()), `Stage ${i} complete - the prefix 0..${i} is ordered.`, 4);
+        yield frame(
+            prefix(i + 1, new Map()),
+            `Stage ${i} complete - the prefix 0..${i} is ordered.`,
+            4,
+        );
         step += 1;
     }
 

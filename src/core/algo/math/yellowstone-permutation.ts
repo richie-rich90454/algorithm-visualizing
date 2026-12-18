@@ -93,13 +93,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(sequence, candidate),
             edges: [],
             description: `Position ${sequence.length + 1}: try the smallest unused number.`,
-            codeLineNumber: 1,
+            codeLineNumber: 3,
             layout: "array",
             meta: { position: sequence.length + 1, candidate, previous, before },
         };
         step += 1;
 
-        for (;;) {
+        let chosen = -1;
+        for (let attempt = 0; attempt < 100000; attempt += 1) {
             while (used.has(candidate)) candidate += 1;
 
             const withPrevious = gcd(candidate, previous);
@@ -108,7 +109,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: bars(sequence, candidate),
                 edges: [],
                 description: `gcd(${candidate}, ${previous}) = ${withPrevious}; it must equal 1.`,
-                codeLineNumber: 2,
+                codeLineNumber: 4,
                 layout: "array",
                 meta: { candidate, previous, gcdPrevious: withPrevious },
             };
@@ -120,37 +121,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: bars(sequence, candidate),
                 edges: [],
                 description: `gcd(${candidate}, ${before}) = ${withBefore}; it must be greater than 1.`,
-                codeLineNumber: 3,
+                codeLineNumber: 5,
                 layout: "array",
                 meta: { candidate, before, gcdBefore: withBefore },
             };
             step += 1;
 
-            if (withPrevious === 1 && withBefore > 1) break;
+            if (withPrevious === 1 && withBefore > 1) {
+                chosen = candidate;
+                break;
+            }
 
             yield {
                 stepNumber: step,
                 entities: bars(sequence, candidate),
                 edges: [],
                 description: `Reject ${candidate}; try the next unused number.`,
-                codeLineNumber: 4,
+                codeLineNumber: 6,
                 layout: "array",
                 meta: { candidate, rejected: true },
             };
             step += 1;
             candidate += 1;
         }
+        if (chosen < 0) break;
 
-        sequence.push(candidate);
-        used.add(candidate);
+        sequence.push(chosen);
+        used.add(chosen);
         yield {
             stepNumber: step,
             entities: bars(sequence),
             edges: [],
-            description: `Accept ${candidate}; it is now used.`,
-            codeLineNumber: 5,
+            description: `Accept ${chosen}; it is now used.`,
+            codeLineNumber: 2,
             layout: "array",
-            meta: { candidate, sequence: sequence.slice(), used: used.size },
+            meta: { candidate: chosen, sequence: sequence.slice(), used: used.size },
         };
         step += 1;
 
@@ -159,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: bars(sequence),
             edges: [],
             description: `Continue until ${target} terms are present.`,
-            codeLineNumber: 6,
+            codeLineNumber: 1,
             layout: "array",
             meta: { length: sequence.length, target },
         };
@@ -190,13 +195,13 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
+        "otherwise append it and mark it used",
         "start with the sequence [1, 2, 3] and the used set {1, 2, 3}",
+        "repeat until the requested number of terms is reached",
         "for each new position, try the smallest unused candidate",
         "require gcd(candidate, previous term) = 1",
         "require gcd(candidate, term before previous) > 1",
         "if the candidate fails either test, try the next unused number",
-        "otherwise append it and mark it used",
-        "repeat until the requested number of terms is reached",
         "done: return the Yellowstone permutation prefix",
     ],
     education: {

@@ -35,10 +35,10 @@ const JUMP_THRESHOLD = 3;
 const JUMP_TOLERANCE = 5;
 
 /** Findings printed before the output is truncated. */
-const PRINT_LIMIT = 50;
+const PRINT_LIMIT = Number(process.env.PRINT_LIMIT ?? 50);
 
 const PLACEHOLDER = /\b(?:TODO|TBD|XXX|lorem)\b/i;
-const MOJIBAKE = /\uFFFD|\u00EF\u00BF\u00BD|\u00E2\u20AC[\u0080-\u009F\u2018-\u201D]/;
+const MOJIBAKE = /\uFFFD|\u00EF\u00BF\u00BD|\u00E2\u20AC[\u0080-\u009F\u2018-\u201D\u2026\u2122]/;
 
 type Severity = "error" | "warning";
 
@@ -103,7 +103,11 @@ const checkPseudocode = (moduleId: string, pseudocode: string[] | undefined): nu
             line.includes("...") &&
             line.replace(/\.\.\./g, "").replace(/[\s,;:()[\]{}]/g, "") === "";
         if (bareEllipsis || PLACEHOLDER.test(line)) {
-            error(moduleId, "pseudocode-placeholder", `${where}: placeholder text "${line.trim()}"`);
+            error(
+                moduleId,
+                "pseudocode-placeholder",
+                `${where}: placeholder text "${line.trim()}"`,
+            );
         }
         if (MOJIBAKE.test(line)) {
             error(moduleId, "pseudocode-mojibake", `${where}: non-ASCII mojibake`);
@@ -140,7 +144,11 @@ const checkFrames = (moduleId: string, frames: VisualFrame[], lineCount: number)
             continue;
         }
         if (!Number.isInteger(line) || line < 0) {
-            error(moduleId, "code-line-negative", `frame ${frame.stepNumber}: codeLineNumber ${line}`);
+            error(
+                moduleId,
+                "code-line-negative",
+                `frame ${frame.stepNumber}: codeLineNumber ${line}`,
+            );
         } else if (line >= lineCount) {
             error(
                 moduleId,
@@ -174,7 +182,10 @@ const checkFrames = (moduleId: string, frames: VisualFrame[], lineCount: number)
     return { referenced, sawSwapPair, erraticJumps };
 };
 
-const checkModule = async (moduleId: string, loader: (() => Promise<{ default: AlgorithmModule }>) | undefined): Promise<void> => {
+const checkModule = async (
+    moduleId: string,
+    loader: (() => Promise<{ default: AlgorithmModule }>) | undefined,
+): Promise<void> => {
     if (!loader) {
         error(moduleId, "loader-missing", "no loader registered for this id");
         return;
@@ -184,7 +195,11 @@ const checkModule = async (moduleId: string, loader: (() => Promise<{ default: A
     try {
         mod = (await loader()).default;
     } catch (cause) {
-        error(moduleId, "import-failed", (cause as Error).message.split("\n")[0] ?? "unknown error");
+        error(
+            moduleId,
+            "import-failed",
+            (cause as Error).message.split("\n")[0] ?? "unknown error",
+        );
         return;
     }
 
@@ -233,7 +248,10 @@ for (const [rule, count] of [...byRule].sort((a, b) => a[0].localeCompare(b[0]))
 }
 
 const ordered = [...findings].sort(
-    (a, b) => a.moduleId.localeCompare(b.moduleId) || a.severity.localeCompare(b.severity) || a.rule.localeCompare(b.rule),
+    (a, b) =>
+        a.moduleId.localeCompare(b.moduleId) ||
+        a.severity.localeCompare(b.severity) ||
+        a.rule.localeCompare(b.rule),
 );
 for (const finding of ordered.slice(0, PRINT_LIMIT)) {
     console.log(`[${finding.severity}] ${finding.moduleId} (${finding.rule}): ${finding.message}`);

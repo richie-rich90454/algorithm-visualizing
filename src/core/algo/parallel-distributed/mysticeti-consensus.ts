@@ -48,7 +48,11 @@ interface Block {
 }
 
 /** Build block nodes for a frame. */
-function makeNodes(blocks: Block[], committedLeaders: Set<string>, certified: Set<string>): VisualEntity[] {
+function makeNodes(
+    blocks: Block[],
+    committedLeaders: Set<string>,
+    certified: Set<string>,
+): VisualEntity[] {
     return blocks.map((block) => {
         let state: EntityState = "idle";
         if (committedLeaders.has(block.id)) {
@@ -68,7 +72,12 @@ function makeNodes(blocks: Block[], committedLeaders: Set<string>, certified: Se
             y: 0,
             width: 0,
             height: 0,
-            metadata: { validator: block.validator, round: block.round, leader: block.isLeader, value: block.value },
+            metadata: {
+                validator: block.validator,
+                round: block.round,
+                leader: block.isLeader,
+                value: block.value,
+            },
         };
     });
 }
@@ -84,7 +93,7 @@ function makeEdges(blocks: Block[], highlight: Set<string>): VisualEdge[] {
                 sourceId: `node-${block.id}`,
                 targetId: `node-${ref}`,
                 label: "",
-                state: highlight.has(key) ? "active" as const : "idle" as const,
+                state: highlight.has(key) ? ("active" as const) : ("idle" as const),
                 directed: true,
             });
         }
@@ -95,15 +104,19 @@ function makeEdges(blocks: Block[], highlight: Set<string>): VisualEdge[] {
 /** The Mysticeti DAG simulation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MysticetiInput | null) ?? {};
-    const requested = typeof task.nodes === "number" && task.nodes >= 4 && task.nodes <= 7
-        ? Math.floor(task.nodes)
-        : 4;
+    const requested =
+        typeof task.nodes === "number" && task.nodes >= 4 && task.nodes <= 7
+            ? Math.floor(task.nodes)
+            : 4;
     const n = requested <= 4 ? 4 : 7;
     const f = Math.floor((n - 1) / 3);
     const quorum = 2 * f + 1;
-    const rounds = typeof task.rounds === "number" ? Math.max(2, Math.min(5, Math.floor(task.rounds))) : 3;
+    const rounds =
+        typeof task.rounds === "number" ? Math.max(2, Math.min(5, Math.floor(task.rounds))) : 3;
     const crash = new Set<number>(
-        Array.isArray(task.crash) ? task.crash.filter((i) => Number.isInteger(i) && i >= 0 && i < n) : [],
+        Array.isArray(task.crash)
+            ? task.crash.filter((i) => Number.isInteger(i) && i >= 0 && i < n)
+            : [],
     );
     const alive = Array.from({ length: n }, (_, i) => i).filter((i) => !crash.has(i));
 
@@ -114,7 +127,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const commitOrder: string[] = [];
     let step = 0;
 
-    const frame = (description: string, line: number, highlight: Set<string> = new Set()): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        highlight: Set<string> = new Set(),
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeNodes(blocks, committedLeaders, certified),
         edges: makeEdges(blocks, highlight),
@@ -128,18 +145,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             rounds,
             crashed: [...crash],
             alive: alive.length,
-            blocks: JSON.stringify(blocks.map((b) => ({ id: b.id, round: b.round, leader: b.isLeader, value: b.value, references: [...b.references] }))),
+            blocks: JSON.stringify(
+                blocks.map((b) => ({
+                    id: b.id,
+                    round: b.round,
+                    leader: b.isLeader,
+                    value: b.value,
+                    references: [...b.references],
+                })),
+            ),
             leaders: [...leaders],
             committedLeaders: [...committedLeaders],
             commitOrder: [...commitOrder],
         },
     });
 
-    yield frame(`A DAG of ${n} validators tolerates f = ${f} Byzantine faults; a quorum is ${quorum} references.`, 0);
+    yield frame(
+        `A DAG of ${n} validators tolerates f = ${f} Byzantine faults; a quorum is ${quorum} references.`,
+        0,
+    );
 
     if (alive.length < quorum) {
-        yield frame(`Only ${alive.length} validators are live, below the quorum of ${quorum}; no leader can be certified.`, 1);
-        yield frame("Consensus stalls; a new epoch with more live validators is required.", 8);
+        yield frame(
+            `Only ${alive.length} validators are live, below the quorum of ${quorum}; no leader can be certified.`,
+            0,
+        );
+        yield frame("Consensus stalls; a new epoch with more live validators is required.", 4);
         return;
     }
 
@@ -179,13 +210,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield frame(
             `Round ${r}: ${alive.length} blocks proposed; each references a quorum of ${quorum} round ${r - 1} blocks. Leader is ${leaderId}.`,
-            r === 1 ? 2 : 3,
+            r === 1 ? 1 : 2,
             highlight,
         );
 
         if (r > 1) {
             const prevLeaderId = leaders[leaders.length - 2]!;
-            const voters = blocks.filter((b) => b.round === r && b.references.includes(prevLeaderId));
+            const voters = blocks.filter(
+                (b) => b.round === r && b.references.includes(prevLeaderId),
+            );
             if (voters.length >= quorum) {
                 certified.add(prevLeaderId);
                 committedLeaders.add(prevLeaderId);
@@ -195,13 +228,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 yield frame(
                     `Leader ${prevLeaderId} is referenced by ${voters.length} blocks, a quorum, so it commits.`,
-                    5,
+                    3,
                     new Set(voters.map((b) => `${b.id}->${prevLeaderId}`)),
                 );
             } else {
                 yield frame(
                     `Leader ${prevLeaderId} has only ${voters.length} votes, below ${quorum}; it is skipped.`,
-                    6,
+                    3,
                 );
             }
         }
@@ -209,7 +242,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         `DAG complete: ${committedLeaders.size} leader(s) committed in order [${commitOrder.join(", ")}].`,
-        8,
+        4,
     );
 }
 
@@ -247,14 +280,10 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "set fault tolerance f and quorum two f plus one",
-        "identify the live validators for this epoch",
+        "set fault tolerance f and quorum two f plus one; identify the live validators for this epoch",
         "for each round from one to the round limit",
-        "choose one live validator as the round leader",
-        "each validator proposes a block referencing a quorum of prior blocks",
-        "count next-round blocks that reference the previous leader",
-        "commit the leader when that count reaches the quorum",
-        "append committed leader values in round order",
+        "choose one live validator as the round leader; each validator proposes a block referencing a quorum of prior blocks",
+        "count next-round blocks that reference the previous leader; commit the leader when that count reaches the quorum; append committed leader values in round order",
         "done: report the committed total order",
     ],
 };

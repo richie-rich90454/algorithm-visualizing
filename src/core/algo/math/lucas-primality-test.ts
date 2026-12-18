@@ -63,9 +63,16 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const n = typeof input === "number" ? Math.max(0, Math.floor(input)) : 101;
+    const n = Math.min(1000000, typeof input === "number" ? Math.max(0, Math.floor(input)) : 101);
     const frames: VisualFrame[] = [];
-    const push = (factors: number[], witness: number, verdict: string, line: number, states?: Map<number, EntityState>, prime = verdict === "prime"): void => {
+    const push = (
+        factors: number[],
+        witness: number,
+        verdict: string,
+        line: number,
+        states?: Map<number, EntityState>,
+        prime = verdict === "prime",
+    ): void => {
         frames.push({
             stepNumber: frames.length,
             entities: makeCells(n, factors, witness, verdict, states),
@@ -77,19 +84,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     };
 
+    push([], 0, `read n=${n}`, 0, new Map([[0, "active"]]));
     if (n < 2) {
         push([], 0, "composite", 0, new Map([[3, "error"]]));
     } else if (n === 2) {
-        push([], 0, "prime", 1, new Map([[3, "sorted"]]));
+        push([], 0, "prime", 0, new Map([[3, "sorted"]]));
     } else {
         const factors = distinctPrimeFactors(n - 1);
-        push(factors, 0, `factored n-1 into ${factors.length} prime factor(s)`, 1, new Map([[1, "active"]]));
+        push(
+            factors,
+            0,
+            `factored n-1 into ${factors.length} prime factor(s)`,
+            1,
+            new Map([[1, "active"]]),
+        );
         const bigN = BigInt(n);
         const bigNm1 = BigInt(n - 1);
         let witness = 0;
+        let tested = 0;
         for (let a = 2; a <= n - 1 && witness === 0; a += 1) {
             const bigA = BigInt(a);
-            if (powMod(bigA, bigNm1, bigN) !== 1n) continue;
+            const fermat = powMod(bigA, bigNm1, bigN);
+            if (tested < 8) {
+                push(
+                    factors,
+                    a,
+                    `a=${a}: a^(n-1) mod n = ${fermat}`,
+                    2,
+                    new Map([[2, "active"]]),
+                    false,
+                );
+                tested += 1;
+            }
+            if (fermat !== 1n) continue;
             let passes = true;
             for (const q of factors) {
                 if (powMod(bigA, BigInt((n - 1) / q), bigN) === 1n) {
@@ -99,28 +126,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             if (passes) {
                 witness = a;
-                push(factors, a, `prime with witness a=${a}`, 3, new Map([[2, "sorted"], [3, "sorted"]]), true);
+                push(
+                    factors,
+                    a,
+                    `prime with witness a=${a}`,
+                    3,
+                    new Map([
+                        [2, "sorted"],
+                        [3, "sorted"],
+                    ]),
+                    true,
+                );
             }
         }
         if (witness === 0) {
             push(factors, 0, "composite (no witness)", 4, new Map([[3, "error"]]));
         }
+        push(
+            factors,
+            witness,
+            witness > 0 ? `done: ${n} is prime` : `done: ${n} is composite`,
+            4,
+            new Map([[3, witness > 0 ? "sorted" : "error"]]),
+            witness > 0,
+        );
     }
 
     for (const frame of frames) yield frame;
-    const last = frames[frames.length - 1]!;
-    const isPrime = last.meta.isPrime === true;
-    const witness = last.meta.witness as number;
-    const factors = last.meta.factors as number[];
-    yield {
-        stepNumber: frames.length,
-        entities: makeCells(n, factors, witness, isPrime ? "prime" : "composite", new Map([[3, isPrime ? "sorted" : "error"]])),
-        edges: [],
-        description: `Done: ${n} is ${isPrime ? "prime" : "composite"}.`,
-        codeLineNumber: 5,
-        layout: "grid",
-        meta: { n, isPrime, witness, factors, rows: 2, cols: 2 },
-    };
 }
 
 const module: AlgorithmModule = {
@@ -156,12 +188,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "read the candidate integer n",
-        "if n is less than 2, report composite",
+        "read the candidate integer n; if n < 2 report composite",
         "factor n-1 into its distinct prime factors",
-        "for each a from 2 to n-1 test the two Lucas conditions",
-        "if a^(n-1) is 1 and every a^((n-1)/q) is not 1, accept n as prime",
-        "if no candidate passes, report composite",
+        "for each candidate a, test a^(n-1) = 1 mod n",
+        "if every a^((n-1)/q) differs from 1, accept n as prime with witness a",
+        "done: a witness certifies primality, otherwise n is composite",
     ],
 };
 

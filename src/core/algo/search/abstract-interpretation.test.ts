@@ -49,7 +49,9 @@ function concreteJoin(initial: number): Array<Record<string, string>> {
     return collected.map((states) => {
         const result: Record<string, string> = {};
         for (const variable of VARIABLES) {
-            const values = new Set(states.map((state) => state[variable]).filter((value) => value !== undefined));
+            const values = new Set(
+                states.map((state) => state[variable]).filter((value) => value !== undefined),
+            );
             result[variable] =
                 values.size === 0 ? "⊥" : values.size === 1 ? String([...values][0]) : "⊤";
         }

@@ -22,4 +22,18 @@ describe("BankersQueue", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches a hand-computed FIFO trace", () => {
+        const frames = [
+            ...mod.run({
+                ops: [["snoc", 1], ["snoc", 2], ["tail"], ["snoc", 3]],
+            }),
+        ];
+        expect(frames.at(-1)?.description).toBe("Final queue [2,3].");
+        const rotated = [...mod.run({ ops: [["snoc", 1], ["tail"]] })];
+        expect(rotated.some((frame) => frame.description.includes("rear rotates forward"))).toBe(
+            true,
+        );
+        expect(rotated.at(-1)?.description).toBe("Final queue [].");
+    });
 });

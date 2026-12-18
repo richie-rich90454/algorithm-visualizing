@@ -8,7 +8,7 @@ import mod from "./generalized-extreme-value";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], steps: number): void {
-    expect(frames.length).toBe(steps + 3);
+    expect(frames.length).toBe(steps + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -75,7 +75,7 @@ describe("GeneralizedExtremeValue", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(15);
+        expect(count).toBe(17);
         expect(generator.next().done).toBe(true);
     });
 });

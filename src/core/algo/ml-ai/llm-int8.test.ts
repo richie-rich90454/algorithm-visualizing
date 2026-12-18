@@ -11,7 +11,7 @@ interface Input {
 }
 
 function checkFrames(frames: VisualFrame[], rows: number): void {
-    expect(frames.length).toBe(rows + 2);
+    expect(frames.length).toBe(3 * rows + 2);
     frames.forEach((frame, i) => {
         expect(frame.stepNumber).toBe(i);
         expect(frame.layout).toBe("grid");
@@ -33,13 +33,15 @@ describe("LLM.int8 Quantization", () => {
         checkFrames(frames, input.x.length);
         const result = llmInt8(input);
         const flat = frames[frames.length - 1]?.meta["output"] as number[];
-        const outCols = (frames[frames.length - 1]?.meta["outCols"] as number) ?? (input.w[0]?.length ?? 0);
+        const outCols =
+            (frames[frames.length - 1]?.meta["outCols"] as number) ?? input.w[0]?.length ?? 0;
         const got = (r: number, o: number) => flat[r * outCols + o] ?? 0;
         let maxError = 0;
         input.x.forEach((row, i) => {
             (input.w[0] ?? []).forEach((_, o) => {
                 let exact = 0;
-                for (let j = 0; j < input.w.length; j += 1) exact += (row[j] ?? 0) * (input.w[j]?.[o] ?? 0);
+                for (let j = 0; j < input.w.length; j += 1)
+                    exact += (row[j] ?? 0) * (input.w[j]?.[o] ?? 0);
                 maxError = Math.max(maxError, Math.abs(exact - got(i, o)));
                 expect(got(i, o)).toBeCloseTo(exact, 1);
             });
@@ -50,7 +52,9 @@ describe("LLM.int8 Quantization", () => {
 
     it("identifies outlier columns and keeps normal columns off the list", () => {
         const result = llmInt8(input);
-        const expected = input.w.map((_, j) => j).filter((j) => input.x.some((row) => Math.abs(row[j] ?? 0) > input.threshold));
+        const expected = input.w
+            .map((_, j) => j)
+            .filter((j) => input.x.some((row) => Math.abs(row[j] ?? 0) > input.threshold));
         expect(result.outlierCols).toEqual(expected);
         expect(result.outlierCols).toContain(1);
         expect(result.outlierCols).not.toContain(0);

@@ -33,7 +33,10 @@ function erf(x: number): number {
     const ax = Math.abs(x);
     const p = 0.3275911;
     const t = 1 / (1 + p * ax);
-    const poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+    const poly =
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+            0.254829592) *
+        t;
     return sign * (1 - poly * Math.exp(-ax * ax));
 }
 
@@ -58,7 +61,8 @@ function makeBars(
     const min = Math.min(...observations.map((o) => o.value));
     return observations.map((obs, index) => {
         let state: EntityState = "idle";
-        if (obs.group === currentGroup && currentGroup >= 0) state = obs.group <= accumulated ? "sorted" : "active";
+        if (obs.group === currentGroup && currentGroup >= 0)
+            state = obs.group <= accumulated ? "sorted" : "active";
         if (!ranked) state = "idle";
         return {
             id: `obs-${index}`,
@@ -78,12 +82,20 @@ function makeBars(
 /** The Cuzick trend generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { groups?: number[][]; scores?: number[] } | null) ?? {};
-    const groups: number[][] = task.groups ?? [[12, 15, 11], [14, 18, 16], [19, 22, 20], [24, 21, 26]];
-    const scores: number[] = Array.isArray(task.scores) && task.scores.length === groups.length
-        ? task.scores.map(Number)
-        : groups.map((_, index) => index + 1);
+    const groups: number[][] = task.groups ?? [
+        [12, 15, 11],
+        [14, 18, 16],
+        [19, 22, 20],
+        [24, 21, 26],
+    ];
+    const scores: number[] =
+        Array.isArray(task.scores) && task.scores.length === groups.length
+            ? task.scores.map(Number)
+            : groups.map((_, index) => index + 1);
     const observations: Observation[] = [];
-    groups.forEach((values, group) => values.forEach((value) => observations.push({ value, group, rank: 0 })));
+    groups.forEach((values, group) =>
+        values.forEach((value) => observations.push({ value, group, rank: 0 })),
+    );
     const n = observations.length;
 
     let step = 0;
@@ -98,13 +110,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const order = observations.map((_, index) => index).sort((a, b) => observations[a]!.value - observations[b]!.value || a - b);
+    const order = observations
+        .map((_, index) => index)
+        .sort((a, b) => observations[a]!.value - observations[b]!.value || a - b);
     let position = 0;
     while (position < n) {
         let end = position;
-        while (end + 1 < n && observations[order[end + 1]!]!.value === observations[order[position]!]!.value) end += 1;
+        while (
+            end + 1 < n &&
+            observations[order[end + 1]!]!.value === observations[order[position]!]!.value
+        )
+            end += 1;
         const midrank = (position + 1 + end + 1) / 2;
-        for (let index = position; index <= end; index += 1) observations[order[index]!]!.rank = midrank;
+        for (let index = position; index <= end; index += 1)
+            observations[order[index]!]!.rank = midrank;
         position = end + 1;
     }
     yield {
@@ -139,7 +158,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Group ${group + 1} (score ${scores[group]}): rank sum ${rankSums[group]!.toFixed(2)}.`,
             codeLineNumber: 3,
             layout: "array",
-            meta: { n, groups: groups.length, scores, rankSums: [...rankSums], ranks: observations.map((o) => o.rank) },
+            meta: {
+                n,
+                groups: groups.length,
+                scores,
+                rankSums: [...rankSums],
+                ranks: observations.map((o) => o.rank),
+            },
         };
         step += 1;
     }
@@ -156,8 +181,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const meanA = scores.reduce((acc, score, group) => acc + score * groups[group]!.length, 0) / n;
-    const meanR = observations.reduce((acc, obs) => acc + obs.rank, 0) / n;
+    const meanA =
+        n > 0
+            ? scores.reduce((acc, score, group) => acc + score * groups[group]!.length, 0) / n
+            : 0;
+    const meanR = n > 0 ? observations.reduce((acc, obs) => acc + obs.rank, 0) / n : 0;
     const varA = observations.reduce((acc, obs) => acc + (scores[obs.group]! - meanA) ** 2, 0);
     const varR = observations.reduce((acc, obs) => acc + (obs.rank - meanR) ** 2, 0);
     const expected = n * meanA * meanR;
@@ -228,7 +256,12 @@ const module: AlgorithmModule = {
     category: "statistics-probability",
     complexity: { time: "O(n log n)", space: "O(n)" },
     defaultInput: {
-        groups: [[12, 15, 11], [14, 18, 16], [19, 22, 20], [24, 21, 26]],
+        groups: [
+            [12, 15, 11],
+            [14, 18, 16],
+            [19, 22, 20],
+            [24, 21, 26],
+        ],
         scores: [1, 2, 3, 4],
     },
     visualType: "array",

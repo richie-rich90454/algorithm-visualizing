@@ -80,12 +80,21 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { matrix?: number[][]; b?: number[] } | null) ?? {};
-    const A: number[][] = task.matrix ?? [
-        [1, 1, 0],
-        [0, 1, 1],
-        [1, 0, 1],
-    ];
-    const b: number[] = task.b ?? [1, 0, 1];
+    const rawA =
+        Array.isArray(task.matrix) && task.matrix.length > 0
+            ? task.matrix
+            : [
+                  [1, 1, 0],
+                  [0, 1, 1],
+                  [1, 0, 1],
+              ];
+    const rawB = Array.isArray(task.b) ? task.b : [1, 0, 1];
+    const toBit = (value: unknown): number =>
+        typeof value === "number" && Number.isFinite(value) ? ((Math.trunc(value) % 2) + 2) % 2 : 0;
+    const A: number[][] = rawA
+        .slice(0, 12)
+        .map((row) => (Array.isArray(row) ? row.slice(0, 12).map(toBit) : []));
+    const b: number[] = A.map((_, i) => toBit(rawB[i]));
 
     const n = A.length;
     const M: number[][] = A.map((row, i) => [...row, b[i] ?? 0]);
@@ -107,6 +116,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Forward elimination.
     for (let col = 0; col < n; col += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeCells(M),
+            edges: [],
+            description: `Scan column ${col} for a nonzero pivot row.`,
+            codeLineNumber: 1,
+            layout: "matrix",
+            meta: { rows: n, cols },
+        };
+        step += 1;
+
         // Find a pivot row with a 1 in this column.
         let pivotRow = -1;
         for (let row = col; row < n; row += 1) {
@@ -135,7 +155,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(M, states),
                 edges: [],
                 description: `Swapped row ${pivotRow} to row ${col}.`,
-                codeLineNumber: 1,
+                codeLineNumber: 2,
                 layout: "matrix",
                 meta: { rows: n, cols },
             };
@@ -198,26 +218,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Gaussian Elimination (GF(2)) module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Gaussian elimination over GF(2) solves binary linear systems using only XOR and AND. Because addition is XOR, eliminating a variable means XOR-ing one row into another, and every entry stays 0 or 1. The result is a row-echelon form from which solutions can be read back, and the same machinery underlies XOR bases and linear codes.",
-        "invariants": [
+        intuition:
+            "Gaussian elimination over GF(2) solves binary linear systems using only XOR and AND. Because addition is XOR, eliminating a variable means XOR-ing one row into another, and every entry stays 0 or 1. The result is a row-echelon form from which solutions can be read back, and the same machinery underlies XOR bases and linear codes.",
+        invariants: [
             "Every row operation is an XOR of one row into another, preserving the solution set.",
             "Once a pivot column is processed, all other rows have zero in that column.",
-            "Pivot columns appear strictly left to right, giving row-echelon form."
+            "Pivot columns appear strictly left to right, giving row-echelon form.",
         ],
-        "correctness": "XOR-ing a pivot row into another row adds an equation of the system to another, which never changes the solution set. Processing columns left to right clears each pivot column in all other rows. The final echelon system is equivalent to the original, so back-substitution yields exactly its solutions.",
-        "complexityRationale": "For each of up to n pivot columns the algorithm scans and XORs O(n) rows, costing O(n^3) bit operations naively, or O(n^2) machine words when rows are packed. The augmented matrix uses O(n^2) space.",
-        "uses": [
+        correctness:
+            "XOR-ing a pivot row into another row adds an equation of the system to another, which never changes the solution set. Processing columns left to right clears each pivot column in all other rows. The final echelon system is equivalent to the original, so back-substitution yields exactly its solutions.",
+        complexityRationale:
+            "For each of up to n pivot columns the algorithm scans and XORs O(n) rows, costing O(n^3) bit operations naively, or O(n^2) machine words when rows are packed. The augmented matrix uses O(n^2) space.",
+        uses: [
             "Solving linear systems over bits in coding theory",
             "Building XOR linear bases for competitive programming",
-            "Linear matroid and parity constraint problems"
+            "Linear matroid and parity constraint problems",
         ],
-        "references": [
+        references: [
             "Strang, Linear Algebra and Its Applications, Chapter 2",
-            "Knuth, The Art of Computer Programming, Vol. 2, Section 4.6.2"
+            "Knuth, The Art of Computer Programming, Vol. 2, Section 4.6.2",
         ],
-        "workedExample": "For rows [1,1,0], [0,1,1], [1,0,1] with b = [1,0,1], the third row XOR the first gives [0,1,1], duplicating row two. The echelon form has two pivots and the system is consistent with a one-parameter family of solutions."
+        workedExample:
+            "For rows [1,1,0], [0,1,1], [1,0,1] with b = [1,0,1], the third row XOR the first gives [0,1,1], duplicating row two. The echelon form has two pivots and the system is consistent with a one-parameter family of solutions.",
     },
     id: "gaussian-elimination-gf2",
     name: "Gaussian Elimination (GF(2))",
@@ -236,11 +259,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "load the augmented binary matrix [A | b]",
-        "swap the pivot row into place",
-        "scan the column for a nonzero pivot row; lock in the pivot at (col, col)",
-        "XOR the pivot row out of every other row",
+        "scan the column for a nonzero pivot row",
+        "swap the pivot row into place and lock it at (col, col)",
+        "XOR the pivot row out of every row below",
         "done: row-echelon form over GF(2)",
-        ],
+    ],
 };
 
 export default module;

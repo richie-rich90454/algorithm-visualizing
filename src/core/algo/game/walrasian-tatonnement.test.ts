@@ -4,12 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import mod, {
-    demands,
-    excessDemand,
-    incomes,
-    type Consumer,
-} from "./walrasian-tatonnement";
+import mod, { demands, excessDemand, incomes, type Consumer } from "./walrasian-tatonnement";
 import type { VisualFrame } from "@/types";
 
 const CONSUMERS: Consumer[] = [
@@ -20,8 +15,14 @@ const CONSUMERS: Consumer[] = [
 /** Closed-form equilibrium of the two-good Cobb-Douglas economy. */
 function analyticPrice(consumers: Consumer[]): number {
     const endowment1 = consumers.reduce((sum, c) => sum + (c.endowment[0] ?? 0), 0);
-    const weightedEndowment1 = consumers.reduce((sum, c) => sum + (c.alpha[0] ?? 0) * (c.endowment[0] ?? 0), 0);
-    const weightedEndowment2 = consumers.reduce((sum, c) => sum + (c.alpha[0] ?? 0) * (c.endowment[1] ?? 0), 0);
+    const weightedEndowment1 = consumers.reduce(
+        (sum, c) => sum + (c.alpha[0] ?? 0) * (c.endowment[0] ?? 0),
+        0,
+    );
+    const weightedEndowment2 = consumers.reduce(
+        (sum, c) => sum + (c.alpha[0] ?? 0) * (c.endowment[1] ?? 0),
+        0,
+    );
     return weightedEndowment2 / (endowment1 - weightedEndowment1);
 }
 
@@ -77,7 +78,9 @@ describe("WalrasianTatonnement", () => {
                 expect(price * item[0]! + item[1]!).toBeCloseTo(income[index]!, 9);
             });
             const z1 = excessDemand(price, CONSUMERS);
-            const z2 = basket.reduce((sum, item) => sum + item[1]!, 0) - CONSUMERS.reduce((sum, c) => sum + (c.endowment[1] ?? 0), 0);
+            const z2 =
+                basket.reduce((sum, item) => sum + item[1]!, 0) -
+                CONSUMERS.reduce((sum, c) => sum + (c.endowment[1] ?? 0), 0);
             expect(price * z1 + z2).toBeCloseTo(0, 9);
         }
     });
@@ -93,7 +96,14 @@ describe("WalrasianTatonnement", () => {
     });
 
     it("stays at equilibrium when it starts there", () => {
-        const frames = [...mod.run({ consumers: CONSUMERS, start: analyticPrice(CONSUMERS), step: 0.2, iterations: 5 })];
+        const frames = [
+            ...mod.run({
+                consumers: CONSUMERS,
+                start: analyticPrice(CONSUMERS),
+                step: 0.2,
+                iterations: 5,
+            }),
+        ];
         const last = frames[frames.length - 1]?.meta;
         expect(Math.abs(Number(last?.["price"]) - analyticPrice(CONSUMERS))).toBeLessThan(1e-9);
         expect(Math.abs(Number(last?.["excess"]))).toBeLessThan(1e-9);

@@ -65,12 +65,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               [0.1, -0.6, 0.3],
               [0.2, 0.4, 0.7],
           ];
-    const generatorBias: number[] = task.generatorBias ? [...task.generatorBias] : [0.05, -0.1, 0.02];
+    const generatorBias: number[] = task.generatorBias
+        ? [...task.generatorBias]
+        : [0.05, -0.1, 0.02];
     const d = generatorWeights.length;
     const discriminatorWeights: number[] = task.discriminatorWeights
         ? [...task.discriminatorWeights]
         : [0.7, -0.4, 0.5];
-    const discriminatorBias = typeof task.discriminatorBias === "number" ? task.discriminatorBias : 0.1;
+    const discriminatorBias =
+        typeof task.discriminatorBias === "number" ? task.discriminatorBias : 0.1;
     const lambdaL1 = typeof task.lambdaL1 === "number" ? task.lambdaL1 : 10;
 
     const generated: number[] = Array.from({ length: d }, (_, j) => {
@@ -82,7 +85,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     const absErrors = generated.map((g, j) => Math.abs(g - (targetB[j] ?? 0)));
     const l1Loss = absErrors.reduce((a, b) => a + b, 0) / Math.max(1, d);
-    const scores = generated.map((g) => sigmoid((discriminatorWeights[0] ?? 0) * g + discriminatorBias));
+    const scores = generated.map((g, j) =>
+        sigmoid((discriminatorWeights[j] ?? 0) * g + discriminatorBias),
+    );
     const advLoss = -scores.reduce((sum, s) => sum + Math.log(s + 1e-12), 0) / Math.max(1, d);
     const totalLoss = advLoss + lambdaL1 * l1Loss;
     const components = [l1Loss, advLoss, totalLoss];

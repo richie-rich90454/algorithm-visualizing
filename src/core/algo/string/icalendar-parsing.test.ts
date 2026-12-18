@@ -8,14 +8,21 @@ function frames(input: unknown = mod.defaultInput): VisualFrame[] {
 }
 
 function unfold(text: string): string[] {
-    return text.replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "").split(/\r\n|\n|\r/);
+    return text
+        .replace(/\r\n[ \t]/g, "")
+        .replace(/\n[ \t]/g, "")
+        .split(/\r\n|\n|\r/);
 }
 
 function independent(text: string): Map<string, { params: string; value: string }> {
     const map = new Map<string, { params: string; value: string }>();
     for (const line of unfold(text)) {
         const match = line.match(/^([A-Za-z0-9-]+)((?:;[^:]*)?):(.*)$/);
-        if (match) map.set((match[1] ?? "").toUpperCase(), { params: match[2] ?? "", value: match[3] ?? "" });
+        if (match)
+            map.set((match[1] ?? "").toUpperCase(), {
+                params: match[2] ?? "",
+                value: match[3] ?? "",
+            });
     }
     return map;
 }
@@ -49,6 +56,12 @@ describe("iCalendar Parsing", () => {
         expect(parameterFrame).toBeDefined();
         const dtstart = frames({ text }).find((frame) => frame.description.includes("TZID"));
         expect(dtstart?.description).toContain("TZID=Europe/Paris");
+    });
+
+    it("keeps a quoted semicolon inside a parameter value", () => {
+        const text = 'BEGIN:VEVENT\r\nATTENDEE;CN="Doe; John":mailto:j@example.com\r\nEND:VEVENT';
+        const attendee = frames({ text }).find((frame) => frame.description.includes("CN="));
+        expect(attendee?.description).toContain('CN="Doe; John"');
     });
 
     it("handles a quoted colon inside a parameter", () => {

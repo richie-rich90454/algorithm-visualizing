@@ -95,7 +95,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const falseRandomness = Math.floor(Number(forgery.randomness ?? randomness));
     const falseC = commit(falseMessage, falseRandomness, g, h, p);
     let step = 0;
-    const emit = (description: string, codeLine: number, states: [EntityState, EntityState, EntityState], extra: Record<string, unknown>) => ({
+    const emit = (
+        description: string,
+        codeLine: number,
+        states: [EntityState, EntityState, EntityState],
+        extra: Record<string, unknown>,
+    ) => ({
         stepNumber: step++,
         entities: makeCells(gm, hr, c, states),
         edges: [],
@@ -115,10 +120,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(`Public parameters p=${p}, g=${g}, h=g^x=${h} with a hidden exponent x.`, 0, ["idle", "idle", "idle"], { phase: "setup" });
-    yield emit(`Compute g^m = ${gm} and h^r = ${hr} for message ${message} and nonce ${randomness}.`, 2, ["active", "active", "idle"], { phase: "powers" });
-    yield emit(`Publish the commitment c = g^m * h^r mod p = ${c}.`, 4, ["sorted", "sorted", "comparing"], { phase: "commit" });
-    yield emit(`Opening with (m=${message}, r=${randomness}) recomputes ${c} and verifies.`, 6, ["sorted", "sorted", "sorted"], { phase: "verify", openingValid: 1 });
+    yield emit(
+        `Public parameters p=${p}, g=${g} with a hidden exponent x.`,
+        0,
+        ["idle", "idle", "idle"],
+        { phase: "setup" },
+    );
+    yield emit(`Publish h = g^x mod p = ${h}.`, 1, ["idle", "idle", "idle"], { phase: "public" });
+    yield emit(
+        `Pick message m = ${message} and a fresh nonce r = ${randomness}.`,
+        2,
+        ["idle", "idle", "idle"],
+        { phase: "choose" },
+    );
+    yield emit(`Compute g^m mod p = ${gm}.`, 3, ["active", "idle", "idle"], { phase: "gm" });
+    yield emit(`Compute h^r mod p = ${hr}.`, 4, ["active", "active", "idle"], { phase: "hr" });
+    yield emit(
+        `Publish the commitment c = g^m * h^r mod p = ${c}.`,
+        5,
+        ["sorted", "sorted", "comparing"],
+        { phase: "commit" },
+    );
+    yield emit(
+        `To open, reveal (m=${message}, r=${randomness}) and recompute the product ${c}.`,
+        6,
+        ["sorted", "sorted", "sorted"],
+        { phase: "open" },
+    );
+    yield emit(
+        `Accept because the recomputed value equals c = ${c}.`,
+        7,
+        ["sorted", "sorted", "sorted"],
+        { phase: "verify", openingValid: 1 },
+    );
     const forgedValid = falseC === c ? 1 : 0;
     yield emit(
         forgedValid
@@ -126,7 +160,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : `Forged pair (m=${falseMessage}, r=${falseRandomness}) yields ${falseC}, which differs from ${c}; rejected.`,
         8,
         ["error", "idle", "error"],
-        { phase: "forgery", forgery: { message: falseMessage, randomness: falseRandomness }, forgedValue: falseC, forgedValid },
+        {
+            phase: "forgery",
+            forgery: { message: falseMessage, randomness: falseRandomness },
+            forgedValue: falseC,
+            forgedValid,
+        },
     );
 }
 

@@ -22,4 +22,20 @@ describe("BinarySearchUpperBound", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches a naive upper-bound scan", () => {
+        const cases: Array<[number[], number]> = [
+            [[1, 3, 3, 3, 5, 7, 9, 11], 3],
+            [[1, 3, 3, 3, 5, 7, 9, 11], 4],
+            [[1, 3, 3, 3, 5, 7, 9, 11], 0],
+            [[1, 3, 3, 3, 5, 7, 9, 11], 12],
+            [[], 5],
+            [[2, 2], 2],
+        ];
+        for (const [array, target] of cases) {
+            const frames = [...binarySearchUpperBound.run({ array, target })];
+            const expected = array.filter((value) => value <= target).length;
+            expect(frames[frames.length - 1]?.meta.answer, `${array} / ${target}`).toBe(expected);
+        }
+    });
 });

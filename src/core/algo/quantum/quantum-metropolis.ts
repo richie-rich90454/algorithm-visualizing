@@ -128,31 +128,75 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: bars(distribution, start),
+        edges: [],
+        description: `Prepared a point distribution with all weight on the starting level ${start}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, beta, step: 0, steps, distribution: [...distribution] },
+    };
+    step += 1;
+
+    let targetPeak = 0;
+    for (let i = 1; i < n; i += 1) {
+        if ((target[i] ?? 0) > (target[targetPeak] ?? 0)) targetPeak = i;
+    }
+    yield {
+        stepNumber: step,
+        entities: bars(target, targetPeak),
+        edges: [],
+        description: `The target Boltzmann weights at beta ${beta.toFixed(3)} are ${target.map((p) => p.toFixed(4)).join(", ")}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, beta, step: 0, steps, gibbs: target },
+    };
+    step += 1;
+
     for (let t = 1; t <= steps; t += 1) {
         const { next, acceptAmps } = metropolisStep(distribution, energies, beta);
         let highlight = 0;
         for (let i = 1; i < n; i += 1) {
-            if (Math.abs((next[i] ?? 0) - (distribution[i] ?? 0)) > Math.abs((next[highlight] ?? 0) - (distribution[highlight] ?? 0))) {
+            if (
+                Math.abs((next[i] ?? 0) - (distribution[i] ?? 0)) >
+                Math.abs((next[highlight] ?? 0) - (distribution[highlight] ?? 0))
+            ) {
                 highlight = i;
             }
         }
-        distribution = next;
-        const meanAccept = acceptAmps.length > 0
-            ? acceptAmps.reduce((a, b) => a + b * b, 0) / acceptAmps.length
-            : 1;
+        const meanAccept =
+            acceptAmps.length > 0
+                ? acceptAmps.reduce((a, b) => a + b * b, 0) / acceptAmps.length
+                : 1;
         yield {
             stepNumber: step,
             entities: bars(distribution, highlight),
             edges: [],
-            description: `Step ${t}: rotate the accept ancilla and apply the proposal conditionally; mean squared accept amplitude ${meanAccept.toFixed(3)}.`,
-            codeLineNumber: 2,
+            description: `Step ${t}: proposed a symmetric move and rotated the accept ancilla; mean squared accept amplitude ${meanAccept.toFixed(3)}.`,
+            codeLineNumber: 3,
             layout: "array",
-            meta: { n, beta, step: t, steps, acceptAmps, meanAccept },
+            meta: { n, beta, step: t, steps, acceptAmps, meanAccept, proposal: [...distribution] },
+        };
+        step += 1;
+        distribution = next;
+        yield {
+            stepNumber: step,
+            entities: bars(distribution, highlight),
+            edges: [],
+            description: `Step ${t}: applied the proposal controlled on the ancilla; new distribution ${distribution.map((p) => p.toFixed(4)).join(", ")}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta: { n, beta, step: t, steps, distribution: [...distribution] },
         };
         step += 1;
     }
 
-    const distance = distribution.reduce((sum, value, index) => sum + Math.abs(value - (target[index] ?? 0)), 0) / 2;
+    const distance =
+        distribution.reduce(
+            (sum, value, index) => sum + Math.abs(value - (target[index] ?? 0)),
+            0,
+        ) / 2;
     let peak = 0;
     for (let i = 1; i < n; i += 1) {
         if ((distribution[i] ?? 0) > (distribution[peak] ?? 0)) {
@@ -164,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: bars(distribution, peak),
         edges: [],
         description: `After ${steps} step(s) the total variation distance to the exact Gibbs state is ${distance.toFixed(4)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 5,
         layout: "array",
         meta: { n, beta, step: steps, steps, totalVariation: distance, gibbs: target, peak },
     };
@@ -206,9 +250,7 @@ const module: AlgorithmModule = {
         "read the energy levels, inverse temperature, and starting level",
         "prepare a point distribution at the starting energy",
         "compute the target Boltzmann weights for reference",
-        "for each step propose a symmetric move to a neighboring level",
-        "compute the Metropolis acceptance ratio from the energy change",
-        "rotate an accept ancilla so its squared amplitude equals that ratio",
+        "for each step propose a move, compute the Metropolis ratio, and rotate the accept ancilla",
         "apply the proposal controlled on the ancilla and read the new energy",
         "report the distribution and its distance to the Gibbs state",
     ],

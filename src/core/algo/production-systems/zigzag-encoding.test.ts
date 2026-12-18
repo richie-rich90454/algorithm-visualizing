@@ -26,7 +26,13 @@ function checkFrames(frames: VisualFrame[], rows: number): void {
 describe("ZigZag Signed Integer Encoding", () => {
     it("matches the canonical small-value mapping", () => {
         const expected = new Map<number, number>([
-            [0, 0], [-1, 1], [1, 2], [-2, 3], [2, 4], [-3, 5], [3, 6],
+            [0, 0],
+            [-1, 1],
+            [1, 2],
+            [-2, 3],
+            [2, 4],
+            [-3, 5],
+            [3, 6],
         ]);
         for (const [value, mapped] of expected) {
             expect(zigzagEncode(value)).toBe(mapped);

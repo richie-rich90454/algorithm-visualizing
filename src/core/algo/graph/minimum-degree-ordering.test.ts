@@ -29,7 +29,9 @@ function checkFrames(frames: VisualFrame[]): void {
 
 /** Reference simulation that rebuilds degrees from scratch on every step. */
 function reference(adjacency: Adj): { order: string[]; fill: string[] } {
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const edges = new Set<string>();
     const key = (a: string, b: string): string => [a, b].sort().join("|");
     for (const a of labels) {
@@ -112,11 +114,14 @@ describe("Minimum Degree Ordering", () => {
             }
             for (const e of frame.edges) {
                 if (e.state === "swapped") {
-                    edges.add(key(e.sourceId.replace("node-", ""), e.targetId.replace("node-", "")));
+                    edges.add(
+                        key(e.sourceId.replace("node-", ""), e.targetId.replace("node-", "")),
+                    );
                 }
             }
             const remaining = labels.filter((v) => !done.has(v));
-            const degree = (v: string): number => remaining.filter((u) => u !== v && edges.has(key(v, u))).length;
+            const degree = (v: string): number =>
+                remaining.filter((u) => u !== v && edges.has(key(v, u))).length;
             const min = Math.min(...remaining.map(degree));
             expect(degree(pivot)).toBe(min);
             expect(Number(meta["degree"])).toBe(min);

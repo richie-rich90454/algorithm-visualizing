@@ -120,8 +120,12 @@ function* parseBlock(
             const rest = entry.text.slice(2).trim();
             cursor.i += 1;
             if (rest === "") {
-                const nextIndent = entries[cursor.i]?.indent ?? indent + 2;
-                result.push(yield* parseBlock(entries, cursor, nextIndent));
+                const next = entries[cursor.i];
+                result.push(
+                    next && next.indent > indent
+                        ? yield* parseBlock(entries, cursor, next.indent)
+                        : null,
+                );
             } else {
                 result.push(scalar(rest));
             }
@@ -146,8 +150,18 @@ function* parseBlock(
         const rest = (match[2] ?? "").trim();
         if (rest === "") {
             yield { line: entry.index, kind: "nested", detail: key };
-            const nextIndent = entries[cursor.i]?.indent ?? indent + 2;
-            result[key] = yield* parseBlock(entries, cursor, nextIndent);
+            const next = entries[cursor.i];
+            // A deeper block nests under the key; a dash line at the same
+            // indentation is still the key's sequence. Anything else is a
+            // sibling and must not be swallowed as the empty value.
+            if (
+                next &&
+                (next.indent > indent || (next.indent === indent && next.text.startsWith("- ")))
+            ) {
+                result[key] = yield* parseBlock(entries, cursor, next.indent);
+            } else {
+                result[key] = null;
+            }
         } else {
             result[key] = scalar(rest);
             yield { line: entry.index, kind: "map", detail: `${key} = ${String(result[key])}` };
@@ -279,13 +293,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 /** The YAML subset parser module, registered with the engine. */
 const module: AlgorithmModule = {
     education: {
-        intuition: "Read the lines from top to bottom. A line's indentation says which block it belongs to: deeper lines are children of the previous key or dash. A line ending in a colon opens a nested block; a line starting with a dash appends to a sequence; anything else is a key with a scalar value.",
+        intuition:
+            "Read the lines from top to bottom. A line's indentation says which block it belongs to: deeper lines are children of the previous key or dash. A line ending in a colon opens a nested block; a line starting with a dash appends to a sequence; anything else is a key with a scalar value.",
         invariants: [
             "Every line consumed by a recursive call has indentation at least the block's indentation.",
             "The parsed value so far is exactly the value of the lines consumed so far.",
         ],
-        correctness: "The parser is a recursive descent keyed on indentation. At each block, lines at exactly that indentation are consumed; a key with an empty value delegates the following deeper lines to a child call, and a dash delegates a nested item the same way. Since the line index only moves forward, every line is consumed once and the assembled tree matches the source structure.",
-        complexityRationale: "Each meaningful line is examined a constant number of times and the cursor never moves backward, so time is linear. The parsed tree and the line array both hold O(n) data.",
+        correctness:
+            "The parser is a recursive descent keyed on indentation. At each block, lines at exactly that indentation are consumed; a key with an empty value delegates the following deeper lines to a child call, and a dash delegates a nested item the same way. Since the line index only moves forward, every line is consumed once and the assembled tree matches the source structure.",
+        complexityRationale:
+            "Each meaningful line is examined a constant number of times and the cursor never moves backward, so time is linear. The parsed tree and the line array both hold O(n) data.",
         uses: [
             "Reading configuration files and CI pipeline definitions",
             "Front-matter in documentation and static-site content",
@@ -295,7 +312,8 @@ const module: AlgorithmModule = {
             "YAML 1.2 Specification, yaml.org",
             "Aho, Sethi, and Ullman, Compilers: Principles, Techniques, and Tools",
         ],
-        workedExample: "For \"tags:\\n  - a\\n  - b\", the key tags has an empty value, so a child block is parsed at the dash indentation; the two dash lines become the array [\"a\", \"b\"], and the root becomes {tags: [\"a\", \"b\"]}.",
+        workedExample:
+            'For "tags:\\n  - a\\n  - b", the key tags has an empty value, so a child block is parsed at the dash indentation; the two dash lines become the array ["a", "b"], and the root becomes {tags: ["a", "b"]}.',
     },
     id: "yaml-subset-parser",
     name: "YAML Subset Parser",

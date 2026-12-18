@@ -68,19 +68,23 @@ function cells(matrix: number[][], active: boolean): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GqaInput | null) ?? {};
-    const tokens = Array.isArray(task.tokens) && task.tokens.length > 0
-        ? task.tokens.map((row) => [...row])
-        : [
-              [1, 0],
-              [0, 1],
-              [1, 1],
-          ];
+    const tokens =
+        Array.isArray(task.tokens) && task.tokens.length > 0
+            ? task.tokens.map((row) => [...row])
+            : [
+                  [1, 0],
+                  [0, 1],
+                  [1, 1],
+              ];
     const n = tokens.length;
     const dModel = tokens[0]?.length ?? 2;
-    const H = Math.max(1, typeof task.qHeads === "number" ? Math.trunc(task.qHeads) : 4);
+    const H = Math.min(
+        64,
+        Math.max(1, typeof task.qHeads === "number" ? Math.trunc(task.qHeads) : 4),
+    );
     let G = Math.max(1, typeof task.kvHeads === "number" ? Math.trunc(task.kvHeads) : 2);
     G = Math.min(G, H);
-    const dk = Math.max(1, typeof task.dk === "number" ? Math.trunc(task.dk) : 2);
+    const dk = Math.min(64, Math.max(1, typeof task.dk === "number" ? Math.trunc(task.dk) : 2));
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 11;
     const next = weightStream(seed);
 
@@ -97,7 +101,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const weights = { Wq, Wk, Wv };
 
     const project = (w: number[][]): number[][] =>
-        tokens.map((row) => Array.from({ length: dk }, (_v, k) => row.reduce((s, x, d) => s + x * (w[d]?.[k] ?? 0), 0)));
+        tokens.map((row) =>
+            Array.from({ length: dk }, (_v, k) =>
+                row.reduce((s, x, d) => s + x * (w[d]?.[k] ?? 0), 0),
+            ),
+        );
     const K: number[][][] = [];
     const V: number[][][] = [];
     for (let g = 0; g < G; g += 1) {
@@ -110,7 +118,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const scale = Math.sqrt(dk);
-    const maps: Array<{ head: number; kvHead: number; attention: number[][]; rowSums: number[]; output: number[][] }> = [];
+    const maps: Array<{
+        head: number;
+        kvHead: number;
+        attention: number[][];
+        rowSums: number[];
+        output: number[][];
+    }> = [];
     for (let h = 0; h < H; h += 1) {
         const g = Math.floor((h * G) / H);
         const kHead = K[g] ?? [];
@@ -137,7 +151,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const base = { rows: n, cols: n, n, H, G, dk, weights: JSON.stringify(weights) };
     yield {
         stepNumber: 0,
-        entities: cells(Array.from({ length: n }, () => Array(n).fill(0)), false),
+        entities: cells(
+            Array.from({ length: n }, () => Array(n).fill(0)),
+            false,
+        ),
         edges: [],
         description: `Preparing ${H} query heads sharing ${G} key/value heads over ${n} tokens.`,
         codeLineNumber: 0,
@@ -146,17 +163,100 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: cells(
+            Array.from({ length: n }, () => Array(n).fill(0)),
+            false,
+        ),
+        edges: [],
+        description: `Projected ${n} tokens into ${H} query heads and ${G} shared key/value heads of width ${dk}.`,
+        codeLineNumber: 1,
+        layout: "matrix",
+        meta: { ...base, phase: "project", head: -1, kvHead: -1, attention: [], rowSums: [] },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(
+            Array.from({ length: n }, () => Array(n).fill(0)),
+            false,
+        ),
+        edges: [],
+        description: `Query head h reads shared key/value head floor(h * ${G} / ${H}): [${Array.from({ length: H }, (_, h) => Math.floor((h * G) / H)).join(", ")}].`,
+        codeLineNumber: 2,
+        layout: "matrix",
+        meta: { ...base, phase: "map", head: -1, kvHead: -1, attention: [], rowSums: [] },
+    };
+    step += 1;
     for (const m of maps) {
         yield {
             stepNumber: step,
             entities: cells(m.attention, true),
             edges: [],
-            description: `Query head ${m.head} reads shared key/value head ${m.kvHead}; its softmax rows sum to ${m.rowSums.map((s) => s.toFixed(3)).join(", ")}.`,
-            codeLineNumber: m.head === H - 1 ? 6 : 4,
+            description: `Query head ${m.head}: scaled query-key scores against shared head ${m.kvHead}.`,
+            codeLineNumber: 3,
             layout: "matrix",
             meta: {
                 ...base,
-                phase: "attention",
+                phase: "scores",
+                head: m.head,
+                kvHead: m.kvHead,
+                attention: m.attention.flat(),
+                rowSums: m.rowSums,
+                output: m.output.flat(),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: cells(m.attention, true),
+            edges: [],
+            description: `Query head ${m.head}: softmax rows sum to ${m.rowSums.map((s) => s.toFixed(3)).join(", ")}.`,
+            codeLineNumber: 4,
+            layout: "matrix",
+            meta: {
+                ...base,
+                phase: "softmax",
+                head: m.head,
+                kvHead: m.kvHead,
+                attention: m.attention.flat(),
+                rowSums: m.rowSums,
+                output: m.output.flat(),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: cells(m.attention, true),
+            edges: [],
+            description: `Query head ${m.head}: weighted sum over shared values gives [${m.output
+                .flat()
+                .map((v) => v.toFixed(3))
+                .join(", ")}].`,
+            codeLineNumber: 5,
+            layout: "matrix",
+            meta: {
+                ...base,
+                phase: "output",
+                head: m.head,
+                kvHead: m.kvHead,
+                attention: m.attention.flat(),
+                rowSums: m.rowSums,
+                output: m.output.flat(),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: cells(m.attention, true),
+            edges: [],
+            description: `Move to the next query head after ${m.head}.`,
+            codeLineNumber: 6,
+            layout: "matrix",
+            meta: {
+                ...base,
+                phase: "next",
                 head: m.head,
                 kvHead: m.kvHead,
                 attention: m.attention.flat(),

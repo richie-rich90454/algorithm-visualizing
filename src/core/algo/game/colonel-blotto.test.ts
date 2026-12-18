@@ -50,7 +50,9 @@ describe("colonel-blotto", () => {
             expect(allocation.reduce((a, b) => a + b, 0)).toBe(input.troops);
 
             const all = compositions(input.troops, input.enemy.length);
-            const best = Math.max(...all.map((candidate) => payoff(candidate, input.enemy, input.values)));
+            const best = Math.max(
+                ...all.map((candidate) => payoff(candidate, input.enemy, input.values)),
+            );
             expect(Number(final["payoff"])).toBe(best);
             expect(payoff(allocation, input.enemy, input.values)).toBe(best);
         }

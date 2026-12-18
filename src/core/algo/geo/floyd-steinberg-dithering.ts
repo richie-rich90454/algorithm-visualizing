@@ -54,8 +54,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rows = image.length;
     const cols = image[0]?.length ?? 0;
     const buffer = image.map((row) => row.map((value) => clamp(value)));
-    const output: number[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
-    const processed: boolean[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => false));
+    const output: number[][] = Array.from({ length: rows }, () =>
+        Array.from({ length: cols }, () => 0),
+    );
+    const processed: boolean[][] = Array.from({ length: rows }, () =>
+        Array.from({ length: cols }, () => false),
+    );
     let step = 0;
 
     const snapshot = (
@@ -79,7 +83,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities.push({
                     id: `cell-${r}-${c}`,
                     type: "cell" as const,
-                    label: done ? String(output[r]?.[c] ?? 0) : String(Math.round(buffer[r]?.[c] ?? 0)),
+                    label: done
+                        ? String(output[r]?.[c] ?? 0)
+                        : String(Math.round(buffer[r]?.[c] ?? 0)),
                     value: done ? (output[r]?.[c] ?? 0) : Math.round(buffer[r]?.[c] ?? 0),
                     state,
                     x: 0,
@@ -118,19 +124,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             (output[r] as number[])[c] = quantized === 255 ? 1 : 0;
             (processed[r] as boolean[])[c] = true;
             const error = old - quantized;
-            yield snapshot(
-                [r, c],
-                `Pixel (${r}, ${c}): ${Math.round(old)} -> ${quantized}.`,
-                2,
-                { row: r, col: c, old: Math.round(old), quantized },
-            );
+            yield snapshot([r, c], `Pixel (${r}, ${c}): ${Math.round(old)} -> ${quantized}.`, 2, {
+                row: r,
+                col: c,
+                old: Math.round(old),
+                quantized,
+            });
 
             if (Math.abs(error) > 1e-9) {
-                yield snapshot([r, c], `Quantization error at (${r}, ${c}) is ${error.toFixed(2)}.`, 3, {
-                    row: r,
-                    col: c,
-                    error: Number(error.toFixed(4)),
-                });
+                yield snapshot(
+                    [r, c],
+                    `Quantization error at (${r}, ${c}) is ${error.toFixed(2)}.`,
+                    3,
+                    {
+                        row: r,
+                        col: c,
+                        error: Number(error.toFixed(4)),
+                    },
+                );
                 const shares: Array<[[number, number], number]> = [
                     [[r, c + 1], (7 / 16) * error],
                     [[r + 1, c - 1], (3 / 16) * error],
@@ -153,18 +164,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 });
             }
         }
-        yield snapshot(null, `Row ${r} finished; ${clamped} neighbor value(s) were clamped.`, 5, {
+        yield snapshot(null, `Row ${r} finished; ${clamped} neighbor value(s) were clamped.`, 4, {
             row: r,
             clamped,
         });
     }
 
-    yield snapshot(
-        null,
-        `Dithering complete: ${rows * cols} pixels reduced to two tones.`,
-        6,
-        { grid: output.map((row) => row.join("")) },
-    );
+    yield snapshot(null, `Dithering complete: ${rows * cols} pixels reduced to two tones.`, 5, {
+        grid: output.map((row) => row.join("")),
+    });
 }
 
 const module: AlgorithmModule = {
@@ -204,8 +212,7 @@ const module: AlgorithmModule = {
         "for each row top to bottom, for each column left to right",
         "quantize the pixel to 0 or 255 against the midpoint threshold",
         "compute the quantization error: old value minus new value",
-        "add 7/16 right, 3/16 down-left, 5/16 down, 1/16 down-right",
-        "clamp every modified neighbor to the range [0, 255]",
+        "add 7/16 right, 3/16 down-left, 5/16 down, 1/16 down-right, clamping to [0, 255]",
         "done: the binary image preserves the average tone",
     ],
 };

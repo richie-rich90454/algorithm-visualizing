@@ -74,7 +74,9 @@ function assertEnvyFree(input: { alice: number[]; bob: number[]; carol: number[]
 
 describe("Envy-Free Cake Cutting", () => {
     it("produces an envy-free division on the default input", () => {
-        assertEnvyFree(envyFreeCakeCutting.defaultInput as { alice: number[]; bob: number[]; carol: number[] });
+        assertEnvyFree(
+            envyFreeCakeCutting.defaultInput as { alice: number[]; bob: number[]; carol: number[] },
+        );
     });
 
     it("passes a property check on many random additive valuations", () => {
@@ -90,7 +92,11 @@ describe("Envy-Free Cake Cutting", () => {
     });
 
     it("handles identical valuations for all three players", () => {
-        assertEnvyFree({ alice: [1, 1, 1, 1, 1, 1], bob: [1, 1, 1, 1, 1, 1], carol: [1, 1, 1, 1, 1, 1] });
+        assertEnvyFree({
+            alice: [1, 1, 1, 1, 1, 1],
+            bob: [1, 1, 1, 1, 1, 1],
+            carol: [1, 1, 1, 1, 1, 1],
+        });
     });
 
     it("emits well-formed VisualFrames with sequential steps", () => {

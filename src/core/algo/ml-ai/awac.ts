@@ -51,8 +51,13 @@ export function awacFit(
     lambda: number,
 ): AwacResult {
     const n = states.length;
-    const d = states[0].length;
-    const raw = advantages.map((a) => Math.exp(a / beta));
+    const d = states[0]?.length ?? 0;
+    if (n === 0 || d === 0) {
+        return { weights: [], theta: [], predictions: [] };
+    }
+    const temperature = Number.isFinite(beta) && beta > 0 ? beta : 1;
+    const peak = Math.max(...advantages);
+    const raw = advantages.map((a) => Math.exp((a - peak) / temperature));
     const mean = raw.reduce((x, y) => x + y, 0) / n;
     const weights = raw.map((w) => w / mean);
 
@@ -88,14 +93,20 @@ function makeBars(weights: number[], current: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as Partial<{
-        states: number[][];
-        actions: number[];
-        advantages: number[];
-        beta: number;
-        lambda: number;
-    }> | null) ?? {};
-    const states: number[][] = task.states ?? [[1, 0], [0, 1], [1, 1], [-1, 0.5]];
+    const task =
+        (input as Partial<{
+            states: number[][];
+            actions: number[];
+            advantages: number[];
+            beta: number;
+            lambda: number;
+        }> | null) ?? {};
+    const states: number[][] = task.states ?? [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+        [-1, 0.5],
+    ];
     const actions: number[] = task.actions ?? [0.5, -0.2, 0.9, 0.1];
     const advantages: number[] = task.advantages ?? [0.4, -0.7, 1.2, -0.3];
     const beta = typeof task.beta === "number" ? task.beta : 1;
@@ -121,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(result.weights, i),
             edges: [],
             description: `Sample ${i}: advantage ${advantages[i]} receives weight ${result.weights[i].toFixed(3)}.`,
-            codeLineNumber: i === 0 ? 1 : 2,
+            codeLineNumber: Math.min(1 + i, 4),
             layout: "array",
             meta: { ...baseMeta, current: i, weights: result.weights },
         };
@@ -132,7 +143,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(result.weights, -1),
         edges: [],
-        description: "Done: weighted regression yields a policy that favors high-advantage actions.",
+        description:
+            "Done: weighted regression yields a policy that favors high-advantage actions.",
         codeLineNumber: 5,
         layout: "array",
         meta: { ...baseMeta, weights: result.weights, predictions: result.predictions, done: true },
@@ -169,7 +181,12 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n d^2 + d^3)", space: "O(n d + d^2)" },
     defaultInput: {
-        states: [[1, 0], [0, 1], [1, 1], [-1, 0.5]],
+        states: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [-1, 0.5],
+        ],
         actions: [0.5, -0.2, 0.9, 0.1],
         advantages: [0.4, -0.7, 1.2, -0.3],
         beta: 1,

@@ -34,7 +34,9 @@ function valueIteration(problem: MdpProblem): number[] {
             let best = Number.POSITIVE_INFINITY;
             for (const action of actions) {
                 const q = action.outcomes.reduce(
-                    (sum, outcome) => sum + outcome.probability * (outcome.cost + (values[outcome.state] as number)),
+                    (sum, outcome) =>
+                        sum +
+                        outcome.probability * (outcome.cost + (values[outcome.state] as number)),
                     0,
                 );
                 if (q < best) best = q;
@@ -113,7 +115,9 @@ describe("Real-Time Dynamic Programming", () => {
                 for (let index = 0; index < actionCount; index += 1) {
                     const progress = 0.5 + rng() * 0.5;
                     const target = state + 1 + Math.floor(rng() * (goal - state));
-                    const outcomes = [{ state: target, probability: progress, cost: 1 + Math.floor(rng() * 5) }];
+                    const outcomes = [
+                        { state: target, probability: progress, cost: 1 + Math.floor(rng() * 5) },
+                    ];
                     const remaining = 1 - progress;
                     if (remaining > 1e-9) {
                         outcomes.push({
@@ -139,13 +143,17 @@ describe("Real-Time Dynamic Programming", () => {
             const solution = solveRtdp(problem);
             const reference = valueIteration(problem);
             solution.values.forEach((value, state) => {
-                expect(value, `trial ${trial} state ${state} must not exceed optimum`).toBeLessThanOrEqual(
-                    (reference[state] as number) + 1e-6,
-                );
+                expect(
+                    value,
+                    `trial ${trial} state ${state} must not exceed optimum`,
+                ).toBeLessThanOrEqual((reference[state] as number) + 1e-6);
             });
             if (solution.converged) {
                 solution.values.forEach((value, state) => {
-                    expect(value, `trial ${trial} state ${state}`).toBeCloseTo(reference[state] as number, 6);
+                    expect(value, `trial ${trial} state ${state}`).toBeCloseTo(
+                        reference[state] as number,
+                        6,
+                    );
                 });
             }
         }

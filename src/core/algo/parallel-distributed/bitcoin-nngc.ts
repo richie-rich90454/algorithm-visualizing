@@ -59,7 +59,14 @@ function makeCells(
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row: round, col: slot, round, slot, keyBlock: isKey, leader: isKey ? leader : -1 },
+                metadata: {
+                    row: round,
+                    col: slot,
+                    round,
+                    slot,
+                    keyBlock: isKey,
+                    leader: isKey ? leader : -1,
+                },
             });
         }
     }
@@ -68,13 +75,26 @@ function makeCells(
 
 /** Simulate key-block leader rotation, microblock streaming, and fork choice. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { miners?: number; rounds?: number; microblocks?: number; forkRound?: number } | null) ?? {};
-    const miners = typeof task.miners === "number" ? Math.max(2, Math.floor(task.miners)) : 4;
-    const rounds = typeof task.rounds === "number" ? Math.max(2, Math.floor(task.rounds)) : 4;
-    const microblocks = typeof task.microblocks === "number" ? Math.max(1, Math.floor(task.microblocks)) : 3;
-    const forkRound = typeof task.forkRound === "number"
-        ? Math.max(1, Math.min(rounds - 1, Math.floor(task.forkRound)))
-        : 2;
+    const task =
+        (input as {
+            miners?: number;
+            rounds?: number;
+            microblocks?: number;
+            forkRound?: number;
+        } | null) ?? {};
+    // Caps keep the rendered grid bounded for arbitrary caller input.
+    const miners =
+        typeof task.miners === "number" ? Math.max(2, Math.min(64, Math.floor(task.miners))) : 4;
+    const rounds =
+        typeof task.rounds === "number" ? Math.max(2, Math.min(32, Math.floor(task.rounds))) : 4;
+    const microblocks =
+        typeof task.microblocks === "number"
+            ? Math.max(1, Math.min(32, Math.floor(task.microblocks)))
+            : 3;
+    const forkRound =
+        typeof task.forkRound === "number"
+            ? Math.max(1, Math.min(rounds - 1, Math.floor(task.forkRound)))
+            : 2;
 
     const leaders = Array.from({ length: rounds }, (_, round) => (round * 7 + 3) % miners);
     const mainKeyBlocks = rounds;
@@ -84,9 +104,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const forkMicroblocks = forkKeyBlocks * microblocks;
     const mainWork = mainKeyBlocks * 100 + mainMicroblocks;
     const forkWork = forkKeyBlocks * 100 + forkMicroblocks;
-    const chosen = mainKeyBlocks !== forkKeyBlocks
-        ? (mainKeyBlocks > forkKeyBlocks ? "main" : "fork")
-        : (mainMicroblocks >= forkMicroblocks ? "main" : "fork");
+    const chosen =
+        mainKeyBlocks !== forkKeyBlocks
+            ? mainKeyBlocks > forkKeyBlocks
+                ? "main"
+                : "fork"
+            : mainMicroblocks >= forkMicroblocks
+              ? "main"
+              : "fork";
 
     const meta = (phase: string, revealed: number, currentLeader: number) => ({
         phase,
@@ -124,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(rounds, microblocks, round + 1, false, leader),
             edges: [],
             description: `Round ${round}: key block elects leader ${leader}, who streams ${microblocks} microblock(s).`,
-            codeLineNumber: 2,
+            codeLineNumber: round % 2 === 0 ? 1 : 2,
             layout: "grid",
             meta: meta("epoch", round + 1, leader),
         };
@@ -136,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(rounds, microblocks, rounds, false, -1),
         edges: [],
         description: `Fork detected at round ${forkRound}: main chain has ${mainKeyBlocks} key blocks, fork has ${forkKeyBlocks}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 3,
         layout: "grid",
         meta: meta("fork", rounds, -1),
     };
@@ -147,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(rounds, microblocks, rounds, chosen === "main", -1),
         edges: [],
         description: `Fork choice selects the ${chosen} chain with work ${chosen === "main" ? mainWork : forkWork}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: meta("chosen", rounds, -1),
     };
@@ -188,11 +213,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose a leader for every epoch from the fixed schedule",
         "emit one key block per epoch and elect its leader",
-        "let the leader publish a fixed number of microblocks",
-        "build a competing fork that stops one epoch early",
+        "the leader publishes a fixed number of microblocks",
         "score each chain by key blocks then microblocks",
-        "follow the chain with the greater work",
-        "done: report the chosen chain and the leader schedule",
+        "follow the chain with the greater work and report it",
     ],
 };
 

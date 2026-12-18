@@ -77,20 +77,26 @@ function earthMover(p: number[], q: number[]): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ClosenessInput | null) ?? {};
-    const records = Array.isArray(task.records) && task.records.length > 0
-        ? task.records.map((record) => ({ qi: String(record.qi), sensitive: Number(record.sensitive) || 0 }))
-        : [
-              { qi: "zip-1", sensitive: 1 },
-              { qi: "zip-1", sensitive: 2 },
-              { qi: "zip-1", sensitive: 3 },
-              { qi: "zip-2", sensitive: 1 },
-              { qi: "zip-2", sensitive: 1 },
-              { qi: "zip-2", sensitive: 2 },
-              { qi: "zip-3", sensitive: 3 },
-              { qi: "zip-3", sensitive: 3 },
-          ];
+    const records =
+        Array.isArray(task.records) && task.records.length > 0
+            ? task.records.map((record) => ({
+                  qi: String(record.qi),
+                  sensitive: Number(record.sensitive) || 0,
+              }))
+            : [
+                  { qi: "zip-1", sensitive: 1 },
+                  { qi: "zip-1", sensitive: 2 },
+                  { qi: "zip-1", sensitive: 3 },
+                  { qi: "zip-2", sensitive: 1 },
+                  { qi: "zip-2", sensitive: 1 },
+                  { qi: "zip-2", sensitive: 2 },
+                  { qi: "zip-3", sensitive: 3 },
+                  { qi: "zip-3", sensitive: 3 },
+              ];
     const t = Math.max(0, Number(task.t) || 0.2);
-    const domain = Array.from(new Set(records.map((record) => record.sensitive))).sort((a, b) => a - b);
+    const domain = Array.from(new Set(records.map((record) => record.sensitive))).sort(
+        (a, b) => a - b,
+    );
     const indexOf = new Map(domain.map((value, index) => [value, index]));
     const global = domain.map(() => 0);
     for (const record of records) {
@@ -132,12 +138,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(records, verdicts, -1),
+        edges: [],
+        description: `Global sensitive distribution over [${domain.join(", ")}]: [${global.map((v) => v.toFixed(2)).join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 1, cols: records.length, t, domain, groups: groupOrder, distances, verdicts },
+    };
+    step += 1;
+
     for (let g = 0; g < groupOrder.length; g += 1) {
         const qi = groupOrder[g];
         if (qi === undefined) {
             continue;
         }
         const values = groupSensitive.get(qi) ?? [];
+        yield {
+            stepNumber: step,
+            entities: makeCells(records, verdicts, -1),
+            edges: [],
+            description: `Group "${qi}" holds ${values.length} record(s).`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: records.length,
+                t,
+                domain,
+                groups: titles,
+                distances: [...distances],
+                verdicts: [...verdicts],
+                currentGroup: qi,
+            },
+        };
+        step += 1;
         const local = domain.map(() => 0);
         for (const value of values) {
             const index = indexOf.get(value);
@@ -145,7 +181,45 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 local[index] = (local[index] ?? 0) + 1 / values.length;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(records, verdicts, -1),
+            edges: [],
+            description: `Local sensitive distribution for "${qi}": [${local.map((v) => v.toFixed(2)).join(", ")}].`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: records.length,
+                t,
+                domain,
+                groups: titles,
+                distances: [...distances],
+                verdicts: [...verdicts],
+                currentGroup: qi,
+            },
+        };
+        step += 1;
         const distance = earthMover(global, local);
+        yield {
+            stepNumber: step,
+            entities: makeCells(records, verdicts, -1),
+            edges: [],
+            description: `Cumulative distributions differ by ${distance.toFixed(3)} (summed absolute differences).`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: records.length,
+                t,
+                domain,
+                groups: titles,
+                distances: [...distances],
+                verdicts: [...verdicts],
+                currentGroup: qi,
+            },
+        };
+        step += 1;
         const close = distance <= t + 1e-12 ? 1 : 0;
         distances.push(distance);
         titles.push(qi);
@@ -174,6 +248,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(records, verdicts, -1),
+        edges: [],
+        description: `Apply each group verdict to every record in it.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: 1,
+            cols: records.length,
+            t,
+            domain,
+            groups: titles,
+            distances: [...distances],
+            verdicts: [...verdicts],
+        },
+    };
+    step += 1;
 
     const violations = groupOrder.filter((_qi, index) => (distances[index] ?? 0) > t + 1e-12);
     yield {

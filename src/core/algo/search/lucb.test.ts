@@ -46,7 +46,10 @@ describe("LUCB", () => {
         for (const arms of cases) {
             const frames = collect({ arms, epsilon: 0.6, delta: 0.5, maxRounds: 60 });
             const last = frames[frames.length - 1] as VisualFrame;
-            const expected = arms.reduce((best, value, index) => (value > (arms[best] as number) ? index : best), 0);
+            const expected = arms.reduce(
+                (best, value, index) => (value > (arms[best] as number) ? index : best),
+                0,
+            );
             expect(last.meta.best).toBe(expected);
 
             // Every arm is pulled at least once and the totals agree.

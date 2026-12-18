@@ -11,7 +11,12 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function cell(col: number, label: string, value: number, state: EntityState = "idle"): VisualEntity {
+function cell(
+    col: number,
+    label: string,
+    value: number,
+    state: EntityState = "idle",
+): VisualEntity {
     return {
         id: `cell-0-${col}`,
         type: "cell" as const,
@@ -28,8 +33,14 @@ function cell(col: number, label: string, value: number, state: EntityState = "i
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { a?: number; b?: number } | null) ?? {};
-    let x = typeof task.a === "number" && Number.isFinite(task.a) ? Math.trunc(task.a) : 13;
-    let y = typeof task.b === "number" && Number.isFinite(task.b) ? Math.trunc(task.b) : 11;
+    let x =
+        typeof task.a === "number" && Number.isFinite(task.a)
+            ? Math.min(1e6, Math.trunc(task.a))
+            : 13;
+    let y =
+        typeof task.b === "number" && Number.isFinite(task.b)
+            ? Math.min(1e6, Math.trunc(task.b))
+            : 11;
     if (x < 0) x = 0;
     if (y < 0) y = 0;
 
@@ -59,11 +70,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { x, y, result, iteration, ...meta },
     });
 
-    yield frame(`Multiply ${x} by ${y} by halving and doubling.`, 0, "idle", "idle", "idle", { product });
+    yield frame(`Multiply ${x} by ${y} by halving and doubling.`, 0, "idle", "idle", "idle", {
+        product,
+    });
     step += 1;
 
     while (x > 0) {
-        yield frame(`Check: x = ${x} is greater than zero, so continue.`, 1, "active", "idle", "idle");
+        yield frame(
+            `Check: x = ${x} is greater than zero, so continue.`,
+            1,
+            "active",
+            "idle",
+            "idle",
+        );
         step += 1;
 
         const odd = x % 2 === 1;
@@ -83,7 +102,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         x = Math.floor(x / 2);
         y *= 2;
         iteration += 1;
-        yield frame(`Halve x and double y: now x = ${x}, y = ${y}.`, 3, "idle", "comparing", "idle");
+        yield frame(
+            `Halve x and double y: now x = ${x}, y = ${y}.`,
+            3,
+            "idle",
+            "comparing",
+            "idle",
+        );
         step += 1;
     }
 

@@ -54,9 +54,14 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { stones?: number[]; arr?: number[]; k?: number } | null) ?? {};
-    const stones = (task.stones ?? task.arr ?? [4, 3, 3, 4])
-        .map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0))
-        .slice();
+    const rawStones = Array.isArray(task.stones)
+        ? task.stones
+        : Array.isArray(task.arr)
+          ? task.arr
+          : [4, 3, 3, 4];
+    const stones = rawStones
+        .slice(0, 20)
+        .map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
     const k = Math.max(2, Math.min(stones.length || 2, Math.floor(task.k ?? 2)));
     const n = stones.length;
     let step = 0;
@@ -114,7 +119,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
     const sum = (i: number, j: number): number => (prefix[j + 1] ?? 0) - (prefix[i] ?? 0);
-    const table = Array.from({ length: n }, () => new Array<number>(n).fill(Number.POSITIVE_INFINITY));
+    const table = Array.from({ length: n }, () =>
+        new Array<number>(n).fill(Number.POSITIVE_INFINITY),
+    );
     for (let i = 0; i < n; i += 1) {
         table[i]![i] = 0;
     }
@@ -158,7 +165,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (mergeable) {
                 yield {
                     stepNumber: step,
-                    entities: makeCells(table, new Map<string, EntityState>([[`${i},${j}`, "active"]])),
+                    entities: makeCells(
+                        table,
+                        new Map<string, EntityState>([[`${i},${j}`, "active"]]),
+                    ),
                     edges: [],
                     description: `Interval ${i}..${j}: split into ${k} mergeable consecutive parts.`,
                     codeLineNumber: 4,

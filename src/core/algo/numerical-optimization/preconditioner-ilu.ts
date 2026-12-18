@@ -59,7 +59,12 @@ function flatten(m: number[][]): number[] {
     return m.reduce<number[]>((all, row) => all.concat(row), []);
 }
 
-function makeCells(work: number[][], pattern: boolean[][], pivot: number, finished: boolean): VisualEntity[] {
+function makeCells(
+    work: number[][],
+    pattern: boolean[][],
+    pivot: number,
+    finished: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const n = work.length;
     for (let i = 0; i < n; i += 1) {
@@ -68,10 +73,10 @@ function makeCells(work: number[][], pattern: boolean[][], pivot: number, finish
             const state: EntityState = finished
                 ? "sorted"
                 : i === pivot || j === pivot
-                    ? "comparing"
-                    : pattern[i]?.[j]
-                        ? "idle"
-                        : "unvisited";
+                  ? "comparing"
+                  : pattern[i]?.[j]
+                    ? "idle"
+                    : "unvisited";
             entities.push({
                 id: `cell-${i}-${j}`,
                 type: "cell",
@@ -90,7 +95,12 @@ function makeCells(work: number[][], pattern: boolean[][], pivot: number, finish
 }
 
 /** How far L times U departs from A on the original sparsity pattern. */
-function patternResidual(a: number[][], l: number[][], u: number[][], pattern: boolean[][]): number {
+function patternResidual(
+    a: number[][],
+    l: number[][],
+    u: number[][],
+    pattern: boolean[][],
+): number {
     let worst = 0;
     const n = a.length;
     for (let i = 0; i < n; i += 1) {
@@ -107,9 +117,10 @@ function patternResidual(a: number[][], l: number[][], u: number[][], pattern: b
 /** ILU(0) generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { side?: number } | null) ?? {};
-    const side = typeof task.side === "number" && Number.isFinite(task.side)
-        ? Math.max(1, Math.min(4, Math.floor(task.side)))
-        : 3;
+    const side =
+        typeof task.side === "number" && Number.isFinite(task.side)
+            ? Math.max(1, Math.min(4, Math.floor(task.side)))
+            : 3;
     const { a, pattern } = poissonMatrix(side);
     const n = a.length;
     const work = a.map((row) => [...row]);
@@ -159,25 +170,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let k = 0; k < n - 1; k += 1) {
         const pivot = work[k]![k]!;
-        for (let i = k + 1; i < n; i += 1) {
-            if (!pattern[i]?.[k]) continue;
-            const factor = (work[i]![k] ?? 0) / pivot;
-            work[i]![k] = factor;
-            for (let j = k + 1; j < n; j += 1) {
-                if (j !== i && !pattern[i]?.[j]) {
-                    // Fill outside the original pattern would appear here; ILU(0) drops it.
-                    if (Math.abs(factor * (work[k]![j] ?? 0)) > 1e-15) dropped += 1;
-                    continue;
-                }
-                work[i]![j] = (work[i]![j] ?? 0) - factor * (work[k]![j] ?? 0);
-            }
-        }
         yield {
             stepNumber: step,
             entities: makeCells(work, pattern, k, false),
             edges: [],
             description: `Pivot ${k}: eliminate column ${k}, keeping only the original nonzero positions.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: meta(step, k, false),
+        };
+        step += 1;
+        for (let i = k + 1; i < n; i += 1) {
+            if (!pattern[i]?.[k]) continue;
+            work[i]![k] = (work[i]![k] ?? 0) / pivot;
+        }
+        yield {
+            stepNumber: step,
+            entities: makeCells(work, pattern, k, false),
+            edges: [],
+            description: `Pivot ${k}: divided every pattern entry below the pivot by ${pivot.toFixed(4)}.`,
             codeLineNumber: 2,
+            layout: "grid",
+            meta: meta(step, k, false),
+        };
+        step += 1;
+        let pivotDropped = 0;
+        for (let i = k + 1; i < n; i += 1) {
+            if (!pattern[i]?.[k]) continue;
+            const factor = work[i]![k] ?? 0;
+            for (let j = k + 1; j < n; j += 1) {
+                if (j !== i && !pattern[i]?.[j]) {
+                    // Fill outside the original pattern would appear here; ILU(0) drops it.
+                    if (Math.abs(factor * (work[k]![j] ?? 0)) > 1e-15) pivotDropped += 1;
+                    continue;
+                }
+                work[i]![j] = (work[i]![j] ?? 0) - factor * (work[k]![j] ?? 0);
+            }
+        }
+        dropped += pivotDropped;
+        yield {
+            stepNumber: step,
+            entities: makeCells(work, pattern, k, false),
+            edges: [],
+            description: `Pivot ${k}: subtracted factor times the pivot row from every allowed pattern entry.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: meta(step, k, false),
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(work, pattern, k, false),
+            edges: [],
+            description: `Pivot ${k}: dropped ${pivotDropped} fill value(s) outside the original pattern (${dropped} total).`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: meta(step, k, false),
         };

@@ -100,9 +100,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as GroupTestingTask | null) ?? {};
     const itemCount = typeof task.items === "number" ? Math.max(1, Math.trunc(task.items)) : 8;
     const trueDefectives = Array.isArray(task.defectives)
-        ? [...new Set(task.defectives.filter((value) => Number.isInteger(value) && value >= 0 && value < itemCount))].sort(
-              (a, b) => a - b,
-          )
+        ? [
+              ...new Set(
+                  task.defectives.filter(
+                      (value) => Number.isInteger(value) && value >= 0 && value < itemCount,
+                  ),
+              ),
+          ].sort((a, b) => a - b)
         : [2, 5];
     const testCount = typeof task.tests === "number" ? Math.max(1, Math.trunc(task.tests)) : 12;
     const seed = typeof task.seed === "number" ? Math.trunc(task.seed) : 12345;
@@ -158,7 +162,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `Run test row ${test} in parallel with the others: outcome ${outcomes[test] ? "positive" : "negative"}.`,
             1,
             test + 1,
-            new Map(design[test]!.map((inside, item) => [`${test},${item}`, inside && outcomes[test] ? "highlight" : "idle"] as [string, EntityState])),
+            new Map(
+                design[test]!.map(
+                    (inside, item) =>
+                        [`${test},${item}`, inside && outcomes[test] ? "highlight" : "idle"] as [
+                            string,
+                            EntityState,
+                        ],
+                ),
+            ),
             { test },
         );
     }
@@ -175,8 +187,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { eliminated: [...eliminated].join(",") },
     );
 
-    const candidates = Array.from({ length: itemCount }, (_, item) => item).filter((item) => !eliminated.has(item));
-    const remaining = new Set(outcomes.map((value, test) => (value ? test : -1)).filter((test) => test >= 0));
+    const candidates = Array.from({ length: itemCount }, (_, item) => item).filter(
+        (item) => !eliminated.has(item),
+    );
+    const remaining = new Set(
+        outcomes.map((value, test) => (value ? test : -1)).filter((test) => test >= 0),
+    );
     const picked: number[] = [];
     yield emit(
         `Candidate set has ${candidates.length} items and ${remaining.size} positive tests are unexplained.`,

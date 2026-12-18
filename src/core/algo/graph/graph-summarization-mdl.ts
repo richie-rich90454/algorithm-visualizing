@@ -240,7 +240,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     if (merges >= maxMerges) {
-        yield snap("Reached the merge limit; stop.", 5, state);
+        yield snap("Reached the merge limit; stop.", 5, state, { capped: true });
         step += 1;
     }
 

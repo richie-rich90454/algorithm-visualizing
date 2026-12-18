@@ -122,7 +122,14 @@ function makeBars(values: number[], states: EntityState[]): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { a?: number; b?: number; c?: number; d?: number; coefficients?: number[] } | null) ?? {};
+    const task =
+        (input as {
+            a?: number;
+            b?: number;
+            c?: number;
+            d?: number;
+            coefficients?: number[];
+        } | null) ?? {};
     const matrix = [
         typeof task.a === "number" ? task.a : 3,
         typeof task.b === "number" ? task.b : 1,
@@ -130,10 +137,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         typeof task.d === "number" ? task.d : 3,
     ];
     const [a = 3, b = 1, c = 1, d = 3] = matrix;
-    const coefficients: number[] = Array.isArray(task.coefficients) && task.coefficients.length > 0
-        ? task.coefficients.slice(0, 6).map((x) => (typeof x === "number" ? x : 0))
-        : [0, 0, 0, 1];
-    const limit = "Exact classical model: real 2x2 matrices, polynomial degree at most 5; no block encoding, phase estimation, noise, or gate overhead.";
+    const coefficients: number[] =
+        Array.isArray(task.coefficients) && task.coefficients.length > 0
+            ? task.coefficients.slice(0, 6).map((x) => (typeof x === "number" ? x : 0))
+            : [0, 0, 0, 1];
+    const limit =
+        "Exact classical model: real 2x2 matrices, polynomial degree at most 5; no block encoding, phase estimation, noise, or gate overhead.";
 
     const svd = svd2(a, b, c, d);
     const f1 = polynomial(coefficients, svd.s1);
@@ -180,7 +189,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step++,
-        entities: makeBars([svd.s1, svd.s2, f1, f2], ["visited", "visited", "comparing", "comparing"]),
+        entities: makeBars(
+            [svd.s1, svd.s2, f1, f2],
+            ["visited", "visited", "comparing", "comparing"],
+        ),
         edges: [],
         description: `The polynomial maps the singular values to ${f1.toFixed(3)} and ${f2.toFixed(3)}.`,
         codeLineNumber: 2,

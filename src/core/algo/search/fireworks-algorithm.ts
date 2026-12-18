@@ -72,7 +72,12 @@ function makeBars(states: Map<number, EntityState> = new Map()): VisualEntity[] 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { fireworks?: number; sparks?: number; iterations?: number; seed?: number } | null) ?? {};
+        (input as {
+            fireworks?: number;
+            sparks?: number;
+            iterations?: number;
+            seed?: number;
+        } | null) ?? {};
     const fireworkCount = Math.max(2, Math.min(8, Math.floor(task.fireworks ?? 4)));
     const totalSparks = Math.max(4, Math.min(24, Math.floor(task.sparks ?? 12)));
     const iterations = Math.max(1, Math.min(20, Math.floor(task.iterations ?? 10)));
@@ -124,7 +129,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const sumLow = values.reduce((sum, value) => sum + (value - minimum), 0) + 1e-9;
 
         const amplitudes = fireworks.map(
-            (_, index) => Math.round(((maximum - values[index]! + 1e-9) / sumHigh) * (SIZE / 2)) + 1,
+            (_, index) =>
+                Math.round(((values[index]! - minimum + 1e-9) / sumLow) * (SIZE / 2)) + 1,
         );
         yield emit(`Explosion amplitudes: ${amplitudes.join(", ")}.`, 1, {
             iteration: iteration + 1,
@@ -132,9 +138,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
 
         const counts = fireworks.map(
-            (_, index) => Math.round(((values[index]! - minimum + 1e-9) / sumLow) * totalSparks) + 1,
+            (_, index) =>
+                Math.round(((maximum - values[index]! + 1e-9) / sumHigh) * totalSparks) + 1,
         );
-        yield emit(`Spark counts: ${counts.join(", ")}.`, 2, {
+        yield emit(`Spark counts: ${counts.join(", ")}.`, 1, {
             iteration: iteration + 1,
             counts,
         });
@@ -144,18 +151,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let s = 0; s < counts[i]!; s += 1) {
                 const spark = clamp(fireworks[i]! + Math.round((rand() * 2 - 1) * amplitudes[i]!));
                 sparks.push(spark);
-                yield emit(`Firework ${i} throws a spark to ${spark}.`, 3, {
+                yield emit(`Firework ${i} throws a spark to ${spark}.`, 2, {
                     iteration: iteration + 1,
                     spark,
                 });
             }
         }
-        yield emit(`${sparks.length} sparks evaluated against the landscape.`, 4, {
+        yield emit(`${sparks.length} sparks evaluated against the landscape.`, 3, {
             iteration: iteration + 1,
         });
 
         let bestFirework = fireworks.reduce((a, b) => (objective(b) < objective(a) ? b : a));
-        let bestSpark = sparks.length > 0 ? sparks.reduce((a, b) => (objective(b) < objective(a) ? b : a)) : bestFirework;
+        let bestSpark =
+            sparks.length > 0
+                ? sparks.reduce((a, b) => (objective(b) < objective(a) ? b : a))
+                : bestFirework;
         for (const point of [...fireworks, ...sparks]) {
             if (objective(point) < objective(best)) {
                 best = point;
@@ -163,7 +173,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield emit(
             `Best firework ${bestFirework}, best spark ${bestSpark}, overall best ${best}.`,
-            5,
+            4,
             { iteration: iteration + 1 },
         );
 
@@ -173,12 +183,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nextGeneration.push(pool[Math.floor(rand() * pool.length)]!);
         }
         fireworks = nextGeneration;
-        yield emit(`Next generation of fireworks: ${fireworks.join(", ")}.`, 6, {
+        yield emit(`Next generation of fireworks: ${fireworks.join(", ")}.`, 4, {
             iteration: iteration + 1,
         });
     }
 
-    yield emit(`Done: best position ${best} with objective ${objective(best).toFixed(6)}.`, 7, {
+    yield emit(`Done: best position ${best} with objective ${objective(best).toFixed(6)}.`, 5, {
         iteration: iterations,
     });
 }
@@ -193,12 +203,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "place the initial fireworks at random positions",
-        "give good fireworks a small amplitude and poor ones a large one",
-        "give good fireworks more sparks and poor ones fewer",
+        "give good fireworks a small amplitude and more sparks, poor ones a large amplitude and fewer",
         "explode every firework into its sparks",
         "evaluate all sparks",
-        "keep the best firework and the best spark",
-        "fill the rest of the next generation by random selection",
+        "keep the best firework and the best spark, then fill the rest of the next generation randomly",
         "done: report the best position seen",
     ],
     education: {

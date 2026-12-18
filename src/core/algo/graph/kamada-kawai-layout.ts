@@ -14,7 +14,11 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 type Pt = { x: number; y: number };
 
-function makePoints(labels: string[], pos: Pt[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
+function makePoints(
+    labels: string[],
+    pos: Pt[],
+    states: Map<number, EntityState> = new Map(),
+): VisualEntity[] {
     return labels.map((label, index) => {
         const p = pos[index] ?? { x: 0, y: 0 };
         return {
@@ -122,8 +126,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     const pos: Pt[] = labels.map((_, i) => ({
-        x: (n === 1 ? 0 : 120 * Math.cos((2 * Math.PI * i) / n)),
-        y: (n === 1 ? 0 : 120 * Math.sin((2 * Math.PI * i) / n)),
+        x: n === 1 ? 0 : 120 * Math.cos((2 * Math.PI * i) / n),
+        y: n === 1 ? 0 : 120 * Math.sin((2 * Math.PI * i) / n),
     }));
 
     const energyOf = (p: Pt[]): number => {
@@ -140,7 +144,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return energy;
     };
 
-    yield frame(pos, new Map(), `Computed all-pairs graph distances; initial layout stress is ${energyOf(pos).toFixed(1)}.`, 1, energyOf(pos), 0);
+    yield frame(
+        pos,
+        new Map(),
+        "Computed all-pairs shortest paths on the graph.",
+        0,
+        energyOf(pos),
+        0,
+    );
+    step += 1;
+    yield frame(
+        pos,
+        new Map(),
+        `Set each ideal distance to ${L0} times the hop count.`,
+        1,
+        energyOf(pos),
+        0,
+    );
+    step += 1;
+    yield frame(
+        pos,
+        new Map(),
+        `Seeded ${n} vertices on a circle; initial stress is ${energyOf(pos).toFixed(1)}.`,
+        2,
+        energyOf(pos),
+        0,
+    );
     step += 1;
 
     const iterations = 40;
@@ -184,22 +213,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(
                 pos,
                 states,
-                `Iteration ${iter}: Newton steps reduce graph-distance stress to ${energy.toFixed(1)}.`,
+                `Pass ${iter}: summed the stress gradient and Hessian over every vertex.`,
+                3,
+                energy,
+                iter,
+            );
+            step += 1;
+            yield frame(
+                pos,
+                states,
+                `Pass ${iter}: solved the two by two Newton system for each vertex.`,
                 4,
+                energy,
+                iter,
+            );
+            step += 1;
+            yield frame(
+                pos,
+                states,
+                `Pass ${iter}: applied damped steps; stress is now ${energy.toFixed(1)}.`,
+                5,
                 energy,
                 iter,
             );
             step += 1;
         }
     }
+    yield frame(pos, new Map(), `Completed ${iterations} passes.`, 6, energyOf(pos), iterations);
+    step += 1;
 
     const finalEnergy = energyOf(pos);
-    const done = new Map<number, EntityState>(labels.map((_, i) => [i, "sorted"] as [number, EntityState]));
+    const done = new Map<number, EntityState>(
+        labels.map((_, i) => [i, "sorted"] as [number, EntityState]),
+    );
     yield frame(
         pos,
         done,
         `Kamada-Kawai placed ${n} vertices with final stress ${finalEnergy.toFixed(1)}.`,
-        6,
+        7,
         finalEnergy,
         iterations,
     );
@@ -234,7 +285,9 @@ const module: AlgorithmModule = {
     name: "Kamada-Kawai Layout",
     category: "graph",
     complexity: { time: "O(n³ + iterations·n²)", space: "O(n²)" },
-    defaultInput: { graph: { A: ["B", "C"], B: ["A", "D"], C: ["A", "D"], D: ["B", "C", "E"], E: ["D"] } },
+    defaultInput: {
+        graph: { A: ["B", "C"], B: ["A", "D"], C: ["A", "D"], D: ["B", "C", "E"], E: ["D"] },
+    },
     visualType: "point",
     run,
     pseudocode: [

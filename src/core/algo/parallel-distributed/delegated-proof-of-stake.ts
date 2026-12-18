@@ -49,16 +49,23 @@ export function simulateDelegatedProofOfStake(
     const n = stakes.length;
     const d = n === 0 ? 0 : Math.min(n, Math.max(1, Math.floor(delegates)));
     const r = Math.max(0, Math.floor(rounds));
-    const ranked = stakes.map((stake, index) => ({ stake, index }))
+    const ranked = stakes
+        .map((stake, index) => ({ stake, index }))
         .sort((a, b) => b.stake - a.stake || a.index - b.index);
     const elected = ranked.slice(0, d).map((entry) => entry.index);
     const weights = elected.map((index) => Math.max(0, stakes[index] ?? 0));
     const total = weights.reduce((sum, w) => sum + w, 0);
-    const raw = elected.map((_, k) => (total > 0 ? ((weights[k] ?? 0) * r) / total : r / Math.max(1, d)));
+    const raw = elected.map((_, k) =>
+        total > 0 ? ((weights[k] ?? 0) * r) / total : r / Math.max(1, d),
+    );
     const counts = raw.map((value) => Math.floor(value));
     let remaining = r - counts.reduce((sum, c) => sum + c, 0);
-    const byRemainder = raw.map((_, k) => k)
-        .sort((a, b) => ((raw[b] ?? 0) - (counts[b] ?? 0)) - ((raw[a] ?? 0) - (counts[a] ?? 0)) || a - b);
+    const byRemainder = raw
+        .map((_, k) => k)
+        .sort(
+            (a, b) =>
+                (raw[b] ?? 0) - (counts[b] ?? 0) - ((raw[a] ?? 0) - (counts[a] ?? 0)) || a - b,
+        );
     for (let k = 0; k < byRemainder.length && remaining > 0; k += 1) {
         const idx = byRemainder[k] ?? 0;
         counts[idx] = (counts[idx] ?? 0) + 1;
@@ -68,7 +75,15 @@ export function simulateDelegatedProofOfStake(
     counts.forEach((count, k) => {
         for (let j = 0; j < count; j += 1) schedule.push(elected[k] ?? 0);
     });
-    return { candidates: [], stakes: [...stakes], delegates: d, elected, schedule, rounds: r, counts };
+    return {
+        candidates: [],
+        stakes: [...stakes],
+        delegates: d,
+        elected,
+        schedule,
+        rounds: r,
+        counts,
+    };
 }
 
 /** Bars, one per candidate. */
@@ -90,9 +105,10 @@ function makeBars(data: DPoSData, states: EntityState[]): VisualEntity[] {
 /** The Delegated Proof of Stake generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { stakes?: number[]; delegates?: number; rounds?: number } | null) ?? {};
-    const stakes = Array.isArray(task.stakes) && task.stakes.length > 0
-        ? task.stakes.map((s) => (typeof s === "number" ? s : 0))
-        : [40, 30, 20, 10, 5];
+    const stakes =
+        Array.isArray(task.stakes) && task.stakes.length > 0
+            ? task.stakes.map((s) => (typeof s === "number" ? s : 0))
+            : [40, 30, 20, 10, 5];
     const data = simulateDelegatedProofOfStake(stakes, task.delegates ?? 3, task.rounds ?? 10);
     data.candidates = stakes.map((_, i) => `C${i}`);
 
@@ -103,7 +119,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Delegated Proof of Stake with ${data.stakes.length} candidates; token holders elect ${data.delegates} witnesses to produce blocks.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { candidates: data.stakes.length, delegates: data.delegates, rounds: data.rounds, phase: "setup" },
+        meta: {
+            candidates: data.stakes.length,
+            delegates: data.delegates,
+            rounds: data.rounds,
+            phase: "setup",
+        },
     };
 
     const electedStates: EntityState[] = data.stakes.map((_, i) =>
@@ -114,23 +135,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(data, electedStates),
         edges: [],
         description: `Election: candidates [${data.elected.join(", ")}] received the most stake and become block-producing witnesses.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "array",
-        meta: { candidates: data.stakes.length, delegates: data.delegates, elected: data.elected, phase: "elect" },
+        meta: {
+            candidates: data.stakes.length,
+            delegates: data.delegates,
+            elected: data.elected,
+            phase: "elect",
+        },
     };
 
     const scheduleStates: EntityState[] = data.stakes.map((_, i) =>
         data.elected.includes(i) ? "comparing" : "unvisited",
     );
-    const counts = data.elected.map((index) => `${index}:${data.counts[data.elected.indexOf(index)] ?? 0}`);
+    const counts = data.elected.map(
+        (index) => `${index}:${data.counts[data.elected.indexOf(index)] ?? 0}`,
+    );
     yield {
         stepNumber: 2,
         entities: makeBars(data, scheduleStates),
         edges: [],
         description: `Stake-weighted schedule for ${data.rounds} blocks: witness counts ${counts.join(", ")}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
-        meta: { candidates: data.stakes.length, rounds: data.rounds, elected: data.elected, counts: data.counts, phase: "schedule" },
+        meta: {
+            candidates: data.stakes.length,
+            rounds: data.rounds,
+            elected: data.elected,
+            counts: data.counts,
+            phase: "schedule",
+        },
     };
 
     yield {
@@ -138,9 +172,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(data, electedStates),
         edges: [],
         description: `Block producers for the next ${data.rounds} rounds are [${data.schedule.join(", ")}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "array",
-        meta: { candidates: data.stakes.length, rounds: data.rounds, schedule: data.schedule, phase: "done" },
+        meta: {
+            candidates: data.stakes.length,
+            rounds: data.rounds,
+            schedule: data.schedule,
+            phase: "done",
+        },
+    };
+    yield {
+        stepNumber: 4,
+        entities: makeBars(data, electedStates),
+        edges: [],
+        description: `Done: witnesses [${data.elected.join(", ")}] produce ${data.schedule.length} block(s) over the next rounds.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            candidates: data.stakes.length,
+            rounds: data.rounds,
+            schedule: data.schedule,
+            phase: "complete",
+        },
     };
 }
 
@@ -178,12 +231,9 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "collect the stake backing each candidate",
-        "sort candidates by stake descending with index tie-break",
+        "collect the stake backing each candidate and sort by stake descending",
         "elect the top k candidates as witnesses",
-        "compute each witness's share of the total elected stake",
-        "assign floor shares of the R block slots",
-        "give leftover slots to the largest remainders",
+        "apportion the R block slots by stake share with largest-remainder rounding",
         "expand the counts into a round-by-round schedule",
         "done: report the elected witnesses and block schedule",
     ],

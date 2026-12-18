@@ -63,18 +63,20 @@ function makeCells(wheels: Placed[][][], activeLevel: number, activeSlot: number
 /** The hierarchical timing wheel generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (input as { timers?: Array<{ id?: string; expire?: number }>; ticks?: number } | null) ?? {};
-    const timers: Placed[] = Array.isArray(task.timers) && task.timers.length > 0
-        ? task.timers.map((timer, index) => ({
-              id: typeof timer?.id === "string" ? timer.id : `t${index}`,
-              expire: Math.max(0, Math.floor(Number(timer?.expire ?? index))),
-          }))
-        : [
-              { id: "a", expire: 2 },
-              { id: "b", expire: 5 },
-              { id: "c", expire: 9 },
-              { id: "d", expire: 14 },
-          ];
+        (input as { timers?: Array<{ id?: string; expire?: number }>; ticks?: number } | null) ??
+        {};
+    const timers: Placed[] =
+        Array.isArray(task.timers) && task.timers.length > 0
+            ? task.timers.map((timer, index) => ({
+                  id: typeof timer?.id === "string" ? timer.id : `t${index}`,
+                  expire: Math.max(0, Math.floor(Number(timer?.expire ?? index))),
+              }))
+            : [
+                  { id: "a", expire: 2 },
+                  { id: "b", expire: 5 },
+                  { id: "c", expire: 9 },
+                  { id: "d", expire: 14 },
+              ];
     const ticks = Math.max(1, Math.min(64, Math.floor(Number(task.ticks ?? 16)) || 16));
 
     const wheels: Placed[][][] = [
@@ -140,7 +142,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Fine wheel wrapped at tick ${now}; cascade level 1 slot ${slot} with ${bucket.length} timer(s) down.`,
                 codeLineNumber: 5,
                 layout: "grid",
-                meta: { now, fired: fired.map((f) => f.id), placed: timers.length, cascades, horizon: W * W },
+                meta: {
+                    now,
+                    fired: fired.map((f) => f.id),
+                    placed: timers.length,
+                    cascades,
+                    horizon: W * W,
+                },
             };
             step += 1;
             yield {
@@ -150,7 +158,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: "Reinsert the cascaded timers into their exact fine slots.",
                 codeLineNumber: 6,
                 layout: "grid",
-                meta: { now, fired: fired.map((f) => f.id), placed: timers.length, cascades, horizon: W * W },
+                meta: {
+                    now,
+                    fired: fired.map((f) => f.id),
+                    placed: timers.length,
+                    cascades,
+                    horizon: W * W,
+                },
             };
             step += 1;
         }
@@ -177,7 +191,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     : `Tick ${now}: fine slot ${slot} is empty; the clock advances.`,
             codeLineNumber: due.length > 0 ? 4 : 3,
             layout: "grid",
-            meta: { now, fired: fired.map((f) => f.id), placed: timers.length, cascades, horizon: W * W },
+            meta: {
+                now,
+                fired: fired.map((f) => f.id),
+                placed: timers.length,
+                cascades,
+                horizon: W * W,
+            },
         };
         step += 1;
     }
@@ -189,7 +209,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done: ${fired.length} of ${timers.length} timer(s) fired at or after expiry with ${cascades} cascade(s).`,
         codeLineNumber: 7,
         layout: "grid",
-        meta: { now: ticks, fired: fired.map((f) => f.id), placed: timers.length, cascades, horizon: W * W, done: true },
+        meta: {
+            now: ticks,
+            fired: fired.map((f) => f.id),
+            placed: timers.length,
+            cascades,
+            horizon: W * W,
+            done: true,
+        },
     };
 }
 

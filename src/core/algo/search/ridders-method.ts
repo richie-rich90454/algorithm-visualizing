@@ -132,7 +132,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!Number.isFinite(x) || x < a || x > b) {
             x = xm;
         }
-        evaluations += 1;
         yield frame(
             xm,
             x,
@@ -183,7 +182,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             xm,
             x,
-            new Map<number, EntityState>([[1, "highlight"], [2, "highlight"]]),
+            new Map<number, EntityState>([
+                [1, "highlight"],
+                [2, "highlight"],
+            ]),
             `Keep the sub-bracket [${a.toFixed(5)}, ${b.toFixed(5)}] that still straddles zero.`,
             4,
         );

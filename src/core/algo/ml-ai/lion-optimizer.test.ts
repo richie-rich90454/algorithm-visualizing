@@ -21,7 +21,9 @@ function reference(input: Input): number[] {
         for (let i = 0; i < theta.length; i += 1) {
             const c = input.beta1 * m[i] + (1 - input.beta1) * g[i];
             m[i] = input.beta2 * m[i] + (1 - input.beta2) * g[i];
-            theta[i] = (1 - input.learningRate * input.weightDecay) * theta[i] - input.learningRate * Math.sign(c);
+            theta[i] =
+                (1 - input.learningRate * input.weightDecay) * theta[i] -
+                input.learningRate * Math.sign(c);
         }
     }
     return theta;
@@ -69,13 +71,15 @@ describe("Lion Optimizer", () => {
 
     it("moves each parameter by exactly the learning rate in magnitude", () => {
         const frames = [...mod.run(input)];
-        for (let s = 1; s <= input.gradients.length; s += 1) {
-            const before = frames[s - 1]?.entities.map((e) => Number(e.value)) ?? [];
-            const after = frames[s]?.entities.map((e) => Number(e.value)) ?? [];
+        const starts = frames.filter((frame) => frame.codeLineNumber === 1);
+        const updates = frames.filter((frame) => frame.codeLineNumber === 4);
+        starts.forEach((start, s) => {
+            const before = start.entities.map((e) => Number(e.value));
+            const after = updates[s]?.entities.map((e) => Number(e.value)) ?? [];
             for (let i = 0; i < before.length; i += 1) {
                 expect(Math.abs(after[i] - before[i])).toBeCloseTo(input.learningRate, 10);
             }
-        }
+        });
     });
 
     it("terminates cleanly", () => {
@@ -84,7 +88,7 @@ describe("Lion Optimizer", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(input.gradients.length + 2);
+        expect(count).toBe(2 + input.gradients.length * (2 + 2 * input.parameters.length));
         expect(generator.next().done).toBe(true);
     });
 });

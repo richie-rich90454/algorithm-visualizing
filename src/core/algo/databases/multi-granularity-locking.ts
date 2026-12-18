@@ -127,10 +127,20 @@ function parseOperations(value: unknown): Operation[] {
         if (kind === "lock" && parts.length === 4) {
             const mode = parts[2]?.toUpperCase() as Mode;
             if (!MODES.includes(mode) || !HIERARCHY.includes(parts[3] as string)) continue;
-            operations.push({ kind: "lock", txn: parts[1] as string, mode, node: parts[3] as string });
+            operations.push({
+                kind: "lock",
+                txn: parts[1] as string,
+                mode,
+                node: parts[3] as string,
+            });
         } else if (kind === "unlock" && parts.length === 3) {
             if (!HIERARCHY.includes(parts[2] as string)) continue;
-            operations.push({ kind: "unlock", txn: parts[1] as string, mode: "IS", node: parts[2] as string });
+            operations.push({
+                kind: "unlock",
+                txn: parts[1] as string,
+                mode: "IS",
+                node: parts[2] as string,
+            });
         }
     }
     return operations;
@@ -139,9 +149,12 @@ function parseOperations(value: unknown): Operation[] {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { operations?: unknown } | null) ?? {};
     const parsed = parseOperations(task.operations);
-    const operations = parsed.length > 0
-        ? parsed
-        : DEFAULT_OPERATIONS.map((entry) => parseOperations([entry])[0]).filter((op): op is Operation => op !== undefined);
+    const operations =
+        parsed.length > 0
+            ? parsed
+            : DEFAULT_OPERATIONS.map((entry) => parseOperations([entry])[0]).filter(
+                  (op): op is Operation => op !== undefined,
+              );
 
     const locks = new Map<string, Held[]>(HIERARCHY.map((node) => [node, []]));
     const queue: Array<{ txn: string; mode: Mode; node: string }> = [];
@@ -151,16 +164,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
 
     const held = (node: string): Held[] => locks.get(node) ?? [];
-    const modeOf = (node: string, txn: string): Mode | null => held(node).find((entry) => entry.txn === txn)?.mode ?? null;
+    const modeOf = (node: string, txn: string): Mode | null =>
+        held(node).find((entry) => entry.txn === txn)?.mode ?? null;
     const compatible = (node: string, txn: string, mode: Mode): boolean =>
-        held(node).every((entry) => entry.txn === txn || (COMPATIBLE[mode] as Record<Mode, boolean>)[entry.mode]);
+        held(node).every(
+            (entry) => entry.txn === txn || (COMPATIBLE[mode] as Record<Mode, boolean>)[entry.mode],
+        );
     const covers = (node: string, txn: string, needed: Mode): boolean => {
         const current = modeOf(node, txn);
         if (current === null) return false;
-        if (needed === "IS") return current !== "X" && (current === "IS" || current === "IX" || current === "S" || current === "SIX");
+        if (needed === "IS")
+            return (
+                current !== "X" &&
+                (current === "IS" || current === "IX" || current === "S" || current === "SIX")
+            );
         return current === "IX" || current === "X" || current === "SIX";
     };
-    const descendants = (node: string): string[] => HIERARCHY.filter((other) => other.startsWith(`${node}.`));
+    const descendants = (node: string): string[] =>
+        HIERARCHY.filter((other) => other.startsWith(`${node}.`));
     const pathTo = (node: string): string[] => {
         const path: string[] = [];
         let cursor: string | null = node;
@@ -171,7 +192,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return path;
     };
 
-    const frame = (line: number, description: string, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        line: number,
+        description: string,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const rows = new Map<number, string[]>();
         for (const node of HIERARCHY) {
             const level = levelOf(node);
@@ -196,7 +221,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     y: 0,
                     width: 0,
                     height: 0,
-                    metadata: { row: level, col, node, locks: entries.map((entry) => `${entry.txn}:${entry.mode}`).join(","), waiting },
+                    metadata: {
+                        row: level,
+                        col,
+                        node,
+                        locks: entries.map((entry) => `${entry.txn}:${entry.mode}`).join(","),
+                        waiting,
+                    },
                 });
             });
         }
@@ -210,7 +241,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: {
                 rows: rows.size,
                 cols: 3,
-                locks: HIERARCHY.flatMap((node) => held(node).map((entry) => `${node}:${entry.txn}:${entry.mode}`)),
+                locks: HIERARCHY.flatMap((node) =>
+                    held(node).map((entry) => `${node}:${entry.txn}:${entry.mode}`),
+                ),
                 queue: queue.map((request) => `${request.txn}:${request.node}:${request.mode}`),
                 granted: HIERARCHY.reduce((sum, node) => sum + held(node).length, 0),
                 waiting: queue.length,
@@ -219,9 +252,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Hierarchy of ${HIERARCHY.length} nodes: database, tables, pages, tuples; ${operations.length} operation(s).`);
+    yield frame(
+        0,
+        `Hierarchy of ${HIERARCHY.length} nodes: database, tables, pages, tuples; ${operations.length} operation(s).`,
+    );
 
-    const tryLock = function* (txn: string, node: string, mode: Mode): Generator<VisualFrame, boolean, unknown> {
+    const tryLock = function* (
+        txn: string,
+        node: string,
+        mode: Mode,
+    ): Generator<VisualFrame, boolean, unknown> {
         yield frame(2, `${txn} walks from the root to ${node}.`);
         for (const ancestor of pathTo(node)) {
             const isTarget = ancestor === node;
@@ -230,21 +270,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             queuedNode = "";
             const needed: Mode = isTarget ? mode : mode === "S" || mode === "IS" ? "IS" : "IX";
             if (covers(ancestor, txn, needed)) {
-                yield frame(isTarget ? 6 : 5, `${txn} already holds an intention-covering lock at ${ancestor}.`);
+                yield frame(4, `${txn} already holds an intention-covering lock at ${ancestor}.`);
                 continue;
             }
-            if (!isTarget) yield frame(3, `${txn} needs ${needed} on ${ancestor}.`);
+            if (!isTarget) yield frame(2, `${txn} needs ${needed} on ${ancestor}.`);
             if (!compatible(ancestor, txn, needed)) {
                 conflictNode = ancestor;
                 queuedNode = ancestor;
                 queue.push({ txn, mode, node });
-                yield frame(4, `${needed} on ${ancestor} conflicts: queue ${txn}'s ${mode} request on ${node}.`);
+                yield frame(
+                    3,
+                    `${needed} on ${ancestor} conflicts: queue ${txn}'s ${mode} request on ${node}.`,
+                );
                 return false;
             }
             const existing = held(ancestor).find((entry) => entry.txn === txn);
             if (existing) existing.mode = upgrade(existing.mode, needed);
             else held(ancestor).push({ txn, mode: needed });
-            yield frame(isTarget ? 6 : 5, `Grant ${needed} on ${ancestor} to ${txn}.`);
+            yield frame(4, `Grant ${needed} on ${ancestor} to ${txn}.`);
         }
         activeNode = node;
         conflictNode = "";
@@ -257,7 +300,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const entries = held(node);
         const index = entries.findIndex((entry) => entry.txn === txn);
         if (index >= 0) entries.splice(index, 1);
-        yield frame(7, `${txn} releases ${node}.`);
+        yield frame(5, `${txn} releases ${node}.`);
         let cursor = parentOf(node);
         while (cursor !== null) {
             const busy = descendants(cursor).some((other) => modeOf(other, txn) !== null);
@@ -266,13 +309,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const ancestorIndex = ancestorEntries.findIndex((entry) => entry.txn === txn);
             if (ancestorIndex < 0) break;
             ancestorEntries.splice(ancestorIndex, 1);
-            yield frame(7, `No ${txn} lock remains below ${cursor}: drop its intention lock.`);
+            yield frame(5, `No ${txn} lock remains below ${cursor}: drop its intention lock.`);
             cursor = parentOf(cursor);
         }
         activeNode = "";
         const pending = queue.splice(0, queue.length);
         for (const request of pending) {
-            yield frame(8, `Retry queued ${request.txn} ${request.mode} on ${request.node}.`);
+            yield frame(5, `Retry queued ${request.txn} ${request.mode} on ${request.node}.`);
             const granted = yield* tryLock(request.txn, request.node, request.mode);
             if (!granted) continue;
         }
@@ -283,7 +326,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         conflictNode = "";
         queuedNode = "";
         if (operation.kind === "lock") {
-            yield frame(1, `Operation: ${operation.txn} requests ${operation.mode} on ${operation.node}.`);
+            yield frame(
+                1,
+                `Operation: ${operation.txn} requests ${operation.mode} on ${operation.node}.`,
+            );
             yield* tryLock(operation.txn, operation.node, operation.mode);
         } else {
             yield frame(1, `Operation: ${operation.txn} releases ${operation.node}.`);
@@ -295,7 +341,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     conflictNode = "";
     queuedNode = "";
     yield frame(
-        9,
+        6,
         `Done: ${HIERARCHY.reduce((sum, node) => sum + held(node).length, 0)} lock(s) granted, ${queue.length} request(s) waiting.`,
     );
 }
@@ -310,14 +356,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build the resource hierarchy: database, tables, pages, tuples",
-        "read the next lock or unlock request from the operation list",
-        "walk from the root down to the requested node",
-        "   for a shared request ask for IS on each ancestor, for an exclusive one IX",
-        "   if the intention lock conflicts with another transaction, queue the request",
-        "   otherwise grant the intention lock on the ancestor",
-        "   request the target mode and grant it if compatible",
-        "execute unlock operations, dropping locks and empty intention locks above them",
-        "retry queued requests in arrival order after every release",
+        "while an operation remains: read the next lock or unlock request",
+        "walk from the root to the requested node, asking IS on each ancestor for a shared request and IX for an exclusive one",
+        "if an intention lock conflicts with another transaction: queue the request",
+        "otherwise grant the intention locks, then request the target mode and grant it if compatible",
+        "on unlock drop the lock and empty intention locks; after every release retry queued requests in arrival order",
         "done: report granted locks and the waiting queue",
     ],
     education: {
@@ -339,7 +382,7 @@ const module: AlgorithmModule = {
             "Teaching intention locks before real transaction processing",
         ],
         references: [
-            "J. Gray, R. Lorie, G. Putzolu, I. Traiger, \"Granularity of Locks and Degrees of Consistency in a Shared Data Base\", IFIP 1976",
+            'J. Gray, R. Lorie, G. Putzolu, I. Traiger, "Granularity of Locks and Degrees of Consistency in a Shared Data Base", IFIP 1976',
             "P. Bernstein, V. Hadzilacos, N. Goodman, Concurrency Control and Recovery in Database Systems, Chapter 4",
             "R. Ramakrishnan and J. Gehrke, Database Management Systems, Chapter 16",
         ],

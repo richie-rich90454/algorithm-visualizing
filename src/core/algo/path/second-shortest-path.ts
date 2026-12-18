@@ -143,50 +143,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i + 1 < first.path.length; i += 1) {
         const a = first.path[i] as string;
         const b = first.path[i + 1] as string;
+        yield snap(`Forbid ${a}→${b} and rerun Dijkstra from ${start} for a spur path.`, 1, {
+            best: first.cost,
+        });
+        step += 1;
         const alt = dij(`${a}|${b}`);
         clr();
         setE(a, b, "swapped");
         if (alt && alt.path.join(",") !== first.path.join(",")) {
             for (const v of alt.path) setN(v, "comparing");
             if (!runner || alt.cost < runner.cost) runner = alt;
-            yield snap(`Spur avoiding ${a}→${b}: ${alt.path.join("→")} costs ${alt.cost}.`, 1, {
+            yield snap(`Spur avoiding ${a}→${b}: ${alt.path.join("→")} costs ${alt.cost}.`, 2, {
                 candidate: alt.cost,
             });
         } else {
-            yield snap(`Spur avoiding ${a}→${b}: no valid deviation.`, 1, { candidate: -1 });
+            yield snap(`Spur avoiding ${a}→${b}: no valid deviation.`, 2, { candidate: -1 });
         }
         step += 1;
     }
     yield snap(
+        "Every edge of P1 restored; the cheapest surviving spur is the second shortest path.",
+        3,
+        {
+            second: runner ? runner.cost : -1,
+        },
+    );
+    step += 1;
+    yield snap(
         runner
             ? `Second shortest = ${runner.path.join("→")} (cost ${runner.cost}).`
             : "No second path exists.",
-        2,
+        4,
         { second: runner ? runner.cost : -1 },
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The second shortest path is the cheapest route that differs from the shortest one. The detour lemma says it can deviate from the shortest path exactly once: follow the shortest path to some spur node, take a different route, then rejoin. Testing each spur by forbidding one shortest-path edge and rerunning Dijkstra finds the best such detour.",
-        "invariants": [
+        intuition:
+            "The second shortest path is the cheapest route that differs from the shortest one. The detour lemma says it can deviate from the shortest path exactly once: follow the shortest path to some spur node, take a different route, then rejoin. Testing each spur by forbidding one shortest-path edge and rerunning Dijkstra finds the best such detour.",
+        invariants: [
             "The first path found is a true shortest path.",
             "Forbidding each path edge forces a deviation at that spur.",
-            "The best valid detour gives the runner-up path."
+            "The best valid detour gives the runner-up path.",
         ],
-        "correctness": "By the detour lemma the second shortest path shares a prefix and suffix with the shortest path and differs over a single segment, so forbidding the corresponding edge and rerunning Dijkstra discovers that segment. Taking the cheapest over all spurs yields the true second shortest path.",
-        "complexityRationale": "A naive run per path edge costs up to O(V E log V), while smart spur reuse reaches O(E log V); distances and predecessors use O(V + E) space.",
-        "uses": [
+        correctness:
+            "By the detour lemma the second shortest path shares a prefix and suffix with the shortest path and differs over a single segment, so forbidding the corresponding edge and rerunning Dijkstra discovers that segment. Taking the cheapest over all spurs yields the true second shortest path.",
+        complexityRationale:
+            "A naive run per path edge costs up to O(V E log V), while smart spur reuse reaches O(E log V); distances and predecessors use O(V + E) space.",
+        uses: [
             "Providing an alternate route when the best is unavailable",
             "K shortest path algorithms as their first iteration",
-            "Network resilience and route diversity analysis"
+            "Network resilience and route diversity analysis",
         ],
-        "references": [
+        references: [
             "Yen, Finding the K Shortest Loopless Paths in a Network (1971)",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, shortest paths"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, shortest paths",
         ],
-        "workedExample": "The shortest path A-B-C-D costs 4. Forbidding each of its edges in turn and rerunning Dijkstra yields a best detour of cost 6, so the second shortest path costs 6."
+        workedExample:
+            "The shortest path A-B-C-D costs 4. Forbidding each of its edges in turn and rerunning Dijkstra yields a best detour of cost 6, so the second shortest path costs 6.",
     },
     id: "second-shortest-path",
     name: "Second Shortest Path",
@@ -212,11 +227,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "compute shortest path P1 from s to t via Dijkstra",
-        "for each edge e on path P1 in order",
-        "forbid e and run Dijkstra for a spur path",
-        "keep spur when it differs from P1 in one detour",
-        "restore e before testing the next edge",
-        "take the cheapest surviving spur as P2",
+        "for each edge e on P1 in order: forbid it and run Dijkstra for a spur path",
+        "keep the spur when it differs from P1 in one detour",
+        "restore e; the cheapest surviving spur is P2",
         "done: P1 shortest and P2 second shortest paths",
     ],
 };

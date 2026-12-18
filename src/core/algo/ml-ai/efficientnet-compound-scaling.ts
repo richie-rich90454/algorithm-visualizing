@@ -43,7 +43,12 @@ function roundToEight(value: number): number {
 }
 
 /** Build three bars for depth, width, and resolution. */
-function makeBars(depth: number, width: number, resolution: number, active: boolean): VisualEntity[] {
+function makeBars(
+    depth: number,
+    width: number,
+    resolution: number,
+    active: boolean,
+): VisualEntity[] {
     const values = [depth, width, resolution];
     const labels = ["depth", "width", "resolution"];
     return values.map((value, index) => ({
@@ -69,13 +74,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const alpha = typeof task.alpha === "number" ? task.alpha : 1.2;
     const beta = typeof task.beta === "number" ? task.beta : 1.1;
     const gamma = typeof task.gamma === "number" ? task.gamma : 1.15;
-    const phi = typeof task.phi === "number" ? task.phi : 1;
+    const phi = Math.min(10, Math.max(0, typeof task.phi === "number" ? task.phi : 1));
 
     const scaledDepth = Math.max(1, Math.round(baseDepth * Math.pow(alpha, phi)));
     const scaledWidth = roundToEight(baseWidth * Math.pow(beta, phi));
     const scaledResolution = roundToEight(baseResolution * Math.pow(gamma, phi));
     const baseFlops = baseDepth * baseWidth * baseWidth * baseResolution * baseResolution;
-    const scaledFlops = scaledDepth * scaledWidth * scaledWidth * scaledResolution * scaledResolution;
+    const scaledFlops =
+        scaledDepth * scaledWidth * scaledWidth * scaledResolution * scaledResolution;
     const flopsFactor = scaledFlops / baseFlops;
     const targetFactor = Math.pow(alpha * beta * beta * gamma * gamma, phi);
 
@@ -86,7 +92,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Base network: depth ${baseDepth}, width ${baseWidth}, resolution ${baseResolution}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { stage: "base", depth: baseDepth, width: baseWidth, resolution: baseResolution, phi },
+        meta: {
+            stage: "base",
+            depth: baseDepth,
+            width: baseWidth,
+            resolution: baseResolution,
+            phi,
+        },
     };
     yield {
         stepNumber: 1,
@@ -95,7 +107,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Depth scaled by alpha to the power phi gives depth ${scaledDepth}.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { stage: "depth", depth: scaledDepth, width: baseWidth, resolution: baseResolution, phi },
+        meta: {
+            stage: "depth",
+            depth: scaledDepth,
+            width: baseWidth,
+            resolution: baseResolution,
+            phi,
+        },
     };
     yield {
         stepNumber: 2,
@@ -104,7 +122,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Width scaled by beta to the power phi and rounded to a multiple of eight gives ${scaledWidth}.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { stage: "width", depth: scaledDepth, width: scaledWidth, resolution: baseResolution, phi },
+        meta: {
+            stage: "width",
+            depth: scaledDepth,
+            width: scaledWidth,
+            resolution: baseResolution,
+            phi,
+        },
     };
     yield {
         stepNumber: 3,
@@ -113,16 +137,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Resolution scaled by gamma and rounded to a multiple of eight gives ${scaledResolution}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { stage: "resolution", depth: scaledDepth, width: scaledWidth, resolution: scaledResolution, phi },
+        meta: {
+            stage: "resolution",
+            depth: scaledDepth,
+            width: scaledWidth,
+            resolution: scaledResolution,
+            phi,
+        },
     };
     yield {
         stepNumber: 4,
         entities: makeBars(scaledDepth, scaledWidth, scaledResolution, true),
         edges: [],
         description: `Compound scaling raises compute by ${flopsFactor.toFixed(2)}x, near the ${targetFactor.toFixed(2)}x design target.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { stage: "summary", depth: scaledDepth, width: scaledWidth, resolution: scaledResolution, flopsFactor: Number(flopsFactor.toFixed(6)), targetFactor: Number(targetFactor.toFixed(6)) },
+        meta: {
+            stage: "summary",
+            depth: scaledDepth,
+            width: scaledWidth,
+            resolution: scaledResolution,
+            flopsFactor: Number(flopsFactor.toFixed(6)),
+            targetFactor: Number(targetFactor.toFixed(6)),
+        },
     };
 }
 
@@ -163,10 +200,8 @@ const module: AlgorithmModule = {
         "read the base depth, width, and resolution",
         "set depth to round of base depth times alpha to the power phi",
         "set width to base width times beta to the power phi, rounded to a multiple of eight",
-        "set resolution to base resolution times gamma to the power phi, rounded to a multiple of eight",
-        "compute base FLOPs as depth times width squared times resolution squared",
-        "compute scaled FLOPs with the new dimensions",
-        "report the FLOP multiplier and the design target",
+        "set resolution to base resolution times gamma to the power phi, rounded to a multiple of eight; compute base FLOPs as depth times width squared times resolution squared",
+        "compute scaled FLOPs with the new dimensions; report the FLOP multiplier and the design target",
     ],
 };
 

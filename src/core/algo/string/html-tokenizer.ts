@@ -52,14 +52,16 @@ interface Tag {
 
 /** Decode the common named and numeric character references. */
 function decodeEntities(text: string): string {
+    const fromCode = (code: number, fallback: string): string =>
+        Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+            ? String.fromCodePoint(code)
+            : fallback;
     return text.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, body: string) => {
         if (body.startsWith("#x") || body.startsWith("#X")) {
-            const code = parseInt(body.slice(2), 16);
-            return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+            return fromCode(parseInt(body.slice(2), 16), whole);
         }
         if (body.startsWith("#")) {
-            const code = parseInt(body.slice(1), 10);
-            return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+            return fromCode(parseInt(body.slice(1), 10), whole);
         }
         return ENTITIES[body.toLowerCase()] ?? whole;
     });
@@ -171,23 +173,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const end = close === -1 ? html.length : close + 3;
             const body = html.slice(pos + 4, close === -1 ? html.length : close);
             tokens.push(`comment:${body}`);
-            yield frame(pos, end, `Read a comment: "${body.trim()}".`, 6);
+            yield frame(pos, end, `Read a comment: "${body.trim()}".`, 8);
             pos = end;
         } else if (html[pos] === "<") {
             const tagStart = pos;
-            yield frame(tagStart, tagStart + 1, "Saw '<': enter the tag-open state.", 2);
+            yield frame(tagStart, tagStart + 1, "Saw '<': enter the tag-open state.", 1);
             const tag = readTag(html, tagStart);
             yield frame(
                 tagStart,
                 Math.min(tagStart + tag.name.length + 1, html.length),
                 `Read the ${tag.closing ? "end" : "start"} tag name "${tag.name}".`,
-                3,
+                2,
             );
             yield frame(
                 tagStart,
                 tag.end,
                 `Read ${tag.attrs.length} attribute(s): ${tag.attrs.join(" ") || "none"}.`,
-                4,
+                3,
             );
             tokens.push(
                 `${tag.closing ? "end" : "start"}:${tag.name}${tag.attrs.length > 0 ? `[${tag.attrs.join(",")}]` : ""}`,
@@ -206,11 +208,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const raw = html.slice(start, end);
             const decoded = decodeEntities(raw);
             tokens.push(`text:${decoded}`);
-            yield frame(start, end, "Read text until the next '<'.", 1);
+            yield frame(start, end, "Read text until the next '<'.", 6);
             yield frame(start, end, `Decode references: "${raw}" becomes "${decoded}".`, 7);
             pos = end;
         }
-        yield frame(pos, pos, "Back in the data state; repeat while input remains.", 8);
+        yield frame(pos, pos, "Back in the data state; repeat while input remains.", 4);
     }
 
     yield frame(html.length, html.length, `Done: ${tokens.length} token(s).`, 9, true);
@@ -251,14 +253,14 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start in the data state at position 0",
-        "in the data state, read text until the next '<'",
         "on '<', enter the tag-open state",
         "read the tag name (start or end tag)",
         "read attribute names and values until '>'",
-        "emit the tag token and return to the data state",
-        "on '<!--', read until '-->' and emit a comment token",
-        "decode character references in text, such as &amp;",
         "repeat until the end of the input",
+        "emit the tag token and return to the data state",
+        "in the data state, read text until the next '<'",
+        "decode character references in text, such as &amp;",
+        "on '<!--', read until '-->' and emit a comment token",
         "done: return the tokens",
     ],
 };

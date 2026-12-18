@@ -61,8 +61,7 @@ export function kuhnMatching(
 
     const matchR = new Map<string, string>();
     const events: KuhnEvent[] = [];
-    const snapshot = (): string[] =>
-        [...matchR.entries()].map(([r, l]) => `${l}-${r}`).sort();
+    const snapshot = (): string[] => [...matchR.entries()].map(([r, l]) => `${l}-${r}`).sort();
 
     const tryAugment = (u: string, visited: Set<string>): boolean => {
         if (visited.has(u)) {
@@ -105,14 +104,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { left?: string[]; right?: string[]; edges?: Array<[string, string]> } | null) ??
         {};
-    const left = Array.isArray(task.left) && task.left.length > 0 ? task.left : ["A", "B", "C", "D"];
-    const right = Array.isArray(task.right) && task.right.length > 0 ? task.right : ["1", "2", "3", "4"];
-    const edgeList: Array<[string, string]> = Array.isArray(task.edges)
-        ? task.edges
-        : [
-              ["A", "1"], ["A", "2"], ["B", "1"], ["B", "3"],
-              ["C", "2"], ["C", "4"], ["D", "3"], ["D", "4"],
-          ];
+    const left =
+        Array.isArray(task.left) && task.left.length > 0 ? task.left : ["A", "B", "C", "D"];
+    const right =
+        Array.isArray(task.right) && task.right.length > 0 ? task.right : ["1", "2", "3", "4"];
+    const edgeList: Array<[string, string]> = (
+        Array.isArray(task.edges)
+            ? task.edges
+            : ([
+                  ["A", "1"],
+                  ["A", "2"],
+                  ["B", "1"],
+                  ["B", "3"],
+                  ["C", "2"],
+                  ["C", "4"],
+                  ["D", "3"],
+                  ["D", "4"],
+              ] as Array<[string, string]>)
+    ).filter(([l, r]) => left.includes(l) && right.includes(r));
 
     const entities: VisualEntity[] = [
         ...left.map((label) => ({
@@ -154,13 +163,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const pairs = new Set(event.pairs);
         return edges.map((edge, index) => ({
             ...edge,
-            state: index === event.edgeIndex
-                ? ("active" as const)
-                : pairs.has(
-                      `${edge.sourceId.replace(/^node-L-/, "")}-${edge.targetId.replace(/^node-R-/, "")}`,
-                  )
-                  ? ("sorted" as const)
-                  : ("idle" as const),
+            state:
+                index === event.edgeIndex
+                    ? ("active" as const)
+                    : pairs.has(
+                            `${edge.sourceId.replace(/^node-L-/, "")}-${edge.targetId.replace(/^node-R-/, "")}`,
+                        )
+                      ? ("sorted" as const)
+                      : ("idle" as const),
         }));
     };
 
@@ -171,7 +181,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting Kuhn's augmenting-path search on ${left.length} left and ${right.length} right vertices with ${edgeList.length} edge(s).`,
         codeLineNumber: 0,
         layout: "graph",
-        meta: { matching: 0, left: left.length, right: right.length, edges: edgeList.length, pairs: [] as string[] },
+        meta: {
+            matching: 0,
+            left: left.length,
+            right: right.length,
+            edges: edgeList.length,
+            pairs: [] as string[],
+        },
     };
 
     let step = 1;
@@ -275,8 +291,14 @@ const module: AlgorithmModule = {
         left: ["A", "B", "C", "D"],
         right: ["1", "2", "3", "4"],
         edges: [
-            ["A", "1"], ["A", "2"], ["B", "1"], ["B", "3"],
-            ["C", "2"], ["C", "4"], ["D", "3"], ["D", "4"],
+            ["A", "1"],
+            ["A", "2"],
+            ["B", "1"],
+            ["B", "3"],
+            ["C", "2"],
+            ["C", "4"],
+            ["D", "3"],
+            ["D", "4"],
         ],
     },
     visualType: "graph",

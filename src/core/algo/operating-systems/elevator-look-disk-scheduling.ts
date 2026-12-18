@@ -47,7 +47,11 @@ function normalize(input: unknown): DiskSetup {
     const diskSize = Math.max(2, Math.floor(task.diskSize ?? 200));
     const head = Math.min(diskSize - 1, Math.max(0, Math.floor(task.head ?? 53)));
     const requests = Array.isArray(task.requests)
-        ? task.requests.map((value) => Math.min(diskSize - 1, Math.max(0, Math.floor(value))))
+        ? task.requests
+              .map((value) => Number(value))
+              .filter((value) => Number.isFinite(value))
+              .map((value) => Math.min(diskSize - 1, Math.max(0, Math.floor(value))))
+              .slice(0, 32)
         : [98, 183, 37, 122, 14, 124, 65, 67];
     return {
         requests,
@@ -66,7 +70,11 @@ function makeCells(
     seek: number,
 ): VisualEntity[] {
     const entities: VisualEntity[] = requests.map((cylinder, index) => {
-        const state: EntityState = done[index] ? "sorted" : index === current ? "comparing" : "unvisited";
+        const state: EntityState = done[index]
+            ? "sorted"
+            : index === current
+              ? "comparing"
+              : "unvisited";
         return {
             id: `request-${index}`,
             type: "cell" as const,
@@ -105,11 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let seek = 0;
     let step = 0;
 
-    const frame = (
-        codeLineNumber: number,
-        description: string,
-        current = -1,
-    ): VisualFrame => ({
+    const frame = (codeLineNumber: number, description: string, current = -1): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(requests, done, current, position, seek),
         edges: [],
@@ -127,7 +131,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(0, `Head starts at cylinder ${head}, moving ${direction} over ${requests.length} request(s).`);
+    yield frame(
+        0,
+        `Head starts at cylinder ${head}, moving ${direction} over ${requests.length} request(s).`,
+    );
 
     const indices = requests.map((_, index) => index);
     const upper = indices
@@ -136,7 +143,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lower = indices
         .filter((index) => (requests[index] ?? 0) < position)
         .sort((a, b) => (requests[b] ?? 0) - (requests[a] ?? 0) || a - b);
-    yield frame(1, `Split: ${upper.length} request(s) at or above the head, ${lower.length} below.`);
+    yield frame(
+        1,
+        `Split: ${upper.length} request(s) at or above the head, ${lower.length} below.`,
+    );
 
     const first = direction === "up" ? upper : lower;
     const second = direction === "up" ? lower : upper;
@@ -166,7 +176,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             position = cylinder;
             done[index] = true;
             order.push(cylinder);
-            yield frame(5, `Service cylinder ${cylinder} on the return: seek ${distance}, total ${seek}.`, index);
+            yield frame(
+                5,
+                `Service cylinder ${cylinder} on the return: seek ${distance}, total ${seek}.`,
+                index,
+            );
         }
     }
 

@@ -14,7 +14,9 @@ interface Gate {
 }
 
 function checkFrames(frames: VisualFrame[], dim: number): void {
-    expect(frames.length).toBe(3);
+    const gateCount = (JSON.parse(String(frames[frames.length - 1]?.meta["gates"])) as Gate[])
+        .length;
+    expect(frames.length).toBe(gateCount + 7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -70,7 +72,11 @@ function referenceProbabilities(gates: Gate[], n: number): number[] {
                     im[i] = (r + m) * c;
                 }
             }
-        } else if (gate.type === "CNOT" && gate.control !== undefined && gate.target !== undefined) {
+        } else if (
+            gate.type === "CNOT" &&
+            gate.control !== undefined &&
+            gate.target !== undefined
+        ) {
             const cb = 1 << gate.control;
             const tb = 1 << gate.target;
             for (let i = 0; i < dim; i += 1) {
@@ -96,7 +102,10 @@ describe("RandomCircuitSampling", () => {
             checkFrames(frames, 1 << input.qubits);
             const meta = frames[frames.length - 1]?.meta;
             const probs = meta?.["probabilities"] as number[];
-            const expected = referenceProbabilities(JSON.parse(String(meta?.["gates"])) as Gate[], input.qubits);
+            const expected = referenceProbabilities(
+                JSON.parse(String(meta?.["gates"])) as Gate[],
+                input.qubits,
+            );
             for (let i = 0; i < probs.length; i += 1) {
                 expect(probs[i]!).toBeCloseTo(expected[i]!, 10);
             }
@@ -106,13 +115,16 @@ describe("RandomCircuitSampling", () => {
 
     it("explicit known circuits give the correct distribution", () => {
         const single = [...mod.run({ qubits: 1, samples: 0, gates: [{ type: "H", q: 0 }] })];
-        const singleProbs = single[1]?.meta["probabilities"] as number[];
+        const singleProbs = single[3]?.meta["probabilities"] as number[];
         expect(singleProbs[0]).toBeCloseTo(0.5, 10);
         expect(singleProbs[1]).toBeCloseTo(0.5, 10);
 
-        const bellGates: Gate[] = [{ type: "H", q: 0 }, { type: "CNOT", control: 0, target: 1 }];
+        const bellGates: Gate[] = [
+            { type: "H", q: 0 },
+            { type: "CNOT", control: 0, target: 1 },
+        ];
         const bell = [...mod.run({ qubits: 2, samples: 0, gates: bellGates })];
-        const bellProbs = bell[1]?.meta["probabilities"] as number[];
+        const bellProbs = bell[4]?.meta["probabilities"] as number[];
         expect(bellProbs[0]).toBeCloseTo(0.5, 10);
         expect(bellProbs[1]).toBeCloseTo(0, 10);
         expect(bellProbs[2]).toBeCloseTo(0, 10);
@@ -133,7 +145,7 @@ describe("RandomCircuitSampling", () => {
     it("is deterministic for a fixed seed", () => {
         const a = [...mod.run({ qubits: 3, depth: 2, samples: 500, seed: 5 })];
         const b = [...mod.run({ qubits: 3, depth: 2, samples: 500, seed: 5 })];
-        expect(a[2]?.meta["frequencies"]).toEqual(b[2]?.meta["frequencies"]);
+        expect(a[a.length - 1]?.meta["frequencies"]).toEqual(b[b.length - 1]?.meta["frequencies"]);
     });
 
     it("terminates cleanly", () => {
@@ -142,7 +154,7 @@ describe("RandomCircuitSampling", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(3);
+        expect(count).toBe(15);
         expect(generator.next().done).toBe(true);
     });
 });

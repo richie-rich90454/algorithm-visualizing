@@ -47,7 +47,12 @@ function dualObjective(alphas: number[], labels: number[], kernel: number[][]): 
     for (let i = 0; i < alphas.length; i += 1) {
         linear += alphas[i] ?? 0;
         for (let j = 0; j < alphas.length; j += 1) {
-            quadratic += (alphas[i] ?? 0) * (alphas[j] ?? 0) * (labels[i] ?? 0) * (labels[j] ?? 0) * (kernel[i]?.[j] ?? 0);
+            quadratic +=
+                (alphas[i] ?? 0) *
+                (alphas[j] ?? 0) *
+                (labels[i] ?? 0) *
+                (labels[j] ?? 0) *
+                (kernel[i]?.[j] ?? 0);
         }
     }
     return linear - 0.5 * quadratic;
@@ -65,7 +70,12 @@ function weightVector(alphas: number[], labels: number[], points: Point[]): Poin
     return [wx, wy];
 }
 
-function makeEntities(alphas: number[], labels: number[], c: number, active: number): VisualEntity[] {
+function makeEntities(
+    alphas: number[],
+    labels: number[],
+    c: number,
+    active: number,
+): VisualEntity[] {
     return alphas.map((alpha, index) => {
         let state: EntityState = "idle";
         if (index === active) {
@@ -87,7 +97,12 @@ function makeEntities(alphas: number[], labels: number[], c: number, active: num
             y: 0,
             width: 1,
             height: alpha,
-            metadata: { index, alpha, label: labels[index] ?? 0, support: alpha > 1e-8 && alpha < c - 1e-8 },
+            metadata: {
+                index,
+                alpha,
+                label: labels[index] ?? 0,
+                support: alpha > 1e-8 && alpha < c - 1e-8,
+            },
         };
     });
 }
@@ -98,11 +113,28 @@ function clip(value: number, lower: number, upper: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<SmoInput> | null) ?? {};
-    const points: Point[] = Array.isArray(task.points) && task.points.length >= 4 ? task.points : [[0, 0], [0.5, 0.2], [1, 1], [3, 3], [3.5, 2.8], [4, 4]];
-    const labels = Array.isArray(task.labels) && task.labels.length === points.length ? task.labels : [-1, -1, -1, 1, 1, 1];
+    const points: Point[] =
+        Array.isArray(task.points) && task.points.length >= 4
+            ? task.points
+            : [
+                  [0, 0],
+                  [0.5, 0.2],
+                  [1, 1],
+                  [3, 3],
+                  [3.5, 2.8],
+                  [4, 4],
+              ];
+    const labels =
+        Array.isArray(task.labels) && task.labels.length === points.length
+            ? task.labels
+            : [-1, -1, -1, 1, 1, 1];
     const c = typeof task.c === "number" && task.c > 0 ? task.c : 1;
-    const tolerance = typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-3;
-    const maxIterations = typeof task.maxIterations === "number" ? Math.max(1, Math.floor(task.maxIterations)) : 20;
+    const tolerance =
+        typeof task.tolerance === "number" && task.tolerance > 0 ? task.tolerance : 1e-3;
+    const maxIterations =
+        typeof task.maxIterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.maxIterations)))
+            : 20;
     const n = points.length;
     const kernel = points.map((a) => points.map((b) => dot(a, b)));
 
@@ -168,7 +200,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 continue;
             }
             if (!changed) {
-                yield emit(`Pair (${i}, ${j}) has the largest error difference ${best.toFixed(4)}.`, 3, i);
+                yield emit(
+                    `Pair (${i}, ${j}) has the largest error difference ${best.toFixed(4)}.`,
+                    3,
+                    i,
+                );
                 step += 1;
             }
             const aj = alphas[j] ?? 0;
@@ -185,7 +221,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 upper = Math.min(c, ai + aj);
             }
             if (!changed) {
-                yield emit(`Box bounds for alpha ${j}: [${lower.toFixed(3)}, ${upper.toFixed(3)}].`, 4, j);
+                yield emit(
+                    `Box bounds for alpha ${j}: [${lower.toFixed(3)}, ${upper.toFixed(3)}].`,
+                    4,
+                    j,
+                );
                 step += 1;
             }
             if (lower >= upper) {
@@ -204,8 +244,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const aiNew = ai + yi * yj * (aj - ajNew);
             alphas[i] = aiNew;
             alphas[j] = ajNew;
-            const b1 = bias - ei - yi * (kernel[i]?.[i] ?? 0) * (aiNew - ai) - yj * (kernel[i]?.[j] ?? 0) * (ajNew - aj);
-            const b2 = bias - ej - yi * (kernel[i]?.[j] ?? 0) * (aiNew - ai) - yj * (kernel[j]?.[j] ?? 0) * (ajNew - aj);
+            const b1 =
+                bias -
+                ei -
+                yi * (kernel[i]?.[i] ?? 0) * (aiNew - ai) -
+                yj * (kernel[i]?.[j] ?? 0) * (ajNew - aj);
+            const b2 =
+                bias -
+                ej -
+                yi * (kernel[i]?.[j] ?? 0) * (aiNew - ai) -
+                yj * (kernel[j]?.[j] ?? 0) * (ajNew - aj);
             if (aiNew > 1e-8 && aiNew < c - 1e-8) {
                 bias = b1;
             } else if (ajNew > 1e-8 && ajNew < c - 1e-8) {
@@ -215,10 +263,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             updates += 1;
             changed = true;
-            yield emit(`Updated alpha ${i} to ${aiNew.toFixed(4)} and alpha ${j} to ${ajNew.toFixed(4)}; bias ${bias.toFixed(4)}.`, 5, j);
+            yield emit(
+                `Updated alpha ${i} to ${aiNew.toFixed(4)} and alpha ${j} to ${ajNew.toFixed(4)}; bias ${bias.toFixed(4)}.`,
+                5,
+                j,
+            );
             step += 1;
             if (updates === 1) {
-                yield emit(`Recomputed the bias from the two updated multipliers: ${bias.toFixed(4)}.`, 6, i);
+                yield emit(
+                    `Recomputed the bias from the two updated multipliers: ${bias.toFixed(4)}.`,
+                    6,
+                    i,
+                );
                 step += 1;
             }
         }
@@ -229,7 +285,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield emit(
-        converged ? "No pair violates the KKT conditions; the dual has converged." : "Iteration cap reached with the dual still improving.",
+        converged
+            ? "No pair violates the KKT conditions; the dual has converged."
+            : "Iteration cap reached with the dual still improving.",
         7,
         -1,
     );
@@ -248,7 +306,14 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(iterations * n^2)", space: "O(n^2)" },
     defaultInput: {
-        points: [[0, 0], [0.5, 0.2], [1, 1], [3, 3], [3.5, 2.8], [4, 4]],
+        points: [
+            [0, 0],
+            [0.5, 0.2],
+            [1, 1],
+            [3, 3],
+            [3.5, 2.8],
+            [4, 4],
+        ],
         labels: [-1, -1, -1, 1, 1, 1],
         c: 1,
         tolerance: 1e-3,

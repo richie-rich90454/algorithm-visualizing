@@ -19,7 +19,10 @@ function bruteForce(values: number[]): number {
     for (let i = 0; i < values.length; i += 1) {
         for (let j = i + 1; j < values.length; j += 1) {
             for (let k = j + 1; k < values.length; k += 1) {
-                best = Math.max(best, (values[i] as number) * (values[j] as number) * (values[k] as number));
+                best = Math.max(
+                    best,
+                    (values[i] as number) * (values[j] as number) * (values[k] as number),
+                );
             }
         }
     }

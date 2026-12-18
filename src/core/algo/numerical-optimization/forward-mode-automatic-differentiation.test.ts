@@ -57,7 +57,11 @@ function symbolic(expr: Expr): Expr {
         case "cos":
             return {
                 op: "mul",
-                left: { op: "mul", left: { op: "const", value: -1 }, right: { op: "sin", arg: expr.arg } },
+                left: {
+                    op: "mul",
+                    left: { op: "const", value: -1 },
+                    right: { op: "sin", arg: expr.arg },
+                },
                 right: symbolic(expr.arg),
             };
         case "exp":
@@ -109,7 +113,11 @@ describe("ForwardModeAutomaticDifferentiation", () => {
                     op: "add",
                     left: {
                         op: "sub",
-                        left: { op: "mul", left: { op: "mul", left: { op: "var" }, right: { op: "var" } }, right: { op: "var" } },
+                        left: {
+                            op: "mul",
+                            left: { op: "mul", left: { op: "var" }, right: { op: "var" } },
+                            right: { op: "var" },
+                        },
                         right: { op: "mul", left: { op: "const", value: 2 }, right: { op: "var" } },
                     },
                     right: { op: "const", value: 5 },
@@ -123,7 +131,10 @@ describe("ForwardModeAutomaticDifferentiation", () => {
                 checkFrames(frames);
                 const finalMeta = frames[frames.length - 1]?.meta;
                 expect(finalMeta?.["value"] as number).toBeCloseTo(evaluate(expr, x), 10);
-                expect(finalMeta?.["derivative"] as number).toBeCloseTo(evaluate(symbolic(expr), x), 8);
+                expect(finalMeta?.["derivative"] as number).toBeCloseTo(
+                    evaluate(symbolic(expr), x),
+                    8,
+                );
             }
         }
     });
@@ -140,8 +151,12 @@ describe("ForwardModeAutomaticDifferentiation", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
         expect(first.length).toBe(second.length);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
-        expect(first[first.length - 1]?.meta["derivative"]).toBe(second[second.length - 1]?.meta["derivative"]);
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
+        expect(first[first.length - 1]?.meta["derivative"]).toBe(
+            second[second.length - 1]?.meta["derivative"],
+        );
     });
 
     it("terminates cleanly", () => {

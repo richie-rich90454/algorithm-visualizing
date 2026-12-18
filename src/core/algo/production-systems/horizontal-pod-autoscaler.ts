@@ -65,13 +65,17 @@ function makeCells(values: number[], current: number, done: boolean): VisualEnti
 /** The horizontal pod autoscaler generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as AutoscalerInput | null) ?? {};
-    const values: number[] = Array.isArray(task.values) ? task.values.map((v) => Number(v)) : [80, 90, 70, 95];
+    const values: number[] = Array.isArray(task.values)
+        ? task.values.map((v) => Number(v))
+        : [80, 90, 70, 95];
     const target = typeof task.target === "number" && task.target > 0 ? task.target : 70;
     const current = Math.max(0, Math.floor(task.current ?? 4));
     const minReplicas = Math.max(1, Math.floor(task.minReplicas ?? 2));
     const maxReplicas = Math.max(minReplicas, Math.floor(task.maxReplicas ?? 10));
     const tolerance = Math.max(0, typeof task.tolerance === "number" ? task.tolerance : 0.1);
-    const recent: number[] = Array.isArray(task.recent) ? task.recent.map((v) => Math.floor(v)) : [5, 5, 5];
+    const recent: number[] = Array.isArray(task.recent)
+        ? task.recent.map((v) => Math.floor(v))
+        : [5, 5, 5];
     const window = Math.max(0, Math.floor(task.window ?? 3));
     const clamp = (value: number): number => Math.max(minReplicas, Math.min(maxReplicas, value));
     const baseMeta = {
@@ -129,14 +133,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const afterTolerance = Math.abs(rawDesired - current) <= tolerance * current ? current : rawDesired;
+    const afterTolerance =
+        Math.abs(rawDesired - current) <= tolerance * current ? current : rawDesired;
     yield {
         stepNumber: step,
         entities: makeCells(values, -1, false),
         edges: [],
-        description: afterTolerance === current
-            ? `Proposal ${rawDesired} is inside the tolerance band around ${current}; holding steady.`
-            : `Proposal ${rawDesired} leaves the tolerance band around ${current}.`,
+        description:
+            afterTolerance === current
+                ? `Proposal ${rawDesired} is inside the tolerance band around ${current}; holding steady.`
+                : `Proposal ${rawDesired} leaves the tolerance band around ${current}.`,
         codeLineNumber: 3,
         layout: "grid",
         meta: { ...baseMeta, total, rawDesired, afterTolerance, rows: 1, cols: values.length },
@@ -151,18 +157,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Clamping ${afterTolerance} to the allowed range gives ${afterClamp} replica(s).`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { ...baseMeta, total, rawDesired, afterTolerance, afterClamp, rows: 1, cols: values.length },
+        meta: {
+            ...baseMeta,
+            total,
+            rawDesired,
+            afterTolerance,
+            afterClamp,
+            rows: 1,
+            cols: values.length,
+        },
     };
     step += 1;
 
-    const recentCandidates = recent.slice(-window).map(clamp);
+    const recentCandidates = (window === 0 ? [] : recent.slice(-window)).map(clamp);
     const candidates = [...recentCandidates, afterClamp];
-    const finalReplicas = afterClamp > current
-        ? Math.min(...candidates)
-        : afterClamp < current
-            ? Math.max(...candidates)
-            : afterClamp;
-    const action = finalReplicas > current ? "scale-up" : finalReplicas < current ? "scale-down" : "none";
+    const finalReplicas =
+        afterClamp > current
+            ? Math.min(...candidates)
+            : afterClamp < current
+              ? Math.max(...candidates)
+              : afterClamp;
+    const action =
+        finalReplicas > current ? "scale-up" : finalReplicas < current ? "scale-down" : "none";
     yield {
         stepNumber: step,
         entities: makeCells(values, -1, true),
@@ -170,7 +186,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Stabilized decision: ${finalReplicas} replica(s), ${action} from ${current} using ${candidates.length} candidate(s).`,
         codeLineNumber: 5,
         layout: "grid",
-        meta: { ...baseMeta, total, rawDesired, afterTolerance, afterClamp, finalReplicas, action, candidates, rows: 1, cols: values.length },
+        meta: {
+            ...baseMeta,
+            total,
+            rawDesired,
+            afterTolerance,
+            afterClamp,
+            finalReplicas,
+            action,
+            candidates,
+            rows: 1,
+            cols: values.length,
+        },
     };
 }
 

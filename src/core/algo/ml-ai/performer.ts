@@ -56,16 +56,16 @@ export function exactAttention(
     const d = queries[0]?.length ?? 1;
     const scale = Math.sqrt(d);
     return queries.map((q) => {
-        const scores = keys.map((k) =>
-            q.reduce((sum, value, dim) => sum + value * (k[dim] ?? 0), 0) / scale,
+        const scores = keys.map(
+            (k) => q.reduce((sum, value, dim) => sum + value * (k[dim] ?? 0), 0) / scale,
         );
         const max = Math.max(...scores);
         const exps = scores.map((score) => Math.exp(score - max));
         const total = exps.reduce((a, b) => a + b, 0);
         const width = values[0]?.length ?? 1;
         return Array.from({ length: width }, (_v, dim) =>
-            exps.reduce((sum, weight, j) =>
-                sum + (weight / total) * (values[j]?.[dim] ?? 0), 0));
+            exps.reduce((sum, weight, j) => sum + (weight / total) * (values[j]?.[dim] ?? 0), 0),
+        );
     });
 }
 
@@ -89,7 +89,8 @@ export function performerAttention(
     }
     const project = (x: number[]): number[] => {
         const normSq = x.reduce((s, v) => s + v * v, 0);
-        const factor = Math.exp(normSq / (2 * Math.sqrt(d))) * Math.sqrt(2 / featureCount);
+        const factor =
+            Math.exp(Math.min(50, normSq / (2 * Math.sqrt(d)))) * Math.sqrt(2 / featureCount);
         return w.map((row, m) => {
             const projection = row.reduce((s, value, dim) => s + value * (x[dim] ?? 0), 0);
             return factor * Math.cos(projection + (phases[m] ?? 0));
@@ -103,9 +104,13 @@ export function performerAttention(
             0,
         );
         return Array.from({ length: valueWidth }, (_v, dim) => {
-            const numerator = kFeatures.reduce((sum, kf, j) =>
-                sum + kf.reduce((s, value, m) => s + value * (qf[m] ?? 0), 0) * (values[j]?.[dim] ?? 0),
-            0);
+            const numerator = kFeatures.reduce(
+                (sum, kf, j) =>
+                    sum +
+                    kf.reduce((s, value, m) => s + value * (qf[m] ?? 0), 0) *
+                        (values[j]?.[dim] ?? 0),
+                0,
+            );
             return Math.abs(denominator) < 1e-12 ? 0 : numerator / denominator;
         });
     });
@@ -133,7 +138,12 @@ function cells(values: number[], states: EntityState[]): VisualEntity[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PerformerInput | null) ?? {};
-    const queries: number[][] = task.queries ?? [[1, 0], [0, 1], [1, 1], [0.5, 0.5]];
+    const queries: number[][] = task.queries ?? [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+        [0.5, 0.5],
+    ];
     const keys: number[][] = task.keys ?? queries;
     const values: number[][] = task.values ?? queries;
     const features = typeof task.features === "number" ? Math.max(1, task.features) : 256;
@@ -142,12 +152,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const width = values[0]?.length ?? 1;
     const exact = flattenOutputs(exactAttention(queries, keys, values));
     const approx = flattenOutputs(performerAttention(queries, keys, values, features, seed));
-    const error = approx.reduce((sum, value, i) => sum + Math.abs(value - (exact[i] ?? 0)), 0) / Math.max(1, exact.length);
+    const error =
+        approx.reduce((sum, value, i) => sum + Math.abs(value - (exact[i] ?? 0)), 0) /
+        Math.max(1, exact.length);
 
     let step = 0;
     yield {
         stepNumber: step,
-        entities: cells(exact.map(() => 0), exact.map(() => "unvisited")),
+        entities: cells(
+            exact.map(() => 0),
+            exact.map(() => "unvisited"),
+        ),
         edges: [],
         description: `Prepare ${n} queries, keys and values with ${features} random features.`,
         codeLineNumber: 0,
@@ -158,9 +173,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: cells(exact, exact.map(() => "comparing")),
+        entities: cells(
+            exact,
+            exact.map(() => "comparing"),
+        ),
         edges: [],
         description: `Compute the exact softmax attention output for comparison.`,
+        codeLineNumber: 0,
+        layout: "matrix",
+        meta: { features, seed, exact, approx: [], error: 0 },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(
+            approx.map(() => 0),
+            exact.map(() => "idle"),
+        ),
+        edges: [],
+        description: `Sample ${features} random frequencies and phases from seed ${seed}.`,
         codeLineNumber: 1,
         layout: "matrix",
         meta: { features, seed, exact, approx: [], error: 0 },
@@ -169,9 +201,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: cells(approx, approx.map(() => "active")),
+        entities: cells(
+            approx,
+            approx.map(() => "active"),
+        ),
         edges: [],
-        description: `Project queries and keys into ${features} random Fourier features and combine linearly.`,
+        description: `Project each query and key into the ${features}-dimensional random feature map.`,
         codeLineNumber: 2,
         layout: "matrix",
         meta: { features, seed, exact, approx, error },
@@ -180,7 +215,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: cells(approx, approx.map(() => "sorted")),
+        entities: cells(
+            approx,
+            approx.map(() => "comparing"),
+        ),
+        edges: [],
+        description: `Normalize each query's weights by its projected denominator.`,
+        codeLineNumber: 4,
+        layout: "matrix",
+        meta: { features, seed, exact, approx, error },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(
+            approx,
+            approx.map(() => "active"),
+        ),
+        edges: [],
+        description: `Combine the values with the normalized weights to form the approximate output.`,
+        codeLineNumber: 5,
+        layout: "matrix",
+        meta: { features, seed, exact, approx, error },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: cells(
+            approx,
+            approx.map(() => "sorted"),
+        ),
         edges: [],
         description: `Done: mean absolute error from exact attention is ${error.toFixed(5)}.`,
         codeLineNumber: 3,
@@ -219,9 +285,24 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n m d)", space: "O(n m)" },
     defaultInput: {
-        queries: [[1, 0], [0, 1], [1, 1], [0.5, 0.5]],
-        keys: [[1, 0], [0, 1], [1, 1], [0.5, 0.5]],
-        values: [[1, 0], [0, 1], [1, 1], [0.5, 0.5]],
+        queries: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0.5, 0.5],
+        ],
+        keys: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0.5, 0.5],
+        ],
+        values: [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [0.5, 0.5],
+        ],
         features: 256,
         seed: 7,
     },

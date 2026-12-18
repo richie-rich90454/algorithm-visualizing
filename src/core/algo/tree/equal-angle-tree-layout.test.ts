@@ -112,9 +112,7 @@ describe("EqualAngleTreeLayout", () => {
             for (let i = 0; i < slices.length; i += 1) {
                 const current = slices[i] as { angle: number; width: number };
                 const next = slices[(i + 1) % slices.length] as { angle: number; width: number };
-                const gap = slices.length === 1
-                    ? TAU
-                    : (next.angle - current.angle + TAU) % TAU;
+                const gap = slices.length === 1 ? TAU : (next.angle - current.angle + TAU) % TAU;
                 expect(gap).toBeCloseTo((current.width + next.width) / 2, 6);
             }
         }
@@ -138,6 +136,21 @@ describe("EqualAngleTreeLayout", () => {
         for (let line = 0; line < lines; line += 1) {
             expect(seen.has(line)).toBe(true);
         }
+    });
+
+    it("terminates on a graph with a cycle", () => {
+        const cyclic = [
+            ...module.run({
+                edges: [
+                    ["A", "B"],
+                    ["B", "C"],
+                    ["C", "A"],
+                ],
+            }),
+        ] as unknown as Frame[];
+        expect(cyclic.length).toBeGreaterThan(0);
+        const last = cyclic[cyclic.length - 1] as Frame;
+        expect(last.meta.placed).toBe(3);
     });
 
     it("terminates and is deterministic", () => {

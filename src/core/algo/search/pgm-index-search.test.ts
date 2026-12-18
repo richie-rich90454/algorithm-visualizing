@@ -33,14 +33,19 @@ describe("PGM-Index Search", () => {
             const n = 1 + (next() % 40);
             const keys = Array.from({ length: n }, () => next() % 50).sort((a, b) => a - b);
             const epsilon = next() % 6;
-            const query = trial % 4 === 0 ? 100 + (next() % 10) : (next() % 50);
+            const query = trial % 4 === 0 ? 100 + (next() % 10) : next() % 50;
             const last = collect({ keys, query, epsilon }).at(-1) as VisualFrame;
             const result = Number(last.meta["result"]);
             if (keys.includes(query)) {
-                expect(result, `trial ${trial}: ${JSON.stringify({ keys, query, epsilon })}`).toBeGreaterThanOrEqual(0);
+                expect(
+                    result,
+                    `trial ${trial}: ${JSON.stringify({ keys, query, epsilon })}`,
+                ).toBeGreaterThanOrEqual(0);
                 expect(keys[result]).toBe(query);
             } else {
-                expect(result, `trial ${trial}: ${JSON.stringify({ keys, query, epsilon })}`).toBe(-1);
+                expect(result, `trial ${trial}: ${JSON.stringify({ keys, query, epsilon })}`).toBe(
+                    -1,
+                );
             }
         }
     });

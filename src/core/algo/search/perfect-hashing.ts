@@ -65,7 +65,11 @@ function lcg(seed: number): () => number {
     };
 }
 
-function makeBars(sizes: number[], collisionFlags: boolean[], states: Map<number, EntityState>): VisualEntity[] {
+function makeBars(
+    sizes: number[],
+    collisionFlags: boolean[],
+    states: Map<number, EntityState>,
+): VisualEntity[] {
     return sizes.map((size, index) => ({
         id: `bar-bucket-${index}`,
         type: "bar" as const,
@@ -147,6 +151,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { keys: m, prime: p, firstA, firstB, buckets: sizes, totalSlots, collisionBuckets },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(sizes, collisionFlags, new Map()),
+        edges: [],
+        description: `Picked universal coefficients a=${firstA}, b=${firstB} for the top-level hash.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { keys: m, prime: p, firstA, firstB },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(sizes, collisionFlags, new Map()),
+        edges: [],
+        description: `Distributed ${m} key(s) into ${buckets.length} top-level bucket(s).`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { keys: m, prime: p, buckets: sizes },
+    };
+    step += 1;
 
     const states = new Map<number, EntityState>();
     for (let index = 0; index < buckets.length; index += 1) {
@@ -156,7 +180,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(sizes, collisionFlags, states),
             edges: [],
             description: `Bucket ${index} holds ${sizes[index]} key(s) and gets a second-level table of ${secondSize[index]} slot(s).`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                bucket: index,
+                size: sizes[index] ?? 0,
+                tableSize: secondSize[index] ?? 0,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(sizes, collisionFlags, states),
+            edges: [],
+            description: `Searched coefficients a=${secondA[index]}, b=${secondB[index]} that separate bucket ${index}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: {
                 bucket: index,
@@ -167,6 +205,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeBars(sizes, collisionFlags, states),
+            edges: [],
+            description: `Stored the ${sizes[index]} key(s) of bucket ${index} at distinct second-level slots.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: { bucket: index, size: sizes[index] ?? 0, tableSize: secondSize[index] ?? 0 },
+        };
+        step += 1;
         states.set(index, collisionFlags[index] ? "comparing" : "sorted");
     }
 
@@ -174,8 +222,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(sizes, collisionFlags, states),
         edges: [],
-        description: `Perfect hash complete: ${m} key(s) map to distinct slots using ${totalSlots} total slots across ${buckets.length} bucket(s).`,
-        codeLineNumber: 5,
+        description: `Done: lookups recompute both hashes; ${m} key(s) map to distinct slots using ${totalSlots} total slots across ${buckets.length} bucket(s).`,
+        codeLineNumber: 6,
         layout: "array",
         meta: {
             keys: m,

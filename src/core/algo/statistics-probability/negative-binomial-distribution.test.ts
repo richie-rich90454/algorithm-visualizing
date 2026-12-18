@@ -16,7 +16,7 @@ function refPmf(k: number, r: number, p: number): number {
 }
 
 function checkFrames(frames: VisualFrame[], count: number): void {
-    expect(frames.length).toBe(count + 2);
+    expect(frames.length).toBe(3 * count + 2);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -90,7 +90,7 @@ describe("Negative binomial distribution", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(13);
+        expect(count).toBe(35);
         expect(generator.next().done).toBe(true);
     });
 });

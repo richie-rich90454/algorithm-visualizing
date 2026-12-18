@@ -179,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         reached
             ? `Done after ${trail.length} step(s): reached ${target}, but a walk gives no shortest-path guarantee.`
             : `Done after ${trail.length} step(s): the budget ran out before ${target}; a longer walk would only help on average.`,
-        { current, budget: maxSteps, trail: trail.join(" ") },
+        { current, budget: maxSteps, trail: trail.join(" "), reached },
     );
     step += 1;
 

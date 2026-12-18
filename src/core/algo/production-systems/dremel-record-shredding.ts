@@ -65,7 +65,12 @@ const DEFAULT_RECORDS: Row[] = [
 
 const COLUMN_NAMES = ["id", "Name.lang", "Name.code"] as const;
 
-function makeCells(columns: Entry[][], activeColumn: number, activeIndex: number, done: boolean): VisualEntity[] {
+function makeCells(
+    columns: Entry[][],
+    activeColumn: number,
+    activeIndex: number,
+    done: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     columns.forEach((entries, column) => {
         entries.forEach((entry, index) => {
@@ -105,9 +110,10 @@ function makeCells(columns: Entry[][], activeColumn: number, activeIndex: number
 /** The record shredding generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ShredInput | null) ?? {};
-    const records: Row[] = Array.isArray(task.records) && task.records.length > 0
-        ? task.records.slice(0, 6)
-        : DEFAULT_RECORDS;
+    const records: Row[] =
+        Array.isArray(task.records) && task.records.length > 0
+            ? task.records.slice(0, 6)
+            : DEFAULT_RECORDS;
     const columns: Entry[][] = [[], [], []];
     let step = 0;
 
@@ -129,9 +135,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: {
                 rows: COLUMN_NAMES.length,
                 cols,
-                rep: activeColumn >= 0 ? columns[activeColumn]?.[activeIndex]?.rep ?? -1 : -1,
-                def: activeColumn >= 0 ? columns[activeColumn]?.[activeIndex]?.def ?? -1 : -1,
-                column: activeColumn >= 0 ? COLUMN_NAMES[activeColumn] ?? "" : "",
+                rep: activeColumn >= 0 ? (columns[activeColumn]?.[activeIndex]?.rep ?? -1) : -1,
+                def: activeColumn >= 0 ? (columns[activeColumn]?.[activeIndex]?.def ?? -1) : -1,
+                column: activeColumn >= 0 ? (COLUMN_NAMES[activeColumn] ?? "") : "",
                 idLevels: columns[0]!.map((entry) => [entry.rep, entry.def]),
                 langLevels: columns[1]!.map((entry) => [entry.rep, entry.def]),
                 codeLevels: columns[2]!.map((entry) => [entry.rep, entry.def]),
@@ -149,11 +155,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return columns[column]!.length - 1;
     };
 
-    yield emit(`Schema: required id, repeated Name with optional lang and repeated code. ${records.length} record(s).`, 0, -1, -1);
+    yield emit(
+        `Schema: required id, repeated Name with optional lang and repeated code. ${records.length} record(s).`,
+        0,
+        -1,
+        -1,
+    );
 
     for (let r = 0; r < records.length; r += 1) {
         const record = records[r] ?? {};
-        yield emit(`Record ${r}: id ${record.id ?? 0} with ${record.names?.length ?? 0} Name element(s).`, 1, -1, -1);
+        yield emit(
+            `Record ${r}: id ${record.id ?? 0} with ${record.names?.length ?? 0} Name element(s).`,
+            1,
+            -1,
+            -1,
+        );
 
         const idValue = record.id ?? 0;
         const idIndex = push(0, { value: String(idValue), rep: 0, def: 0, isNull: false });
@@ -162,9 +178,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const names = Array.isArray(record.names) ? record.names : [];
         if (names.length === 0) {
             const langIndex = push(1, { value: "null", rep: 0, def: 0, isNull: true });
-            yield emit("No Name element exists, so lang is a null at definition 0.", 6, 1, langIndex);
+            yield emit(
+                "No Name element exists, so lang is a null at definition 0.",
+                6,
+                1,
+                langIndex,
+            );
             const codeIndex = push(2, { value: "null", rep: 0, def: 0, isNull: true });
-            yield emit("No Name element exists, so code is a null at definition 0.", 7, 2, codeIndex);
+            yield emit(
+                "No Name element exists, so code is a null at definition 0.",
+                7,
+                2,
+                codeIndex,
+            );
             continue;
         }
 
@@ -201,7 +227,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const codes = Array.isArray(name.codes) ? name.codes : [];
             if (codes.length === 0) {
                 const codeIndex = push(2, { value: "null", rep: baseRep, def: 1, isNull: true });
-                yield emit(`code is empty, so emit a null at repetition ${baseRep} and definition 1.`, 7, 2, codeIndex);
+                yield emit(
+                    `code is empty, so emit a null at repetition ${baseRep} and definition 1.`,
+                    7,
+                    2,
+                    codeIndex,
+                );
             } else {
                 for (let c = 0; c < codes.length; c += 1) {
                     const rep = c === 0 ? baseRep : 2;

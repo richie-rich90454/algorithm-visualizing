@@ -63,7 +63,11 @@ function makeBars(weights: number[], active: number, done: boolean): VisualEntit
         type: "bar" as const,
         label: weight.toFixed(5),
         value: weight,
-        state: done ? ("sorted" as EntityState) : index === active ? ("comparing" as EntityState) : ("idle" as EntityState),
+        state: done
+            ? ("sorted" as EntityState)
+            : index === active
+              ? ("comparing" as EntityState)
+              : ("idle" as EntityState),
         x: 0,
         y: 0,
         width: 0,
@@ -89,12 +93,14 @@ function maxExactnessError(n: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const n = typeof task.nodes === "number" && Number.isFinite(task.nodes)
-        ? Math.max(2, Math.min(8, Math.round(task.nodes)))
-        : DEFAULT_NODES;
-    const power = typeof task.samplePower === "number" && Number.isFinite(task.samplePower)
-        ? Math.max(0, Math.min(2 * n - 1, Math.round(task.samplePower)))
-        : Math.min(DEFAULT_POWER, 2 * n - 1);
+    const n =
+        typeof task.nodes === "number" && Number.isFinite(task.nodes)
+            ? Math.max(2, Math.min(8, Math.round(task.nodes)))
+            : DEFAULT_NODES;
+    const power =
+        typeof task.samplePower === "number" && Number.isFinite(task.samplePower)
+            ? Math.max(0, Math.min(2 * n - 1, Math.round(task.samplePower)))
+            : Math.min(DEFAULT_POWER, 2 * n - 1);
 
     const weights = Array.from({ length: n }, () => Math.PI / n);
     const nodes = Array.from({ length: n }, (_, i) => nodeAt(i + 1, n));
@@ -130,13 +136,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < n; i += 1) {
         const node = nodes[i] ?? 0;
         const contribution = (weights[i] ?? 0) * Math.pow(node, power);
+        yield {
+            stepNumber: step,
+            entities: makeBars(weights, i, false),
+            edges: [],
+            description: `Node ${i + 1} at cos(${(Math.PI * (2 * (i + 1) - 1)) / (2 * n)}) = ${node.toFixed(5)}: weight times x^${power} is ${contribution.toFixed(6)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: meta(i, false),
+        };
+        step += 1;
         running += contribution;
         yield {
             stepNumber: step,
             entities: makeBars(weights, i, false),
             edges: [],
-            description: `Node ${i + 1} at cos(${(Math.PI * (2 * (i + 1) - 1)) / (2 * n)}) = ${node.toFixed(5)} contributes weight times x^${power} = ${contribution.toFixed(6)}.`,
-            codeLineNumber: i === n - 1 ? 4 : 3,
+            description: `Added node ${i + 1}: the running quadrature sum is ${running.toFixed(8)}.`,
+            codeLineNumber: 2,
             layout: "array",
             meta: meta(i, false),
         };
@@ -145,10 +161,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
+        entities: makeBars(weights, -1, false),
+        edges: [],
+        description: `Quadrature sum ${running.toFixed(8)} versus exact moment ${exact.toFixed(8)}; exactness verified up to degree ${2 * n - 1}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: meta(-1, false),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
         entities: makeBars(weights, -1, true),
         edges: [],
-        description: `Integral of x^${power} over the Chebyshev weight is ${running.toFixed(8)} versus exact ${exact.toFixed(8)}; all degrees up to ${2 * n - 1} are exact.`,
-        codeLineNumber: 6,
+        description: `Done: ${n} node(s) with weight pi/${n}; exactness error ${Math.abs(running - exact).toExponential(2)}.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: meta(-1, true),
     };
@@ -187,13 +213,10 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "choose the number of nodes n",
-        "for i from 1 to n set node i to cos((2i-1)pi/(2n))",
-        "set every weight to pi/n",
-        "initialize the quadrature sum to zero",
-        "for each node add weight times f(node) to the sum",
-        "compare the sum with the exact moment of a test monomial",
-        "verify exactness on Chebyshev polynomials up to degree 2n-1",
+        "choose the number of nodes n; set node i to cos((2i-1)pi/(2n)), every weight to pi/n, and the sum to zero",
+        "for each node compute weight times f(node)",
+        "add the contribution to the running sum",
+        "compare the sum with the exact moment and verify exactness up to degree 2n-1",
         "done: report nodes, weights, and the exactness error",
     ],
 };

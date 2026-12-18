@@ -77,8 +77,12 @@ describe("CutAndChooseCakeCutting", () => {
             const chosen = String(last?.meta.chosen);
             if (bLeft >= 100 - bLeft) expect(chosen).toBe("left");
             else expect(chosen).toBe("right");
-            expect(Number(last?.meta.bobValue)).toBeGreaterThanOrEqual(Number(last?.meta.bobOther) - 1e-6);
-            expect(Number(last?.meta.aliceValue)).toBeGreaterThanOrEqual(Number(last?.meta.aliceOther) - 1e-6);
+            expect(Number(last?.meta.bobValue)).toBeGreaterThanOrEqual(
+                Number(last?.meta.bobOther) - 1e-6,
+            );
+            expect(Number(last?.meta.aliceValue)).toBeGreaterThanOrEqual(
+                Number(last?.meta.aliceOther) - 1e-6,
+            );
         }
     });
 

@@ -112,7 +112,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     /** Swap two slots and show the result. */
-    function* swap(i: number, j: number, description: string, line: number): Generator<VisualFrame, void, unknown> {
+    function* swap(
+        i: number,
+        j: number,
+        description: string,
+        line: number,
+    ): Generator<VisualFrame, void, unknown> {
         const left = arr[i] as number;
         const right = arr[j] as number;
         arr[i] = right;
@@ -215,7 +220,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const parent = parentOf(target);
                 comparisons += 1;
                 if ((arr[target] as number) < (arr[parent] as number)) {
-                    yield* swap(target, parent, "Grandchild is below its parent – fix the pair.", 4);
+                    yield* swap(
+                        target,
+                        parent,
+                        "Grandchild is below its parent – fix the pair.",
+                        4,
+                    );
                 }
                 index = target;
             } else {

@@ -169,7 +169,11 @@ function probabilitiesOf(state: { re: number[]; im: number[] }): number[] {
     return state.re.map((re, i) => re * re + state.im[i]! * state.im[i]!);
 }
 
-function makeBars(state: { re: number[]; im: number[] }, highlight: number, done: boolean): VisualEntity[] {
+function makeBars(
+    state: { re: number[]; im: number[] },
+    highlight: number,
+    done: boolean,
+): VisualEntity[] {
     return state.re.map((re, index) => {
         const im = state.im[index]!;
         const probability = re * re + im * im;
@@ -195,7 +199,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FiveQubitInput | null) ?? {};
     const logical: 0 | 1 = task.logical === 1 ? 1 : 0;
     const errorQubit = Math.min(N - 1, Math.max(0, Math.floor(Number(task.errorQubit ?? 2)) || 0));
-    const errorType: P = task.errorType === "X" || task.errorType === "Y" || task.errorType === "Z" ? task.errorType : "X";
+    const errorType: P =
+        task.errorType === "X" || task.errorType === "Y" || task.errorType === "Z"
+            ? task.errorType
+            : "X";
     const table = buildSyndromeTable();
 
     const codeword = encode(logical);
@@ -206,7 +213,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Encoded logical |${logical}> into five qubits; a superposition of eight codewords.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { logical, errorQubit, errorType, syndrome: "0000", identifiedError: "", fidelity: 1, correctable: true, probabilities: probabilitiesOf(codeword), storedPairs: table.size },
+        meta: {
+            logical,
+            errorQubit,
+            errorType,
+            syndrome: "0000",
+            identifiedError: "",
+            fidelity: 1,
+            correctable: true,
+            probabilities: probabilitiesOf(codeword),
+            storedPairs: table.size,
+        },
     };
 
     let checkOk = true;
@@ -222,7 +239,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `All four stabilizer measurements return +1: the state is a valid codeword (${checkOk ? "verified" : "check failed"}).`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { logical, errorQubit, errorType, syndrome: "0000", identifiedError: "", fidelity: 1, stabilizersPassed: checkOk },
+        meta: {
+            logical,
+            errorQubit,
+            errorType,
+            syndrome: "0000",
+            identifiedError: "",
+            fidelity: 1,
+            stabilizersPassed: checkOk,
+        },
     };
 
     const errorStr: P[] = ["I", "I", "I", "I", "I"];
@@ -237,7 +262,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `A ${errorType} error on qubit ${errorQubit} perturbs the encoded state.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { logical, errorQubit, errorType, syndrome: "0000", identifiedError: "", fidelity: fidelity(codeword, damaged), correctable: true },
+        meta: {
+            logical,
+            errorQubit,
+            errorType,
+            syndrome: "0000",
+            identifiedError: "",
+            fidelity: fidelity(codeword, damaged),
+            correctable: true,
+        },
     };
 
     const syndrome = syndromeOf(errorStr);

@@ -60,17 +60,20 @@ function readInitiator(raw: unknown): number[][] {
     const rows: number[][] = [];
     for (const row of raw) {
         if (!Array.isArray(row) || row.length !== 2) return DEFAULT_INITIATOR;
-        rows.push(row.map((x) => Math.max(0, Math.min(1, Number.isFinite(Number(x)) ? Number(x) : 0))));
+        rows.push(
+            row.map((x) => Math.max(0, Math.min(1, Number.isFinite(Number(x)) ? Number(x) : 0))),
+        );
     }
     return rows;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        initiator?: number[][];
-        iterations?: number;
-        seed?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            initiator?: number[][];
+            iterations?: number;
+            seed?: number;
+        } | null) ?? {};
     const initiator = readInitiator(task.initiator);
     const levels = Math.max(1, Math.min(4, Math.floor(task.iterations ?? 3)));
     const seed = Math.floor(task.seed ?? 7);
@@ -97,7 +100,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const paint = (pair: [string, string] | null): void => {
         for (const n of nodes) {
             const isPair = pair !== null && (n.label === pair[0] || n.label === pair[1]);
-            n.state = (isPair ? "comparing" : (degree.get(n.label) ?? 0) > 0 ? "visited" : "unvisited") as EntityState;
+            n.state = (
+                isPair ? "comparing" : (degree.get(n.label) ?? 0) > 0 ? "visited" : "unvisited"
+            ) as EntityState;
         }
         for (const e of currentEdges) e.state = "path";
     };
@@ -123,7 +128,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield snap(`Kronecker graph with ${levels} level(s), initiator probabilities ${initiator.flat().join(", ")}.`, 0);
+    yield snap(
+        `Kronecker graph with ${levels} level(s), initiator probabilities ${initiator.flat().join(", ")}.`,
+        0,
+    );
     yield snap(`Create ${size} vertices labeled by their ${levels}-bit strings.`, 1);
 
     const totalPairs = (size * (size - 1)) / 2;

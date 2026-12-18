@@ -78,9 +78,13 @@ describe("Dynamic Transitive Closure", () => {
             expectedAfter.push(closurePairs(input.vertices, edges));
         }
         for (const frame of frames.slice(0, expectedAfter.length)) {
-            expect(frame.meta["reachablePairs"]).toBe(expectedAfter[Number(frame.meta["updateIndex"])]);
+            expect(frame.meta["reachablePairs"]).toBe(
+                expectedAfter[Number(frame.meta["updateIndex"])],
+            );
         }
-        expect(frames[frames.length - 1]?.meta["reachablePairs"]).toBe(expectedAfter[expectedAfter.length - 1]);
+        expect(frames[frames.length - 1]?.meta["reachablePairs"]).toBe(
+            expectedAfter[expectedAfter.length - 1],
+        );
     });
 
     it("handles insertions that create new cycles", () => {
@@ -106,7 +110,9 @@ describe("Dynamic Transitive Closure", () => {
             expectedAfter.push(closurePairs(vertices, edges));
         }
         for (const frame of frames.slice(0, expectedAfter.length)) {
-            expect(frame.meta["reachablePairs"]).toBe(expectedAfter[Number(frame.meta["updateIndex"])]);
+            expect(frame.meta["reachablePairs"]).toBe(
+                expectedAfter[Number(frame.meta["updateIndex"])],
+            );
         }
     });
 

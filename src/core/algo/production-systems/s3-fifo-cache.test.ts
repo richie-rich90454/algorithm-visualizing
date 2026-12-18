@@ -72,8 +72,9 @@ function checkFrames(frames: VisualFrame[], requests: number[]): void {
         expect(frame.codeLineNumber).toBeLessThan(mod.pseudocode?.length ?? 0);
         const small = frame.meta["small"] as number[];
         const main = frame.meta["main"] as number[];
-        const settled = [0, 1, 2, 3, 9].includes(frame.codeLineNumber ?? -1);
-        if (settled) expect(small.length + main.length).toBeLessThanOrEqual(Number(frame.meta["capacity"]));
+        const settled = [0, 5].includes(frame.codeLineNumber ?? -1);
+        if (settled)
+            expect(small.length + main.length).toBeLessThanOrEqual(Number(frame.meta["capacity"]));
     });
 }
 

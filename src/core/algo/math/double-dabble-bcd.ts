@@ -79,7 +79,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description,
         codeLineNumber,
         layout: "grid",
-        meta: { n, bits: bits.slice(), digits: digits.slice(), decimal: decimalValue(digits), ...meta },
+        meta: {
+            n,
+            bits: bits.slice(),
+            digits: digits.slice(),
+            decimal: decimalValue(digits),
+            ...meta,
+        },
     });
 
     yield frame(`Convert ${n} from binary to BCD with ${width} decimal digit(s).`, 0);
@@ -97,7 +103,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         yield frame(
-            added.size > 0 ? "Digits of 5 or more had 3 added." : "No digit is 5 or more, so nothing is added.",
+            added.size > 0
+                ? "Digits of 5 or more had 3 added."
+                : "No digit is 5 or more, so nothing is added.",
             2,
             added,
         );
@@ -113,12 +121,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         digits[digits.length - 1] = (digits[digits.length - 1] as number) | bit;
         yield frame(`Insert ${bit} at the bottom of the register.`, 4, new Map(), { bit });
 
-        yield frame(`Digits are now ${digits.join("")} (${decimalValue(digits)}).`, 5);
+        yield frame(`Digits are now ${digits.join("")} (${decimalValue(digits)}).`, 4);
         processed = i + 1;
-        yield frame(`Bit ${i} consumed; ${i + 1} of ${bits.length} done.`, 6);
+        yield frame(`Bit ${i} consumed; ${i + 1} of ${bits.length} done.`, 4);
     }
 
-    yield frame(`Done: ${n} in BCD is ${digits.join(" ")}.`, 7, new Map(), { bcd: digits.join("") });
+    yield frame(`Done: ${n} in BCD is ${digits.join(" ")}.`, 5, new Map(), {
+        bcd: digits.join(""),
+    });
 }
 
 const module: AlgorithmModule = {
@@ -134,9 +144,7 @@ const module: AlgorithmModule = {
         "for each binary bit from most significant to least",
         "for each BCD digit of 5 or more, add 3",
         "shift the BCD register left by one bit",
-        "insert the current binary bit at the bottom",
-        "record the digits after this bit",
-        "repeat until every bit is consumed",
+        "insert the current bit, record the digits, and count it consumed",
         "done: the BCD digits spell the decimal value",
     ],
     education: {

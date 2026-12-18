@@ -32,7 +32,12 @@ interface DilationInput {
     state?: [number, number];
 }
 
-function makeBars(joint: number[], reduced: number[], direct: number[], stage: string): VisualEntity[] {
+function makeBars(
+    joint: number[],
+    reduced: number[],
+    direct: number[],
+    stage: string,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     joint.forEach((amplitude, index) => {
         entities.push({
@@ -88,7 +93,10 @@ function completeBasis(columns: number[][]): number[][] {
         vector[axis] = 1;
         for (let pass = 0; pass < 2; pass += 1) {
             for (const column of basis) {
-                const dot = vector.reduce((sum, value, index) => sum + value * (column[index] ?? 0), 0);
+                const dot = vector.reduce(
+                    (sum, value, index) => sum + value * (column[index] ?? 0),
+                    0,
+                );
                 vector = vector.map((value, index) => value - dot * (column[index] ?? 0));
             }
         }
@@ -144,7 +152,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         k0[1]! * k0[1]! + k1[1]! * k1[1]!,
         k0[0]! * k0[1]! + k1[0]! * k1[1]!,
     ];
-    const error = Math.max(...reduced.map((value, index) => Math.abs(value - (direct[index] ?? 0))));
+    const error = Math.max(
+        ...reduced.map((value, index) => Math.abs(value - (direct[index] ?? 0))),
+    );
     const unitaryError = Math.max(
         ...Array.from({ length: 4 }, (_, i) =>
             Array.from({ length: 4 }, (_, j) => {
@@ -190,7 +200,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Amplitude damping with gamma ${gamma.toFixed(2)} on state (${psi[0].toFixed(2)}, ${psi[1].toFixed(2)}).`,
         0,
         "none",
-    );    yield emit("Embed each Kraus operator as a column block of the isometry.", 1, "none");
+    );
+    yield emit("Embed each Kraus operator as a column block of the isometry.", 1, "none");
     yield emit(
         `Complete the two isometry columns to a unitary (Gram-Schmidt, defect ${unitaryError.toExponential(1)}).`,
         2,

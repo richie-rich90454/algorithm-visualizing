@@ -92,7 +92,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const paint = (victim: string | null): void => {
         for (const node of nodes) {
-            node.state = victim === null ? "sorted" : node.label === victim ? "swapped" : "unvisited";
+            node.state =
+                victim === null ? "sorted" : node.label === victim ? "swapped" : "unvisited";
             node.metadata = { label: node.label, chips: chips.get(node.label) ?? 0 };
         }
         for (const edge of edges) edge.state = "idle";
@@ -132,7 +133,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let hitLimit = false;
     for (;;) {
         const victim = labels.find(
-            (v) => v !== sink && adjacency[v].length > 0 && (chips.get(v) as number) >= adjacency[v].length,
+            (v) =>
+                v !== sink &&
+                adjacency[v].length > 0 &&
+                (chips.get(v) as number) >= adjacency[v].length,
         );
         if (victim === undefined) {
             stable = true;
@@ -163,7 +167,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     paint(null);
     yield snap(
-        stable ? "No unstable vertex remains – stabilization complete." : "Toppling guard reached – stopping.",
+        stable
+            ? "No unstable vertex remains – stabilization complete."
+            : "Toppling guard reached – stopping.",
         3,
         { topplings, stable },
     );

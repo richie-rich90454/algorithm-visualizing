@@ -68,7 +68,9 @@ describe("Proxmap Search", () => {
         const values = last?.entities.map((entity) => entity.value as number) ?? [];
         expect([...values].sort((a, b) => a - b)).toEqual([...ARRAY].sort((a, b) => a - b));
 
-        const bucketByPosition = (last?.entities ?? []).map((entity) => entity.metadata["bucket"] as number);
+        const bucketByPosition = (last?.entities ?? []).map(
+            (entity) => entity.metadata["bucket"] as number,
+        );
         const expected = values.map((value) => bucketOf(value, ARRAY));
         expect(bucketByPosition).toEqual(expected);
 

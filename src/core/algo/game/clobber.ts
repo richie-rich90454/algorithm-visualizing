@@ -69,7 +69,14 @@ function legalMoves(board: number[], rows: number, cols: number, player: number)
                 [r, c + 1],
             ];
             for (const [nr, nc] of steps) {
-                if (nr === undefined || nc === undefined || nr < 0 || nr >= rows || nc < 0 || nc >= cols) {
+                if (
+                    nr === undefined ||
+                    nc === undefined ||
+                    nr < 0 ||
+                    nr >= rows ||
+                    nc < 0 ||
+                    nc >= cols
+                ) {
                     continue;
                 }
                 const to = nr * cols + nc;
@@ -120,13 +127,25 @@ function solveWithMemo(
     return winning;
 }
 
-function cells(board: number[], rows: number, cols: number, from: number, to: number): VisualEntity[] {
+function cells(
+    board: number[],
+    rows: number,
+    cols: number,
+    from: number,
+    to: number,
+): VisualEntity[] {
     return board.map((value, index) => ({
         id: `cell-${index}`,
         type: "cell" as const,
         label: value === BLACK ? "B" : value === WHITE ? "W" : "",
         value,
-        state: (index === to ? "active" : index === from ? "comparing" : value === EMPTY ? "idle" : "visited") as VisualEntity["state"],
+        state: (index === to
+            ? "active"
+            : index === from
+              ? "comparing"
+              : value === EMPTY
+                ? "idle"
+                : "visited") as VisualEntity["state"],
         x: index % cols,
         y: Math.floor(index / cols),
         width: 0,
@@ -195,25 +214,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!move) {
             continue;
         }
-        shown = applyMove(shown, move.from, move.to, move.player);
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: cells(shown, rows, cols, move.from, move.to),
             edges: [],
-            description: `Ply ${ply + 1}: ${move.player === BLACK ? "Black" : "White"} moves from cell ${move.from} onto cell ${move.to}, capturing the stone there.`,
+            description: `Ply ${ply + 1}: ${move.player === BLACK ? "Black" : "White"} has captures available; the solver keeps one that leaves the opponent losing.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows, cols, ply: ply + 1, from: move.from, to: move.to, player: move.player },
+        };
+        shown = applyMove(shown, move.from, move.to, move.player);
+        yield {
+            stepNumber: step++,
+            entities: cells(shown, rows, cols, move.from, move.to),
+            edges: [],
+            description: `Applied the capture: cell ${move.from} empties and cell ${move.to} turns ${move.player === BLACK ? "black" : "white"}.`,
             codeLineNumber: 2,
             layout: "grid",
             meta: { rows, cols, ply: ply + 1, from: move.from, to: move.to, player: move.player },
         };
-        step += 1;
     }
 
     const winner = blackWins ? "Black" : "White";
     yield {
+        stepNumber: step++,
+        entities: cells(shown, rows, cols, -1, -1),
+        edges: [],
+        description: `The memoized solver marked ${memo.size} board states, classifying each as winning or losing for the player to move.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { rows, cols, states: memo.size, plies: moves.length, blackWins },
+    };
+    yield {
+        stepNumber: step++,
+        entities: cells(shown, rows, cols, -1, -1),
+        edges: [],
+        description: `Replayed one optimal line of ${moves.length} capture(s) from the memoized values.`,
+        codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows, cols, states: memo.size, plies: moves.length, blackWins },
+    };
+    yield {
         stepNumber: step,
         entities: cells(shown, rows, cols, -1, -1),
         edges: [],
-        description: `Under optimal play ${winner} wins; the memoized search classified ${memo.size} board states.`,
+        description: `Done: under optimal play ${winner} wins; the memoized search classified ${memo.size} board states.`,
         codeLineNumber: 5,
         layout: "grid",
         meta: { rows, cols, winner: blackWins ? 1 : 2, states: memo.size, plies: moves.length },
@@ -256,11 +301,9 @@ const module: AlgorithmModule = {
         "parse the board into black, white, and empty cells",
         "list all captures where a stone meets an adjacent opponent stone",
         "apply a capture by emptying the origin and recoloring the target",
-        "mark a position losing when the player to move has no capture",
-        "mark it winning when some capture leaves the opponent losing",
-        "memoize each board and player pair",
-        "extract one optimal line of captures",
-        "report which player wins under optimal play",
+        "mark a position losing without a capture, winning if one leaves the opponent losing",
+        "memoize each board and player pair and extract one optimal line",
+        "done: report which player wins under optimal play",
     ],
 };
 

@@ -89,6 +89,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     // Scan every position in order.
+    let found = -1;
     for (let i = 0; i < arr.length; i += 1) {
         const value = arr[i];
         if (value === undefined) {
@@ -111,6 +112,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         // Found it – celebrate and stop early.
         if (value === target) {
+            found = i;
             const foundStates = new Map<number, EntityState>([[i, "sorted"]]);
             yield {
                 stepNumber: step,
@@ -121,42 +123,61 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 layout: "array",
                 meta: { comparisons, target, foundIndex: i },
             };
-            return;
+            step += 1;
+            break;
         }
+
+        // Not a match – advance to the next element.
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr, new Map<number, EntityState>([[i, "visited"]])),
+            edges: [],
+            description: `${value} is not ${target} – advancing to index ${i + 1}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { comparisons, target },
+        };
+        step += 1;
     }
 
-    // Exhausted the array without a match.
+    // Report the final result, whether the target was found or absent.
+    const finalStates = new Map<number, EntityState>();
+    if (found >= 0) finalStates.set(found, "sorted");
     yield {
         stepNumber: step,
-        entities: makeBars(arr),
+        entities: makeBars(arr, finalStates),
         edges: [],
-        description: `${target} is not in the array – checked all ${comparisons} elements.`,
-        codeLineNumber: 3,
+        description:
+            found >= 0
+                ? `Done: ${target} is at index ${found} after ${comparisons} comparisons.`
+                : `Done: ${target} is not in the array – checked all ${comparisons} elements.`,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { comparisons, target },
+        meta: { comparisons, target, foundIndex: found },
     };
 }
 
 /** The Linear Search module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Check each element in order until the target is found or the array ends. It needs no ordering and works on any collection.",
-        "invariants": [
-            "All positions before the current index have been checked and do not match."
-        ],
-        "correctness": "By induction the scan never skips an unchecked element; if a match exists it is eventually examined, and if the loop ends no match exists.",
-        "complexityRationale": "At most n comparisons, O(n) worst and average time; O(1) best case when the first element matches. Space is O(1).",
-        "uses": [
+        intuition:
+            "Check each element in order until the target is found or the array ends. It needs no ordering and works on any collection.",
+        invariants: ["All positions before the current index have been checked and do not match."],
+        correctness:
+            "By induction the scan never skips an unchecked element; if a match exists it is eventually examined, and if the loop ends no match exists.",
+        complexityRationale:
+            "At most n comparisons, O(n) worst and average time; O(1) best case when the first element matches. Space is O(1).",
+        uses: [
             "Small or unsorted collections",
             "Searching linked lists where random access is unavailable",
-            "A baseline for measuring faster search structures"
+            "A baseline for measuring faster search structures",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 2",
-            "Sedgewick and Wayne, Algorithms, Section 1.1"
+            "Sedgewick and Wayne, Algorithms, Section 1.1",
         ],
-        "workedExample": "Search for 7 in [4, 9, 7, 2]. Compare 4, then 9, then 7; return index 2. Searching for 5 exhausts all four elements and returns not found."
+        workedExample:
+            "Search for 7 in [4, 9, 7, 2]. Compare 4, then 9, then 7; return index 2. Searching for 5 exhausts all four elements and returns not found.",
     },
     id: "linear-search",
     name: "Linear Search",
@@ -168,10 +189,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with i ← 0 at the left edge of the array",
-        "for i ← 0 to n-1: compare A[i] with target",
-        "if A[i] = target: return index i as the match",
-        "if loop ends with no match: report target absent",
-        "done: return found index or not-present result",
+        "compare A[i] with target",
+        "if A[i] = target: stop with the match index",
+        "otherwise advance i and continue while i < n",
+        "done: return the found index or report the target absent",
     ],
 };
 

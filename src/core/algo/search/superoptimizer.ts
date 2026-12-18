@@ -126,12 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "cell" as const,
             label: `x${x}: ${value}/${target[x]}`,
             value,
-            state:
-                value === target[x]
-                    ? "sorted"
-                    : x === firstMismatch
-                      ? "comparing"
-                      : "error",
+            state: value === target[x] ? "sorted" : x === firstMismatch ? "comparing" : "error",
             x: 0,
             y: 0,
             width: 0,
@@ -166,7 +161,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let length = 1; length <= maxLength; length += 1) {
         yield frame([], [], `Try every program of length ${length}.`, 1, { length });
-        yield frame([], [], `Enumerate the ${OPERATIONS.length ** length} sequences of length ${length}.`, 2, { length });
+        yield frame(
+            [],
+            [],
+            `Enumerate the ${OPERATIONS.length ** length} sequences of length ${length}.`,
+            2,
+            { length },
+        );
 
         for (const program of sequences(length)) {
             candidates += 1;
@@ -240,7 +241,7 @@ const module: AlgorithmModule = {
             "Schkufza, Sharma, and Aiken, Stochastic superoptimization, ASPLOS, 2013",
         ],
         workedExample:
-            "The default target is x XOR (x << 1). Shifting the accumulator left and then xoring the original input reproduces it for every 3-bit x, so [shl; xor x] is found at length 2.",
+            "The default target is x XOR (x << 1). Doubling the accumulator (add x, or shl) and then xoring the original input reproduces it for every 3-bit x, so the enumeration finds [add x; xor x] at length 2 before it reaches [shl; xor x].",
     },
     id: "superoptimizer",
     name: "Enumerative Superoptimizer",

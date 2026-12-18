@@ -7,7 +7,7 @@ import mod from "./randomized-benchmarking";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(7);
+    expect(frames.length).toBe(18);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -73,8 +73,8 @@ describe("RandomizedBenchmarking", () => {
 
     it("every sequence inverts to the identity", () => {
         const frames = [...mod.run({ p: 0.03 })];
-        for (let i = 1; i < 6; i += 1) {
-            expect(frames[i]?.meta["returnsIdentity"]).toBe(true);
+        for (let i = 0; i < 5; i += 1) {
+            expect(frames[3 * i + 2]?.meta["returnsIdentity"]).toBe(true);
         }
     });
 
@@ -82,7 +82,7 @@ describe("RandomizedBenchmarking", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(7);
+        expect(count).toBe(18);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -84,9 +84,7 @@ function gain(node: TreeNode, valueIndex: number, classes: number): number {
     }
     const eqTotal = eq.reduce((sum, count) => sum + count, 0);
     const restTotal = rest.reduce((sum, count) => sum + count, 0);
-    return parentH
-        - (eqTotal / n) * entropy(eq)
-        - (restTotal / n) * entropy(rest);
+    return parentH - (eqTotal / n) * entropy(eq) - (restTotal / n) * entropy(rest);
 }
 
 /** Assign x positions by leaf slot and y positions by depth. */
@@ -115,7 +113,10 @@ function layoutTree(nodes: TreeNode[]): Map<number, { x: number; y: number }> {
 }
 
 /** Build node and edge entities for the current tree. */
-function makeTree(nodes: TreeNode[], activeId: number): { entities: VisualEntity[]; edges: VisualEdge[] } {
+function makeTree(
+    nodes: TreeNode[],
+    activeId: number,
+): { entities: VisualEntity[]; edges: VisualEdge[] } {
     const positions = layoutTree(nodes);
     const entities: VisualEntity[] = nodes.map((node) => {
         const position = positions.get(node.id) ?? { x: 0, y: 0 };
@@ -165,22 +166,36 @@ function makeTree(nodes: TreeNode[], activeId: number): { entities: VisualEntity
 
 /** Learn a Hoeffding tree from a stream, emitting one frame per stage. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             examples?: Array<[number, number]>;
             delta?: number;
             gracePeriod?: number;
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const examples: Array<[number, number]> = task.examples ?? [
-        [0, 0], [1, 1], [2, 1], [0, 0], [1, 1], [2, 1],
-        [0, 0], [1, 1], [2, 1], [0, 0], [1, 0], [2, 1],
-        [0, 0], [1, 1], [2, 0], [0, 0], [1, 1], [2, 1],
+        [0, 0],
+        [1, 1],
+        [2, 1],
+        [0, 0],
+        [1, 1],
+        [2, 1],
+        [0, 0],
+        [1, 1],
+        [2, 1],
+        [0, 0],
+        [1, 0],
+        [2, 1],
+        [0, 0],
+        [1, 1],
+        [2, 0],
+        [0, 0],
+        [1, 1],
+        [2, 1],
     ];
-    const delta = typeof task.delta === "number" && task.delta > 0 && task.delta < 1 ? task.delta : 0.1;
-    const gracePeriod = typeof task.gracePeriod === "number"
-        ? Math.max(1, Math.floor(task.gracePeriod))
-        : 5;
+    const delta =
+        typeof task.delta === "number" && task.delta > 0 && task.delta < 1 ? task.delta : 0.1;
+    const gracePeriod =
+        typeof task.gracePeriod === "number" ? Math.max(1, Math.floor(task.gracePeriod)) : 5;
 
     const values = [...new Set(examples.map(([x]) => x))].sort((a, b) => a - b);
     const labels = [...new Set(examples.map(([, y]) => y))].sort((a, b) => a - b);
@@ -192,15 +207,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const emptyCounts = (): number[][] =>
         Array.from({ length: valuesCount }, () => new Array<number>(classes).fill(0));
 
-    const nodes: TreeNode[] = [{
-        id: 0,
-        depth: 0,
-        counts: emptyCounts(),
-        total: 0,
-        splitValue: null,
-        children: null,
-        parent: null,
-    }];
+    const nodes: TreeNode[] = [
+        {
+            id: 0,
+            depth: 0,
+            counts: emptyCounts(),
+            total: 0,
+            splitValue: null,
+            children: null,
+            parent: null,
+        },
+    ];
 
     const route = (x: number): number => {
         let id = 0;
@@ -260,19 +277,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const leafId = route(x);
         const leaf = nodes[leafId];
 
-        yield emit(
-            `Example ${i + 1}: begin processing (x = ${x}, class = ${y}).`,
-            1,
-            leafId,
-            { example: i + 1, x, label: y },
-        );
+        yield emit(`Example ${i + 1}: begin processing (x = ${x}, class = ${y}).`, 1, leafId, {
+            example: i + 1,
+            x,
+            label: y,
+        });
 
-        yield emit(
-            `Routed the example down the split tests to leaf ${leafId}.`,
-            2,
+        yield emit(`Routed the example down the split tests to leaf ${leafId}.`, 1, leafId, {
+            example: i + 1,
+            x,
+            label: y,
             leafId,
-            { example: i + 1, x, label: y, leafId },
-        );
+        });
 
         if (leaf) {
             leaf.counts[v] = leaf.counts[v] ?? new Array<number>(classes).fill(0);
@@ -282,16 +298,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             leaf.total += 1;
         }
 
-        yield emit(
-            `Updated leaf ${leafId} to ${leaf?.total ?? 0} examples.`,
-            3,
-            leafId,
-            { example: i + 1, x, label: y, leafTotal: leaf?.total ?? 0 },
-        );
+        yield emit(`Updated leaf ${leafId} to ${leaf?.total ?? 0} examples.`, 2, leafId, {
+            example: i + 1,
+            x,
+            label: y,
+            leafTotal: leaf?.total ?? 0,
+        });
 
         yield emit(
             `Recomputed the information gain of every candidate one-vs-rest split at leaf ${leafId}.`,
-            4,
+            2,
             leafId,
             { example: i + 1, leafTotal: leaf?.total ?? 0 },
         );
@@ -314,7 +330,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield emit(
             `Best gain ${bestGain.toFixed(4)} on value ${values[bestValue] ?? 0}; second best ${secondGain.toFixed(4)}.`,
-            5,
+            3,
             leafId,
             { example: i + 1, bestGain, secondGain, bestValue: values[bestValue] ?? 0 },
         );
@@ -325,21 +341,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield emit(
             `Hoeffding bound after ${n} examples: epsilon = ${epsilon.toFixed(4)}.`,
-            6,
+            3,
             leafId,
             { example: i + 1, epsilon, leafTotal: n },
         );
 
-        const shouldSplit = leaf !== null
-            && leaf.splitValue === null
-            && n >= gracePeriod
-            && bestGain - secondGain > epsilon;
+        const shouldSplit =
+            leaf !== null &&
+            leaf.splitValue === null &&
+            n >= gracePeriod &&
+            bestGain - secondGain > epsilon;
 
         yield emit(
             shouldSplit
                 ? `Gain difference ${(bestGain - secondGain).toFixed(4)} exceeds epsilon ${epsilon.toFixed(4)}: split.`
                 : `Gain difference ${(bestGain - secondGain).toFixed(4)} does not exceed epsilon ${epsilon.toFixed(4)}: keep the leaf.`,
-            7,
+            4,
             leafId,
             { example: i + 1, epsilon, bestGain, secondGain, decision: shouldSplit },
         );
@@ -357,7 +374,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const eqId = nodes.length;
             const restId = eqId + 1;
             const eqTotal = eqCounts.reduce((sum, row) => sum + row.reduce((a, b) => a + b, 0), 0);
-            const restTotal = restCounts.reduce((sum, row) => sum + row.reduce((a, b) => a + b, 0), 0);
+            const restTotal = restCounts.reduce(
+                (sum, row) => sum + row.reduce((a, b) => a + b, 0),
+                0,
+            );
             leaf.splitValue = values[vBest] ?? 0;
             leaf.children = [eqId, restId];
             nodes.push({
@@ -381,17 +401,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             splits += 1;
             yield emit(
                 `Replaced leaf ${leafId} with a test on x = ${leaf.splitValue}; two new leaves hold ${eqTotal} and ${restTotal} examples.`,
-                8,
+                4,
                 leaf.id,
                 { example: i + 1, splitValue: leaf.splitValue },
             );
         } else {
-            yield emit(
-                `Leaf ${leafId} stays a leaf and keeps accumulating examples.`,
-                9,
-                leafId,
-                { example: i + 1 },
-            );
+            yield emit(`Leaf ${leafId} stays a leaf and keeps accumulating examples.`, 4, leafId, {
+                example: i + 1,
+            });
         }
     }
 
@@ -410,7 +427,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(
         `Done: ${nodes.length} nodes, ${splits} split(s), ${leafTotals.length} leaves covering ${covered} examples.`,
-        10,
+        5,
         0,
         {
             rootCounts: [...rootCounts],
@@ -454,9 +471,24 @@ const module: AlgorithmModule = {
     complexity: { time: "O(n * depth * v)", space: "O(nodes * v * c)" },
     defaultInput: {
         examples: [
-            [0, 0], [1, 1], [2, 1], [0, 0], [1, 1], [2, 1],
-            [0, 0], [1, 1], [2, 1], [0, 0], [1, 0], [2, 1],
-            [0, 0], [1, 1], [2, 0], [0, 0], [1, 1], [2, 1],
+            [0, 0],
+            [1, 1],
+            [2, 1],
+            [0, 0],
+            [1, 1],
+            [2, 1],
+            [0, 0],
+            [1, 1],
+            [2, 1],
+            [0, 0],
+            [1, 0],
+            [2, 1],
+            [0, 0],
+            [1, 1],
+            [2, 0],
+            [0, 0],
+            [1, 1],
+            [2, 1],
         ],
         delta: 0.1,
         gracePeriod: 5,
@@ -465,15 +497,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize the tree with a single root leaf",
-        "for each streaming example (x, y)",
-        "route the example down the split tests to a leaf",
-        "update the leaf's class counts for value x",
-        "compute information gain for every candidate split",
-        "let best and second be the two largest gains",
-        "compute epsilon = sqrt(log2(c)^2 ln(1/delta) / (2n))",
-        "if best - second > epsilon then",
-        "replace the leaf with a test on the best value",
-        "else keep the leaf",
+        "for each streaming example, route it down the split tests to a leaf",
+        "update the leaf's class counts and compute the information gain of every candidate split",
+        "take the best and second best gains and compute epsilon = sqrt(log2(c)^2 ln(1/delta) / (2n))",
+        "if best - second > epsilon replace the leaf with a test on the best value, else keep it",
         "done: return the learned tree",
     ],
 };

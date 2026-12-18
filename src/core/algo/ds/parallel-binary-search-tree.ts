@@ -75,12 +75,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "node" as const,
                 label: String(node.value),
                 value: node.value,
-                state: node.depth === visibleDepths - 1 ? ("active" as const) : ("unvisited" as const),
+                state:
+                    node.depth === visibleDepths - 1 ? ("active" as const) : ("unvisited" as const),
                 x: 0,
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { parentId: node.depth === 0 ? "root" : `depth-${node.depth - 1}`, depth: node.depth },
+                metadata: {
+                    parentId: node.depth === 0 ? "root" : `depth-${node.depth - 1}`,
+                    depth: node.depth,
+                },
             });
             if (node.left && node.left.depth < visibleDepths) {
                 edges.push({
@@ -133,11 +137,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
+    yield makeFrame(`Sort the ${sorted.length} distinct key(s) into ascending order.`, 0, 0, {
+        levels: 0,
+        nodes: 0,
+        sorted,
+    });
+
     yield makeFrame(
-        `Sorted the ${sorted.length} distinct keys; building a balanced BST level by level.`,
+        `Define a recursive segment from low index 0 to high index ${sorted.length - 1}.`,
         1,
         0,
         { levels: 0, nodes: 0, sorted },
+    );
+
+    yield makeFrame(
+        `Pick the median index as the root: ${sorted[(sorted.length - 1) >> 1]}.`,
+        2,
+        1,
+        { levels: 1, nodes: 1, sorted },
     );
 
     for (let depth = 0; depth < maxDepth; depth += 1) {
@@ -146,13 +163,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `Parallel round ${depth + 1}: created ${count} node(s) at depth ${depth} simultaneously.`,
             3,
             depth + 1,
-            { levels: depth + 1, nodes: [...byDepth.keys()].filter((d) => d <= depth).reduce((sum, d) => sum + (byDepth.get(d)?.length ?? 0), 0), sorted },
+            {
+                levels: depth + 1,
+                nodes: [...byDepth.keys()]
+                    .filter((d) => d <= depth)
+                    .reduce((sum, d) => sum + (byDepth.get(d)?.length ?? 0), 0),
+                sorted,
+            },
         );
     }
 
     yield makeFrame(
-        `Balanced BST complete with ${sorted.length} keys across ${maxDepth} level(s).`,
+        `Recurse on the left segment and the right segment of every node.`,
+        4,
+        maxDepth + 1,
+        { levels: maxDepth, nodes: sorted.length, sorted, height: maxDepth },
+    );
+
+    yield makeFrame(`Attach each child to its parent node.`, 5, maxDepth + 1, {
+        levels: maxDepth,
+        nodes: sorted.length,
+        sorted,
+        height: maxDepth,
+    });
+
+    yield makeFrame(
+        `Repeat until no keys remain: ${sorted.length} key(s) placed.`,
         6,
+        maxDepth + 1,
+        { levels: maxDepth, nodes: sorted.length, sorted, height: maxDepth },
+    );
+
+    yield makeFrame(
+        `Done: a height-balanced BST over ${sorted.length} key(s) across ${maxDepth} level(s).`,
+        7,
         maxDepth + 1,
         { levels: maxDepth, nodes: sorted.length, sorted, height: maxDepth },
     );

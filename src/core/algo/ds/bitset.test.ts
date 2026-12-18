@@ -18,4 +18,23 @@ describe("Bitset", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("matches a plain Set oracle for membership and cardinality", () => {
+        const input = mod.defaultInput as { values: number[]; query: number };
+        const frames = [...mod.run(input)];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta.size).toBe(new Set(input.values).size);
+        expect(last.meta.hit).toBe(input.values.includes(input.query));
+        const hitFrame = frames.find(
+            (frame) =>
+                frame.description ===
+                `Contains ${input.query}: ${input.values.includes(input.query)}.`,
+        );
+        expect(hitFrame).toBeDefined();
+        expect(
+            hitFrame?.entities.some(
+                (entity) => entity.label === String(input.query) && entity.state === "highlight",
+            ),
+        ).toBe(true);
+    });
 });

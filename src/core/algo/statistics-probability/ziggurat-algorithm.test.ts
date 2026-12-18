@@ -34,6 +34,16 @@ describe("Ziggurat Normal Sampler", () => {
         expect(a[a.length - 1]!.meta["variance"]).toEqual(b[b.length - 1]!.meta["variance"]);
     });
 
+    it("splits signs evenly and keeps the tail layer rare", () => {
+        const meta = [...mod.run({ seed: 999, samples: 4000, layers: 64 })].at(-1)!.meta;
+        const values = meta["values"] as number[];
+        const positiveShare = values.filter((value) => value > 0).length / values.length;
+        expect(Math.abs(positiveShare - 0.5)).toBeLessThan(0.03);
+        const tail = Number(meta["tailSelectionProbability"]);
+        expect(tail).toBeGreaterThan(0);
+        expect(tail).toBeLessThan(0.01);
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;

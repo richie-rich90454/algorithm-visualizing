@@ -23,9 +23,15 @@ function depthOf(size: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { leaves?: number[] } | null) ?? {};
-    const supplied = Array.isArray(task.leaves) && task.leaves.length >= 2 ? task.leaves : [3, 5, 2, 6, 1, 4, 7, 2];
-    const depth = depthOf(supplied.length);
-    const leaves = supplied.slice(0, 2 ** depth).map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
+    const supplied =
+        Array.isArray(task.leaves) && task.leaves.length >= 2
+            ? task.leaves
+            : [3, 5, 2, 6, 1, 4, 7, 2];
+    // The tree has 2^(depth+1) - 1 nodes, so cap the depth for long inputs.
+    const depth = Math.min(8, depthOf(supplied.length));
+    const leaves = supplied
+        .slice(0, 2 ** depth)
+        .map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
     const firstLeaf = 2 ** depth;
     const total = 2 ** (depth + 1) - 1;
 
@@ -36,14 +42,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const edges = Array.from({ length: total }, (_, i) => i + 1)
         .filter((i) => i * 2 <= total)
-        .flatMap((i) => [i * 2, i * 2 + 1].filter((c) => c <= total).map((c) => ({
-            id: `edge-${i}-${c}`,
-            sourceId: `node-${i}`,
-            targetId: `node-${c}`,
-            label: "",
-            state: "idle" as EntityState,
-            directed: false,
-        })));
+        .flatMap((i) =>
+            [i * 2, i * 2 + 1]
+                .filter((c) => c <= total)
+                .map((c) => ({
+                    id: `edge-${i}-${c}`,
+                    sourceId: `node-${i}`,
+                    targetId: `node-${c}`,
+                    label: "",
+                    state: "idle" as EntityState,
+                    directed: false,
+                })),
+        );
 
     const view = (): VisualEntity[] =>
         Array.from({ length: total }, (_, i) => i + 1).map((i) => {
@@ -58,7 +68,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { parentId: i === 1 ? "root" : `node-${Math.floor(i / 2)}`, level, index: i },
+                metadata: {
+                    parentId: i === 1 ? "root" : `node-${Math.floor(i / 2)}`,
+                    level,
+                    index: i,
+                },
             };
         });
 
@@ -74,7 +88,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    function* pvs(i: number, alpha: number, beta: number, isMax: boolean): Generator<VisualFrame, number, unknown> {
+    function* pvs(
+        i: number,
+        alpha: number,
+        beta: number,
+        isMax: boolean,
+    ): Generator<VisualFrame, number, unknown> {
         if (i >= firstLeaf) {
             const score = leaves[i - firstLeaf] ?? 0;
             values[i] = score;
@@ -83,22 +102,82 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const children = [i * 2, i * 2 + 1].filter((c) => c <= total);
         const first = children[0];
+        if (i === 1) {
+            yield {
+                stepNumber: step,
+                entities: view(),
+                edges,
+                description: "Search the first child with the full window (alpha, beta).",
+                codeLineNumber: 1,
+                layout: "tree",
+                meta: { node: i, alpha, beta, nullWindows, reSearches },
+            };
+            step += 1;
+        }
         let value = first === undefined ? 0 : yield* pvs(first, alpha, beta, !isMax);
 
         for (const child of children.slice(1)) {
             if (isMax) {
                 nullWindows += 1;
+                if (nullWindows === 1) {
+                    yield {
+                        stepNumber: step,
+                        entities: view(),
+                        edges,
+                        description: `Set a null window around the current best ${value} for the later child ${child}.`,
+                        codeLineNumber: 2,
+                        layout: "tree",
+                        meta: { node: i, child, value, nullWindows, reSearches },
+                    };
+                    step += 1;
+                }
                 let score = yield* pvs(child, value, value + 1, false);
                 if (score > value && score < beta) {
                     reSearches += 1;
+                    if (reSearches === 1) {
+                        yield {
+                            stepNumber: step,
+                            entities: view(),
+                            edges,
+                            description: `Null-window score ${score} is inside (${value}, ${beta}); re-search child ${child} with the full window.`,
+                            codeLineNumber: 3,
+                            layout: "tree",
+                            meta: { node: i, child, score, nullWindows, reSearches },
+                        };
+                        step += 1;
+                    }
                     score = yield* pvs(child, value, beta, false);
                 }
                 value = Math.max(value, score);
             } else {
                 nullWindows += 1;
+                if (nullWindows === 1) {
+                    yield {
+                        stepNumber: step,
+                        entities: view(),
+                        edges,
+                        description: `Set a null window around the current best ${value} for the later child ${child}.`,
+                        codeLineNumber: 2,
+                        layout: "tree",
+                        meta: { node: i, child, value, nullWindows, reSearches },
+                    };
+                    step += 1;
+                }
                 let score = yield* pvs(child, value - 1, value, true);
                 if (score < value && score > alpha) {
                     reSearches += 1;
+                    if (reSearches === 1) {
+                        yield {
+                            stepNumber: step,
+                            entities: view(),
+                            edges,
+                            description: `Null-window score ${score} is inside (${alpha}, ${value}); re-search child ${child} with the full window.`,
+                            codeLineNumber: 3,
+                            layout: "tree",
+                            meta: { node: i, child, score, nullWindows, reSearches },
+                        };
+                        step += 1;
+                    }
                     score = yield* pvs(child, alpha, value, true);
                 }
                 value = Math.min(value, score);
@@ -110,8 +189,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: view(),
             edges,
-            description: `${isMax ? "MAX" : "MIN"} node ${i} finished with value ${value} after ${nullWindows} null-window probe(s) and ${reSearches} re-search(es).`,
-            codeLineNumber: isMax ? 4 : 6,
+            description: `${isMax ? "MAX" : "MIN"} node ${i} updates its best value to ${value}.`,
+            codeLineNumber: 4,
+            layout: "tree",
+            meta: { node: i, isMax, value, nullWindows, reSearches },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: view(),
+            edges,
+            description: `${isMax ? "MAX" : "MIN"} node ${i} recurses to its parent with value ${value}.`,
+            codeLineNumber: 5,
             layout: "tree",
             meta: { node: i, isMax, value, nullWindows, reSearches },
         };

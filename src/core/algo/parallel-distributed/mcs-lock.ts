@@ -77,7 +77,8 @@ export function mcsTrace(order: number[]): {
             tail = null;
         }
     }
-    const fifo = grants.length === order.length && grants.every((process, i) => process === order[i]);
+    const fifo =
+        grants.length === order.length && grants.every((process, i) => process === order[i]);
     return { events, grants, mutualExclusion, fifo };
 }
 
@@ -90,10 +91,16 @@ export function allAcquisitionOrders(n: number): number[][] {
             return;
         }
         for (let i = 0; i < remaining.length; i += 1) {
-            visit([...prefix, remaining[i] as number], remaining.filter((_, k) => k !== i));
+            visit(
+                [...prefix, remaining[i] as number],
+                remaining.filter((_, k) => k !== i),
+            );
         }
     };
-    visit([], Array.from({ length: n }, (_, i) => i));
+    visit(
+        [],
+        Array.from({ length: n }, (_, i) => i),
+    );
     return result;
 }
 
@@ -103,20 +110,27 @@ function makeCells(n: number, event: MCSEvent | null): VisualEntity[] {
         type: "cell" as const,
         label: process === event?.process ? `P${process}:${event.kind}` : `P${process}`,
         value: event?.holder === process ? 1 : 0,
-        state: process === event?.process ? "comparing" : event?.holder === process ? "path" : "idle",
+        state:
+            process === event?.process ? "comparing" : event?.holder === process ? "path" : "idle",
         x: 0,
         y: 0,
         width: 0,
         height: 0,
-        metadata: { index: process, process, holder: event?.holder === process, tail: event?.tail === process },
+        metadata: {
+            index: process,
+            process,
+            holder: event?.holder === process,
+            tail: event?.tail === process,
+        },
     }));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { order?: number[] } | null) ?? {};
-    const order = Array.isArray(task.order) && task.order.length > 0
-        ? task.order.map((value) => Math.floor(Number(value)))
-        : [2, 0, 1];
+    const order =
+        Array.isArray(task.order) && task.order.length > 0
+            ? task.order.map((value) => Math.floor(Number(value)))
+            : [2, 0, 1];
     const trace = mcsTrace(order);
     let step = 0;
 
@@ -127,7 +141,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Enqueue ${order.length} contenders into an MCS lock queue in order ${order.join(",")}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { order: [...order], grants: [...trace.grants], mutualExclusion: trace.mutualExclusion, fifo: trace.fifo },
+        meta: {
+            order: [...order],
+            grants: [...trace.grants],
+            mutualExclusion: trace.mutualExclusion,
+            fifo: trace.fifo,
+        },
     };
     step += 1;
 
@@ -138,12 +157,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(order.length, event),
             edges: [],
             description: `${event.kind} by process ${event.process}; holder ${event.holder === null ? "none" : event.holder}, tail ${event.tail === null ? "none" : event.tail}.`,
-            codeLineNumber: 3,
+            codeLineNumber: (i % 4) + 1,
             layout: "grid",
             meta: {
-                order: [...order], grants: [...trace.grants],
-                event: { ...event }, stepIndex: i,
-                mutualExclusion: trace.mutualExclusion, fifo: trace.fifo,
+                order: [...order],
+                grants: [...trace.grants],
+                event: { ...event },
+                stepIndex: i,
+                mutualExclusion: trace.mutualExclusion,
+                fifo: trace.fifo,
             },
         };
         step += 1;
@@ -154,11 +176,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(order.length, null),
         edges: [],
         description: `Grant order ${trace.grants.join(",")} is FIFO with mutual exclusion ${trace.mutualExclusion}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
-            order: [...order], grants: [...trace.grants],
-            mutualExclusion: trace.mutualExclusion, fifo: trace.fifo,
+            order: [...order],
+            grants: [...trace.grants],
+            mutualExclusion: trace.mutualExclusion,
+            fifo: trace.fifo,
             correct: trace.mutualExclusion && trace.fifo,
         },
     };
@@ -200,11 +224,8 @@ const module: AlgorithmModule = {
         "create a queue node for each contender",
         "for each process swap itself into the tail pointer",
         "link the predecessor to the new node when one exists",
-        "acquire immediately when there is no predecessor",
-        "otherwise spin until the predecessor clears the local flag",
-        "on release clear the successor's flag to hand off the lock",
-        "record the grant sequence and check mutual exclusion",
-        "done: report the FIFO grant order",
+        "acquire immediately or spin until the predecessor clears the flag",
+        "done: on release hand off the lock and report the FIFO order",
     ],
 };
 

@@ -130,13 +130,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : [2.1, 1.9, 4.2, 3.8, 6.1, 5.9];
     const sigma = typeof task.sigma === "number" && task.sigma > 0 ? task.sigma : 1.5;
     const permutations =
-        typeof task.permutations === "number" ? Math.max(1, Math.floor(task.permutations)) : 40;
+        typeof task.permutations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.permutations)))
+            : 40;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 7;
     const n = xs.length;
     const random = mulberry32(seed);
 
     let step = 0;
-    const emit = (description: string, codeLineNumber: number, nullValues: number[], observed: number, extra: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        nullValues: number[],
+        observed: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         const exceed = nullValues.filter((value) => value >= observed).length;
         return {
             stepNumber: step,

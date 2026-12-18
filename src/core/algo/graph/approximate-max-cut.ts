@@ -50,7 +50,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["A", "D", "F"],
         F: ["D", "E"],
     };
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     if (vertices.length === 0) {
         yield {
             stepNumber: 0,
@@ -68,7 +70,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const a of vertices) {
         for (const raw of adjacency[a] ?? []) {
             const b = String(raw);
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             const key = [a, b].sort().join("|");
             if (seen.has(key)) continue;
             seen.add(key);
@@ -76,7 +78,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const next = rng(typeof task.seed === "number" ? Math.floor(task.seed) : 5);
-    const maxPasses = typeof task.maxPasses === "number" ? Math.max(1, Math.floor(task.maxPasses)) : 40;
+    const maxPasses =
+        typeof task.maxPasses === "number" ? Math.max(1, Math.floor(task.maxPasses)) : 40;
     const side = new Map(vertices.map((v) => [v, next() < 0.5 ? 0 : 1]));
     const cutSize = (): number => edges.filter((e) => side.get(e.a) !== side.get(e.b)).length;
     const initialCut = cutSize();
@@ -87,7 +90,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let localOptimum = false;
 
     const snap = (description: string, line: number, chosen: string | null): VisualFrame => {
-        for (const node of nodes) node.state = side.get(String(node.value)) === 0 ? "sorted" : "active";
+        for (const node of nodes)
+            node.state = side.get(String(node.value)) === 0 ? "sorted" : "active";
         if (chosen) {
             const n = byId.get(`node-${chosen}`);
             if (n) n.state = "comparing";
@@ -119,7 +123,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(`Random split created; ${initialCut} of ${edges.length} edges cross.`, 0, null);
+    yield snap(
+        `Random split created: ${vertices.filter((v) => side.get(v) === 0).join(",")} vs ${vertices.filter((v) => side.get(v) === 1).join(",")}.`,
+        0,
+        null,
+    );
+    step += 1;
+    yield snap(
+        `Initial cut: ${initialCut} of ${edges.length} edge(s) cross between the sides.`,
+        1,
+        null,
+    );
     step += 1;
 
     for (let pass = 0; pass < maxPasses; pass += 1) {
@@ -146,7 +160,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (bestVertex === null) {
             localOptimum = true;
-            yield snap(`Pass ${pass + 1}: no flip improves the cut, so this is a local optimum.`, 5, null);
+            yield snap(
+                `Pass ${pass + 1}: no flip improves the cut, so this is a local optimum.`,
+                3,
+                null,
+            );
             step += 1;
             break;
         }
@@ -154,7 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         flips += 1;
         yield snap(
             `Pass ${pass + 1}: flip ${bestVertex} for a gain of ${bestGain}; cut is now ${cutSize()}.`,
-            3,
+            2,
             bestVertex,
         );
         step += 1;
@@ -162,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Local-optimal cut: ${cutSize()} of ${edges.length} edges after ${flips} flip(s); at least half of all edges.`,
-        6,
+        4,
         null,
     );
 }
@@ -212,12 +230,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "assign each vertex to one of two random sides",
         "count the edges crossing between the sides",
-        "for every vertex compute same-side minus crossing degree",
-        "if some vertex has a positive gain, flip the best one",
-        "recount the cut after each flip",
+        "for every vertex compute its gain and flip the best positive one",
         "stop when no vertex has a positive gain",
-        "report the local-optimal cut size",
-        "confirm the cut is at least half of all edges",
+        "done: report the local-optimal cut, at least half of all edges",
     ],
 };
 

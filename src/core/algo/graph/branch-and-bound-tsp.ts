@@ -28,11 +28,16 @@ import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/t
 
 type Point = [number, number];
 
+const MAX_CITIES = 8;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Point[] } | null) ?? {};
     const raw = Array.isArray(task.points) ? task.points : [];
     const points: Point[] = raw
-        .filter((p) => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]))
+        .filter(
+            (p) =>
+                Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]),
+        )
         .map((p) => [Number(p[0]), Number(p[1])] as Point);
     const n = points.length;
 
@@ -88,7 +93,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => ({
         stepNumber: 0,
         entities: makeNodes(order, current),
-        edges: makeEdges(bestOrder.length > 1 ? bestOrder : order, bestOrder.length > 1 ? "sorted" : "active"),
+        edges: makeEdges(
+            bestOrder.length > 1 ? bestOrder : order,
+            bestOrder.length > 1 ? "sorted" : "active",
+        ),
         description: message,
         codeLineNumber: line,
         layout: "point",
@@ -98,10 +106,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             pruned,
             bestLength: Number.isFinite(best) ? best : 0,
             bestTour: bestOrder.map((index) => index),
-            currentLength: order.length > 1 ? order.reduce((sum, index, i) => {
-                const next = order[i + 1];
-                return next === undefined ? sum : sum + (distance[index]?.[next] ?? 0);
-            }, 0) : 0,
+            currentLength:
+                order.length > 1
+                    ? order.reduce((sum, index, i) => {
+                          const next = order[i + 1];
+                          return next === undefined ? sum : sum + (distance[index]?.[next] ?? 0);
+                      }, 0)
+                    : 0,
         },
     });
 
@@ -109,7 +120,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const trivial = n === 2 ? (distance[0]?.[1] ?? 0) * 2 : 0;
         yield {
             ...snap(
-                n < 2 ? "Fewer than two cities: the tour has zero length." : "Two cities: the tour goes out and back.",
+                n < 2
+                    ? "Fewer than two cities: the tour has zero length."
+                    : "Two cities: the tour goes out and back.",
                 0,
                 points.map((_p, i) => i),
                 0,
@@ -127,6 +140,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestOrder: number[] = [];
     let explored = 0;
     let pruned = 0;
+
+    // shortcut: the search is n! in the worst case.
+    if (n > MAX_CITIES) {
+        const capped = snap(
+            `Input has ${n} cities; the exact search is capped at ${MAX_CITIES}, so the optimal tour is undecided.`,
+            0,
+            points.map((_p, i) => i),
+            0,
+            [],
+            Infinity,
+            0,
+            0,
+        );
+        capped.meta.capped = true;
+        capped.meta.bestLength = "undecided";
+        yield capped;
+        return;
+    }
 
     /** Lower bound: MST on current plus unvisited cities, plus cheapest return. */
     const lowerBound = (current: number, unvisited: number[]): number => {
@@ -183,7 +214,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             pruned += 1;
             return;
         }
-        const nexts = unvisited.sort((a, b) => (distance[current]?.[a] ?? 0) - (distance[current]?.[b] ?? 0));
+        const nexts = unvisited.sort(
+            (a, b) => (distance[current]?.[a] ?? 0) - (distance[current]?.[b] ?? 0),
+        );
         for (const next of nexts) {
             visited.add(next);
             search(next, visited, cost + (distance[current]?.[next] ?? 0), [...order, next]);
@@ -195,7 +228,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         ...snap(
             `Branch and bound on ${n} cities with an MST lower bound.`,
-            1,
+            0,
             [0],
             0,
             [],
@@ -207,13 +240,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    const rootUnvisited = points.map((_p, i) => i).filter((i) => i !== 0);
+    const rootBound = lowerBound(0, rootUnvisited);
     let lastReported = Infinity;
     search(0, new Set<number>([0]), 0, [0]);
+    yield {
+        ...snap(
+            `Root MST lower bound is ${rootBound.toFixed(2)}; ${pruned} branch(es) pruned when the bound could not beat the best.`,
+            1,
+            [0],
+            0,
+            bestOrder,
+            best,
+            explored,
+            pruned,
+        ),
+        stepNumber: step,
+    };
+    step += 1;
+    yield {
+        ...snap(
+            `Depth-first search extended the tour to ${explored} branch node(s), nearest city first.`,
+            2,
+            [0],
+            0,
+            bestOrder,
+            best,
+            explored,
+            pruned,
+        ),
+        stepNumber: step,
+    };
+    step += 1;
     if (Number.isFinite(best)) {
         yield {
             ...snap(
                 `Improved the best tour to length ${best.toFixed(2)} after ${explored} branch nodes.`,
-                5,
+                3,
                 [0],
                 0,
                 bestOrder,
@@ -231,7 +294,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         ...snap(
             `Optimal tour ${closed.join(" -> ")} has length ${best.toFixed(2)}; ${pruned} branch(es) pruned.`,
-            7,
+            4,
             bestOrder,
             0,
             bestOrder,
@@ -284,13 +347,10 @@ const module: AlgorithmModule = {
     visualType: "point",
     run,
     pseudocode: [
-        "precompute all pairwise city distances",
-        "start at city zero and set the best length to infinity",
-        "compute an MST lower bound for the unvisited cities",
-        "prune the branch when the bound is not better than the best",
-        "for each nearby unvisited city, extend the partial tour",
+        "precompute all pairwise city distances, start at city zero with best length infinity",
+        "compute an MST lower bound and prune branches that cannot beat the best",
+        "extend the partial tour to each nearby unvisited city, depth first",
         "on reaching all cities, close the tour and update the best",
-        "repeat depth first until every branch is explored or pruned",
         "report the optimal tour and its length",
     ],
 };

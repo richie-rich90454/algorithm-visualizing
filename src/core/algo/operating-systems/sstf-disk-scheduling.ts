@@ -39,7 +39,9 @@ const DEFAULT_TASK: Task = { head: 53, requests: [98, 183, 37, 122, 14, 124, 65,
 
 function normalize(input: unknown): Task {
     const task = (input as { head?: unknown; requests?: unknown } | null) ?? {};
-    const head = Number.isFinite(task.head) ? Math.max(0, Math.min(999, Math.trunc(Number(task.head)))) : DEFAULT_TASK.head;
+    const head = Number.isFinite(task.head)
+        ? Math.max(0, Math.min(999, Math.trunc(Number(task.head))))
+        : DEFAULT_TASK.head;
     const requests = Array.isArray(task.requests)
         ? [
               ...new Set(
@@ -118,30 +120,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const cylinder of remaining) distances[String(cylinder)] = Math.abs(cylinder - head);
         yield frame(
             `Distances from head ${head}: ${remaining.map((cylinder) => `${cylinder}:${Math.abs(cylinder - head)}`).join(", ")}.`,
-            2,
+            1,
         );
 
         let best = remaining[0] as number;
         for (const cylinder of remaining) {
             const distance = Math.abs(cylinder - head);
             const bestDistance = Math.abs(best - head);
-            if (distance < bestDistance || (distance === bestDistance && cylinder < best)) best = cylinder;
+            if (distance < bestDistance || (distance === bestDistance && cylinder < best))
+                best = cylinder;
         }
         chosen = best;
         nearestDistance = Math.abs(best - head);
-        yield frame(`Choose ${best} at distance ${nearestDistance}; ties go to the smaller cylinder.`, 3);
+        yield frame(
+            `Choose ${best} at distance ${nearestDistance}; ties go to the smaller cylinder.`,
+            2,
+        );
 
         totalSeek += nearestDistance;
         head = best;
-        yield frame(`Seek ${nearestDistance} cylinder(s); total seek is now ${totalSeek} and the head is at ${head}.`, 4);
+        yield frame(
+            `Seek ${nearestDistance} cylinder(s); total seek is now ${totalSeek} and the head is at ${head}.`,
+            3,
+        );
 
         remaining.splice(remaining.indexOf(best), 1);
         order.push(best);
-        yield frame(`Serve ${best}; order is [${order.join(", ")}].`, 5);
+        yield frame(`Serve ${best}; order is [${order.join(", ")}].`, 4);
     }
 
     chosen = -1;
-    yield frame(`Done: service order [${order.join(", ")}] with total seek ${totalSeek}.`, 6, {
+    yield frame(`Done: service order [${order.join(", ")}] with total seek ${totalSeek}.`, 5, {
         order: [...order],
         totalSeek,
     });
@@ -157,8 +166,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the initial head position and the request queue",
-        "while requests remain",
-        "compute the distance from the head to every waiting request",
+        "while requests remain; compute the distance from the head to every waiting request",
         "choose the request with the smallest distance, breaking ties toward the smaller cylinder",
         "total seek <- total seek + distance; head <- chosen cylinder",
         "remove the request and append it to the service order",

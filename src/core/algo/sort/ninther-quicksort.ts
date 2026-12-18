@@ -84,12 +84,7 @@ function swap(a: number[], i: number, j: number): void {
 }
 
 /** Lomuto partition around a[hi-1], recording one event. */
-function partition(
-    a: number[],
-    lo: number,
-    hi: number,
-    events: QuickEvent[],
-): number {
+function partition(a: number[], lo: number, hi: number, events: QuickEvent[]): number {
     const pivot = a[hi - 1] as number;
     let store = lo;
     events.push({ snapshot: [...a], kind: "scan", sample: [], pivot: hi - 1, store });
@@ -104,12 +99,7 @@ function partition(
     return store;
 }
 
-function quickSort(
-    a: number[],
-    lo: number,
-    hi: number,
-    events: QuickEvent[],
-): void {
+function quickSort(a: number[], lo: number, hi: number, events: QuickEvent[]): void {
     if (hi - lo <= 1) return;
     const pivotIdx = nintherIndex(a, lo, hi);
     // Sample positions are drawn from the whole range for the teaching frame.
@@ -126,7 +116,9 @@ function quickSort(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const arr: number[] = Array.isArray(input) ? [...(input as number[])] : [9, 2, 7, 1, 8, 3, 6, 4, 5];
+    const arr: number[] = Array.isArray(input)
+        ? [...(input as number[])]
+        : [9, 2, 7, 1, 8, 3, 6, 4, 5];
     const events: QuickEvent[] = [];
     let step = 0;
     let partitions = 0;
@@ -168,9 +160,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(event.snapshot, states),
             edges: [],
             description: eventDescription,
-            codeLineNumber: event.kind === "sample" ? 1 : event.kind === "scan" ? 2 : event.kind === "placed" ? 3 : 4,
+            codeLineNumber:
+                event.kind === "sample"
+                    ? 1
+                    : event.kind === "scan"
+                      ? 2
+                      : event.kind === "placed"
+                        ? 3
+                        : 4,
             layout: "array",
-            meta: { partitions, pivotIndex: event.pivot, pivotValue: event.snapshot[event.pivot] ?? 0 },
+            meta: {
+                partitions,
+                pivotIndex: event.pivot,
+                pivotValue: event.snapshot[event.pivot] ?? 0,
+            },
         };
         step += 1;
         if (step > 60) break;

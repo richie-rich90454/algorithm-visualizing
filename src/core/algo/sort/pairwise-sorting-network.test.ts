@@ -49,9 +49,10 @@ describe("Pairwise Sorting Network", () => {
                 const values = Array.from({ length: n }, () => next() % 60);
                 const frames = collect(values);
                 checkFrames(frames);
-                expect(finalValues(frames), `n=${n}, trial=${trial}, input=${JSON.stringify(values)}`).toEqual(
-                    [...values].sort((a, b) => a - b),
-                );
+                expect(
+                    finalValues(frames),
+                    `n=${n}, trial=${trial}, input=${JSON.stringify(values)}`,
+                ).toEqual([...values].sort((a, b) => a - b));
             }
         }
     });

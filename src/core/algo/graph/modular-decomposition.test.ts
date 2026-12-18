@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import mod, { modularDecomposition, type DecompositionNode } from "./modular-decomposition";
 
-function checkFrame(frame: { stepNumber: number; entities: unknown[]; edges: unknown[]; description: string; codeLineNumber?: number; layout: string; meta: object }, lines: number): void {
+function checkFrame(
+    frame: {
+        stepNumber: number;
+        entities: unknown[];
+        edges: unknown[];
+        description: string;
+        codeLineNumber?: number;
+        layout: string;
+        meta: object;
+    },
+    lines: number,
+): void {
     expect(Number.isInteger(frame.stepNumber)).toBe(true);
     expect(frame.entities.length).toBeGreaterThan(0);
     expect(Array.isArray(frame.edges)).toBe(true);
@@ -18,7 +29,8 @@ function allNodes(root: DecompositionNode): DecompositionNode[] {
 
 function symmetrize(graph: Record<string, string[]>): Set<string> {
     const edges = new Set<string>();
-    for (const [u, vs] of Object.entries(graph)) for (const v of vs) edges.add([u, v].sort().join("-"));
+    for (const [u, vs] of Object.entries(graph))
+        for (const v of vs) edges.add([u, v].sort().join("-"));
     return edges;
 }
 
@@ -35,7 +47,12 @@ describe("Modular Decomposition", () => {
     });
 
     it("classifies the canonical small graphs correctly", () => {
-        const clique: Record<string, string[]> = { a: ["b", "c", "d"], b: ["a", "c", "d"], c: ["a", "b", "d"], d: ["a", "b", "c"] };
+        const clique: Record<string, string[]> = {
+            a: ["b", "c", "d"],
+            b: ["a", "c", "d"],
+            c: ["a", "b", "d"],
+            d: ["a", "b", "c"],
+        };
         const empty: Record<string, string[]> = { a: [], b: [], c: [], d: [] };
         const path: Record<string, string[]> = { a: ["b"], b: ["a", "c"], c: ["b", "d"], d: ["c"] };
         expect(modularDecomposition(clique).type).toBe("series");
@@ -57,11 +74,15 @@ describe("Modular Decomposition", () => {
             for (const child of node.children) {
                 for (const x of labels) {
                     if (child.members.includes(x)) continue;
-                    const adjacencies = child.members.map((m) => edges.has([x, m].sort().join("-")));
+                    const adjacencies = child.members.map((m) =>
+                        edges.has([x, m].sort().join("-")),
+                    );
                     expect(new Set(adjacencies).size).toBe(1);
                 }
             }
-            const allPairs = node.members.flatMap((a, i) => node.members.slice(i + 1).map((b) => edges.has([a, b].sort().join("-"))));
+            const allPairs = node.members.flatMap((a, i) =>
+                node.members.slice(i + 1).map((b) => edges.has([a, b].sort().join("-"))),
+            );
             const allAdjacent = allPairs.every(Boolean);
             const noneAdjacent = allPairs.every((x) => !x);
             if (node.type === "series") expect(allAdjacent).toBe(true);

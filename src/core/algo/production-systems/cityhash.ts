@@ -96,7 +96,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const bytes = new TextEncoder().encode(text);
     const { digest, lanes, tail } = cityHash(bytes);
     let step = 0;
-    const emit = (entities: VisualEntity[], description: string, line: number, meta: VisualFrame["meta"]): VisualFrame => ({
+    const emit = (
+        entities: VisualEntity[],
+        description: string,
+        line: number,
+        meta: VisualFrame["meta"],
+    ): VisualFrame => ({
         stepNumber: step++,
         entities,
         edges: [],
@@ -131,7 +136,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "cell" as const,
             label: b.toString(16).padStart(2, "0"),
             value: b,
-            state: (Math.floor(i / 16) === lane ? "active" : Math.floor(i / 16) < lane ? "visited" : "idle") as EntityState,
+            state: (Math.floor(i / 16) === lane
+                ? "active"
+                : Math.floor(i / 16) < lane
+                  ? "visited"
+                  : "idle") as EntityState,
             x: 0,
             y: 0,
             width: 0,
@@ -150,7 +159,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             height: 0,
             metadata: { row: 1, col: lane },
         });
-        yield emit(entities, `Lane ${lane + 1}/${laneCount}: mixed one 16-byte block into the running hash.`, 1, { stage: "lane", laneHash: hex64(lanes[lane] as bigint), lanesDone: lane + 1 });
+        yield emit(
+            entities,
+            `Lane ${lane + 1}/${laneCount}: mixed one 16-byte block into the running hash.`,
+            1,
+            { stage: "lane", laneHash: hex64(lanes[lane] as bigint), lanesDone: lane + 1 },
+        );
     }
 
     yield emit(
@@ -172,29 +186,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
 
     const digestHex = hex64(digest);
-    yield emit(
-        [...digestHex].map((ch, i) => ({
-            id: `hex-${i}`,
-            type: "cell" as const,
-            label: ch,
-            value: ch,
-            state: "sorted" as EntityState,
-            x: 0,
-            y: 0,
-            width: 0,
-            height: 0,
-            metadata: { row: 0, col: i },
-        })),
-        `Final 64-bit digest: 0x${digestHex}.`,
-        3,
-        {
-            stage: "done",
-            digest: digestHex,
-            high: Number((digest >> 32n) & 0xffffffffn),
-            low: Number(digest & 0xffffffffn),
-            bytes: [...bytes],
-        },
-    );
+    const digestCells = [...digestHex].map((ch, i) => ({
+        id: `hex-${i}`,
+        type: "cell" as const,
+        label: ch,
+        value: ch,
+        state: "sorted" as EntityState,
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        metadata: { row: 0, col: i },
+    }));
+    yield emit(digestCells, `Avalanche finalizer applied to the folded state: 0x${digestHex}.`, 3, {
+        stage: "avalanche",
+        digest: digestHex,
+    });
+    yield emit(digestCells, `Final 64-bit digest: 0x${digestHex}.`, 4, {
+        stage: "done",
+        digest: digestHex,
+        high: Number((digest >> 32n) & 0xffffffffn),
+        low: Number(digest & 0xffffffffn),
+        bytes: [...bytes],
+    });
 }
 
 /** The CityHash-style hash module. */
@@ -232,8 +246,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "seed the state with a constant xor the byte length",
-        "for each full sixteen-byte lane",
-        "mix its two words into the state and rotate",
+        "for each full sixteen-byte lane, mix its two words into the state and rotate",
         "fold the remaining tail bytes and the length",
         "apply the multiply and shift-xor avalanche finalizer",
         "done: report the 64-bit hexadecimal digest",

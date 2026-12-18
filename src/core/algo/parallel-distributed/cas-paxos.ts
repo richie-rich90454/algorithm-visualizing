@@ -53,9 +53,9 @@ function makeAcceptorBars(acceptors: Acceptor[], state: EntityState): VisualEnti
 
 /** Replay a sequence of compare-and-swap operations through a Paxos register. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { acceptors?: number; initial?: number; operations?: CasOp[] } | null) ?? {};
-    const count =
-        typeof task.acceptors === "number" ? Math.max(1, Math.floor(task.acceptors)) : 3;
+    const task =
+        (input as { acceptors?: number; initial?: number; operations?: CasOp[] } | null) ?? {};
+    const count = typeof task.acceptors === "number" ? Math.max(1, Math.floor(task.acceptors)) : 3;
     const initial = typeof task.initial === "number" ? task.initial : 0;
     const operations: CasOp[] = Array.isArray(task.operations)
         ? task.operations.map((op) => ({
@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeAcceptorBars(acceptors, "comparing"),
             edges: [],
             description: `Operation ${opIndex + 1}: prepare at ballot ${ballot} recovers value ${current} from the acceptors.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: { current, successes, operation: opIndex + 1, accepted: chosen.slice() },
         };
@@ -132,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeAcceptorBars(acceptors, "error"),
                 edges: [],
                 description: `Compare failed: expected ${op.expected} but found ${current}, so the register is unchanged.`,
-                codeLineNumber: 4,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: { current, successes, operation: opIndex + 1, accepted: chosen.slice() },
             };
@@ -153,7 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeAcceptorBars(acceptors, "sorted"),
             edges: [],
             description: `Compare succeeded: a quorum accepts ${op.next} at ballot ${ballot}, replacing ${op.expected}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "array",
             meta: { current, successes, operation: opIndex + 1, accepted: chosen.slice() },
         };
@@ -165,7 +165,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeAcceptorBars(acceptors, "sorted"),
         edges: [],
         description: `Final register value ${current} after ${successes} successful compare-and-swap(s).`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { current, successes, operation: operations.length, accepted: chosen.slice() },
     };
@@ -214,11 +214,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize every acceptor with the starting value",
-        "for each compare-and-swap operation with a fresh ballot",
-        "send prepare and recover the highest-ballot accepted value",
+        "for each compare-and-swap operation with a fresh ballot; send prepare and recover the highest-ballot accepted value",
         "if the recovered value differs from the expected value, reject",
-        "otherwise send accept with the replacement value",
-        "collect a quorum of accepts and commit the replacement",
+        "otherwise send accept with the replacement value; collect a quorum of accepts and commit the replacement",
         "done: report the final register value and success count",
     ],
 };

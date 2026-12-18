@@ -30,7 +30,12 @@
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
 type Message = { from: number; to: number; send: number; recv: number };
-type CheckpointInput = { processes?: number; checkpoints?: number; messages?: Message[]; failed?: number };
+type CheckpointInput = {
+    processes?: number;
+    checkpoints?: number;
+    messages?: Message[];
+    failed?: number;
+};
 
 type Cell = { process: number; index: number };
 
@@ -38,7 +43,11 @@ function cellId(c: Cell): string {
     return `ckpt-${c.process}-${c.index}`;
 }
 
-function makeCells(processes: number, checkpoints: number, states: Map<string, EntityState>): VisualEntity[] {
+function makeCells(
+    processes: number,
+    checkpoints: number,
+    states: Map<string, EntityState>,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let p = 0; p < processes; p += 1) {
         for (let k = 0; k < checkpoints; k += 1) {
@@ -61,7 +70,11 @@ function makeCells(processes: number, checkpoints: number, states: Map<string, E
 }
 
 /** Build dependency edges: a receiver checkpoint depends on a sender checkpoint. */
-function buildDependencies(messages: Message[], processes: number, checkpoints: number): Array<[string, string]> {
+function buildDependencies(
+    messages: Message[],
+    processes: number,
+    checkpoints: number,
+): Array<[string, string]> {
     const deps: Array<[string, string]> = [];
     for (const m of messages) {
         if (m.from < 0 || m.from >= processes || m.to < 0 || m.to >= processes) {
@@ -70,7 +83,10 @@ function buildDependencies(messages: Message[], processes: number, checkpoints: 
         if (m.send < 0 || m.send >= checkpoints || m.recv < 0 || m.recv >= checkpoints) {
             continue;
         }
-        deps.push([cellId({ process: m.to, index: m.recv }), cellId({ process: m.from, index: m.send })]);
+        deps.push([
+            cellId({ process: m.to, index: m.recv }),
+            cellId({ process: m.from, index: m.send }),
+        ]);
     }
     return deps;
 }
@@ -88,14 +104,19 @@ function makeEdges(deps: Array<[string, string]>, states: Map<string, EntityStat
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CheckpointInput | null) ?? {};
-    const processes = typeof task.processes === "number" ? Math.max(1, Math.min(6, task.processes)) : 3;
-    const checkpoints = typeof task.checkpoints === "number" ? Math.max(1, Math.min(6, task.checkpoints)) : 4;
-    const messages: Message[] = Array.isArray(task.messages) ? task.messages : [
-        { from: 0, to: 1, send: 2, recv: 2 },
-        { from: 1, to: 2, send: 3, recv: 2 },
-        { from: 2, to: 0, send: 1, recv: 3 },
-    ];
-    const failed = typeof task.failed === "number" ? Math.max(0, Math.min(processes - 1, task.failed)) : 1;
+    const processes =
+        typeof task.processes === "number" ? Math.max(1, Math.min(6, task.processes)) : 3;
+    const checkpoints =
+        typeof task.checkpoints === "number" ? Math.max(1, Math.min(6, task.checkpoints)) : 4;
+    const messages: Message[] = Array.isArray(task.messages)
+        ? task.messages
+        : [
+              { from: 0, to: 1, send: 2, recv: 2 },
+              { from: 1, to: 2, send: 3, recv: 2 },
+              { from: 2, to: 0, send: 1, recv: 3 },
+          ];
+    const failed =
+        typeof task.failed === "number" ? Math.max(0, Math.min(processes - 1, task.failed)) : 1;
 
     const deps = buildDependencies(messages, processes, checkpoints);
     const rollback = new Set<string>();
@@ -112,14 +133,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${processes} processes with ${checkpoints} local checkpoints each and ${deps.length} message dependencies; process ${failed} fails.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { processes, checkpoints, failed, rollbackCount: 1, recoveryLine: [], phase: "start" },
+        meta: {
+            processes,
+            checkpoints,
+            failed,
+            rollbackCount: 1,
+            recoveryLine: [],
+            phase: "start",
+        },
     };
     step += 1;
+    yield {
+        stepNumber: step++,
+        entities: makeCells(processes, checkpoints, states),
+        edges: makeEdges(deps, edgeStates),
+        description: `Process ${failed} failed, so its latest checkpoint ${start} is marked lost.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            processes,
+            checkpoints,
+            failed,
+            rollbackCount: rollback.size,
+            recoveryLine: [],
+            phase: "mark",
+            current: start,
+        },
+    };
 
     const queue: string[] = [start];
+    yield {
+        stepNumber: step++,
+        entities: makeCells(processes, checkpoints, states),
+        edges: makeEdges(deps, edgeStates),
+        description: "Push the lost checkpoint onto a work queue.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: {
+            processes,
+            checkpoints,
+            failed,
+            rollbackCount: rollback.size,
+            recoveryLine: [],
+            phase: "queue",
+            current: start,
+        },
+    };
     while (queue.length > 0) {
         const current = queue.shift() as string;
         states.set(current, "active");
+        yield {
+            stepNumber: step++,
+            entities: makeCells(processes, checkpoints, states),
+            edges: makeEdges(deps, edgeStates),
+            description: `Pop ${current}; ${queue.length} checkpoint(s) still queued.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                processes,
+                checkpoints,
+                failed,
+                rollbackCount: rollback.size,
+                recoveryLine: [],
+                phase: "propagate",
+                current,
+            },
+        };
         const outgoing: number[] = [];
         deps.forEach(([dependent, dependency], index) => {
             if (dependency === current && !rollback.has(dependent)) {
@@ -129,15 +208,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
 
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(processes, checkpoints, states),
             edges: makeEdges(deps, edgeStates),
-            description: `Checkpoint ${current} is lost; rolling back every checkpoint that depends on it (${outgoing.length} found).`,
-            codeLineNumber: 2,
+            description: `Checkpoints depending on ${current}: ${outgoing.length} found.`,
+            codeLineNumber: 4,
             layout: "grid",
-            meta: { processes, checkpoints, failed, rollbackCount: rollback.size, recoveryLine: [], phase: "propagate", current },
+            meta: {
+                processes,
+                checkpoints,
+                failed,
+                rollbackCount: rollback.size,
+                recoveryLine: [],
+                phase: "propagate",
+                current,
+            },
         };
-        step += 1;
 
         for (const index of outgoing) {
             const dependent = deps[index]?.[0] as string;
@@ -146,6 +232,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edgeStates.set(`dep-${index}`, "error");
         }
         states.set(current, "error");
+        yield {
+            stepNumber: step++,
+            entities: makeCells(processes, checkpoints, states),
+            edges: makeEdges(deps, edgeStates),
+            description: `Mark the ${outgoing.length} dependent checkpoint(s) lost and enqueue them; ${rollback.size} discarded so far.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: {
+                processes,
+                checkpoints,
+                failed,
+                rollbackCount: rollback.size,
+                recoveryLine: [],
+                phase: "propagate",
+                current,
+            },
+        };
     }
 
     const recovery: number[] = [];
@@ -164,13 +267,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeCells(processes, checkpoints, states),
+        edges: makeEdges(deps, edgeStates),
+        description: `Most recent surviving checkpoint per process: [${recovery.join(", ")}].`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            processes,
+            checkpoints,
+            failed,
+            rollbackCount: rollback.size,
+            recoveryLine: recovery,
+            phase: "recovery",
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeCells(processes, checkpoints, states),
         edges: makeEdges(deps, edgeStates),
-        description: `Domino rollback settled: ${rollback.size} checkpoint(s) discarded; recovery line chosen.`,
-        codeLineNumber: 5,
+        description: `Done: domino rollback settled, ${rollback.size} checkpoint(s) discarded; recovery line [${recovery.join(", ")}].`,
+        codeLineNumber: 7,
         layout: "grid",
-        meta: { processes, checkpoints, failed, rollbackCount: rollback.size, recoveryLine: recovery, phase: "done" },
+        meta: {
+            processes,
+            checkpoints,
+            failed,
+            rollbackCount: rollback.size,
+            recoveryLine: recovery,
+            phase: "done",
+        },
     };
 }
 

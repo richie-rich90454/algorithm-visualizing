@@ -79,21 +79,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const weights = { Wq, Wk, Wv, Wo };
 
     const attentionMaps: number[][][] = [];
+    const scoreMaps: number[][][] = [];
     const concat: number[][] = Array.from({ length: n }, () => Array(heads * dk).fill(0));
     for (let h = 0; h < heads; h += 1) {
         const Q: number[][] = [];
         const K: number[][] = [];
         const V: number[][] = [];
         for (let i = 0; i < n; i += 1) {
-            Q.push(Array.from({ length: dk }, (_v, k) => tokens[i].reduce((s, x, d) => s + x * Wq[h][d][k], 0)));
-            K.push(Array.from({ length: dk }, (_v, k) => tokens[i].reduce((s, x, d) => s + x * Wk[h][d][k], 0)));
-            V.push(Array.from({ length: dk }, (_v, k) => tokens[i].reduce((s, x, d) => s + x * Wv[h][d][k], 0)));
+            Q.push(
+                Array.from({ length: dk }, (_v, k) =>
+                    tokens[i].reduce((s, x, d) => s + x * Wq[h][d][k], 0),
+                ),
+            );
+            K.push(
+                Array.from({ length: dk }, (_v, k) =>
+                    tokens[i].reduce((s, x, d) => s + x * Wk[h][d][k], 0),
+                ),
+            );
+            V.push(
+                Array.from({ length: dk }, (_v, k) =>
+                    tokens[i].reduce((s, x, d) => s + x * Wv[h][d][k], 0),
+                ),
+            );
         }
         const scores: number[][] = [];
         for (let i = 0; i < n; i += 1) {
             scores.push(
-                Array.from({ length: n }, (_v, j) =>
-                    Q[i].reduce((s, q, k) => s + q * K[j][k], 0) / Math.sqrt(dk),
+                Array.from(
+                    { length: n },
+                    (_v, j) => Q[i].reduce((s, q, k) => s + q * K[j][k], 0) / Math.sqrt(dk),
                 ),
             );
         }
@@ -106,6 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             attention.push(exp.map((e) => e / denom));
         }
         attentionMaps.push(attention);
+        scoreMaps.push(scores);
         for (let i = 0; i < n; i += 1) {
             for (let k = 0; k < dk; k += 1) {
                 concat[i][h * dk + k] = attention[i].reduce((s, a, j) => s + a * V[j][k], 0);
@@ -124,7 +139,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeAttentionCells(Array.from({ length: n }, () => Array(n).fill(0)), false),
+        entities: makeAttentionCells(
+            Array.from({ length: n }, () => Array(n).fill(0)),
+            false,
+        ),
         edges: [],
         description: `Preparing ${heads} attention heads over ${n} tokens with key dimension ${dk}.`,
         codeLineNumber: 0,
@@ -135,13 +153,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let h = 0; h < heads; h += 1) {
         const attention = attentionMaps[h] ?? [];
+        const scores = scoreMaps[h] ?? [];
         const sums = attention.map((row) => row.reduce((a, b) => a + b, 0));
+        yield {
+            stepNumber: step,
+            entities: makeAttentionCells(scores, false),
+            edges: [],
+            description: `Head ${h}: scaled query-key scores before softmax.`,
+            codeLineNumber: 1,
+            layout: "matrix",
+            meta: { rows: n, cols: n, heads, dk, head: h, scores: scores.flat() },
+        };
+        step += 1;
         yield {
             stepNumber: step,
             entities: makeAttentionCells(attention, true),
             edges: [],
             description: `Head ${h}: softmax attention rows sum to ${sums.map((s) => s.toFixed(3)).join(", ")}.`,
-            codeLineNumber: h === heads - 1 ? 5 : 3,
+            codeLineNumber: 2,
             layout: "matrix",
             meta: {
                 rows: n,
@@ -149,9 +178,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 heads,
                 dk,
                 head: h,
-                weights: JSON.stringify(weights),
                 attention: attention.flat(),
                 rowSums: sums,
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeAttentionCells(attention, true),
+            edges: [],
+            description: `Head ${h}: multiplied weights by values into the concatenated slots.`,
+            codeLineNumber: 3,
+            layout: "matrix",
+            meta: {
+                rows: n,
+                cols: n,
+                heads,
+                dk,
+                head: h,
+                attention: attention.flat(),
+                concat: concat.flat(),
             },
         };
         step += 1;
@@ -161,8 +207,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeAttentionCells(attentionMaps[0] ?? [], true),
         edges: [],
-        description: `Concatenated ${heads} heads and projected to ${dModel} dimensions; first output token is [${(output[0] ?? []).map((x) => x.toFixed(3)).join(", ")}].`,
-        codeLineNumber: 6,
+        description: `Concatenated ${heads} heads into ${heads * dk} dimensions.`,
+        codeLineNumber: 4,
+        layout: "matrix",
+        meta: { rows: n, cols: n, heads, dk, concat: concat.flat() },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeAttentionCells(attentionMaps[0] ?? [], true),
+        edges: [],
+        description: `Projected to ${dModel} dimensions; first output token is [${(output[0] ?? []).map((x) => x.toFixed(3)).join(", ")}].`,
+        codeLineNumber: 5,
         layout: "matrix",
         meta: {
             rows: n,
@@ -219,8 +276,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "generate query, key, and value projections for every head",
-        "for each head compute queries, keys, and values from the tokens",
-        "score every query against every key and scale by square root of key dimension",
+        "for each head compute q, k, v and scaled query-key scores",
         "apply softmax to each row of scores to get attention weights",
         "multiply the weights by the values to get the head output",
         "concatenate all head outputs",

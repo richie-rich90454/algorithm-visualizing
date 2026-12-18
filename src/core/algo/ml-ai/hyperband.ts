@@ -36,13 +36,22 @@ export function mulberry32(seed: number): () => number {
 /** Deterministic stand-in objective: a multimodal landscape over config ids. */
 export function evaluate(config: number, resource: number, seed: number): number {
     const base = Math.exp(-(((config % 13) - 6) ** 2) / 8);
-    let hash = Math.imul(config + 1, 374761393) ^ Math.imul(resource + 1, 668265263) ^ Math.imul(seed + 1, 2147483647);
+    let hash =
+        Math.imul(config + 1, 374761393) ^
+        Math.imul(resource + 1, 668265263) ^
+        Math.imul(seed + 1, 2147483647);
     hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
     hash ^= hash >>> 16;
     return base + 0.05 * ((hash >>> 0) / 4294967296 - 0.5);
 }
 
-function makeBars(configs: number[], scores: number[], resource: number, kept: Set<number>, done: boolean): VisualEntity[] {
+function makeBars(
+    configs: number[],
+    scores: number[],
+    resource: number,
+    kept: Set<number>,
+    done: boolean,
+): VisualEntity[] {
     return configs.map((config, index) => {
         const score = scores[index] ?? 0;
         return {
@@ -63,7 +72,11 @@ function makeBars(configs: number[], scores: number[], resource: number, kept: S
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HyperbandInput | null) ?? {};
     const poolSize = Math.max(2, Math.floor(Number(task.poolSize ?? 40)) || 40);
-    const maxResource = Math.max(1, Math.floor(Number(task.maxResource ?? 27)) || 27);
+    // shortcut: cap the resource so the exponential bracket schedule stays bounded, raise it for larger runs.
+    const maxResource = Math.min(
+        4096,
+        Math.max(1, Math.floor(Number(task.maxResource ?? 27)) || 27),
+    );
     const eta = Math.max(2, Math.floor(Number(task.eta ?? 3)) || 3);
     const seed = Math.max(1, Math.floor(Number(task.seed ?? 12345)) || 12345);
     const sMax = Math.max(0, Math.floor(Math.log(maxResource) / Math.log(eta)));
@@ -149,7 +162,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Kept the best ${keepCount} of ${trials}; the next round gets ${resource * eta} unit(s).`,
                 codeLineNumber: 3,
                 layout: "array",
-                meta: { bracket: s, round, kept: survivors, resource, nextResource: resource * eta, totalBudget },
+                meta: {
+                    bracket: s,
+                    round,
+                    kept: survivors,
+                    resource,
+                    nextResource: resource * eta,
+                    totalBudget,
+                },
             };
             step += 1;
             resource *= eta;

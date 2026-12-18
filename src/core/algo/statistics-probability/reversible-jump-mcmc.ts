@@ -111,10 +111,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 11;
     const random = mulberry32(seed);
 
+    // log-sum-exp keeps the exact model probability finite when the density underflows
     const logLikSmall = logNormalDensity(y, 0, 1);
-    const marginalSmall = Math.exp(logLikSmall);
-    const marginalLarge = Math.exp(logNormalDensity(y, 0, Math.sqrt(1 + tau * tau)));
-    const exactLarge = marginalLarge / (marginalSmall + marginalLarge);
+    const logLarge = logNormalDensity(y, 0, Math.sqrt(1 + tau * tau));
+    const maxLog = Math.max(logLikSmall, logLarge);
+    const exactLarge =
+        maxLog === -Infinity
+            ? 0.5
+            : Math.exp(logLarge - maxLog) /
+              (Math.exp(logLikSmall - maxLog) + Math.exp(logLarge - maxLog));
 
     let model = 1;
     let mean = 0;
@@ -156,7 +161,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let iteration = 0; iteration < iterations; iteration += 1) {
         if (model === 2) {
-            const proposal = mean + step * (Math.sqrt(-2 * Math.log(Math.max(1e-12, random()))) * Math.cos(2 * Math.PI * random()));
+            const proposal =
+                mean +
+                step *
+                    (Math.sqrt(-2 * Math.log(Math.max(1e-12, random()))) *
+                        Math.cos(2 * Math.PI * random()));
             const logRatio =
                 logNormalDensity(proposal, 0, tau) +
                 logNormalDensity(y, proposal, 1) -
@@ -171,7 +180,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Within the large model, propose a random-walk mean of ${proposal.toFixed(4)} from ${mean.toFixed(4)}.`,
                     codeLineNumber: 2,
                     layout: "array",
-                    meta: { y, tau, iterations, seed, phase: "within-proposal", model, mean, proposal, exactLarge },
+                    meta: {
+                        y,
+                        tau,
+                        iterations,
+                        seed,
+                        phase: "within-proposal",
+                        model,
+                        mean,
+                        proposal,
+                        exactLarge,
+                    },
                 };
                 frameStep += 1;
                 withinProposalShown = true;
@@ -190,7 +209,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         : "The proposal lowers the posterior density, so the chain keeps the old mean.",
                     codeLineNumber: 3,
                     layout: "array",
-                    meta: { y, tau, iterations, seed, phase: "within-decision", model, mean, accepted, exactLarge },
+                    meta: {
+                        y,
+                        tau,
+                        iterations,
+                        seed,
+                        phase: "within-decision",
+                        model,
+                        mean,
+                        accepted,
+                        exactLarge,
+                    },
                 };
                 frameStep += 1;
                 withinDecisionShown = true;
@@ -199,7 +228,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         jumpAttempts += 1;
         if (model === 1) {
-            const proposal = tau * (Math.sqrt(-2 * Math.log(Math.max(1e-12, random()))) * Math.cos(2 * Math.PI * random()));
+            const proposal =
+                tau *
+                (Math.sqrt(-2 * Math.log(Math.max(1e-12, random()))) *
+                    Math.cos(2 * Math.PI * random()));
             const logRatio = logNormalDensity(y, proposal, 1) - logLikSmall;
             const accepted = Math.log(Math.max(random(), 1e-12)) < logRatio;
             if (!jumpProposalShown) {
@@ -210,7 +242,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     description: `Birth move: propose a mean of ${proposal.toFixed(4)} drawn from its prior.`,
                     codeLineNumber: 4,
                     layout: "array",
-                    meta: { y, tau, iterations, seed, phase: "birth-proposal", model, mean, proposal, exactLarge },
+                    meta: {
+                        y,
+                        tau,
+                        iterations,
+                        seed,
+                        phase: "birth-proposal",
+                        model,
+                        mean,
+                        proposal,
+                        exactLarge,
+                    },
                 };
                 frameStep += 1;
                 jumpProposalShown = true;
@@ -230,7 +272,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         : "The likelihood ratio is too small, so the chain stays in the small model.",
                     codeLineNumber: 5,
                     layout: "array",
-                    meta: { y, tau, iterations, seed, phase: "birth-decision", model, mean, accepted, exactLarge },
+                    meta: {
+                        y,
+                        tau,
+                        iterations,
+                        seed,
+                        phase: "birth-decision",
+                        model,
+                        mean,
+                        accepted,
+                        exactLarge,
+                    },
                 };
                 frameStep += 1;
                 jumpDecisionShown = true;
@@ -243,10 +295,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     stepNumber: frameStep,
                     entities: probabilityBars(model2Visits / Math.max(1, iteration), null),
                     edges: [],
-                    description: "Death move: propose to delete the mean parameter and return to the small model.",
+                    description:
+                        "Death move: propose to delete the mean parameter and return to the small model.",
                     codeLineNumber: 4,
                     layout: "array",
-                    meta: { y, tau, iterations, seed, phase: "death-proposal", model, mean, exactLarge },
+                    meta: {
+                        y,
+                        tau,
+                        iterations,
+                        seed,
+                        phase: "death-proposal",
+                        model,
+                        mean,
+                        exactLarge,
+                    },
                 };
                 frameStep += 1;
                 jumpProposalShown = true;
@@ -266,7 +328,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         : "The large model fits better, so the mean is kept.",
                     codeLineNumber: 5,
                     layout: "array",
-                    meta: { y, tau, iterations, seed, phase: "death-decision", model, mean, accepted, exactLarge },
+                    meta: {
+                        y,
+                        tau,
+                        iterations,
+                        seed,
+                        phase: "death-decision",
+                        model,
+                        mean,
+                        accepted,
+                        exactLarge,
+                    },
                 };
                 frameStep += 1;
                 jumpDecisionShown = true;
@@ -306,7 +378,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (!withinProposalShown || !withinDecisionShown) {
         const proposal =
-            mean + step * (Math.sqrt(-2 * Math.log(Math.max(1e-12, random()))) * Math.cos(2 * Math.PI * random()));
+            mean +
+            step *
+                (Math.sqrt(-2 * Math.log(Math.max(1e-12, random()))) *
+                    Math.cos(2 * Math.PI * random()));
         const logRatio =
             logNormalDensity(proposal, 0, tau) +
             logNormalDensity(y, proposal, 1) -
@@ -319,7 +394,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Within-model move at the final state: propose a mean of ${proposal.toFixed(4)} from ${mean.toFixed(4)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { y, tau, iterations, seed, phase: "within-proposal", model, mean, proposal, exactLarge },
+            meta: {
+                y,
+                tau,
+                iterations,
+                seed,
+                phase: "within-proposal",
+                model,
+                mean,
+                proposal,
+                exactLarge,
+            },
         };
         frameStep += 1;
         yield {
@@ -331,7 +416,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 : "The proposal lowers the posterior density, so it would be rejected.",
             codeLineNumber: 3,
             layout: "array",
-            meta: { y, tau, iterations, seed, phase: "within-decision", model, mean, accepted, exactLarge },
+            meta: {
+                y,
+                tau,
+                iterations,
+                seed,
+                phase: "within-decision",
+                model,
+                mean,
+                accepted,
+                exactLarge,
+            },
         };
         frameStep += 1;
     }

@@ -40,7 +40,10 @@ interface Segment {
 }
 
 function normalize(input: unknown): Proc[] {
-    const task = (input as { processes?: Array<{ id?: string; burst?: number; arrival?: number }> } | null) ?? {};
+    const task =
+        (input as {
+            processes?: Array<{ id?: string; burst?: number; arrival?: number }>;
+        } | null) ?? {};
     const specs = Array.isArray(task.processes)
         ? task.processes
         : [
@@ -55,7 +58,11 @@ function normalize(input: unknown): Proc[] {
     }));
 }
 
-function makeCells(processes: Proc[], remaining: Record<string, number>, running: string | null): VisualEntity[] {
+function makeCells(
+    processes: Proc[],
+    remaining: Record<string, number>,
+    running: string | null,
+): VisualEntity[] {
     return processes.map((process, index) => {
         const left = remaining[process.id] ?? 0;
         let state: EntityState = "idle";
@@ -74,7 +81,13 @@ function makeCells(processes: Proc[], remaining: Record<string, number>, running
             y: 0,
             width: 0,
             height: 0,
-            metadata: { row: 0, col: index, id: process.id, remaining: left, arrival: process.arrival },
+            metadata: {
+                row: 0,
+                col: index,
+                id: process.id,
+                remaining: left,
+                arrival: process.arrival,
+            },
         };
     });
 }
@@ -104,11 +117,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(processes, remaining, null),
+        edges: [],
+        description: `Clock set to 0 with all ${processes.length} process(es) unfinished.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 1, cols: processes.length, time: 0, gantt: [] as string[] },
+    };
+    step += 1;
+
     let finishedCount = 0;
     let guard = 0;
+    let firstLoop = true;
     const guardLimit = processes.length * (processes.length + 2) + 1;
     while (finishedCount < processes.length && guard < guardLimit) {
         guard += 1;
+        if (firstLoop) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(processes, remaining, null),
+                edges: [],
+                description: `Entering the dispatch loop with ${processes.length - finishedCount} unfinished process(es).`,
+                codeLineNumber: 2,
+                layout: "grid",
+                meta: { rows: 1, cols: processes.length, time, gantt: ganttStrings(segments) },
+            };
+            step += 1;
+        }
         let best = -1;
         for (let index = 0; index < processes.length; index += 1) {
             const candidate = processes[index];
@@ -146,12 +183,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             segments.push({ id: "IDLE", start: time, end: nextArrival });
             time = nextArrival;
+            firstLoop = false;
             continue;
         }
         const chosen = processes[best];
         if (!chosen) {
             break;
         }
+        if (firstLoop) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(processes, remaining, chosen.id),
+                edges: [],
+                description: `Picked ${chosen.id}: burst ${chosen.burst} is the shortest among arrived jobs.`,
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { rows: 1, cols: processes.length, time, gantt: ganttStrings(segments) },
+            };
+            step += 1;
+        }
+        firstLoop = false;
         const start = time;
         time += chosen.burst;
         segments.push({ id: chosen.id, start, end: time });
@@ -163,7 +214,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(processes, remaining, chosen.id),
             edges: [],
             description: `Dispatch ${chosen.id} from ${start} to ${time}; it had the shortest burst ${chosen.burst} among arrived jobs.`,
-            codeLineNumber: 3,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { rows: 1, cols: processes.length, time, gantt: ganttStrings(segments) },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
+            entities: makeCells(processes, remaining, null),
+            edges: [],
+            description: `Recorded ${chosen.id}'s completion time as ${time}.`,
+            codeLineNumber: 5,
             layout: "grid",
             meta: { rows: 1, cols: processes.length, time, gantt: ganttStrings(segments) },
         };
@@ -245,9 +306,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read each process with its arrival time and total burst",
         "set the clock to zero and mark every process unfinished",
-        "while some process is unfinished",
+        "while some process is unfinished, jumping the clock when none has arrived",
         "among arrived unfinished processes pick the one with the smallest burst",
-        "if none has arrived, jump the clock to the next arrival and log idle time",
         "run the chosen process to completion and log its Gantt segment",
         "record its completion time as the current clock",
         "done: report the timeline and average waiting time",

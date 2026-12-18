@@ -34,7 +34,13 @@ interface HedgeInput {
 }
 
 /** Build the four timeline bars with the winner highlighted. */
-function makeBars(delay: number, primary: number, hedge: number, hedgeSent: boolean, winner: string): VisualEntity[] {
+function makeBars(
+    delay: number,
+    primary: number,
+    hedge: number,
+    hedgeSent: boolean,
+    winner: string,
+): VisualEntity[] {
     const rows: Array<[string, number, string]> = [
         ["hedge delay", delay, "delay"],
         ["primary", primary, "primary"],
@@ -46,7 +52,11 @@ function makeBars(delay: number, primary: number, hedge: number, hedgeSent: bool
         type: "bar" as const,
         label: `${label}: ${value.toFixed(1)} ms`,
         value,
-        state: (key === winner ? "sorted" : key === "hedge" && !hedgeSent ? "unvisited" : "comparing") as EntityState,
+        state: (key === winner
+            ? "sorted"
+            : key === "hedge" && !hedgeSent
+              ? "unvisited"
+              : "comparing") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -58,9 +68,15 @@ function makeBars(delay: number, primary: number, hedge: number, hedgeSent: bool
 /** Decide whether hedging is sent and which response wins. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as HedgeInput | null) ?? {};
-    const primary = Math.max(0, typeof task.primaryLatency === "number" ? task.primaryLatency : 100);
+    const primary = Math.max(
+        0,
+        typeof task.primaryLatency === "number" ? task.primaryLatency : 100,
+    );
     const delay = Math.max(0, typeof task.hedgeDelay === "number" ? task.hedgeDelay : 50);
-    const hedgeLatency = Math.max(0, typeof task.hedgeLatency === "number" ? task.hedgeLatency : 40);
+    const hedgeLatency = Math.max(
+        0,
+        typeof task.hedgeLatency === "number" ? task.hedgeLatency : 40,
+    );
     const hedgeSent = primary > delay;
     const hedgeCompletion = delay + hedgeLatency;
     const winner = !hedgeSent || primary <= hedgeCompletion ? "primary" : "hedge";
@@ -84,7 +100,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: !hedgeSent
             ? `Primary answered at ${primary} ms before the ${delay} ms hedge delay; no hedge was sent.`
             : `Primary has not answered by ${delay} ms, so a hedge request is sent.`,
-        codeLineNumber: hedgeSent ? 3 : 2,
+        codeLineNumber: 1,
         layout: "array",
         meta: { primary, delay, hedgeLatency, hedgeSent, hedgeCompletion, winner, latency, saved },
     };
@@ -95,9 +111,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(delay, primary, hedgeCompletion, false, "primary"),
             edges: [],
             description: `No hedge was needed; the client observed ${latency} ms.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "array",
-            meta: { primary, delay, hedgeLatency, hedgeSent, hedgeCompletion, winner, latency, saved },
+            meta: {
+                primary,
+                delay,
+                hedgeLatency,
+                hedgeSent,
+                hedgeCompletion,
+                winner,
+                latency,
+                saved,
+            },
         };
         return;
     }
@@ -107,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(delay, primary, hedgeCompletion, true, "hedge"),
         edges: [],
         description: `Primary would finish at ${primary} ms; the hedge finishes at ${hedgeCompletion} ms.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { primary, delay, hedgeLatency, hedgeSent, hedgeCompletion, winner, latency, saved },
     };
@@ -116,10 +141,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: 3,
         entities: makeBars(delay, primary, hedgeCompletion, true, winner),
         edges: [],
-        description: winner === "hedge"
-            ? `Hedge answered first at ${hedgeCompletion} ms; saved ${saved} ms of tail latency.`
-            : `Primary answered first at ${primary} ms; the hedge was canceled.`,
-        codeLineNumber: 6,
+        description:
+            winner === "hedge"
+                ? `Hedge answered first at ${hedgeCompletion} ms; saved ${saved} ms of tail latency.`
+                : `Primary answered first at ${primary} ms; the hedge was canceled.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { primary, delay, hedgeLatency, hedgeSent, hedgeCompletion, winner, latency, saved },
+    };
+
+    yield {
+        stepNumber: 4,
+        entities: makeBars(delay, primary, hedgeCompletion, true, winner),
+        edges: [],
+        description: `Done: observed latency ${latency} ms, ${saved} ms saved versus waiting for the primary.`,
+        codeLineNumber: 4,
         layout: "array",
         meta: { primary, delay, hedgeLatency, hedgeSent, hedgeCompletion, winner, latency, saved },
     };
@@ -159,10 +195,8 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "read the primary latency, hedge delay, and hedge latency",
-        "wait up to the hedge delay for the primary",
-        "if the primary answered then use it and stop",
-        "otherwise send a hedge request at the delay",
+        "read the primary latency, hedge delay, and hedge latency; wait for the primary",
+        "if the primary answered by the delay use it, otherwise send a hedge request",
         "compare the two expected completion times",
         "use the earlier reply and cancel the other",
         "done: report the observed latency and time saved",

@@ -13,6 +13,22 @@ describe("SqrtDecompositionSearch", () => {
         expect(Array.isArray(first.value?.entities)).toBe(true);
     });
 
+    it("matches a linear-scan oracle on present and absent targets", () => {
+        const array = [2, 4, 6, 8, 10, 12, 14, 16, 18];
+        for (const target of [2, 14, 18, 5, 19]) {
+            const frames = [...sqrtDecompositionSearch.run({ array, target })];
+            const last = frames[frames.length - 1]!;
+            const expected = array.indexOf(target);
+            if (expected >= 0) {
+                expect(last.meta.foundIndex).toBe(expected);
+            } else {
+                expect(last.meta.foundIndex).toBeUndefined();
+                expect(last.meta.undecided).toBeUndefined();
+                expect(last.description).toContain("absent");
+            }
+        }
+    });
+
     it("finishes and the generator terminates cleanly", () => {
         const generator = sqrtDecompositionSearch.run(sqrtDecompositionSearch.defaultInput);
         let frames = 0;

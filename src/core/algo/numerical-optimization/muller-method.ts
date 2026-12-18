@@ -68,9 +68,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let x0 = typeof task.x0 === "number" && Number.isFinite(task.x0) ? task.x0 : 1;
     let x1 = typeof task.x1 === "number" && Number.isFinite(task.x1) ? task.x1 : 2;
     let x2 = typeof task.x2 === "number" && Number.isFinite(task.x2) ? task.x2 : 3;
-    const iterations = typeof task.iterations === "number"
-        ? Math.max(1, Math.min(100, Math.floor(task.iterations)))
-        : 12;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.max(1, Math.min(100, Math.floor(task.iterations)))
+            : 12;
     let step = 0;
 
     yield {
@@ -86,6 +87,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let estimate = x2;
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
+        const detailed = iteration === 1;
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeBars([x0, x1, x2], x2, false),
+                edges: [],
+                description: `Iteration ${iteration}: interpolating through ${x0}, ${x1}, ${x2}.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { root: x2, residual: Math.abs(f(x2)), iteration },
+            };
+            step += 1;
+        }
         const f0 = f(x0);
         const f1 = f(x1);
         const f2 = f(x2);
@@ -96,10 +110,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const d1 = (f1 - f0) / h1;
         const d2 = (f2 - f1) / h2;
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeBars([x0, x1, x2], x2, false),
+                edges: [],
+                description: `Divided differences d1=${d1.toFixed(6)} and d2=${d2.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { root: x2, residual: Math.abs(f2), iteration, d1, d2 },
+            };
+            step += 1;
+        }
         const a = (d2 - d1) / (h1 + h2);
         const b = d2 + a * h2;
         const c = f2;
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeBars([x0, x1, x2], x2, false),
+                edges: [],
+                description: `Parabola coefficients a=${a.toFixed(6)}, b=${b.toFixed(6)}, c=${c.toFixed(6)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: { root: x2, residual: Math.abs(f2), iteration, a, b, c },
+            };
+            step += 1;
+        }
         const discriminant = b * b - 4 * a * c;
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeBars([x0, x1, x2], x2, false),
+                edges: [],
+                description: `Discriminant b^2 - 4ac = ${discriminant.toFixed(6)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { root: x2, residual: Math.abs(f2), iteration, discriminant },
+            };
+            step += 1;
+        }
         if (discriminant < 0 || Math.abs(a) < 1e-15) {
             break;
         }
@@ -109,6 +159,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const denominator = Math.abs(plus) >= Math.abs(minus) ? plus : minus;
         if (Math.abs(denominator) < 1e-15) {
             break;
+        }
+        if (detailed) {
+            yield {
+                stepNumber: step,
+                entities: makeBars([x0, x1, x2], x2, false),
+                edges: [],
+                description: `Chose the denominator ${denominator.toFixed(6)} with the larger magnitude.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: { root: x2, residual: Math.abs(f2), iteration, denominator },
+            };
+            step += 1;
         }
         estimate = x2 - (2 * c) / denominator;
         x0 = x1;
@@ -120,13 +182,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: makeBars([x0, x1, x2], estimate, false),
             edges: [],
-            description: `Iteration ${iteration}: quadratic coefficients a=${a.toFixed(6)}, b=${b.toFixed(6)}, c=${c.toFixed(6)}; new point ${estimate.toFixed(10)}.`,
-            codeLineNumber: converged ? 8 : 6,
+            description: `Iteration ${iteration}: shifted the window to ${x0.toFixed(6)}, ${x1.toFixed(6)}, ${x2.toFixed(6)}.`,
+            codeLineNumber: 6,
             layout: "array",
             meta: { root: estimate, residual, iteration, converged, discriminant },
         };
         step += 1;
         if (converged) {
+            yield {
+                stepNumber: step,
+                entities: makeBars([x0, x1, x2], estimate, true),
+                edges: [],
+                description: `Residual ${residual.toExponential(2)} is below tolerance; stopping.`,
+                codeLineNumber: 7,
+                layout: "array",
+                meta: { root: estimate, residual, iteration, converged },
+            };
+            step += 1;
             break;
         }
     }
@@ -138,7 +210,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Muller's method returns ${estimate.toFixed(10)} with residual ${Math.abs(f(estimate)).toExponential(2)}.`,
         codeLineNumber: 8,
         layout: "array",
-        meta: { root: estimate, residual: Math.abs(f(estimate)), iteration: step - 1, converged: true },
+        meta: {
+            root: estimate,
+            residual: Math.abs(f(estimate)),
+            iteration: step - 1,
+            converged: true,
+        },
     };
 }
 

@@ -34,6 +34,8 @@
 import type { AlgorithmModule, VisualFrame } from "@/types";
 import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
+const MAX_VERTICES = 16;
+
 const DEFAULT_GRAPH: Record<string, string[]> = {
     A: ["B", "E"],
     B: ["A", "C"],
@@ -62,7 +64,12 @@ function normalize(input: unknown): Record<string, string[]> {
     return adjacency;
 }
 
-function* choose(items: string[], k: number, start = 0, prefix: string[] = []): Generator<string[]> {
+function* choose(
+    items: string[],
+    k: number,
+    start = 0,
+    prefix: string[] = [],
+): Generator<string[]> {
     if (prefix.length === k) {
         yield [...prefix];
         return;
@@ -122,6 +129,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
+    if (labels.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${labels.length} vertices; the exact subset search is capped at ${MAX_VERTICES}, so the metric dimension is undecided.`,
+            5,
+            { dimension: "undecided", capped: true },
+        );
+        return;
+    }
+
     const resolves = (set: string[]): boolean => {
         for (let i = 0; i < labels.length; i++) {
             for (let j = i + 1; j < labels.length; j++) {
@@ -141,8 +157,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let best: string[] | null = null;
     let checked = 0;
-    search: for (let k = 1; k <= labels.length; k++) {
-        for (const candidate of choose(labels, k)) {
+    search: for (let k = 0; k <= labels.length; k++) {
+        const candidates = [...choose(labels, k)];
+        yield snap(`Trying resolving sets of size ${k}.`, 1, { size: k, checked });
+        step += 1;
+        yield snap(`Enumerating ${candidates.length} candidate set(s) of size ${k}.`, 2, {
+            size: k,
+            candidates: candidates.length,
+            checked,
+        });
+        step += 1;
+        for (const candidate of candidates) {
             checked += 1;
             const ok = resolves(candidate);
             if (checked <= 120) {
@@ -154,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 yield snap(
                     `Test size ${k}: {${candidate.join(", ")}} ${ok ? "resolves" : "does not resolve"} the graph.`,
-                    2,
+                    3,
                     { size: k, resolved: ok, checked },
                 );
                 step += 1;
@@ -172,9 +197,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const node = byId.get(`node-${v}`);
         if (node) node.state = "path";
     }
+    yield snap(`Smallest resolving set found has size ${resolving.length}.`, 4, {
+        size: resolving.length,
+        checked,
+    });
+    step += 1;
     yield snap(
         `Metric dimension ${resolving.length}: resolving set {${resolving.join(", ")}}.`,
-        4,
+        5,
         { dimension: resolving.length, resolvingSet: resolving.join(","), checked },
     );
 }

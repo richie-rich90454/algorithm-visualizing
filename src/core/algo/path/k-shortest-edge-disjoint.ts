@@ -42,9 +42,8 @@ interface Arc {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { graph?: Weighted; source?: string; target?: string; k?: number } | null
-    ) ?? {};
+    const task =
+        (input as { graph?: Weighted; source?: string; target?: string; k?: number } | null) ?? {};
     const graph: Weighted = task.graph ?? {
         A: [
             ["B", 1],
@@ -86,7 +85,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels = [
         ...new Set([
             ...Object.keys(graph),
-            ...Object.values(graph).flatMap((neighbors) => neighbors.map(([vertex]) => String(vertex))),
+            ...Object.values(graph).flatMap((neighbors) =>
+                neighbors.map(([vertex]) => String(vertex)),
+            ),
         ]),
     ].sort();
     if (labels.length === 0) {
@@ -101,8 +102,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
-    const source = task.source && labels.includes(task.source) ? task.source : (labels[0] as string);
-    const target = task.target && labels.includes(task.target) ? task.target : labels[labels.length - 1] as string;
+    const source =
+        task.source && labels.includes(task.source) ? task.source : (labels[0] as string);
+    const target =
+        task.target && labels.includes(task.target)
+            ? task.target
+            : (labels[labels.length - 1] as string);
     const k = typeof task.k === "number" ? Math.max(0, Math.min(6, Math.floor(task.k))) : 3;
 
     const index = new Map(labels.map((label, i) => [label, i] as [string, number]));
@@ -119,8 +124,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tracksKey: string | null,
         edgeId: string | null,
     ): number => {
-        const forward: Arc = { from, to, rev: arcList.length + 1, cap, cost, tracksKey, edgeId, direction: 1 };
-        const reverse: Arc = { from: to, to: from, rev: arcList.length, cap: 0, cost: -cost, tracksKey, edgeId, direction: -1 };
+        const forward: Arc = {
+            from,
+            to,
+            rev: arcList.length + 1,
+            cap,
+            cost,
+            tracksKey,
+            edgeId,
+            direction: 1,
+        };
+        const reverse: Arc = {
+            from: to,
+            to: from,
+            rev: arcList.length,
+            cap: 0,
+            cost: -cost,
+            tracksKey,
+            edgeId,
+            direction: -1,
+        };
         arcList.push(forward, reverse);
         if (tracksKey !== null) {
             flow.set(tracksKey, 0);
@@ -204,7 +227,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(`Find up to ${k} edge-disjoint routes from ${source} to ${target}.`, 0, new Set(), [], 0);
+    yield snap(
+        `Find up to ${k} edge-disjoint routes from ${source} to ${target}.`,
+        0,
+        new Set(),
+        [],
+        0,
+    );
     step += 1;
 
     if (k === 0 || source === target) {
@@ -261,6 +290,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!Number.isFinite(bottleneck) || bottleneck <= 0) {
             break;
         }
+        yield snap(
+            `Cheapest residual route found: it can carry ${bottleneck} unit(s) of flow.`,
+            1,
+            new Set(),
+            [],
+            flowValue,
+        );
+        step += 1;
 
         const pathEdges = new Set<string>();
         cursor = superSink;
@@ -275,7 +312,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             arcList[arc.rev]!.cap += bottleneck;
             augmentationCost += arc.cost * bottleneck;
             if (arc.tracksKey !== null) {
-                flow.set(arc.tracksKey, (flow.get(arc.tracksKey) ?? 0) + arc.direction * bottleneck);
+                flow.set(
+                    arc.tracksKey,
+                    (flow.get(arc.tracksKey) ?? 0) + arc.direction * bottleneck,
+                );
             }
             if (arc.edgeId !== null) {
                 pathEdges.add(arc.edgeId);
@@ -286,13 +326,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         augmentations += 1;
         yield snap(
             `Augmentation ${augmentations}: shortest residual route costs ${augmentationCost} per unit; flow is now ${flowValue}.`,
-            3,
+            2,
             pathEdges,
             [],
             flowValue,
         );
         step += 1;
     }
+    yield snap(
+        flowValue >= k
+            ? `k=${k} unit(s) of flow reached – no further augmentation is needed.`
+            : `Residual network exhausted after ${flowValue} of ${k} unit(s); no augmenting path remains.`,
+        3,
+        new Set(),
+        [],
+        flowValue,
+    );
+    step += 1;
 
     const routes: Array<{ path: string[]; cost: number }> = [];
     for (let r = 0; r < flowValue; r += 1) {
@@ -337,7 +387,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(
         `Decomposed the flow into ${routes.length} edge-disjoint route(s) with total cost ${routes.reduce((sum, route) => sum + route.cost, 0)}.`,
-        6,
+        4,
         new Set(),
         routes,
         flowValue,
@@ -419,14 +469,11 @@ const module: AlgorithmModule = {
     visualType: "graph",
     run,
     pseudocode: [
-        "build a flow network with a super source and super sink",
-        "give every undirected road capacity one and cost equal to its length",
-        "find a cheapest source-to-sink path in the residual network",
-        "if no path remains, stop augmenting",
+        "build the flow network with super source and sink, unit capacities, cost = length",
+        "find the cheapest source-to-sink path in the residual network; stop if none remains",
         "augment flow along that path by its bottleneck capacity",
         "repeat until k units flow or no path remains",
-        "walk positive-flow arcs to decompose the flow into routes",
-        "report the routes and their combined cost",
+        "done: decompose the flow into routes and report their combined cost",
     ],
 };
 

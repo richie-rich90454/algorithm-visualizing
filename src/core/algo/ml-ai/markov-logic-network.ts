@@ -50,7 +50,10 @@ interface GroundFormula {
 }
 
 /** Every ground atom of the domain, in predicate then argument order. */
-export function groundAtoms(constants: string[], predicates: { name: string; arity: number }[]): string[] {
+export function groundAtoms(
+    constants: string[],
+    predicates: { name: string; arity: number }[],
+): string[] {
     const atoms: string[] = [];
     const build = (predicate: string, arity: number, args: string[]): void => {
         if (args.length === arity) {
@@ -107,7 +110,7 @@ export function groundFormulas(constants: string[], formulas: Formula[]): Ground
         for (const binding of bindings(variables, constants)) {
             const clauses = formula.clauses.map((clause) =>
                 clause.map((literal) => ({
-                    atom: `${literal.predicate}(${literal.args.map((argument) => (argument.startsWith("$") ? binding.get(argument.slice(1)) ?? argument : argument)).join(",")})`,
+                    atom: `${literal.predicate}(${literal.args.map((argument) => (argument.startsWith("$") ? (binding.get(argument.slice(1)) ?? argument) : argument)).join(",")})`,
                     negated: literal.negated,
                 })),
             );
@@ -131,7 +134,12 @@ export function scoreWorld(world: Map<string, boolean>, grounded: GroundFormula[
     return score;
 }
 
-function makeEntities(atoms: string[], world: Map<string, boolean>, evidence: Map<string, boolean>, active: number): VisualEntity[] {
+function makeEntities(
+    atoms: string[],
+    world: Map<string, boolean>,
+    evidence: Map<string, boolean>,
+    active: number,
+): VisualEntity[] {
     return atoms.map((atom, index) => {
         const value = world.get(atom) ?? false;
         let state: EntityState = value ? "sorted" : "visited";
@@ -157,23 +165,60 @@ function makeEntities(atoms: string[], world: Map<string, boolean>, evidence: Ma
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<MlnInput> | null) ?? {};
-    const constants = Array.isArray(task.constants) && task.constants.length > 0 ? task.constants : ["a", "b"];
-    const predicates = Array.isArray(task.predicates) && task.predicates.length > 0
-        ? task.predicates
-        : [
-              { name: "smokes", arity: 1 },
-              { name: "cancer", arity: 1 },
-              { name: "friends", arity: 2 },
-          ];
-    const formulas: Formula[] = Array.isArray(task.formulas) && task.formulas.length > 0
-        ? task.formulas
-        : [
-              { weight: 1.5, clauses: [[{ predicate: "smokes", args: ["$x"], negated: true }, { predicate: "cancer", args: ["$x"], negated: false }]] },
-              { weight: 1, clauses: [[{ predicate: "friends", args: ["$x", "$y"], negated: true }, { predicate: "smokes", args: ["$x"], negated: true }, { predicate: "smokes", args: ["$y"], negated: false }]] },
-              { weight: -0.4, clauses: [[{ predicate: "cancer", args: ["$x"], negated: true }, { predicate: "smokes", args: ["$x"], negated: false }]] },
-          ];
-    const evidenceList = Array.isArray(task.evidence) ? task.evidence : [{ atom: "friends(a,b)", value: true }];
-    const evidence = new Map<string, boolean>(evidenceList.map((entry) => [entry.atom, entry.value]));
+    const constants =
+        Array.isArray(task.constants) && task.constants.length > 0 ? task.constants : ["a", "b"];
+    const predicates = (
+        Array.isArray(task.predicates) && task.predicates.length > 0
+            ? task.predicates
+            : [
+                  { name: "smokes", arity: 1 },
+                  { name: "cancer", arity: 1 },
+                  { name: "friends", arity: 2 },
+              ]
+    ).map((predicate) => ({
+        name: String(predicate?.name ?? "p"),
+        // Arity is an input: clamp it so a huge or negative value cannot blow up grounding.
+        arity: Math.max(0, Math.min(2, Math.trunc(Number(predicate?.arity)) || 0)),
+    }));
+    const formulas: Formula[] =
+        Array.isArray(task.formulas) && task.formulas.length > 0
+            ? task.formulas
+            : [
+                  {
+                      weight: 1.5,
+                      clauses: [
+                          [
+                              { predicate: "smokes", args: ["$x"], negated: true },
+                              { predicate: "cancer", args: ["$x"], negated: false },
+                          ],
+                      ],
+                  },
+                  {
+                      weight: 1,
+                      clauses: [
+                          [
+                              { predicate: "friends", args: ["$x", "$y"], negated: true },
+                              { predicate: "smokes", args: ["$x"], negated: true },
+                              { predicate: "smokes", args: ["$y"], negated: false },
+                          ],
+                      ],
+                  },
+                  {
+                      weight: -0.4,
+                      clauses: [
+                          [
+                              { predicate: "cancer", args: ["$x"], negated: true },
+                              { predicate: "smokes", args: ["$x"], negated: false },
+                          ],
+                      ],
+                  },
+              ];
+    const evidenceList = Array.isArray(task.evidence)
+        ? task.evidence
+        : [{ atom: "friends(a,b)", value: true }];
+    const evidence = new Map<string, boolean>(
+        evidenceList.map((entry) => [entry.atom, entry.value]),
+    );
     const atoms = groundAtoms(constants, predicates);
     const grounded = groundFormulas(constants, formulas);
 
@@ -182,7 +227,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestWorld: Map<string, boolean> = new Map();
     let current: Map<string, boolean> = new Map(atoms.map((atom) => [atom, false]));
 
-    const emit = (description: string, codeLineNumber: number, active: number, extra: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        active: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         const score = scoreWorld(current, grounded);
         return {
             stepNumber: step,
@@ -196,26 +246,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 groundedFormulas: grounded.length,
                 score,
                 bestScore: bestScore === -Infinity ? score : bestScore,
-                evidence: [...evidence.entries()].map(([atom, value]) => `${atom}=${value}`).join(","),
+                evidence: [...evidence.entries()]
+                    .map(([atom, value]) => `${atom}=${value}`)
+                    .join(","),
                 currentWorld: atoms.map((atom) => (current.get(atom) ? 1 : 0)).join(""),
-                bestWorld: bestScore === -Infinity ? "" : atoms.map((atom) => (bestWorld.get(atom) ? 1 : 0)).join(""),
+                bestWorld:
+                    bestScore === -Infinity
+                        ? ""
+                        : atoms.map((atom) => (bestWorld.get(atom) ? 1 : 0)).join(""),
                 ...extra,
             },
         };
     };
 
-    yield emit(`Given ${constants.length} constants, ${predicates.length} predicates, and ${formulas.length} weighted formulas.`, 0, -1);
+    yield emit(
+        `Given ${constants.length} constants, ${predicates.length} predicates, and ${formulas.length} weighted formulas.`,
+        0,
+        -1,
+    );
     step += 1;
     yield emit(`Grounded ${grounded.length} formula instances over ${atoms.length} atoms.`, 1, -1);
     step += 1;
     for (const [atom, value] of evidence) {
         current.set(atom, value);
     }
-    yield emit(`Applied evidence: ${[...evidence.entries()].map(([atom, value]) => `${atom}=${value}`).join(", ")}.`, 2, -1);
+    yield emit(
+        `Applied evidence: ${[...evidence.entries()].map(([atom, value]) => `${atom}=${value}`).join(", ")}.`,
+        2,
+        -1,
+    );
     step += 1;
 
     const free = atoms.filter((atom) => !evidence.has(atom));
-    const worlds = 1 << free.length;
+    // shortcut: exact MAP enumerates at most 65536 worlds; raise when larger domains matter.
+    const maxWorlds = 1 << 16;
+    const worlds = Math.min(2 ** free.length, maxWorlds);
     for (let mask = 0; mask < worlds; mask += 1) {
         current = new Map(atoms.map((atom) => [atom, evidence.get(atom) ?? false]));
         free.forEach((atom, index) => current.set(atom, (mask & (1 << index)) !== 0));
@@ -229,13 +294,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (score > bestScore) {
             bestScore = score;
             bestWorld = new Map(current);
-            yield emit(`New best world at weight ${score.toFixed(2)}.`, 5, mask % atoms.length, { candidates: mask + 1 });
+            yield emit(`New best world at weight ${score.toFixed(2)}.`, 5, mask % atoms.length, {
+                candidates: mask + 1,
+            });
             step += 1;
         }
     }
 
     current = bestWorld;
-    yield emit(`Done: MAP world has weight ${bestScore.toFixed(2)} over ${worlds} candidates.`, 6, -1, { candidates: worlds });
+    yield emit(
+        `Done: MAP world has weight ${bestScore.toFixed(2)} over ${worlds} candidates.`,
+        6,
+        -1,
+        { candidates: worlds },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -251,9 +323,34 @@ const module: AlgorithmModule = {
             { name: "friends", arity: 2 },
         ],
         formulas: [
-            { weight: 1.5, clauses: [[{ predicate: "smokes", args: ["$x"], negated: true }, { predicate: "cancer", args: ["$x"], negated: false }]] },
-            { weight: 1, clauses: [[{ predicate: "friends", args: ["$x", "$y"], negated: true }, { predicate: "smokes", args: ["$x"], negated: true }, { predicate: "smokes", args: ["$y"], negated: false }]] },
-            { weight: -0.4, clauses: [[{ predicate: "cancer", args: ["$x"], negated: true }, { predicate: "smokes", args: ["$x"], negated: false }]] },
+            {
+                weight: 1.5,
+                clauses: [
+                    [
+                        { predicate: "smokes", args: ["$x"], negated: true },
+                        { predicate: "cancer", args: ["$x"], negated: false },
+                    ],
+                ],
+            },
+            {
+                weight: 1,
+                clauses: [
+                    [
+                        { predicate: "friends", args: ["$x", "$y"], negated: true },
+                        { predicate: "smokes", args: ["$x"], negated: true },
+                        { predicate: "smokes", args: ["$y"], negated: false },
+                    ],
+                ],
+            },
+            {
+                weight: -0.4,
+                clauses: [
+                    [
+                        { predicate: "cancer", args: ["$x"], negated: true },
+                        { predicate: "smokes", args: ["$x"], negated: false },
+                    ],
+                ],
+            },
         ],
         evidence: [{ atom: "friends(a,b)", value: true }],
     },

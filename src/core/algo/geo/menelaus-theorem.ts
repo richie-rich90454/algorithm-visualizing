@@ -119,10 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const abx = b[0] - a[0];
     const aby = b[1] - a[1];
     const lengthSquared = abx * abx + aby * aby;
-    const u =
-        lengthSquared === 0
-            ? 0
-            : ((f[0] - a[0]) * abx + (f[1] - a[1]) * aby) / lengthSquared;
+    const u = lengthSquared === 0 ? 0 : ((f[0] - a[0]) * abx + (f[1] - a[1]) * aby) / lengthSquared;
     const ratio1 = t / (1 - t);
     const ratio2 = s / (1 - s);
     const ratio3 = u / (1 - u);
@@ -137,19 +134,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 id: "D",
                 label: "D",
                 at: d,
-                state: stage === 2 ? "comparing" : stage >= 8 ? "sorted" : stage >= 1 ? "active" : "unvisited",
+                state:
+                    stage === 2
+                        ? "comparing"
+                        : stage >= 8
+                          ? "sorted"
+                          : stage >= 1
+                            ? "active"
+                            : "unvisited",
             },
             {
                 id: "E",
                 label: "E",
                 at: e,
-                state: stage === 4 ? "comparing" : stage >= 8 ? "sorted" : stage >= 3 ? "active" : "unvisited",
+                state:
+                    stage === 4
+                        ? "comparing"
+                        : stage >= 8
+                          ? "sorted"
+                          : stage >= 3
+                            ? "active"
+                            : "unvisited",
             },
             {
                 id: "F",
                 label: "F",
                 at: f,
-                state: stage === 6 ? "comparing" : stage >= 8 ? "sorted" : stage >= 5 ? "active" : "unvisited",
+                state:
+                    stage === 6
+                        ? "comparing"
+                        : stage >= 8
+                          ? "sorted"
+                          : stage >= 5
+                            ? "active"
+                            : "unvisited",
             },
         ]);
 
@@ -235,7 +253,15 @@ const module: AlgorithmModule = {
     name: "Menelaus's Theorem",
     category: "geometry",
     complexity: { time: "O(1)", space: "O(1)" },
-    defaultInput: { triangle: [[0, 0], [8, 0], [2, 6]], t: 0.4, s: 0.7 },
+    defaultInput: {
+        triangle: [
+            [0, 0],
+            [8, 0],
+            [2, 6],
+        ],
+        t: 0.4,
+        s: 0.7,
+    },
     visualType: "point",
     run,
     pseudocode: [
@@ -272,7 +298,7 @@ const module: AlgorithmModule = {
             "Aigner and Ziegler, Proofs from THE BOOK, triangle theorems",
         ],
         workedExample:
-            "With A=(0,0), B=(8,0), C=(2,6), t=0.4, and s=0.7, the ratios are 2/3, 7/3, and about -9/14. Their product is -1, and F lies on AB at u about 0.39.",
+            "With A=(0,0), B=(8,0), C=(2,6), t=0.4, and s=0.7, the ratios are 2/3, 7/3, and -9/14. Their product is -1, and F lies on the line AB at u = -1.8, outside the segment.",
     },
 };
 

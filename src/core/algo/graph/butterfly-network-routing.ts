@@ -51,10 +51,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const labels = Array.from({ length: width }, (_, value) => toBits(value, dimension));
     const known = new Set(labels);
 
-    const source = typeof task.source === "string" && known.has(task.source) ? task.source : labels[0];
-    const target = typeof task.target === "string" && known.has(task.target)
-        ? task.target
-        : labels[width - 1];
+    const source =
+        typeof task.source === "string" && known.has(task.source) ? task.source : labels[0];
+    const target =
+        typeof task.target === "string" && known.has(task.target) ? task.target : labels[width - 1];
 
     const nodes: VisualEntity[] = [];
     for (let level = 0; level <= dimension; level += 1) {
@@ -77,9 +77,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edges: VisualEdge[] = [];
     for (let level = 0; level < dimension; level += 1) {
         for (const label of labels) {
-            const flipped = label.slice(0, level)
-                + (label[level] === "1" ? "0" : "1")
-                + label.slice(level + 1);
+            const flipped =
+                label.slice(0, level) + (label[level] === "1" ? "0" : "1") + label.slice(level + 1);
             edges.push({
                 id: `edge-${level}-straight-${label}`,
                 sourceId: `node-${level}-${label}`,
@@ -100,12 +99,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
-    const edgeByEnds = new Map(
-        edges.map((edge) => [`${edge.sourceId}|${edge.targetId}`, edge]),
-    );
+    const edgeByEnds = new Map(edges.map((edge) => [`${edge.sourceId}|${edge.targetId}`, edge]));
 
     let step = 0;
-    const frame = (description: string, line: number, meta: Record<string, MetaValue> = {}): VisualFrame => ({
+    const frame = (
+        description: string,
+        line: number,
+        meta: Record<string, MetaValue> = {},
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
@@ -158,9 +159,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const next = same
             ? current
-            : current.slice(0, level)
-                + (current[level] === "1" ? "0" : "1")
-                + current.slice(level + 1);
+            : current.slice(0, level) +
+              (current[level] === "1" ? "0" : "1") +
+              current.slice(level + 1);
 
         const edge = edgeByEnds.get(`node-${level}-${current}|node-${level + 1}-${next}`);
         if (edge) {
@@ -175,13 +176,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nextNode.state = "active";
         }
 
-        yield frame(`Follow the link from level ${level} to level ${level + 1}: ${current} → ${next}.`, 6, {
-            level,
-            current,
-            next,
-            target,
-            path: [...path, `${level + 1}:${next}`],
-        });
+        yield frame(
+            `Follow the link from level ${level} to level ${level + 1}: ${current} → ${next}.`,
+            6,
+            {
+                level,
+                current,
+                next,
+                target,
+                path: [...path, `${level + 1}:${next}`],
+            },
+        );
 
         current = next;
         path.push(`${level + 1}:${current}`);

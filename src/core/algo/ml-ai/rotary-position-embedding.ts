@@ -32,7 +32,7 @@ export function ropeRotate(vec: number[], position: number, base = 10000): numbe
     const out = vec.slice();
     const pairs = Math.floor(vec.length / 2);
     for (let i = 0; i < pairs; i += 1) {
-        const theta = base ** (-2 * i / vec.length);
+        const theta = base ** ((-2 * i) / vec.length);
         const angle = position * theta;
         const c = Math.cos(angle);
         const s = Math.sin(angle);
@@ -45,7 +45,12 @@ export function ropeRotate(vec: number[], position: number, base = 10000): numbe
 }
 
 /** Rotated query-key scores for a sequence starting at startPosition. */
-export function ropeScores(Q: number[][], K: number[][], startPosition = 0, base = 10000): number[][] {
+export function ropeScores(
+    Q: number[][],
+    K: number[][],
+    startPosition = 0,
+    base = 10000,
+): number[][] {
     return Q.map((query, i) => {
         const q = ropeRotate(query, startPosition + i, base);
         return K.map((key, j) => {
@@ -58,7 +63,8 @@ export function ropeScores(Q: number[][], K: number[][], startPosition = 0, base
 const dot = (a: number[], b: number[]): number =>
     a.reduce((sum, value, i) => sum + value * (b[i] ?? 0), 0);
 
-const flatten = (matrix: number[][]): number[] => matrix.reduce<number[]>((acc, row) => acc.concat(row), []);
+const flatten = (matrix: number[][]): number[] =>
+    matrix.reduce<number[]>((acc, row) => acc.concat(row), []);
 
 function makeCells(matrix: number[][], shown: number): VisualEntity[] {
     const cells: VisualEntity[] = [];
@@ -69,7 +75,7 @@ function makeCells(matrix: number[][], shown: number): VisualEntity[] {
                 id: `cell-${r}-${c}`,
                 type: "cell",
                 label: visible ? (matrix[r]?.[c] ?? 0).toFixed(2) : "?",
-                value: visible ? matrix[r]?.[c] ?? 0 : 0,
+                value: visible ? (matrix[r]?.[c] ?? 0) : 0,
                 state: visible ? "sorted" : "idle",
                 x: 0,
                 y: 0,
@@ -84,20 +90,19 @@ function makeCells(matrix: number[][], shown: number): VisualEntity[] {
 
 /** The rotary-position-embedding generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { vectors?: number[][]; startPosition?: number; base?: number } | null
-    ) ?? {};
+    const task =
+        (input as { vectors?: number[][]; startPosition?: number; base?: number } | null) ?? {};
     const vectors = task.vectors ?? [
         [1, 0, 1, 0],
         [0, 1, 0, 1],
         [1, 1, -1, 0.5],
     ];
     const start = typeof task.startPosition === "number" ? task.startPosition : 0;
-    const base = typeof task.base === "number" ? task.base : 10000;
+    const base = typeof task.base === "number" && task.base > 0 ? task.base : 10000;
     const rotated = vectors.map((vec, i) => ropeRotate(vec, start + i, base));
     const scores = rotated.map((q, i) => rotated.map((k) => dot(q, k)));
     const d = vectors[0]?.length ?? 0;
-    const freqs = Array.from({ length: Math.floor(d / 2) }, (_, i) => base ** (-2 * i / d));
+    const freqs = Array.from({ length: Math.floor(d / 2) }, (_, i) => base ** ((-2 * i) / d));
 
     let step = 0;
     yield {
@@ -107,7 +112,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Rotate ${vectors.length} vectors of dimension ${d} at positions ${start} onward with base ${base}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: vectors.length, cols: d, n: vectors.length, d, start, base, freqs, angles: [], rotated: flatten(rotated) },
+        meta: {
+            rows: vectors.length,
+            cols: d,
+            n: vectors.length,
+            d,
+            start,
+            base,
+            freqs,
+            angles: [],
+            rotated: flatten(rotated),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(vectors, 0),
+        edges: [],
+        description: `Inverse frequencies per pair: ${freqs.map((f) => f.toFixed(4)).join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: vectors.length,
+            cols: d,
+            n: vectors.length,
+            d,
+            start,
+            base,
+            freqs,
+            angles: [],
+            rotated: flatten(rotated),
+        },
     };
     step += 1;
 
@@ -134,14 +170,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(rotated, i + 1),
+            edges: [],
+            description: `Position ${position}: each pair rotated by cosine and sine, so its norm ${Math.hypot(...(vectors[i] ?? [])).toFixed(4)} is unchanged.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: {
+                rows: vectors.length,
+                cols: d,
+                n: vectors.length,
+                d,
+                start,
+                base,
+                freqs,
+                angles,
+                rotated: flatten(rotated),
+            },
+        };
+        step += 1;
     }
 
     yield {
         stepNumber: step,
         entities: makeCells(scores, 0),
         edges: [],
-        description: "Rotations preserve vector norms; pairwise dot products now encode relative position.",
+        description:
+            "Rotations preserve vector norms; pairwise dot products now encode relative position.",
         codeLineNumber: 4,
+        layout: "grid",
+        meta: {
+            rows: vectors.length,
+            cols: vectors.length,
+            n: vectors.length,
+            d,
+            start,
+            base,
+            freqs,
+            rotated: flatten(rotated),
+            scores: flatten(scores),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(scores, vectors.length),
+        edges: [],
+        description:
+            "Scores of rotated queries and keys depend only on relative position, not on the absolute one.",
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: vectors.length,

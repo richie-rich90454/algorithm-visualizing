@@ -42,6 +42,8 @@
 import type { AlgorithmModule, EntityState, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
+const MAX_VERTICES = 16;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
     const adjacency = task.graph ?? {
@@ -53,7 +55,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         F: ["A", "B", "C", "D"],
     };
 
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const index = new Map(vertices.map((v, i) => [v, i]));
     const n = vertices.length;
     const neighbors: Array<Set<number>> = Array.from({ length: n }, () => new Set<number>());
@@ -108,6 +112,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         () => "idle",
         { vertices: n },
     );
+
+    if (n > MAX_VERTICES) {
+        yield render(
+            `Input has ${n} vertices; the exact clique enumeration is capped at ${MAX_VERTICES}, so the Betti numbers are undecided.`,
+            0,
+            () => "unvisited",
+            () => "idle",
+            { betti: "undecided", capped: true, vertices: n },
+        );
+        return;
+    }
 
     const popcount = (mask: number): number => {
         let count = 0;

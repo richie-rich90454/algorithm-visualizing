@@ -85,7 +85,8 @@ function gridCells(
 ): VisualEntity[] {
     const entities: VisualEntity[] = [];
     const push = (row: number, col: number, label: string, value: number, role: string): void => {
-        const state: EntityState = row === activeRow ? "active" : row === tokens.length ? "highlight" : "idle";
+        const state: EntityState =
+            row === activeRow ? "active" : row === tokens.length ? "highlight" : "idle";
         entities.push({
             id: `cell-${row}-${col}`,
             type: "cell" as const,
@@ -113,19 +114,21 @@ function gridCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as FencingInput | null) ?? {};
-    const clients = typeof task.clients === "number" ? Math.max(1, Math.min(6, Math.trunc(task.clients))) : 2;
-    const events: FencingEvent[] = Array.isArray(task.events) && task.events.length > 0
-        ? task.events.map((event) => ({ client: Math.trunc(event.client), op: event.op }))
-        : [
-              { client: 0, op: "acquire" },
-              { client: 0, op: "write" },
-              { client: 0, op: "pause" },
-              { client: 1, op: "acquire" },
-              { client: 1, op: "write" },
-              { client: 0, op: "resume" },
-              { client: 0, op: "write" },
-              { client: 1, op: "release" },
-          ];
+    const clients =
+        typeof task.clients === "number" ? Math.max(1, Math.min(6, Math.trunc(task.clients))) : 2;
+    const events: FencingEvent[] =
+        Array.isArray(task.events) && task.events.length > 0
+            ? task.events.map((event) => ({ client: Math.trunc(event.client), op: event.op }))
+            : [
+                  { client: 0, op: "acquire" },
+                  { client: 0, op: "write" },
+                  { client: 0, op: "pause" },
+                  { client: 1, op: "acquire" },
+                  { client: 1, op: "write" },
+                  { client: 0, op: "resume" },
+                  { client: 0, op: "write" },
+                  { client: 1, op: "release" },
+              ];
     const steps = replayFencing(events, clients);
 
     const tokens = new Array<number | null>(clients).fill(null);
@@ -135,10 +138,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let rejectedTotal = 0;
     let stepIndex = 0;
 
-    const push = (codeLineNumber: number, description: string, highest: number, counter: number, activeRow: number, meta: Record<string, number | string | boolean | number[]>): VisualFrame => {
+    const push = (
+        codeLineNumber: number,
+        description: string,
+        highest: number,
+        counter: number,
+        activeRow: number,
+        meta: Record<string, number | string | boolean | number[]>,
+    ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: stepIndex,
-            entities: gridCells(tokens, accepted, paused, highest, counter, acceptedTotal, rejectedTotal, activeRow),
+            entities: gridCells(
+                tokens,
+                accepted,
+                paused,
+                highest,
+                counter,
+                acceptedTotal,
+                rejectedTotal,
+                activeRow,
+            ),
             edges: [],
             description,
             codeLineNumber,
@@ -149,51 +168,145 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield push(0, `Token counter and storage highest token both start at zero for ${clients} client(s).`, 0, 0, -1, {
-        family: "fencing-token", phase: "init", rows: clients + 1, cols: 3, highest: 0, counter: 0,
-    });
+    yield push(
+        0,
+        `Token counter and storage highest token both start at zero for ${clients} client(s).`,
+        0,
+        0,
+        -1,
+        {
+            family: "fencing-token",
+            phase: "init",
+            rows: clients + 1,
+            cols: 3,
+            highest: 0,
+            counter: 0,
+        },
+    );
 
     let previousHighest = 0;
     for (const step of steps) {
         const client = step.event.client;
         if (step.event.op === "acquire" || step.event.op === "release") {
             tokens[client] = step.token;
-            yield push(1, step.event.op === "acquire"
-                ? `Client ${client} acquired the lock with token ${step.token}.`
-                : `Client ${client} released its lock token.`, step.highest, step.counter, client, {
-                family: "fencing-token", phase: step.event.op, rows: clients + 1, cols: 3, highest: step.highest, counter: step.counter, client,
-            });
+            yield push(
+                1,
+                step.event.op === "acquire"
+                    ? `Client ${client} acquired the lock with token ${step.token}.`
+                    : `Client ${client} released its lock token.`,
+                step.highest,
+                step.counter,
+                client,
+                {
+                    family: "fencing-token",
+                    phase: step.event.op,
+                    rows: clients + 1,
+                    cols: 3,
+                    highest: step.highest,
+                    counter: step.counter,
+                    client,
+                },
+            );
         } else if (step.event.op === "pause" || step.event.op === "resume") {
             paused[client] = step.paused;
-            yield push(5, step.event.op === "pause"
-                ? `Client ${client} paused while still holding token ${step.token}; the token survives the pause.`
-                : `Client ${client} resumed holding its old token ${step.token}.`, step.highest, step.counter, client, {
-                family: "fencing-token", phase: step.event.op, rows: clients + 1, cols: 3, highest: step.highest, counter: step.counter, client, token: step.token ?? 0,
-            });
+            yield push(
+                5,
+                step.event.op === "pause"
+                    ? `Client ${client} paused while still holding token ${step.token}; the token survives the pause.`
+                    : `Client ${client} resumed holding its old token ${step.token}.`,
+                step.highest,
+                step.counter,
+                client,
+                {
+                    family: "fencing-token",
+                    phase: step.event.op,
+                    rows: clients + 1,
+                    cols: 3,
+                    highest: step.highest,
+                    counter: step.counter,
+                    client,
+                    token: step.token ?? 0,
+                },
+            );
         } else {
-            yield push(2, `Client ${client} submits a write with token ${step.token ?? "none"} while storage is at ${previousHighest}.`, previousHighest, step.counter, client, {
-                family: "fencing-token", phase: "submit", rows: clients + 1, cols: 3, highest: previousHighest, counter: step.counter, client, token: step.token ?? 0,
-            });
+            yield push(
+                2,
+                `Client ${client} submits a write with token ${step.token ?? "none"} while storage is at ${previousHighest}.`,
+                previousHighest,
+                step.counter,
+                client,
+                {
+                    family: "fencing-token",
+                    phase: "submit",
+                    rows: clients + 1,
+                    cols: 3,
+                    highest: previousHighest,
+                    counter: step.counter,
+                    client,
+                    token: step.token ?? 0,
+                },
+            );
             if (step.accepted) {
                 accepted[client] = (accepted[client] ?? 0) + 1;
                 acceptedTotal += 1;
-                yield push(4, `Storage accepted the write and raised its highest token to ${step.highest}.`, step.highest, step.counter, client, {
-                    family: "fencing-token", phase: "accepted", rows: clients + 1, cols: 3, highest: step.highest, counter: step.counter, client, token: step.token ?? 0,
-                });
+                yield push(
+                    4,
+                    `Storage accepted the write and raised its highest token to ${step.highest}.`,
+                    step.highest,
+                    step.counter,
+                    client,
+                    {
+                        family: "fencing-token",
+                        phase: "accepted",
+                        rows: clients + 1,
+                        cols: 3,
+                        highest: step.highest,
+                        counter: step.counter,
+                        client,
+                        token: step.token ?? 0,
+                    },
+                );
             } else {
                 rejectedTotal += 1;
-                yield push(3, `Storage rejected the stale write with token ${step.token ?? "none"} below highest ${step.highest}.`, step.highest, step.counter, client, {
-                    family: "fencing-token", phase: "rejected", rows: clients + 1, cols: 3, highest: step.highest, counter: step.counter, client, token: step.token ?? 0,
-                });
+                yield push(
+                    3,
+                    `Storage rejected the stale write with token ${step.token ?? "none"} below highest ${step.highest}.`,
+                    step.highest,
+                    step.counter,
+                    client,
+                    {
+                        family: "fencing-token",
+                        phase: "rejected",
+                        rows: clients + 1,
+                        cols: 3,
+                        highest: step.highest,
+                        counter: step.counter,
+                        client,
+                        token: step.token ?? 0,
+                    },
+                );
             }
         }
         previousHighest = step.highest;
     }
 
-    yield push(6, `Accepted ${acceptedTotal} write(s) and fenced off ${rejectedTotal}; the highest token is ${previousHighest}.`, previousHighest, steps[steps.length - 1]?.counter ?? 0, -1, {
-        family: "fencing-token", phase: "done", rows: clients + 1, cols: 3, highest: previousHighest, counter: steps[steps.length - 1]?.counter ?? 0,
-        acceptedTotal, rejectedTotal,
-    });
+    yield push(
+        6,
+        `Accepted ${acceptedTotal} write(s) and fenced off ${rejectedTotal}; the highest token is ${previousHighest}.`,
+        previousHighest,
+        steps[steps.length - 1]?.counter ?? 0,
+        -1,
+        {
+            family: "fencing-token",
+            phase: "done",
+            rows: clients + 1,
+            cols: 3,
+            highest: previousHighest,
+            counter: steps[steps.length - 1]?.counter ?? 0,
+            acceptedTotal,
+            rejectedTotal,
+        },
+    );
 }
 
 const module: AlgorithmModule = {

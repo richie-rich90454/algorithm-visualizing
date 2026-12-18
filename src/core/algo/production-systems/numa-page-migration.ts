@@ -86,7 +86,8 @@ function makeNodes(
 ): VisualEntity[] {
     return Array.from({ length: nodeCount }, (_, index) => {
         const pages = owner.filter((entry) => entry === index).length;
-        const state: EntityState = index === active ? "comparing" : pages > 0 ? "idle" : "unvisited";
+        const state: EntityState =
+            index === active ? "comparing" : pages > 0 ? "idle" : "unvisited";
         return {
             id: `node-${index}`,
             type: "node" as const,
@@ -105,11 +106,16 @@ function makeNodes(
 /** The NUMA migration generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as NumaInput | null) ?? {};
-    const nodeCount = typeof task.nodes === "number" ? Math.max(1, Math.min(4, Math.floor(task.nodes))) : 2;
-    const pageCount = typeof task.pages === "number" ? Math.max(1, Math.min(8, Math.floor(task.pages))) : 4;
+    const nodeCount =
+        typeof task.nodes === "number" ? Math.max(1, Math.min(4, Math.floor(task.nodes))) : 2;
+    const pageCount =
+        typeof task.pages === "number" ? Math.max(1, Math.min(8, Math.floor(task.pages))) : 4;
     const accesses =
         Array.isArray(task.accesses) && task.accesses.length > 0
-            ? task.accesses.map((pair) => [Math.max(0, pair[0] ?? 0) % nodeCount, Math.max(0, pair[1] ?? 0) % pageCount])
+            ? task.accesses.map((pair) => [
+                  Math.max(0, pair[0] ?? 0) % nodeCount,
+                  Math.max(0, pair[1] ?? 0) % pageCount,
+              ])
             : [
                   [0, 0],
                   [1, 0],
@@ -124,8 +130,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [0, 3],
                   [1, 3],
               ];
-    const threshold = typeof task.threshold === "number" ? Math.max(1, Math.floor(task.threshold)) : 2;
-    const scanInterval = typeof task.scanInterval === "number" ? Math.max(1, Math.floor(task.scanInterval)) : 4;
+    const threshold =
+        typeof task.threshold === "number" ? Math.max(1, Math.floor(task.threshold)) : 2;
+    const scanInterval =
+        typeof task.scanInterval === "number" ? Math.max(1, Math.floor(task.scanInterval)) : 4;
 
     const owner = Array.from({ length: pageCount }, (_, page) => page % nodeCount);
     const faults = Array.from({ length: pageCount }, () => 0);
@@ -194,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeNodes(nodeCount, owner, localByNode, remoteByNode, node),
                 edges: [],
                 description: `Page ${page} lives on node ${owner[page]}: a remote access, fault counter now ${faults[page]}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "graph",
                 meta: meta(),
             };
@@ -220,7 +228,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeNodes(nodeCount, owner, localByNode, remoteByNode, node),
                     edges,
                     description: `Fault counter reached ${threshold}: migrate page ${page} from node ${from} to node ${node}.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: 2,
                     layout: "graph",
                     meta: meta(),
                 };
@@ -231,7 +239,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeNodes(nodeCount, owner, localByNode, remoteByNode, node),
                     edges: [],
                     description: `Fault counter ${faults[page]} is below ${threshold}: keep page ${page} where it is.`,
-                    codeLineNumber: 5,
+                    codeLineNumber: 3,
                     layout: "graph",
                     meta: meta(),
                 };
@@ -249,7 +257,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeNodes(nodeCount, owner, localByNode, remoteByNode, null),
                 edges: [],
                 description: `Periodic scan: ${idle} page(s) idle; decay every fault counter by one.`,
-                codeLineNumber: 6,
+                codeLineNumber: 4,
                 layout: "graph",
                 meta: meta(),
             };
@@ -262,7 +270,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(nodeCount, owner, localByNode, remoteByNode, null),
         edges: [],
         description: `Done: ${migrations} migration(s), ${local} local and ${remote} remote access(es), local ratio ${(local + remote > 0 ? local / (local + remote) : 0).toFixed(3)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "graph",
         meta: meta(),
     };
@@ -323,9 +331,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "place every page on a home node and read the access trace",
         "for each memory access by a thread running on some node",
-        "if the page already lives on that node, count a local access",
-        "otherwise count a remote access and raise its fault counter",
-        "if the counter reaches the threshold, migrate the page to that node",
+        "if the page already lives on that node, count a local access; otherwise count a remote access and raise its fault counter; if the counter reaches the threshold, migrate the page to that node",
         "otherwise keep the page in place until the scan decays the counter",
         "periodically scan: decay counters and note idle pages",
         "done: report migrations, local accesses, and the local ratio",

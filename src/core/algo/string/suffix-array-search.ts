@@ -46,7 +46,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield F(tx(text), `SA = [${sa.join(", ")}].`, 1, { comparisons: 0, sa });
     step += 1;
     if (pat.length === 0) {
-        yield F(tx(text), `Empty pattern "" - nothing to search for.`, 5, {
+        yield F(tx(text), `Empty pattern "" - nothing to search for.`, 4, {
             comparisons: 0,
             matches: [],
         });
@@ -62,7 +62,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield F(
             tx(text, stAt([sa[mid] as number], "comparing")),
             `Compare "${pat}" vs suffix "${suf}" (bisection at ${mid}).`,
-            2,
+            comparisons % 2 === 1 ? 2 : 3,
             { comparisons, sa },
         );
         step += 1;
@@ -77,32 +77,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tx(text, fin),
         matches.length
             ? `"${pat}" at ${matches.join(", ")}.`
-            : `${pat}" does not occur in the text."`,
-        3,
+            : `"${pat}" does not occur in the text.`,
+        4,
         { comparisons, matches, sa },
     );
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A suffix array lists all suffixes in sorted order, so a pattern's occurrences form a contiguous block. Binary search compares the pattern with a middle suffix to narrow the range; after finding one match, neighbors are scanned to collect all occurrences.",
-        "invariants": [
+        intuition:
+            "A suffix array lists all suffixes in sorted order, so a pattern's occurrences form a contiguous block. Binary search compares the pattern with a middle suffix to narrow the range; after finding one match, neighbors are scanned to collect all occurrences.",
+        invariants: [
             "The suffixes are in lexicographic order, so the suffixes beginning with the pattern form a contiguous interval.",
-            "Binary search maintains that any match lies within the current bounds."
+            "Binary search maintains that any match lies within the current bounds.",
         ],
-        "correctness": "Comparing the pattern with a suffix orders them lexicographically, so discarding the half on the wrong side cannot remove a suffix starting with the pattern. When bounds meet, any matching suffix plus its neighbors gives all occurrences because matches are contiguous.",
-        "complexityRationale": "Each binary-search step compares the pattern to a suffix in O(m) with O(log n) steps, giving O(m log n) time, and collecting k matches adds O(km); the suffix array uses O(n) space.",
-        "uses": [
+        correctness:
+            "Comparing the pattern with a suffix orders them lexicographically, so discarding the half on the wrong side cannot remove a suffix starting with the pattern. When bounds meet, any matching suffix plus its neighbors gives all occurrences because matches are contiguous.",
+        complexityRationale:
+            "Each binary-search step compares the pattern to a suffix in O(m) with O(log n) steps, giving O(m log n) time, and collecting k matches adds O(km); the suffix array uses O(n) space.",
+        uses: [
             "Full-text substring search with a suffix array",
             "Counting occurrences in large documents",
-            "The query step of suffix-array-based indexes"
+            "The query step of suffix-array-based indexes",
         ],
-        "references": [
+        references: [
             "Manber and Myers, Suffix Arrays: A New Method for On-Line String Searches, 1990",
-            "Gusfield, Algorithms on Strings, Trees, and Sequences"
+            "Gusfield, Algorithms on Strings, Trees, and Sequences",
         ],
-        "workedExample": "For text \"banana\" and pattern \"ana\", binary search over [5,3,1,0,4,2] locates the block containing suffixes \"ana\" and \"anana\", reporting starts 3 and 1."
+        workedExample:
+            'For text "banana" and pattern "ana", binary search over [5,3,1,0,4,2] locates the block containing suffixes "ana" and "anana", reporting starts 3 and 1.',
     },
     id: "suffix-array-search",
     name: "Suffix Array Search",
@@ -117,7 +120,7 @@ const module: AlgorithmModule = {
         "compare pattern with middle suffix string",
         "narrow bounds based on lexicographic order; collect consecutive matches around bound; report all match positions found",
         "repeat until interval collapses to lower bound",
-        ],
+    ],
 };
 
 export default module;

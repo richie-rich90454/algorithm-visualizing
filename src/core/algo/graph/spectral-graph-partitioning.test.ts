@@ -95,7 +95,13 @@ describe("Spectral Graph Partitioning (Fiedler Bisection)", () => {
             (mod.defaultInput as { adjacency: Adj }).adjacency,
             { A: ["B", "C"], B: ["A", "C", "D"], C: ["A", "B", "D"], D: ["B", "C"] },
             { A: ["B"], B: ["A", "C"], C: ["B", "D"], D: ["C", "E"], E: ["D"] },
-            { A: ["B", "C", "D", "E"], B: ["A", "C"], C: ["A", "B", "D"], D: ["A", "C", "E"], E: ["A", "D"] },
+            {
+                A: ["B", "C", "D", "E"],
+                B: ["A", "C"],
+                C: ["A", "B", "D"],
+                D: ["A", "C", "E"],
+                E: ["A", "D"],
+            },
         ];
         for (const adjacency of graphs) {
             const frames = [...mod.run({ adjacency, maxIterations: 600 })];
@@ -112,8 +118,16 @@ describe("Spectral Graph Partitioning (Fiedler Bisection)", () => {
         const frames = [...mod.run(input)];
         checkFrames(frames);
         const meta = frames[frames.length - 1]?.meta;
-        const a = new Set(String(meta?.["sideA"] ?? "").split(",").filter(Boolean));
-        const b = new Set(String(meta?.["sideB"] ?? "").split(",").filter(Boolean));
+        const a = new Set(
+            String(meta?.["sideA"] ?? "")
+                .split(",")
+                .filter(Boolean),
+        );
+        const b = new Set(
+            String(meta?.["sideB"] ?? "")
+                .split(",")
+                .filter(Boolean),
+        );
         expect(a.size + b.size).toBe(Object.keys(input.adjacency).length);
         for (const v of a) expect(b.has(v)).toBe(false);
         let cut = 0;
@@ -131,7 +145,9 @@ describe("Spectral Graph Partitioning (Fiedler Bisection)", () => {
 
     it("is deterministic and terminates on an empty graph", () => {
         const input = mod.defaultInput;
-        expect([...mod.run(input)].at(-1)?.meta["cutSize"]).toBe([...mod.run(input)].at(-1)?.meta["cutSize"]);
+        expect([...mod.run(input)].at(-1)?.meta["cutSize"]).toBe(
+            [...mod.run(input)].at(-1)?.meta["cutSize"],
+        );
         const frames = [...mod.run({ adjacency: {} })];
         checkFrames(frames);
         expect(frames[0]?.meta["cutSize"]).toBe(0);

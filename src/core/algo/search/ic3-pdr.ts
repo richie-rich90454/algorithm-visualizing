@@ -76,20 +76,31 @@ function stateList(value: unknown, fallback: number[], size: number): number[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        variables?: number;
-        init?: number[];
-        bad?: number[];
-        transitions?: Array<[number, number]>;
-        maxSteps?: number;
-    } | null) ?? {};
-    const vars = Math.max(1, Math.min(5, Math.floor(typeof task.variables === "number" ? task.variables : 3)));
+    const task =
+        (input as {
+            variables?: number;
+            init?: number[];
+            bad?: number[];
+            transitions?: Array<[number, number]>;
+            maxSteps?: number;
+        } | null) ?? {};
+    const vars = Math.max(
+        1,
+        Math.min(5, Math.floor(typeof task.variables === "number" ? task.variables : 3)),
+    );
     const size = 1 << vars;
     const init = stateList(task.init, [0], size);
     const bad = stateList(task.bad, [size - 1], size);
     const rawTransitions = Array.isArray(task.transitions)
         ? task.transitions
-        : ([[0, 1], [0, 2], [1, 3], [2, 3], [3, 1], [3, 2]] as Array<[number, number]>);
+        : ([
+              [0, 1],
+              [0, 2],
+              [1, 3],
+              [2, 3],
+              [3, 1],
+              [3, 2],
+          ] as Array<[number, number]>);
     const succ: number[][] = Array.from({ length: size }, () => []);
     const pred: number[][] = Array.from({ length: size }, () => []);
     for (const edge of rawTransitions) {
@@ -100,15 +111,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!succ[u]!.includes(v)) succ[u]!.push(v);
         if (!pred[v]!.includes(u)) pred[v]!.push(u);
     }
-    const maxSteps = Math.max(20, Math.min(2000, Math.floor(typeof task.maxSteps === "number" ? task.maxSteps : 400)));
+    const maxSteps = Math.max(
+        20,
+        Math.min(2000, Math.floor(typeof task.maxSteps === "number" ? task.maxSteps : 400)),
+    );
     const allStates = Array.from({ length: size }, (_, state) => state);
 
     const litTrue = (state: number, literal: Literal): boolean =>
         (((state >> literal.v) & 1) === 1) === literal.pos;
-    const satClause = (state: number, clause: Literal[]): boolean => clause.some((literal) => litTrue(state, literal));
-    const satFrame = (state: number, clauses: Literal[][]): boolean => clauses.every((clause) => satClause(state, clause));
+    const satClause = (state: number, clause: Literal[]): boolean =>
+        clause.some((literal) => litTrue(state, literal));
+    const satFrame = (state: number, clauses: Literal[][]): boolean =>
+        clauses.every((clause) => satClause(state, clause));
     const showClause = (clause: Literal[]): string =>
-        clause.length === 0 ? "false" : clause.map((literal) => `${literal.pos ? "" : "¬"}x${literal.v}`).join(" ∨ ");
+        clause.length === 0
+            ? "false"
+            : clause.map((literal) => `${literal.pos ? "" : "¬"}x${literal.v}`).join(" ∨ ");
 
     const frameStates: Array<Set<number>> = [];
     const frameClauses: Array<Literal[][]> = [];
@@ -132,7 +150,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const entities: VisualEntity[] = [];
         for (let row = 0; row <= k; row += 1) {
             for (const state of allStates) {
-                const present = row === 0 ? init.includes(state) : Boolean(frameStates[row]?.has(state));
+                const present =
+                    row === 0 ? init.includes(state) : Boolean(frameStates[row]?.has(state));
                 let cellState: EntityState = present ? "visited" : "idle";
                 if (bad.includes(state)) cellState = "error";
                 if (state === focus) cellState = "comparing";
@@ -173,7 +192,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield snap("Initialize F0 with the initial states and F1 with all states.", 0, { states: size });
+    yield snap("Initialize F0 with the initial states and F1 with all states.", 0, {
+        states: size,
+    });
 
     const addClause = (clause: Literal[], level: number): void => {
         for (let j = 1; j <= level; j += 1) {
@@ -210,16 +231,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return clause;
     };
 
-    const block = function* (state: number, level: number): Generator<VisualFrame, BlockResult, unknown> {
+    const block = function* (
+        state: number,
+        level: number,
+    ): Generator<VisualFrame, BlockResult, unknown> {
         visits += 1;
         if (visits > maxSteps) return { unsafe: false, unknown: true };
         if (level === 0) {
             return { unsafe: true, path: [state] };
         }
         focus = state;
-        yield snap(`Search backward from state ${state} through F${level - 1}.`, 2, { level, state });
+        yield snap(`Search backward from state ${state} through F${level - 1}.`, 2, {
+            level,
+            state,
+        });
 
-        const predecessor = (pred[state] as number[]).find((candidate) => frameStates[level - 1]?.has(candidate));
+        const predecessor = (pred[state] as number[]).find((candidate) =>
+            frameStates[level - 1]?.has(candidate),
+        );
         if (predecessor === undefined) {
             yield snap(
                 `No predecessor of state ${state} is left in F${level - 1}: the chain cannot reach Init.`,
@@ -263,6 +292,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const badState = bad.find((state) => frameStates[k]?.has(state));
         if (badState !== undefined) {
+            if (init.includes(badState)) {
+                verdict = "UNSAFE";
+                counterexample = [badState];
+                focus = -1;
+                yield snap(
+                    `State ${badState} is both initial and bad: it is reachable in zero steps.`,
+                    3,
+                    { pathLength: 1 },
+                );
+                break;
+            }
             const result = yield* block(badState, k);
             if (result.unsafe) {
                 verdict = "UNSAFE";
@@ -292,7 +332,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (subset) {
             verdict = "SAFE";
-            yield snap(`F${k} ⊆ F${k - 1}: F${k - 1} is an inductive invariant excluding Bad.`, 8, { level: k });
+            yield snap(`F${k} ⊆ F${k - 1}: F${k - 1} is an inductive invariant excluding Bad.`, 8, {
+                level: k,
+            });
             break;
         }
         k += 1;

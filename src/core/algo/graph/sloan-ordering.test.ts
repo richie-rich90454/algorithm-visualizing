@@ -10,7 +10,9 @@ import type { VisualFrame } from "@/types";
 type Adj = Record<string, string[]>;
 
 function normalize(adjacency: Adj): Adj {
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const out: Adj = {};
     for (const label of labels) out[label] = [];
     for (const [u, neighbors] of Object.entries(adjacency)) {
@@ -24,7 +26,10 @@ function normalize(adjacency: Adj): Adj {
     return out;
 }
 
-function metrics(adjacency: Adj, order: string[]): { profile: number; wavefront: number; bandwidth: number } {
+function metrics(
+    adjacency: Adj,
+    order: string[],
+): { profile: number; wavefront: number; bandwidth: number } {
     const position = new Map(order.map((v, index) => [v, index]));
     let profile = 0;
     let wavefront = 0;
@@ -38,7 +43,10 @@ function metrics(adjacency: Adj, order: string[]): { profile: number; wavefront:
     let bandwidth = 0;
     for (const [u, neighbors] of Object.entries(adjacency)) {
         for (const v of neighbors) {
-            bandwidth = Math.max(bandwidth, Math.abs((position.get(u) as number) - (position.get(v) as number)));
+            bandwidth = Math.max(
+                bandwidth,
+                Math.abs((position.get(u) as number) - (position.get(v) as number)),
+            );
         }
     }
     return { profile, wavefront, bandwidth };

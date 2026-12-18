@@ -84,20 +84,23 @@ function normalize(input: unknown): Record<string, string[]> {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        graph?: Record<string, string[]>;
-        seed?: string;
-        forward?: number;
-        backward?: number;
-        randomSeed?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            graph?: Record<string, string[]>;
+            seed?: string;
+            forward?: number;
+            backward?: number;
+            randomSeed?: number;
+        } | null) ?? {};
     const adjacency = normalize(input);
     const labels = Object.keys(adjacency);
-    const start = labels.includes(String(task.seed ?? "A")) ? String(task.seed ?? "A") : (labels[0] ?? "A");
+    const start = labels.includes(String(task.seed ?? "A"))
+        ? String(task.seed ?? "A")
+        : (labels[0] ?? "A");
     const p = Math.max(0, Math.min(1, Number(task.forward ?? 0.4)));
     const q = Math.max(0, Math.min(1, Number(task.backward ?? 0.25)));
     const rand = mulberry32(Math.floor(task.randomSeed ?? 5));
-    const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
+    const nodes = makeGraphNodes(labels);
     const burned = new Set<string>([start]);
     const queue: string[] = [start];
     const edgeMap = new Map<string, VisualEdge>();
@@ -124,11 +127,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const paint = (current: string): void => {
         for (const n of nodes) {
-            n.state = (n.label === current
-                ? "comparing"
-                : burned.has(n.label)
-                  ? "visited"
-                  : "unvisited") as EntityState;
+            n.state = (
+                n.label === current ? "comparing" : burned.has(n.label) ? "visited" : "unvisited"
+            ) as EntityState;
         }
     };
 
@@ -164,7 +165,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    yield snap(`Ignite ${start} with forward probability ${p} and backward probability ${q}.`, 0, { current: start });
+    yield snap(`Ignite ${start} with forward probability ${p} and backward probability ${q}.`, 0, {
+        current: start,
+    });
 
     while (queue.length > 0) {
         const v = queue.shift() as string;

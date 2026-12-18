@@ -56,11 +56,41 @@ function collect(input: unknown = mod.defaultInput): VisualFrame[] {
 describe("Odd Girth BFS", () => {
     it("matches the shortest odd cycle for several graphs", () => {
         const graphs: Edges[] = [
-            [["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "A"]],
-            [["A", "B"], ["B", "C"], ["C", "A"], ["C", "D"]],
-            [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"]],
-            [["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "F"], ["F", "G"], ["G", "A"]],
-            [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"], ["A", "C"]],
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+                ["D", "E"],
+                ["E", "A"],
+            ],
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "A"],
+                ["C", "D"],
+            ],
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+                ["D", "A"],
+            ],
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+                ["D", "E"],
+                ["E", "F"],
+                ["F", "G"],
+                ["G", "A"],
+            ],
+            [
+                ["A", "B"],
+                ["B", "C"],
+                ["C", "D"],
+                ["D", "A"],
+                ["A", "C"],
+            ],
         ];
         for (const edges of graphs) {
             const frames = collect({ edges });

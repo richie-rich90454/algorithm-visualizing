@@ -35,12 +35,7 @@
  *   - The set is contained in the disk of radius 2 around the origin.
  */
 
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 interface Task {
     width?: number;
@@ -147,7 +142,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         x: planeX(col),
                         y: planeY(row),
                         iterations: revealed[row]?.[col] ? (results[row]?.[col]?.count ?? 0) : -1,
-                        escaped: revealed[row]?.[col] ? Boolean(results[row]?.[col]?.escaped) : false,
+                        escaped: revealed[row]?.[col]
+                            ? Boolean(results[row]?.[col]?.escaped)
+                            : false,
                     },
                 });
             }
@@ -156,10 +153,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const insideCount = (): number =>
-        results.reduce(
-            (total, line) => total + line.filter((result) => !result.escaped).length,
-            0,
-        );
+        results.reduce((total, line) => total + line.filter((result) => !result.escaped).length, 0);
 
     const revealedCount = (): number =>
         revealed.reduce((total, line) => total + line.filter(Boolean).length, 0);
@@ -185,13 +179,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame(0, `Window x in [${xMin}, ${xMax}], y in [${yMin}, ${yMax}] on a ${rows}x${cols} grid, limit ${limit}.`);
+    yield frame(
+        0,
+        `Window x in [${xMin}, ${xMax}], y in [${yMin}, ${yMax}] on a ${rows}x${cols} grid, limit ${limit}.`,
+    );
 
     const tracePixel = function* (row: number, col: number): Generator<VisualFrame, void, unknown> {
         focus = [row, col];
         const cx = planeX(col);
         const cy = planeY(row);
-        yield frame(1, `Take pixel (${row}, ${col}) with c = ${cx.toFixed(3)} + ${cy.toFixed(3)}i.`);
+        yield frame(
+            1,
+            `Take pixel (${row}, ${col}) with c = ${cx.toFixed(3)} + ${cy.toFixed(3)}i.`,
+        );
         let zx = 0;
         let zy = 0;
         let count = 0;
@@ -211,17 +211,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             zy = 2 * zx * zy + cy;
             zx = nextX;
             count += 1;
-            yield frame(4, `z <- z^2 + c, now z = ${zx.toFixed(4)} + ${zy.toFixed(4)}i and count = ${count}.`, {
-                zx,
-                zy,
-                count,
-                magnitude: zx * zx + zy * zy,
-            });
+            yield frame(
+                4,
+                `z <- z^2 + c, now z = ${zx.toFixed(4)} + ${zy.toFixed(4)}i and count = ${count}.`,
+                {
+                    zx,
+                    zy,
+                    count,
+                    magnitude: zx * zx + zy * zy,
+                },
+            );
         }
         const result = results[row]?.[col];
         revealed[row]![col] = true;
         yield frame(
-            5,
+            4,
             result?.escaped
                 ? `Pixel escaped after ${result.count} iteration(s); shade it by the count.`
                 : `Pixel never escaped within ${limit} iterations; paint it dark.`,
@@ -237,13 +241,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(1, `Scan row ${row} of the grid.`, { row });
         for (let col = 0; col < cols; col += 1) revealed[row]![col] = true;
         const rowInside = results[row]!.filter((result) => !result.escaped).length;
-        yield frame(5, `Row ${row} painted: ${rowInside} bounded pixel(s) so far in this row.`, {
+        yield frame(4, `Row ${row} painted: ${rowInside} bounded pixel(s) so far in this row.`, {
             row,
         });
     }
 
     yield frame(
-        6,
+        5,
         `Done. ${insideCount()} of ${rows * cols} pixels stayed bounded: the dark Mandelbrot set.`,
         {
             counts: results.map((line) => line.map((result) => result.count)),
@@ -274,8 +278,7 @@ const module: AlgorithmModule = {
         "for each pixel c = x + i y in the grid",
         "start z <- 0 and count <- 0",
         "while |z| <= 2 and count < limit",
-        "z <- z^2 + c and count <- count + 1",
-        "paint the pixel: escaped pixels by count, bounded pixels dark",
+        "z <- z^2 + c and count <- count + 1; then paint the pixel by count or dark",
         "the dark region is the Mandelbrot set",
     ],
     education: {

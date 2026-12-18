@@ -35,6 +35,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adj = Record<string, string[]>;
 
+const MAX_VERTICES = 12;
+
 function undirectedEdges(adjacency: Adj): Array<[string, string]> {
     const seen = new Set<string>();
     const out: Array<[string, string]> = [];
@@ -52,15 +54,22 @@ function undirectedEdges(adjacency: Adj): Array<[string, string]> {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Adj } | null) ?? {};
-    const adjacency: Adj = task.graph ?? {
+    const raw: Adj = task.graph ?? {
         A: ["B"],
         B: ["A", "C"],
         C: ["B", "D"],
         D: ["C"],
     };
-    const vertices = [
-        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
-    ].sort();
+    const vertices = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])].sort();
+    const adjacency: Adj = {};
+    for (const vertex of vertices) adjacency[vertex] = [];
+    for (const [u, list] of Object.entries(raw)) {
+        for (const v of list) {
+            if (u === v || !adjacency[u] || !adjacency[v]) continue;
+            if (!adjacency[u].includes(v)) adjacency[u].push(v);
+            if (!adjacency[v].includes(u)) adjacency[v].push(u);
+        }
+    }
     const position = new Map(vertices.map((v, i) => [v, i]));
     const n = vertices.length;
     const nodes = makeGraphNodes(vertices);
@@ -82,6 +91,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return mask;
     });
     const full = n === 0 ? 0 : (1 << n) - 1;
+
+    if (n > MAX_VERTICES) {
+        yield {
+            stepNumber: 0,
+            entities: nodes.map((node) => ({ ...node })),
+            edges: visualEdges.map((edge) => ({ ...edge })),
+            description: `Input has ${n} vertices; the exact game analysis is capped at ${MAX_VERTICES}, so the winner is undecided.`,
+            codeLineNumber: 0,
+            layout: "graph",
+            meta: {
+                hunterWins: "undecided",
+                possible: n,
+                shots: 0,
+                winningStates: 0,
+                capped: true,
+            },
+        };
+        return;
+    }
 
     const moveUnion = (mask: number): number => {
         let out = 0;
@@ -140,11 +168,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let caught = false;
     let shots = 0;
 
-    const snap = (description: string, line: number, meta: Record<string, number | string | boolean> = {}): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, number | string | boolean> = {},
+    ): VisualFrame => {
         for (const node of nodes) {
             const index = position.get(String(node.value)) ?? -1;
             const bit = 1 << index;
-            node.state = caught ? "sorted" : index === shot ? "comparing" : possible & bit ? "visited" : "idle";
+            node.state = caught
+                ? "sorted"
+                : index === shot
+                  ? "comparing"
+                  : possible & bit
+                    ? "visited"
+                    : "idle";
         }
         const frame: VisualFrame = {
             stepNumber: step,
@@ -167,7 +205,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap(`Start with the possible set S = {${vertices.join(", ")}}.`, 0);
 
-    yield snap(`Retrograde analysis finished after ${sweeps} sweep(s): ${winningCount} winning subsets.`, 5);
+    yield snap(
+        `Retrograde analysis finished after ${sweeps} sweep(s): ${winningCount} winning subsets.`,
+        5,
+    );
 
     yield snap(
         hunterWins
@@ -198,10 +239,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (remaining === 0) {
                 possible = 0;
                 caught = true;
-                yield snap(`The rabbit had to be at ${vertices[shot]} - caught.`, 2, { caught: true });
+                yield snap(`The rabbit had to be at ${vertices[shot]} - caught.`, 2, {
+                    caught: true,
+                });
                 break;
             }
-            yield snap(`Not caught at ${vertices[shot]}; the rabbit survives this shot.`, 2, { caught: false });
+            yield snap(`Not caught at ${vertices[shot]}; the rabbit survives this shot.`, 2, {
+                caught: false,
+            });
 
             possible = moveUnion(remaining);
             const names = vertices.filter((_, index) => possible & (1 << index));

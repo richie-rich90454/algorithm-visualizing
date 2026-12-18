@@ -14,7 +14,8 @@ function close(a: number, b: number, eps = 1e-9): boolean {
     return Math.abs(a - b) <= eps;
 }
 
-const sigmoid = (v: number): number => (v >= 0 ? 1 / (1 + Math.exp(-v)) : Math.exp(v) / (1 + Math.exp(v)));
+const sigmoid = (v: number): number =>
+    v >= 0 ? 1 / (1 + Math.exp(-v)) : Math.exp(v) / (1 + Math.exp(v));
 
 /** Independent reference for the KTO batch objective. */
 function reference(input: Input) {
@@ -24,7 +25,8 @@ function reference(input: Input) {
     };
     const baseline = (flag: boolean): number => {
         const values: number[] = [];
-        for (let i = 0; i < input.policyLogp.length; i += 1) if ((input.desirable[i] ?? false) === flag) values.push(ratio(i));
+        for (let i = 0; i < input.policyLogp.length; i += 1)
+            if ((input.desirable[i] ?? false) === flag) values.push(ratio(i));
         return values.length === 0 ? 0 : values.reduce((a, b) => a + b, 0) / values.length;
     };
     const good = baseline(true);
@@ -34,7 +36,11 @@ function reference(input: Input) {
         const value = flag ? ratio(i) - good : bad - ratio(i);
         return 1 - sigmoid(input.beta * value);
     });
-    return { baselines: { good, bad }, losses, total: losses.reduce((a, b) => a + b, 0) / losses.length };
+    return {
+        baselines: { good, bad },
+        losses,
+        total: losses.reduce((a, b) => a + b, 0) / losses.length,
+    };
 }
 
 function checkFrames(frames: VisualFrame[]): void {
@@ -95,7 +101,7 @@ describe("KTO alignment loss", () => {
             last = frame;
             count += 1;
         }
-        expect(count).toBe((mod.defaultInput as Input).policyLogp.length + 2);
+        expect(count).toBe(3 * (mod.defaultInput as Input).policyLogp.length + 2);
         expect(generator.next().done).toBe(true);
         const losses = last?.meta["losses"] as number[];
         losses.forEach((v) => {

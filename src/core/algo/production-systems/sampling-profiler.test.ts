@@ -27,7 +27,10 @@ function checkFrames(frames: VisualFrame[], functions: number): void {
 }
 
 /** Independent nested-loop aggregation with a per-stack set for inclusive. */
-function reference(samples: string[][]): { self: Record<string, number>; inclusive: Record<string, number> } {
+function reference(samples: string[][]): {
+    self: Record<string, number>;
+    inclusive: Record<string, number>;
+} {
     const self: Record<string, number> = {};
     const inclusive: Record<string, number> = {};
     for (const stack of samples) {
@@ -55,8 +58,19 @@ describe("SamplingProfiler", () => {
                     ["main", "render", "blit"],
                 ],
             },
-            { samples: [["a", "b", "c"], ["a", "b", "c"], ["a", "b", "c"]] },
-            { samples: [["root", "loop", "loop", "work"], ["root", "work"]] },
+            {
+                samples: [
+                    ["a", "b", "c"],
+                    ["a", "b", "c"],
+                    ["a", "b", "c"],
+                ],
+            },
+            {
+                samples: [
+                    ["root", "loop", "loop", "work"],
+                    ["root", "work"],
+                ],
+            },
             { samples: [["only"]] },
         ];
         for (const input of cases) {
@@ -98,8 +112,12 @@ describe("SamplingProfiler", () => {
         const first = [...mod.run(mod.defaultInput)];
         const second = [...mod.run(mod.defaultInput)];
         expect(first.length).toBe(second.length);
-        expect(first.map((frame) => frame.description)).toEqual(second.map((frame) => frame.description));
-        expect(first[first.length - 1]?.meta["inclusive"]).toEqual(second[second.length - 1]?.meta["inclusive"]);
+        expect(first.map((frame) => frame.description)).toEqual(
+            second.map((frame) => frame.description),
+        );
+        expect(first[first.length - 1]?.meta["inclusive"]).toEqual(
+            second[second.length - 1]?.meta["inclusive"],
+        );
     });
 
     it("terminates cleanly", () => {

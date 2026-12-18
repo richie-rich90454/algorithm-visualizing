@@ -40,9 +40,10 @@ function makeEntities(values: number[], active: number, final: boolean): VisualE
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as TreeAllReduceInput | null) ?? {};
-    const raw = Array.isArray(task.values) && task.values.length >= 2
-        ? task.values.slice(0, 16).map((v) => Number(v) || 0)
-        : [1, 2, 3, 4, 5, 6, 7, 8];
+    const raw =
+        Array.isArray(task.values) && task.values.length >= 2
+            ? task.values.slice(0, 16).map((v) => Number(v) || 0)
+            : [1, 2, 3, 4, 5, 6, 7, 8];
     const n = 2 ** Math.floor(Math.log2(raw.length));
     const values = Array.from({ length: n }, (_, i) => raw[i] ?? 0);
     const total = values.reduce((sum, value) => sum + value, 0);
@@ -63,48 +64,125 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const partials = [...values];
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(partials, -1, false),
+        edges: [],
+        description: `Strides to run: ${strides.join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            processes: n,
+            values: [...partials],
+            stride: 0,
+            phase: "strides",
+            total,
+            done: false,
+        },
+    };
     for (let i = 0; i < strides.length; i += 1) {
         const stride = strides[i] ?? 1;
-        for (let sender = stride; sender < n; sender += 2 * stride) {
-            const receiver = sender - stride;
-            partials[receiver] = (partials[receiver] ?? 0) + (partials[sender] ?? 0);
-        }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeEntities(partials, strides.length - 1 - i, false),
             edges: [],
             description: `Reduce stride ${stride}: upper-rank processes send their partial sums to their lower-rank partners.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { processes: n, values: [...partials], stride, phase: "reduce", total, done: false },
+            meta: {
+                processes: n,
+                values: [...partials],
+                stride,
+                phase: "reduce",
+                total,
+                done: false,
+            },
         };
-        step += 1;
+        for (let sender = stride; sender < n; sender += 2 * stride) {
+            const receiver = sender - stride;
+            partials[receiver] = (partials[receiver] ?? 0) + (partials[sender] ?? 0);
+        }
+        yield {
+            stepNumber: step++,
+            entities: makeEntities(partials, strides.length - 1 - i, false),
+            edges: [],
+            description: `Receivers add the sent values into their partial sums.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: {
+                processes: n,
+                values: [...partials],
+                stride,
+                phase: "reduce",
+                total,
+                done: false,
+            },
+        };
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeEntities(partials, 0, false),
+        edges: [],
+        description: `After the last reduce round the root holds the total ${total}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            processes: n,
+            values: [...partials],
+            stride: 0,
+            phase: "reduce",
+            total,
+            done: false,
+        },
+    };
 
     for (let i = strides.length - 1; i >= 0; i -= 1) {
         const stride = strides[i] ?? 1;
+        yield {
+            stepNumber: step++,
+            entities: makeEntities(partials, i, false),
+            edges: [],
+            description: `Broadcast: walk the strides in reverse, now at stride ${stride}.`,
+            codeLineNumber: 5,
+            layout: "array",
+            meta: {
+                processes: n,
+                values: [...partials],
+                stride,
+                phase: "broadcast",
+                total,
+                done: false,
+            },
+        };
         for (let sender = stride; sender < n; sender += 2 * stride) {
             const receiver = sender - stride;
             partials[sender] = partials[receiver] ?? 0;
         }
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeEntities(partials, i, false),
             edges: [],
-            description: `Broadcast stride ${stride}: the total flows back down the same tree pairs.`,
-            codeLineNumber: 4,
+            description: `Copy the total down to each partner at stride ${stride}.`,
+            codeLineNumber: 6,
             layout: "array",
-            meta: { processes: n, values: [...partials], stride, phase: "broadcast", total, done: false },
+            meta: {
+                processes: n,
+                values: [...partials],
+                stride,
+                phase: "broadcast",
+                total,
+                done: false,
+            },
         };
-        step += 1;
     }
 
     yield {
         stepNumber: step,
         entities: makeEntities(partials, -1, true),
         edges: [],
-        description: `Every process now holds the total ${total}; ${2 * strides.length} rounds were used.`,
-        codeLineNumber: 6,
+        description: `Done: every process now holds the total ${total}; ${2 * strides.length} rounds were used.`,
+        codeLineNumber: 7,
         layout: "array",
         meta: {
             processes: n,

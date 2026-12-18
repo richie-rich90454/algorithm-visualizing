@@ -41,11 +41,13 @@ describe("Partial Order Reduction", () => {
                 }
             }
         }
-        const expected = [...new Set(
-            [...reached.values()]
-                .filter((state) => state.pcA === 2 && state.pcB === 2)
-                .map((state) => state.s),
-        )].sort((a, b) => a - b);
+        const expected = [
+            ...new Set(
+                [...reached.values()]
+                    .filter((state) => state.pcA === 2 && state.pcB === 2)
+                    .map((state) => state.s),
+            ),
+        ].sort((a, b) => a - b);
 
         expect(final.meta.terminalShared).toEqual(expected);
         expect(Number(final.meta.pruned)).toBeGreaterThan(0);
@@ -69,7 +71,9 @@ describe("Partial Order Reduction", () => {
                 expect(ids.has(edge.targetId)).toBe(true);
             }
         });
-        expect([...referenced].sort((a, b) => a - b)).toEqual(mod.pseudocode!.map((_, index) => index));
+        expect([...referenced].sort((a, b) => a - b)).toEqual(
+            mod.pseudocode!.map((_, index) => index),
+        );
     });
 
     it("terminates", () => {

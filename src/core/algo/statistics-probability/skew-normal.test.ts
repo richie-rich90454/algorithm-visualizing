@@ -43,14 +43,21 @@ describe("Skew Normal Distribution", () => {
         let firstMoment = 0;
         for (let i = 1; i < xs.length; i += 1) {
             const dx = (xs[i] as number) - (xs[i - 1] as number);
-            area += ((pdf[i - 1] as number + pdf[i] as number) / 2) * dx;
-            firstMoment += ((xs[i - 1] as number * (pdf[i - 1] as number)) + (xs[i] as number * (pdf[i] as number))) / 2 * dx;
+            area += ((((pdf[i - 1] as number) + pdf[i]) as number) / 2) * dx;
+            firstMoment +=
+                (((xs[i - 1] as number) * (pdf[i - 1] as number) +
+                    (xs[i] as number) * (pdf[i] as number)) /
+                    2) *
+                dx;
         }
         expect(area).toBeCloseTo(1, 2);
         expect(firstMoment).toBeCloseTo(final?.meta["mean"] as number, 1);
         const delta = 5 / Math.sqrt(26);
         expect(final?.meta["mean"] as number).toBeCloseTo(delta * Math.sqrt(2 / Math.PI), 12);
-        expect(final?.meta["variance"] as number).toBeCloseTo(1 - (2 * delta * delta) / Math.PI, 12);
+        expect(final?.meta["variance"] as number).toBeCloseTo(
+            1 - (2 * delta * delta) / Math.PI,
+            12,
+        );
     });
 
     it("has a monotone cumulative curve and skews in the sign of alpha", () => {

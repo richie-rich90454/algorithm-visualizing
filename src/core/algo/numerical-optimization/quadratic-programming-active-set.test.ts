@@ -3,7 +3,12 @@
  */
 
 import { describe, expect, it } from "vitest";
-import mod, { activeSetQP, isFeasible, objective, type QPProblem } from "./quadratic-programming-active-set";
+import mod, {
+    activeSetQP,
+    isFeasible,
+    objective,
+    type QPProblem,
+} from "./quadratic-programming-active-set";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], n: number): void {
@@ -34,9 +39,16 @@ function bruteForceMin(problem: QPProblem, lo: number, hi: number, step: number)
 }
 
 const defaultProblem: QPProblem = {
-    G: [[1, 0], [0, 1]],
+    G: [
+        [1, 0],
+        [0, 1],
+    ],
     c: [-1, -2],
-    A: [[1, 1], [-1, 0], [0, -1]],
+    A: [
+        [1, 1],
+        [-1, 0],
+        [0, -1],
+    ],
     b: [2, 0, 0],
 };
 
@@ -48,7 +60,9 @@ describe("Quadratic Programming Active Set", () => {
         expect(data.solution[0]).toBeCloseTo(0.5, 6);
         expect(data.solution[1]).toBeCloseTo(1.5, 6);
         expect(data.objective).toBeCloseTo(-2.25, 6);
-        expect(data.objective).toBeLessThanOrEqual(bruteForceMin(defaultProblem, 0, 2, 0.01) + 1e-6);
+        expect(data.objective).toBeLessThanOrEqual(
+            bruteForceMin(defaultProblem, 0, 2, 0.01) + 1e-6,
+        );
         for (const entry of data.iterations) {
             expect(isFeasible(defaultProblem, entry.x)).toBe(true);
         }
@@ -56,12 +70,24 @@ describe("Quadratic Programming Active Set", () => {
 
     it("solves a clamped least-squares problem from several feasible starts", () => {
         const problem: QPProblem = {
-            G: [[2, 0], [0, 2]],
+            G: [
+                [2, 0],
+                [0, 2],
+            ],
             c: [-2, -4],
-            A: [[-1, 0], [1, 0], [0, -1], [0, 1]],
+            A: [
+                [-1, 0],
+                [1, 0],
+                [0, -1],
+                [0, 1],
+            ],
             b: [0, 0.5, 0, 1],
         };
-        for (const start of [[0.25, 0.5], [0, 0], [0.5, 1]]) {
+        for (const start of [
+            [0.25, 0.5],
+            [0, 0],
+            [0.5, 1],
+        ]) {
             const data = activeSetQP(problem, start);
             expect(data.feasible).toBe(true);
             expect(data.solution[0]).toBeCloseTo(0.5, 5);

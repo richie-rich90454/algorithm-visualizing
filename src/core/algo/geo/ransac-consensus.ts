@@ -61,7 +61,9 @@ function pointNodes(points: Pt[], mask: boolean[], pair: [number, number] | null
         value: [p[0], p[1]],
         state: (pair && (i === pair[0] || i === pair[1])
             ? "highlight"
-            : mask[i] ? "path" : "idle") as EntityState,
+            : mask[i]
+              ? "path"
+              : "idle") as EntityState,
         x: p[0],
         y: p[1],
         width: 0,
@@ -72,23 +74,41 @@ function pointNodes(points: Pt[], mask: boolean[], pair: [number, number] | null
 
 /** Sample lines, keep the largest consensus, then refit to its inliers. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        points?: Pt[]; iterations?: number; threshold?: number; seed?: number;
-    } | null) ?? {};
-    const points: Pt[] = task.points && task.points.length >= 2
-        ? task.points
-        : [
-            [0, 1], [1, 1.5], [2, 2], [3, 2.5], [4, 3], [5, 3.5],
-            [6, 4], [7, 4.5], [1, 8], [4, -2], [6, 9],
-        ];
-    const iterations = Math.max(1, Math.floor(task.iterations ?? 60));
+    const task =
+        (input as {
+            points?: Pt[];
+            iterations?: number;
+            threshold?: number;
+            seed?: number;
+        } | null) ?? {};
+    const points: Pt[] =
+        task.points && task.points.length >= 2
+            ? task.points
+            : [
+                  [0, 1],
+                  [1, 1.5],
+                  [2, 2],
+                  [3, 2.5],
+                  [4, 3],
+                  [5, 3.5],
+                  [6, 4],
+                  [7, 4.5],
+                  [1, 8],
+                  [4, -2],
+                  [6, 9],
+              ];
+    const iterations = Math.min(1000, Math.max(1, Math.floor(task.iterations ?? 60)));
     const threshold = Math.max(1e-9, task.threshold ?? 0.4);
     const rng = makeRng(typeof task.seed === "number" ? task.seed : 7);
 
     let step = 0;
     yield {
         stepNumber: step,
-        entities: pointNodes(points, points.map(() => false), null),
+        entities: pointNodes(
+            points,
+            points.map(() => false),
+            null,
+        ),
         edges: [],
         description: `Fit a line to ${points.length} points with RANSAC using ${iterations} random samples.`,
         codeLineNumber: 0,
@@ -134,7 +154,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Sample ${iteration + 1}: this pair gives ${count} inlier(s), best is ${bestCount}.`,
                 codeLineNumber: 3,
                 layout: "point",
-                meta: { n: points.length, iteration: iteration + 1, sampled: [i, j], count, bestCount },
+                meta: {
+                    n: points.length,
+                    iteration: iteration + 1,
+                    sampled: [i, j],
+                    count,
+                    bestCount,
+                },
             };
             step += 1;
             yield {
@@ -144,14 +170,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Sample ${iteration + 1}: pair (${i}, ${j}) gives ${count} inliers; best so far ${bestCount}.`,
                 codeLineNumber: 2,
                 layout: "point",
-                meta: { n: points.length, iteration: iteration + 1, sampled: [i, j], count, bestCount },
+                meta: {
+                    n: points.length,
+                    iteration: iteration + 1,
+                    sampled: [i, j],
+                    count,
+                    bestCount,
+                },
             };
             step += 1;
         }
     }
 
-    const xs = bestMask.map((keep, i) => (keep ? points[i]![0] : null)).filter((x): x is number => x !== null);
-    const ys = bestMask.map((keep, i) => (keep ? points[i]![1] : null)).filter((y): y is number => y !== null);
+    const xs = bestMask
+        .map((keep, i) => (keep ? points[i]![0] : null))
+        .filter((x): x is number => x !== null);
+    const ys = bestMask
+        .map((keep, i) => (keep ? points[i]![1] : null))
+        .filter((y): y is number => y !== null);
     let model = bestLine;
     let slope: number | null = null;
     let intercept: number | null = null;
@@ -169,7 +205,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (denom > 1e-12) {
             slope = numer / denom;
             intercept = my - slope * mx;
-            model = lineThrough([xs[0]!, slope * xs[0]! + intercept], [xs[0]! + 1, slope * (xs[0]! + 1) + intercept]);
+            model = lineThrough(
+                [xs[0]!, slope * xs[0]! + intercept],
+                [xs[0]! + 1, slope * (xs[0]! + 1) + intercept],
+            );
         }
     }
 
@@ -178,18 +217,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const maxX = Math.max(...points.map((p) => p[0]));
     const minY = Math.min(...points.map((p) => p[1]));
     const maxY = Math.max(...points.map((p) => p[1]));
-    const lineEnds: [Pt, Pt] = Math.abs(model.b) >= Math.abs(model.a)
-        ? [[minX, -(model.a * minX + model.c) / model.b], [maxX, -(model.a * maxX + model.c) / model.b]]
-        : [[-(model.b * minY + model.c) / model.a, minY], [-(model.b * maxY + model.c) / model.a, maxY]];
+    const lineEnds: [Pt, Pt] =
+        Math.abs(model.b) >= Math.abs(model.a)
+            ? [
+                  [minX, -(model.a * minX + model.c) / model.b],
+                  [maxX, -(model.a * maxX + model.c) / model.b],
+              ]
+            : [
+                  [-(model.b * minY + model.c) / model.a, minY],
+                  [-(model.b * maxY + model.c) / model.a, maxY],
+              ];
 
     const endpoints: VisualEntity[] = [
-        { id: "line-a", type: "node", label: "fit a", value: lineEnds[0], state: "path", x: lineEnds[0][0], y: lineEnds[0][1], width: 0, height: 0, metadata: {} },
-        { id: "line-b", type: "node", label: "fit b", value: lineEnds[1], state: "path", x: lineEnds[1][0], y: lineEnds[1][1], width: 0, height: 0, metadata: {} },
+        {
+            id: "line-a",
+            type: "node",
+            label: "fit a",
+            value: lineEnds[0],
+            state: "path",
+            x: lineEnds[0][0],
+            y: lineEnds[0][1],
+            width: 0,
+            height: 0,
+            metadata: {},
+        },
+        {
+            id: "line-b",
+            type: "node",
+            label: "fit b",
+            value: lineEnds[1],
+            state: "path",
+            x: lineEnds[1][0],
+            y: lineEnds[1][1],
+            width: 0,
+            height: 0,
+            metadata: {},
+        },
     ];
     yield {
         stepNumber: step,
         entities: [...pointNodes(points, finalMask, null), ...endpoints],
-        edges: [{ id: "fit-line", sourceId: "line-a", targetId: "line-b", label: "", state: "path", directed: false }],
+        edges: [
+            {
+                id: "fit-line",
+                sourceId: "line-a",
+                targetId: "line-b",
+                label: "",
+                state: "path",
+                directed: false,
+            },
+        ],
         description: `Refit a least-squares line to the ${bestCount} winning inliers.`,
         codeLineNumber: 4,
         layout: "point",
@@ -199,7 +276,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: step,
         entities: [...pointNodes(points, finalMask, null), ...endpoints],
-        edges: [{ id: "fit-line", sourceId: "line-a", targetId: "line-b", label: "", state: "path", directed: false }],
+        edges: [
+            {
+                id: "fit-line",
+                sourceId: "line-a",
+                targetId: "line-b",
+                label: "",
+                state: "path",
+                directed: false,
+            },
+        ],
         description: `RANSAC fit: ${bestCount} consensus points, refit accepts ${finalMask.filter(Boolean).length} inliers.`,
         codeLineNumber: 5,
         layout: "point",
@@ -247,8 +333,17 @@ const module: AlgorithmModule = {
     complexity: { time: "O(iterations * n)", space: "O(n)" },
     defaultInput: {
         points: [
-            [0, 1], [1, 1.5], [2, 2], [3, 2.5], [4, 3], [5, 3.5],
-            [6, 4], [7, 4.5], [1, 8], [4, -2], [6, 9],
+            [0, 1],
+            [1, 1.5],
+            [2, 2],
+            [3, 2.5],
+            [4, 3],
+            [5, 3.5],
+            [6, 4],
+            [7, 4.5],
+            [1, 8],
+            [4, -2],
+            [6, 9],
         ],
         iterations: 60,
         threshold: 0.4,

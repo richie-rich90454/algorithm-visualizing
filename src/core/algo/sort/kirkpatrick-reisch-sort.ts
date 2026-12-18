@@ -167,8 +167,11 @@ function makeBars(values: number[], states: Map<number, EntityState> = new Map()
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (Array.isArray(input) ? { values: input as number[] } : (input as SortTask | null)) ?? {};
-    const src = Array.isArray(task.values) ? (task.values as number[]) : [87, 12, 55, 54, 12, 33, 98, 44];
+    const task =
+        (Array.isArray(input) ? { values: input as number[] } : (input as SortTask | null)) ?? {};
+    const src = Array.isArray(task.values)
+        ? (task.values as number[])
+        : [87, 12, 55, 54, 12, 33, 98, 44];
     const values = src.map((value) => Math.max(0, Math.floor(value)));
     const digits = 2;
 
@@ -207,7 +210,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const minStates = new Map<number, EntityState>();
     values.forEach((value, index) => {
-        if (trace.groups.some((group) => group.high === Math.floor(value / 10) && group.minLow === value % 10)) {
+        if (
+            trace.groups.some(
+                (group) => group.high === Math.floor(value / 10) && group.minLow === value % 10,
+            )
+        ) {
             minStates.set(index, "sorted");
         }
     });

@@ -103,7 +103,13 @@ function makeCells(
             const shown = row < revealed;
             const value = weights[row]?.[col] ?? 0;
             const state: EntityState =
-                row === current ? "comparing" : shown ? (col < prefixLen ? "highlight" : "sorted") : "idle";
+                row === current
+                    ? "comparing"
+                    : shown
+                      ? col < prefixLen
+                          ? "highlight"
+                          : "sorted"
+                      : "idle";
             entities.push({
                 id: `cell-${row}-${col}`,
                 type: "cell",
@@ -138,7 +144,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
           ];
     const data = prefixAttention(tokens, prefix);
     const { n, p, d, cols, scores, weights, output } = data;
-    const flatten = (matrix: number[][]): number[] => matrix.reduce<number[]>((acc, row) => acc.concat(row), []);
+    const flatten = (matrix: number[][]): number[] =>
+        matrix.reduce<number[]>((acc, row) => acc.concat(row), []);
 
     let step = 0;
     yield {
@@ -152,6 +159,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeCells(weights, p, 0, -1),
+        edges: [],
+        description: `Prepend the ${p} learned prefix vectors to the ${n} token keys and values.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: n, cols, n, p, d, prefixLen: p },
+    };
+    step += 1;
+
     for (let i = 0; i < n; i += 1) {
         yield {
             stepNumber: step,
@@ -159,6 +177,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             edges: [],
             description: `Token ${i}: scores ${(scores[i] ?? []).map((s) => s.toFixed(2)).join(", ")}; the first ${p} columns are the learned prefix.`,
             codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: n,
+                cols,
+                n,
+                p,
+                d,
+                current: i,
+                scores: flatten(scores.slice(0, i + 1)),
+                attention: flatten(weights.slice(0, i + 1)),
+            },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeCells(weights, p, i + 1, i),
+            edges: [],
+            description: `Token ${i}: softmax weights over ${cols} columns sum to ${(weights[i] ?? []).reduce((sum, value) => sum + value, 0).toFixed(3)}.`,
+            codeLineNumber: 3,
             layout: "grid",
             meta: {
                 rows: n,
@@ -193,6 +231,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             trainableVectors: p,
             frozenVectors: n,
             converged: true,
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(weights, p, n, -1),
+        edges: [],
+        description: `Update only the ${p} prefix vectors during training; the ${n} token vectors stay frozen.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: n,
+            cols,
+            n,
+            p,
+            d,
+            attention: flatten(weights),
+            scores: flatten(scores),
+            output: flatten(output),
+            trainableVectors: p,
+            frozenVectors: n,
         },
     };
 }

@@ -33,7 +33,7 @@ function makeDigits(digits: string, states: Map<number, EntityState>): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { digits?: string } | null) ?? {};
-    const raw = typeof task.digits === "string" ? digitsOf(task.digits) : "";
+    const raw = typeof task.digits === "string" ? digitsOf(task.digits).slice(0, 400) : "";
     const digits = raw.length > 0 ? raw : "79927398713";
 
     let step = 0;
@@ -63,12 +63,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let k = 0; k < digits.length; k += 1) {
             states.set(k, k > i ? "sorted" : k === i ? "comparing" : "idle");
         }
-        yield frame(
-            states,
-            `Position ${position} from the right holds digit ${digit}.`,
-            1,
-            { position, digit, sum },
-        );
+        yield frame(states, `Position ${position} from the right holds digit ${digit}.`, 1, {
+            position,
+            digit,
+            sum,
+        });
         step += 1;
 
         const { value, doubled } = contribute(digit, position);
@@ -84,12 +83,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         sum += value;
-        yield frame(
-            states,
-            `Add ${value}; the running sum is ${sum}.`,
-            3,
-            { position, digit, adjusted: value, doubled, sum },
-        );
+        yield frame(states, `Add ${value}; the running sum is ${sum}.`, 3, {
+            position,
+            digit,
+            adjusted: value,
+            doubled,
+            sum,
+        });
         step += 1;
     }
 

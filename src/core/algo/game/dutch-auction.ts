@@ -16,7 +16,11 @@ interface Level {
     accepted: number;
 }
 
-function simulate(valuations: number[], startPrice: number, decrement: number): { winner: number; price: number; levels: Level[] } {
+function simulate(
+    valuations: number[],
+    startPrice: number,
+    decrement: number,
+): { winner: number; price: number; levels: Level[] } {
     const levels: Level[] = [];
     let price = startPrice;
     let guard = 0;
@@ -37,11 +41,16 @@ function simulate(valuations: number[], startPrice: number, decrement: number): 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { valuations?: number[]; startPrice?: number; decrement?: number } | null) ?? {};
-    const valuations = Array.isArray(task.valuations) && task.valuations.length >= 2
-        ? task.valuations.map((v) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0))
-        : [10, 7, 5, 12];
-    const startPrice = typeof task.startPrice === "number" && task.startPrice > 0 ? task.startPrice : 14;
+    const task =
+        (input as { valuations?: number[]; startPrice?: number; decrement?: number } | null) ?? {};
+    const valuations =
+        Array.isArray(task.valuations) && task.valuations.length >= 2
+            ? task.valuations.map((v) =>
+                  typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0,
+              )
+            : [10, 7, 5, 12];
+    const startPrice =
+        typeof task.startPrice === "number" && task.startPrice > 0 ? task.startPrice : 14;
     const decrement = typeof task.decrement === "number" && task.decrement > 0 ? task.decrement : 1;
     const result = simulate(valuations, startPrice, decrement);
     const active = new Set<number>();
@@ -52,9 +61,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "bar" as const,
             label: `B${i} val ${v}${i === result.winner ? " WINS" : ""}`,
             value: v,
-            state: (i === result.winner ? "sorted" : active.has(i) ? "comparing" : "idle") as EntityState,
-            x: 0, y: 0, width: 0, height: 0,
-            metadata: { bidder: i, valuation: v, price: result.price, accepted: i === result.winner },
+            state: (i === result.winner
+                ? "sorted"
+                : active.has(i)
+                  ? "comparing"
+                  : "idle") as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: {
+                bidder: i,
+                valuation: v,
+                price: result.price,
+                accepted: i === result.winner,
+            },
         }));
 
     let step = 0;
@@ -65,7 +86,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Dutch auction with ${valuations.length} bidders, asking price ${startPrice} falling by ${decrement} each step.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { valuations: [...valuations], startPrice, decrement, bidders: valuations.length, winner: result.winner },
+        meta: {
+            valuations: [...valuations],
+            startPrice,
+            decrement,
+            bidders: valuations.length,
+            winner: result.winner,
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: bars(),
+        edges: [],
+        description: `Start at the initial asking price ${startPrice}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { valuations: [...valuations], startPrice, decrement, bidders: valuations.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: bars(),
+        edges: [],
+        description:
+            "Scan bidders in order for the first one whose valuation can afford the price.",
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { valuations: [...valuations], startPrice, decrement, bidders: valuations.length },
     };
     step += 1;
 
@@ -76,30 +124,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: bars(),
             edges: [],
-            description: level.accepted >= 0
-                ? `At price ${level.price.toFixed(2)} bidder ${level.accepted} accepts and stops the auction.`
-                : `At price ${level.price.toFixed(2)} no bidder's valuation is high enough, so the price falls again.`,
-            codeLineNumber: 3,
+            description:
+                level.accepted >= 0
+                    ? `At price ${level.price.toFixed(2)} bidder ${level.accepted} accepts and stops the auction.`
+                    : `At price ${level.price.toFixed(2)} no bidder's valuation is high enough, so the price falls again.`,
+            codeLineNumber: level.accepted >= 0 ? 3 : 4,
             layout: "array",
-            meta: { price: level.price, accepted: level.accepted, valuations: [...valuations], decrement, winner: result.winner },
+            meta: {
+                price: level.price,
+                accepted: level.accepted,
+                valuations: [...valuations],
+                decrement,
+                winner: result.winner,
+            },
         };
         step += 1;
     }
     active.clear();
+
+    yield {
+        stepNumber: step,
+        entities: bars(),
+        edges: [],
+        description: "The auction stops once a bidder accepts or the price reaches zero.",
+        codeLineNumber: 5,
+        layout: "array",
+        meta: { winner: result.winner, price: result.price, valuations: [...valuations] },
+    };
+    step += 1;
 
     const payoff = result.winner < 0 ? 0 : (valuations[result.winner] ?? 0) - result.price;
     yield {
         stepNumber: step,
         entities: bars(),
         edges: [],
-        description: result.winner < 0
-            ? "The price fell to zero without a sale; no bidder accepts a free giveaway in this model."
-            : `Bidder ${result.winner} pays ${result.price.toFixed(2)} and earns surplus ${payoff.toFixed(2)}.`,
+        description:
+            result.winner < 0
+                ? "The price fell to zero without a sale; no bidder accepts a free giveaway in this model."
+                : `Bidder ${result.winner} pays ${result.price.toFixed(2)} and earns surplus ${payoff.toFixed(2)}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: {
-            winner: result.winner, price: result.price, payoff, valuations: [...valuations],
-            pricePath: result.levels.map((l) => l.price), startPrice, decrement,
+            winner: result.winner,
+            price: result.price,
+            payoff,
+            valuations: [...valuations],
+            pricePath: result.levels.map((l) => l.price),
+            startPrice,
+            decrement,
         },
     };
 }

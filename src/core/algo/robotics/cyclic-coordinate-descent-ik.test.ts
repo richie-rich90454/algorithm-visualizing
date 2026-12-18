@@ -27,7 +27,10 @@ function oracleJoints(lengths: number[], anglesDeg: number[]): Array<[number, nu
     for (let index = 0; index < lengths.length; index += 1) {
         phi += ((anglesDeg[index] ?? 0) * Math.PI) / 180;
         const [x, y] = joints[index] as [number, number];
-        joints.push([x + (lengths[index] as number) * Math.cos(phi), y + (lengths[index] as number) * Math.sin(phi)]);
+        joints.push([
+            x + (lengths[index] as number) * Math.cos(phi),
+            y + (lengths[index] as number) * Math.sin(phi),
+        ]);
     }
     return joints;
 }

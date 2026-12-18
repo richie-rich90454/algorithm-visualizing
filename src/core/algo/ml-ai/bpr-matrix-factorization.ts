@@ -44,11 +44,27 @@ function dot(a: number[], b: number[]): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BprInput | null) ?? {};
-    const rawPairs = Array.isArray(task.interactions) && task.interactions.length > 0
-        ? task.interactions
-        : ([[0, 0], [0, 1], [1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [3, 4]] as Array<[number, number]>);
-    const users = Math.max(1, Math.floor(Number(task.users ?? Math.max(...rawPairs.map((pair) => pair[0])) + 1)) || 1);
-    const items = Math.max(1, Math.floor(Number(task.items ?? Math.max(...rawPairs.map((pair) => pair[1])) + 1)) || 1);
+    const rawPairs =
+        Array.isArray(task.interactions) && task.interactions.length > 0
+            ? task.interactions
+            : ([
+                  [0, 0],
+                  [0, 1],
+                  [1, 1],
+                  [1, 2],
+                  [2, 2],
+                  [2, 3],
+                  [3, 3],
+                  [3, 4],
+              ] as Array<[number, number]>);
+    const users = Math.max(
+        1,
+        Math.floor(Number(task.users ?? Math.max(...rawPairs.map((pair) => pair[0])) + 1)) || 1,
+    );
+    const items = Math.max(
+        1,
+        Math.floor(Number(task.items ?? Math.max(...rawPairs.map((pair) => pair[1])) + 1)) || 1,
+    );
     const factors = Math.min(6, Math.max(1, Math.floor(Number(task.factors ?? 2)) || 2));
     const epochs = Math.min(20, Math.max(1, Math.floor(Number(task.epochs ?? 3)) || 3));
     const learningRate = Math.max(1e-4, Number(task.learningRate ?? 0.05) || 0.05);
@@ -59,17 +75,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         .filter((pair) => pair[0] >= 0 && pair[0] < users && pair[1] >= 0 && pair[1] < items);
 
     const rng = mulberry32(seed);
-    const userFactors: number[][] = Array.from({ length: users }, () => Array.from({ length: factors }, () => rng() * 0.1 - 0.05));
-    const itemFactors: number[][] = Array.from({ length: items }, () => Array.from({ length: factors }, () => rng() * 0.1 - 0.05));
+    const userFactors: number[][] = Array.from({ length: users }, () =>
+        Array.from({ length: factors }, () => rng() * 0.1 - 0.05),
+    );
+    const itemFactors: number[][] = Array.from({ length: items }, () =>
+        Array.from({ length: factors }, () => rng() * 0.1 - 0.05),
+    );
     const itemBias = new Array<number>(items).fill(0);
     const positives = new Map<number, Set<number>>();
     for (const [user, item] of pairs) {
         if (!positives.has(user)) positives.set(user, new Set());
         positives.get(user)!.add(item);
     }
-    const score = (user: number, item: number): number => dot(userFactors[user] ?? [], itemFactors[item] ?? []) + (itemBias[item] ?? 0);
+    const score = (user: number, item: number): number =>
+        dot(userFactors[user] ?? [], itemFactors[item] ?? []) + (itemBias[item] ?? 0);
 
-    const makeCells = (active: [number, number] | null, negative: number, done: boolean): VisualEntity[] => {
+    const makeCells = (
+        active: [number, number] | null,
+        negative: number,
+        done: boolean,
+    ): VisualEntity[] => {
         const entities: VisualEntity[] = [];
         for (let user = 0; user < users; user += 1) {
             for (let item = 0; item < items; item += 1) {
@@ -101,7 +126,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let total = 0;
         for (let user = 0; user < users; user += 1) {
             const pos = [...(positives.get(user) ?? [])];
-            const neg = Array.from({ length: items }, (_, item) => item).filter((item) => !(positives.get(user)?.has(item) ?? false));
+            const neg = Array.from({ length: items }, (_, item) => item).filter(
+                (item) => !(positives.get(user)?.has(item) ?? false),
+            );
             for (const i of pos) {
                 for (const j of neg) {
                     total += 1;
@@ -192,8 +219,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 qi[f] = qif + learningRate * (g * pf - reg * qif);
                 qj[f] = qjf + learningRate * (-g * pf - reg * qjf);
             }
-            itemBias[positive] = (itemBias[positive] ?? 0) + learningRate * (g - reg * (itemBias[positive] ?? 0));
-            itemBias[negative] = (itemBias[negative] ?? 0) + learningRate * (-g - reg * (itemBias[negative] ?? 0));
+            itemBias[positive] =
+                (itemBias[positive] ?? 0) + learningRate * (g - reg * (itemBias[positive] ?? 0));
+            itemBias[negative] =
+                (itemBias[negative] ?? 0) + learningRate * (-g - reg * (itemBias[negative] ?? 0));
 
             yield {
                 stepNumber: step,
@@ -269,7 +298,16 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(epochs * pairs * factors)", space: "O((users + items) * factors)" },
     defaultInput: {
-        interactions: [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [3, 4]],
+        interactions: [
+            [0, 0],
+            [0, 1],
+            [1, 1],
+            [1, 2],
+            [2, 2],
+            [2, 3],
+            [3, 3],
+            [3, 4],
+        ],
         users: 4,
         items: 5,
         factors: 2,
@@ -284,7 +322,7 @@ const module: AlgorithmModule = {
         "initialize the user and item factors with small seeded random values",
         "for each training epoch",
         "for each observed user-item pair sample a negative item the user did not interact with",
-        "compute x = score(user, positive) - score(user, negative) and g = sigmoid(x) - 1",
+        "compute x = score(user, positive) - score(user, negative) and the descent factor g = 1 - sigmoid(x)",
         "update the factors and biases by the gradient step with L2 regularization",
         "measure how often a positive pair outranks an unseen item pair",
         "done: report the final ranking AUC and the factor tables",

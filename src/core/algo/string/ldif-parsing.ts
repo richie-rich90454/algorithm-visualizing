@@ -67,7 +67,8 @@ function makeText(text: string, states: Map<number, EntityState> = new Map()): V
 
 function decodeBase64(value: string): string {
     try {
-        return atob(value.replace(/\s+/g, ""));
+        const binary = atob(value.replace(/\s+/g, ""));
+        return new TextDecoder().decode(Uint8Array.from(binary, (ch) => ch.charCodeAt(0)));
     } catch {
         return value;
     }
@@ -75,13 +76,14 @@ function decodeBase64(value: string): string {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string } | null) ?? {};
-    const raw = typeof task.text === "string" ? task.text : DEFAULT_TEXT;
+    const raw = (typeof task.text === "string" ? task.text : DEFAULT_TEXT).slice(0, 400);
 
     const normalized = raw.replace(/\r\n?/g, "\n");
     const unfoldedLines: string[] = [];
     for (const line of normalized.split("\n")) {
         if (line.startsWith(" ") && unfoldedLines.length > 0) {
-            unfoldedLines[unfoldedLines.length - 1] = (unfoldedLines[unfoldedLines.length - 1] ?? "") + line.slice(1);
+            unfoldedLines[unfoldedLines.length - 1] =
+                (unfoldedLines[unfoldedLines.length - 1] ?? "") + line.slice(1);
         } else {
             unfoldedLines.push(line);
         }
@@ -137,9 +139,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 records.push(current);
                 current = null;
             }
-            yield frame(`Blank line ${li + 1}: finish the current record (${records.length} total).`, 2, lineStates, {
-                line: li + 1,
-            });
+            yield frame(
+                `Blank line ${li + 1}: finish the current record (${records.length} total).`,
+                2,
+                lineStates,
+                {
+                    line: li + 1,
+                },
+            );
             step += 1;
             continue;
         }
@@ -167,7 +174,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const valueStates = new Map<number, EntityState>(lineStates);
         for (let i = colon + 1; i < line.length; i += 1) valueStates.set(start + i, "active");
-        yield frame(`Decode ${encoding} value for ${name}.`, 4, valueStates, { line: li + 1, name, encoding });
+        yield frame(`Decode ${encoding} value for ${name}.`, 4, valueStates, {
+            line: li + 1,
+            name,
+            encoding,
+        });
         step += 1;
 
         current ??= { attributes: [] };
@@ -177,7 +188,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (current) records.push(current);
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < unfolded.length; i += 1) finalStates.set(i, "sorted");
-    yield frame(`Done: ${records.length} record(s) with ${records.reduce((sum, record) => sum + record.attributes.length, 0)} attribute(s).`, 5, finalStates);
+    yield frame(
+        `Done: ${records.length} record(s) with ${records.reduce((sum, record) => sum + record.attributes.length, 0)} attribute(s).`,
+        5,
+        finalStates,
+    );
 }
 
 const module: AlgorithmModule = {

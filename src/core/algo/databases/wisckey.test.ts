@@ -59,7 +59,9 @@ describe("WiscKey", () => {
     });
 
     it("is deterministic and terminates", () => {
-        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(JSON.stringify([...mod.run(mod.defaultInput)]));
+        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(
+            JSON.stringify([...mod.run(mod.defaultInput)]),
+        );
         const generator = mod.run(mod.defaultInput);
         for (const _frame of generator) {
             // drain

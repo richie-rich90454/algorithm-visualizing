@@ -130,7 +130,7 @@ function makeCells(words: number[], tag: number[] | null, reveal: boolean): Visu
             id: `tag-${i}`,
             type: "cell" as const,
             label: reveal && tag ? hexByte(tag[i] ?? 0) : "??",
-            value: reveal && tag ? tag[i] ?? 0 : "?",
+            value: reveal && tag ? (tag[i] ?? 0) : "?",
             state: reveal ? ("sorted" as EntityState) : ("unvisited" as EntityState),
             x: 0,
             y: 0,
@@ -149,17 +149,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const nonce = (task.nonce ?? [0, 0, 0, 9, 0, 0, 0, 0x4a, 0, 0, 0, 0]).slice(0, 12);
     const counter = typeof task.counter === "number" ? task.counter : 1;
     const message = String(task.message ?? "Cryptographic Forum Research Group");
-    const polyKey = (task.polyKey ??
-        [
+    const polyKey = (
+        task.polyKey ?? [
             0x85, 0xd6, 0xbe, 0x78, 0x57, 0x55, 0x6d, 0x33, 0x7f, 0x44, 0x52, 0xfe, 0x42, 0xd5,
             0x06, 0xa8, 0x01, 0x03, 0x80, 0x8a, 0xfb, 0x0d, 0xb2, 0xfd, 0x4a, 0xbf, 0xf6, 0xaf,
             0x41, 0x49, 0xf5, 0x1b,
-        ]).slice(0, 32);
+        ]
+    ).slice(0, 32);
     const msgBytes = Array.from(message, (ch) => ch.charCodeAt(0) & 0xff);
     const tag = poly1305Tag(polyKey, msgBytes);
 
     const leWord = (bytes: number[], offset: number): number =>
-        (bytes[offset] ?? 0) | ((bytes[offset + 1] ?? 0) << 8) | ((bytes[offset + 2] ?? 0) << 16) | ((bytes[offset + 3] ?? 0) << 24);
+        (bytes[offset] ?? 0) |
+        ((bytes[offset + 1] ?? 0) << 8) |
+        ((bytes[offset + 2] ?? 0) << 16) |
+        ((bytes[offset + 3] ?? 0) << 24);
 
     const initial: number[] = [
         ...CONSTANTS,
@@ -186,7 +190,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `ChaCha20 state initialized with constants, key, counter ${counter}, and nonce. Poly1305 message has ${msgBytes.length} bytes.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 8, cols: 4, round: 0, chachaState: working.slice(), tagHex: "", note: "teaching model of primitive cores" },
+        meta: {
+            rows: 8,
+            cols: 4,
+            round: 0,
+            chachaState: working.slice(),
+            tagHex: "",
+            note: "teaching model of primitive cores",
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(working, tag, false),
+        edges: [],
+        description: "Run ten double rounds of quarter-round mixing on the state.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: 8, cols: 4, round: 0, chachaState: working.slice(), tagHex: "" },
     };
     step += 1;
 
@@ -206,6 +228,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { rows: 8, cols: 4, round, chachaState: working.slice(), tagHex: "" },
         };
         step += 1;
+        if (round === 1) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(working, tag, false),
+                edges: [],
+                description:
+                    "Each quarter round adds, XORs, and rotates four words: a += b, d ^= a rot 16, c += d, b ^= c rot 12, then 8 and 7.",
+                codeLineNumber: 3,
+                layout: "grid",
+                meta: { rows: 8, cols: 4, round, chachaState: working.slice(), tagHex: "" },
+            };
+            step += 1;
+        }
     }
 
     const keystream = working.map((w, i) => (w + (initial[i] ?? 0)) & MASK);
@@ -213,8 +248,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeCells(keystream, tag, false),
         edges: [],
-        description: "Feed-forward: add the original state words to obtain the ChaCha20 keystream block.",
+        description:
+            "Feed-forward: add the original state words to obtain the ChaCha20 keystream block.",
         codeLineNumber: 4,
+        layout: "grid",
+        meta: { rows: 8, cols: 4, round: 10, chachaState: keystream.slice(), tagHex: "" },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(keystream, tag, false),
+        edges: [],
+        description: `Clamp r from the first 16 key bytes and read s from the last 16 for Poly1305.`,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { rows: 8, cols: 4, round: 10, chachaState: keystream.slice(), tagHex: "" },
     };
@@ -226,6 +273,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: [],
         description: `Poly1305 tag over ${msgBytes.length} message bytes: ${tag.map(hexByte).join("")}. Full AEAD construction is not implemented.`,
         codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            rows: 8,
+            cols: 4,
+            round: 10,
+            chachaState: keystream.slice(),
+            tag,
+            tagHex: tag.map(hexByte).join(""),
+            messageBytes: msgBytes,
+            note: "teaching model of primitive cores",
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(keystream, tag, true),
+        edges: [],
+        description: `Done: keystream words ${keystream.slice(0, 4).map(hexWord).join(" ")} ... and Poly1305 tag ${tag.map(hexByte).join("")}.`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: {
             rows: 8,

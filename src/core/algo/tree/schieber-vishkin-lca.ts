@@ -76,6 +76,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const order: string[] = [];
     const depth = new Map<string, number>();
     const walk = (id: string, d: number): void => {
+        if (depth.has(id)) return;
         order.push(id);
         depth.set(id, d);
         for (const child of children.get(id) ?? []) {
@@ -202,38 +203,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    yield emit({}, `Root the tree at ${root} and number nodes in preorder ${order.join(", ")}.`, 0, {
-        root,
-        preorder: order,
-    });
+    yield emit(
+        {},
+        `Root the tree at ${root} and number nodes in preorder ${order.join(", ")}.`,
+        0,
+        {
+            root,
+            preorder: order,
+        },
+    );
 
     const labelMap = new Map<string, string>();
     for (const id of ids) {
         labelMap.set(id, `${id}:${inlabel.get(id)}`);
     }
-    yield emit({}, `Give every node its own vertical-path label ${ids.map((id) => `${id}=${inlabel.get(id)}`).join(", ")}.`, 1, {
-        inlabels: Object.fromEntries(inlabel),
-    }, labelMap);
+    yield emit(
+        {},
+        `Give every node its own vertical-path label ${ids.map((id) => `${id}=${inlabel.get(id)}`).join(", ")}.`,
+        1,
+        {
+            inlabels: Object.fromEntries(inlabel),
+        },
+        labelMap,
+    );
 
     const pathStates: Record<string, EntityState> = {};
     for (const id of ids) {
         pathStates[id] = "visited";
     }
-    yield emit(pathStates, "Lift the largest low bit label into every parent so each vertical path shares one label.", 2, {
-        inlabels: Object.fromEntries(inlabel),
-    }, labelMap);
+    yield emit(
+        pathStates,
+        "Lift the largest low bit label into every parent so each vertical path shares one label.",
+        2,
+        {
+            inlabels: Object.fromEntries(inlabel),
+        },
+        labelMap,
+    );
 
     const ascMap = new Map<string, string>();
     for (const id of ids) {
         ascMap.set(id, `${id}:${(ascendant.get(id) ?? 0).toString(2)}`);
     }
-    yield emit({}, "Store the ascendant mask: the set of path bits on the way to the root.", 3, {
-        ascendants: Object.fromEntries(ascendant),
-    }, ascMap);
+    yield emit(
+        {},
+        "Store the ascendant mask: the set of path bits on the way to the root.",
+        3,
+        {
+            ascendants: Object.fromEntries(ascendant),
+        },
+        ascMap,
+    );
 
-    yield emit({}, "Link every vertical-path head to its parent so a path bit can be climbed.", 4, {
-        links: [...link.entries()].map(([label, id]) => `${label}->${id}`),
-    }, ascMap);
+    yield emit(
+        {},
+        "Link every vertical-path head to its parent so a path bit can be climbed.",
+        4,
+        {
+            links: [...link.entries()].map(([label, id]) => `${label}->${id}`),
+        },
+        ascMap,
+    );
 
     const results: QueryResult[] = [];
     for (const [u, v] of queries) {
@@ -243,25 +273,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const id of ids) {
             pairStates[id] = id === u || id === v ? "comparing" : "idle";
         }
-        yield emit(pairStates, `Query LCA(${u}, ${v}): compare labels ${inlabel.get(u)} and ${inlabel.get(v)}.`, 5, {
-            u,
-            v,
-        });
-        yield emit(pairStates, `The highest differing label bit and the shared masks give j = ${result.jMask}.`, 6, {
-            u,
-            v,
-            j: result.jMask,
-        });
+        yield emit(
+            pairStates,
+            `Query LCA(${u}, ${v}): compare labels ${inlabel.get(u)} and ${inlabel.get(v)}.`,
+            5,
+            {
+                u,
+                v,
+            },
+        );
+        yield emit(
+            pairStates,
+            `The highest differing label bit and the shared masks give j = ${result.jMask}.`,
+            6,
+            {
+                u,
+                v,
+                j: result.jMask,
+            },
+        );
         const climbStates: Record<string, EntityState> = {};
         for (const id of ids) {
             climbStates[id] = id === result.climbU || id === result.climbV ? "active" : "idle";
         }
-        yield emit(climbStates, `Climb each side to the j path: ${result.climbU} and ${result.climbV}; the shallower is the answer.`, 7, {
-            u,
-            v,
-            climbU: result.climbU,
-            climbV: result.climbV,
-        });
+        yield emit(
+            climbStates,
+            `Climb each side to the j path: ${result.climbU} and ${result.climbV}; the shallower is the answer.`,
+            7,
+            {
+                u,
+                v,
+                climbU: result.climbU,
+                climbV: result.climbV,
+            },
+        );
         const answerStates: Record<string, EntityState> = {};
         for (const id of ids) {
             answerStates[id] = id === result.lca ? "sorted" : "idle";
@@ -273,9 +318,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
     }
 
-    yield emit(allStates("sorted"), `Answered ${results.length} queries in constant time each.`, 7, {
-        answers: results.map((result) => `${result.u},${result.v}=${result.lca}`),
-    });
+    yield emit(
+        allStates("sorted"),
+        `Answered ${results.length} queries in constant time each.`,
+        7,
+        {
+            answers: results.map((result) => `${result.u},${result.v}=${result.lca}`),
+        },
+    );
 }
 
 const module: AlgorithmModule = {

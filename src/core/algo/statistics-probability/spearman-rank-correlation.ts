@@ -28,7 +28,9 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 /** Average ranks for a column, with ties receiving the mean of their ranks. */
 function rankColumn(values: number[]): number[] {
     const n = values.length;
-    const order = values.map((_, i) => i).sort((a, b) => (values[a] as number) - (values[b] as number));
+    const order = values
+        .map((_, i) => i)
+        .sort((a, b) => (values[a] as number) - (values[b] as number));
     const ranks = new Array<number>(n).fill(0);
     let i = 0;
     while (i < n) {
@@ -86,9 +88,8 @@ function makeNodes(x: number[], y: number[], current: number, done: boolean): Vi
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { x?: number[]; y?: number[] } | null) ?? {};
     const x = Array.isArray(task.x) && task.x.length > 0 ? task.x.map(Number) : [1, 2, 3, 4, 5, 6];
-    const y = Array.isArray(task.y) && task.y.length === x.length
-        ? task.y.map(Number)
-        : [...x].reverse();
+    const y =
+        Array.isArray(task.y) && task.y.length === x.length ? task.y.map(Number) : [...x].reverse();
     const n = x.length;
     const rankX = rankColumn(x);
     const rankY = rankColumn(y);
@@ -105,28 +106,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 1;
     let dSquaredSum = 0;
 
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(x, y, -1, false),
+        edges: [],
+        description: `Ranked the second column with tied ranks averaged: ${rankY.join(", ")}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { n, rho: 0, dSquaredSum: 0, rankX, rankY },
+    };
+
     for (let i = 0; i < n; i += 1) {
         const d = (rankX[i] as number) - (rankY[i] as number);
         dSquaredSum += d * d;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeNodes(x, y, i, false),
             edges: [],
-            description: `Pair ${i}: ranks ${rankX[i]} and ${rankY[i]}, rank difference ${d}, squared ${d * d}.`,
+            description: `Pair ${i}: ranks ${rankX[i]} and ${rankY[i]}, squared difference ${d * d}.`,
             codeLineNumber: 2,
             layout: "point",
-            meta: { n, rho: pearson(rankX.slice(0, i + 1), rankY.slice(0, i + 1)), dSquaredSum, rankX, rankY },
+            meta: {
+                n,
+                rho: pearson(rankX.slice(0, i + 1), rankY.slice(0, i + 1)),
+                dSquaredSum,
+                rankX,
+                rankY,
+            },
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(x, y, i, false),
+            edges: [],
+            description: `Accumulated squared rank differences: ${dSquaredSum}.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: {
+                n,
+                rho: pearson(rankX.slice(0, i + 1), rankY.slice(0, i + 1)),
+                dSquaredSum,
+                rankX,
+                rankY,
+            },
+        };
     }
 
     const rho = pearson(rankX, rankY);
     yield {
+        stepNumber: step++,
+        entities: makeNodes(x, y, n, true),
+        edges: [],
+        description: `Pearson correlation of the rank vectors: ${rho.toFixed(4)}.`,
+        codeLineNumber: 4,
+        layout: "point",
+        meta: { n, rho, dSquaredSum, rankX, rankY },
+    };
+    yield {
         stepNumber: step,
         entities: makeNodes(x, y, n, true),
         edges: [],
-        description: `Spearman rho = ${rho.toFixed(4)} from summed squared rank differences ${dSquaredSum}.`,
-        codeLineNumber: 3,
+        description: `Done: Spearman rho = ${rho.toFixed(4)} from summed squared rank differences ${dSquaredSum}.`,
+        codeLineNumber: 5,
         layout: "point",
         meta: { n, rho, dSquaredSum, rankX, rankY },
     };

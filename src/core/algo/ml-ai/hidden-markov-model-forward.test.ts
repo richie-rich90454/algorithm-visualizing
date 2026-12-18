@@ -15,7 +15,7 @@ interface HMM {
 }
 
 function checkFrames(frames: VisualFrame[], K: number, T: number): void {
-    expect(frames.length).toBe(T + 1);
+    expect(frames.length).toBe(1 + 4 * (T - 1) + 1);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -136,6 +136,24 @@ describe("HiddenMarkovModelForward", () => {
         checkFrames(frames, 1, 3);
         const final = frames[frames.length - 1]?.meta;
         expect(Number(final?.["probability"])).toBeCloseTo(0.25 * 0.75 * 0.75, 10);
+    });
+
+    it("handles an empty observation sequence", () => {
+        const model: HMM = {
+            pi: [0.6, 0.4],
+            A: [
+                [0.7, 0.3],
+                [0.4, 0.6],
+            ],
+            B: [
+                [0.5, 0.5],
+                [0.1, 0.9],
+            ],
+            observations: [],
+        };
+        const frames = [...mod.run(model)];
+        expect(frames.length).toBe(1);
+        expect(Number(frames[0]?.meta["probability"])).toBe(1);
     });
 
     it("terminates cleanly", () => {

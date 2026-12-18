@@ -26,7 +26,12 @@ function makeCells(
         type: "cell" as const,
         label: `P${index}:${read === null ? "wait" : read ? "true" : "false"}`,
         value: read === null ? -1 : read ? 1 : 0,
-        state: index === winner ? ("sorted" as const) : (read === null ? ("idle" as const) : ("visited" as const)),
+        state:
+            index === winner
+                ? ("sorted" as const)
+                : read === null
+                  ? ("idle" as const)
+                  : ("visited" as const),
         x: 0,
         y: 0,
         width: 0,
@@ -89,6 +94,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, interleavings: orders.length },
     };
     step += 1;
+    yield {
+        stepNumber: step++,
+        entities: makeCells(false, new Array<boolean | null>(n).fill(null), null),
+        edges: [],
+        description: `Enumerate all ${orders.length} orderings of ${n} processes.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { n, interleavings: orders.length },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeCells(false, new Array<boolean | null>(n).fill(null), null),
+        edges: [],
+        description: "The register starts unlocked.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { n, interleavings: orders.length },
+    };
 
     for (let o = 0; o < orders.length; o += 1) {
         const order = orders[o] as number[];
@@ -102,24 +125,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!old) {
                 winner = p;
             }
+            const meta = {
+                interleaving: o + 1,
+                order: order.slice(),
+                actor: p,
+                oldValue: old,
+                locked,
+                winner,
+            };
             yield {
-                stepNumber: step,
+                stepNumber: step++,
                 entities: makeCells(locked, reads, winner),
                 edges: [],
-                description: `Order ${o + 1}: process ${p} read ${old ? "true" : "false"} and ${old ? "lost" : "acquired"} the lock.`,
+                description: `Order ${o + 1}: process ${p} atomically reads ${old ? "true" : "false"} and writes true.`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: {
-                    interleaving: o + 1,
-                    order: order.slice(),
-                    actor: p,
-                    oldValue: old,
-                    locked,
-                    winner,
-                },
+                meta,
             };
-            step += 1;
+            yield {
+                stepNumber: step++,
+                entities: makeCells(locked, reads, winner),
+                edges: [],
+                description: `Process ${p} ${old ? "lost" : "acquired"} the lock.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta,
+            };
         }
+        yield {
+            stepNumber: step++,
+            entities: makeCells(locked, reads, winner),
+            edges: [],
+            description: `Order ${o + 1} has ${reads.filter((read) => read === false).length} winner(s).`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: { interleaving: o + 1, order: order.slice(), locked, winner },
+        };
     }
 
     // Verify mutual exclusion over every explored interleaving.

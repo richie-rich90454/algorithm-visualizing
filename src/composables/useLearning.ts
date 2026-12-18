@@ -16,14 +16,33 @@ import { CATEGORY_LABELS, categoryLabel } from "./categories";
 const BOOKMARK_KEY = "algoviz-bookmarks";
 const PROGRESS_KEY = "algoviz-progress";
 
+/** @returns Whether a stored value really is an array of strings. */
+function isStringArray(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+/** @returns Whether a stored value is a map of ids to finite step numbers. */
+function isProgressMap(value: unknown): value is Record<string, number> {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        !Array.isArray(value) &&
+        Object.values(value).every((item) => typeof item === "number" && Number.isFinite(item))
+    );
+}
+
 /** Read a JSON value from storage, falling back when it is missing or invalid. */
-function load<T>(key: string, fallback: T): T {
+function load<T>(key: string, fallback: T, isValid: (value: unknown) => value is T): T {
     try {
         if (typeof localStorage === "undefined") {
             return fallback;
         }
         const raw = localStorage.getItem(key);
-        return raw === null ? fallback : (JSON.parse(raw) as T);
+        if (raw === null) {
+            return fallback;
+        }
+        const parsed: unknown = JSON.parse(raw);
+        return isValid(parsed) ? parsed : fallback;
     } catch {
         return fallback;
     }
@@ -40,8 +59,8 @@ function save(key: string, value: unknown): void {
     }
 }
 
-export const bookmarks = ref<string[]>(load<string[]>(BOOKMARK_KEY, []));
-export const progress = ref<Record<string, number>>(load<Record<string, number>>(PROGRESS_KEY, {}));
+export const bookmarks = ref<string[]>(load(BOOKMARK_KEY, [], isStringArray));
+export const progress = ref<Record<string, number>>(load(PROGRESS_KEY, {}, isProgressMap));
 
 watch(bookmarks, (value) => save(BOOKMARK_KEY, value), { deep: true });
 watch(progress, (value) => save(PROGRESS_KEY, value), { deep: true });
@@ -105,7 +124,11 @@ function distractors(pool: string[], correct: string, id: string, count = 3): st
 }
 
 /** Shuffle choices while remembering where the correct answer landed. */
-function arrange(correct: string, others: string[], id: string): { choices: string[]; answer: number } {
+function arrange(
+    correct: string,
+    others: string[],
+    id: string,
+): { choices: string[]; answer: number } {
     const all = [correct, ...others];
     const offset = hash(id + all.join("|")) % all.length;
     const choices = all.map((_, index) => all[(index + offset) % all.length] as string);
@@ -130,15 +153,7 @@ export function buildQuiz(meta: AlgorithmMeta, pseudocode: string[] = []): QuizQ
         },
     ];
 
-    const timePool = [
-        "O(1)",
-        "O(log n)",
-        "O(n)",
-        "O(n log n)",
-        "O(n^2)",
-        "O(V + E)",
-        "O(E log V)",
-    ];
+    const timePool = ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)", "O(V + E)", "O(E log V)"];
     const time = meta.complexity.time;
     const timeChoices = arrange(time, distractors(timePool, time, meta.id, 3), meta.id + "time");
     questions.push({
@@ -156,12 +171,17 @@ export function buildQuiz(meta: AlgorithmMeta, pseudocode: string[] = []): QuizQ
             prompt: `What is the first step of ${meta.name}?`,
             choices: lineChoices.choices,
             answer: lineChoices.answer,
-            explanation: "The first pseudocode line sets up the initial state before the main loop.",
+            explanation:
+                "The first pseudocode line sets up the initial state before the main loop.",
         });
     } else {
         const space = meta.complexity.space;
         const spacePool = ["O(1)", "O(log n)", "O(n)", "O(n^2)", "O(V + E)"];
-        const spaceChoices = arrange(space, distractors(spacePool, space, meta.id, 3), meta.id + "space");
+        const spaceChoices = arrange(
+            space,
+            distractors(spacePool, space, meta.id, 3),
+            meta.id + "space",
+        );
         questions.push({
             prompt: `What is the space complexity of ${meta.name}?`,
             choices: spaceChoices.choices,
@@ -174,5 +194,13 @@ export function buildQuiz(meta: AlgorithmMeta, pseudocode: string[] = []): QuizQ
 }
 
 export function useLearning() {
-    return { bookmarks, progress, isBookmarked, toggleBookmark, recordProgress, moreLikeThis, buildQuiz };
+    return {
+        bookmarks,
+        progress,
+        isBookmarked,
+        toggleBookmark,
+        recordProgress,
+        moreLikeThis,
+        buildQuiz,
+    };
 }

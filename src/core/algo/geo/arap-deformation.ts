@@ -90,18 +90,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     handles.forEach((h, k) => targetOf.set(h, targets[k] ?? vertices[h] ?? [0, 0]));
 
     // Edge incidence: vertex -> list of (neighbor, triangle, weight).
-    const incident: Array<Array<[number, number, number]>> = Array.from(
-        { length: n },
-        () => [],
-    );
+    const incident: Array<Array<[number, number, number]>> = Array.from({ length: n }, () => []);
     const edgeKeys = new Set<string>();
     const meshEdges: Array<[number, number]> = [];
     triangles.forEach((tri, t) => {
         for (let k = 0; k < 3; k += 1) {
             const i = tri[k]!;
             const j = tri[(k + 1) % 3]!;
-            incident[i]!.push([j, t, 1]);
-            incident[j]!.push([i, t, 1]);
+            if (!incident[i] || !incident[j]) continue;
+            incident[i].push([j, t, 1]);
+            incident[j].push([i, t, 1]);
             const key = i < j ? `${i}-${j}` : `${j}-${i}`;
             if (!edgeKeys.has(key)) {
                 edgeKeys.add(key);
@@ -171,11 +169,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 value: [p[0], p[1]],
                 x: p[0] * scale,
                 y: -p[1] * scale,
-                state: handleSet.has(index)
-                    ? "highlight"
-                    : deformed
-                      ? "path"
-                      : "unvisited",
+                state: handleSet.has(index) ? "highlight" : deformed ? "path" : "unvisited",
                 metadata: {
                     index,
                     x: p[0],
@@ -204,10 +198,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let iteration = 0; iteration < iterations; iteration += 1) {
         for (const [h, p] of targetOf) current[h] = [p[0], p[1]];
-        yield snapshot(`Iteration ${iteration}: pin the ${handles.length} handles to their targets.`, 1, {
-            iteration,
-            handles: handles.length,
-        });
+        yield snapshot(
+            `Iteration ${iteration}: pin the ${handles.length} handles to their targets.`,
+            1,
+            {
+                iteration,
+                handles: handles.length,
+            },
+        );
         step += 1;
 
         // Local step: best rotation per triangle.
@@ -230,15 +228,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             rotations[t] = Math.atan2(m21 - m12, m11 + m22);
         });
-        yield snapshot(
-            `Fit one rotation per triangle: R_t from the edge covariance.`,
-            2,
-            { iteration, rotations },
-        );
+        yield snapshot(`Fit one rotation per triangle: R_t from the edge covariance.`, 2, {
+            iteration,
+            rotations,
+        });
         step += 1;
         yield snapshot(
             `Triangle 0 angle θ = atan2(M21 − M12, M11 + M22) = ${(rotations[0] ?? 0).toFixed(4)}.`,
-            3,
+            2,
             { iteration, angle: rotations[0] ?? 0 },
         );
         step += 1;
@@ -268,17 +265,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield snapshot(
             `Global step: rebuild free vertices from neighbors plus R_t times the rest shape.`,
-            4,
+            3,
             { iteration },
         );
         step += 1;
-        yield snapshot(`Gauss-Seidel sweeps: ${sweeps} passes over the free vertices.`, 5, {
+        yield snapshot(`Gauss-Seidel sweeps: ${sweeps} passes over the free vertices.`, 3, {
             iteration,
             sweeps,
         });
         step += 1;
         const e = energy();
-        yield snapshot(`Energy after iteration ${iteration}: ${e.toFixed(6)}.`, 6, {
+        yield snapshot(`Energy after iteration ${iteration}: ${e.toFixed(6)}.`, 4, {
             iteration,
             energy: e,
         });
@@ -288,7 +285,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const finalEnergy = energy();
     yield snapshot(
         `Done: handles followed their targets while the mesh stayed as rigid as possible (energy ${finalEnergy.toFixed(6)}).`,
-        7,
+        5,
         { energy: finalEnergy, vertices: current.flat() },
     );
 }
@@ -336,10 +333,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with mesh vertices, triangles, and handle targets",
         "keep handle vertices fixed at their targets",
-        "for each triangle fit the best rotation R_t",
-        "compute the edge covariance and take its polar angle",
-        "rebuild each free vertex from neighbors plus R_t times rest shape",
-        "solve the linear system with Gauss-Seidel sweeps",
+        "for each triangle fit the best rotation from the edge covariance",
+        "rebuild free vertices from neighbors plus R_t times rest shape (Gauss-Seidel)",
         "repeat local and global steps until the energy settles",
         "done: the mesh follows the handles while staying rigid",
     ],

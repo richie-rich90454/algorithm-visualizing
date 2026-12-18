@@ -147,19 +147,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             pass,
             maxDivergence: Number(maxDivergence.toFixed(4)),
         });
-        yield snapshot(`Average the four contributions for each masked pixel.`, 4, {
+        yield snapshot(`Average the four contributions for each masked pixel.`, 3, {
             pass,
             residual: Number(residual.toFixed(6)),
         });
 
         current = next;
-        yield snapshot(`Write the updated pixels after the pass.`, 5, {
+        yield snapshot(`Write the updated pixels after the pass.`, 4, {
             pass,
             residual: Number(residual.toFixed(6)),
         });
     }
 
-    yield snapshot(`Poisson editing complete: the region matches the source gradients.`, 6, {}, true);
+    yield snapshot(
+        `Poisson editing complete: the region matches the source gradients.`,
+        5,
+        {},
+        true,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -203,8 +208,7 @@ const module: AlgorithmModule = {
         "copy the target image and mark the masked region",
         "for each relaxation pass",
         "for every masked pixel p",
-        "add the fixed boundary values and the guidance divergence",
-        "average the four contributions into the new value",
+        "add the fixed boundary values and the guidance divergence, then average into the new value",
         "write the updated pixels after the pass",
         "done: the region matches the source gradients",
     ],

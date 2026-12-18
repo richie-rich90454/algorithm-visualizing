@@ -74,7 +74,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start = task.start ?? "A";
     const target = task.target ?? "F";
 
-    const vertices = Object.keys(graph);
+    const vertices = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph).flatMap((neighbors) => neighbors.map(([v]) => v)),
+            start,
+            target,
+        ]),
+    ];
     const cap = vertices.length;
     const nodes = makeGraphNodes(vertices);
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
@@ -95,7 +102,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const key = (vertex: string, depth: number): string => `${vertex}|${depth}`;
     const dist = new Map<string, number>();
-    const previous = new Map<string, { from: string; label: Label; weight: number; edgeId: string }>();
+    const previous = new Map<
+        string,
+        { from: string; label: Label; weight: number; edgeId: string }
+    >();
     for (const vertex of vertices) {
         for (let depth = 0; depth <= cap; depth += 1) dist.set(key(vertex, depth), Infinity);
     }
@@ -104,7 +114,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const settled = new Set<string>();
 
     let step = 0;
-    const snap = (description: string, line: number, meta: Record<string, MetaValue> = {}): VisualFrame => ({
+    const snap = (
+        description: string,
+        line: number,
+        meta: Record<string, MetaValue> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
@@ -197,7 +211,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield snap(
             `(${vertex}, depth ${depth}) is settled; ${depth === 0 ? "the stack is balanced here." : `${depth} bracket(s) are still open.`}`,
-            5,
+            4,
             { state: current, stackDepth: depth, stackLetters: "(".repeat(depth) },
         );
         step += 1;
@@ -239,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         bestTarget === undefined
             ? `No balanced route from ${start} to ${target} exists within depth ${cap}.`
             : `Done: balanced route ${pathVertices.join(" → ")} with labels ${pathLabels.join("")} costs ${finalCost}.`,
-        6,
+        5,
         {
             distance: finalCost,
             path: pathVertices.join("→"),
@@ -262,8 +276,7 @@ const module: AlgorithmModule = {
         "repeat: extract the unsettled state (v, d) with the smallest cost",
         "on an edge labeled '(': relax (u, d+1)",
         "on ')': relax (u, d−1) only when d > 0",
-        "on a neutral edge: relax (u, d)",
-        "settle (v, d); the stack is balanced only at depth 0",
+        "on a neutral edge relax (u, d); settle (v, d) – balanced only at depth 0",
         "done: the cheapest state (target, 0) is the shortest balanced path",
     ],
     education: {
@@ -288,7 +301,7 @@ const module: AlgorithmModule = {
             "Esparza and Schwoon, A BDD-Based Model Checker for Recursive Programs, CAV 2001",
         ],
         workedExample:
-            "With edges A→B \"(\", B→D \"(\", D→E \")\", E→F \")\" the label word is \"(())\", which stays nonnegative and ends at zero, so the route is accepted with depth sequence 1, 2, 1, 0. A route that closes at depth zero, like A→B \"(\" then B→C \")\" then C→D \")\", is rejected at the last step.",
+            'With edges A→B "(", B→D "(", D→E ")", E→F ")" the label word is "(())", which stays nonnegative and ends at zero, so the route is accepted with depth sequence 1, 2, 1, 0. A route that closes at depth zero, like A→B "(" then B→C ")" then C→D ")", is rejected at the last step.',
     },
 };
 

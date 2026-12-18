@@ -149,7 +149,11 @@ function frameFor(
             nodes: txns.map((t) => t.id),
             edges: edges.map(([from, to]) => `${from}->${to}`),
             aborted: [...aborted],
-            serializable: findCycle(edges, txns.map((t) => t.id)) === null,
+            serializable:
+                findCycle(
+                    edges,
+                    txns.map((t) => t.id),
+                ) === null,
             transactionCount: txns.length,
         },
     };
@@ -165,6 +169,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frameFor(
         step,
         active,
+        [],
+        aborted,
+        `Started with ${active.length} active transaction(s) as vertices.`,
+        0,
+        null,
+    );
+    step += 1;
+
+    yield frameFor(
+        step,
+        active,
         edges,
         aborted,
         `Building anti-dependency graph for ${active.length} transaction(s); ${edges.length} edge(s).`,
@@ -173,6 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
+    let firstCycle = true;
     while (true) {
         edges = antiDependencies(active);
         const cycle = findCycle(
@@ -180,11 +196,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             active.map((t) => t.id),
         );
         if (cycle === null) {
+            yield frameFor(
+                step,
+                active,
+                edges,
+                aborted,
+                "The remaining anti-dependency graph is acyclic, so the schedule is serializable.",
+                3,
+                null,
+            );
+            step += 1;
             break;
+        }
+        if (firstCycle) {
+            yield frameFor(
+                step,
+                active,
+                edges,
+                aborted,
+                `Cycle search found ${cycle.join(" -> ")}.`,
+                2,
+                null,
+            );
+            step += 1;
         }
         const victim = cycle
             .map((id) => active.find((t) => t.id === id)!)
             .reduce((youngest, txn) => (txn.commit > youngest.commit ? txn : youngest));
+        if (firstCycle) {
+            yield frameFor(
+                step,
+                active,
+                edges,
+                aborted,
+                `Among ${cycle.join(", ")} the youngest is ${victim.id} with commit ${victim.commit}.`,
+                4,
+                victim.id,
+            );
+            step += 1;
+            firstCycle = false;
+        }
         aborted.push(victim.id);
         yield frameFor(
             step,
@@ -197,7 +248,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
         step += 1;
         active = active.filter((t) => t.id !== victim.id);
+        if (aborted.length === 1) {
+            yield frameFor(
+                step,
+                active,
+                edges.filter(([from, to]) => from !== victim.id && to !== victim.id),
+                aborted,
+                "Repeating the cycle search on the reduced graph.",
+                6,
+                null,
+            );
+            step += 1;
+        }
     }
+
+    yield frameFor(
+        step,
+        active,
+        edges,
+        aborted,
+        "No cycle remains to repeat the search on.",
+        6,
+        null,
+    );
+    step += 1;
 
     yield frameFor(
         step,

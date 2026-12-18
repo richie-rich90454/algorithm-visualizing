@@ -47,9 +47,7 @@ interface Normalized {
 /** Read an undirected graph, dropping self-loops and duplicate edges. */
 function normalize(raw: unknown): Normalized {
     const source =
-        raw && typeof raw === "object"
-            ? (raw as Record<string, string[]>)
-            : DEFAULT_ADJACENCY;
+        raw && typeof raw === "object" ? (raw as Record<string, string[]>) : DEFAULT_ADJACENCY;
     const neighbors = new Map<string, Set<string>>();
     for (const [a, list] of Object.entries(source)) {
         if (!neighbors.has(a)) neighbors.set(a, new Set());
@@ -84,6 +82,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let best: string[] = [];
     let bestSize = Number.POSITIVE_INFINITY;
+    // shortcut: branch and bound is exponential, so cap the number of search nodes;
+    // the default input finishes far below the cap.
+    let budget = 2000;
+    let exhausted = false;
 
     const snapshot = (
         deleted: string[],
@@ -134,11 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snapshot([], [], `Odd cycle transversal on ${vertices.length} vertices.`, 0);
 
-    const buildCycle = (
-        u: string,
-        v: string,
-        parent: Map<string, string | null>,
-    ): string[] => {
+    const buildCycle = (u: string, v: string, parent: Map<string, string | null>): string[] => {
         const seen = new Map<string, number>();
         let cursor: string | null = u;
         let index = 0;
@@ -194,6 +192,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     function* search(deleted: string[]): Generator<VisualFrame, void, unknown> {
+        if (budget <= 0) {
+            exhausted = true;
+            return;
+        }
+        budget -= 1;
         const deletedSet = new Set(deleted);
         const active = new Set(vertices.filter((vertex) => !deletedSet.has(vertex)));
         const cycle = colorOddCycle(active);
@@ -257,25 +260,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalStates = new Map<string, EntityState>();
     for (const vertex of vertices) {
-        finalStates.set(
-            `node-${vertex}`,
-            best.includes(vertex) ? "sorted" : "visited",
-        );
+        finalStates.set(`node-${vertex}`, best.includes(vertex) ? "sorted" : "visited");
     }
     for (const node of nodes) {
         node.state = finalStates.get(node.id) ?? "visited";
     }
+    const size = bestSize === Number.POSITIVE_INFINITY ? 0 : bestSize;
     yield {
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),
         edges: edges.map((edge) => ({ ...edge })),
-        description: `Minimum odd cycle transversal has size ${bestSize === Number.POSITIVE_INFINITY ? 0 : bestSize}: [${best.join(", ")}].`,
+        description: exhausted
+            ? `Search budget exhausted: best odd cycle transversal found has size ${size}: [${best.join(", ")}] (not proven optimal).`
+            : `Minimum odd cycle transversal has size ${size}: [${best.join(", ")}].`,
         codeLineNumber: 6,
         layout: "graph",
         meta: {
             deletions: [...best],
-            bestSize: bestSize === Number.POSITIVE_INFINITY ? 0 : bestSize,
-            bipartite: true,
+            bestSize: size,
+            proven: !exhausted,
+            bipartite: size === 0,
         },
     };
 }

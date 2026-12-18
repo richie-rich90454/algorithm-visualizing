@@ -53,9 +53,17 @@ const defaultEdges: Array<[string, string]> = [
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { left?: string[]; right?: string[]; edges?: Array<[string, string]> } | null) ?? {};
-    const left = Array.isArray(task.left) && task.left.length > 0 ? task.left.map(String) : ["a", "b", "c", "d"];
-    const right = Array.isArray(task.right) && task.right.length > 0 ? task.right.map(String) : ["1", "2", "3", "4"];
+    const task =
+        (input as { left?: string[]; right?: string[]; edges?: Array<[string, string]> } | null) ??
+        {};
+    const left =
+        Array.isArray(task.left) && task.left.length > 0
+            ? task.left.map(String)
+            : ["a", "b", "c", "d"];
+    const right =
+        Array.isArray(task.right) && task.right.length > 0
+            ? task.right.map(String)
+            : ["1", "2", "3", "4"];
     const pairs = Array.isArray(task.edges) ? task.edges : defaultEdges;
     const edges = pairs
         .filter((e) => Array.isArray(e) && e.length >= 2)
@@ -105,7 +113,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let active = -1;
 
     const matchedPairs = (): string[] =>
-        lrArcs.filter((arc) => graph[arc.u]![arc.index]!.cap === 0).map((arc) => `${arc.left}-${arc.right}`);
+        lrArcs
+            .filter((arc) => graph[arc.u]![arc.index]!.cap === 0)
+            .map((arc) => `${arc.left}-${arc.right}`);
 
     const frame = (description: string, codeLineNumber: number): VisualFrame => {
         const entities: VisualFrame["entities"] = [
@@ -126,7 +136,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "node" as const,
                 label: v,
                 value: excess[1 + i] ?? 0,
-                state: (active === 1 + i ? "comparing" : excess[1 + i] ? "highlight" : "unvisited") as EntityState,
+                state: (active === 1 + i
+                    ? "comparing"
+                    : excess[1 + i]
+                      ? "highlight"
+                      : "unvisited") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -138,7 +152,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "node" as const,
                 label: v,
                 value: excess[1 + L + j] ?? 0,
-                state: (active === 1 + L + j ? "comparing" : excess[1 + L + j] ? "highlight" : "unvisited") as EntityState,
+                state: (active === 1 + L + j
+                    ? "comparing"
+                    : excess[1 + L + j]
+                      ? "highlight"
+                      : "unvisited") as EntityState,
                 x: 0,
                 y: 0,
                 width: 0,
@@ -180,7 +198,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 sourceId: `node-R-${right[j]}`,
                 targetId: "node-T",
                 label: "1",
-                state: (graph[1 + L + j]![rightArcs[j]!]!.cap === 0 ? "path" : "idle") as EntityState,
+                state: (graph[1 + L + j]![rightArcs[j]!]!.cap === 0
+                    ? "path"
+                    : "idle") as EntityState,
                 directed: true,
             })),
         ];
@@ -202,7 +222,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Bipartite matching on ${L} left and ${R} right vertices with ${edges.length} candidate edge(s).`, 0);
+    yield frame(
+        `Bipartite matching on ${L} left and ${R} right vertices with ${edges.length} candidate edge(s).`,
+        0,
+    );
 
     const activeNodes = new Set<number>();
     for (let i = 0; i < L; i += 1) {
@@ -210,7 +233,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             activeNodes.add(1 + i);
         }
     }
-    yield frame("Preflow starts by saturating every source arc, leaving one unit of excess at each left vertex.", 2);
+    yield frame(
+        "Preflow starts by saturating every source arc, leaving one unit of excess at each left vertex.",
+        1,
+    );
+    yield frame(
+        `Active vertices: ${[...activeNodes].map((u) => (u <= L ? left[u - 1] : right[u - 1 - L])).join(", ")}.`,
+        2,
+    );
 
     let guard = 0;
     while (activeNodes.size > 0 && guard < 5000) {
@@ -244,9 +274,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (arc.to !== source && arc.to !== sink && (excess[arc.to] ?? 0) > 0) {
                 activeNodes.add(arc.to);
             }
-            const label = u === source ? "S" : u <= L ? left[u - 1] : u === sink ? "T" : right[u - 1 - L];
-            const target = arc.to === source ? "S" : arc.to <= L ? left[arc.to - 1] : arc.to === sink ? "T" : right[arc.to - 1 - L];
-            yield frame(`Push ${amount} unit from ${label} (height ${height[u]}) to ${target} along an admissible arc.`, 4);
+            const label =
+                u === source ? "S" : u <= L ? left[u - 1] : u === sink ? "T" : right[u - 1 - L];
+            const target =
+                arc.to === source
+                    ? "S"
+                    : arc.to <= L
+                      ? left[arc.to - 1]
+                      : arc.to === sink
+                        ? "T"
+                        : right[arc.to - 1 - L];
+            yield frame(
+                `Push ${amount} unit from ${label} (height ${height[u]}) to ${target} along an admissible arc.`,
+                3,
+            );
             break;
         }
         if (!pushed) {
@@ -262,15 +303,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             height[u] = minimum + 1;
             relabels += 1;
-            yield frame(`No admissible arc remains at ${u}; relabel it to height ${height[u]}.`, 5);
+            yield frame(`No admissible arc remains at ${u}; relabel it to height ${height[u]}.`, 4);
         }
     }
 
     const matching = matchedPairs();
+    const capped = activeNodes.size > 0;
     yield frame(
-        `Maximum flow ${excess[sink] ?? 0}; ${matching.length} matched pair(s): ${matching.join(", ") || "none"}. Saturated left-to-right arcs form the matching.`,
-        7,
+        capped
+            ? `Stopped at the ${guard}-step guard with ${activeNodes.size} active vertex/vertices; the flow may not be maximum.`
+            : `No active vertex remains after ${pushes} push(es) and ${relabels} relabel(s).`,
+        5,
     );
+    const last = frame(
+        `Maximum flow ${excess[sink] ?? 0}; ${matching.length} matched pair(s): ${matching.join(", ") || "none"}. Saturated left-to-right arcs form the matching.`,
+        6,
+    );
+    last.meta = { ...last.meta, capped };
+    yield last;
 }
 
 const module: AlgorithmModule = {
@@ -309,8 +359,7 @@ const module: AlgorithmModule = {
         "build a unit-capacity network from the bipartite graph",
         "feed one unit from the source to each left vertex",
         "while some vertex has positive excess",
-        "choose the active vertex with the largest height",
-        "push along an arc to a height-one-lower neighbor",
+        "choose the active vertex with the largest height and push along a height-one-lower arc",
         "if no such arc exists, relabel the vertex above its lowest neighbor",
         "repeat until no active vertex remains",
         "done: saturated middle arcs are the matched pairs",

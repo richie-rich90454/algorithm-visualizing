@@ -18,4 +18,9 @@ describe("DungeonGame", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("requires seven starting HP for the sample dungeon", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(7);
+    });
 });

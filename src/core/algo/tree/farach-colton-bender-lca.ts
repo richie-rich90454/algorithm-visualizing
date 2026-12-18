@@ -18,14 +18,28 @@ type Task = {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const parentMap = new Map<string, string | null>(
-        Object.entries(task.parentMap ?? {
-            B: "A", C: "A", D: "B", E: "B", F: "C", G: "E", H: "G",
-        }),
+        Object.entries(
+            task.parentMap ?? {
+                B: "A",
+                C: "A",
+                D: "B",
+                E: "B",
+                F: "C",
+                G: "E",
+                H: "G",
+            },
+        ),
     );
-    const ids = Array.isArray(task.ids) ? [...task.ids].map(String) : ["A", "B", "C", "D", "E", "F", "G", "H"];
+    const ids = Array.isArray(task.ids)
+        ? [...task.ids].map(String)
+        : ["A", "B", "C", "D", "E", "F", "G", "H"];
     const queries: Array<[string, string]> = Array.isArray(task.queries)
         ? task.queries
-        : [["D", "H"], ["F", "E"], ["B", "C"]];
+        : [
+              ["D", "H"],
+              ["F", "E"],
+              ["B", "C"],
+          ];
     const frames: VisualFrame[] = [];
     let step = 0;
 
@@ -42,14 +56,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const root = ids.find((id) => parentMap.get(id) === null) ?? ids[0] ?? "A";
 
-    const snapshot = (hot: string[], lca: string | null, description: string, line: number, extra: Record<string, number | string | boolean | Array<number | string>> = {}): VisualFrame => ({
+    const snapshot = (
+        hot: string[],
+        lca: string | null,
+        description: string,
+        line: number,
+        extra: Record<string, number | string | boolean | Array<number | string>> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: nodes.map((node) => {
             const id = node.id.replace("node-", "");
-            const state: EntityState = id === lca ? "sorted" : hot.includes(id) ? "comparing" : "visited";
+            const state: EntityState =
+                id === lca ? "sorted" : hot.includes(id) ? "comparing" : "visited";
             return { ...node, state };
         }),
-        edges: edges.map((edge) => ({ ...edge, state: hot.some((h) => edge.sourceId === `node-${h}` || edge.targetId === `node-${h}`) ? "active" as EntityState : "idle" as EntityState })),
+        edges: edges.map((edge) => ({
+            ...edge,
+            state: hot.some((h) => edge.sourceId === `node-${h}` || edge.targetId === `node-${h}`)
+                ? ("active" as EntityState)
+                : ("idle" as EntityState),
+        })),
         description,
         codeLineNumber: line,
         layout: "tree",
@@ -57,12 +83,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (ids.length === 0) {
-        frames.push(snapshot([], null, "Empty tree - no lowest common ancestor can be requested.", 0, { answers: [] }));
+        frames.push(
+            snapshot([], null, "Empty tree - no lowest common ancestor can be requested.", 0, {
+                answers: [],
+            }),
+        );
         yield* frames;
         return;
     }
 
-    frames.push(snapshot([], null, `Farach-Colton-Bender LCA preprocessing on ${ids.length} vertices.`, 0, { answers: [] }));
+    frames.push(
+        snapshot([], null, `Farach-Colton-Bender LCA preprocessing on ${ids.length} vertices.`, 0, {
+            answers: [],
+        }),
+    );
     step += 1;
 
     const depth = new Map<string, number>();
@@ -70,6 +104,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const tour: string[] = [];
     const tourDepth: number[] = [];
     const walk = (node: string, d: number): void => {
+        if (depth.has(node)) {
+            return;
+        }
         depth.set(node, d);
         if (!first.has(node)) {
             first.set(node, tour.length);
@@ -83,7 +120,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
     walk(root, 0);
-    frames.push(snapshot([], null, `Euler tour has ${tour.length} entries; depths move by one step at a time.`, 2, { tourLength: tour.length }));
+    frames.push(
+        snapshot(
+            [],
+            null,
+            `Euler tour has ${tour.length} entries; depths move by one step at a time.`,
+            1,
+            { tourLength: tour.length },
+        ),
+    );
     step += 1;
 
     const size = Math.max(2, Math.floor(Math.log2(Math.max(2, tour.length)) / 2));
@@ -126,7 +171,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         sparse.push(current);
     }
-    frames.push(snapshot([], null, `Built ${blockCount} depth blocks of size ${size} and ${levels} sparse-table level(s).`, 4, { blocks: blockCount, blockSize: size }));
+    frames.push(
+        snapshot(
+            [],
+            null,
+            `Built ${blockCount} depth blocks of size ${size} and ${levels} sparse-table level(s).`,
+            2,
+            { blocks: blockCount, blockSize: size },
+        ),
+    );
     step += 1;
 
     const rangeMin = (a: number, b: number): number => {
@@ -152,7 +205,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const row = sparse[k] ?? [];
             const leftIndex = row[blockA + 1] ?? from;
             const rightIndex = row[blockB - (1 << k)] ?? to;
-            const middle = (tourDepth[leftIndex] ?? 0) <= (tourDepth[rightIndex] ?? 0) ? leftIndex : rightIndex;
+            const middle =
+                (tourDepth[leftIndex] ?? 0) <= (tourDepth[rightIndex] ?? 0)
+                    ? leftIndex
+                    : rightIndex;
             if ((tourDepth[middle] ?? 0) < (tourDepth[best] ?? 0)) {
                 best = middle;
             }
@@ -164,20 +220,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const [u, v] of queries) {
         if (!first.has(u) || !first.has(v)) {
             answers.push("?");
-            frames.push(snapshot([u, v], null, `Query (${u}, ${v}) names a vertex outside the tree.`, 6, { answers: [...answers] }));
+            frames.push(
+                snapshot([u, v], null, `Query (${u}, ${v}) names a vertex outside the tree.`, 3, {
+                    answers: [...answers],
+                }),
+            );
             step += 1;
             continue;
         }
         const k = rangeMin(first.get(u) ?? 0, first.get(v) ?? 0);
         const lca = tour[k] ?? root;
         answers.push(lca);
-        frames.push(snapshot([u, v], lca, `LCA of ${u} and ${v} is ${lca} (tour minimum depth ${tourDepth[k]}).`, 7, {
-            answers: [...answers],
-            lastLca: lca,
-        }));
+        frames.push(
+            snapshot(
+                [u, v],
+                lca,
+                `LCA of ${u} and ${v} is ${lca} (tour minimum depth ${tourDepth[k]}).`,
+                3,
+                {
+                    answers: [...answers],
+                    lastLca: lca,
+                },
+            ),
+        );
         step += 1;
     }
-    frames.push(snapshot([], null, `Answered ${queries.length} LCA query(ies): ${answers.join(", ") || "none"}.`, 8, { answers }));
+    frames.push(
+        snapshot(
+            [],
+            null,
+            `Answered ${queries.length} LCA query(ies): ${answers.join(", ") || "none"}.`,
+            4,
+            { answers },
+        ),
+    );
     yield* frames;
 }
 
@@ -189,20 +265,20 @@ const module: AlgorithmModule = {
     defaultInput: {
         parentMap: { B: "A", C: "A", D: "B", E: "B", F: "C", G: "E", H: "G" },
         ids: ["A", "B", "C", "D", "E", "F", "G", "H"],
-        queries: [["D", "H"], ["F", "E"], ["B", "C"]],
+        queries: [
+            ["D", "H"],
+            ["F", "E"],
+            ["B", "C"],
+        ],
     },
     visualType: "tree",
     run,
     pseudocode: [
         "build the child lists and find the tree root",
-        "record the Euler tour and each vertex depth",
-        "store the first visit position of every vertex",
-        "partition the depth sequence into fixed-size blocks",
-        "precompute prefix and suffix minima inside each block",
-        "build a sparse table over whole-block minima",
+        "record the Euler tour, each vertex depth, and first visits",
+        "partition the depth sequence into blocks and precompute prefix and suffix minima",
         "answer a query by the shallowest tour visit in the range",
-        "report each lowest common ancestor",
-        "finish after all queries are answered",
+        "report each lowest common ancestor and finish",
     ],
     education: {
         intuition:

@@ -10,7 +10,7 @@ import type { VisualFrame } from "@/types";
 type Point = [number, number];
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(n + 2);
+    expect(frames.length).toBe(2 * n + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -24,16 +24,29 @@ function checkFrames(frames: VisualFrame[], n: number): void {
 }
 
 /** Reference local intercept via brute-force normal equations. */
-function referenceIntercept(points: Point[], cutoff: number, h: number, side: -1 | 1): number | null {
+function referenceIntercept(
+    points: Point[],
+    cutoff: number,
+    h: number,
+    side: -1 | 1,
+): number | null {
     const kept = points.filter((p) => {
         const u = p[0] - cutoff;
         return (side === 1 ? u >= 0 : u <= 0) && Math.abs(u) <= h;
     });
-    let s0 = 0; let s1 = 0; let s2 = 0; let t0 = 0; let t1 = 0;
+    let s0 = 0;
+    let s1 = 0;
+    let s2 = 0;
+    let t0 = 0;
+    let t1 = 0;
     for (const p of kept) {
         const u = p[0] - cutoff;
         const w = 1 - Math.abs(u) / h;
-        s0 += w; s1 += w * u; s2 += w * u * u; t0 += w * p[1]; t1 += w * u * p[1];
+        s0 += w;
+        s1 += w * u;
+        s2 += w * u * u;
+        t0 += w * p[1];
+        t1 += w * u * p[1];
     }
     const det = s0 * s2 - s1 * s1;
     return Math.abs(det) < 1e-12 ? null : (s2 * t0 - s1 * t1) / det;
@@ -66,7 +79,12 @@ describe("RegressionDiscontinuity", () => {
     });
 
     it("returns zero effect when both sides follow the same line", () => {
-        const points: Point[] = [[-2, 6], [-1, 8], [1, 12], [2, 14]];
+        const points: Point[] = [
+            [-2, 6],
+            [-1, 8],
+            [1, 12],
+            [2, 14],
+        ];
         const meta = [...mod.run({ points, cutoff: 0, bandwidth: 2 })].pop()!.meta;
         expect(meta["effect"]).toBeCloseTo(0, 8);
     });
@@ -79,7 +97,7 @@ describe("RegressionDiscontinuity", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe((mod.defaultInput as { points: Point[] }).points.length + 2);
+        expect(count).toBe(2 * (mod.defaultInput as { points: Point[] }).points.length + 4);
         expect(generator.next().done).toBe(true);
     });
 });

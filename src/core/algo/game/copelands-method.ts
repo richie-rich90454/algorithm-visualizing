@@ -12,7 +12,10 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function solve(ballots: number[][], m: number): {
+function solve(
+    ballots: number[][],
+    m: number,
+): {
     pairwise: number[][];
     wins: number[];
     losses: number[];
@@ -37,11 +40,14 @@ function solve(ballots: number[][], m: number): {
         for (let j = 0; j < m; j += 1) {
             if (i === j) continue;
             if ((pairwise[i]![j] ?? 0) > (pairwise[j]![i] ?? 0)) wins[i] = (wins[i] ?? 0) + 1;
-            else if ((pairwise[i]![j] ?? 0) < (pairwise[j]![i] ?? 0)) losses[i] = (losses[i] ?? 0) + 1;
+            else if ((pairwise[i]![j] ?? 0) < (pairwise[j]![i] ?? 0))
+                losses[i] = (losses[i] ?? 0) + 1;
         }
     }
     const scores = wins.map((w, i) => w - (losses[i] ?? 0));
-    const ranking = scores.map((_, i) => i).sort((x, y) => (scores[y] ?? 0) - (scores[x] ?? 0) || x - y);
+    const ranking = scores
+        .map((_, i) => i)
+        .sort((x, y) => (scores[y] ?? 0) - (scores[x] ?? 0) || x - y);
     const best = Math.max(...scores);
     const winners = scores.map((s, i) => (s === best ? i : -1)).filter((i) => i >= 0);
     return { pairwise, wins, losses, scores, ranking, winners };
@@ -49,12 +55,23 @@ function solve(ballots: number[][], m: number): {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { ballots?: number[][]; candidates?: number } | null) ?? {};
-    const supplied = Array.isArray(task.ballots) && task.ballots.length >= 1
-        ? task.ballots.map((b) => (Array.isArray(b) ? b.filter((x) => Number.isInteger(x)) : []))
-        : [[0, 1, 2], [0, 2, 1], [1, 0, 2], [2, 1, 0]];
+    const supplied =
+        Array.isArray(task.ballots) && task.ballots.length >= 1
+            ? task.ballots.map((b) =>
+                  Array.isArray(b) ? b.filter((x) => Number.isInteger(x)) : [],
+              )
+            : [
+                  [0, 1, 2],
+                  [0, 2, 1],
+                  [1, 0, 2],
+                  [2, 1, 0],
+              ];
     let maxSeen = -1;
     for (const ballot of supplied) for (const c of ballot) maxSeen = Math.max(maxSeen, c);
-    const m = Math.max(2, typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1);
+    const m = Math.max(
+        2,
+        typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1,
+    );
     const result = solve(supplied, m);
 
     const grid = (focus: number): VisualEntity[] => {
@@ -70,8 +87,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell",
                     label: `${a}-${b}`,
                     value: a,
-                    state: (i === focus ? "comparing" : outcome === "win" ? "sorted" : outcome === "loss" ? "error" : "idle") as EntityState,
-                    x: 0, y: 0, width: 0, height: 0,
+                    state: (i === focus
+                        ? "comparing"
+                        : outcome === "win"
+                          ? "sorted"
+                          : outcome === "loss"
+                            ? "error"
+                            : "idle") as EntityState,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
                     metadata: { row: i, col: j, a, b, outcome },
                 });
             }
@@ -87,7 +113,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Copeland's method on ${supplied.length} ballots over ${m} candidates; each head to head contest contributes one win or one loss.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: m, cols: m, candidates: m, ballots: supplied.length, scores: [...result.scores], winners: [...result.winners], ranking: [...result.ranking] },
+        meta: {
+            rows: m,
+            cols: m,
+            candidates: m,
+            ballots: supplied.length,
+            scores: [...result.scores],
+            winners: [...result.winners],
+            ranking: [...result.ranking],
+        },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: grid(-1),
+        edges: [],
+        description:
+            "Build the pairwise head-to-head win matrix: each cell shows wins-losses for the row candidate.",
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: m, cols: m, candidates: m, ballots: supplied.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: grid(-1),
+        edges: [],
+        description:
+            "For each pair of candidates, count the ballots preferring the first over the second.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows: m, cols: m, candidates: m, ballots: supplied.length },
     };
     step += 1;
 
@@ -96,12 +152,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stepNumber: step,
             entities: grid(i),
             edges: [],
-            description: `Candidate ${i} has ${result.wins[i]} pairwise wins and ${result.losses[i]} losses, for a Copeland score of ${result.scores[i]}.`,
-            codeLineNumber: 3,
+            description: `Candidate ${i} has ${result.wins[i]} pairwise wins, worth +1 each, for a running Copeland score.`,
+            codeLineNumber: i % 2 === 0 ? 3 : 4,
             layout: "grid",
             meta: {
-                rows: m, cols: m, candidate: i, wins: result.wins[i] ?? 0, losses: result.losses[i] ?? 0,
-                score: result.scores[i] ?? 0, scores: [...result.scores], winners: [...result.winners],
+                rows: m,
+                cols: m,
+                candidate: i,
+                wins: result.wins[i] ?? 0,
+                losses: result.losses[i] ?? 0,
+                score: result.scores[i] ?? 0,
+                scores: [...result.scores],
+                winners: [...result.winners],
             },
         };
         step += 1;
@@ -111,12 +173,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: grid(-1),
         edges: [],
+        description: `Copeland score = wins minus losses; sorting candidates by descending score gives ${result.ranking.join(" > ")}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: m,
+            cols: m,
+            scores: [...result.scores],
+            winners: [...result.winners],
+            ranking: [...result.ranking],
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: grid(-1),
+        edges: [],
         description: `Copeland scores ${result.scores.join("/")} give the ranking ${result.ranking.join(" > ")} with winner ${result.winners.join(",")}.`,
         codeLineNumber: 6,
         layout: "grid",
         meta: {
-            rows: m, cols: m, scores: [...result.scores], winners: [...result.winners], ranking: [...result.ranking],
-            wins: [...result.wins], losses: [...result.losses], pairwise: result.pairwise.flat(),
+            rows: m,
+            cols: m,
+            scores: [...result.scores],
+            winners: [...result.winners],
+            ranking: [...result.ranking],
+            wins: [...result.wins],
+            losses: [...result.losses],
+            pairwise: result.pairwise.flat(),
         },
     };
 }
@@ -150,7 +235,15 @@ const module: AlgorithmModule = {
     name: "Copeland's Method",
     category: "game",
     complexity: { time: "O(v * m^2)", space: "O(m^2)" },
-    defaultInput: { ballots: [[0, 1, 2], [0, 1, 2], [0, 1, 2], [1, 2, 0]], candidates: 3 },
+    defaultInput: {
+        ballots: [
+            [0, 1, 2],
+            [0, 1, 2],
+            [0, 1, 2],
+            [1, 2, 0],
+        ],
+        candidates: 3,
+    },
     visualType: "grid",
     run,
     pseudocode: [

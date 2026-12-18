@@ -13,18 +13,20 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): VisualEntity[] {
     if (arr.length === 0) {
-        return [{
-            id: "bar-empty",
-            type: "bar" as const,
-            label: "empty",
-            value: 0,
-            state: "idle" as EntityState,
-            x: 0,
-            y: 0,
-            width: 0,
-            height: 0,
-            metadata: { index: 0 },
-        }];
+        return [
+            {
+                id: "bar-empty",
+                type: "bar" as const,
+                label: "empty",
+                value: 0,
+                state: "idle" as EntityState,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: { index: 0 },
+            },
+        ];
     }
     return arr.map((value, index) => ({
         id: `bar-${index}`,
@@ -96,7 +98,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             arr[j + 1] = key;
         }
-        push(new Map([[lo, "sorted"]]), `Insertion-sorted a small range of ${hi - lo + 1} value(s).`, 1);
+        push(
+            new Map([[lo, "sorted"]]),
+            `Insertion-sorted a small range of ${hi - lo + 1} value(s).`,
+            1,
+        );
     };
 
     const heapRange = (lo: number, hi: number): void => {
@@ -106,7 +112,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const child = 2 * root + 1;
                 if (child >= size) break;
                 let largest = child;
-                if (child + 1 < size && arr[lo + child + 1]! > arr[lo + child]!) largest = child + 1;
+                if (child + 1 < size && arr[lo + child + 1]! > arr[lo + child]!)
+                    largest = child + 1;
                 if (arr[lo + root]! >= arr[lo + largest]!) break;
                 swap(arr, lo + root, lo + largest);
                 root = largest;
@@ -117,7 +124,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             swap(arr, lo, lo + end);
             sift(0, end);
         }
-        push(new Map([[lo, "pivot"]]), `Heap-sorted range after exhausting the recursion depth limit.`, 1);
+        push(
+            new Map([[lo, "pivot"]]),
+            `Heap-sorted range after exhausting the recursion depth limit.`,
+            1,
+        );
     };
 
     const sort = (lo: number, hi: number, depth: number): void => {
@@ -157,7 +168,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const states = new Map<number, EntityState>();
         for (let k = lt; k <= gt; k += 1) states.set(k, "pivot");
-        push(states, `Sampled pivot ${pivot}; partitioned into ${lt - lo}, ${gt - lt + 1} and ${hi - gt} value(s).`, 2);
+        push(
+            states,
+            `Sampled pivot ${pivot}; partitioned into ${lt - lo}, ${gt - lt + 1} and ${hi - gt} value(s).`,
+            2,
+        );
         push(new Map(), `Recursing into [${lo}, ${lt - 1}] and [${gt + 1}, ${hi}].`, 3);
         sort(lo, lt - 1, depth - 1);
         sort(gt + 1, hi, depth - 1);

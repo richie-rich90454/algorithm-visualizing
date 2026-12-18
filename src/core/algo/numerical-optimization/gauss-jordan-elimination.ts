@@ -63,11 +63,13 @@ function makeMatrixCells(matrix: number[][], pivot: number): VisualEntity[] {
 /** Replay Gauss-Jordan elimination with partial pivoting on a small system. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input ?? {}) as Partial<LinearSystem>;
-    const source: number[][] = Array.isArray(task.matrix) ? task.matrix : [
-        [2, 1, -1],
-        [-3, -1, 2],
-        [-2, 1, 2],
-    ];
+    const source: number[][] = Array.isArray(task.matrix)
+        ? task.matrix
+        : [
+              [2, 1, -1],
+              [-3, -1, 2],
+              [-2, 1, 2],
+          ];
     const sourceRhs: number[] = Array.isArray(task.rhs) ? task.rhs : [8, -11, -3];
     const n = Math.min(source.length, sourceRhs.length);
     const rows = source.slice(0, n).map((row, i) => {
@@ -91,6 +93,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let step = 1;
     for (let col = 0; col < n; col += 1) {
+        yield {
+            stepNumber: step,
+            entities: makeMatrixCells(rows, col),
+            edges: [],
+            description: `Column ${col}: searching rows ${col} to ${n - 1} for the largest magnitude pivot.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: { rows: n, cols: n + 1, pivot: -1, solution: [], n },
+        };
+        step += 1;
         let pivot = col;
         for (let row = col + 1; row < n; row += 1) {
             if (Math.abs(rows[row]?.[col] ?? 0) > Math.abs(rows[pivot]?.[col] ?? 0)) {
@@ -129,6 +141,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let j = col; j <= n; j += 1) {
             pivotRow[j] = (pivotRow[j] ?? 0) / pivotValue;
         }
+        yield {
+            stepNumber: step,
+            entities: makeMatrixCells(rows, col),
+            edges: [],
+            description: `Column ${col}: pivot row divided by ${pivotValue.toFixed(3)} so the pivot is one.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { rows: n, cols: n + 1, pivot: col, solution: [], n },
+        };
+        step += 1;
         for (let row = 0; row < n; row += 1) {
             if (row === col) {
                 continue;
@@ -154,6 +176,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const solution = rows.map((row) => row[n] ?? 0);
+    yield {
+        stepNumber: step,
+        entities: makeMatrixCells(rows, -1),
+        edges: [],
+        description: "All columns processed: the left block is the identity matrix.",
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: { rows: n, cols: n + 1, pivot: -1, solution, n },
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: makeMatrixCells(rows, -1),

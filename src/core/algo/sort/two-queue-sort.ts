@@ -85,7 +85,9 @@ function stateKey(state: MachineState): string {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const source = Array.isArray(input)
-        ? (input as unknown[]).filter((v): v is number => typeof v === "number" && Number.isFinite(v))
+        ? (input as unknown[]).filter(
+              (v): v is number => typeof v === "number" && Number.isFinite(v),
+          )
         : [3, 1, 4, 2];
     const n = source.length;
     const target = [...source].sort((a, b) => a - b);
@@ -146,8 +148,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const next: Array<{ state: MachineState; op: Operation; value: number }> = [];
         if (state.i < n) {
             const value = source[state.i] as number;
-            next.push({ state: { ...state, i: state.i + 1, q1: [...state.q1, value] }, op: "enqueue1", value });
-            next.push({ state: { ...state, i: state.i + 1, q2: [...state.q2, value] }, op: "enqueue2", value });
+            next.push({
+                state: { ...state, i: state.i + 1, q1: [...state.q1, value] },
+                op: "enqueue1",
+                value,
+            });
+            next.push({
+                state: { ...state, i: state.i + 1, q2: [...state.q2, value] },
+                op: "enqueue2",
+                value,
+            });
         }
         const need = target[state.k];
         if (state.q1.length > 0 && state.q1[0] === need) {
@@ -185,10 +195,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (goal !== null) {
-        yield frame(5, "A goal state was reached: every value has been emitted in order.", goal.state, new Map(), {
-            explored,
-            solved: true,
-        });
+        yield frame(
+            5,
+            "A goal state was reached: every value has been emitted in order.",
+            goal.state,
+            new Map(),
+            {
+                explored,
+                solved: true,
+            },
+        );
         step += 1;
     }
 
@@ -204,11 +220,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (goal === null) {
-        yield frame(8, "Done: no sequence of queue operations produces 1, 2, ..., n.", start, new Map(), {
-            explored,
-            solved: false,
-            ops: "",
-        });
+        yield frame(
+            8,
+            "Done: no sequence of queue operations produces 1, 2, ..., n.",
+            start,
+            new Map(),
+            {
+                explored,
+                solved: false,
+                ops: "",
+            },
+        );
         return;
     }
 
@@ -230,28 +252,52 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state = { ...state, i: state.i + 1, q1: [...state.q1, op.value] };
             pushes += 1;
             const back = state.k + state.q1.length - 1;
-            yield frame(3, `Enqueue ${op.value} at the back of queue 1.`, state, new Map([[back, "active"]]), {
-                explored,
-            });
+            yield frame(
+                3,
+                `Enqueue ${op.value} at the back of queue 1.`,
+                state,
+                new Map([[back, "active"]]),
+                {
+                    explored,
+                },
+            );
         } else if (op.type === "enqueue2") {
             state = { ...state, i: state.i + 1, q2: [...state.q2, op.value] };
             pushes += 1;
             const back = state.k + state.q1.length + state.q2.length - 1;
-            yield frame(3, `Enqueue ${op.value} at the back of queue 2.`, state, new Map([[back, "active"]]), {
-                explored,
-            });
+            yield frame(
+                3,
+                `Enqueue ${op.value} at the back of queue 2.`,
+                state,
+                new Map([[back, "active"]]),
+                {
+                    explored,
+                },
+            );
         } else if (op.type === "dequeue1") {
             state = { ...state, q1: state.q1.slice(1), k: state.k + 1 };
             pops += 1;
-            yield frame(4, `Dequeue ${op.value} from queue 1 to the output.`, state, new Map([[state.k - 1, "sorted"]]), {
-                explored,
-            });
+            yield frame(
+                4,
+                `Dequeue ${op.value} from queue 1 to the output.`,
+                state,
+                new Map([[state.k - 1, "sorted"]]),
+                {
+                    explored,
+                },
+            );
         } else {
             state = { ...state, q2: state.q2.slice(1), k: state.k + 1 };
             pops += 1;
-            yield frame(4, `Dequeue ${op.value} from queue 2 to the output.`, state, new Map([[state.k - 1, "sorted"]]), {
-                explored,
-            });
+            yield frame(
+                4,
+                `Dequeue ${op.value} from queue 2 to the output.`,
+                state,
+                new Map([[state.k - 1, "sorted"]]),
+                {
+                    explored,
+                },
+            );
         }
         step += 1;
     }

@@ -63,7 +63,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const source = task.source ?? "A";
     const target = task.target ?? "D";
 
-    const vertices = Object.keys(graph);
+    const vertices = [
+        ...new Set([
+            ...Object.keys(graph),
+            ...Object.values(graph).flatMap((neighbors) => neighbors.map(([v]) => v)),
+            source,
+            target,
+        ]),
+    ];
     const nodes = makeGraphNodes(vertices);
     const edges = makeWeightedEdges(graph);
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
@@ -165,6 +172,73 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    // Exact counts. Dijkstra's settle order can miss a zero-weight tie, so
+    // process equal-distance groups in topological order on their zero edges.
+    const exact = new Map<string, number>(vertices.map((v) => [v, 0]));
+    exact.set(source, 1);
+    const byDistance = [...vertices].sort(
+        (a, b) =>
+            (dist.get(a) ?? Infinity) - (dist.get(b) ?? Infinity) ||
+            vertices.indexOf(a) - vertices.indexOf(b),
+    );
+    let groupStart = 0;
+    while (groupStart < byDistance.length) {
+        const level = dist.get(byDistance[groupStart] as string) ?? Infinity;
+        if (level === Infinity) break;
+        let groupEnd = groupStart;
+        while (
+            groupEnd < byDistance.length &&
+            (dist.get(byDistance[groupEnd] as string) ?? Infinity) === level
+        ) {
+            groupEnd += 1;
+        }
+        const group = byDistance.slice(groupStart, groupEnd);
+        const inGroup = new Set(group);
+        for (const v of group) {
+            for (const [u, neighbors] of Object.entries(graph)) {
+                if (inGroup.has(u)) continue;
+                for (const [t, w] of neighbors) {
+                    if (t === v && (dist.get(u) ?? Infinity) + w === level) {
+                        exact.set(v, (exact.get(v) ?? 0) + (exact.get(u) ?? 0));
+                    }
+                }
+            }
+        }
+        const zero = new Map(group.map((v) => [v, [] as string[]]));
+        const indegree = new Map(group.map((v) => [v, 0]));
+        for (const u of group) {
+            for (const [v, w] of graph[u] ?? []) {
+                if (w === 0 && inGroup.has(v)) {
+                    zero.get(u)?.push(v);
+                    indegree.set(v, (indegree.get(v) ?? 0) + 1);
+                }
+            }
+        }
+        const ready = group.filter((v) => (indegree.get(v) ?? 0) === 0);
+        const topo: string[] = [];
+        while (ready.length > 0) {
+            const u = ready.shift() as string;
+            topo.push(u);
+            for (const v of zero.get(u) ?? []) {
+                indegree.set(v, (indegree.get(v) ?? 0) - 1);
+                if ((indegree.get(v) ?? 0) === 0) ready.push(v);
+            }
+        }
+        for (const u of topo) {
+            for (const v of zero.get(u) ?? []) {
+                exact.set(v, (exact.get(v) ?? 0) + (exact.get(u) ?? 0));
+            }
+        }
+        if (topo.length < group.length) {
+            // A zero-weight cycle on shortest paths gives infinitely many walks.
+            for (const v of group) {
+                if ((indegree.get(v) ?? 0) > 0) exact.set(v, Infinity);
+            }
+        }
+        groupStart = groupEnd;
+    }
+    for (const [v, value] of exact) count.set(v, value);
+
     // Highlight the shortest-path tree edges into the target.
     const onShortestPath = new Set<string>();
     const parent = new Map<string, string>();
@@ -187,6 +261,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const edge of edges) {
         const key = `${edge.sourceId.replace("node-", "")}→${edge.targetId.replace("node-", "")}`;
         edge.state = onShortestPath.has(key) ? "path" : "idle";
+    }
+    for (const node of nodes) {
+        const label = node.id.replace("node-", "");
+        const d = dist.get(label) ?? Infinity;
+        const c = count.get(label) ?? 0;
+        node.label = `${label} d=${d === Infinity ? "∞" : d} c=${c}`;
     }
     const finalDistance = dist.get(target) ?? Infinity;
     const finalCount = count.get(target) ?? 0;

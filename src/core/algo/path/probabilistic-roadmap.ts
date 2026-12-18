@@ -69,12 +69,7 @@ function segmentHitsRect(ax: number, ay: number, bx: number, by: number, rect: R
         }
         return true;
     };
-    return (
-        clip(-dx, ax - x) &&
-        clip(dx, x + w - ax) &&
-        clip(-dy, ay - y) &&
-        clip(dy, y + h - ay)
-    );
+    return clip(-dx, ax - x) && clip(dx, x + w - ax) && clip(-dy, ay - y) && clip(dy, y + h - ay);
 }
 
 /** True when the segment avoids every obstacle. */
@@ -126,7 +121,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const start = task.start ?? [8, 8];
     const goal = task.goal ?? [92, 92];
-    const [width, height] = bounds;
+    const width = Number.isFinite(bounds[0]) ? (bounds[0] as number) : 100;
+    const height = Number.isFinite(bounds[1]) ? (bounds[1] as number) : 100;
 
     const vertices: Vertex[] = [];
     const roadEdges: RoadEdge[] = [];
@@ -198,14 +194,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "node",
                 label: vertex.id,
                 value: vertex.id,
-                state:
-                    pathIds.has(vertex.id)
-                        ? "path"
-                        : vertex.id === current
-                          ? "comparing"
-                          : settled.has(vertex.id)
-                            ? "sorted"
-                            : "unvisited",
+                state: pathIds.has(vertex.id)
+                    ? "path"
+                    : vertex.id === current
+                      ? "comparing"
+                      : settled.has(vertex.id)
+                        ? "sorted"
+                        : "unvisited",
                 x: vertex.x,
                 y: vertex.y,
                 width: 0,
@@ -250,7 +245,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const y = random() * height;
         yield snap(`Sample ${i + 1}: (${x.toFixed(1)}, ${y.toFixed(1)}).`, 1, null);
 
-        const clear = !obstacles.some((rect) => x >= rect[0] && x <= rect[0] + rect[2] && y >= rect[1] && y <= rect[1] + rect[3]);
+        const clear = !obstacles.some(
+            (rect) =>
+                x >= rect[0] && x <= rect[0] + rect[2] && y >= rect[1] && y <= rect[1] + rect[3],
+        );
         if (!clear) {
             yield snap(`Sample ${i + 1} lies inside an obstacle – discarded.`, 2, null);
             continue;

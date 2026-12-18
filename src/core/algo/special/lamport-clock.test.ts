@@ -18,4 +18,9 @@ describe("LamportClock", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("oracle: causal chain yields strictly increasing stamps [2,4,6]", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]!.meta?.clocks).toEqual([2, 4, 6]);
+    });
 });

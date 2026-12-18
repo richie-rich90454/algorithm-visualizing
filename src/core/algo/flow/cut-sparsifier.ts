@@ -37,7 +37,14 @@
  *   - A deterministic seed makes the sampling reproducible frame for frame.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 import { makeGraphNodes } from "../graph/graph-util";
 
 interface WeightedEdge {
@@ -56,6 +63,7 @@ interface WeightedEdge {
  * @returns The maximum flow, equal to the minimum cut value.
  */
 function maxFlow(n: number, edges: WeightedEdge[], source: number, sink: number): number {
+    if (n < 2 || source === sink) return 0;
     const capacity: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
     for (const edge of edges) {
         capacity[edge.u]![edge.v] = (capacity[edge.u]?.[edge.v] ?? 0) + edge.w;
@@ -143,10 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }));
 
     const nodes = makeGraphNodes(vertices);
-    const makeEdges = (
-        labels: string[],
-        states: Map<number, EntityState>,
-    ): VisualEdge[] =>
+    const makeEdges = (labels: string[], states: Map<number, EntityState>): VisualEdge[] =>
         edgeTuples.map(([u, v], i) => ({
             id: `edge-${i}`,
             sourceId: `node-${u}`,
@@ -203,7 +208,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const probabilities = connectivity.map((lambda) =>
-        Math.min(1, (constant * Math.log(n)) / lambda),
+        Math.max(0, Math.min(1, (constant * Math.log(Math.max(1, n))) / lambda)),
     );
     const probabilityLabels = edgeTuples.map(
         ([, , w], i) => `${w} → p=${(probabilities[i] ?? 1).toFixed(3)}`,
@@ -279,7 +284,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Cut Sparsifier module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
         intuition:
             "Cuts made of many parallel edges survive random sampling easily, while a cut that is a single bridge dies if that bridge is dropped. So sample each edge with probability inversely proportional to its connectivity, and reweight survivors by 1/p. Every cut keeps its expected weight, and the variance shrinks with connectivity.",
@@ -298,8 +302,8 @@ const module: AlgorithmModule = {
             "Preconditioning for graph Laplacian solvers",
         ],
         references: [
-            "Benczúr and Karger, \"Approximating s-t Minimum Cuts in O(n^2) Time\", STOC 1996",
-            "Fung, Hariharan, Harvey, Panigrahi, \"A General Framework for Graph Sparsification\", 2011",
+            'Benczúr and Karger, "Approximating s-t Minimum Cuts in O(n^2) Time", STOC 1996',
+            'Fung, Hariharan, Harvey, Panigrahi, "A General Framework for Graph Sparsification", 2011',
         ],
         workedExample:
             "An edge of weight 4 with connectivity 8 gets p = min(1, 2·ln 5 / 8) ≈ 0.40. When sampled it carries weight 10, so the cuts it crosses keep expected weight 4. The Chernoff bound over all cuts keeps each one within 1 ± ε with high probability.",

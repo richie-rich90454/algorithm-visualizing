@@ -69,7 +69,9 @@ describe("Bacterial Foraging Optimization", () => {
 
     it("is deterministic for the same input", () => {
         expect(JSON.stringify(collect())).toBe(JSON.stringify(collect()));
-        expect(JSON.stringify(collect({ rounds: 2, reproductions: 3, chemotaxis: 5, dispersal: 0.3 }))).toBe(
+        expect(
+            JSON.stringify(collect({ rounds: 2, reproductions: 3, chemotaxis: 5, dispersal: 0.3 })),
+        ).toBe(
             JSON.stringify(collect({ rounds: 2, reproductions: 3, chemotaxis: 5, dispersal: 0.3 })),
         );
     });

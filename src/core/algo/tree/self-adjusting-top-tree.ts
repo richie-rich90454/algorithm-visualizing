@@ -41,7 +41,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let root: Cluster | null = null;
     const keyAt: number[] = [];
 
-    const emit = (hot: number[], description: string, line: number, extra: Record<string, number | string | boolean> = {}): void => {
+    const emit = (
+        hot: number[],
+        description: string,
+        line: number,
+        extra: Record<string, number | string | boolean> = {},
+    ): void => {
         const entities: VisualFrame["entities"] = [];
         const collect = (node: Cluster | undefined): void => {
             if (!node) {
@@ -57,7 +62,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { parentId: node.parent ? `cluster-${node.parent.key}` : "root", max: node.max },
+                metadata: {
+                    parentId: node.parent ? `cluster-${node.parent.key}` : "root",
+                    max: node.max,
+                },
             });
             collect(node.left);
             collect(node.right);
@@ -125,7 +133,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         pull(p);
         pull(x);
         rotations += 1;
-        emit([x.key], `Rotated cluster ${x.key} upward; its aggregate is now ${x.max}.`, 3, { rotated: x.key });
+        emit(
+            [x.key],
+            `Rotated cluster ${x.key} upward; its aggregate is now ${x.max}.`,
+            x.key % 2 === 0 ? 1 : 2,
+            { rotated: x.key },
+        );
     };
     const splay = (node: Cluster): void => {
         while (node.parent) {
@@ -169,14 +182,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             pull(root);
         }
     }
-    emit([], `Built ${path.length - 1} edge clusters; each stores a max weight.`, 0, { clusters: path.length - 1 });
+    emit([], `Built ${path.length - 1} edge clusters; each stores a max weight.`, 0, {
+        clusters: path.length - 1,
+    });
 
     for (const operation of operations) {
         const from = path.indexOf(operation.a);
         const to = path.indexOf(operation.b);
         if (operation.op === "link") {
             if (from < 0 || to !== path.length - 1 || from !== path.length - 2) {
-                emit([], `link(${operation.a},${operation.b}) is only valid at the end of the represented path.`, 1, { linked: false });
+                emit(
+                    [],
+                    `link(${operation.a},${operation.b}) is only valid at the end of the represented path.`,
+                    1,
+                    { linked: false },
+                );
                 continue;
             }
             path.push(operation.b);
@@ -191,7 +211,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             } else {
                 root = node;
             }
-            emit([node.key], `link(${operation.a},${operation.b}) appended one edge cluster.`, 2, { linked: true });
+            emit([node.key], `link(${operation.a},${operation.b}) appended one edge cluster.`, 1, {
+                linked: true,
+            });
             continue;
         }
         if (from < 0 || to < 0) {
@@ -200,13 +222,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         if (operation.op === "cut") {
             if (Math.abs(from - to) !== 1) {
-                emit([], `cut(${operation.a},${operation.b}) needs two adjacent path vertices.`, 1, { cut: false });
+                emit(
+                    [],
+                    `cut(${operation.a},${operation.b}) needs two adjacent path vertices.`,
+                    1,
+                    { cut: false },
+                );
                 continue;
             }
             const key = keyAt[Math.min(from, to)] ?? -1;
             const target = findByKey(root, key);
             if (!target) {
-                emit([], `cut(${operation.a},${operation.b}) could not find its edge cluster.`, 1, { cut: false });
+                emit([], `cut(${operation.a},${operation.b}) could not find its edge cluster.`, 1, {
+                    cut: false,
+                });
                 continue;
             }
             splay(target);
@@ -236,28 +265,46 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 path.splice(to, 1);
                 keyAt.splice(to - 1, 1);
             }
-            emit([target.key], `cut(${operation.a},${operation.b}) removed the edge cluster; the path is now ${path.join("-")}.`, 4, { cut: true });
+            emit(
+                [target.key],
+                `cut(${operation.a},${operation.b}) removed the edge cluster; the path is now ${path.join("-")}.`,
+                3,
+                { cut: true },
+            );
             continue;
         }
         const lo = Math.min(from, to);
         const hi = Math.max(from, to);
         if (lo === hi) {
-            emit([], `query(${operation.a},${operation.b}) is a single vertex with no edge aggregate.`, 6, { answer: -Infinity });
+            emit(
+                [],
+                `query(${operation.a},${operation.b}) is a single vertex with no edge aggregate.`,
+                4,
+                { answer: -Infinity },
+            );
             continue;
         }
         const first = findByKey(root, keyAt[lo] ?? -1);
         const last = findByKey(root, keyAt[hi - 1] ?? -1);
         if (!first || !last) {
-            emit([], `query(${operation.a},${operation.b}) could not find the exposed clusters.`, 6, { answer: -Infinity });
+            emit(
+                [],
+                `query(${operation.a},${operation.b}) could not find the exposed clusters.`,
+                4,
+                { answer: -Infinity },
+            );
             continue;
         }
         splay(first);
         splayTo(last, first);
-        const answer = Math.max(first.weight, last.weight, last.left?.max ?? -Infinity);
+        const answer =
+            first === last
+                ? first.weight
+                : Math.max(first.weight, last.weight, last.left?.max ?? -Infinity);
         emit(
             [first.key, last.key, ...(last.left ? collectKeys(last.left) : [])],
             `Exposed subpath ${operation.a}..${operation.b}: its top cluster has max ${answer}.`,
-            7,
+            4,
             { answer, exposed: answer },
         );
     }
@@ -306,14 +353,11 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "create one edge cluster per edge of the represented path",
-        "store each cluster in a self-adjusting splay tree",
+        "create one edge cluster per edge of the represented path and store it in a splay tree",
         "for an operation, locate the relevant edge clusters",
         "rotate clusters along the access path toward the root",
         "link appends a cluster and cut removes one",
-        "after exposing a subpath, read the root cluster aggregate",
-        "continue with the next requested operation",
-        "report the aggregates found for all queries",
+        "after exposing a subpath, read the root cluster aggregate and report it",
     ],
     education: {
         intuition:

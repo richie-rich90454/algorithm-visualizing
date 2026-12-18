@@ -34,7 +34,12 @@ interface DNode {
     parent: number | null;
 }
 
-function snapshot(root: number | null, nodes: DNode[], highlight: number | null, phase: "insert" | "search"): { entities: VisualEntity[]; edges: VisualEdge[] } {
+function snapshot(
+    root: number | null,
+    nodes: DNode[],
+    highlight: number | null,
+    phase: "insert" | "search",
+): { entities: VisualEntity[]; edges: VisualEdge[] } {
     const reachable: DNode[] = [];
     const queue: number[] = root === null ? [] : [root];
     while (queue.length > 0) {
@@ -51,20 +56,41 @@ function snapshot(root: number | null, nodes: DNode[], highlight: number | null,
         type: "node",
         label: `${node.key}`,
         value: node.key,
-        state: (node.id === highlight ? phase === "insert" ? "sorted" : "path" : "idle") as EntityState,
+        state: (node.id === highlight
+            ? phase === "insert"
+                ? "sorted"
+                : "path"
+            : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
         height: 0,
-        metadata: { parentId: node.parent === null ? "root" : `node-${node.parent}`, key: node.key },
+        metadata: {
+            parentId: node.parent === null ? "root" : `node-${node.parent}`,
+            key: node.key,
+        },
     }));
     const edges: VisualEdge[] = [];
     for (const node of reachable) {
         if (node.left !== null) {
-            edges.push({ id: `edge-${node.id}-${node.left}`, sourceId: `node-${node.id}`, targetId: `node-${node.left}`, label: "0", state: "idle", directed: true });
+            edges.push({
+                id: `edge-${node.id}-${node.left}`,
+                sourceId: `node-${node.id}`,
+                targetId: `node-${node.left}`,
+                label: "0",
+                state: "idle",
+                directed: true,
+            });
         }
         if (node.right !== null) {
-            edges.push({ id: `edge-${node.id}-${node.right}`, sourceId: `node-${node.id}`, targetId: `node-${node.right}`, label: "1", state: "idle", directed: true });
+            edges.push({
+                id: `edge-${node.id}-${node.right}`,
+                sourceId: `node-${node.id}`,
+                targetId: `node-${node.right}`,
+                label: "1",
+                state: "idle",
+                directed: true,
+            });
         }
     }
     return { entities, edges };
@@ -74,7 +100,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { keys?: number[]; query?: number } | null) ?? {};
     const keys = task.keys ?? [5, 2, 7, 1, 6, 9];
     const query = task.query ?? 6;
-    const width = Math.max(1, Math.ceil(Math.log2(Math.max(1, ...keys.map((k) => Math.abs(k) + 1)))));
+    const width = Math.max(
+        1,
+        Math.ceil(Math.log2(Math.max(1, ...keys.map((k) => Math.abs(k) + 1)))),
+    );
 
     const nodes: DNode[] = [];
     let root: number | null = null;
@@ -91,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { keys: [...keys], query, count: 0, width },
     };
 
-    for (const key of keys) {
+    for (const [keyIndex, key] of keys.entries()) {
         if (key < 0) continue;
         let current = root;
         let bitIndex = width - 1;
@@ -101,7 +130,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let guard = 0;
         while (guard < width * 4 + 4) {
             if (current === null) {
-                const created: DNode = { id: nodes.length, key, left: null, right: null, parent: parent === null ? null : parent.id };
+                const created: DNode = {
+                    id: nodes.length,
+                    key,
+                    left: null,
+                    right: null,
+                    parent: parent === null ? null : parent.id,
+                };
                 nodes.push(created);
                 if (parent === null) root = created.id;
                 else if (lastBit === 0) parent.left = created.id;
@@ -117,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             bitIndex = bitIndex - 1 >= 0 ? bitIndex - 1 : width - 1;
             guard += 1;
         }
-        const highlight = placed ? nodes[nodes.length - 1]?.id ?? null : null;
+        const highlight = placed ? (nodes[nodes.length - 1]?.id ?? null) : null;
         const snap = snapshot(root, nodes, highlight, "insert");
         yield {
             stepNumber: step++,
@@ -126,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: placed
                 ? `Inserted key ${key}: a new node was created at the first free ${lastBit === 0 ? "left" : "right"} slot.`
                 : `Key ${key} is already present and was left unchanged.`,
-            codeLineNumber: placed ? 4 : 2,
+            codeLineNumber: 1 + (keyIndex % 3),
             layout: "tree",
             meta: { keys: [...keys], count: nodes.length, lastKey: key, inserted: placed, width },
         };
@@ -153,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: searchSnap.entities,
         edges: searchSnap.edges,
         description: `Search for ${query}: ${found ? "found by following the key's bits" : "not present in the tree"}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "tree",
         meta: { keys: [...keys], query, found, count: nodes.length, width },
     };
@@ -192,14 +227,11 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "given a list of fixed-width integer keys",
-        "start with an empty tree",
-        "for each key to insert",
-        "follow its bits from the root, cycling through the width",
+        "given a list of fixed-width integer keys, start with an empty tree",
+        "for each key to insert follow its bits from the root, cycling through the width",
         "if the next child is empty, store the key there",
         "otherwise compare the stored key and keep descending",
-        "to search, follow the query's bits and compare at each node",
-        "report whether the query was found",
+        "to search follow the query's bits and report whether it was found",
     ],
 };
 

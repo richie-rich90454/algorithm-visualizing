@@ -59,7 +59,12 @@ function checkFrames(frames: VisualFrame[]): void {
 
 describe("treiber-stack", () => {
     it("matches an independent sequential replay of the trace", () => {
-        const frames = [...mod.run({ ops: OPS.map((op) => (op.kind === "push" ? `push ${op.value}` : "pop")), contention: CONTENTION })];
+        const frames = [
+            ...mod.run({
+                ops: OPS.map((op) => (op.kind === "push" ? `push ${op.value}` : "pop")),
+                contention: CONTENTION,
+            }),
+        ];
         checkFrames(frames);
         const expected = replay(OPS, CONTENTION);
         const final = frames[frames.length - 1]!.meta;

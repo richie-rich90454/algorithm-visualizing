@@ -59,13 +59,17 @@ describe("Titans Surprise-Driven Memory", () => {
         checkFrames(frames);
         const expected = replay(input);
         const final = frames[frames.length - 1]!.meta;
-        (final["memory"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.memory[i]!, 10));
-        (final["surprises"] as number[]).forEach((v, i) => expect(v).toBeCloseTo(expected.surprises[i]!, 10));
+        (final["memory"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.memory[i]!, 10),
+        );
+        (final["surprises"] as number[]).forEach((v, i) =>
+            expect(v).toBeCloseTo(expected.surprises[i]!, 10),
+        );
     });
 
     it("makes surprise equal the prediction-error gradient magnitude", () => {
         const frames = [...mod.run(input)];
-        const stepFrames = frames.filter((f) => f.meta["error"] !== undefined);
+        const stepFrames = frames.filter((f) => f.codeLineNumber === 3);
         expect(stepFrames.length).toBe(input.tokens.length);
         stepFrames.forEach((frame, t) => {
             const error = Number(frame.meta["error"]);

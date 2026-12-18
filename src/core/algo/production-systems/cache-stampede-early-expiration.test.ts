@@ -13,7 +13,14 @@ function lcg(seed: number): () => number {
 }
 
 /** Independent re-implementation of both policies over shared draws. */
-function reference(steps: number, arrivals: number, ttl: number, beta: number, delta: number, seed: number) {
+function reference(
+    steps: number,
+    arrivals: number,
+    ttl: number,
+    beta: number,
+    delta: number,
+    seed: number,
+) {
     const random = lcg(seed);
     const draws: number[][] = [];
     for (let t = 0; t < steps; t += 1) {

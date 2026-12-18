@@ -2,13 +2,28 @@ import { describe, expect, it } from "vitest";
 import szeged from "./szeged-index";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const VERTICES = [0, 1, 2, 3, 4, 5];
 const EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 3],
+    [0, 1],
+    [1, 2],
+    [2, 0],
+    [2, 3],
+    [3, 4],
+    [4, 5],
+    [5, 3],
 ];
 
 /** Independent oracle: Floyd-Warshall distances, then the Szeged definition. */

@@ -33,7 +33,11 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const arr: number[] = Array.isArray(input)
-        ? (input as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value)).slice()
+        ? (input as unknown[])
+              .filter(
+                  (value): value is number => typeof value === "number" && Number.isFinite(value),
+              )
+              .slice()
         : [...DEFAULT_INPUT];
     const size = arr.length;
 
@@ -41,7 +45,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let comparisons = 0;
     let exchanges = 0;
 
-    const frame = (states: Map<number, EntityState>, description: string, codeLineNumber: number): VisualFrame => ({
+    const frame = (
+        states: Map<number, EntityState>,
+        description: string,
+        codeLineNumber: number,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeBars(arr, states),
         edges: [],
@@ -55,21 +63,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     if (size <= 1) {
-        yield frame(new Map(arr.map((_, index) => [index, "sorted" as EntityState])), "At most one value is already sorted.", 5);
+        yield frame(
+            new Map(arr.map((_, index) => [index, "sorted" as EntityState])),
+            "At most one value is already sorted.",
+            5,
+        );
         return;
     }
 
     let width = 1;
     while (width * 2 <= size) width *= 2;
-    yield frame(new Map(), `Largest power of two not exceeding ${size} is ${width}; halvers use this width.`, 1);
+    yield frame(
+        new Map(),
+        `Largest power of two not exceeding ${size} is ${width}; halvers use this width.`,
+        1,
+    );
     step += 1;
 
     for (let fold = width; fold > 0; fold = Math.floor(fold / 2)) {
-        yield frame(new Map(), `Fold size ${fold}: halvers compare across blocks of span ${2 * fold}.`, 2);
+        yield frame(
+            new Map(),
+            `Fold size ${fold}: halvers compare across blocks of span ${2 * fold}.`,
+            2,
+        );
         step += 1;
 
         for (let span = width; span >= Math.floor((fold + 1) / 2); span = Math.floor(span / 2)) {
-            yield frame(new Map(), `Halver span ${span}: mirrored pairs around centers ${span}, ${3 * span}, ...`, 3);
+            yield frame(
+                new Map(),
+                `Halver span ${span}: mirrored pairs around centers ${span}, ${3 * span}, ...`,
+                3,
+            );
             step += 1;
 
             for (let center = span; center < size; center += 2 * span) {

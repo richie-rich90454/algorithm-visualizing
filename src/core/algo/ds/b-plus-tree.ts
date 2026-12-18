@@ -98,24 +98,60 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     // Search: use the routing key to find the right leaf, then scan the chain.
-    const targetLeaf = routing.find((r) => search <= r) !== undefined ? leaves : leaves;
+    const lastSeparator = routing.length ? (routing[routing.length - 1] ?? -Infinity) : -Infinity;
+    let start = 0;
+    if (routing.find((r) => search <= r) === undefined && routing.length) {
+        const firstRight = leaves.findIndex((value) => value > lastSeparator);
+        start = firstRight === -1 ? Math.max(0, leaves.length - 1) : firstRight;
+    }
+
+    yield {
+        stepNumber: step,
+        entities: makeGrid(routing, leaves, start),
+        edges: [],
+        description: `Routing at the internal keys descends to leaf ${start}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { operations: step, start },
+    };
+    step += 1;
 
     let found = false;
-    for (let i = 0; i < targetLeaf.length; i += 1) {
+    let foundAt = -1;
+    for (let i = start; i < leaves.length; i += 1) {
+        const value = leaves[i] ?? 0;
+        const stop = search <= value;
         yield {
             stepNumber: step,
             entities: makeGrid(routing, leaves, i),
             edges: [],
-            description: `Scanning the leaf chain – comparing ${search} with ${targetLeaf[i]}.`,
-            codeLineNumber: 2,
+            description: `Scanning the leaf chain – comparing ${search} with ${value}.`,
+            codeLineNumber: stop ? 3 : 2,
             layout: "grid",
             meta: { operations: step },
         };
         step += 1;
-        if (search === targetLeaf[i]) {
+        if (search === value) {
             found = true;
+            foundAt = i;
             break;
         }
+        if (value > search) {
+            break;
+        }
+    }
+
+    if (found) {
+        yield {
+            stepNumber: step,
+            entities: makeGrid(routing, leaves),
+            edges: [],
+            description: `Range scan via leaf links from ${search}: [${leaves.slice(foundAt).join(", ")}].`,
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: { range: leaves.slice(foundAt) },
+        };
+        step += 1;
     }
 
     yield {
@@ -125,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: found
             ? `Found ${search} in a leaf – internal nodes only routed us here.`
             : `${search} not found.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { found },
     };
@@ -133,41 +169,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The B+ Tree module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A B+ tree keeps all actual records in linked leaf nodes and uses internal nodes only for routing keys. Because leaves are chained in sorted order, a range query finds the starting leaf once and then walks the chain. The high fanout keeps the tree shallow, which is why databases use it for indexes.",
-        "invariants": [
+        intuition:
+            "A B+ tree keeps all actual records in linked leaf nodes and uses internal nodes only for routing keys. Because leaves are chained in sorted order, a range query finds the starting leaf once and then walks the chain. The high fanout keeps the tree shallow, which is why databases use it for indexes.",
+        invariants: [
             "All keys are stored in leaves; internal nodes hold only separator keys.",
             "Leaves are linked in ascending key order.",
-            "All leaves sit at the same depth."
+            "All leaves sit at the same depth.",
         ],
-        "correctness": "Routing compares the search key with separators to choose the child interval that must contain it, so descent reaches the unique leaf that can hold the key. Splitting an overflowing leaf and promoting its middle key preserves the search intervals and equal depths. A range query starting at that leaf follows next pointers and returns keys in sorted order.",
-        "complexityRationale": "With high fanout the height is O(log n), so point search and insertion cost O(log n). A range query adds O(k) to walk k result keys, giving O(log n + k). Storing each key once in a leaf uses O(n) space.",
-        "uses": [
+        correctness:
+            "Routing compares the search key with separators to choose the child interval that must contain it, so descent reaches the unique leaf that can hold the key. Splitting an overflowing leaf and promoting its middle key preserves the search intervals and equal depths. A range query starting at that leaf follows next pointers and returns keys in sorted order.",
+        complexityRationale:
+            "With high fanout the height is O(log n), so point search and insertion cost O(log n). A range query adds O(k) to walk k result keys, giving O(log n + k). Storing each key once in a leaf uses O(n) space.",
+        uses: [
             "Database and filesystem indexes",
             "Range scans and ordered iteration",
-            "Key-value stores such as MySQL InnoDB"
+            "Key-value stores such as MySQL InnoDB",
         ],
-        "references": [
-            "R. Bayer and E. McCreight, \"Organization and Maintenance of Large Ordered Indexes\", 1972",
-            "CLRS, Introduction to Algorithms, Chapter 18"
+        references: [
+            'R. Bayer and E. McCreight, "Organization and Maintenance of Large Ordered Indexes", 1972',
+            "CLRS, Introduction to Algorithms, Chapter 18",
         ],
-        "workedExample": "With routing key 9 and leaves 3, 5, 9, 12, 18, 21, searching for 12 compares with 9, goes to the right leaf group, and finds 12. A range scan for keys 9 through 18 starts at the leaf containing 9 and follows leaf links through 12 and 18, returning them in order."
+        workedExample:
+            "With routing key 9 and leaves 3, 5, 9, 12, 18, 21, searching for 12 compares with 9, goes to the right leaf group, and finds 12. A range scan for keys 9 through 18 starts at the leaf containing 9 and follows leaf links through 12 and 18, returning them in order.",
     },
     id: "b-plus-tree",
     name: "B+ Tree",
     category: "data-structures",
     complexity: { time: "O(log n) ops", space: "O(n)" },
-    defaultInput: { routing: [9], leaves: [3, 5, 9, 12, 18, 21], search: 12 },
+    defaultInput: { routing: [9], leaves: [3, 5, 9, 12, 18, 21], search: 18 },
     visualType: "grid",
     run,
     pseudocode: [
-        "initialize empty B+ tree with single leaf root",
+        "initialize B+ tree with routing keys and linked leaves",
         "search down internal keys to locate target leaf",
-        "insert key into leaf in sorted order",
-        "if leaf overflows then split and promote middle key",
-        "link leaves together for range scans",
-        "count keys and height during traversal",
+        "scan leaf chain comparing key with each leaf entry",
+        "stop when the key is found or the leaf entry is larger",
+        "follow leaf links for a range scan over sorted keys",
         "done: balanced B+ tree holds keys with linked leaves",
     ],
 };

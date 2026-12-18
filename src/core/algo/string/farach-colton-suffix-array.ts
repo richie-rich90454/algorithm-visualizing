@@ -73,7 +73,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const text = task.text ?? "banana";
     const lines = 7;
     let step = 0;
-    const F = (states: Map<number, EntityState>, description: string, line: number, sa: number[]): VisualFrame => ({
+    const F = (
+        states: Map<number, EntityState>,
+        description: string,
+        line: number,
+        sa: number[],
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeText(text, states),
         edges: [],
@@ -102,36 +107,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const states = new Map<number, EntityState>();
         for (const i of split.even) states.set(i, "visited");
         for (const i of split.odd) states.set(i, "highlight");
-        yield F(states, `Level ${split.level}: split ${split.even.length} and ${split.odd.length} suffixes into two halves before merging.`, 2, sa);
+        yield F(
+            states,
+            `Level ${split.level}: split ${split.even.length} and ${split.odd.length} suffixes into two halves.`,
+            1,
+            sa,
+        );
+        step += 1;
+        yield F(
+            states,
+            `Level ${split.level}: recursively sort both halves, then merge them by suffix comparison.`,
+            2,
+            sa,
+        );
         step += 1;
     }
 
     const finalStates = new Map<number, EntityState>();
     for (const i of sa) finalStates.set(i, "sorted");
-    yield F(finalStates, `Suffix array: [${sa.join(", ")}] for "${text}".`, 6, sa);
+    let ordered = true;
+    for (let i = 1; i < sa.length; i += 1) {
+        if (compareSuffixes(text, sa[i - 1] as number, sa[i] as number) > 0) ordered = false;
+    }
+    yield F(
+        finalStates,
+        `Adjacent suffixes are ${ordered ? "in lexicographic order" : "NOT in order"}.`,
+        3,
+        sa,
+    );
+    step += 1;
+    yield F(finalStates, `Suffix array: [${sa.join(", ")}] for "${text}".`, 4, sa);
 }
 
 const module: AlgorithmModule = {
     education: {
-        intuition: "Farach-Colton splits the suffixes into two halves, recursively orders each half, and merges the two sorted lists. Because comparisons between suffixes reduce to comparing a character and the rank of the remaining suffix, the halving recursion leads to linear time in the full algorithm. This visualization shows the recursive decomposition directly.",
+        intuition:
+            "Farach-Colton splits the suffixes into two halves, recursively orders each half, and merges the two sorted lists. Because comparisons between suffixes reduce to comparing a character and the rank of the remaining suffix, the halving recursion leads to linear time in the full algorithm. This visualization shows the recursive decomposition directly.",
         invariants: [
             "Every suffix belongs to exactly one of the two halves at each recursion level.",
             "The two groups returned by the recursive calls are each fully sorted before the merge.",
-            "The merge compares suffixes by their full lexicographic order, so its output is also sorted."
+            "The merge compares suffixes by their full lexicographic order, so its output is also sorted.",
         ],
-        correctness: "Recursion terminates because each parity group is at most half the suffixes. Sorting each group and merging by direct lexicographic comparison yields the suffixes in full sorted order by the standard merge argument. The resulting array lists every start index exactly once in lexicographic order of its suffix, which is the definition of the suffix array.",
-        complexityRationale: "The full Farach-Colton method uses radix-style counting sorts and recursion on half the input to achieve O(n) time and O(n) space. This teaching version compares suffixes directly during the merge, costing O(n log n) character comparisons in typical cases, while keeping the same parity decomposition and O(n) storage.",
+        correctness:
+            "Recursion terminates because each parity group is at most half the suffixes. Sorting each group and merging by direct lexicographic comparison yields the suffixes in full sorted order by the standard merge argument. The resulting array lists every start index exactly once in lexicographic order of its suffix, which is the definition of the suffix array.",
+        complexityRationale:
+            "The full Farach-Colton method uses radix-style counting sorts and recursion on half the input to achieve O(n) time and O(n) space. This teaching version compares suffixes directly during the merge, costing O(n log n) character comparisons in typical cases, while keeping the same parity decomposition and O(n) storage.",
         uses: [
             "Linear-time suffix array construction for large texts",
             "Building full-text indexes and FM-indexes",
             "Bioinformatics read alignment pipelines",
-            "A teaching example of recursive string algorithms"
+            "A teaching example of recursive string algorithms",
         ],
         references: [
             "Farach-Colton, Optimal Suffix Tree Construction with Large Alphabets, 1997",
-            "Gusfield, Algorithms on Strings, Trees, and Sequences, Chapter 3"
+            "Gusfield, Algorithms on Strings, Trees, and Sequences, Chapter 3",
         ],
-        workedExample: "For banana the suffixes start at indices 0 through 5. The first split separates them into two halves, for example 0,2,4 and 1,3,5. Recursively sorting each half and merging by lexicographic comparison produces the suffix array [5,3,1,0,4,2], whose suffixes are a, ana, anana, banana, na, nana."
+        workedExample:
+            "For banana the suffixes start at indices 0 through 5. The first split separates them into two halves, for example 0,2,4 and 1,3,5. Recursively sorting each half and merging by lexicographic comparison produces the suffix array [5,3,1,0,4,2], whose suffixes are a, ana, anana, banana, na, nana.",
     },
     id: "farach-colton-suffix-array",
     name: "Farach-Colton Suffix Array",
@@ -143,12 +175,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with all suffix start indices",
         "split the current indices into two halves",
-        "recursively build the suffix array of each group",
-        "merge the two sorted groups by suffix comparison",
-        "return the merged list at each recursion level",
+        "recursively build each group and merge by suffix comparison",
         "verify adjacent suffixes are in lexicographic order",
-        "report the complete suffix array"
-    ]
+        "report the complete suffix array",
+    ],
 };
 
 export default module;

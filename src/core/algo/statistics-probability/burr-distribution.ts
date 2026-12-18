@@ -65,7 +65,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const c = typeof task.c === "number" && task.c > 0 ? task.c : 2;
     const k = typeof task.k === "number" && task.k > 0 ? task.k : 3;
     const s = typeof task.s === "number" && task.s > 0 ? task.s : 1;
-    const points = typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 60;
+    const points =
+        typeof task.points === "number" ? Math.max(5, Math.min(400, Math.floor(task.points))) : 60;
     const xMax = s * Math.pow(Math.pow(1e-9, -1 / k) - 1, 1 / c) * 1.05;
     const xs = Array.from({ length: points + 1 }, (_, i) => (xMax * i) / points);
 
@@ -79,6 +80,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { c, k, s, points, xs, pdf: [], cdf: [], quantiles: [], complete: false },
     };
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(new Array<number>(points + 1).fill(0), -1, false),
+        edges: [],
+        description: `Grid of ${points + 1} points from 0 to ${xMax.toFixed(3)}, the 99.9999999th percentile.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { c, k, s, points, xs, pdf: [], cdf: [], quantiles: [], complete: false },
+    };
+    step += 1;
     const pdf: number[] = [];
     const cdf: number[] = [];
     for (let i = 0; i < xs.length; i += 1) {
@@ -90,9 +101,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars([...pdf, ...new Array<number>(points - i).fill(0)], i, false),
             edges: [],
             description: `At x = ${x.toFixed(3)}: density ${(pdf[i] as number).toFixed(5)}, cumulative ${(cdf[i] as number).toFixed(5)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 2 + (i % 2),
             layout: "array",
-            meta: { c, k, s, points, xs, pdf: [...pdf], cdf: [...cdf], quantiles: [], complete: false },
+            meta: {
+                c,
+                k,
+                s,
+                points,
+                xs,
+                pdf: [...pdf],
+                cdf: [...cdf],
+                quantiles: [],
+                complete: false,
+            },
         };
         step += 1;
     }
@@ -146,7 +167,7 @@ const module: AlgorithmModule = {
         "build a grid from zero to the 99.9999999th percentile",
         "for each x evaluate density (ck/s)(x/s)^(c-1)(1+(x/s)^c)^(-k-1)",
         "evaluate cumulative 1 - (1 + (x/s)^c)^(-k) at the same x",
-        "invert the cumulative at 0.1, 0.5, and 0.9 for quantiles; then report the density curve, cumulative curve, and quantiles",
+        "invert the cumulative for quantiles and report the curves and quantiles",
     ],
 };
 

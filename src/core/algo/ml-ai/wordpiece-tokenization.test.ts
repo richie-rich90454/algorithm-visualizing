@@ -7,8 +7,26 @@ import mod, { wordPieceTokenize } from "./wordpiece-tokenization";
 import type { VisualFrame } from "@/types";
 
 const DEFAULT_VOCAB = [
-    "play", "un", "hug", "happy", "##ing", "##er", "##y", "##p", "##n", "##g",
-    "##a", "##e", "##i", "##h", "##u", "##l", "##o", "##r", "##s", "##t",
+    "play",
+    "un",
+    "hug",
+    "happy",
+    "##ing",
+    "##er",
+    "##y",
+    "##p",
+    "##n",
+    "##g",
+    "##a",
+    "##e",
+    "##i",
+    "##h",
+    "##u",
+    "##l",
+    "##o",
+    "##r",
+    "##s",
+    "##t",
     ..."abcdefghijklmnopqrstuvwxyz".split(""),
     "[UNK]",
 ];
@@ -64,7 +82,9 @@ describe("WordPiece Tokenization", () => {
     it("reconstructs the word from coverable pieces", () => {
         const vocab = new Set(DEFAULT_VOCAB);
         for (const word of ["playing", "unhappy", "hugging"]) {
-            const rebuilt = wordPieceTokenize(word, vocab).map((t) => t.replace(/^##/, "")).join("");
+            const rebuilt = wordPieceTokenize(word, vocab)
+                .map((t) => t.replace(/^##/, ""))
+                .join("");
             expect(rebuilt).toBe(word);
         }
     });

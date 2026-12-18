@@ -1,9 +1,24 @@
 import { describe, expect, it } from "vitest";
 import bridgesOnline from "./bridges-online";
 
-const VALID = new Set(["idle", "active", "comparing", "swapped", "sorted", "pivot", "visited", "path", "highlight", "error", "unvisited"]);
+const VALID = new Set([
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
+]);
 
-function referenceBridges(nodeIds: string[], edges: Array<{ id: string; a: string; b: string }>): Set<string> {
+function referenceBridges(
+    nodeIds: string[],
+    edges: Array<{ id: string; a: string; b: string }>,
+): Set<string> {
     const reachable = (skip: string, from: string, to: string): boolean => {
         const adjacency = new Map<string, string[]>();
         for (const id of nodeIds) adjacency.set(id, []);
@@ -80,7 +95,9 @@ describe("OnlineBridgeFinding", () => {
                     a: e.sourceId.replace("node-", ""),
                     b: e.targetId.replace("node-", ""),
                 }));
-                const reported = new Set(frame.edges.filter((e) => e.state === "path").map((e) => e.id));
+                const reported = new Set(
+                    frame.edges.filter((e) => e.state === "path").map((e) => e.id),
+                );
                 expect(reported).toEqual(referenceBridges(nodeIds, edges));
             }
         }

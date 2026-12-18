@@ -10,7 +10,7 @@ interface Input {
 }
 
 function checkFrames(frames: VisualFrame[], rows: number): void {
-    expect(frames.length).toBe(rows + 2);
+    expect(frames.length).toBe(rows + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -42,7 +42,10 @@ describe("Binary Cross-Entropy", () => {
         expect(binaryCrossEntropyFor(0.7, 1).loss).toBeCloseTo(-Math.log(0.7), 12);
         expect(binaryCrossEntropyFor(0.3, 0).loss).toBeCloseTo(-Math.log(0.7), 12);
         for (const p of [0.05, 0.2, 0.5, 0.8, 0.95]) {
-            expect(binaryCrossEntropyFor(p, 1).loss).toBeCloseTo(binaryCrossEntropyFor(1 - p, 0).loss, 12);
+            expect(binaryCrossEntropyFor(p, 1).loss).toBeCloseTo(
+                binaryCrossEntropyFor(1 - p, 0).loss,
+                12,
+            );
         }
     });
 

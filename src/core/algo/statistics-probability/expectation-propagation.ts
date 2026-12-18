@@ -64,18 +64,31 @@ function moments(density: number[], x: number[]): Moments {
     if (total <= 0) {
         return { mean: 0, variance: 1 };
     }
-    const mean = trapz(density.map((value, index) => value * (x[index] ?? 0)), x) / total;
-    const second = trapz(density.map((value, index) => value * (x[index] ?? 0) ** 2), x) / total;
+    const mean =
+        trapz(
+            density.map((value, index) => value * (x[index] ?? 0)),
+            x,
+        ) / total;
+    const second =
+        trapz(
+            density.map((value, index) => value * (x[index] ?? 0) ** 2),
+            x,
+        ) / total;
     return { mean, variance: Math.max(1e-9, second - mean * mean) };
 }
 
 /** Gaussian density with the given moments, evaluated on the grid. */
 function gaussianDensity(x: number[], mean: number, variance: number): number[] {
-    return x.map((value) => Math.exp(-0.5 * ((value - mean) ** 2) / variance));
+    return x.map((value) => Math.exp((-0.5 * (value - mean) ** 2) / variance));
 }
 
 /** Unnormalized likelihood factor for one observation. */
-export function likelihood(x: number[], observation: number, scale: number, family: "laplace" | "gaussian"): number[] {
+export function likelihood(
+    x: number[],
+    observation: number,
+    scale: number,
+    family: "laplace" | "gaussian",
+): number[] {
     const width = Math.max(1e-6, scale);
     return x.map((value) =>
         family === "gaussian"
@@ -111,15 +124,22 @@ function makePoints(x: number[], density: number[], mean: number, final: boolean
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as EpStatsInput | null) ?? {};
     const observations =
-        Array.isArray(task.observations) && task.observations.length > 0 ? task.observations.slice() : [1.0, -0.8];
+        Array.isArray(task.observations) && task.observations.length > 0
+            ? task.observations.slice()
+            : [1.0, -0.8];
     const scales =
         Array.isArray(task.scales) && task.scales.length === observations.length
             ? task.scales.slice()
             : observations.map((_value, index) => (index === 0 ? 0.7 : 0.5));
     const family: "laplace" | "gaussian" = task.family === "gaussian" ? "gaussian" : "laplace";
-    const iterations = typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 8;
-    const gridPoints = typeof task.gridPoints === "number" ? Math.max(41, Math.floor(task.gridPoints)) : 241;
-    const x = Array.from({ length: gridPoints }, (_value, index) => -6 + (12 * index) / (gridPoints - 1));
+    const iterations =
+        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 8;
+    const gridPoints =
+        typeof task.gridPoints === "number" ? Math.max(41, Math.floor(task.gridPoints)) : 241;
+    const x = Array.from(
+        { length: gridPoints },
+        (_value, index) => -6 + (12 * index) / (gridPoints - 1),
+    );
 
     const priorPrecision = 1;
     const priorNaturalMean = 0;
@@ -128,7 +148,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const posteriorDensity = (): number[] => {
         const precision = priorPrecision + sitePrecision.reduce((total, value) => total + value, 0);
-        const naturalMean = priorNaturalMean + siteNaturalMean.reduce((total, value) => total + value, 0);
+        const naturalMean =
+            priorNaturalMean + siteNaturalMean.reduce((total, value) => total + value, 0);
         const mean = naturalMean / precision;
         return normalize(gaussianDensity(x, mean, 1 / precision), x);
     };
@@ -153,15 +174,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Initialize ${observations.length} Gaussian sites with zero precision and zero natural mean.`,
         codeLineNumber: 1,
         layout: "point",
-        meta: { mean: 0, variance: 1, sites: sitePrecision.map((precision) => [precision, 0]), phase: "init" },
+        meta: {
+            mean: 0,
+            variance: 1,
+            sites: sitePrecision.map((precision) => [precision, 0]),
+            phase: "init",
+        },
     };
     step += 1;
 
     for (let sweep = 1; sweep <= iterations; sweep += 1) {
         let maxChange = 0;
         for (let factor = 0; factor < observations.length; factor += 1) {
-            const totalPrecision = priorPrecision + sitePrecision.reduce((total, value) => total + value, 0);
-            const totalNaturalMean = priorNaturalMean + siteNaturalMean.reduce((total, value) => total + value, 0);
+            const totalPrecision =
+                priorPrecision + sitePrecision.reduce((total, value) => total + value, 0);
+            const totalNaturalMean =
+                priorNaturalMean + siteNaturalMean.reduce((total, value) => total + value, 0);
             const cavityPrecision = totalPrecision - (sitePrecision[factor] ?? 0);
             if (cavityPrecision <= 0) {
                 continue;
@@ -178,12 +206,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Sweep ${sweep}, factor ${factor}: remove its site to get cavity mean ${cavityMean.toFixed(4)} and variance ${cavityVariance.toFixed(4)}.`,
                 codeLineNumber: 2,
                 layout: "point",
-                meta: { sweep, factor, phase: "cavity", cavityMean, cavityVariance, sites: sitePrecision.map((precision, index) => [precision, siteNaturalMean[index] ?? 0]) },
+                meta: {
+                    sweep,
+                    factor,
+                    phase: "cavity",
+                    cavityMean,
+                    cavityVariance,
+                    sites: sitePrecision.map((precision, index) => [
+                        precision,
+                        siteNaturalMean[index] ?? 0,
+                    ]),
+                },
             };
             step += 1;
 
-            const factorDensity = likelihood(x, observations[factor] ?? 0, scales[factor] ?? 1, family);
-            const tilted = normalize(cavityDensity.map((value, index) => value * (factorDensity[index] ?? 0)), x);
+            const factorDensity = likelihood(
+                x,
+                observations[factor] ?? 0,
+                scales[factor] ?? 1,
+                family,
+            );
+            const tilted = normalize(
+                cavityDensity.map((value, index) => value * (factorDensity[index] ?? 0)),
+                x,
+            );
             const tiltedMoments = moments(tilted, x);
             yield {
                 stepNumber: step,
@@ -207,12 +253,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             siteNaturalMean[factor] = newNaturalMean;
             yield {
                 stepNumber: step,
-                entities: makePoints(x, posteriorDensity(), (priorNaturalMean + siteNaturalMean.reduce((total, value) => total + value, 0)) / (priorPrecision + sitePrecision.reduce((total, value) => total + value, 0)), false),
+                entities: makePoints(
+                    x,
+                    posteriorDensity(),
+                    (priorNaturalMean +
+                        siteNaturalMean.reduce((total, value) => total + value, 0)) /
+                        (priorPrecision + sitePrecision.reduce((total, value) => total + value, 0)),
+                    false,
+                ),
                 edges: [],
                 description: `Match moments: site ${factor} becomes precision ${newPrecision.toFixed(4)} and mean ${(newNaturalMean / (newPrecision || 1)).toFixed(4)}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "point",
-                meta: { sweep, factor, phase: "site", sitePrecision: newPrecision, siteMean: newNaturalMean / (newPrecision || 1) },
+                meta: {
+                    sweep,
+                    factor,
+                    phase: "site",
+                    sitePrecision: newPrecision,
+                    siteMean: newNaturalMean / (newPrecision || 1),
+                },
             };
             step += 1;
 
@@ -223,7 +282,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makePoints(x, density, posteriorMoments.mean, false),
                 edges: [],
                 description: `Posterior after the update: mean ${posteriorMoments.mean.toFixed(4)}, variance ${posteriorMoments.variance.toFixed(4)}.`,
-                codeLineNumber: 5,
+                codeLineNumber: 4,
                 layout: "point",
                 meta: { sweep, factor, phase: "posterior", ...posteriorMoments },
             };
@@ -237,7 +296,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makePoints(x, density, posteriorMoments.mean, false),
             edges: [],
             description: `Sweep ${sweep} finished with a largest site change of ${maxChange.toFixed(6)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "point",
             meta: { sweep, phase: "sweep", maxChange, ...posteriorMoments },
         };
@@ -254,9 +313,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makePoints(x, density, finalMoments.mean, true),
         edges: [],
         description: `Done: approximate posterior mean ${finalMoments.mean.toFixed(4)} and variance ${finalMoments.variance.toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "point",
-        meta: { ...finalMoments, sitePrecisions: sitePrecision.slice(), siteMeans: siteNaturalMean.map((value, index) => value / (sitePrecision[index] || 1)), converged: true },
+        meta: {
+            ...finalMoments,
+            sitePrecisions: sitePrecision.slice(),
+            siteMeans: siteNaturalMean.map((value, index) => value / (sitePrecision[index] || 1)),
+            converged: true,
+        },
     };
 }
 
@@ -290,14 +354,19 @@ const module: AlgorithmModule = {
     name: "Expectation Propagation",
     category: "statistics-probability",
     complexity: { time: "O(iterations * factors * grid)", space: "O(grid + factors)" },
-    defaultInput: { observations: [1.0, -0.8], scales: [0.7, 0.5], family: "laplace", iterations: 8, gridPoints: 241 },
+    defaultInput: {
+        observations: [1.0, -0.8],
+        scales: [0.7, 0.5],
+        family: "laplace",
+        iterations: 8,
+        gridPoints: 241,
+    },
     visualType: "point",
     run,
     pseudocode: [
         "place a normal prior over the unknown mean",
         "initialize one Gaussian site for each likelihood factor",
         "divide the current posterior by the site to form the cavity",
-        "multiply the cavity by the true likelihood and renormalize",
         "match the tilted distribution's mean and variance to update the site",
         "recompute the posterior from the prior and all sites",
         "repeat the sweeps until the moments stop changing",

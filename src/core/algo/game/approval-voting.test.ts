@@ -64,16 +64,13 @@ describe("Approval voting", () => {
             expect(counts.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(total);
         }
         expect(frames[frames.length - 1]!.meta["counts"]).toEqual(bruteCounts(BALLOTS, 4));
-        expect((frames[frames.length - 1]!.meta["counts"] as number[]).reduce((a, b) => a + b, 0)).toBe(total);
+        expect(
+            (frames[frames.length - 1]!.meta["counts"] as number[]).reduce((a, b) => a + b, 0),
+        ).toBe(total);
     });
 
     it("reports ties when two candidates share the maximum", () => {
-        const ballots = [
-            [0, 1],
-            [0, 1],
-            [0],
-            [1],
-        ];
+        const ballots = [[0, 1], [0, 1], [0], [1]];
         const frames = [...mod.run({ candidates: ["X", "Y"], ballots })];
         const final = frames[frames.length - 1]!.meta;
         expect(final["counts"]).toEqual([3, 3]);

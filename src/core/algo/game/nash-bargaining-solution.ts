@@ -68,7 +68,12 @@ function makeEntities(
         y: point[1],
         width: 0,
         height: 0,
-        metadata: { kind: "feasible", index, product: products[index] ?? 0, rejected: rejected.has(index) },
+        metadata: {
+            kind: "feasible",
+            index,
+            product: products[index] ?? 0,
+            rejected: rejected.has(index),
+        },
     }));
     entities.push({
         id: "disagreement",
@@ -89,10 +94,12 @@ function makeEntities(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BargainingInput | null) ?? {};
     const disagreement: [number, number] = Array.isArray(task.disagreement)
-        ? [Number(task.disagreement[0]), Number(task.disagreement[1])]
+        ? [Number(task.disagreement[0]) || 0, Number(task.disagreement[1]) || 0]
         : [0, 0];
     const feasible: Array<[number, number]> = Array.isArray(task.feasible)
-        ? task.feasible.map((point) => [Number(point[0]), Number(point[1])] as [number, number])
+        ? task.feasible.map(
+              (point) => [Number(point?.[0]) || 0, Number(point?.[1]) || 0] as [number, number],
+          )
         : DEFAULT_FEASIBLE.map((point) => [point[0], point[1]] as [number, number]);
 
     const rejected = new Set<number>();
@@ -100,7 +107,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (point[0] < disagreement[0] || point[1] < disagreement[1]) rejected.add(index);
     });
     const products: number[] = feasible.map((point, index) =>
-        rejected.has(index) ? Number.NEGATIVE_INFINITY : (point[0] - disagreement[0]) * (point[1] - disagreement[1]),
+        rejected.has(index)
+            ? Number.NEGATIVE_INFINITY
+            : (point[0] - disagreement[0]) * (point[1] - disagreement[1]),
     );
     let best = -1;
     let bestProduct = Number.NEGATIVE_INFINITY;
@@ -120,14 +129,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const frame: VisualFrame = {
             stepNumber: step,
-            entities: makeEntities(feasible, disagreement, visibleProducts ? products : [], best, rejected),
+            entities: makeEntities(
+                feasible,
+                disagreement,
+                visibleProducts ? products : [],
+                best,
+                rejected,
+            ),
             edges: found
                 ? [
                       {
                           id: "agreement",
                           sourceId: "disagreement",
                           targetId: `feasible-${best}`,
-                          label: bestProduct.toFixed(3),
+                          label: Number.isFinite(bestProduct) ? bestProduct.toFixed(3) : "-",
                           state: "path",
                           directed: false,
                       },
@@ -142,8 +157,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 feasible: feasible.flat(),
                 products: visibleProducts ? products.map((p) => (Number.isFinite(p) ? p : -1)) : [],
                 best,
-                solution: best >= 0 ? feasible[best] ?? [0, 0] : disagreement,
-                maxProduct: bestProduct,
+                solution: best >= 0 ? (feasible[best] ?? [0, 0]) : disagreement,
+                maxProduct: Number.isFinite(bestProduct) ? bestProduct : -1,
                 rejected: rejected.size,
             },
         };
@@ -151,8 +166,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Read ${feasible.length} feasible pairs and disagreement (${disagreement[0]}, ${disagreement[1]}).`, 0, false, false);
-    yield emit(`Discard ${rejected.size} pair(s) worse than disagreement for either player.`, 1, false, false);
+    yield emit(
+        `Read ${feasible.length} feasible pairs and disagreement (${disagreement[0]}, ${disagreement[1]}).`,
+        0,
+        false,
+        false,
+    );
+    yield emit(
+        `Discard ${rejected.size} pair(s) worse than disagreement for either player.`,
+        1,
+        false,
+        false,
+    );
     yield emit("Compute the Nash product for every remaining pair.", 2, true, false);
     yield emit(`Track the largest product ${bestProduct.toFixed(3)}.`, 3, true, false);
     yield emit(`Break ties by the first pair in input order: index ${best}.`, 4, true, false);
@@ -163,7 +188,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         true,
     );
     yield emit("The solution is Pareto efficient, symmetric, and scale invariant.", 6, true, true);
-    yield emit(`Done: utilities (${feasible[best]?.join(", ") ?? "none"}) with product ${bestProduct.toFixed(3)}.`, 7, true, true);
+    yield emit(
+        `Done: utilities (${feasible[best]?.join(", ") ?? "none"}) with product ${bestProduct.toFixed(3)}.`,
+        7,
+        true,
+        true,
+    );
 }
 
 /** The Nash bargaining solution module. */

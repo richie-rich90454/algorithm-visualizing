@@ -190,20 +190,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let repeat = 0; repeat < repeats; repeat += 1) {
             yield emit(2, `Repeat ${repeat + 1} of ${repeats} for feature ${feature}.`, feature, false, { feature, repeat });
             const { rows, column } = shuffledColumn(normalized, feature, seed + feature * 101 + repeat * 7919);
-            yield emit(3, "Shuffled the column with a seeded Fisher-Yates permutation.", feature, false, { feature, repeat, shuffled: column });
+            yield emit(2, "Shuffled the column with a seeded Fisher-Yates permutation.", feature, false, { feature, repeat, shuffled: column });
             const permuted = accuracy(rows, labels);
             lastPermuted[feature] = permuted;
-            yield emit(4, `Shuffled accuracy is ${permuted.toFixed(4)}.`, feature, false, { feature, repeat, permutedAccuracy: permuted });
+            yield emit(2, `Shuffled accuracy is ${permuted.toFixed(4)}.`, feature, false, { feature, repeat, permutedAccuracy: permuted });
             const drop = baseline - permuted;
             totals[feature] = (totals[feature] ?? 0) + drop;
-            yield emit(5, `Accuracy drop is ${drop.toFixed(4)}.`, feature, false, { feature, repeat, drop });
+            yield emit(3, `Accuracy drop is ${drop.toFixed(4)}.`, feature, false, { feature, repeat, drop });
             meanDrop[feature] = (totals[feature] ?? 0) / (repeat + 1);
-            yield emit(6, `Mean drop for feature ${feature} is ${(meanDrop[feature] ?? 0).toFixed(4)}.`, feature, false, { feature, repeat, drop });
+            yield emit(3, `Mean drop for feature ${feature} is ${(meanDrop[feature] ?? 0).toFixed(4)}.`, feature, false, { feature, repeat, drop });
         }
     }
 
     const ranking = meanDrop.map((value, index) => ({ value, index })).sort((a, b) => b.value - a.value);
-    yield emit(7, `Done: feature ranking is ${ranking.map((entry) => `${entry.index} (${entry.value.toFixed(4)})`).join(", ")}.`, -1, true, {
+    yield emit(4, `Done: feature ranking is ${ranking.map((entry) => `${entry.index} (${entry.value.toFixed(4)})`).join(", ")}.`, -1, true, {
         ranking: ranking.map((entry) => entry.index),
     });
 }
@@ -243,11 +243,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "train the model and record baseline accuracy",
         "for each feature",
-        "for each repeat",
-        "shuffle the feature column with a seeded permutation",
-        "predict every point with the shuffled data",
-        "drop = baseline - shuffled accuracy",
-        "average the drops over repeats",
+        "for each repeat, shuffle the column and predict with the shuffled data",
+        "compute the accuracy drop and average it over repeats",
         "done: rank features by mean importance",
     ],
 };

@@ -28,7 +28,7 @@
  */
 
 import type { AlgorithmModule, EntityState, VisualFrame } from "@/types";
-import { makeTreeEdges, makeTreeNodes } from "./tree-util";
+import { breakParentCycles, makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface LayoutInput {
     parentMap?: Record<string, string | null>;
@@ -54,6 +54,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         ),
     );
+    breakParentCycles(parentMap);
     const rawIds = task.ids ?? ["A", "B", "C", "D", "E", "F", "G", "H"];
     const ids = [...new Set(rawIds.filter((id): id is string => typeof id === "string"))];
     for (const [child, parent] of parentMap) {
@@ -77,7 +78,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const depth = new Map<string, number>();
     const span = new Map<string, [number, number]>();
     const leafCount = new Map<string, number>();
-    const position = new Map<string, { angle: number; radius: number; x: number; y: number; hyperbolic: number }>();
+    const position = new Map<
+        string,
+        { angle: number; radius: number; x: number; y: number; hyperbolic: number }
+    >();
     const placed = new Set<string>();
     let stepNumber = 0;
 
@@ -97,7 +101,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const touches = active !== null && (source === active || target === active);
             return {
                 ...edge,
-                state: touches ? "active" : placed.has(source) && placed.has(target) ? "path" : "idle",
+                state: touches
+                    ? "active"
+                    : placed.has(source) && placed.has(target)
+                      ? "path"
+                      : "idle",
             };
         });
 
@@ -142,7 +150,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (const u of post) {
         const kids = children.get(u) ?? [];
-        const count = kids.length === 0 ? 1 : kids.reduce((sum, child) => sum + (leafCount.get(child) ?? 1), 0);
+        const count =
+            kids.length === 0
+                ? 1
+                : kids.reduce((sum, child) => sum + (leafCount.get(child) ?? 1), 0);
         leafCount.set(u, count);
         yield snap(`Subtree ${u} owns ${count} leaf/leaves of angular space.`, 1, u, {
             vertex: u,
@@ -152,7 +163,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     span.set(root, [0, TAU]);
     depth.set(root, 0);
-    yield snap(`Give the root ${root} the full angle [0, 2π).`, 2, root, { spanStart: 0, spanEnd: TAU });
+    yield snap(`Give the root ${root} the full angle [0, 2π).`, 2, root, {
+        spanStart: 0,
+        spanEnd: TAU,
+    });
 
     const queue: string[] = [root];
     for (let head = 0; head < queue.length; head += 1) {
@@ -185,11 +199,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         const d = (depth.get(u) ?? 0) * H_STEP;
-        yield snap(`Hyperbolic distance of ${u} is depth ${depth.get(u) ?? 0} × ${H_STEP} = ${d.toFixed(3)}.`, 4, u, {
-            vertex: u,
-            depth: depth.get(u) ?? 0,
-            hyperbolicDistance: Number(d.toFixed(3)),
-        });
+        yield snap(
+            `Hyperbolic distance of ${u} is depth ${depth.get(u) ?? 0} × ${H_STEP} = ${d.toFixed(3)}.`,
+            4,
+            u,
+            {
+                vertex: u,
+                depth: depth.get(u) ?? 0,
+                hyperbolicDistance: Number(d.toFixed(3)),
+            },
+        );
 
         const angle = (start + end) / 2;
         const radius = Math.tanh(d / 2) * DISK;
@@ -211,12 +230,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    yield snap(
-        `Every subtree owns a disjoint wedge inside the disk of radius ${DISK}.`,
-        6,
-        null,
-        { placed: placed.size },
-    );
+    yield snap(`Every subtree owns a disjoint wedge inside the disk of radius ${DISK}.`, 6, null, {
+        placed: placed.size,
+    });
 }
 
 const module: AlgorithmModule = {

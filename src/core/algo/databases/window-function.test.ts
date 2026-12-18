@@ -43,7 +43,9 @@ describe("WindowFunction", () => {
         const input = mod.defaultInput as { rows: Row[] };
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        expect((frames[frames.length - 1]?.meta["results"] as string[]).slice().sort()).toEqual(oracle(input.rows));
+        expect((frames[frames.length - 1]?.meta["results"] as string[]).slice().sort()).toEqual(
+            oracle(input.rows),
+        );
     });
 
     it("keeps partitions independent when keys are interleaved", () => {
@@ -56,11 +58,15 @@ describe("WindowFunction", () => {
         ];
         const frames = [...mod.run({ rows })];
         checkFrames(frames);
-        expect((frames[frames.length - 1]?.meta["results"] as string[]).slice().sort()).toEqual(oracle(rows));
+        expect((frames[frames.length - 1]?.meta["results"] as string[]).slice().sort()).toEqual(
+            oracle(rows),
+        );
     });
 
     it("is deterministic and terminates", () => {
-        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(JSON.stringify([...mod.run(mod.defaultInput)]));
+        expect(JSON.stringify([...mod.run(mod.defaultInput)])).toBe(
+            JSON.stringify([...mod.run(mod.defaultInput)]),
+        );
         const generator = mod.run(mod.defaultInput);
         for (const _frame of generator) {
             // drain

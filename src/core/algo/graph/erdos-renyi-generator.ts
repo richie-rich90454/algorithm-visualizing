@@ -48,7 +48,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const possible = (n * (n - 1)) / 2;
     const m = Math.max(0, Math.min(possible, Math.floor(Number(task.m ?? 8)) || 0));
     const seed = Math.floor(Number(task.seed ?? 1)) || 1;
-    const labels = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""));
+    const labels = Array.from(
+        { length: n },
+        (_, i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : ""),
+    );
     const rng = makeRng(seed);
 
     const allPairs: Array<[number, number]> = [];
@@ -88,8 +91,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: meta(0, possible),
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: [],
+        description: `Shuffled all ${possible} vertex pairs with seed ${seed}; the first ${m} become edges.`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: meta(0, possible),
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: [],
+        description: `Selected the first ${m} of ${possible} shuffled pairs as the edge set.`,
+        codeLineNumber: 2,
+        layout: "graph",
+        meta: meta(0, possible - m),
+    };
+    step += 1;
 
-    const edges: Array<{ id: string; sourceId: string; targetId: string; label: string; state: EntityState; directed: boolean }> = [];
+    const edges: Array<{
+        id: string;
+        sourceId: string;
+        targetId: string;
+        label: string;
+        state: EntityState;
+        directed: boolean;
+    }> = [];
     for (let index = 0; index < chosen.length; index += 1) {
         const pair = chosen[index] ?? [0, 0];
         const a = labels[pair[0] as number] ?? "";
@@ -114,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: nodes.map((node) => ({ ...node })),
             edges: edges.map((edgeItem) => ({ ...edgeItem })),
             description: `Added edge ${index + 1} of ${m}: ${a}-${b}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 3,
             layout: "graph",
             meta: meta(index + 1, possible - index - 1),
         };
@@ -127,6 +157,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const edge of edges) {
         edge.state = "idle";
     }
+    yield {
+        stepNumber: step,
+        entities: nodes.map((node) => ({ ...node })),
+        edges: edges.map((edgeItem) => ({ ...edgeItem })),
+        description: `Endpoint degrees after adding ${m} edge(s): ${degree.join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "graph",
+        meta: meta(m, 0),
+    };
+    step += 1;
     yield {
         stepNumber: step,
         entities: nodes.map((node) => ({ ...node })),

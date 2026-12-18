@@ -44,10 +44,12 @@ function egcd(a: bigint, b: bigint): { g: bigint; x: bigint; y: bigint } {
     return { g: oldR, x: oldS, y: oldT };
 }
 
-function modInverse(a: bigint, m: bigint): bigint {
-    const { g, x } = egcd(((a % m) + m) % m, m);
-    if (g !== 1n) throw new Error("value is not invertible");
-    return ((x % m) + m) % m;
+function modInverse(a: bigint, m: bigint): bigint | null {
+    if (m === 0n) return null;
+    const modulus = m < 0n ? -m : m;
+    const { g, x } = egcd(((a % modulus) + modulus) % modulus, modulus);
+    if (g !== 1n) return null;
+    return ((x % modulus) + modulus) % modulus;
 }
 
 function isqrt(n: bigint): bigint {
@@ -104,7 +106,7 @@ function tryConvergent(e: bigint, n: bigint, convergent: Convergent) {
     const q = (s - root) / 2n;
     if (p <= 1n || q <= 1n || p * q !== n) return null;
     const d = modInverse(e, phi);
-    if ((e * d) % phi !== 1n) return null;
+    if (d === null || (e * d) % phi !== 1n) return null;
     return { d, p, q, phi };
 }
 
@@ -114,7 +116,7 @@ function bars(candidates: Convergent[], activeIndex: number, success: boolean): 
         type: "bar" as const,
         label: `k=${c.k.toString()}`,
         value: Number(c.k > 1_000_000n ? 1_000_000n : c.k),
-        state: (activeIndex === index ? success ? "sorted" : "active" : "idle") as EntityState,
+        state: (activeIndex === index ? (success ? "sorted" : "active") : "idle") as EntityState,
         x: index,
         y: 0,
         width: 0,
@@ -125,12 +127,19 @@ function bars(candidates: Convergent[], activeIndex: number, success: boolean): 
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { p?: number; q?: number; d?: number } | null) ?? {};
-    const p = BigInt(task.p ?? 10007);
-    const q = BigInt(task.q ?? 20011);
-    const d = BigInt(task.d ?? 13);
+    const toBigInt = (value: unknown, fallback: number, low: number): bigint =>
+        BigInt(
+            Math.max(
+                low,
+                Math.trunc(typeof value === "number" && Number.isFinite(value) ? value : fallback),
+            ),
+        );
+    const p = toBigInt(task.p, 10007, 2);
+    const q = toBigInt(task.q, 20011, 2);
+    const d = toBigInt(task.d, 13, 1);
     const n = p * q;
     const phi = (p - 1n) * (q - 1n);
-    const e = modInverse(d, phi);
+    const e = modInverse(d, phi) ?? d;
     const candidates = convergents(e, n);
 
     let step = 0;
@@ -141,7 +150,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Public key n has ${n.toString().length} digits; e was generated from a small private exponent.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n: n.toString(), e: e.toString(), candidates: candidates.map((c) => c.k.toString()) },
+        meta: {
+            n: n.toString(),
+            e: e.toString(),
+            candidates: candidates.map((c) => c.k.toString()),
+        },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: bars(candidates, -1, false),
+        edges: [],
+        description: `Expand e/n as a continued fraction: ${candidates.length} convergent(s) to test.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n: n.toString(), e: e.toString(), convergents: candidates.length },
     };
 
     let found: ReturnType<typeof tryConvergent> = null;
@@ -153,6 +176,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (result && !found) {
             found = result;
             foundIndex = i;
+            yield {
+                stepNumber: step++,
+                entities: bars(candidates, i, true),
+                edges: [],
+                description: `s squared minus 4n is a perfect square, so n factors as ${result.p} times ${result.q} and d = ${result.d}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    n: n.toString(),
+                    p: result.p.toString(),
+                    q: result.q.toString(),
+                    d: result.d.toString(),
+                },
+            };
         }
         yield {
             stepNumber: step++,
@@ -229,7 +266,7 @@ const module: AlgorithmModule = {
         "for each convergent h/k",
         "if s^2 - 4n is a square, factor n and recover d",
         "phi' := (e*k - 1)/h and s := n - phi' + 1; if k is positive and (e*k - 1) is divisible by h; report the recovered private exponent",
-        ],
+    ],
 };
 
 export default module;

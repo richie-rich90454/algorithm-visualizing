@@ -39,11 +39,20 @@ function reference(input: Required<PararealInput>, steps = 4000): number {
 }
 
 function normalize(input: PararealInput): Required<PararealInput> {
-    const intervals = typeof input.intervals === "number" ? Math.max(2, Math.min(16, Math.floor(input.intervals))) : 8;
-    const fineSteps = typeof input.fineSteps === "number" ? Math.max(1, Math.min(16, Math.floor(input.fineSteps))) : 4;
+    const intervals =
+        typeof input.intervals === "number"
+            ? Math.max(2, Math.min(16, Math.floor(input.intervals)))
+            : 8;
+    const fineSteps =
+        typeof input.fineSteps === "number"
+            ? Math.max(1, Math.min(16, Math.floor(input.fineSteps)))
+            : 4;
     return {
         intervals,
-        iterations: typeof input.iterations === "number" ? Math.max(1, Math.min(intervals, Math.floor(input.iterations))) : 4,
+        iterations:
+            typeof input.iterations === "number"
+                ? Math.max(1, Math.min(intervals, Math.floor(input.iterations)))
+                : 4,
         fineSteps,
         horizon: typeof input.horizon === "number" && input.horizon > 0 ? input.horizon : 4,
         u0: typeof input.u0 === "number" ? input.u0 : 1,
@@ -75,7 +84,14 @@ function runCase(input: PararealInput): Record<string, unknown> {
 
 describe("Parareal", () => {
     it("matches a fine RK4 reference after one sweep per slice", () => {
-        const input: PararealInput = { intervals: 8, iterations: 8, fineSteps: 4, horizon: 4, u0: 1, fn: "decay" };
+        const input: PararealInput = {
+            intervals: 8,
+            iterations: 8,
+            fineSteps: 4,
+            horizon: 4,
+            u0: 1,
+            fn: "decay",
+        };
         const meta = runCase(input);
         const expected = reference(normalize(input));
         const trajectory = meta["current"] as number[];
@@ -85,7 +101,14 @@ describe("Parareal", () => {
     });
 
     it("solves an exactly integrable right-hand side", () => {
-        const input: PararealInput = { intervals: 6, iterations: 6, fineSteps: 6, horizon: 3, u0: 2, fn: "cubic" };
+        const input: PararealInput = {
+            intervals: 6,
+            iterations: 6,
+            fineSteps: 6,
+            horizon: 3,
+            u0: 2,
+            fn: "cubic",
+        };
         const meta = runCase(input);
         const expected = reference(normalize(input));
         const exact = 2 + 27 / 3;
@@ -104,7 +127,9 @@ describe("Parareal", () => {
 
     it("references every pseudocode line in the default run", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        expect(new Set(frames.map((frame) => frame.codeLineNumber)).size).toBe(mod.pseudocode?.length ?? 0);
+        expect(new Set(frames.map((frame) => frame.codeLineNumber)).size).toBe(
+            mod.pseudocode?.length ?? 0,
+        );
     });
 
     it("is deterministic across runs", () => {

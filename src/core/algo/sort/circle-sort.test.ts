@@ -19,4 +19,13 @@ describe("Circle Sort", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("sorts the array without a masking sort (independent oracle)", () => {
+        for (const input of [mod.defaultInput, [5, 1, 4, 2, 3], [3, 3, 1], [2, 9, 4, 7, 0, 5]]) {
+            const frames = [...mod.run(input)];
+            const values = frames[frames.length - 1]!.entities.map((entity) =>
+                Number(entity.value),
+            );
+            expect(values).toEqual([...(input as number[])].sort((a, b) => a - b));
+        }
+    });
 });

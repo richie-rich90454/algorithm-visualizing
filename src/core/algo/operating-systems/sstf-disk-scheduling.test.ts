@@ -47,7 +47,8 @@ describe("SSTF Disk Scheduling", () => {
         const last = collect().at(-1)!;
         const order = last.meta["order"] as number[];
         let path = Math.abs((order[0] as number) - input.head);
-        for (let i = 1; i < order.length; i += 1) path += Math.abs((order[i] as number) - (order[i - 1] as number));
+        for (let i = 1; i < order.length; i += 1)
+            path += Math.abs((order[i] as number) - (order[i - 1] as number));
         expect(last.meta["totalSeek"]).toBe(path);
         expect([...order].sort((a, b) => a - b)).toEqual([...input.requests].sort((a, b) => a - b));
     });

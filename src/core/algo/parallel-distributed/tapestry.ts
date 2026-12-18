@@ -65,7 +65,11 @@ function nextHop(current: string, target: string, nodes: string[]): string | nul
     const wanted = target[j];
     let best: string | null = null;
     for (const candidate of nodes) {
-        if (candidate === current || sharedPrefix(candidate, current) < j || candidate[j] !== wanted) {
+        if (
+            candidate === current ||
+            sharedPrefix(candidate, current) < j ||
+            candidate[j] !== wanted
+        ) {
             continue;
         }
         if (best === null || numericId(candidate) < numericId(best)) {
@@ -99,11 +103,12 @@ function route(source: string, target: string, nodes: string[]): string[] {
 function makeNodes(nodes: string[], path: string[]): VisualEntity[] {
     return nodes.map((id, index) => {
         const position = path.indexOf(id);
-        const state: EntityState = position === path.length - 1 && position >= 0
-            ? "active"
-            : position >= 0
-                ? "sorted"
-                : "idle";
+        const state: EntityState =
+            position === path.length - 1 && position >= 0
+                ? "active"
+                : position >= 0
+                  ? "sorted"
+                  : "idle";
         const d0 = Number(id[0] ?? 0);
         const d1 = Number(id[1] ?? 0);
         const d2 = Number(id[2] ?? 0);
@@ -117,7 +122,12 @@ function makeNodes(nodes: string[], path: string[]): VisualEntity[] {
             y: d1 * 140 + d2 * 40,
             width: 0,
             height: 0,
-            metadata: { index, id, hop: position, prefix: sharedPrefix(id, path[path.length - 1] ?? id) },
+            metadata: {
+                index,
+                id,
+                hop: position,
+                prefix: sharedPrefix(id, path[path.length - 1] ?? id),
+            },
         };
     });
 }
@@ -140,10 +150,18 @@ function makeEdges(path: string[]): VisualEdge[] {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const provided = Array.isArray(task.nodes) ? task.nodes.filter((id): id is string => typeof id === "string" && /^[0-7]{3}$/.test(id)) : [];
+    const provided = Array.isArray(task.nodes)
+        ? task.nodes.filter((id): id is string => typeof id === "string" && /^[0-7]{3}$/.test(id))
+        : [];
     const nodes = provided.length >= 2 ? [...new Set(provided)] : DEFAULT_NODES;
-    const source = typeof task.source === "string" && nodes.includes(task.source) ? task.source : (nodes[0] ?? "000");
-    const target = typeof task.target === "string" && nodes.includes(task.target) ? task.target : (nodes[nodes.length - 1] ?? "777");
+    const source =
+        typeof task.source === "string" && nodes.includes(task.source)
+            ? task.source
+            : (nodes[0] ?? "000");
+    const target =
+        typeof task.target === "string" && nodes.includes(task.target)
+            ? task.target
+            : (nodes[nodes.length - 1] ?? "777");
 
     const path = route(source, target, nodes);
     const prefixes = path.map((id) => sharedPrefix(id, target));
@@ -160,7 +178,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         hops: Math.max(0, hopsShown - 1),
         hopBound: DIGITS,
         reached,
-        prefixStrictlyIncreasing: prefixes.slice(0, hopsShown).every((value, i) => i === 0 || value > (prefixes[i - 1] ?? 0)),
+        prefixStrictlyIncreasing: prefixes
+            .slice(0, hopsShown)
+            .every((value, i) => i === 0 || value > (prefixes[i - 1] ?? 0)),
         done,
     });
 
@@ -175,27 +195,74 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(nodes, [source]),
+        edges: [],
+        description: `Identifiers are ${DIGITS}-digit strings; each node keeps one neighbor per digit position and value.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: meta(1, false),
+    };
     for (let i = 1; i < path.length; i += 1) {
         const shown = path.slice(0, i + 1);
         yield {
             stepNumber: step++,
             entities: makeNodes(nodes, shown),
             edges: makeEdges(shown),
-            description: `Hop ${i}: from ${path[i - 1]} to ${path[i]}, which shares ${sharedPrefix(path[i] ?? "", target)} leading digit(s) with ${target}.`,
-            codeLineNumber: i === path.length - 1 ? 4 : 3,
+            description: `At ${path[i - 1]}, ${sharedPrefix(path[i - 1] ?? "", target)} leading digit(s) match ${target}.`,
+            codeLineNumber: 2,
+            layout: "point",
+            meta: meta(i, false),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(nodes, shown),
+            edges: makeEdges(shown),
+            description: `Choose neighbor ${path[i]} matching the next target digit.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: meta(i, false),
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeNodes(nodes, shown),
+            edges: makeEdges(shown),
+            description: `Forward the message to ${path[i]} and repeat; prefix now ${sharedPrefix(path[i] ?? "", target)}.`,
+            codeLineNumber: 4,
             layout: "point",
             meta: meta(i + 1, false),
         };
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeNodes(nodes, path),
+        edges: makeEdges(path),
+        description: reached
+            ? `The full identifier matches ${target}, so routing stops.`
+            : `No neighbor extends the prefix, so routing stops early.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: meta(path.length, false),
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeNodes(nodes, path),
+        edges: makeEdges(path),
+        description: `Verify the hop count ${path.length - 1} is at most the identifier length ${DIGITS}.`,
+        codeLineNumber: 6,
+        layout: "point",
+        meta: meta(path.length, false),
+    };
+    yield {
         stepNumber: step,
         entities: makeNodes(nodes, path),
         edges: makeEdges(path),
         description: reached
-            ? `Reached ${target} in ${path.length - 1} hop(s), within the ${DIGITS}-digit bound.`
-            : `Routing stopped at ${path[path.length - 1]} without reaching ${target}.`,
-        codeLineNumber: 6,
+            ? `Done: reached ${target} in ${path.length - 1} hop(s), within the ${DIGITS}-digit bound.`
+            : `Done: routing stopped at ${path[path.length - 1]} without reaching ${target}; hops ${path.length - 1} at most ${DIGITS}.`,
+        codeLineNumber: 7,
         layout: "point",
         meta: meta(path.length, true),
     };

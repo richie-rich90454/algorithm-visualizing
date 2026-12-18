@@ -53,11 +53,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         C: ["B", "D"],
         D: ["C", "A"],
     };
-    const damping = task.damping ?? 0.8;
-    const maxIterations = task.iterations ?? 40;
+    const damping = Math.max(0, Math.min(0.99, Number(task.damping ?? 0.8)));
+    const maxIterations = Math.min(
+        100,
+        Math.max(1, Math.floor(Number(task.iterations ?? 40)) || 40),
+    );
     const epsilon = 1e-9;
 
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const labels = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i]));
     const adj: number[][] = Array.from({ length: n }, () => []);
@@ -160,11 +165,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     }
                 }
                 if (t === 1) {
-                    yield snap(`Neighbor pairs of ${labels[a]} and ${labels[b]} sum to ${sum}.`, 3, {
-                        sum,
-                    });
+                    yield snap(
+                        `Neighbor pairs of ${labels[a]} and ${labels[b]} sum to ${sum}.`,
+                        3,
+                        {
+                            sum,
+                        },
+                    );
                 }
-                const value = na.length > 0 && nb.length > 0 ? (damping * sum) / (na.length * nb.length) : 0;
+                const value =
+                    na.length > 0 && nb.length > 0 ? (damping * sum) / (na.length * nb.length) : 0;
                 next[a]![b] = value;
                 next[b]![a] = value;
                 delta = Math.max(delta, Math.abs(value - (s[a]?.[b] ?? 0)));
@@ -178,18 +188,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         pair = null;
         s = next;
-        yield snap(`Round ${t} complete; largest change ${delta.toExponential(2)}.`, 5, {
+        yield snap(`Round ${t} complete; largest change ${delta.toExponential(2)}.`, 4, {
             delta,
             matrix: s.map((row) => [...row]),
         });
         if (delta < epsilon) {
-            yield snap("Change below the tolerance – the scores have converged.", 6);
+            yield snap("Change below the tolerance – the scores have converged.", 4);
             break;
         }
-        yield snap("Change still above the tolerance – repeat the round.", 6);
+        yield snap("Change still above the tolerance – repeat the round.", 4);
     }
 
-    yield snap("Done – report the converged SimRank matrix.", 7, {
+    yield snap("Done – report the converged SimRank matrix.", 5, {
         matrix: s.map((row) => [...row]),
         iterations: round,
     });
@@ -237,9 +247,7 @@ const module: AlgorithmModule = {
         "repeat for at most t rounds",
         "  for every pair a ≠ b",
         "    sum ← Σ over neighbor pairs (x of a, y of b) of s(x,y)",
-        "    s'(a,b) ← c · sum / (deg(a) · deg(b))",
-        "  replace s by s'",
-        "until the largest change is below the tolerance",
+        "    s'(a,b) ← c · sum / (deg(a) · deg(b)), replace s by s' until the largest change is below the tolerance",
         "done: report the converged similarity matrix",
     ],
 };

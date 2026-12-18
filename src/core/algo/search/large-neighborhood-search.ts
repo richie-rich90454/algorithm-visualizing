@@ -131,14 +131,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit([...tour], new Map(), `Start from the identity tour with cost ${current.toFixed(3)}.`, 0, {
-        tour: [...tour],
-    });
+    yield emit(
+        [...tour],
+        new Map(),
+        `Start from the identity tour with cost ${current.toFixed(3)}.`,
+        0,
+        {
+            tour: [...tour],
+        },
+    );
 
     for (let iteration = 0; iteration < iterations; iteration += 1) {
-        yield emit([...tour], new Map(), `Iteration ${iteration + 1}: current cost ${current.toFixed(3)}.`, 1, {
-            tour: [...tour],
-        });
+        yield emit(
+            [...tour],
+            new Map(),
+            `Iteration ${iteration + 1}: current cost ${current.toFixed(3)}.`,
+            1,
+            {
+                tour: [...tour],
+            },
+        );
 
         // Destroy: pull out distinct cities at random positions.
         const pool = [...tour];
@@ -208,7 +220,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             [...tour],
             improved ? new Map<number, EntityState>([[tour[0] as number, "sorted"]]) : new Map(),
-            improved ? `New best tour with cost ${best.toFixed(3)}.` : `Best cost stays at ${best.toFixed(3)}.`,
+            improved
+                ? `New best tour with cost ${best.toFixed(3)}.`
+                : `Best cost stays at ${best.toFixed(3)}.`,
             5,
             { improved },
         );

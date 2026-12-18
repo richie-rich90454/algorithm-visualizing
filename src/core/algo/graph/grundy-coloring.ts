@@ -34,6 +34,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adjacency = Record<string, string[]>;
 
+const MAX_VERTICES = 7;
+
 const COLOR_STATES: EntityState[] = [
     "visited",
     "active",
@@ -148,7 +150,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     function* search(): Generator<VisualFrame, void, unknown> {
-        yield snap(`Branch from the partial ordering [${order.join(", ")}].`, 3, {
+        yield snap(`Branch from the partial ordering [${order.join(", ")}].`, 2, {
             order: [...order],
             colorsUsed: Math.max(0, ...color.values()),
         });
@@ -164,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (used > best) {
                 best = used;
                 bestOrder = [...order];
-                yield snap(`New best Grundy coloring: ${best} color(s).`, 2, {
+                yield snap(`New best Grundy coloring: ${best} color(s).`, 1, {
                     order: [...order],
                     bestGrundy: best,
                 });
@@ -180,7 +182,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             color.set(v, c);
             const node = nodeFor(v);
             if (node) node.state = COLOR_STATES[(c - 1) % COLOR_STATES.length] as EntityState;
-            yield snap(`Place ${v} next: first-fit assigns color ${c}.`, 4, {
+            yield snap(`Place ${v} next: first-fit assigns color ${c}.`, 3, {
                 vertex: v,
                 color: c,
                 order: [...order],
@@ -193,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             color.delete(v);
             order.pop();
             if (node) node.state = "unvisited";
-            yield snap(`Backtrack: remove ${v} from the ordering.`, 5, {
+            yield snap(`Backtrack: remove ${v} from the ordering.`, 4, {
                 order: [...order],
                 colorsUsed: Math.max(0, ...color.values()),
             });
@@ -202,7 +204,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     if (vertices.length === 0) {
-        yield snap("Empty graph: the Grundy number is 0.", 6, { bestGrundy: 0, bestOrder: [] });
+        yield snap("Empty graph: the Grundy number is 0.", 5, { bestGrundy: 0, bestOrder: [] });
+        return;
+    }
+
+    if (vertices.length > MAX_VERTICES) {
+        yield snap(
+            `Input has ${vertices.length} vertices; the exact search over orderings is capped at ${MAX_VERTICES}.`,
+            0,
+            { bestGrundy: "undecided", capped: true },
+        );
         return;
     }
 
@@ -233,7 +244,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (bestOrder.includes(u) && bestOrder.includes(v)) edge.state = "active";
     }
 
-    yield snap(`Done: Gamma(G) = ${best}, achieved by [${bestOrder.join(", ")}].`, 6, {
+    yield snap(`Done: Gamma(G) = ${best}, achieved by [${bestOrder.join(", ")}].`, 5, {
         bestGrundy: best,
         bestOrder: [...bestOrder],
         bestColoring,
@@ -252,8 +263,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "best <- 0; ordering <- empty",
-        "if ordering covers every vertex:",
-        "  best <- max(best, colors used); record ordering; return",
+        "if ordering covers every vertex: best <- max(best, colors used); record ordering; return",
         "for each vertex v not yet ordered:",
         "  append v; color v with the smallest color absent from earlier neighbors",
         "  search deeper, then remove v (backtrack)",

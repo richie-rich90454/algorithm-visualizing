@@ -67,27 +67,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const d = input as In;
     const verts = d.vertices.map(String);
     const list = d.edges.map((e) => ({ a: String(e[0]), b: String(e[1]), cap: e[2] }));
+    if (verts.length < 2) {
+        yield EMPTY(0, "network");
+        return;
+    }
     const s = verts[0] as string;
     const t = verts[verts.length - 1] as string;
     let step = 0;
     const show: E3[] = list.map((e) => ({ a: e.a, b: e.b, w: e.cap }));
-    yield FR(
-        step++,
-        N(verts),
-        ME(show, new Map(), true),
-        "Capacity scaling: Delta phases 4, 2, 1 on this 4-node network.",
-        0,
-    );
     const cap = new Map<string, number>();
     const adj = new Map<string, Set<string>>(verts.map((v) => [v, new Set()]));
     for (const e of list) {
-        cap.set(e.a + ">" + e.b, e.cap);
+        cap.set(e.a + ">" + e.b, (cap.get(e.a + ">" + e.b) ?? 0) + e.cap);
         adj.get(e.a)?.add(e.b);
         adj.get(e.b)?.add(e.a);
     }
     const get = (u: string, v: string): number => cap.get(u + ">" + v) ?? 0;
     let total = 0;
-    let delta = 4;
+    let delta = 1;
+    for (const e of list) {
+        while (delta * 2 <= e.cap) delta *= 2;
+    }
+    yield FR(
+        step++,
+        N(verts),
+        ME(show, new Map(), true),
+        `Capacity scaling from ${s} to ${t}: Delta phases start at ${delta}.`,
+        0,
+    );
     while (delta >= 1) {
         let pushed = 0;
         for (;;) {
@@ -127,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step++,
             N(verts),
             ME(show, new Map(), true),
-            `Delta=${delta}: pushed ${pushed} along S->1->3 and S->2->3 (total ${total}).`,
+            `Delta=${delta}: pushed ${pushed} (total ${total}).`,
             delta >= 4 ? 1 : delta >= 2 ? 2 : 3,
         );
         delta = Math.floor(delta / 2);
@@ -137,7 +144,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step++,
             N(verts),
             ME(show, new Map(show.map((_, i) => [i, "sorted"] as [number, EntityState])), true),
-            `Max flow ${total} (saturates 1->3 and 2->3 into the sink).`,
+            `Max flow ${total} from ${s} to ${t}.`,
             4,
         ),
         meta: { maxFlow: total },
@@ -145,26 +152,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Rather than augmenting along any path, capacity scaling only uses paths whose bottleneck is at least a threshold delta. Starting with a large power of two and halving it each phase keeps early augmentations large and few, then refines toward the exact optimum when delta reaches one.",
-        "invariants": [
+        intuition:
+            "Rather than augmenting along any path, capacity scaling only uses paths whose bottleneck is at least a threshold delta. Starting with a large power of two and halving it each phase keeps early augmentations large and few, then refines toward the exact optimum when delta reaches one.",
+        invariants: [
             "At the start of a phase with threshold delta, the current flow is optimal for all paths with bottleneck above 2*delta.",
             "Every augmentation in a phase carries at least delta units.",
-            "The flow is feasible and monotonically nondecreasing in value."
+            "The flow is feasible and monotonically nondecreasing in value.",
         ],
-        "correctness": "Within a phase, using only paths with capacity at least delta sends at most O(E) augmentations before no such path remains, because each augmentation saturates at least one edge. At the end of a phase the flow is maximum up to delta error; when delta becomes one every augmenting path is considered, so the final flow is truly maximum.",
-        "complexityRationale": "There are O(log U) phases for the largest capacity U, and each phase performs at most O(E) augmentations with an O(E) path search, giving O(E^2 log U). The residual network uses O(V + E) space.",
-        "uses": [
+        correctness:
+            "Within a phase, using only paths with capacity at least delta sends at most O(E) augmentations before no such path remains, because each augmentation saturates at least one edge. At the end of a phase the flow is maximum up to delta error; when delta becomes one every augmenting path is considered, so the final flow is truly maximum.",
+        complexityRationale:
+            "There are O(log U) phases for the largest capacity U, and each phase performs at most O(E) augmentations with an O(E) path search, giving O(E^2 log U). The residual network uses O(V + E) space.",
+        uses: [
             "Max flow on networks with a wide range of capacity magnitudes",
             "Throughput planning in communication and transport networks",
-            "A practical acceleration of Ford-Fulkerson when capacities are large integers"
+            "A practical acceleration of Ford-Fulkerson when capacities are large integers",
         ],
-        "references": [
+        references: [
             "Ahuja, Magnanti, and Orlin, Network Flows, capacity scaling chapter",
-            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, max-flow problems"
+            "Cormen, Leiserson, Rivest, and Stein, Introduction to Algorithms, max-flow problems",
         ],
-        "workedExample": "For vertices 0-3 with capacities 0-1=5, 0-2=4, 1-2=2, 1-3=3, 2-3=6 and source 0, sink 3: with delta=4 only the path 0-2-3 (bottleneck 4) is used. Halving to delta=2 admits 0-1-3 (3) and 0-1-2-3, pushing the remaining flow. At delta=1 no further path exists; total flow is 9, matching the minimum cut of 9."
+        workedExample:
+            "For vertices 0-3 with capacities 0-1=5, 0-2=4, 1-2=2, 1-3=3, 2-3=6 and source 0, sink 3: with delta=4 only the path 0-2-3 (bottleneck 4) is used. Halving to delta=2 admits 0-1-3 (3) and 0-1-2-3, pushing the remaining flow. At delta=1 no further path exists; total flow is 9, matching the minimum cut of 9.",
     },
     id: "capacity-scaling-max-flow",
     name: "Capacity Scaling Max Flow",

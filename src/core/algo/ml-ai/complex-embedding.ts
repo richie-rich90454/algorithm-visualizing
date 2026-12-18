@@ -122,15 +122,24 @@ function makeBars(
 /** The ComplEx generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as ComplexInput | null) ?? {};
-    const numEntities = Math.max(2, typeof task.numEntities === "number" ? Math.floor(task.numEntities) : 4);
-    const numRelations = Math.max(1, typeof task.numRelations === "number" ? Math.floor(task.numRelations) : 2);
+    const numEntities = Math.min(
+        128,
+        Math.max(2, typeof task.numEntities === "number" ? Math.floor(task.numEntities) : 4),
+    );
+    const numRelations = Math.min(
+        32,
+        Math.max(1, typeof task.numRelations === "number" ? Math.floor(task.numRelations) : 2),
+    );
     const triples: Array<[number, number, number]> = task.triples ?? [
         [0, 0, 1],
         [1, 0, 2],
         [2, 1, 3],
         [3, 1, 0],
     ];
-    const epochs = Math.max(1, typeof task.epochs === "number" ? Math.floor(task.epochs) : 3);
+    const epochs = Math.min(
+        1000,
+        Math.max(1, typeof task.epochs === "number" ? Math.floor(task.epochs) : 3),
+    );
     const learningRate = typeof task.learningRate === "number" ? task.learningRate : 0.05;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 11;
     const random = mulberry32(seed);
@@ -147,7 +156,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     yield {
         stepNumber: step,
-        entities: makeBars(entities.map((_entity, index) => index), -1, -1, -1, null),
+        entities: makeBars(
+            entities.map((_entity, index) => index),
+            -1,
+            -1,
+            -1,
+            null,
+        ),
         edges: [],
         description: `Initialize ${numEntities} entities and ${numRelations} relations with seed ${seed}.`,
         codeLineNumber: 0,
@@ -159,7 +174,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let epoch = 0; epoch < epochs; epoch += 1) {
         yield {
             stepNumber: step,
-            entities: makeBars(entities.map((_entity, index) => index), -1, -1, -1, null),
+            entities: makeBars(
+                entities.map((_entity, index) => index),
+                -1,
+                -1,
+                -1,
+                null,
+            ),
             edges: [],
             description: `Epoch ${epoch + 1} of ${epochs}.`,
             codeLineNumber: 1,
@@ -174,10 +195,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield {
                 stepNumber: step,
-                entities: makeBars(entities.map((_entity, index) => index), head, relation, tail, null),
+                entities: makeBars(
+                    entities.map((_entity, index) => index),
+                    head,
+                    relation,
+                    tail,
+                    null,
+                ),
                 edges: [],
                 description: `Positive triple (${head}, ${relation}, ${tail}).`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "array",
                 meta: { epoch, head, relation, tail },
             };
@@ -186,10 +213,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const negative = (tail + 1 + Math.floor(random() * (numEntities - 1))) % numEntities;
             yield {
                 stepNumber: step,
-                entities: makeBars(entities.map((_entity, index) => index), head, relation, tail, negative),
+                entities: makeBars(
+                    entities.map((_entity, index) => index),
+                    head,
+                    relation,
+                    tail,
+                    negative,
+                ),
                 edges: [],
                 description: `Corrupt the tail ${tail} to ${negative} for the negative example.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "array",
                 meta: { epoch, head, relation, tail, negative },
             };
@@ -205,9 +238,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(tails, head, relation, tail, negative),
                 edges: [],
                 description: `Positive score ${positiveScore.toFixed(3)}, negative score ${negativeScore.toFixed(3)}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "array",
-                meta: { epoch, head, relation, tail, negative, positiveScore, negativeScore, tails },
+                meta: {
+                    epoch,
+                    head,
+                    relation,
+                    tail,
+                    negative,
+                    positiveScore,
+                    negativeScore,
+                    tails,
+                },
             };
             step += 1;
 
@@ -218,10 +260,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeBars(tails, head, relation, tail, negative),
                 edges: [],
                 description: `Losses ${positiveLoss.toFixed(3)} and ${negativeLoss.toFixed(3)}; total ${(positiveLoss + negativeLoss).toFixed(3)}.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "array",
                 meta: {
-                    epoch, head, relation, tail, negative,
+                    epoch,
+                    head,
+                    relation,
+                    tail,
+                    negative,
                     positiveLoss: Number(positiveLoss.toFixed(6)),
                     negativeLoss: Number(negativeLoss.toFixed(6)),
                 },
@@ -236,7 +282,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const headEmbedding = entities[head]!;
                 const relationEmbedding = relations[relation]!;
                 const tailEmbedding = entities[entity]!;
-                const currentScore = score(entities[head]!, relations[relation]!, entities[entity]!);
+                const currentScore = score(
+                    entities[head]!,
+                    relations[relation]!,
+                    entities[entity]!,
+                );
                 const margin = label * currentScore;
                 const dl = -label / (1 + Math.exp(margin));
                 const gradHead = mul(conj(relationEmbedding), tailEmbedding);
@@ -247,8 +297,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const previous = deltas.get(index) ?? { re: 0, im: 0 };
                     deltas.set(index, { re: previous.re + delta.re, im: previous.im + delta.im });
                 };
-                addDelta(head, { re: -learningRate * dl * gradHead.re, im: -learningRate * dl * gradHead.im });
-                addDelta(entity, { re: -learningRate * dl * gradTail.re, im: -learningRate * dl * gradTail.im });
+                addDelta(head, {
+                    re: -learningRate * dl * gradHead.re,
+                    im: -learningRate * dl * gradHead.im,
+                });
+                addDelta(entity, {
+                    re: -learningRate * dl * gradTail.re,
+                    im: -learningRate * dl * gradTail.im,
+                });
                 for (const [index, delta] of deltas) {
                     const current = entities[index]!;
                     entities[index] = { re: current.re + delta.re, im: current.im + delta.im };
@@ -261,7 +317,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield {
                     stepNumber: step,
                     entities: makeBars(
-                        entities.map((_item, index) => score(entities[head]!, relations[relation]!, entities[index]!)),
+                        entities.map((_item, index) =>
+                            score(entities[head]!, relations[relation]!, entities[index]!),
+                        ),
                         head,
                         relation,
                         tail,
@@ -269,9 +327,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     ),
                     edges: [],
                     description: `Gradient step on (${head}, ${relation}, ${entity}) with label ${label}.`,
-                    codeLineNumber: 6,
+                    codeLineNumber: 4,
                     layout: "array",
-                    meta: { epoch, head, relation, tail: entity, label, score: currentScore, before, after, learningRate },
+                    meta: {
+                        epoch,
+                        head,
+                        relation,
+                        tail: entity,
+                        label,
+                        score: currentScore,
+                        before,
+                        after,
+                        learningRate,
+                    },
                 };
                 step += 1;
             }
@@ -280,15 +348,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const relation = 0;
     const head = 0;
-    const tails = entities.map((_entity, index) => score(entities[head]!, relations[relation]!, entities[index]!));
+    const tails = entities.map((_entity, index) =>
+        score(entities[head]!, relations[relation]!, entities[index]!),
+    );
     yield {
         stepNumber: step,
         entities: makeBars(tails, head, relation, -1, null),
         edges: [],
         description: `Done: learned scores for head ${head} and relation ${relation} are [${tails.map((value) => value.toFixed(2)).join(", ")}].`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { params: flat(entities, relations), scores: tails.map((value) => Number(value.toFixed(6))) },
+        meta: {
+            params: flat(entities, relations),
+            scores: tails.map((value) => Number(value.toFixed(6))),
+        },
     };
 }
 
@@ -339,11 +412,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize entity and relation embeddings with small random values",
-        "for each training epoch",
-        "for each positive triple (head, relation, tail)",
+        "for each epoch and positive triple (head, relation, tail)",
         "sample a corrupted tail as a negative example",
-        "compute the ComplEx score of both triples",
-        "compute the logistic loss",
+        "compute the ComplEx scores and the logistic loss",
         "apply the gradient step to the embeddings",
         "done: report the learned scores",
     ],

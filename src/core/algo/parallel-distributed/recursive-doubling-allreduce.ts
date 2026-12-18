@@ -75,7 +75,10 @@ function makeCells(history: number[][], activeStep: number, done: boolean): Visu
 /** The recursive doubling allreduce generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[] } | null) ?? {};
-    const raw = Array.isArray(task.values) && task.values.length > 0 ? task.values : [1, 2, 3, 4, 5, 6, 7, 8];
+    const raw =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values
+            : [1, 2, 3, 4, 5, 6, 7, 8];
     const p = nextPowerOfTwo(Math.min(64, Math.max(1, raw.length)));
     const values = Array.from({ length: p }, (_, index) => Number(raw[index] ?? 0) || 0);
     const rounds = Math.log2(p);
@@ -130,24 +133,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let r = 0; r < rounds; r += 1) {
         const mask = 1 << r;
+        const roundMeta = meta(step, false);
         yield {
-            stepNumber: step,
-            entities: makeCells(history, step, false),
+            stepNumber: step++,
+            entities: makeCells(history, step - 1, false),
             edges: [],
-            description: `Round ${r + 1}: each rank exchanges with the partner differing in bit ${r} (mask ${mask}), doubling the group summed from ${2 ** r} to ${2 ** (r + 1)} ranks.`,
+            description: `Round ${r + 1} of ${rounds}: group sums double from ${2 ** r} to ${2 ** (r + 1)} ranks.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: roundMeta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(history, step - 1, false),
+            edges: [],
+            description: `Each rank pairs with the partner found by flipping bit ${r} (mask ${mask}).`,
             codeLineNumber: 2,
             layout: "grid",
-            meta: meta(step, false),
+            meta: roundMeta,
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeCells(history, step - 1, false),
+            edges: [],
+            description: "Accumulators are exchanged with the partners.",
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: roundMeta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(history, step - 1, false),
+            edges: [],
+            description: "The received accumulator is added into the local one.",
+            codeLineNumber: 4,
+            layout: "grid",
+            meta: roundMeta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(history, step - 1, false),
+            edges: [],
+            description: "Every rank in the round completes before the next round begins.",
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: roundMeta,
+        };
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeCells(history, step - 1, false),
+        edges: [],
+        description: `After ${rounds} round(s) every rank holds the full reduction.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: meta(step - 1, false),
+    };
     yield {
         stepNumber: step,
         entities: makeCells(history, step, true),
         edges: [],
-        description: `All ${p} ranks now hold the same reduction total ${total.toFixed(6)} after ${rounds} exchange round(s).`,
-        codeLineNumber: 4,
+        description: `Done: all ${p} ranks hold the same reduction total ${total.toFixed(6)} after ${rounds} exchange round(s).`,
+        codeLineNumber: 7,
         layout: "grid",
         meta: meta(step, true),
     };

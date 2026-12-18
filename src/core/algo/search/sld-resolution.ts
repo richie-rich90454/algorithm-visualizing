@@ -107,7 +107,9 @@ function parseTerm(text: string): Term {
 }
 
 function termToString(term: Term): string {
-    return term.args.length === 0 ? term.name : `${term.name}(${term.args.map(termToString).join(", ")})`;
+    return term.args.length === 0
+        ? term.name
+        : `${term.name}(${term.args.map(termToString).join(", ")})`;
 }
 
 function makeNodes(nodes: TreeNode[], states: Map<number, EntityState>): VisualEntity[] {
@@ -138,7 +140,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   { head: "ancestor(X, Y)", body: ["parent(X, Z)", "ancestor(Z, Y)"] },
               ];
     const queryText = typeof task.query === "string" ? task.query : "ancestor(tom, ann)";
-    const maxNodes = typeof task.maxNodes === "number" ? Math.max(10, Math.trunc(task.maxNodes)) : 300;
+    const maxNodes =
+        typeof task.maxNodes === "number" ? Math.max(10, Math.trunc(task.maxNodes)) : 300;
 
     const clauses: Clause[] = [];
     rawProgram.forEach((clause, index) => {
@@ -223,7 +226,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const substitutionText = (): string =>
-        [...substitution.entries()].map(([name, term]) => `${name}=${termToString(term)}`).join(", ");
+        [...substitution.entries()]
+            .map(([name, term]) => `${name}=${termToString(term)}`)
+            .join(", ");
 
     const emit = (
         description: string,
@@ -253,7 +258,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     function* solve(goals: Term[], parent: number): Generator<VisualFrame, void, unknown> {
         if (nodes.length >= maxNodes) {
             nodeLimitHit = true;
-            yield emit("Node limit reached; stop the search.", 7, { limit: true });
+            yield emit("Node limit reached; stop the search.", 6, { limit: true });
             return;
         }
         if (goals.length === 0) {
@@ -271,7 +276,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let ci = 0; ci < clauses.length; ci += 1) {
             if (nodes.length >= maxNodes) {
                 nodeLimitHit = true;
-                yield emit("Node limit reached; stop expanding this branch.", 7, { limit: true });
+                yield emit("Node limit reached; stop expanding this branch.", 6, { limit: true });
                 return;
             }
             const clause = clauses[ci] as Clause;
@@ -309,7 +314,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             undo(mark);
             if (ci + 1 < clauses.length) {
-                yield emit("Undo the bindings and backtrack to the next clause.", 6, { clause: ci });
+                yield emit("Undo the bindings and backtrack to the next clause.", 5, {
+                    clause: ci,
+                });
             }
         }
     }
@@ -318,7 +325,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(
         `${answers.size} distinct answer(s)${nodeLimitHit ? " before the node limit" : ""}: ${[...answers].sort().join("; ") || "none"}.`,
-        7,
+        6,
         { done: true },
     );
 }
@@ -371,8 +378,7 @@ const module: AlgorithmModule = {
         "try the next program clause whose head predicate matches",
         "unify the goal with a fresh copy of the clause head",
         "on success, replace the goal by the clause body",
-        "if the goal list empties, report the answer substitution",
-        "otherwise undo the substitution and backtrack",
+        "if the goal list empties, report the answer substitution, otherwise undo and backtrack",
         "done: report every answer, or failure if none",
     ],
 };

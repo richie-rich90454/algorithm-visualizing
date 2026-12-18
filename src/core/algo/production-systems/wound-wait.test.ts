@@ -67,7 +67,8 @@ describe("Wound-wait", () => {
             for (const [resource, queue] of Object.entries(event.waiters)) {
                 const owner = event.owners[resource] ?? null;
                 if (!owner) continue;
-                for (const waiter of queue) expect(timestamp(waiter)).toBeGreaterThan(timestamp(owner));
+                for (const waiter of queue)
+                    expect(timestamp(waiter)).toBeGreaterThan(timestamp(owner));
             }
             const heldBy = new Map<string, string>();
             for (const [txn, locks] of Object.entries(event.held)) {
@@ -91,7 +92,9 @@ describe("Wound-wait", () => {
             { type: "release", txn: "T1", resource: "A" },
         ];
         const events = simulateWoundWait(ops, transactions);
-        expect(events.some((event) => event.action === "wounds" && event.victim === "T3")).toBe(true);
+        expect(events.some((event) => event.action === "wounds" && event.victim === "T3")).toBe(
+            true,
+        );
         expect(events.some((event) => event.action === "waits" && event.txn === "T2")).toBe(true);
         expect(events.filter((event) => event.grants.length > 0).length).toBeGreaterThan(0);
         expect(simulateWoundWait(ops, transactions)).toEqual(events);

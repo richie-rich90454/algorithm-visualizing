@@ -104,20 +104,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(new Map(), `Starting frame-of-reference encoding of ${values.length} value(s) into ${wordBits}-bit words.`, 0, {
-        packed: [],
-        index: -1,
-    });
-    const comparing = new Map<number, EntityState>(values.map((_, i) => [i, "comparing" as EntityState]));
-    yield emit(comparing, `The block minimum is ${min}; subtracting it keeps every residual small.`, 1, {
-        packed: [],
-        index: -1,
-    });
+    yield emit(
+        new Map(),
+        `Starting frame-of-reference encoding of ${values.length} value(s) into ${wordBits}-bit words.`,
+        0,
+        {
+            packed: [],
+            index: -1,
+        },
+    );
+    const comparing = new Map<number, EntityState>(
+        values.map((_, i) => [i, "comparing" as EntityState]),
+    );
+    yield emit(
+        comparing,
+        `The block minimum is ${min}; subtracting it keeps every residual small.`,
+        1,
+        {
+            packed: [],
+            index: -1,
+        },
+    );
     const active = new Map<number, EntityState>(values.map((_, i) => [i, "active" as EntityState]));
-    yield emit(active, `Largest residual is ${maxResidual}, so each residual needs ${width} bit(s).`, 3, {
-        packed: [],
-        index: -1,
-    });
+    yield emit(
+        active,
+        `Largest residual is ${maxResidual}, so each residual needs ${width} bit(s).`,
+        2,
+        {
+            packed: [],
+            index: -1,
+        },
+    );
 
     const done = new Map<number, EntityState>();
     for (let i = 0; i < values.length; i += 1) {
@@ -126,14 +143,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(
             new Map(done),
             `Appended residual ${residuals[i]} with ${width} bit(s); ${packed.length} packed word(s) so far.`,
-            5,
+            3,
             { packed, index: i },
         );
     }
-    yield emit(done, `Encoding complete: base ${min}, width ${width} bit(s), ${pack(residuals, width, wordBits).length} word(s).`, 7, {
-        packed: pack(residuals, width, wordBits),
-        index: values.length,
-    });
+    yield emit(
+        done,
+        `Encoding complete: base ${min}, width ${width} bit(s), ${pack(residuals, width, wordBits).length} word(s).`,
+        4,
+        {
+            packed: pack(residuals, width, wordBits),
+            index: values.length,
+        },
+    );
 }
 
 /** The frame-of-reference encoding module. */
@@ -171,12 +193,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "find the minimum value in the block",
-        "subtract the minimum from every value to get residuals",
-        "find the largest residual",
-        "choose the bit width that fits the largest residual",
-        "create an empty bit stream",
-        "append each residual using width bits",
-        "pad the final word and emit the packed integers",
+        "subtract the minimum from every value to get residuals; find the largest residual",
+        "choose the bit width that fits the largest residual; create an empty bit stream",
+        "append each residual using width bits; pad the final word and emit the packed integers",
         "done: report the base, width, and packed stream",
     ],
 };

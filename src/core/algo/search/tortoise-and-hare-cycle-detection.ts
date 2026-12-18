@@ -76,16 +76,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Number.isInteger(value) && value >= 0 && value < raw.length ? value : index,
     );
     const startRaw = task.start;
-    const start = typeof startRaw === "number" && Number.isInteger(startRaw) && startRaw >= 0 && startRaw < next.length
-        ? startRaw
-        : 0;
+    const start =
+        typeof startRaw === "number" &&
+        Number.isInteger(startRaw) &&
+        startRaw >= 0 &&
+        startRaw < next.length
+            ? startRaw
+            : 0;
 
     let step = 0;
-    const emit = (slow: number | null, fast: number | null, entry: number | null, phase: string, detail: string): void => {
+    const emit = (
+        slow: number | null,
+        fast: number | null,
+        entry: number | null,
+        phase: string,
+        detail: string,
+    ): void => {
         // Frames are collected by the caller; the generator yields below via a queue.
         pending.push({ slow, fast, entry, phase, detail });
     };
-    const pending: Array<{ slow: number | null; fast: number | null; entry: number | null; phase: string; detail: string }> = [];
+    const pending: Array<{
+        slow: number | null;
+        fast: number | null;
+        entry: number | null;
+        phase: string;
+        detail: string;
+    }> = [];
     const flush = function* (): Generator<VisualFrame, void, unknown> {
         while (pending.length > 0) {
             const item = pending.shift() as (typeof pending)[number];
@@ -95,15 +111,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: visual.entities,
                 edges: visual.edges,
                 description: `${item.phase}: ${item.detail}`,
-                codeLineNumber: item.phase === "phase one" ? 1 : item.phase === "phase two" ? 3 : item.phase === "phase three" ? 5 : 7,
+                codeLineNumber:
+                    item.phase === "setup"
+                        ? 0
+                        : item.phase === "phase one"
+                          ? 1
+                          : item.phase === "reset"
+                            ? 2
+                            : item.phase === "phase two"
+                              ? 3
+                              : item.phase === "entry"
+                                ? 4
+                                : item.phase === "phase three"
+                                  ? 5
+                                  : item.phase === "length"
+                                    ? 6
+                                    : 7,
                 layout: "graph",
-                meta: { phase: item.phase, slow: item.slow ?? -1, fast: item.fast ?? -1, entry: item.entry ?? -1 },
+                meta: {
+                    phase: item.phase,
+                    slow: item.slow ?? -1,
+                    fast: item.fast ?? -1,
+                    entry: item.entry ?? -1,
+                },
             };
             step += 1;
         }
     };
 
-    emit(start, start, null, "setup", `start at vertex ${start}; each vertex points to one successor.`);
+    emit(
+        start,
+        start,
+        null,
+        "setup",
+        `start at vertex ${start}; each vertex points to one successor.`,
+    );
     yield* flush();
 
     // Phase one: advance both pointers until they meet inside the cycle.
@@ -119,6 +161,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const meeting = slow;
 
     // Phase two: locate the cycle entry.
+    emit(
+        meeting,
+        meeting,
+        null,
+        "reset",
+        `reset slow to ${start}; fast stays at the meeting point ${meeting}.`,
+    );
     slow = start;
     while (slow !== fast && guard <= next.length * 8) {
         slow = next[slow] as number;
@@ -127,6 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         guard += 1;
     }
     const entry = slow;
+    emit(entry, null, entry, "entry", `both pointers met at the cycle entry ${entry}.`);
 
     // Phase three: measure the cycle length with one lap.
     let length = 1;
@@ -137,6 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         emit(slow, fast, entry, "phase three", `count the cycle: length so far ${length}.`);
         guard += 1;
     }
+    emit(slow, fast, entry, "length", `one lap counted ${length} vertex/vertices on the cycle.`);
     yield* flush();
 
     emit(entry, null, entry, "done", `cycle entry ${entry}, length ${length}.`);
@@ -150,7 +201,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Cycle found: entry vertex ${entry}, length ${length}.`,
         codeLineNumber: 7,
         layout: "graph",
-        meta: { phase: "done", entry, cycleLength: length, meeting, start, vertexCount: next.length },
+        meta: {
+            phase: "done",
+            entry,
+            cycleLength: length,
+            meeting,
+            start,
+            vertexCount: next.length,
+        },
     };
 }
 

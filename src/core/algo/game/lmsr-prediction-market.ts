@@ -47,24 +47,37 @@ function prices(quantities: number[], liquidity: number): number[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { outcomes?: string[]; liquidity?: number; trades?: Array<{ outcome?: number; shares?: number }> } | null) ?? {};
-    const outcomes = Array.isArray(task.outcomes) && task.outcomes.length > 0
-        ? task.outcomes.map((outcome) => String(outcome))
-        : ["A", "B", "C"];
-    const liquidity = typeof task.liquidity === "number" && Number.isFinite(task.liquidity) && task.liquidity > 0
-        ? task.liquidity
-        : 10;
+    const task =
+        (input as {
+            outcomes?: string[];
+            liquidity?: number;
+            trades?: Array<{ outcome?: number; shares?: number }>;
+        } | null) ?? {};
+    const outcomes =
+        Array.isArray(task.outcomes) && task.outcomes.length > 0
+            ? task.outcomes.map((outcome) => String(outcome))
+            : ["A", "B", "C"];
+    const liquidity =
+        typeof task.liquidity === "number" && Number.isFinite(task.liquidity) && task.liquidity > 0
+            ? task.liquidity
+            : 10;
     const trades = Array.isArray(task.trades)
         ? task.trades.map((trade) => ({
-            outcome: typeof trade?.outcome === "number" ? Math.max(0, Math.min(outcomes.length - 1, Math.floor(trade.outcome))) : 0,
-            shares: typeof trade?.shares === "number" && Number.isFinite(trade.shares) ? trade.shares : 0,
-        }))
+              outcome:
+                  typeof trade?.outcome === "number"
+                      ? Math.max(0, Math.min(outcomes.length - 1, Math.floor(trade.outcome)))
+                      : 0,
+              shares:
+                  typeof trade?.shares === "number" && Number.isFinite(trade.shares)
+                      ? trade.shares
+                      : 0,
+          }))
         : [
-            { outcome: 0, shares: 6 },
-            { outcome: 1, shares: 4 },
-            { outcome: 0, shares: -2 },
-            { outcome: 2, shares: 5 },
-        ];
+              { outcome: 0, shares: 6 },
+              { outcome: 1, shares: 4 },
+              { outcome: 0, shares: -2 },
+              { outcome: 2, shares: 5 },
+          ];
 
     const quantities = outcomes.map(() => 0);
     const initialCost = cost(quantities, liquidity);
@@ -74,23 +87,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     let marketPrices = prices(quantities, liquidity);
 
-    const bars = (): VisualEntity[] => outcomes.map((outcome, index) => {
-        let state: EntityState = "idle";
-        if (index === activeOutcome) state = "comparing";
-        if (activeOutcome === -2) state = "sorted";
-        return {
-            id: `bar-${index}`,
-            type: "bar",
-            label: `${outcome}: ${marketPrices[index]!.toFixed(3)}`,
-            value: marketPrices[index]!,
-            state,
-            x: 0,
-            y: 0,
-            width: 0,
-            height: 0,
-            metadata: { index, outcome, price: marketPrices[index]!, shares: quantities[index]! },
-        };
-    });
+    const bars = (): VisualEntity[] =>
+        outcomes.map((outcome, index) => {
+            let state: EntityState = "idle";
+            if (index === activeOutcome) state = "comparing";
+            if (activeOutcome === -2) state = "sorted";
+            return {
+                id: `bar-${index}`,
+                type: "bar",
+                label: `${outcome}: ${marketPrices[index]!.toFixed(3)}`,
+                value: marketPrices[index]!,
+                state,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: {
+                    index,
+                    outcome,
+                    price: marketPrices[index]!,
+                    shares: quantities[index]!,
+                },
+            };
+        });
 
     const meta = (line: number) => ({
         outcomes,
@@ -120,25 +139,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`Open a market on ${outcomes.length} outcomes with liquidity b = ${liquidity} and all shares at zero.`, 0);
+    yield emit(
+        `Open a market on ${outcomes.length} outcomes with liquidity b = ${liquidity} and all shares at zero.`,
+        0,
+    );
     yield emit(`Initial cost C(0) = b ln m = ${initialCost.toFixed(4)}.`, 1);
-    yield emit(`Initial prices are uniform at ${marketPrices.map((price) => price.toFixed(3)).join(", ")}.`, 2);
+    yield emit(
+        `Initial prices are uniform at ${marketPrices.map((price) => price.toFixed(3)).join(", ")}.`,
+        2,
+    );
 
     for (const trade of trades) {
         activeOutcome = trade.outcome;
-        yield emit(`Trade: ${trade.shares >= 0 ? "buy" : "sell"} ${Math.abs(trade.shares)} share(s) of ${outcomes[trade.outcome]}.`, 3);
+        yield emit(
+            `Trade: ${trade.shares >= 0 ? "buy" : "sell"} ${Math.abs(trade.shares)} share(s) of ${outcomes[trade.outcome]}.`,
+            3,
+        );
 
         const before = cost(quantities, liquidity);
         quantities[trade.outcome] = Math.max(0, quantities[trade.outcome]! + trade.shares);
-        yield emit(`Quantity of ${outcomes[trade.outcome]} becomes ${quantities[trade.outcome]}.`, 4);
+        yield emit(
+            `Quantity of ${outcomes[trade.outcome]} becomes ${quantities[trade.outcome]}.`,
+            4,
+        );
 
         const after = cost(quantities, liquidity);
         tradeCost = after - before;
         revenue += tradeCost;
-        yield emit(`Charge the cost increase ${tradeCost.toFixed(4)}; total revenue ${revenue.toFixed(4)}.`, 5);
+        yield emit(
+            `Charge the cost increase ${tradeCost.toFixed(4)}; total revenue ${revenue.toFixed(4)}.`,
+            5,
+        );
 
         marketPrices = prices(quantities, liquidity);
-        yield emit(`Prices update to ${marketPrices.map((price) => price.toFixed(3)).join(", ")}.`, 6);
+        yield emit(
+            `Prices update to ${marketPrices.map((price) => price.toFixed(3)).join(", ")}.`,
+            6,
+        );
     }
 
     activeOutcome = -2;
@@ -181,7 +218,12 @@ const module: AlgorithmModule = {
     defaultInput: {
         outcomes: ["A", "B", "C"],
         liquidity: 10,
-        trades: [{ outcome: 0, shares: 6 }, { outcome: 1, shares: 4 }, { outcome: 0, shares: -2 }, { outcome: 2, shares: 5 }],
+        trades: [
+            { outcome: 0, shares: 6 },
+            { outcome: 1, shares: 4 },
+            { outcome: 0, shares: -2 },
+            { outcome: 2, shares: 5 },
+        ],
     },
     visualType: "array",
     run,

@@ -50,14 +50,25 @@ function bruteForceCollisionProbability(days: number, people: number): number {
 describe("Birthday paradox", () => {
     it("matches brute-force enumeration on small spaces", () => {
         const cases: Array<[number, number]> = [
-            [2, 2], [3, 2], [5, 3], [4, 4], [6, 3], [7, 2],
+            [2, 2],
+            [3, 2],
+            [5, 3],
+            [4, 4],
+            [6, 3],
+            [7, 2],
         ];
         for (const [days, people] of cases) {
             const frames = [...mod.run({ days, people })];
             checkFrames(frames, people);
             const final = frames[frames.length - 1]!.meta;
-            expect(final["probability"]).toBeCloseTo(bruteForceCollisionProbability(days, people), 10);
-            expect(final["distinctProbability"]).toBeCloseTo(1 - bruteForceCollisionProbability(days, people), 10);
+            expect(final["probability"]).toBeCloseTo(
+                bruteForceCollisionProbability(days, people),
+                10,
+            );
+            expect(final["distinctProbability"]).toBeCloseTo(
+                1 - bruteForceCollisionProbability(days, people),
+                10,
+            );
         }
     });
 
@@ -80,6 +91,11 @@ describe("Birthday paradox", () => {
         for (let i = 1; i < bars.length; i += 1) {
             expect(bars[i]!.value as number).toBeGreaterThanOrEqual(bars[i - 1]!.value as number);
         }
+    });
+
+    it("is exactly one once people exceed days", () => {
+        const frames = [...mod.run({ days: 2, people: 5 })];
+        expect(frames[frames.length - 1]!.meta["probability"]).toBe(1);
     });
 
     it("terminates cleanly", () => {

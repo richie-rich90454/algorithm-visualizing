@@ -39,7 +39,9 @@ function rng(seed: number): () => number {
 function symmetric(n: number, seed: number): number[][] {
     const random = rng(seed);
     const m = Array.from({ length: n }, () => Array.from({ length: n }, () => random() * 2 - 1));
-    return m.map((row, i) => row.map((value, j) => (value + (m[j]?.[i] ?? 0)) / 2 + (i === j ? n : 0)));
+    return m.map((row, i) =>
+        row.map((value, j) => (value + (m[j]?.[i] ?? 0)) / 2 + (i === j ? n : 0)),
+    );
 }
 
 describe("Jacobi eigenvalue algorithm", () => {
@@ -68,7 +70,7 @@ describe("Jacobi eigenvalue algorithm", () => {
                         let vtv = 0;
                         for (let k = 0; k < n; k += 1) {
                             av += (matrix[row]?.[k] ?? 0) * (v[k]?.[col] ?? 0);
-                            ve += (v[row]?.[k] ?? 0) * (k === col ? eigenvalues[k] ?? 0 : 0);
+                            ve += (v[row]?.[k] ?? 0) * (k === col ? (eigenvalues[k] ?? 0) : 0);
                             vtv += (v[k]?.[row] ?? 0) * (v[k]?.[col] ?? 0);
                         }
                         expect(av).toBeCloseTo(ve, 6);

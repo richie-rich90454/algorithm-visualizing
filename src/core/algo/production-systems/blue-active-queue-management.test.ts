@@ -6,8 +6,17 @@ import { describe, expect, it } from "vitest";
 import mod from "./blue-active-queue-management";
 import type { VisualFrame } from "@/types";
 
-interface QueueEvent { queueLen: number; coin?: number }
-interface Params { capacity: number; increment: number; decrement: number; idleThreshold: number; freezeTime: number }
+interface QueueEvent {
+    queueLen: number;
+    coin?: number;
+}
+interface Params {
+    capacity: number;
+    increment: number;
+    decrement: number;
+    idleThreshold: number;
+    freezeTime: number;
+}
 
 function checkFrames(frames: VisualFrame[]): void {
     expect(frames.length).toBeGreaterThan(2);
@@ -31,7 +40,10 @@ function checkFrames(frames: VisualFrame[]): void {
 }
 
 /** Independent recomputation of the BLUE probability series. */
-function reference(events: QueueEvent[], p: Params): { probabilities: number[]; drops: number[]; kinds: string[] } {
+function reference(
+    events: QueueEvent[],
+    p: Params,
+): { probabilities: number[]; drops: number[]; kinds: string[] } {
     let prob = 0;
     let last = -p.freezeTime;
     let empty = 0;
@@ -40,16 +52,22 @@ function reference(events: QueueEvent[], p: Params): { probabilities: number[]; 
     const kinds: string[] = [];
     events.forEach((ev, t) => {
         let kind = "normal";
-        if (ev.queueLen >= p.capacity) { kind = "overflow"; empty = 0; }
-        else if (ev.queueLen === 0) { empty += 1; if (empty >= p.idleThreshold) kind = "idle"; }
-        else empty = 0;
+        if (ev.queueLen >= p.capacity) {
+            kind = "overflow";
+            empty = 0;
+        } else if (ev.queueLen === 0) {
+            empty += 1;
+            if (empty >= p.idleThreshold) kind = "idle";
+        } else empty = 0;
         if (kind !== "normal" && t - last >= p.freezeTime) {
             prob += kind === "overflow" ? p.increment : -p.decrement;
             prob = Math.min(1, Math.max(0, prob));
             last = t;
         }
         const coinIn = Number(ev.coin);
-        const coin = Number.isFinite(coinIn) ? Math.min(1, Math.max(0, coinIn)) : ((t * 37) % 101) / 101;
+        const coin = Number.isFinite(coinIn)
+            ? Math.min(1, Math.max(0, coinIn))
+            : ((t * 37) % 101) / 101;
         probabilities.push(prob);
         drops.push(coin < prob ? 1 : 0);
         kinds.push(kind);
@@ -59,7 +77,12 @@ function reference(events: QueueEvent[], p: Params): { probabilities: number[]; 
 
 describe("BlueActiveQueueManagement", () => {
     const defaultInput = mod.defaultInput as {
-        events: QueueEvent[]; capacity: number; increment: number; decrement: number; idleThreshold: number; freezeTime: number;
+        events: QueueEvent[];
+        capacity: number;
+        increment: number;
+        decrement: number;
+        idleThreshold: number;
+        freezeTime: number;
     };
 
     it("matches an independent BLUE simulation on the default input", () => {
@@ -73,10 +96,19 @@ describe("BlueActiveQueueManagement", () => {
     });
 
     it("raises probability on overflow and lowers it on idle, staying in bounds", () => {
-        const params: Params = { capacity: 10, increment: 0.1, decrement: 0.02, idleThreshold: 1, freezeTime: 1 };
+        const params: Params = {
+            capacity: 10,
+            increment: 0.1,
+            decrement: 0.02,
+            idleThreshold: 1,
+            freezeTime: 1,
+        };
         const events = [
-            { queueLen: 20 }, { queueLen: 20 }, { queueLen: 20 },
-            { queueLen: 0 }, { queueLen: 0 },
+            { queueLen: 20 },
+            { queueLen: 20 },
+            { queueLen: 20 },
+            { queueLen: 0 },
+            { queueLen: 0 },
         ];
         const frames = [...mod.run({ ...params, events })];
         checkFrames(frames);
@@ -91,10 +123,20 @@ describe("BlueActiveQueueManagement", () => {
     });
 
     it("clamps probability at one and zero", () => {
-        const params: Params = { capacity: 5, increment: 0.5, decrement: 0.5, idleThreshold: 1, freezeTime: 1 };
+        const params: Params = {
+            capacity: 5,
+            increment: 0.5,
+            decrement: 0.5,
+            idleThreshold: 1,
+            freezeTime: 1,
+        };
         const events = [
-            { queueLen: 9 }, { queueLen: 9 }, { queueLen: 9 },
-            { queueLen: 0 }, { queueLen: 0 }, { queueLen: 0 },
+            { queueLen: 9 },
+            { queueLen: 9 },
+            { queueLen: 9 },
+            { queueLen: 0 },
+            { queueLen: 0 },
+            { queueLen: 0 },
         ];
         const frames = [...mod.run({ ...params, events })];
         checkFrames(frames);

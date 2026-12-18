@@ -184,6 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let used = 0;
+    let converged = false;
     for (let k = 1; k <= MAX_TERMS; k += 1) {
         used = k;
         yield snap(`Begin term k = ${k}.`, 2, sum, { term: k, maxTerm: maxAbs(term) });
@@ -205,6 +206,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const largest = maxAbs(term);
         if (largest < EPSILON) {
+            converged = true;
             yield snap(
                 `Largest term entry ${largest.toExponential(2)} < ε: the series has converged.`,
                 5,
@@ -235,7 +237,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         `Done: Estrada index ${trace(sum).toFixed(6)} is the sum of the vertex centralities.`,
         7,
         sum,
-        { term: used, converged: true },
+        { term: used, converged },
     );
 }
 

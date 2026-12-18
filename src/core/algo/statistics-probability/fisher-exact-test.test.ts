@@ -52,7 +52,7 @@ function bruteForce(table: number[]) {
 }
 
 function checkFrames(frames: VisualFrame[], supportLength: number): void {
-    expect(frames.length).toBe(supportLength + 2);
+    expect(frames.length).toBe(supportLength + 4);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

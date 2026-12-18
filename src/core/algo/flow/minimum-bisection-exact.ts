@@ -175,7 +175,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 improved
                     ? `Balanced assignment (${bestSides[0].join(",")}) | (${bestSides[1].join(",")}) has cut ${cut} – a new best.`
                     : `Balanced assignment with cut ${cut} does not beat the best ${best}.`,
-                5,
+                6,
                 "",
             );
             return;
@@ -184,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const vertex = order[position] as string;
         for (const target of [0, 1]) {
             if (count[target] >= (target === 0 ? cap0 : cap1)) {
-                yield frame(`Side ${target} is full, so ${vertex} cannot go there.`, 4, vertex);
+                yield frame(`Side ${target} is full, so ${vertex} cannot go there.`, 5, vertex);
                 continue;
             }
 
@@ -202,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             cut += added;
             yield frame(
                 `${added} new cut weight from ${vertex}; running cut is ${cut}.`,
-                3,
+                4,
                 vertex,
                 { added },
             );
@@ -210,13 +210,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (cut < best) {
                 yield* search(position + 1);
             } else {
-                yield frame(`Prune: running cut ${cut} cannot beat the best ${best}.`, 4, vertex);
+                yield frame(`Prune: running cut ${cut} cannot beat the best ${best}.`, 5, vertex);
             }
 
             cut -= added;
             count[target] -= 1;
             side.delete(vertex);
-            yield frame(`Backtrack: unassign ${vertex} from side ${target}.`, 6, vertex);
+            yield frame(
+                `Backtrack: unassign ${vertex} from side ${target} and try the other side.`,
+                3,
+                vertex,
+            );
         }
     };
 
@@ -256,10 +260,10 @@ const module: AlgorithmModule = {
         "order the vertices by weighted degree and start with both sides empty",
         "assign the next vertex to side 0 if it has room",
         "assign the next vertex to side 1 if it has room",
+        "backtrack: unassign the vertex and try the other side",
         "add the weight of edges joining opposite sides to the running cut",
         "prune when a side is full or the running cut cannot beat the best",
         "at a balanced complete assignment, record the cut and the two sides",
-        "backtrack: unassign the vertex and try the other side",
         "done: the best balanced cut is the minimum bisection",
     ],
     education: {

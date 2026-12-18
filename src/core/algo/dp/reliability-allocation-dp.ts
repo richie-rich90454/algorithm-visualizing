@@ -66,10 +66,14 @@ function makeCells(matrix: string[][], states: Map<string, EntityState>): Visual
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { budget?: number; baseReliabilities?: number[] } | null) ?? {};
+    const task = (input as { budget?: number; baseReliabilities?: number[] } | null) ?? {};
     const budget = Math.max(0, Math.min(8, Math.floor(task.budget ?? 4)));
-    const base = task.baseReliabilities ?? [0.6, 0.7, 0.8];
+    const base = (Array.isArray(task.baseReliabilities) ? task.baseReliabilities : [0.6, 0.7, 0.8])
+        .slice(0, 20)
+        .map((v) => {
+            const value = Number(v);
+            return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+        });
     const m = base.length;
 
     const reliability = (p: number, x: number): number => (x <= 0 ? 0 : 1 - Math.pow(1 - p, x));
@@ -146,9 +150,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         [`${i},${b}`, "sorted"],
                         [`${i - 1},${b - x}`, "active"],
                     ]);
-                    yield frame(6, improved, `New best for (${i}, ${b}) is ${candidate.toFixed(4)}.`, {
-                        best: Number(candidate.toFixed(8)),
-                    });
+                    yield frame(
+                        6,
+                        improved,
+                        `New best for (${i}, ${b}) is ${candidate.toFixed(4)}.`,
+                        {
+                            best: Number(candidate.toFixed(8)),
+                        },
+                    );
                 }
             }
         }

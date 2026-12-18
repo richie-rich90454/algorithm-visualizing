@@ -42,7 +42,13 @@ const DEFAULT_MATRIX = [
     [0, 0, 1, 1, 1, 0],
 ];
 
-function cell(row: number, col: number, label: string, value: number, state: EntityState): VisualEntity {
+function cell(
+    row: number,
+    col: number,
+    label: string,
+    value: number,
+    state: EntityState,
+): VisualEntity {
     return {
         id: `cell-${row}-${col}`,
         type: "cell" as const,
@@ -73,25 +79,33 @@ function binaryEntropy(p: number): number {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const matrix =
-        Array.isArray(task.matrix) && task.matrix.length > 0 && task.matrix.every((row) => Array.isArray(row))
+        Array.isArray(task.matrix) &&
+        task.matrix.length > 0 &&
+        task.matrix.every((row) => Array.isArray(row))
             ? task.matrix.map((row) => row.map((value) => (Number(value) ? 1 : 0)))
             : DEFAULT_MATRIX;
     const rows = matrix.length;
-    const n = matrix[0]?.length ?? 0;
+    const n = Math.min(matrix[0]?.length ?? 0, 16);
     if (rows === 0 || n === 0) return;
     const source =
-        Array.isArray(task.x) && task.x.length === n ? task.x.map((value) => (Number(value) ? 1 : 0)) : [1, 0, 1, 1, 0, 1];
+        Array.isArray(task.x) && task.x.length === n
+            ? task.x.map((value) => (Number(value) ? 1 : 0))
+            : [1, 0, 1, 1, 0, 1];
     const side =
-        Array.isArray(task.y) && task.y.length === n ? task.y.map((value) => (Number(value) ? 1 : 0)) : [1, 0, 0, 1, 0, 1];
+        Array.isArray(task.y) && task.y.length === n
+            ? task.y.map((value) => (Number(value) ? 1 : 0))
+            : [1, 0, 0, 1, 0, 1];
 
     const syndrome = syndromeOf(matrix, source);
     const candidates: number[][] = [];
     for (let mask = 0; mask < 2 ** n; mask += 1) {
         const word = Array.from({ length: n }, (_, i) => (mask >> i) & 1);
-        if (syndromeOf(matrix, word).every((value, i) => value === (syndrome[i] ?? 0))) candidates.push(word);
+        if (syndromeOf(matrix, word).every((value, i) => value === (syndrome[i] ?? 0)))
+            candidates.push(word);
     }
     let bestDistance = Infinity;
-    for (const candidate of candidates) bestDistance = Math.min(bestDistance, hamming(candidate, side));
+    for (const candidate of candidates)
+        bestDistance = Math.min(bestDistance, hamming(candidate, side));
     const winners = candidates.filter((candidate) => hamming(candidate, side) === bestDistance);
     const best = winners[0] ?? [];
     const unique = winners.length === 1;
@@ -116,7 +130,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities.push(cell(2, i, String(syndrome[i] ?? 0), syndrome[i] ?? 0, "highlight"));
         }
         for (let j = 0; j < n; j += 1) {
-            entities.push(cell(3, j, String(decoded[j] ?? 0), decoded[j] ?? 0, success ? "sorted" : "error"));
+            entities.push(
+                cell(3, j, String(decoded[j] ?? 0), decoded[j] ?? 0, success ? "sorted" : "error"),
+            );
         }
         entities.push(cell(4, 0, `d=${bestDistance}`, bestDistance, "idle"));
         entities.push(cell(4, 1, `R=${rate.toFixed(2)}`, rate, "idle"));
@@ -148,7 +164,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(`The bin contains ${candidates.length} words x' with H·x' = b.`, 2);
     yield frame(`Nearest candidate to Y is [${decoded.join("")}] at distance ${bestDistance}.`, 3);
     yield frame(
-        unique ? "The nearest candidate is unique, so decode it as X." : "The nearest candidate is not unique; decoding is ambiguous.",
+        unique
+            ? "The nearest candidate is unique, so decode it as X."
+            : "The nearest candidate is not unique; decoding is ambiguous.",
         4,
         { ambiguous: !unique },
     );

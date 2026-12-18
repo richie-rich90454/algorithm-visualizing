@@ -8,7 +8,12 @@ import mod, { hashFlow, schedule } from "./stochastic-fair-queuing";
 import type { VisualFrame } from "@/types";
 
 /** Brute-force reference written independently of the module's schedule(). */
-function reference(flows: number[][], buckets: number, rounds: number, perturbEvery: number): number[] {
+function reference(
+    flows: number[][],
+    buckets: number,
+    rounds: number,
+    perturbEvery: number,
+): number[] {
     const remaining = flows.map((q) => [...q]);
     const served = flows.map(() => 0);
     for (let round = 0; round < rounds; round += 1) {
@@ -47,19 +52,45 @@ function checkFrames(frames: VisualFrame[], flowCount: number): void {
 describe("Stochastic Fair Queuing", () => {
     it("matches an independent reference schedule on many inputs", () => {
         const cases = [
-            { flows: [[1, 2, 3], [4, 5], [6, 7, 8, 9]], buckets: 4, rounds: 3, perturbEvery: 2 },
+            {
+                flows: [
+                    [1, 2, 3],
+                    [4, 5],
+                    [6, 7, 8, 9],
+                ],
+                buckets: 4,
+                rounds: 3,
+                perturbEvery: 2,
+            },
             { flows: [[1], [2], [3]], buckets: 2, rounds: 5, perturbEvery: 1 },
-            { flows: [[1, 2], [3, 4], [5, 6], [7, 8]], buckets: 3, rounds: 4, perturbEvery: 3 },
+            {
+                flows: [
+                    [1, 2],
+                    [3, 4],
+                    [5, 6],
+                    [7, 8],
+                ],
+                buckets: 3,
+                rounds: 4,
+                perturbEvery: 3,
+            },
             { flows: [[1, 2, 3, 4, 5]], buckets: 1, rounds: 6, perturbEvery: 2 },
         ];
         for (const testCase of cases) {
             const got = schedule(testCase).served;
-            expect(got).toEqual(reference(testCase.flows, testCase.buckets, testCase.rounds, testCase.perturbEvery));
+            expect(got).toEqual(
+                reference(testCase.flows, testCase.buckets, testCase.rounds, testCase.perturbEvery),
+            );
         }
     });
 
     it("serves each flow exactly once per round when buckets do not collide", () => {
-        const flows = [[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12]];
+        const flows = [
+            [1, 2, 3],
+            [4, 5, 6],
+            [7, 8, 9],
+            [10, 11, 12],
+        ];
         const result = schedule({ flows, buckets: 8, rounds: 3, perturbEvery: 1 });
         for (const count of result.served) {
             expect(count).toBe(3);

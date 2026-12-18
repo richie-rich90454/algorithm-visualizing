@@ -55,7 +55,11 @@ interface StabilizerInput {
 }
 
 function identity(n: number): Pauli {
-    return { x: new Array<number>(n).fill(0).map(() => false), z: new Array<number>(n).fill(0).map(() => false), sign: 1 };
+    return {
+        x: new Array<number>(n).fill(0).map(() => false),
+        z: new Array<number>(n).fill(0).map(() => false),
+        sign: 1,
+    };
 }
 
 function generator(initial: string, n: number): Pauli[] {
@@ -206,11 +210,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as StabilizerInput | null) ?? {};
     const n = typeof task.n === "number" ? Math.max(1, Math.min(3, Math.floor(task.n))) : 2;
     const initial = task.initial === "plus" || task.initial === "bell" ? task.initial : "zero";
-    const gates: Gate[] = Array.isArray(task.gates) ? task.gates.slice(0, 8) : [{ type: "H", q: 0 }];
+    const gates: Gate[] = Array.isArray(task.gates)
+        ? task.gates.slice(0, 8)
+        : [{ type: "H", q: 0 }];
     let generators = generator(initial, n);
     let step = 0;
 
-    const frame = (description: string, line: number, active: number, done = false): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        active: number,
+        done = false,
+    ): VisualFrame => {
         const state = deriveState(generators, n);
         return {
             stepNumber: step++,
@@ -231,28 +242,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Initialize ${n} qubits with ${generators.length} stabilizer generators (${initial}).`, 0, -1);
+    yield frame(
+        `Initialize ${n} qubits with ${generators.length} stabilizer generators (${initial}).`,
+        0,
+        -1,
+    );
+    yield frame(
+        "Display one generator per tableau row: each row lists the X and Z bits plus the sign.",
+        1,
+        -1,
+    );
 
     for (let gi = 0; gi < gates.length; gi += 1) {
         const gate = gates[gi]!;
+        yield frame(`Read gate ${gi + 1} of ${gates.length}: ${gate.type}.`, 2, -1);
         if (gate.type === "H" && typeof gate.q === "number" && gate.q >= 0 && gate.q < n) {
             generators = generators.map((p) => applyH(p, gate.q!));
-            yield frame(`Conjugate every generator by Hadamard on qubit ${gate.q}: X and Z swap.`, 2, gi % generators.length);
+            yield frame(
+                `Conjugate every generator by Hadamard on qubit ${gate.q}: X and Z swap.`,
+                3,
+                gi % generators.length,
+            );
         } else if (
             gate.type === "CNOT" &&
             typeof gate.control === "number" &&
             typeof gate.target === "number" &&
-            gate.control >= 0 && gate.control < n && gate.target >= 0 && gate.target < n &&
+            gate.control >= 0 &&
+            gate.control < n &&
+            gate.target >= 0 &&
+            gate.target < n &&
             gate.control !== gate.target
         ) {
             generators = generators.map((p) => applyCnot(p, gate.control!, gate.target!));
-            yield frame(`Conjugate every generator by CNOT from ${gate.control} to ${gate.target}.`, 3, gi % generators.length);
+            yield frame(
+                `Conjugate every generator by CNOT from ${gate.control} to ${gate.target}.`,
+                3,
+                gi % generators.length,
+            );
         } else {
-            yield frame(`Skipped invalid gate ${gi + 1}.`, 4, -1);
+            yield frame(`Skipped invalid gate ${gi + 1}.`, 2, -1);
         }
+        yield frame("Kept the signs and rebuilt the tableau after the gate.", 4, -1);
     }
 
-    yield frame(`Final tableau has ${generators.length} generators and a ${2 ** generators.length}-element stabilizer group.`, 5, -1, true);
+    yield frame("Projected onto the common plus-one eigenspace to derive the state.", 5, -1);
+    yield frame(
+        `Final tableau has ${generators.length} generators and a ${2 ** generators.length}-element stabilizer group.`,
+        6,
+        -1,
+        true,
+    );
 }
 
 /** The stabilizer formalism module. */
@@ -292,8 +331,7 @@ const module: AlgorithmModule = {
         "choose the qubit count and the initial stabilizer generators",
         "display one generator per tableau row",
         "for each Clifford gate in the circuit",
-        "Hadamard swaps X and Z on the target qubit of every generator",
-        "CNOT sets x target xor x control and z control xor z target",
+        "Hadamard swaps X and Z, CNOT sets x target xor x control and z control xor z target",
         "keep the signs and rebuild the tableau",
         "project onto the common plus-one eigenspace to get the state",
         "done: report the final generators and derived state",

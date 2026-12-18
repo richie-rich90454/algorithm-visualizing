@@ -32,7 +32,12 @@ function makeBars(density: number[], current: number, done: boolean): VisualEnti
         type: "bar" as const,
         label: value === null ? `x=${index}` : `${value.toFixed(4)}`,
         value,
-        state: done || index < current ? ("sorted" as const) : index === current ? ("comparing" as const) : ("idle" as const),
+        state:
+            done || index < current
+                ? ("sorted" as const)
+                : index === current
+                  ? ("comparing" as const)
+                  : ("idle" as const),
         x: 0,
         y: 0,
         width: 0,
@@ -46,7 +51,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { lambda?: number; maxX?: number; steps?: number } | null) ?? {};
     const lambda = typeof task.lambda === "number" && task.lambda > 0 ? task.lambda : 1;
     const maxX = typeof task.maxX === "number" && task.maxX > 0 ? task.maxX : 6;
-    const steps = typeof task.steps === "number" ? Math.max(1, Math.floor(task.steps)) : 12;
+    const steps =
+        typeof task.steps === "number" ? Math.min(500, Math.max(1, Math.floor(task.steps))) : 12;
     const xs = Array.from({ length: steps + 1 }, (_, i) => (i * maxX) / steps);
     const mean = 1 / lambda;
     const variance = 1 / (lambda * lambda);
@@ -73,32 +79,111 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         densities.push(density);
         cumulative.push(cdf);
         const display = [...densities, ...new Array<number>(steps - i).fill(0)];
-        const area = densities.reduce((total, value, k) => {
-            if (k === 0 || k === densities.length - 1) {
-                return total + value / 2;
-            }
-            return total + value;
-        }, 0) * (maxX / steps);
+        const area =
+            densities.reduce((total, value, k) => {
+                if (k === 0 || k === densities.length - 1) {
+                    return total + value / 2;
+                }
+                return total + value;
+            }, 0) *
+            (maxX / steps);
         yield {
             stepNumber: step,
             entities: makeBars(display, i, false),
             edges: [],
             description: `At x = ${x.toFixed(3)}: density f(x) = ${density.toFixed(5)}, cumulative F(x) = ${cdf.toFixed(5)}.`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "array",
-            meta: { lambda, maxX, steps, xs, pdf: [...densities], cdf: [...cumulative], mean, variance, area },
+            meta: {
+                lambda,
+                maxX,
+                steps,
+                xs,
+                pdf: [...densities],
+                cdf: [...cumulative],
+                mean,
+                variance,
+                area,
+            },
         };
         step += 1;
     }
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(densities, steps, false),
+        edges: [],
+        description: `Trapezoid area under the truncated density is ${(densities.reduce((total, value, k) => total + (k === 0 || k === densities.length - 1 ? value / 2 : value), 0) * (maxX / steps)).toFixed(4)}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: {
+            lambda,
+            maxX,
+            steps,
+            xs,
+            pdf: [...densities],
+            cdf: [...cumulative],
+            mean,
+            variance,
+            area:
+                densities.reduce(
+                    (total, value, k) =>
+                        total + (k === 0 || k === densities.length - 1 ? value / 2 : value),
+                    0,
+                ) *
+                (maxX / steps),
+        },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(densities, steps, false),
+        edges: [],
+        description: `Mean one over lambda is ${mean.toFixed(4)} and variance one over lambda squared is ${variance.toFixed(4)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: {
+            lambda,
+            maxX,
+            steps,
+            xs,
+            pdf: [...densities],
+            cdf: [...cumulative],
+            mean,
+            variance,
+            area:
+                densities.reduce(
+                    (total, value, k) =>
+                        total + (k === 0 || k === densities.length - 1 ? value / 2 : value),
+                    0,
+                ) *
+                (maxX / steps),
+        },
+    };
 
     yield {
         stepNumber: step,
         entities: makeBars(densities, steps, true),
         edges: [],
         description: `Distribution complete: area under the truncated density is ${densities.reduce((a, b) => a + b, 0).toFixed(4)} (trapezoid ${(densities.reduce((total, value, k) => total + (k === 0 || k === densities.length - 1 ? value / 2 : value), 0) * (maxX / steps)).toFixed(4)}), mean ${mean.toFixed(4)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { lambda, maxX, steps, xs, pdf: [...densities], cdf: [...cumulative], mean, variance, area: densities.reduce((total, value, k) => total + (k === 0 || k === densities.length - 1 ? value / 2 : value), 0) * (maxX / steps) },
+        meta: {
+            lambda,
+            maxX,
+            steps,
+            xs,
+            pdf: [...densities],
+            cdf: [...cumulative],
+            mean,
+            variance,
+            area:
+                densities.reduce(
+                    (total, value, k) =>
+                        total + (k === 0 || k === densities.length - 1 ? value / 2 : value),
+                    0,
+                ) *
+                (maxX / steps),
+        },
     };
 }
 
@@ -137,11 +222,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read rate lambda, upper bound maxX, and step count",
-        "for each grid point x from zero to maxX",
-        "compute the density lambda times exp of minus lambda x",
-        "compute the CDF one minus exp of minus lambda x",
-        "store both values and accumulate area",
-        "report the mean one over lambda and variance; then emit the density and cumulative curves",
+        "for each grid point x compute the density lambda exp(-lambda x) and the CDF one minus that",
+        "store both values and accumulate the trapezoid area",
+        "report the mean one over lambda and the variance one over lambda squared",
+        "done: emit the density and cumulative curves",
     ],
 };
 

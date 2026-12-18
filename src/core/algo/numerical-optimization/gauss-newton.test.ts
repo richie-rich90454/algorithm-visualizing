@@ -74,8 +74,8 @@ describe("Gauss-Newton Least Squares", () => {
         ];
         const frames = [...mod.run({ points, a0: 1, b0: 0, iterations: 20 })];
         checkFrames(frames, points.length);
-        expect((frames[frames.length - 1]?.meta["ssr"] as number)).toBeLessThan(
-            (frames[0]?.meta["ssr"] as number),
+        expect(frames[frames.length - 1]?.meta["ssr"] as number).toBeLessThan(
+            frames[0]?.meta["ssr"] as number,
         );
     });
 

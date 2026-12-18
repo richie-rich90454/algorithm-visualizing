@@ -53,7 +53,8 @@ function makeBars(items: Item[], states: Map<number, EntityState> = new Map()): 
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (Array.isArray(input) ? { values: input as number[] } : (input as StableTask | null)) ?? {};
+    const task =
+        (Array.isArray(input) ? { values: input as number[] } : (input as StableTask | null)) ?? {};
     const src = Array.isArray(task.values) ? (task.values as number[]) : [4, 2, 4, 1, 3, 2, 4, 1];
     const items: Item[] = src.map((value, id) => ({ value, id }));
 
@@ -97,7 +98,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = lo + 1; i <= hi; i += 1) {
             const item = items[i] as Item;
             comparisons += 1;
-            const states = new Map<number, EntityState>([[lo, "pivot"], [i, "comparing"]]);
+            const states = new Map<number, EntityState>([
+                [lo, "pivot"],
+                [i, "comparing"],
+            ]);
             for (let k = lo + 1; k < i; k += 1) {
                 states.set(k, item.value < pivot.value ? "highlight" : "visited");
             }

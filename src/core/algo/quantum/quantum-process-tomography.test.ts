@@ -12,18 +12,30 @@ function referenceChannel(v: Vec3, theta: number, noise: number): Vec3 {
     const scale = 1 - noise;
     const x = scale * v[0];
     const z = scale * v[2];
-    return [Math.cos(theta) * x + Math.sin(theta) * z, scale * v[1], -Math.sin(theta) * x + Math.cos(theta) * z];
+    return [
+        Math.cos(theta) * x + Math.sin(theta) * z,
+        scale * v[1],
+        -Math.sin(theta) * x + Math.cos(theta) * z,
+    ];
 }
 
 function referenceMatrix(theta: number, noise: number): number[] {
     const s = 1 - noise;
-    return [s * Math.cos(theta), 0, s * Math.sin(theta),
-            0, s, 0,
-            -s * Math.sin(theta), 0, s * Math.cos(theta)];
+    return [
+        s * Math.cos(theta),
+        0,
+        s * Math.sin(theta),
+        0,
+        s,
+        0,
+        -s * Math.sin(theta),
+        0,
+        s * Math.cos(theta),
+    ];
 }
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(5);
+    expect(frames.length).toBe(10);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -52,7 +64,9 @@ describe("QuantumProcessTomography", () => {
             checkFrames(frames);
             const final = frames[frames.length - 1]?.meta;
             const expected = referenceMatrix(input.theta, input.noise);
-            (final?.["matrix"] as number[]).forEach((value, i) => expect(value).toBeCloseTo(expected[i]!, 12));
+            (final?.["matrix"] as number[]).forEach((value, i) =>
+                expect(value).toBeCloseTo(expected[i]!, 12),
+            );
         }
     });
 
@@ -81,7 +95,7 @@ describe("QuantumProcessTomography", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;
         for (const _frame of generator) count += 1;
-        expect(count).toBe(5);
+        expect(count).toBe(10);
         expect(generator.next().done).toBe(true);
     });
 });

@@ -18,4 +18,9 @@ describe("PalindromePartitioningMinCuts", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("needs one cut for aab", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(1);
+    });
 });

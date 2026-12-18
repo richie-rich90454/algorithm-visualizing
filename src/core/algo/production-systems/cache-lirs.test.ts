@@ -27,7 +27,8 @@ function reference(requests: number[], capacity: number, lirSize: number) {
     for (let time = 0; time < requests.length; time += 1) {
         const block = requests[time] as number;
         const lastTime = last.get(block);
-        const irr = lastTime === undefined ? Number.POSITIVE_INFINITY : time - (prev.get(block) ?? 0);
+        const irr =
+            lastTime === undefined ? Number.POSITIVE_INFINITY : time - (prev.get(block) ?? 0);
         prev.set(block, lastTime ?? 0);
         last.set(block, time);
         if (lir.indexOf(block) >= 0) {
@@ -38,7 +39,8 @@ function reference(requests: number[], capacity: number, lirSize: number) {
         } else if (hir.indexOf(block) >= 0) {
             hits.push(true);
             const bottom = lir[0];
-            const bottomRecency = bottom === undefined ? Number.POSITIVE_INFINITY : time - (last.get(bottom) ?? time);
+            const bottomRecency =
+                bottom === undefined ? Number.POSITIVE_INFINITY : time - (last.get(bottom) ?? time);
             hir = hir.filter((b) => b !== block);
             if (irr < bottomRecency) {
                 lir.push(block);
@@ -92,7 +94,9 @@ describe("LIRS Cache Replacement", () => {
             const expected = reference(requests, capacity, lirSize);
             expect(got.hits).toEqual(expected.hits);
             expect(got.evicted).toEqual(expected.evicted);
-            expect(got.cache.slice().sort((a, b) => a - b)).toEqual(expected.cache.slice().sort((a, b) => a - b));
+            expect(got.cache.slice().sort((a, b) => a - b)).toEqual(
+                expected.cache.slice().sort((a, b) => a - b),
+            );
         }
     });
 
@@ -116,7 +120,11 @@ describe("LIRS Cache Replacement", () => {
         const warmup = [0, 0, 0, 0];
         const scan = Array.from({ length: 12 }, (_v, i) => i + 10);
         const probe = [0];
-        const result = simulateLirs({ requests: [...warmup, ...scan, ...probe], capacity: 4, lirSize: 1 });
+        const result = simulateLirs({
+            requests: [...warmup, ...scan, ...probe],
+            capacity: 4,
+            lirSize: 1,
+        });
         expect(result.hits[warmup.length + scan.length]).toBe(true);
     });
 

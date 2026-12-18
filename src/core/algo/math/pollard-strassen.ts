@@ -67,7 +67,11 @@ function makeBars(values: number[], highlight: number): VisualEntity[] {
         type: "bar" as const,
         label: String(value),
         value,
-        state: (index === highlight ? "active" : index === values.length - 1 ? "sorted" : "idle") as EntityState,
+        state: (index === highlight
+            ? "active"
+            : index === values.length - 1
+              ? "sorted"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -77,13 +81,25 @@ function makeBars(values: number[], highlight: number): VisualEntity[] {
 }
 
 /** Find a factor, returning the polynomial coefficients and evaluation values. */
-function factor(n: bigint): { factor: bigint; m: number; coefficients: number[]; values: number[]; hit: number } | null {
+function factor(
+    n: bigint,
+): { factor: bigint; m: number; coefficients: number[]; values: number[]; hit: number } | null {
     if (n % 2n === 0n) {
         return { factor: 2n, m: 0, coefficients: [], values: [], hit: -1 };
     }
     const approximate = Math.sqrt(Number(n));
-    if (Number.isFinite(approximate) && Number.isSafeInteger(Math.trunc(approximate)) && BigInt(Math.trunc(approximate)) ** 2n === n) {
-        return { factor: BigInt(Math.trunc(approximate)), m: 0, coefficients: [], values: [], hit: -1 };
+    if (
+        Number.isFinite(approximate) &&
+        Number.isSafeInteger(Math.trunc(approximate)) &&
+        BigInt(Math.trunc(approximate)) ** 2n === n
+    ) {
+        return {
+            factor: BigInt(Math.trunc(approximate)),
+            m: 0,
+            coefficients: [],
+            values: [],
+            hit: -1,
+        };
     }
     const m = Math.max(2, Math.ceil(Math.pow(Number(n), 0.25)) + 1);
     let poly: bigint[] = [1n];
@@ -102,7 +118,7 @@ function factor(n: bigint): { factor: bigint; m: number; coefficients: number[];
             // Both prime factors fell in the same block; isolate one by
             // checking the individual terms of the product.
             for (let i = 0; i < m; i += 1) {
-                const term = ((x - BigInt(i)) % n + n) % n;
+                const term = (((x - BigInt(i)) % n) + n) % n;
                 const candidate = gcdBig(term, n);
                 if (candidate > 1n && candidate < n) {
                     g = candidate;
@@ -119,7 +135,7 @@ function factor(n: bigint): { factor: bigint; m: number; coefficients: number[];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = typeof task.n === "number" ? Math.trunc(task.n) : 10001;
+    const n = Math.min(1e13, typeof task.n === "number" ? Math.trunc(task.n) : 10001);
     let step = 0;
 
     yield {
@@ -136,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (!(n > 1) || !Number.isSafeInteger(n)) {
         yield {
             stepNumber: step,
-            entities: makeBars([], -1),
+            entities: makeBars([Number.isFinite(n) ? n : 0], 0),
             edges: [],
             description: "Input must be an integer greater than one.",
             codeLineNumber: 0,
@@ -150,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (!result) {
         yield {
             stepNumber: step,
-            entities: makeBars([], -1),
+            entities: makeBars([n], 0),
             edges: [],
             description: `No factor was found for ${n}.`,
             codeLineNumber: 4,
@@ -164,8 +180,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(result.coefficients, -1),
         edges: [],
-        description: `Built the degree-${result.m} polynomial with roots 0 through ${result.m - 1} modulo ${n}.`,
+        description: `m = ceil(n^(1/4)) = ${result.m}; build the product of x minus i for i below it.`,
         codeLineNumber: 1,
+        layout: "array",
+        meta: { n, m: result.m },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(result.coefficients, -1),
+        edges: [],
+        description: `Built the degree-${result.m} polynomial with roots 0 through ${result.m - 1} modulo ${n}.`,
+        codeLineNumber: 2,
         layout: "array",
         meta: { n, m: result.m, coefficients: result.coefficients.slice() },
     };
@@ -175,9 +202,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(result.values, result.hit),
         edges: [],
-        description: result.hit >= 0
-            ? `At evaluation point ${result.hit + 1}, the polynomial value shares a factor with ${n}.`
-            : `Evaluated the polynomial at ${result.values.length} multiples of ${result.m}.`,
+        description:
+            result.hit >= 0
+                ? `At evaluation point ${result.hit + 1}, the polynomial value shares a factor with ${n}.`
+                : `Evaluated the polynomial at ${result.values.length} multiples of ${result.m}.`,
         codeLineNumber: 3,
         layout: "array",
         meta: { n, m: result.m, values: result.values.slice(), hit: result.hit },
@@ -231,11 +259,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "if n is even or a square, return that easy factor",
-        "build the product of x minus i for i from zero to m minus one; set m to the fourth root of n rounded up; reduce every coefficient modulo n",
-        "for each multiple of m up to the square root of n",
-        "evaluate the product polynomial at that point modulo n",
+        "set m to the fourth root of n rounded up",
+        "build the product of x minus i for i from zero to m minus one, reducing every coefficient modulo n",
+        "evaluate the product polynomial at each multiple of m up to the square root of n",
         "compute the gcd of the value with n; if the gcd is proper, report the factorization",
-        ],
+    ],
 };
 
 export default module;

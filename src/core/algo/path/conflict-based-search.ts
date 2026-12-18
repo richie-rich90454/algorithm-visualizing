@@ -72,7 +72,8 @@ interface Conflict {
 }
 
 const posKey = (p: Pos, t: number): string => `${p[0]},${p[1]},${t}`;
-const edgeKey = (from: Pos, to: Pos, t: number): string => `${from[0]},${from[1]}>${to[0]},${to[1]},${t}`;
+const edgeKey = (from: Pos, to: Pos, t: number): string =>
+    `${from[0]},${from[1]}>${to[0]},${to[1]},${t}`;
 
 function parsePos(text: string): Pos {
     const [x, y] = text.split(",").map(Number);
@@ -88,7 +89,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             maxNodes?: number;
             horizon?: number;
         } | null) ?? {};
-    const size = task.size ?? 4;
+    const size = Math.max(1, Math.min(10, Math.floor(task.size ?? 4)));
     const obstacles = task.obstacles ?? [];
     const agents: Agent[] = task.agents ?? [
         { start: [0, 0], goal: [3, 3] },
@@ -176,7 +177,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return null;
     };
 
-    const at = (path: string[], t: number): Pos => parsePos(path[Math.min(t, path.length - 1)] as string);
+    const at = (path: string[], t: number): Pos =>
+        parsePos(path[Math.min(t, path.length - 1)] as string);
 
     const findConflict = (paths: string[][]): Conflict | null => {
         const length = Math.max(...paths.map((p) => p.length));
@@ -246,7 +248,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         entities: {
             const copy: VisualEntity[] = nodes.map((n) => ({ ...n }));
-            const conflictCell = conflict ? `${conflict.positionA[0]},${conflict.positionA[1]}` : "";
+            const conflictCell = conflict
+                ? `${conflict.positionA[0]},${conflict.positionA[1]}`
+                : "";
             for (const entity of copy) {
                 const cell = entity.id.slice("node-".length);
                 if (cell === conflictCell) {
@@ -295,7 +299,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         rootPaths,
     );
 
-    const open: CtNode[] = [{ constraints: rootConstraints, paths: rootPaths, cost: rootPaths.reduce((s, p) => s + Math.max(0, p.length - 1), 0) }];
+    const open: CtNode[] = [
+        {
+            constraints: rootConstraints,
+            paths: rootPaths,
+            cost: rootPaths.reduce((s, p) => s + Math.max(0, p.length - 1), 0),
+        },
+    ];
     let expanded = 0;
     let solution: CtNode | null = null;
 
@@ -313,9 +323,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const conflict = findConflict(node.paths);
         if (!conflict) {
             solution = node;
-            yield snap(`No vertex or edge conflict remains – this is the optimal plan.`, 2, node.paths, {
-                expanded,
-            });
+            yield snap(
+                `No vertex or edge conflict remains – this is the optimal plan.`,
+                2,
+                node.paths,
+                {
+                    expanded,
+                },
+            );
             break;
         }
 

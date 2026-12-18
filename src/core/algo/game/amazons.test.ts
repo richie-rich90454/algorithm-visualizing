@@ -8,8 +8,14 @@ import type { VisualFrame } from "@/types";
 import mod from "./amazons";
 
 const DIRECTIONS: Array<[number, number]> = [
-    [-1, 0], [1, 0], [0, -1], [0, 1],
-    [-1, -1], [-1, 1], [1, -1], [1, 1],
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+    [-1, -1],
+    [-1, 1],
+    [1, -1],
+    [1, 1],
 ];
 
 function kindsOf(frame: VisualFrame): string[] {
@@ -43,7 +49,12 @@ function checkFrames(frames: VisualFrame[], size: number): void {
         expect(frame.layout).toBe("grid");
         expect(frame.entities.length).toBe(size * size);
         expect(frame.entities.every((e) => e.type === "cell")).toBe(true);
-        expect(frame.entities.every((e) => typeof e.metadata["row"] === "number" && typeof e.metadata["col"] === "number")).toBe(true);
+        expect(
+            frame.entities.every(
+                (e) =>
+                    typeof e.metadata["row"] === "number" && typeof e.metadata["col"] === "number",
+            ),
+        ).toBe(true);
         expect(frame.edges).toEqual([]);
         expect(frame.description.length).toBeGreaterThan(10);
         expect(frame.codeLineNumber).toBeGreaterThanOrEqual(0);
@@ -66,7 +77,9 @@ describe("Game of the Amazons", () => {
 
         for (const frame of frames) {
             if (frame.meta["phase"] === "score") {
-                expect(frame.meta["score"]).toBe(Number(frame.meta["whiteTerritory"]) - Number(frame.meta["blackTerritory"]));
+                expect(frame.meta["score"]).toBe(
+                    Number(frame.meta["whiteTerritory"]) - Number(frame.meta["blackTerritory"]),
+                );
             }
         }
     });
@@ -77,7 +90,9 @@ describe("Game of the Amazons", () => {
         for (let i = 1; i < frames.length; i += 1) {
             const before = kindsOf(frames[i - 1]!);
             const after = kindsOf(frames[i]!);
-            const changed = before.map((kind, index) => (kind !== after[index] ? index : -1)).filter((index) => index >= 0);
+            const changed = before
+                .map((kind, index) => (kind !== after[index] ? index : -1))
+                .filter((index) => index >= 0);
             const phase = frames[i]!.meta["phase"];
             if (phase === "apply") {
                 const from = Number(frames[i]!.meta["from"]);
@@ -99,7 +114,9 @@ describe("Game of the Amazons", () => {
 
     it("plays the highest-scoring evaluated candidate", () => {
         const frames = [...mod.run(mod.defaultInput)];
-        const scores = frames.filter((f) => f.meta["phase"] === "score").map((f) => Number(f.meta["score"]));
+        const scores = frames
+            .filter((f) => f.meta["phase"] === "score")
+            .map((f) => Number(f.meta["score"]));
         expect(scores.length).toBeGreaterThan(0);
         const final = frames[frames.length - 1]!;
         expect(final.meta["phase"]).toBe("done");

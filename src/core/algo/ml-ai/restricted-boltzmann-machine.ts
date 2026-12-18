@@ -71,7 +71,12 @@ function makeCells(
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row, col, bit, probability: Number((probabilities[row * 100 + col] ?? 0).toFixed(4)) },
+                metadata: {
+                    row,
+                    col,
+                    bit,
+                    probability: Number((probabilities[row * 100 + col] ?? 0).toFixed(4)),
+                },
             });
         });
     });
@@ -91,19 +96,27 @@ function packProbabilities(rows: number[][]): number[] {
 
 /** The RBM generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { data?: number[][]; hidden?: number; epochs?: number; lr?: number; seed?: number } | null) ?? {};
-    const raw = Array.isArray(task.data) && task.data.length > 0
-        ? task.data
-        : [
-              [1, 0, 1, 1],
-              [0, 1, 1, 0],
-              [1, 1, 0, 0],
-              [0, 0, 1, 1],
-          ];
+    const task =
+        (input as {
+            data?: number[][];
+            hidden?: number;
+            epochs?: number;
+            lr?: number;
+            seed?: number;
+        } | null) ?? {};
+    const raw =
+        Array.isArray(task.data) && task.data.length > 0
+            ? task.data
+            : [
+                  [1, 0, 1, 1],
+                  [0, 1, 1, 0],
+                  [1, 1, 0, 0],
+                  [0, 0, 1, 1],
+              ];
     const data = raw.map((row) => row.map((value) => (Number(value) >= 0.5 ? 1 : 0)));
     const V = data[0]?.length ?? 1;
-    const H = Math.max(1, Math.floor(Number(task.hidden ?? 3)) || 3);
-    const epochs = Math.max(1, Math.floor(Number(task.epochs ?? 2)) || 2);
+    const H = Math.min(64, Math.max(1, Math.floor(Number(task.hidden ?? 3)) || 3));
+    const epochs = Math.min(50, Math.max(1, Math.floor(Number(task.epochs ?? 2)) || 2));
     const lr = Number.isFinite(Number(task.lr)) ? Math.max(1e-6, Number(task.lr)) : 0.1;
     const seed = Math.floor(Number(task.seed ?? 7)) || 7;
     const rng = makeRng(seed);
@@ -126,24 +139,56 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const firstVisible = data[0] ?? new Array(V).fill(0);
     yield {
         stepNumber: step,
-        entities: makeCells(firstVisible, new Array(H).fill(0), new Array(V).fill(0), -1, packProbabilities([firstVisible, new Array(H).fill(0), new Array(V).fill(0)])),
+        entities: makeCells(
+            firstVisible,
+            new Array(H).fill(0),
+            new Array(V).fill(0),
+            -1,
+            packProbabilities([firstVisible, new Array(H).fill(0), new Array(V).fill(0)]),
+        ),
         edges: [],
         description: `Initialize ${V} visible and ${H} hidden units with small weights and learning rate ${lr}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 3, cols: Math.max(V, H), epoch: 0, example: 0, weights: flattenW(), biasesVisible: [...a], biasesHidden: [...b], reconstructionError: 0, updates },
+        meta: {
+            rows: 3,
+            cols: Math.max(V, H),
+            epoch: 0,
+            example: 0,
+            weights: flattenW(),
+            biasesVisible: [...a],
+            biasesHidden: [...b],
+            reconstructionError: 0,
+            updates,
+        },
     };
     step += 1;
 
     for (let epoch = 0; epoch < epochs; epoch += 1) {
         yield {
             stepNumber: step,
-            entities: makeCells(firstVisible, new Array(H).fill(0), new Array(V).fill(0), -1, packProbabilities([firstVisible, new Array(H).fill(0), new Array(V).fill(0)])),
+            entities: makeCells(
+                firstVisible,
+                new Array(H).fill(0),
+                new Array(V).fill(0),
+                -1,
+                packProbabilities([firstVisible, new Array(H).fill(0), new Array(V).fill(0)]),
+            ),
             edges: [],
             description: `Epoch ${epoch + 1} of ${epochs}.`,
             codeLineNumber: 1,
             layout: "grid",
-            meta: { rows: 3, cols: Math.max(V, H), epoch, example: -1, weights: flattenW(), biasesVisible: [...a], biasesHidden: [...b], reconstructionError: 0, updates },
+            meta: {
+                rows: 3,
+                cols: Math.max(V, H),
+                epoch,
+                example: -1,
+                weights: flattenW(),
+                biasesVisible: [...a],
+                biasesHidden: [...b],
+                reconstructionError: 0,
+                updates,
+            },
         };
         step += 1;
 
@@ -154,12 +199,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             yield {
                 stepNumber: step,
-                entities: makeCells(v, zeroHidden, zeroVisible, 0, packProbabilities([v, zeroHidden, zeroVisible])),
+                entities: makeCells(
+                    v,
+                    zeroHidden,
+                    zeroVisible,
+                    0,
+                    packProbabilities([v, zeroHidden, zeroVisible]),
+                ),
                 edges: [],
                 description: `Clamp example ${e + 1} on the visible layer: [${v.join(", ")}].`,
                 codeLineNumber: 2,
                 layout: "grid",
-                meta: { rows: 3, cols: Math.max(V, H), epoch, example: e, weights: flattenW(), biasesVisible: [...a], biasesHidden: [...b], reconstructionError: 0, updates },
+                meta: {
+                    rows: 3,
+                    cols: Math.max(V, H),
+                    epoch,
+                    example: e,
+                    weights: flattenW(),
+                    biasesVisible: [...a],
+                    biasesHidden: [...b],
+                    reconstructionError: 0,
+                    updates,
+                },
             };
             step += 1;
 
@@ -182,7 +243,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Sample hidden units from the data: [${h.join(", ")}].`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: { rows: 3, cols: Math.max(V, H), epoch, example: e, weights: flattenW(), biasesVisible: [...a], biasesHidden: [...b], reconstructionError: 0, updates },
+                meta: {
+                    rows: 3,
+                    cols: Math.max(V, H),
+                    epoch,
+                    example: e,
+                    weights: flattenW(),
+                    biasesVisible: [...a],
+                    biasesHidden: [...b],
+                    reconstructionError: 0,
+                    updates,
+                },
             };
             step += 1;
 
@@ -205,7 +276,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Reconstruct the visible layer: [${v2.join(", ")}].`,
                 codeLineNumber: 4,
                 layout: "grid",
-                meta: { rows: 3, cols: Math.max(V, H), epoch, example: e, weights: flattenW(), biasesVisible: [...a], biasesHidden: [...b], reconstructionError: 0, updates },
+                meta: {
+                    rows: 3,
+                    cols: Math.max(V, H),
+                    epoch,
+                    example: e,
+                    weights: flattenW(),
+                    biasesVisible: [...a],
+                    biasesHidden: [...b],
+                    reconstructionError: 0,
+                    updates,
+                },
             };
             step += 1;
 
@@ -228,13 +309,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Sample hidden units again from the reconstruction: [${h2.join(", ")}].`,
                 codeLineNumber: 5,
                 layout: "grid",
-                meta: { rows: 3, cols: Math.max(V, H), epoch, example: e, weights: flattenW(), biasesVisible: [...a], biasesHidden: [...b], reconstructionError: 0, updates },
+                meta: {
+                    rows: 3,
+                    cols: Math.max(V, H),
+                    epoch,
+                    example: e,
+                    weights: flattenW(),
+                    biasesVisible: [...a],
+                    biasesHidden: [...b],
+                    reconstructionError: 0,
+                    updates,
+                },
             };
             step += 1;
 
             for (let i = 0; i < V; i += 1) {
                 for (let j = 0; j < H; j += 1) {
-                    w[i]![j] = (w[i]?.[j] ?? 0) + lr * ((v[i] ?? 0) * (h[j] ?? 0) - (v2[i] ?? 0) * (h2[j] ?? 0));
+                    w[i]![j] =
+                        (w[i]?.[j] ?? 0) +
+                        lr * ((v[i] ?? 0) * (h[j] ?? 0) - (v2[i] ?? 0) * (h2[j] ?? 0));
                 }
                 a[i] = (a[i] ?? 0) + lr * ((v[i] ?? 0) - (v2[i] ?? 0));
             }
@@ -250,9 +343,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(v, h2, v2, 2, packProbabilities([v, h2, pv])),
                 edges: [],
                 description: `Update weights and biases; reconstruction error is ${mismatch.toFixed(4)}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 5,
                 layout: "grid",
-                meta: { rows: 3, cols: Math.max(V, H), epoch, example: e, weights: flattenW(), biasesVisible: [...a], biasesHidden: [...b], reconstructionError: mismatch, updates },
+                meta: {
+                    rows: 3,
+                    cols: Math.max(V, H),
+                    epoch,
+                    example: e,
+                    weights: flattenW(),
+                    biasesVisible: [...a],
+                    biasesHidden: [...b],
+                    reconstructionError: mismatch,
+                    updates,
+                },
             };
             step += 1;
         }
@@ -261,12 +364,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const lastVisible = data[data.length - 1] ?? new Array(V).fill(0);
     yield {
         stepNumber: step,
-        entities: makeCells(lastVisible, new Array(H).fill(0), lastVisible, -1, packProbabilities([lastVisible, new Array(H).fill(0), lastVisible])),
+        entities: makeCells(
+            lastVisible,
+            new Array(H).fill(0),
+            lastVisible,
+            -1,
+            packProbabilities([lastVisible, new Array(H).fill(0), lastVisible]),
+        ),
         edges: [],
         description: `Finished ${updates} contrastive-divergence updates over ${epochs} epochs.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "grid",
-        meta: { rows: 3, cols: Math.max(V, H), epoch: epochs, example: -1, weights: flattenW(), biasesVisible: [...a], biasesHidden: [...b], reconstructionError: 0, updates, converged: true },
+        meta: {
+            rows: 3,
+            cols: Math.max(V, H),
+            epoch: epochs,
+            example: -1,
+            weights: flattenW(),
+            biasesVisible: [...a],
+            biasesHidden: [...b],
+            reconstructionError: 0,
+            updates,
+            converged: true,
+        },
     };
 }
 
@@ -320,8 +440,7 @@ const module: AlgorithmModule = {
         "for each training example v",
         "sample hidden units h from sigmoid of the visible input",
         "reconstruct visible units v' from h",
-        "sample h' again from the reconstruction",
-        "update weights and biases toward data minus reconstruction",
+        "sample h' again and update weights and biases toward data minus reconstruction",
         "done: report the average reconstruction error",
     ],
 };

@@ -210,7 +210,7 @@ function build(vtree: VTree, f: Table, context: Context): Sdd {
     if (constant !== null) {
         context.frame(
             `Over {${vars.join(", ")}} the function is constant ${constant} – a terminal node, so the normal form compresses to one value.`,
-            7,
+            2,
             [`vars: ${vars.join(",")}`, `constant: ${constant}`],
             new Map([[1, "highlight"]]),
             { elements: 0 },
@@ -225,7 +225,7 @@ function build(vtree: VTree, f: Table, context: Context): Sdd {
         const negated = atZero && !atOne;
         context.frame(
             `Leaf vtree for ${context.labels[x]}: the function is the literal ${negated ? "not " : ""}${context.labels[x]}.`,
-            1,
+            2,
             [`vars: ${vars.join(",")}`, `literal: ${negated ? "not " : ""}${context.labels[x]}`],
             new Map([[1, "sorted"]]),
             { elements: 1 },
@@ -237,7 +237,7 @@ function build(vtree: VTree, f: Table, context: Context): Sdd {
     const right = vtree.right;
     context.frame(
         `Split {${vars.join(", ")}} into left {${left.variables.join(", ")}} and right {${right.variables.join(", ")}}.`,
-        2,
+        1,
         [`left: ${left.variables.join(",")}`, `right: ${right.variables.join(",")}`],
         new Map([[0, "comparing"]]),
         { elements: 0 },
@@ -255,7 +255,7 @@ function build(vtree: VTree, f: Table, context: Context): Sdd {
         groups.set(key, [...(groups.get(key) ?? []), assignment]);
         context.frame(
             `Left assignment ${assignment.toString(2).padStart(left.variables.length, "0")} gives cofactor ${key} over the right variables.`,
-            3,
+            2,
             [`assignment: ${assignment}`, `cofactor: ${key}`],
             new Map([[1, "comparing"]]),
             { groups: groups.size },
@@ -265,7 +265,7 @@ function build(vtree: VTree, f: Table, context: Context): Sdd {
     for (const [key, masks] of groups) {
         context.frame(
             `Group ${key} collects left assignment(s) {${masks.join(", ")}} that share one cofactor.`,
-            4,
+            2,
             [`group: ${key}`, `assignments: ${masks.join(",")}`],
             new Map([[0, "active"]]),
             { groups: groups.size },
@@ -278,7 +278,7 @@ function build(vtree: VTree, f: Table, context: Context): Sdd {
         if (!pattern.some(Boolean)) {
             context.frame(
                 `Group ${key} has the all-false cofactor, so its element is dropped during compression.`,
-                7,
+                5,
                 [`group: ${key}`, "dropped: false sub"],
                 new Map([[1, "error"]]),
                 { elements: elements.length },
@@ -287,7 +287,7 @@ function build(vtree: VTree, f: Table, context: Context): Sdd {
         }
         context.frame(
             `Element for group ${key}: prime covers ${masks.length} left assignment(s), sub is ${key}.`,
-            5,
+            3,
             [`prime: ${masks.join(",")}`, `sub: ${key}`],
             new Map([
                 [0, "active"],
@@ -297,28 +297,42 @@ function build(vtree: VTree, f: Table, context: Context): Sdd {
         );
         context.frame(
             `Recursing into the prime over the left vtree {${left.variables.join(", ")}}.`,
-            6,
+            4,
             [`build prime for ${key}`],
             new Map([[0, "highlight"]]),
             { elements: elements.length },
         );
         const prime = build(left, charTable(left.variables, masks, n), context);
         context.frame(
+            `Prime ${summarizeSdd(prime, context.labels)} is attached to the element.`,
+            5,
+            [`prime: ${summarizeSdd(prime, context.labels)}`],
+            new Map([[0, "active"]]),
+            { elements: elements.length },
+        );
+        context.frame(
             `Recursing into the sub over the right vtree {${right.variables.join(", ")}}.`,
-            6,
+            4,
             [`build sub for ${key}`],
             new Map([[0, "highlight"]]),
             { elements: elements.length },
         );
         const sub = build(right, subTable(pattern, right.variables, n), context);
         elements.push({ prime, sub });
+        context.frame(
+            `Sub ${summarizeSdd(sub, context.labels)} is attached; the element for group ${key} is complete.`,
+            5,
+            [`sub: ${summarizeSdd(sub, context.labels)}`],
+            new Map([[0, "active"]]),
+            { elements: elements.length },
+        );
     }
 
     if (elements.length === 1 && isTrue((elements[0] as { prime: Sdd }).prime)) {
         const only = elements[0] as { prime: Sdd; sub: Sdd };
         context.frame(
             "The single prime is true, so the element collapses to its sub.",
-            7,
+            5,
             ["prime: true", `result: ${summarizeSdd(only.sub, context.labels)}`],
             new Map([[1, "sorted"]]),
             { elements: 1 },
@@ -328,7 +342,7 @@ function build(vtree: VTree, f: Table, context: Context): Sdd {
 
     context.frame(
         `Compressed normal form at this node has ${elements.length} element(s): ${elements.map((element) => `(${summarizeSdd(element.prime, context.labels)} & ${summarizeSdd(element.sub, context.labels)})`).join(" | ")}.`,
-        7,
+        5,
         elements.map(
             (element) =>
                 `${summarizeSdd(element.prime, context.labels)} -> ${summarizeSdd(element.sub, context.labels)}`,
@@ -387,7 +401,7 @@ export function compileSdd(
 
     context.frame(
         `Done: the canonical SDD is ${summarizeSdd(sdd, labels)}.`,
-        8,
+        6,
         [
             `result: ${summarizeSdd(sdd, labels)}`,
             `elements: ${sdd.kind === "decision" ? sdd.elements.length : 0}`,
@@ -429,13 +443,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with a vtree over the variables and the target truth table",
-        "at a leaf vtree for variable x: return x, not x, true, or false",
-        "at an internal vtree: split its variables into a left and right part",
-        "for each assignment of the left variables, compute the cofactor over the right",
-        "group left assignments whose cofactors are identical",
-        "each group becomes an element: prime covers the group, sub is the shared cofactor",
+        "split the node's variables into a left and right part",
+        "for each left assignment compute the cofactor, then group identical ones",
+        "each group becomes an element: prime covers the group, sub is the cofactor",
         "recursively build the prime over the left vtree and the sub over the right",
-        "compress: drop false subs, collapse a true prime into its sub",
+        "attach them: drop a false sub, collapse a true prime, record the element",
         "done: the canonical sentential decision diagram represents the function",
     ],
     education: {

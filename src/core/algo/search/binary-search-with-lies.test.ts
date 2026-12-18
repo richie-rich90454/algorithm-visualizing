@@ -51,12 +51,7 @@ describe("BinarySearchWithLies", () => {
     });
 
     it("tolerates zero or one lie for present and absent targets", () => {
-        const arrays = [
-            [1],
-            [1, 2],
-            [1, 3, 5, 7, 9],
-            [2, 4, 6, 8, 10, 12],
-        ];
+        const arrays = [[1], [1, 2], [1, 3, 5, 7, 9], [2, 4, 6, 8, 10, 12]];
         const liePositions = [-1, 0, 1, 2, 3, 5, 10];
 
         for (const array of arrays) {

@@ -37,7 +37,11 @@ describe("transpose-sequential-search", () => {
             const frames = framesFor(items, queries);
             const byQuery = new Map<number, boolean>();
             for (const f of frames) {
-                if (f.codeLineNumber === 5 && typeof f.meta.queryIndex === "number" && f.meta.queryIndex < queries.length) {
+                if (
+                    f.codeLineNumber === 5 &&
+                    typeof f.meta.queryIndex === "number" &&
+                    f.meta.queryIndex < queries.length
+                ) {
                     byQuery.set(f.meta.queryIndex, f.meta.found as boolean);
                 }
             }

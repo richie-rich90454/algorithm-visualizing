@@ -42,13 +42,7 @@
  *   - The average over edges is invariant under relabeling the vertices.
  */
 
-import type {
-    AlgorithmModule,
-    EntityState,
-    MetaValue,
-    VisualEdge,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualFrame } from "@/types";
 import { makeGraphNodes } from "./graph-util";
 
 const ALPHA = 0.5;
@@ -86,7 +80,10 @@ function minCostFlow(graph: FlowEdge[][], source: number, sink: number, required
             const edges = graph[u] ?? [];
             for (let i = 0; i < edges.length; i += 1) {
                 const edge = edges[i] as FlowEdge;
-                if (edge.cap > EPS && (dist[u] as number) + edge.cost < (dist[edge.to] as number) - 1e-15) {
+                if (
+                    edge.cap > EPS &&
+                    (dist[u] as number) + edge.cost < (dist[edge.to] as number) - 1e-15
+                ) {
                     dist[edge.to] = (dist[u] as number) + edge.cost;
                     prevNode[edge.to] = u;
                     prevEdge[edge.to] = i;
@@ -125,7 +122,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["D"],
     };
 
-    const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])].sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const index = new Map(vertices.map((v, i) => [v, i]));
     const n = vertices.length;
     const neighbors: Array<Set<number>> = Array.from({ length: n }, () => new Set<number>());
@@ -223,7 +222,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             let state: EntityState = "unvisited";
             if (current !== null) {
                 if (v === current[0] || v === current[1]) state = "comparing";
-                else if (neighbors[current[0]]?.has(v) || neighbors[current[1]]?.has(v)) state = "visited";
+                else if (neighbors[current[0]]?.has(v) || neighbors[current[1]]?.has(v))
+                    state = "visited";
             }
             if (done.has(v)) state = "sorted";
             return { ...node, state };
@@ -251,10 +251,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield render("Shortest-path distances are ready for the transport step.", 1, null, new Set(), {
         edges: edges.length,
-        diameter: Math.max(
-            0,
-            ...distance.flatMap((row) => row.filter((d) => Number.isFinite(d))),
-        ),
+        diameter: Math.max(0, ...distance.flatMap((row) => row.filter((d) => Number.isFinite(d)))),
     });
 
     const curvatures: number[] = [];
@@ -288,7 +285,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
     }
 
-    const average = curvatures.length > 0 ? curvatures.reduce((s, k) => s + k, 0) / curvatures.length : 0;
+    const average =
+        curvatures.length > 0 ? curvatures.reduce((s, k) => s + k, 0) / curvatures.length : 0;
     yield render(`Done – mean Ollivier-Ricci curvature ${average.toFixed(4)}.`, 5, null, touched, {
         averageCurvature: average,
         curvatures: curvatures.map((k) => Math.round(k * 1e6) / 1e6),

@@ -70,7 +70,9 @@ describe("chsh-game", () => {
         expect(expected).toBeCloseTo((2 + Math.SQRT2) / 4, 12);
         expect(Number(final.meta["average"])).toBeCloseTo(expected, 12);
         expect(Number(final.meta["average"])).toBeGreaterThan(0.75);
-        expect(Number(final.meta["average"])).toBeLessThanOrEqual(Number(final.meta["bound"]) + 1e-12);
+        expect(Number(final.meta["average"])).toBeLessThanOrEqual(
+            Number(final.meta["bound"]) + 1e-12,
+        );
     });
 
     it("references every pseudocode line across the default run", () => {

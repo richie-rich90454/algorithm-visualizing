@@ -36,18 +36,20 @@ function covers(node: number, mode: number): boolean {
     return mode >= node - lowbit(node) + 1 && mode <= node;
 }
 
-function makeCells(
-    modes: number,
-    paritySet: number[],
-    updateSet: number[],
-): VisualEntity[] {
+function makeCells(modes: number, paritySet: number[], updateSet: number[]): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let node = 1; node <= modes; node += 1) {
         for (let mode = 1; mode <= modes; mode += 1) {
             const inside = covers(node, mode);
             const inParity = paritySet.includes(node);
             const inUpdate = updateSet.includes(node);
-            const state: EntityState = inUpdate ? "comparing" : inParity ? "active" : inside ? "visited" : "idle";
+            const state: EntityState = inUpdate
+                ? "comparing"
+                : inParity
+                  ? "active"
+                  : inside
+                    ? "visited"
+                    : "idle";
             cells.push({
                 id: `cell-${node}-${mode}`,
                 type: "cell",
@@ -67,8 +69,12 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { modes?: number; target?: number; occupation?: number[] } | null) ?? {};
-    const modes = Math.min(16, Math.max(4, Math.floor(task.modes ?? 8)));
-    const target = Math.min(modes, Math.max(1, Math.floor(task.target ?? 6)));
+    const modes = Number.isFinite(task.modes)
+        ? Math.min(16, Math.max(4, Math.floor(Number(task.modes))))
+        : 8;
+    const target = Number.isFinite(task.target)
+        ? Math.min(modes, Math.max(1, Math.floor(Number(task.target))))
+        : Math.min(modes, 6);
     const occupation: number[] = Array.from({ length: modes }, (_, index) => {
         const supplied = task.occupation?.[index];
         return typeof supplied === "number" ? (supplied % 2 === 0 ? 0 : 1) : index % 2;
@@ -94,7 +100,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const paritySum = (): number => paritySet.reduce((sum, node) => sum + nodeParity(node), 0) % 2;
 
-    const frame = (line: number, description: string, meta: Record<string, number | string | boolean | number[]>): VisualFrame => ({
+    const frame = (
+        line: number,
+        description: string,
+        meta: Record<string, number | string | boolean | number[]>,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeCells(modes, paritySet, updateSet),
         edges: [],
@@ -116,10 +126,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         target,
     });
 
-    yield frame(1, "Fenwick tree: node k covers modes k - lowbit(k) + 1 through k, so the ranges nest by binary structure.", {
-        phase: "tree",
-        modes,
-    });
+    yield frame(
+        1,
+        "Fenwick tree: node k covers modes k - lowbit(k) + 1 through k, so the ranges nest by binary structure.",
+        {
+            phase: "tree",
+            modes,
+        },
+    );
 
     yield frame(
         2,
@@ -135,17 +149,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let node = target - 1;
     while (node > 0) {
         paritySet.push(node);
-        yield frame(4, `Add node ${node} to the parity set; next query index is ${node - lowbit(node)}.`, {
-            phase: "parity-step",
-            node,
-            next: node - lowbit(node),
-        });
+        yield frame(
+            4,
+            `Add node ${node} to the parity set; next query index is ${node - lowbit(node)}.`,
+            {
+                phase: "parity-step",
+                node,
+                next: node - lowbit(node),
+            },
+        );
         node -= lowbit(node);
     }
-    yield frame(4, `The query path reached zero, so the parity set is {${paritySet.join(", ")}} with ${paritySet.length} node(s).`, {
-        phase: "parity-end",
-        parityWeight: paritySet.length,
-    });
+    yield frame(
+        4,
+        `The query path reached zero, so the parity set is {${paritySet.join(", ")}} with ${paritySet.length} node(s).`,
+        {
+            phase: "parity-end",
+            parityWeight: paritySet.length,
+        },
+    );
 
     yield frame(5, `Update set for mode ${target}: start the update path at ${target}.`, {
         phase: "update-start",
@@ -155,17 +177,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     node = target;
     while (node <= modes) {
         updateSet.push(node);
-        yield frame(6, `Add node ${node} to the update set; next update index is ${node + lowbit(node)}.`, {
-            phase: "update-step",
-            node,
-            next: node + lowbit(node),
-        });
+        yield frame(
+            6,
+            `Add node ${node} to the update set; next update index is ${node + lowbit(node)}.`,
+            {
+                phase: "update-step",
+                node,
+                next: node + lowbit(node),
+            },
+        );
         node += lowbit(node);
     }
-    yield frame(6, `The update path left the tree, so the update set is {${updateSet.join(", ")}} with ${updateSet.length} node(s).`, {
-        phase: "update-end",
-        updateWeight: updateSet.length,
-    });
+    yield frame(
+        6,
+        `The update path left the tree, so the update set is {${updateSet.join(", ")}} with ${updateSet.length} node(s).`,
+        {
+            phase: "update-end",
+            updateWeight: updateSet.length,
+        },
+    );
 
     yield frame(
         7,

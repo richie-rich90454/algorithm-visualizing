@@ -64,9 +64,14 @@ function visible(
         const t = s / samples;
         const r = ar + t * (br - ar);
         const c = ac + t * (bc - ac);
+        const ri = Math.floor(r);
+        const ci = Math.floor(c);
+        // Nearest-cell sampling can land in the observer's or target's own
+        // cell; those are the segment endpoints, not occluders.
+        if ((ri === obsR && ci === obsC) || (ri === targetR && ci === targetC)) continue;
         const line = h0 + t * (h1 - h0);
         if (sampleHeight(heights, r, c) > line + 1e-9) {
-            return { ok: false, blocker: [Math.floor(r), Math.floor(c)] };
+            return { ok: false, blocker: [ri, ci] };
         }
     }
     return { ok: true, blocker: null };
@@ -74,22 +79,22 @@ function visible(
 
 /** The viewshed generator. Input: `{ heights, observer, eyeHeight, radius }`. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        heights?: Grid;
-        observer?: [number, number];
-        eyeHeight?: number;
-        radius?: number;
-    } | null) ?? {};
-    const heights: Grid =
-        task.heights ?? [
-            [0, 1, 1, 1, 1, 1, 1],
-            [0, 1, 2, 2, 2, 2, 2],
-            [0, 1, 2, 3, 3, 3, 3],
-            [0, 1, 2, 3, 4, 4, 4],
-            [0, 1, 2, 3, 4, 5, 5],
-            [0, 1, 2, 3, 4, 5, 6],
-            [0, 1, 2, 3, 4, 5, 6],
-        ];
+    const task =
+        (input as {
+            heights?: Grid;
+            observer?: [number, number];
+            eyeHeight?: number;
+            radius?: number;
+        } | null) ?? {};
+    const heights: Grid = task.heights ?? [
+        [0, 1, 1, 1, 1, 1, 1],
+        [0, 1, 2, 2, 2, 2, 2],
+        [0, 1, 2, 3, 3, 3, 3],
+        [0, 1, 2, 3, 4, 4, 4],
+        [0, 1, 2, 3, 4, 5, 5],
+        [0, 1, 2, 3, 4, 5, 6],
+        [0, 1, 2, 3, 4, 5, 6],
+    ];
     const rows = heights.length;
     const cols = heights[0]?.length ?? 0;
     const observer: [number, number] = task.observer ?? [0, 0];
@@ -164,11 +169,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 target: [r, c],
             });
             step += 1;
-            yield snapshot(
-                `Compare terrain height with the rising sight line at each sample.`,
-                2,
-                { target: [r, c] },
-            );
+            yield snapshot(`Compare terrain height with the rising sight line at each sample.`, 2, {
+                target: [r, c],
+            });
             step += 1;
         }
         const result = visible(heights, obsR, obsC, r, c, eye);

@@ -81,12 +81,20 @@ function normalCdf(z: number): number {
     const x = Math.abs(z) / Math.SQRT2;
     const t = 1 / (1 + 0.3275911 * x);
     const poly =
-        (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+            0.254829592) *
+        t;
     const erf = 1 - poly * Math.exp(-x * x);
     return z >= 0 ? 0.5 * (1 + erf) : 0.5 * (1 - erf);
 }
 
-function blackScholesCall(spot: number, strike: number, time: number, rate: number, volatility: number): number {
+function blackScholesCall(
+    spot: number,
+    strike: number,
+    time: number,
+    rate: number,
+    volatility: number,
+): number {
     const root = volatility * Math.sqrt(time);
     if (root <= 0) return Math.max(0, spot - strike * Math.exp(-rate * time));
     const d1 = (Math.log(spot / strike) + (rate + 0.5 * volatility * volatility) * time) / root;
@@ -95,7 +103,8 @@ function blackScholesCall(spot: number, strike: number, time: number, rate: numb
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const { spot, strike, time, rate, volatility, jumpIntensity, jumpMean, jumpVolatility } = normalize(input);
+    const { spot, strike, time, rate, volatility, jumpIntensity, jumpMean, jumpVolatility } =
+        normalize(input);
     const lambdaT = jumpIntensity * time;
     const compensator = Math.exp(jumpMean + 0.5 * jumpVolatility * jumpVolatility) - 1;
     const drift = rate - jumpIntensity * compensator;
@@ -110,7 +119,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let currentN = -1;
     let step = 0;
 
-    const frame = (description: string, line: number, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        description: string,
+        line: number,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = Array.from({ length: MAX_TERMS }, (_, index) => {
             const value = contributions[index] ?? 0;
             let state: EntityState = "idle";
@@ -178,11 +191,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const variance = volatility * volatility + (n * jumpVolatility * jumpVolatility) / time;
         const sigmaN = Math.sqrt(variance);
         volatilities.push(sigmaN);
-        yield frame(`Effective volatility sigma_${n} = sqrt(sigma^2 + n sigmaJ^2 / T) = ${sigmaN.toFixed(6)}.`, 4, { n });
+        yield frame(
+            `Effective volatility sigma_${n} = sqrt(sigma^2 + n sigmaJ^2 / T) = ${sigmaN.toFixed(6)}.`,
+            4,
+            { n },
+        );
 
         const rateN = drift + (n * (jumpMean + 0.5 * jumpVolatility * jumpVolatility)) / time;
         rates.push(rateN);
-        yield frame(`Effective rate r_${n} = r - lambda k + n (muJ + sigmaJ^2 / 2) / T = ${rateN.toFixed(6)}.`, 5, { n });
+        yield frame(
+            `Effective rate r_${n} = r - lambda k + n (muJ + sigmaJ^2 / 2) / T = ${rateN.toFixed(6)}.`,
+            5,
+            { n },
+        );
 
         const bs = blackScholesCall(spot, strike, time, rateN, sigmaN);
         bsValues.push(bs);
@@ -201,16 +222,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             truncated
                 ? `Weight ${weight.toExponential(3)} is below epsilon ${EPSILON}; truncate the series.`
                 : `Weight ${weight.toExponential(3)} is still significant; take another term.`,
-            7,
+            6,
             { n, truncated },
         );
         if (truncated) break;
     }
 
     currentN = -1;
-    yield frame(`Done: European call price ${price.toFixed(6)} from ${contributions.length} Poisson term(s).`, 8, {
-        price,
-    });
+    yield frame(
+        `Done: European call price ${price.toFixed(6)} from ${contributions.length} Poisson term(s).`,
+        7,
+        {
+            price,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -228,8 +253,7 @@ const module: AlgorithmModule = {
         "for n = 0, 1, 2, ...",
         "set sigma_n^2 = sigma^2 + n * sigmaJ^2 / T",
         "set r_n = r - lambda * k + n * (muJ + sigmaJ^2 / 2) / T",
-        "add weight_n * black-scholes(S, K, T, r_n, sigma_n) to the price",
-        "stop when the Poisson weight is below epsilon",
+        "add weight_n * black-scholes(S, K, T, r_n, sigma_n) to the price; stop when the Poisson weight is below epsilon",
         "done: return the summed call price",
     ],
     education: {

@@ -35,7 +35,7 @@ import { makeGraphEdges, makeGraphNodes } from "./graph-util";
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { graph?: Record<string, string[]> } | null) ?? {};
-    const adjacency: Record<string, string[]> = task.graph ?? {
+    const raw: Record<string, string[]> = task.graph ?? {
         A: ["B", "C"],
         B: ["A", "C"],
         C: ["A", "B", "D"],
@@ -44,7 +44,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         F: ["D", "E"],
     };
 
-    const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
+    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])];
+    const adjacency: Record<string, string[]> = {};
+    for (const label of labels) adjacency[label] = [];
+    for (const [u, targets] of Object.entries(raw)) {
+        for (const v of targets) {
+            if (u === v || !adjacency[u] || !adjacency[v]) continue;
+            if (!adjacency[u].includes(v)) adjacency[u].push(v);
+            if (!adjacency[v].includes(u)) adjacency[v].push(u);
+        }
+    }
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);
     const edges = makeGraphEdges(adjacency);
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -82,6 +91,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const deg = new Map(labels.map((v) => [v, (adjacency[v] ?? []).length]));
     const comm = new Map(labels.map((v) => [v, v]));
     const q = (): number => {
+        if (m === 0) return 0;
         let s = 0;
         for (const u of labels)
             for (const v of adjacency[u] ?? []) if (comm.get(u) === comm.get(v)) s += 1;
@@ -101,6 +111,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     let moved = true;
     let guard = 0;
+    let displayCap = false;
     while (moved && guard < 4) {
         moved = false;
         guard += 1;
@@ -129,14 +140,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     community: bestC,
                 });
                 step += 1;
-                if (step > 12) break;
+                if (step > 12) {
+                    displayCap = true;
+                    break;
+                }
             }
         }
-        if (step > 12) break;
+        if (displayCap) break;
     }
-    yield snap("No community move improves modularity – phase 1 converged.", 2, {
-        modularity: Math.round(q() * 1000) / 1000,
-    });
+    yield snap(
+        displayCap
+            ? "Display cap reached; phase 1 stopped before convergence."
+            : moved
+              ? "Round cap reached; phase 1 stopped before convergence."
+              : "No community move improves modularity – phase 1 converged.",
+        2,
+        {
+            modularity: Math.round(q() * 1000) / 1000,
+            converged: !moved && !displayCap,
+            capped: moved || displayCap,
+        },
+    );
     step += 1;
     const groups = new Map<string, string[]>();
     for (const v of labels) {
@@ -156,32 +180,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         3,
         { communities: groups.size },
     );
+    step += 1;
     yield snap("Done: aggregated communities at their modularity.", 4, {
         communities: groups.size,
     });
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Louvain finds communities by greedily maximizing modularity, which rewards dense internal links beyond chance expectation. Phase one moves each vertex to the neighboring community giving the largest modularity gain until no move helps. Phase two aggregates communities into super-vertices and repeats.",
-        "invariants": [
+        intuition:
+            "Louvain finds communities by greedily maximizing modularity, which rewards dense internal links beyond chance expectation. Phase one moves each vertex to the neighboring community giving the largest modularity gain until no move helps. Phase two aggregates communities into super-vertices and repeats.",
+        invariants: [
             "Modularity never decreases after an accepted move.",
             "Phase one ends when no single vertex move improves modularity.",
-            "Aggregation preserves modularity so phase two optimizes the same objective."
+            "Aggregation preserves modularity so phase two optimizes the same objective.",
         ],
-        "correctness": "Each accepted move increases modularity, and phase one terminates because modularity is bounded above. Aggregation is modularity-preserving, so repeating the two phases is a valid coordinate ascent on modularity. The final partition is a local maximum, which is the guarantee Louvain provides.",
-        "complexityRationale": "Few passes over V and E are typical, giving about O(V log V) time in practice, with O(V + E) space for communities, degrees, and adjacency.",
-        "uses": [
+        correctness:
+            "Each accepted move increases modularity, and phase one terminates because modularity is bounded above. Aggregation is modularity-preserving, so repeating the two phases is a valid coordinate ascent on modularity. The final partition is a local maximum, which is the guarantee Louvain provides.",
+        complexityRationale:
+            "Few passes over V and E are typical, giving about O(V log V) time in practice, with O(V + E) space for communities, degrees, and adjacency.",
+        uses: [
             "Community detection in large social and information networks",
             "Segmenting graphs in biological and citation data",
-            "A fast modularity-optimization baseline"
+            "A fast modularity-optimization baseline",
         ],
-        "references": [
+        references: [
             "Blondel et al., Fast Unfolding of Communities in Large Networks (2008)",
-            "Newman and Girvan, Finding and Evaluating Community Structure in Networks (2004)"
+            "Newman and Girvan, Finding and Evaluating Community Structure in Networks (2004)",
         ],
-        "workedExample": "On the barbell graph, phase one evaluates moves and finds that grouping A, B, C raises modularity, as does grouping D, E, F, while moving across the bridge lowers it. The algorithm stops with those two communities at high modularity."
+        workedExample:
+            "On the barbell graph, phase one evaluates moves and finds that grouping A, B, C raises modularity, as does grouping D, E, F, while moving across the bridge lowers it. The algorithm stops with those two communities at high modularity.",
     },
     id: "louvain-community-detection",
     name: "Louvain Community Detection",

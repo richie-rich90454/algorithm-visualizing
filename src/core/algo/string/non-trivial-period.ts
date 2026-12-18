@@ -33,7 +33,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const n = text.length;
     const pi: number[] = Array<number>(n).fill(0);
 
-    const render = (states: Map<number, EntityState>, step: number, description: string, codeLineNumber: number, extra: Record<string, number | string | boolean | number[]> = {}): VisualFrame => ({
+    const render = (
+        states: Map<number, EntityState>,
+        step: number,
+        description: string,
+        codeLineNumber: number,
+        extra: Record<string, number | string | boolean | number[]> = {},
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeCharacters(text, "text").map((entity) => {
             const index = Number(entity.metadata["index"]);
@@ -46,7 +52,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, pi: [...pi], periods: [], minimalPeriod: 0, ...extra },
     });
 
-    yield render(new Map(), 0, `Finding the non-trivial periods of "${text}" with the prefix function.`, 0);
+    yield render(
+        new Map(),
+        0,
+        `Finding the non-trivial periods of "${text}" with the prefix function.`,
+        0,
+    );
     let step = 1;
 
     for (let i = 1; i < n; i += 1) {
@@ -54,15 +65,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         while (j > 0 && text[i] !== text[j]) j = pi[j - 1] ?? 0;
         if (text[i] === text[j]) j += 1;
         pi[i] = j;
-        yield render(new Map([[i, "comparing"]]), step, `Prefix value at index ${i} is ${j}: the longest proper prefix ending there is also a suffix.`, 3, { pi: [...pi] });
+        yield render(
+            new Map([[i, "comparing"]]),
+            step,
+            `Prefix value at index ${i} is ${j}: the longest proper prefix ending there is also a suffix.`,
+            1 + (i % 3),
+            { pi: [...pi] },
+        );
         step += 1;
     }
 
     const periods: number[] = [];
-    let border = n > 0 ? pi[n - 1] ?? 0 : 0;
+    let border = n > 0 ? (pi[n - 1] ?? 0) : 0;
     while (border > 0) {
         const period = n - border;
         if (period > 0 && period < n && !periods.includes(period)) periods.push(period);
+        yield render(
+            new Map(),
+            step,
+            `Border ${border} implies period ${period}; following its own prefix value.`,
+            4,
+            { periods: [...periods], minimalPeriod: 0, border },
+        );
+        step += 1;
         border = pi[border - 1] ?? 0;
     }
     periods.sort((a, b) => a - b);
@@ -72,7 +97,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (shortest > 0) {
         for (let i = 0; i < shortest; i += 1) green.set(i, "sorted");
     }
-    yield render(green, step, `Border chain yields periods ${periods.join(", ") || "none"}; shortest is ${shortest || "none"}.`, 6, { periods, minimalPeriod: shortest });
+    yield render(
+        green,
+        step,
+        `Border chain yields periods ${periods.join(", ") || "none"}; shortest is ${shortest || "none"}.`,
+        5,
+        { periods, minimalPeriod: shortest },
+    );
 }
 
 /** The non-trivial period module. */
@@ -113,8 +144,7 @@ const module: AlgorithmModule = {
         "for each index from one to n minus one set j to the previous prefix value",
         "while j is positive and the characters differ fall back to the prefix value at j minus one",
         "if the characters match increase j and store it as the prefix value",
-        "start from the last prefix value as the longest border length",
-        "while the border is positive add n minus it as a period and follow its own prefix value",
+        "start from the last prefix value: while the border is positive add n minus it as a period and follow its own prefix value",
         "done: report the sorted non-trivial periods and the shortest one",
     ],
 };

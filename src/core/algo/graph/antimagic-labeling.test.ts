@@ -3,13 +3,26 @@ import type { VisualFrame } from "@/types";
 import antimagic from "./antimagic-labeling";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const VERTICES = ["A", "B", "C", "D"];
 const EDGES: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"], ["A", "C"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "A"],
+    ["A", "C"],
 ];
 
 /** Independent oracle: recursive permutation search with a Set of sums. */

@@ -118,7 +118,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const key = task.key ?? [0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08];
     const rounds = Math.max(1, Math.min(16, Math.floor(Number(task.rounds) || 6)));
     const mode = task.mode === "decrypt" ? "decrypt" : "encrypt";
-    let [left, right] = toWords([...(task.block ?? [0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef])]);
+    let [left, right] = toWords([
+        ...(task.block ?? [0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef]),
+    ]);
     const tables = expandKey(key, rounds);
     let step = 0;
 
@@ -129,7 +131,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Starting CAST-256-style ${mode} with ${rounds} Feistel round(s) and four generated S-boxes.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { step: 0, mode, rounds, sboxWords: tables.sboxes.flat().length, output: fromWords(left, right) },
+        meta: {
+            step: 0,
+            mode,
+            rounds,
+            sboxWords: tables.sboxes.flat().length,
+            output: fromWords(left, right),
+        },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(fromWords(left, right), "visited"),
+        edges: [],
+        description: `Pack eight block bytes into two 32-bit halves L=0x${left.toString(16)} and R=0x${right.toString(16)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { step, mode, rounds, left, right, output: fromWords(left, right) },
     };
     step += 1;
 
@@ -139,21 +158,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : Array.from({ length: rounds }, (_, index) => rounds - 1 - index);
     for (const round of order) {
         const roundKey = tables.roundKeys[round] ?? 0;
+        let mixed: number;
         if (mode === "encrypt") {
-            const mixed = (right ^ fFunction(tables.sboxes, left, roundKey)) >>> 0;
+            mixed = (right ^ fFunction(tables.sboxes, left, roundKey)) >>> 0;
+            yield {
+                stepNumber: step,
+                entities: makeBars(fromWords(left, right), "active"),
+                edges: [],
+                description: `Round ${round + 1}: add round key, rotate the sum by a data-derived amount, and combine four S-box lookups.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { step, round: round + 1, output: fromWords(left, right) },
+            };
+            step += 1;
             right = left;
             left = mixed;
         } else {
-            const originalRight = (left ^ fFunction(tables.sboxes, right, roundKey)) >>> 0;
+            mixed = (left ^ fFunction(tables.sboxes, right, roundKey)) >>> 0;
+            yield {
+                stepNumber: step,
+                entities: makeBars(fromWords(left, right), "active"),
+                edges: [],
+                description: `Inverse round ${round + 1}: add round key, rotate the sum by a data-derived amount, and combine four S-box lookups.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: { step, round: round + 1, output: fromWords(left, right) },
+            };
+            step += 1;
             left = right;
-            right = originalRight;
+            right = mixed;
         }
         yield {
             stepNumber: step,
             entities: makeBars(fromWords(left, right), "active"),
             edges: [],
-            description: `${mode === "encrypt" ? "Round" : "Inverse round"} ${round + 1}: rotate the keyed sum by a data-derived amount and mix F(L) into R, then swap.`,
-            codeLineNumber: 2,
+            description: `XOR the round result into R and swap L and R: L=0x${left.toString(16)}, R=0x${right.toString(16)}.`,
+            codeLineNumber: 3,
             layout: "array",
             meta: { step, round: round + 1, output: fromWords(left, right) },
         };
@@ -165,7 +205,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(output, "sorted"),
         edges: [],
-        description: `Finished CAST-256-style ${mode}; output ${output.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
+        description: `Unpack the two halves into eight output bytes: ${output.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: { step, mode, rounds, output },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(output, "sorted"),
+        edges: [],
+        description: `Emit the ${mode === "encrypt" ? "ciphertext" : "recovered plaintext"} ${output.map((value) => value.toString(16).padStart(2, "0")).join("")}.`,
         codeLineNumber: 5,
         layout: "array",
         meta: { step, mode, rounds, output, done: true },
@@ -212,12 +263,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "generate four S-boxes and one round key per round from the secret key",
         "pack eight block bytes into two 32-bit halves L and R",
-        "for each encryption round add the round key to R",
-        "rotate the sum left by a number of bits taken from the sum itself",
-        "look up its four bytes in four S-boxes and combine them with XOR, subtract, and add",
-        "XOR that result into R and swap L and R",
-        "decryption reverses the rounds with the mirror half update",
+        "each round: add the round key, rotate by a data-derived amount, combine four S-box lookups",
+        "XOR that result into R and swap L and R (decryption mirrors the update)",
         "unpack the two halves into eight output bytes",
+        "emit the ciphertext or recovered plaintext",
     ],
 };
 

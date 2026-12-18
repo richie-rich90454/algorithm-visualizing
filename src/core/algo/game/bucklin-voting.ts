@@ -76,7 +76,13 @@ function makeCells(
                 y: 0,
                 width: 0,
                 height: 0,
-                metadata: { row: v, col: c, voter: v, candidate: c, rank: Number.isFinite(rank) ? rank : -1 },
+                metadata: {
+                    row: v,
+                    col: c,
+                    voter: v,
+                    candidate: c,
+                    rank: Number.isFinite(rank) ? rank : -1,
+                },
             });
         }
     }
@@ -99,12 +105,24 @@ function makeCells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { ballots?: number[][]; candidates?: number } | null) ?? {};
-    const ballots: number[][] = Array.isArray(task.ballots) && task.ballots.length > 0
-        ? task.ballots.map((b) => (Array.isArray(b) ? b.filter((x) => Number.isInteger(x)) : []))
-        : [[0, 1, 2], [0, 2, 1], [1, 0, 2], [2, 1, 0], [1, 2, 0]];
+    const ballots: number[][] =
+        Array.isArray(task.ballots) && task.ballots.length > 0
+            ? task.ballots.map((b) =>
+                  Array.isArray(b) ? b.filter((x) => Number.isInteger(x)) : [],
+              )
+            : [
+                  [0, 1, 2],
+                  [0, 2, 1],
+                  [1, 0, 2],
+                  [2, 1, 0],
+                  [1, 2, 0],
+              ];
     let maxSeen = -1;
     for (const ballot of ballots) for (const c of ballot) maxSeen = Math.max(maxSeen, c);
-    const m = Math.max(2, typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1);
+    const m = Math.max(
+        2,
+        typeof task.candidates === "number" ? Math.floor(task.candidates) : maxSeen + 1,
+    );
     const result = tallyBucklin(ballots, m);
     const rows = ballots.length + 1;
     let step = 0;
@@ -119,11 +137,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows, cols: m, majority: result.majority, winners: [], level: -1 },
     };
     step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(ballots, m, new Array<number>(m).fill(0), new Set(), new Set()),
+        edges: [],
+        description: `Majority threshold: half of ${ballots.length} ballots rounded up plus one is ${result.majority}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows, cols: m, majority: result.majority, winners: [], level: -1 },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(ballots, m, new Array<number>(m).fill(0), new Set(), new Set()),
+        edges: [],
+        description:
+            "Process ranking levels from first place onward, adding one level of support at a time.",
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { rows, cols: m, majority: result.majority, winners: [], level: -1 },
+    };
+    step += 1;
 
     for (let level = 0; level < result.history.length; level += 1) {
         const cumulative = result.history[level] ?? [];
         const qualified = new Set<number>();
-        for (let c = 0; c < m; c += 1) if ((cumulative[c] ?? 0) >= result.majority) qualified.add(c);
+        for (let c = 0; c < m; c += 1)
+            if ((cumulative[c] ?? 0) >= result.majority) qualified.add(c);
         yield {
             stepNumber: step,
             entities: makeCells(ballots, m, cumulative, qualified, new Set()),
@@ -131,11 +171,54 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Level ${level}: cumulative counts [${cumulative.join(", ")}]${qualified.size > 0 ? " reach a majority" : " fall short of a majority"}.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { rows, cols: m, majority: result.majority, winners: [], level, cumulative: [...cumulative] },
+            meta: {
+                rows,
+                cols: m,
+                majority: result.majority,
+                winners: [],
+                level,
+                cumulative: [...cumulative],
+            },
         };
         step += 1;
-        if (qualified.size > 0 && result.level === level) break;
+        if (qualified.size > 0 && result.level === level) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(ballots, m, cumulative, qualified, new Set()),
+                edges: [],
+                description: `Candidate(s) ${[...qualified].join(", ")} reached the majority at level ${level}, so the level loop stops.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows,
+                    cols: m,
+                    majority: result.majority,
+                    winners: [],
+                    level,
+                    cumulative: [...cumulative],
+                },
+            };
+            step += 1;
+            break;
+        }
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(ballots, m, result.cumulative, new Set(), new Set(result.winners)),
+        edges: [],
+        description: `Among qualified candidates choose the largest cumulative count; winners are ${result.winners.join(", ")}.`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows,
+            cols: m,
+            majority: result.majority,
+            winners: [...result.winners],
+            level: result.level,
+        },
+    };
+    step += 1;
 
     yield {
         stepNumber: step,
@@ -185,7 +268,13 @@ const module: AlgorithmModule = {
     category: "game",
     complexity: { time: "O(v * m^2)", space: "O(v * m)" },
     defaultInput: {
-        ballots: [[0, 1, 2], [0, 2, 1], [1, 0, 2], [2, 1, 0], [1, 2, 0]],
+        ballots: [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+            [2, 1, 0],
+            [1, 2, 0],
+        ],
         candidates: 3,
     },
     visualType: "grid",

@@ -68,11 +68,11 @@ describe("Optimistic Gradient Descent", () => {
     it("uses a doubled first step because the previous gradient is zero", () => {
         const input = mod.defaultInput as { points: Point[]; learningRate: number; epochs: number };
         const frames = [...mod.run({ ...input, epochs: 1 })];
-        const first = frames[1];
+        const first = frames.find((frame) => frame.codeLineNumber === 3);
         expect(first).toBeDefined();
         const dw0 = input.points.reduce((a, [x, y]) => a + -y * x, 0) / input.points.length;
         expect(Number(first?.meta["w"])).toBeCloseTo(-input.learningRate * 2 * dw0, 10);
-        expect(Number(first?.meta["prevDw"])).toBeCloseTo(dw0, 10);
+        expect(Number(frames[frames.length - 1]?.meta["prevDw"])).toBeCloseTo(dw0, 10);
     });
 
     it("terminates cleanly", () => {

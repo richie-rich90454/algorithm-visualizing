@@ -103,12 +103,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Lease model with ${contenders.length} contender(s) and ${attempts.length} acquisition attempt(s); no lease is held yet.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 1, cols: contenders.length, clock: 0, holder: "", expiry: 0, accepted: false, note: "teaching model, not clock-drift safe" },
+        meta: {
+            rows: 1,
+            cols: contenders.length,
+            clock: 0,
+            holder: "",
+            expiry: 0,
+            accepted: false,
+            note: "teaching model, not clock-drift safe",
+        },
     };
     step += 1;
 
     for (const attempt of attempts) {
         clock = Math.max(clock, attempt.time);
+        const validBefore = holder !== null && clock < expiry;
+        yield {
+            stepNumber: step,
+            entities: makeCells(contenders, holder, validBefore, null),
+            edges: [],
+            description: `At time ${clock}, ${attempt.owner} requests a lease for ${attempt.duration} unit(s); current holder is ${holder ?? "none"} with expiry ${Number.isFinite(expiry) ? expiry : "none"}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                rows: 1,
+                cols: contenders.length,
+                clock,
+                holder: holder ?? "",
+                expiry: Number.isFinite(expiry) ? expiry : 0,
+            },
+        };
+        step += 1;
         const expired = clock >= expiry;
         const accepted = holder === null || expired || attempt.owner === holder;
         if (accepted) {
@@ -135,6 +160,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         };
         step += 1;
+        if (accepted) {
+            yield {
+                stepNumber: step,
+                entities: makeCells(contenders, holder, holderValid, attempt.owner),
+                edges: [],
+                description: `Lease granted to ${attempt.owner}; expiry set to request time ${attempt.time} plus ${attempt.duration} = ${expiry}.`,
+                codeLineNumber: 4,
+                layout: "grid",
+                meta: {
+                    rows: 1,
+                    cols: contenders.length,
+                    clock,
+                    holder: holder ?? "",
+                    expiry,
+                    accepted: true,
+                },
+            };
+            step += 1;
+        }
     }
 
     const holderValid = holder !== null && clock < expiry;
@@ -143,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(contenders, holder, holderValid, null),
         edges: [],
         description: `Final lease: ${holderValid ? holder + " holds until " + expiry : "no valid holder"}. At most one contender ever holds an unexpired lease.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: {
             rows: 1,
@@ -202,8 +246,7 @@ const module: AlgorithmModule = {
         "for each acquisition attempt at its request time",
         "if a different holder has an unexpired lease then deny",
         "otherwise grant the lease to the requester",
-        "set the expiry to the request time plus the duration",
-        "renewal by the current holder replaces the expiry",
+        "set the expiry to the request time plus the duration (renewal replaces it)",
         "done: report the final valid holder or none",
     ],
 };

@@ -56,7 +56,7 @@ describe("Saddlepoint Approximation", () => {
         const input = mod.defaultInput as Input;
         const frames = [...mod.run(input)];
         checkFrames(frames);
-        const compares = frames.filter((frame) => frame.codeLineNumber === 6);
+        const compares = frames.filter((frame) => frame.meta["exact"] !== undefined);
         expect(compares.length).toBe(input.targets.length);
         for (const frame of compares) {
             const x = Number(frame.meta["x"]);

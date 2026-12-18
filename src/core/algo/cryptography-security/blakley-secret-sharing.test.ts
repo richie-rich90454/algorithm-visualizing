@@ -53,7 +53,7 @@ function rank(matrix: number[][], p: number): number {
     let r = 0;
     for (let c = 0; c < (rows[0]?.length ?? 0) && r < rows.length; c += 1) {
         let pivot = r;
-        while (pivot < rows.length && ((rows[pivot]?.[c] ?? 0) % p) === 0) {
+        while (pivot < rows.length && (rows[pivot]?.[c] ?? 0) % p === 0) {
             pivot += 1;
         }
         if (pivot === rows.length) {
@@ -85,7 +85,7 @@ function firstCoordinate(matrix: number[][], b: number[], p: number, n: number):
     const rows = matrix.map((row, i) => [...row, b[i] ?? 0]);
     for (let col = 0; col < n; col += 1) {
         let pivot = col;
-        while (pivot < n && ((rows[pivot]?.[col] ?? 0) % p) === 0) {
+        while (pivot < n && (rows[pivot]?.[col] ?? 0) % p === 0) {
             pivot += 1;
         }
         const temp = rows[col];
@@ -133,7 +133,7 @@ function buildShares(input: Input): number[][] {
 }
 
 function checkFrames(frames: VisualFrame[], input: Input): void {
-    expect(frames.length).toBe(input.threshold + 2);
+    expect(frames.length).toBe(input.threshold + 7);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("matrix");

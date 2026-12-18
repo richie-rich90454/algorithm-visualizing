@@ -50,7 +50,11 @@ function makeBars(residues: number[], highlight: number): VisualEntity[] {
         type: "bar" as const,
         label: String(value),
         value,
-        state: (index === highlight ? "active" : index === residues.length - 1 ? "sorted" : "idle") as EntityState,
+        state: (index === highlight
+            ? "active"
+            : index === residues.length - 1
+              ? "sorted"
+              : "idle") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -60,7 +64,10 @@ function makeBars(residues: number[], highlight: number): VisualEntity[] {
 }
 
 /** Search for the first multiplier whose residue is a perfect square. */
-function factor(n: number, maxK: number): { factor: number; k: number; s: number; t: number; residues: number[] } | null {
+function factor(
+    n: number,
+    maxK: number,
+): { factor: number; k: number; s: number; t: number; residues: number[] } | null {
     if (n % 2 === 0) {
         return { factor: 2, k: 0, s: 0, t: 0, residues: [] };
     }
@@ -123,6 +130,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
+    yield {
+        stepNumber: step,
+        entities: makeBars([n], 0),
+        edges: [],
+        description: `Scan multipliers k = 1..${maxK}, taking s = ceil(sqrt(k*n)).`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, maxK },
+    };
+    step += 1;
+
     const result = factor(n, maxK);
     if (!result) {
         const partial = factor(n, Math.min(maxK, 20));
@@ -138,17 +156,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return;
     }
 
-    const visible = result.residues.slice(0, 16);
+    const visible = result.residues.length > 0 ? result.residues.slice(0, 16) : [result.factor];
     yield {
         stepNumber: step,
         entities: makeBars(visible, -1),
         edges: [],
-        description: result.k === 0
-            ? `${n} has an easy factor.`
-            : `After ${result.k} multiplier(s), s = ${result.s} gives residue ${result.t * result.t}, a perfect square.`,
+        description:
+            result.k === 0
+                ? `${n} has an easy factor.`
+                : `After ${result.k} multiplier(s), s = ${result.s} gives residue ${result.t * result.t}, a perfect square.`,
         codeLineNumber: 2,
         layout: "array",
         meta: { n, k: result.k, s: result.s, t: result.t, residues: result.residues.length },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: makeBars(visible, visible.length - 1),
+        edges: [],
+        description:
+            result.k === 0
+                ? `${n} is even or a perfect square, so no multiplier was needed.`
+                : `t = ${result.t} and t squared = ${result.t * result.t} equals the residue, so s squared is congruent to t squared modulo ${n}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: { n, t: result.t, square: result.t * result.t },
     };
     step += 1;
 
@@ -157,10 +190,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(visible, visible.length - 1),
         edges: [],
-        description: `Since ${result.s} squared is congruent to ${result.t} squared modulo ${n}, gcd gives factor ${result.factor}, so ${n} = ${result.factor} times ${other}.`,
-        codeLineNumber: 3,
+        description:
+            result.k === 0
+                ? `Easy factor ${result.factor}: ${n} = ${result.factor} times ${other}.`
+                : `Since ${result.s} squared is congruent to ${result.t} squared modulo ${n}, gcd gives factor ${result.factor}, so ${n} = ${result.factor} times ${other}.`,
+        codeLineNumber: 4,
         layout: "array",
-        meta: { n, factor: result.factor, other, product: result.factor * other, k: result.k, complete: true },
+        meta: {
+            n,
+            factor: result.factor,
+            other,
+            product: result.factor * other,
+            k: result.k,
+            complete: true,
+        },
     };
 }
 
@@ -199,10 +242,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "if n is even or a perfect square, return that easy factor",
         "for k from one up to a chosen bound",
-        "set m to s squared modulo n; set s to the ceiling of the square root of k times n; set t to the integer square root of m",
-        "if t squared equals m, form gcd of s minus t with n; if that gcd is a proper divisor, report it",
-        "otherwise continue with the next multiplier",
-        ],
+        "set s = ceil(sqrt(k n)) and m = s squared modulo n",
+        "set t = isqrt(m); if t squared equals m, continue, else try the next k",
+        "report gcd(s - t, n) when it is a proper divisor; otherwise continue",
+    ],
 };
 
 export default module;

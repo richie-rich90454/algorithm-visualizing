@@ -63,14 +63,14 @@ function* solve(
     emit: Emit,
 ): Generator<VisualFrame, number, unknown> {
     if (l > r) {
-        yield emit(new Map(), "Empty interval scores 0.", 2, { l, r, k, value: 0 });
+        yield emit(new Map(), "Empty interval scores 0.", 1, { l, r, k, value: 0 });
         return 0;
     }
 
     const key = `${l},${r},${k}`;
     const cached = memo.get(key);
     if (cached !== undefined) {
-        yield emit(new Map(), `Reuse memo ${key} = ${cached}.`, 6, { l, r, k, value: cached });
+        yield emit(new Map(), `Reuse memo ${key} = ${cached}.`, 4, { l, r, k, value: cached });
         return cached;
     }
 
@@ -78,9 +78,17 @@ function* solve(
         [l, "comparing"],
         [r, "pivot"],
     ]);
-    yield emit(boundary, `Solve boxes[${l}..${r}] with ${k} attached equal box(es).`, 1, { l, r, k });
+    yield emit(boundary, `Solve boxes[${l}..${r}] with ${k} attached equal box(es).`, 1, {
+        l,
+        r,
+        k,
+    });
 
-    yield emit(boundary, `Option: remove the left group now for (${k} + 1)^2 points.`, 3, { l, r, k });
+    yield emit(boundary, `Option: remove the left group now for (${k} + 1)^2 points.`, 2, {
+        l,
+        r,
+        k,
+    });
     const rest = yield* solve(l + 1, r, 0, boxes, memo, emit);
     let best = (k + 1) * (k + 1) + rest;
 
@@ -93,7 +101,7 @@ function* solve(
         matches.length > 0
             ? `Later boxes equal to ${boxes[l]} at ${matches.join(", ")}.`
             : "No later box matches the left boundary.",
-        4,
+        3,
         { l, r, k },
     );
 
@@ -103,14 +111,14 @@ function* solve(
             [m, "highlight"],
             [r, "pivot"],
         ]);
-        yield emit(mergeStates, `Merge the group at ${m} into the left group.`, 5, { l, r, k, m });
+        yield emit(mergeStates, `Merge the group at ${m} into the left group.`, 4, { l, r, k, m });
         const left = yield* solve(l + 1, m - 1, 0, boxes, memo, emit);
         const right = yield* solve(m, r, k + 1, boxes, memo, emit);
         best = Math.max(best, left + right);
     }
 
     memo.set(key, best);
-    yield emit(new Map(), `Memo ${key} = ${best}.`, 6, { l, r, k, value: best });
+    yield emit(new Map(), `Memo ${key} = ${best}.`, 4, { l, r, k, value: best });
     return best;
 }
 
@@ -139,7 +147,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const finalStates = new Map<number, EntityState>();
     for (let i = 0; i < n; i += 1) finalStates.set(i, "sorted");
-    yield emit(finalStates, `Best score = ${answer}.`, 7, { answer });
+    yield emit(finalStates, `Best score = ${answer}.`, 5, { answer });
 }
 
 const module: AlgorithmModule = {
@@ -176,12 +184,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start: read boxes[0..n-1]",
-        "dp(l, r, k) is the best score for boxes l..r with k equal boxes attached before l",
-        "if l > r: return 0",
+        "dp(l, r, k) is the best score for boxes l..r with k equal boxes attached before l; if l > r return 0",
         "best <- (k + 1)^2 + dp(l + 1, r, 0)  // remove the left group now",
         "for m <- l + 1 to r where boxes[m] = boxes[l]:",
-        "  best <- max(best, dp(l + 1, m - 1, 0) + dp(m, r, k + 1))",
-        "memoize and return best",
+        "  best <- max(best, dp(l + 1, m - 1, 0) + dp(m, r, k + 1)); memoize and return best",
         "answer <- dp(0, n - 1, 0)",
     ],
 };

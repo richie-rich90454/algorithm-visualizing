@@ -51,7 +51,9 @@ function isConnected(subset: string[], adj: Map<string, Set<string>>): boolean {
 function verify(adjacency: Adj, frames: VisualFrame[]): void {
     const meta = frames[frames.length - 1]?.meta;
     const vertices = Object.keys(adjacency).sort();
-    const order = String(meta?.["order"] ?? "").split(",").filter(Boolean);
+    const order = String(meta?.["order"] ?? "")
+        .split(",")
+        .filter(Boolean);
     expect([...order].sort()).toEqual(vertices);
     const adj = new Map<string, Set<string>>(vertices.map((v) => [v, new Set<string>()]));
     for (const a of vertices) {
@@ -108,7 +110,9 @@ describe("Nested Dissection Ordering", () => {
 
     it("is deterministic and terminates on an empty graph", () => {
         const input = mod.defaultInput;
-        expect([...mod.run(input)].at(-1)?.meta["order"]).toBe([...mod.run(input)].at(-1)?.meta["order"]);
+        expect([...mod.run(input)].at(-1)?.meta["order"]).toBe(
+            [...mod.run(input)].at(-1)?.meta["order"],
+        );
         const frames = [...mod.run({ adjacency: {} })];
         checkFrames(frames);
         expect(frames[0]?.meta["orderSize"]).toBe(0);

@@ -127,13 +127,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const observations = (task.observations ?? [1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1]).map((value) =>
         value > 0 ? 1 : 0,
     );
-    const theta0 = typeof task.theta0 === "number" ? Math.min(0.99, Math.max(0.01, task.theta0)) : 0.5;
+    const theta0 =
+        typeof task.theta0 === "number" ? Math.min(0.99, Math.max(0.01, task.theta0)) : 0.5;
     const alpha = typeof task.alpha === "number" ? task.alpha : 0.05;
     const n = observations.length;
     const successes = observations.reduce<number>((sum, value) => sum + value, 0);
     const score = (successes - n * theta0) / (theta0 * (1 - theta0));
     const info = n / (theta0 * (1 - theta0));
-    const statistic = (score * score) / info;
+    const statistic = info > 0 ? (score * score) / info : 0;
     const pValue = 2 * (1 - normalCdf(Math.sqrt(statistic)));
     const critical = chiSquareCritical(alpha);
     const reject = statistic > critical;
@@ -146,7 +147,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Score test setup: ${n} binary observations, null probability ${theta0}, significance level ${alpha}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { n, theta0, alpha, successes: 0, score: 0, info: 0, statistic: 0, pValue: 1, critical, reject: false },
+        meta: {
+            n,
+            theta0,
+            alpha,
+            successes: 0,
+            score: 0,
+            info: 0,
+            statistic: 0,
+            pValue: 1,
+            critical,
+            reject: false,
+        },
     };
     step += 1;
 
@@ -160,7 +172,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Observation ${index + 1} is ${observations[index]}; the running success count is ${running}.`,
             codeLineNumber: 1,
             layout: "array",
-            meta: { n, theta0, alpha, successes: running, score: 0, info: 0, statistic: 0, pValue: 1, critical, reject: false },
+            meta: {
+                n,
+                theta0,
+                alpha,
+                successes: running,
+                score: 0,
+                info: 0,
+                statistic: 0,
+                pValue: 1,
+                critical,
+                reject: false,
+            },
         };
         step += 1;
     }
@@ -172,7 +195,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The sample has ${successes} successes out of ${n}, so the score at theta0 is ${score.toFixed(4)}.`,
         codeLineNumber: 2,
         layout: "array",
-        meta: { n, theta0, alpha, successes, score, info: 0, statistic: 0, pValue: 1, critical, reject: false },
+        meta: {
+            n,
+            theta0,
+            alpha,
+            successes,
+            score,
+            info: 0,
+            statistic: 0,
+            pValue: 1,
+            critical,
+            reject: false,
+        },
     };
     step += 1;
 
@@ -183,7 +217,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The Fisher information at theta0 is n over theta0 (1 - theta0) = ${info.toFixed(4)}.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { n, theta0, alpha, successes, score, info, statistic: 0, pValue: 1, critical, reject: false },
+        meta: {
+            n,
+            theta0,
+            alpha,
+            successes,
+            score,
+            info,
+            statistic: 0,
+            pValue: 1,
+            critical,
+            reject: false,
+        },
     };
     step += 1;
 
@@ -194,7 +239,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `The score statistic is U squared over I = ${statistic.toFixed(4)}.`,
         codeLineNumber: 4,
         layout: "array",
-        meta: { n, theta0, alpha, successes, score, info, statistic, pValue, critical, reject: false },
+        meta: {
+            n,
+            theta0,
+            alpha,
+            successes,
+            score,
+            info,
+            statistic,
+            pValue,
+            critical,
+            reject: false,
+        },
     };
     step += 1;
 

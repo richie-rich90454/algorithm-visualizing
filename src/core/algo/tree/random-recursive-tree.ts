@@ -178,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [String(chosen)]: "visited",
         });
 
-        yield snap(`Vertex ${i} is attached; continue until all ${n} vertices are added.`, 5, i, {
+        yield snap(`Vertex ${i} is attached; continue until all ${n} vertices are added.`, 1, i, {
             [String(i)]: "visited",
         });
     }
@@ -186,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const stats = counts(n);
     yield snap(
         `Done: random recursive tree on ${n} vertices with ${n - 1} edges, max depth ${stats.maxDepth}, average depth ${(stats.totalDepth / n).toFixed(3)}.`,
-        6,
+        5,
         n,
         Object.fromEntries(idsUpTo(n).map((id) => [id, "sorted" as EntityState])),
     );
@@ -229,11 +229,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "start with a single root vertex",
-        "for each new vertex i from 2 to n",
+        "for each new vertex i from 2 to n, until all are added",
         "choose a parent uniformly among vertices 1 to i-1",
         "attach i as a child of that parent",
         "depth of i = depth of parent + 1",
-        "repeat until all n vertices are added",
         "done: report the random recursive tree",
     ],
 };

@@ -37,6 +37,8 @@ import { makeGraphNodes } from "./graph-util";
 
 type Adj = Record<string, string[]>;
 
+const MAX_ASSIGNMENT_FRAMES = 2000;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { adjacency?: Adj; beta?: number } | null) ?? {};
     const adjacency: Adj = task.adjacency ?? {
@@ -46,7 +48,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         D: ["B", "C"],
     };
     const beta = typeof task.beta === "number" && Number.isFinite(task.beta) ? task.beta : 0.6;
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const index = new Map(vertices.map((v, i) => [v, i] as const));
     const nodes = makeGraphNodes(vertices);
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -127,8 +131,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let first = true;
+    let shown = 0;
     for (let mask = 0; mask < total; mask += 1) {
-        const spins = vertices.map((_v, i) => ((mask >> i) & 1) === 1 ? 1 : -1);
+        const spins = vertices.map((_v, i) => (((mask >> i) & 1) === 1 ? 1 : -1));
         let product = 0;
         for (const e of edges) product += spins[e.ia] * spins[e.ib];
         const magnetization = spins.reduce((acc, s) => acc + s, 0);
@@ -136,12 +141,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const weight = Math.exp(beta * product);
 
         if (first) {
-            yield snap(
-                `First assignment: edge product sum is ${product}.`,
-                1,
-                spins,
-                { product, energy, magnetization },
-            );
+            yield snap(`First assignment: edge product sum is ${product}.`, 1, spins, {
+                product,
+                energy,
+                magnetization,
+            });
             step += 1;
             yield snap(
                 `Boltzmann weight = exp(${beta} * ${product}) = ${weight.toFixed(4)}.`,
@@ -154,13 +158,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         partition += weight;
-        yield snap(
-            `Add weight ${weight.toFixed(4)} (energy ${energy}); running Z = ${partition.toFixed(4)}.`,
-            3,
-            spins,
-            { product, energy, weight, magnetization, assignment: spins.join(",") },
-        );
-        step += 1;
+        if (shown < MAX_ASSIGNMENT_FRAMES) {
+            shown += 1;
+            yield snap(
+                `Add weight ${weight.toFixed(4)} (energy ${energy}); running Z = ${partition.toFixed(4)}.`,
+                3,
+                spins,
+                { product, energy, weight, magnetization, assignment: spins.join(",") },
+            );
+            step += 1;
+        }
 
         if (energy < groundEnergy) {
             groundEnergy = energy;
@@ -176,12 +183,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const groundWeight = Math.exp(-beta * groundEnergy);
+    // beta times the energy can overflow exp, leaving Z and the ground weight
+    // both infinite; their ratio is then indeterminate rather than a probability.
+    const rawProbability = (degeneracy * groundWeight) / partition;
+    const groundProbability = Number.isFinite(rawProbability) ? rawProbability : 0;
     yield snap(
-        `Divide weights by Z: the ground state has probability ${(degeneracy * groundWeight / partition).toFixed(4)}.`,
+        exact
+            ? `Divide weights by Z: the ground state has probability ${groundProbability.toFixed(4)}.`
+            : `Divide weights by the partial sum: the ground state has probability ${groundProbability.toFixed(4)} over the first ${total} assignments.`,
         5,
         firstSpins,
         {
-            groundProbability: degeneracy * groundWeight / partition,
+            groundProbability,
         },
     );
     step += 1;
@@ -199,14 +212,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             state: "idle" as EntityState,
             directed: false,
         })),
-        description: `Z = ${partition.toFixed(6)}; ground-state energy ${groundEnergy} with degeneracy ${degeneracy}.`,
+        description: exact
+            ? `Z = ${partition.toFixed(6)}; ground-state energy ${groundEnergy} with degeneracy ${degeneracy}.`
+            : `Partial Z = ${partition.toFixed(6)} over ${total} of 2^${n} assignments; best energy so far ${groundEnergy} with degeneracy ${degeneracy}.`,
         codeLineNumber: 6,
         layout: "graph",
         meta: {
             partitionFunction: partition,
             groundStateEnergy: groundEnergy,
             degeneracy,
-            groundProbability: degeneracy * groundWeight / partition,
+            groundProbability,
             beta,
             exact,
         },
@@ -218,7 +233,7 @@ const module: AlgorithmModule = {
         intuition:
             "Every spin configuration has an energy determined by how many neighboring spins agree. Configurations with lower energy get a larger Boltzmann weight, and summing all weights gives the partition function, a single number that generates the model's thermodynamic quantities.",
         invariants: [
-            "Every one of the 2^n spin assignments is visited exactly once.",
+            "Every one of the 2^n spin assignments is visited exactly once, except that graphs above 20 vertices are capped at 2^20 assignments.",
             "The running partition function is the sum of the weights seen so far.",
             "The recorded ground energy never increases.",
         ],

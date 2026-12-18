@@ -46,7 +46,11 @@ function gcd(a: number, b: number): number {
     return x;
 }
 
-function makeCells(values: number[], states: Map<number, EntityState>, active: number): VisualEntity[] {
+function makeCells(
+    values: number[],
+    states: Map<number, EntityState>,
+    active: number,
+): VisualEntity[] {
     return values.map((value, i) => ({
         id: `cell-${i}`,
         type: "cell" as const,
@@ -63,7 +67,7 @@ function makeCells(values: number[], states: Map<number, EntityState>, active: n
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const n = Math.max(2, Math.floor(typeof task.n === "number" ? task.n : 8051));
+    const n = Math.min(1e12, Math.max(2, Math.floor(typeof task.n === "number" ? task.n : 8051)));
     let factor = 0;
     let step = 0;
     yield {
@@ -85,6 +89,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             factor = root;
         } else {
             const limit = Math.floor(Math.cbrt(n));
+            yield {
+                stepNumber: step,
+                entities: makeCells([n, limit, 0, 0], new Map(), 1),
+                edges: [],
+                description: `Cube-root limit ${limit}: test multipliers k = 1..${limit}.`,
+                codeLineNumber: 1,
+                layout: "grid",
+                meta: { n, factor: 0, found: false, limit },
+            };
+            step += 1;
             outer: for (let k = 1; k <= limit; k += 1) {
                 if (k > 1 && n % k === 0) {
                     factor = k;
@@ -92,6 +106,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 const aStart = Math.ceil(Math.sqrt(k * n));
                 const aEnd = Math.floor(Math.sqrt((k + 1) * n));
+                if (step < 200) {
+                    yield {
+                        stepNumber: step,
+                        entities: makeCells([k, aStart, aEnd, 0], new Map(), 0),
+                        edges: [],
+                        description: `k=${k}: scan a from ${aStart} to ${aEnd}.`,
+                        codeLineNumber: 2,
+                        layout: "grid",
+                        meta: { n, factor: 0, found: false, k, aStart, aEnd },
+                    };
+                    step += 1;
+                }
                 let lastSquare: { a: number; residual: number; b: number } | null = null;
                 for (let a = aStart; a <= aEnd; a += 1) {
                     const residual = a * a - k * n;
@@ -101,18 +127,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     const g = gcd(a - b, n);
                     if (g > 1 && g < n) {
                         factor = g;
+                        break;
                     }
                 }
-                if (step < 200) {
-                    const sample = lastSquare ?? { a: aEnd, residual: aEnd * aEnd - k * n, b: 0 };
+                if (lastSquare && step < 200) {
                     yield {
                         stepNumber: step,
-                        entities: makeCells([k, sample.a, sample.residual, sample.b], new Map(lastSquare ? [[2, "comparing" as EntityState]] : []), lastSquare ? 2 : 1),
+                        entities: makeCells(
+                            [k, lastSquare.a, lastSquare.residual, lastSquare.b],
+                            new Map([[2, "comparing" as EntityState]]),
+                            2,
+                        ),
                         edges: [],
-                        description: `k=${k}: scanned a from ${aStart} to ${aEnd}${lastSquare ? "; found a perfect-square residual" : " with no square residual"}.`,
-                        codeLineNumber: lastSquare ? 4 : 3,
+                        description: `k=${k}: a=${lastSquare.a} gives a^2-k*n=${lastSquare.residual}=${lastSquare.b}^2.`,
+                        codeLineNumber: 3,
                         layout: "grid",
-                        meta: { n, factor: 0, found: false, k, a: sample.a, residual: sample.residual, square: lastSquare !== null },
+                        meta: {
+                            n,
+                            factor,
+                            found: factor > 0,
+                            k,
+                            a: lastSquare.a,
+                            residual: lastSquare.residual,
+                            square: true,
+                        },
                     };
                     step += 1;
                 }
@@ -124,12 +162,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (factor === 0) factor = n;
     yield {
         stepNumber: step,
-        entities: makeCells([n, factor, Math.floor(n / factor), 0], new Map([[1, "sorted" as EntityState]]), -1),
+        entities: makeCells(
+            [n, factor, Math.floor(n / factor), 0],
+            new Map([[1, "sorted" as EntityState]]),
+            -1,
+        ),
         edges: [],
         description: `Lehman found the factor ${factor}, so ${n} = ${factor} * ${Math.floor(n / factor)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { n, factor, cofactor: Math.floor(n / factor), divides: n % factor === 0, found: factor > 1 && factor < n },
+        meta: {
+            n,
+            factor,
+            cofactor: Math.floor(n / factor),
+            divides: n % factor === 0,
+            found: factor > 1 && factor < n,
+        },
     };
 }
 
@@ -168,14 +216,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "if n is even return two",
-        "if n is a perfect square return its square root",
+        "if n is even or a perfect square, return that direct factor",
         "let the limit be the integer cube root of n",
-        "for k from one to the limit",
-        "for a from the square root of k n to the square root of (k+1) n",
-        "if a squared minus k n is a perfect square b squared",
-        "let g be the gcd of a minus b and n; if it is nontrivial return it; done: return the discovered factor and its cofactor",
-        ],
+        "for k from one to the limit, scan a between sqrt(k n) and sqrt((k+1) n)",
+        "if a squared minus k n is a perfect square b squared, test gcd(a-b, n)",
+        "done: return the discovered factor and its cofactor",
+    ],
 };
 
 export default module;

@@ -64,7 +64,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let swaps = 0;
     let clock = 0;
 
-    const items: MovingItem[] = arr.map((value, index) => ({ value, start: index, velocity: value }));
+    const items: MovingItem[] = arr.map((value, index) => ({
+        value,
+        start: index,
+        velocity: value,
+    }));
     const order = items.map((_, index) => index);
     const position = new Array<number>(n);
     for (let p = 0; p < n; p += 1) {
@@ -152,7 +156,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
-    const done = new Map<number, EntityState>(order.map((_, index) => [index, "sorted"] as [number, EntityState]));
+    const done = new Map<number, EntityState>(
+        order.map((_, index) => [index, "sorted"] as [number, EntityState]),
+    );
     yield frame(done, `Done: ${swaps} crossings resolved and the order is sorted.`, 5);
 }
 

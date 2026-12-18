@@ -52,7 +52,11 @@ function makeBars(values: number[], active: number, done: boolean): VisualEntity
         type: "bar" as const,
         label: value.toFixed(5),
         value,
-        state: done ? ("sorted" as EntityState) : index === active ? ("comparing" as EntityState) : ("idle" as EntityState),
+        state: done
+            ? ("sorted" as EntityState)
+            : index === active
+              ? ("comparing" as EntityState)
+              : ("idle" as EntityState),
         x: 0,
         y: 0,
         width: 0,
@@ -67,9 +71,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const requestedT1 = typeof task.t1 === "number" && Number.isFinite(task.t1) ? task.t1 : 1;
     const t1 = requestedT1 > t0 ? requestedT1 : t0 + 1;
     const y0 = typeof task.y0 === "number" && Number.isFinite(task.y0) ? task.y0 : 1;
-    const steps = typeof task.steps === "number" && Number.isFinite(task.steps)
-        ? Math.max(1, Math.min(200, Math.round(task.steps)))
-        : 10;
+    const steps =
+        typeof task.steps === "number" && Number.isFinite(task.steps)
+            ? Math.max(1, Math.min(200, Math.round(task.steps)))
+            : 10;
 
     const h = (t1 - t0) / steps;
     const times = Array.from({ length: steps + 1 }, (_, i) => t0 + i * h);
@@ -111,25 +116,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const y = values[i] ?? y0;
         const k1 = derivative(t, y);
         const k2 = derivative(t + h / 2, y + (h * k1) / 2);
+        yield {
+            stepNumber: 2 * i + 1,
+            entities: makeBars(values, i, false),
+            edges: [],
+            description: `Step ${i + 1}: k1 = ${k1.toFixed(6)} at t = ${t.toFixed(5)}, k2 = ${k2.toFixed(6)} at the midpoint ${(t + h / 2).toFixed(5)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: meta(i, false),
+        };
         const next = y + h * k2;
         values.push(next);
         yield {
-            stepNumber: i + 1,
+            stepNumber: 2 * i + 2,
             entities: makeBars(values, i + 1, false),
             edges: [],
-            description: `Step ${i + 1}: slope at midpoint ${(t + h / 2).toFixed(5)} is ${k2.toFixed(6)}, so y advances to ${next.toFixed(6)}.`,
-            codeLineNumber: i === steps - 1 ? 4 : 3,
+            description: `Advance y to ${next.toFixed(6)} using the midpoint slope and move t to ${(t + h).toFixed(5)}.`,
+            codeLineNumber: 2,
             layout: "array",
             meta: meta(i + 1, false),
         };
     }
 
     yield {
-        stepNumber: steps + 1,
+        stepNumber: 2 * steps + 1,
+        entities: makeBars(values, -1, false),
+        edges: [],
+        description: `Compare the endpoint: computed ${(values[steps] ?? y0).toFixed(8)} versus exact ${(exactValues[steps] ?? y0).toFixed(8)}.`,
+        codeLineNumber: 3,
+        layout: "array",
+        meta: meta(-1, false),
+    };
+
+    yield {
+        stepNumber: 2 * steps + 2,
         entities: makeBars(values, -1, true),
         edges: [],
         description: `Midpoint result y(${t1}) = ${(values[steps] ?? y0).toFixed(8)} versus exact ${(exactValues[steps] ?? y0).toFixed(8)}; error ${Math.abs((values[steps] ?? y0) - (exactValues[steps] ?? y0)).toExponential(2)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: meta(-1, true),
     };
@@ -168,11 +192,9 @@ const module: AlgorithmModule = {
     visualType: "array",
     run,
     pseudocode: [
-        "choose the interval, initial value, and step count",
-        "set the step size h and record y at the start",
-        "for each step compute k1 as f(t, y)",
-        "compute k2 as f(t + h/2, y + h*k1/2)",
-        "advance y to y + h*k2 and advance t by h",
+        "choose the interval, initial value, and step count; set h and record y at the start",
+        "for each step compute k1 as f(t, y) and k2 as f(t + h/2, y + h*k1/2)",
+        "advance y to y + h*k2 and t by h",
         "compare the computed endpoint with the exact solution",
         "done: report the trajectory and the global error",
     ],

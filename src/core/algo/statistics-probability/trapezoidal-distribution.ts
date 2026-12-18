@@ -39,11 +39,13 @@ function makeBars(density: number[], current: number, done: boolean): VisualEnti
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { a?: number; b?: number; c?: number; d?: number; steps?: number } | null) ?? {};
+    const task =
+        (input as { a?: number; b?: number; c?: number; d?: number; steps?: number } | null) ?? {};
     const a = typeof task.a === "number" ? task.a : 0;
     const b = typeof task.b === "number" && task.b > a ? task.b : a + 4;
     const c = typeof task.c === "number" && task.c > a && task.c < b ? task.c : a + (b - a) / 4;
-    const d = typeof task.d === "number" && task.d > c && task.d < b ? task.d : a + 3 * (b - a) / 4;
+    const d =
+        typeof task.d === "number" && task.d > c && task.d < b ? task.d : a + (3 * (b - a)) / 4;
     const steps = typeof task.steps === "number" ? Math.max(2, Math.floor(task.steps)) : 16;
     const xs = Array.from({ length: steps + 1 }, (_, i) => a + ((b - a) * i) / steps);
     const height = 2 / (b + d - a - c);
@@ -58,8 +60,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cumulative = (x: number): number => {
         if (x <= a) return 0;
         if (x >= b) return 1;
-        const leftArea = (c - a) * height / 2;
-        const rightArea = (b - d) * height / 2;
+        const leftArea = ((c - a) * height) / 2;
+        const rightArea = ((b - d) * height) / 2;
         if (x < c) return ((x - a) ** 2 * height) / (2 * (c - a));
         if (x <= d) return leftArea + (x - c) * height;
         return 1 - ((b - x) ** 2 * height) / (2 * (b - d));
@@ -78,23 +80,55 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { ...base, xs, pdf: [], cdf: [], area: 0 },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makeBars(new Array<number>(steps + 1).fill(0), -1, false),
+        edges: [],
+        description: `Plateau height = 2 / (b + d - a - c) = ${height.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { ...base, xs, pdf: [], cdf: [], area: 0 },
+    };
     for (let i = 0; i < xs.length; i += 1) {
         const x = xs[i]!;
         pdf.push(density(x));
         cdf.push(cumulative(x));
         const display = [...pdf, ...new Array<number>(steps - i).fill(0)];
-        const area = pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) * ((b - a) / steps);
+        const area =
+            pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) *
+            ((b - a) / steps);
+        const meta = { ...base, xs, pdf: [...pdf], cdf: [...cdf], area };
         yield {
             stepNumber: step++,
             entities: makeBars(display, i, false),
             edges: [],
-            description: `At x = ${x.toFixed(3)}: density ${(pdf[i] ?? 0).toFixed(5)}, cumulative ${(cdf[i] ?? 0).toFixed(5)}.`,
+            description: `At x = ${x.toFixed(3)}: density piece ${(pdf[i] ?? 0).toFixed(5)}.`,
             codeLineNumber: 2,
             layout: "array",
-            meta: { ...base, xs, pdf: [...pdf], cdf: [...cdf], area },
+            meta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(display, i, false),
+            edges: [],
+            description: `At x = ${x.toFixed(3)}: cumulative piece ${(cdf[i] ?? 0).toFixed(5)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta,
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeBars(display, i, false),
+            edges: [],
+            description: `Trapezoid area so far ${area.toFixed(5)}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta,
         };
     }
-    const area = pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) * ((b - a) / steps);
+    const area =
+        pdf.reduce((s, v, k) => s + (k === 0 || k === pdf.length - 1 ? v / 2 : v), 0) *
+        ((b - a) / steps);
     yield {
         stepNumber: step,
         entities: makeBars(pdf, steps, true),

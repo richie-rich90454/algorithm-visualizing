@@ -19,4 +19,13 @@ describe("Bitonic Sort", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("sorts power-of-two and arbitrary lengths without losing values", () => {
+        for (const input of [[6, 3, 7, 1, 5, 2, 8, 4], [5, 1, 3], [9, 2], [7]]) {
+            const frames = [...mod.run(input)];
+            const last = frames[frames.length - 1]!;
+            const values = last.entities.map((e) => e.value as number);
+            expect(values).toEqual([...input].sort((a, b) => a - b));
+            expect([...values].sort((a, b) => a - b)).toEqual([...input].sort((a, b) => a - b));
+        }
+    });
 });

@@ -32,7 +32,12 @@ interface Input {
 }
 
 const FALLBACK: Array<[string, string]> = [
-    ["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "F"], ["F", "A"],
+    ["A", "B"],
+    ["B", "C"],
+    ["C", "D"],
+    ["D", "E"],
+    ["E", "F"],
+    ["F", "A"],
 ];
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -41,7 +46,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const pairs: Array<[string, string]> = [];
     const seen = new Set<string>();
     for (const entry of rawEdges) {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+        if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string")
+            continue;
         const [a, b] = entry;
         if (a === b) continue;
         const key = [a, b].sort().join("|");
@@ -119,11 +125,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         bestMask: number,
         meta: Record<string, MetaValue>,
     ): VisualFrame => {
+        const bestBits = bestMask >= 0 ? bestMask : 0;
         for (const node of nodes) node.state = "unvisited";
         for (let v = 0; v < n; v += 1) {
             const node = nodeById.get(`node-${labels[v]}`);
             if (!node) continue;
-            if ((bestMask & (1 << v)) !== 0) node.state = "path";
+            if ((bestBits & (1 << v)) !== 0) node.state = "path";
             if ((candidate & (1 << v)) !== 0) node.state = "comparing";
         }
         const frame: VisualFrame = {
@@ -149,15 +156,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { best, vertices: n },
     );
 
-    for (let mask = 0; mask < 1 << n; mask += 1) {
+    // shortcut: subset enumeration is 2^n, so cap it; the default input is tiny.
+    const total = n >= 31 ? Number.POSITIVE_INFINITY : 1 << n;
+    const limit = Math.min(total, 1 << 12);
+    for (let mask = 0; mask < limit; mask += 1) {
         const size = popcount(mask);
-        yield snap(
-            `Try S = {${members(mask).join(", ")}} with |S| = ${size}.`,
-            1,
+        yield snap(`Try S = {${members(mask).join(", ")}} with |S| = ${size}.`, 1, mask, bestMask, {
             mask,
-            bestMask,
-            { mask, size, best },
-        );
+            size,
+            best,
+        });
         const dom = dominates(mask);
         yield snap(
             dom
@@ -192,24 +200,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
 
+    const exhausted = limit < total;
     if (bestMask < 0) {
         yield snap(
-            `Done: no paired dominating set exists for this graph.`,
+            exhausted
+                ? `Done: no paired dominating set found in the first ${limit} subsets; search capped.`
+                : `Done: no paired dominating set exists for this graph.`,
             5,
             0,
             bestMask,
-            { best: null },
+            { best: null, exhausted },
         );
         return;
     }
 
     for (const node of nodes) node.state = "sorted";
     yield snap(
-        `Done: paired domination number ${best}, attained by S = {${members(bestMask).join(", ")}}.`,
+        exhausted
+            ? `Done: best paired dominating set found so far has size ${best}: {${members(bestMask).join(", ")}} (search capped at ${limit} subsets).`
+            : `Done: paired domination number ${best}, attained by S = {${members(bestMask).join(", ")}}.`,
         5,
         bestMask,
         bestMask,
-        { best, bestMask, bestSet: members(bestMask).join(",") },
+        { best, bestMask, bestSet: members(bestMask).join(","), exhausted },
     );
 }
 

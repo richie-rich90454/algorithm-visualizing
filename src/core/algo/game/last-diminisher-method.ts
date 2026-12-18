@@ -20,7 +20,9 @@ function overlap(a: number, b: number, l: number, r: number): number {
 }
 
 function value(of: Interval, a: number, b: number): number {
-    return overlap(a, b, of[0], of[1]) / (of[1] - of[0]);
+    const span = of[1] - of[0];
+    if (!(span > 0)) return 0;
+    return overlap(a, b, of[0], of[1]) / span;
 }
 
 function pointFor(of: Interval, from: number, target: number): number {
@@ -79,31 +81,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`${n} players cut a cake by the last diminisher method, share ${share.toFixed(3)}.`, 0, -1);
+    yield frame(
+        `${n} players cut a cake by the last diminisher method, share ${share.toFixed(3)}.`,
+        0,
+        -1,
+    );
     step += 1;
 
     while (active.length > 0) {
         const claimant = active[0]!;
         let hi = pointFor(intervals[claimant]!, lo, share);
         let diminisher = claimant;
-        yield frame(`Player ${claimant} cuts a piece from ${lo.toFixed(2)} worth one share.`, 1, assignments.length);
+        yield frame(
+            `Player ${claimant} cuts a piece from ${lo.toFixed(2)} worth one share.`,
+            1,
+            assignments.length,
+        );
         step += 1;
 
         for (const j of active.slice(1)) {
-            if (value(intervals[j]!, lo, hi) > share + 1e-9) {
+            const worth = value(intervals[j]!, lo, hi);
+            if (worth > share + 1e-9) {
                 hi = pointFor(intervals[j]!, lo, share);
                 diminisher = j;
-                yield frame(`Player ${j} trims the piece down to one share.`, 3, assignments.length);
-                step += 1;
+                yield frame(
+                    `Player ${j} trims the piece down to one share.`,
+                    2,
+                    assignments.length,
+                );
+            } else {
+                yield frame(
+                    `Player ${j} values the piece at ${worth.toFixed(3)}, at most one share, so leaves it unchanged.`,
+                    2,
+                    assignments.length,
+                );
             }
+            step += 1;
         }
 
-        assignments.push({ player: diminisher, start: lo, end: hi, value: value(intervals[diminisher]!, lo, hi) });
+        assignments.push({
+            player: diminisher,
+            start: lo,
+            end: hi,
+            value: value(intervals[diminisher]!, lo, hi),
+        });
         active = active.filter((k) => k !== diminisher);
         lo = hi;
-        yield frame(`Player ${diminisher} is the last diminisher and takes the piece.`, 5, assignments.length - 1);
+        yield frame(
+            `Player ${diminisher} is the last diminisher and takes the piece.`,
+            3,
+            assignments.length - 1,
+        );
+        step += 1;
+
+        yield frame(
+            `Advance the cut to ${lo.toFixed(3)} and repeat with ${active.length} player(s).`,
+            4,
+            -1,
+        );
         step += 1;
     }
+
+    yield frame(`Stop: every one of the ${assignments.length} players holds a piece.`, 5, -1);
+    step += 1;
 
     yield frame(
         `Done: every player received at least ${share.toFixed(3)} by their own valuation.`,
@@ -142,7 +182,11 @@ const module: AlgorithmModule = {
     category: "game",
     complexity: { time: "O(n^2)", space: "O(n)" },
     defaultInput: {
-        intervals: [[0, 0.5], [0.3, 0.9], [0.5, 1]],
+        intervals: [
+            [0, 0.5],
+            [0.3, 0.9],
+            [0.5, 1],
+        ],
     },
     visualType: "array",
     run,

@@ -86,7 +86,13 @@ function fitColumns(A: number[][], target: number[], columns: number[]): number[
     return full;
 }
 
-function makeBars(coefX: number[], coefY: number[], flagged: Set<number>, threshold: number, final: boolean): VisualEntity[] {
+function makeBars(
+    coefX: number[],
+    coefY: number[],
+    flagged: Set<number>,
+    threshold: number,
+    final: boolean,
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let group = 0; group < 2; group += 1) {
         const coefficients = group === 0 ? coefX : coefY;
@@ -118,15 +124,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<SindyInput> | null) ?? {};
     const system = task.system ?? { a: -0.5, b: 2, c: -2, d: -0.5 };
     const dt = typeof task.dt === "number" && task.dt > 0 ? task.dt : 0.05;
-    const steps = typeof task.steps === "number" && task.steps >= 8 ? Math.floor(task.steps) : 80;
+    const steps =
+        typeof task.steps === "number" && task.steps >= 8
+            ? Math.min(1000, Math.floor(task.steps))
+            : 80;
     const x0 = typeof task.x0 === "number" ? task.x0 : 1;
     const y0 = typeof task.y0 === "number" ? task.y0 : 0;
-    const threshold = typeof task.threshold === "number" && task.threshold > 0 ? task.threshold : 0.1;
-    const iterations = typeof task.iterations === "number" && task.iterations >= 1 ? Math.floor(task.iterations) : 4;
+    const threshold =
+        typeof task.threshold === "number" && task.threshold > 0 ? task.threshold : 0.1;
+    const iterations =
+        typeof task.iterations === "number" && task.iterations >= 1
+            ? Math.min(20, Math.floor(task.iterations))
+            : 4;
 
     const xs: number[] = [x0];
     const ys: number[] = [y0];
-    const f = (x: number, y: number): [number, number] => [system.a * x + system.b * y, system.c * x + system.d * y];
+    // Keep the trajectory finite: an extreme system coefficient makes RK4 overflow.
+    const bound = (value: number): number =>
+        Number.isFinite(value) ? Math.max(-1e3, Math.min(1e3, value)) : 0;
+    const f = (x: number, y: number): [number, number] => [
+        system.a * x + system.b * y,
+        system.c * x + system.d * y,
+    ];
     for (let i = 1; i <= steps; i += 1) {
         const x = xs[i - 1]!;
         const y = ys[i - 1]!;
@@ -134,14 +153,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const [k2x, k2y] = f(x + (dt / 2) * k1x, y + (dt / 2) * k1y);
         const [k3x, k3y] = f(x + (dt / 2) * k2x, y + (dt / 2) * k2y);
         const [k4x, k4y] = f(x + dt * k3x, y + dt * k3y);
-        xs.push(x + (dt / 6) * (k1x + 2 * k2x + 2 * k3x + k4x));
-        ys.push(y + (dt / 6) * (k1y + 2 * k2y + 2 * k3y + k4y));
+        xs.push(bound(x + (dt / 6) * (k1x + 2 * k2x + 2 * k3x + k4x)));
+        ys.push(bound(y + (dt / 6) * (k1y + 2 * k2y + 2 * k3y + k4y)));
     }
     const n = xs.length;
     /** Five-point central difference in the interior, one-sided at the ends. */
     const derivative = (values: number[], i: number): number => {
         if (i >= 2 && i <= n - 3) {
-            return (-values[i + 2]! + 8 * values[i + 1]! - 8 * values[i - 1]! + values[i - 2]!) / (12 * dt);
+            return (
+                (-values[i + 2]! + 8 * values[i + 1]! - 8 * values[i - 1]! + values[i - 2]!) /
+                (12 * dt)
+            );
         }
         if (i === 0) return (values[1]! - values[0]!) / dt;
         if (i === n - 1) return (values[n - 1]! - values[n - 2]!) / dt;
@@ -158,7 +180,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Collected ${n} snapshots from the system and estimated derivatives by finite differences.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { samples: n, dt, threshold, coefficients: [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] },
+        meta: {
+            samples: n,
+            dt,
+            threshold,
+            coefficients: [
+                [0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 0, 0, 0],
+            ],
+        },
     };
     step += 1;
 
@@ -173,7 +203,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Built the library with terms ${TERMS.join(", ")}; each row has ${TERMS.length} entries.`,
         codeLineNumber: 1,
         layout: "array",
-        meta: { samples: n, terms: TERMS, threshold, coefficients: [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]] },
+        meta: {
+            samples: n,
+            terms: TERMS,
+            threshold,
+            coefficients: [
+                [0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 0, 0, 0],
+            ],
+        },
     };
     step += 1;
 
@@ -182,7 +220,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let coefY = fitColumns(A, dydt, all);
     let activeX = [...all];
     let activeY = [...all];
-    for (const [group, coefficients] of [[0, coefX], [1, coefY]] as Array<[number, number[]]>) {
+    for (const [group, coefficients] of [
+        [0, coefX],
+        [1, coefY],
+    ] as Array<[number, number[]]>) {
         yield {
             stepNumber: step,
             entities: makeBars(coefX, coefY, new Set(), threshold, false),
@@ -212,7 +253,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const active = group === 0 ? activeX : activeY;
             const flagged = new Set<number>();
             for (const term of active) {
-                if (Math.abs(coefficients[term] ?? 0) < threshold) flagged.add(group * TERMS.length + term);
+                if (Math.abs(coefficients[term] ?? 0) < threshold)
+                    flagged.add(group * TERMS.length + term);
             }
             yield {
                 stepNumber: step,
@@ -221,11 +263,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `${group === 0 ? "dx/dt" : "dy/dt"}: ${flagged.size} coefficient(s) fall below ${threshold} and will be dropped.`,
                 codeLineNumber: 4,
                 layout: "array",
-                meta: { samples: n, iteration, target: group, threshold, dropped: [...flagged].map((index) => TERMS[index % TERMS.length]) },
+                meta: {
+                    samples: n,
+                    iteration,
+                    target: group,
+                    threshold,
+                    dropped: [...flagged].map((index) => TERMS[index % TERMS.length]),
+                },
             };
             step += 1;
 
-            const survivors = active.filter((term) => Math.abs(coefficients[term] ?? 0) >= threshold);
+            const survivors = active.filter(
+                (term) => Math.abs(coefficients[term] ?? 0) >= threshold,
+            );
             if (survivors.length === 0) survivors.push(0);
             if (group === 0) {
                 activeX = survivors;
@@ -241,7 +291,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Refit ${group === 0 ? "dx/dt" : "dy/dt"} on ${survivors.length} surviving term(s): [${(group === 0 ? coefX : coefY).map((value) => value.toFixed(3)).join(", ")}].`,
                 codeLineNumber: 5,
                 layout: "array",
-                meta: { samples: n, iteration, target: group, threshold, coefficients: [coefX, coefY] },
+                meta: {
+                    samples: n,
+                    iteration,
+                    target: group,
+                    threshold,
+                    coefficients: [coefX, coefY],
+                },
             };
             step += 1;
         }
@@ -251,17 +307,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(coefX, coefY, new Set(), threshold, true),
         edges: [],
-        description: `Sparse model: dx/dt = ${coefX.map((value, index) => (Math.abs(value) >= threshold ? `${value.toFixed(3)} ${TERMS[index]}` : "")).filter(Boolean).join(" + ")}; dy/dt = ${coefY.map((value, index) => (Math.abs(value) >= threshold ? `${value.toFixed(3)} ${TERMS[index]}` : "")).filter(Boolean).join(" + ")}.`,
+        description: `Sparse model: dx/dt = ${coefX
+            .map((value, index) =>
+                Math.abs(value) >= threshold ? `${value.toFixed(3)} ${TERMS[index]}` : "",
+            )
+            .filter(Boolean)
+            .join(" + ")}; dy/dt = ${coefY
+            .map((value, index) =>
+                Math.abs(value) >= threshold ? `${value.toFixed(3)} ${TERMS[index]}` : "",
+            )
+            .filter(Boolean)
+            .join(" + ")}.`,
         codeLineNumber: 6,
         layout: "array",
         meta: {
             samples: n,
             threshold,
             coefficients: [coefX, coefY],
-            activeTerms: [
-                activeX.map((term) => TERMS[term]),
-                activeY.map((term) => TERMS[term]),
-            ],
+            activeTerms: [activeX.map((term) => TERMS[term]), activeY.map((term) => TERMS[term])],
             recovered: { a: coefX[1], b: coefX[2], c: coefY[1], d: coefY[2] },
         },
     };

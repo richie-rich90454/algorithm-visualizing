@@ -76,15 +76,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as DomaticInput | null) ?? {};
     const adjacency = normalize(task.graph ?? DEFAULT_GRAPH);
     const allLabels = Object.keys(adjacency);
-    const labels = allLabels.slice(0, MAX_VERTICES);
+    const labels = allLabels;
     const n = labels.length;
     const nodes = makeGraphNodes(labels);
     const index = new Map(labels.map((label, i) => [label, i]));
     const neighbors = labels.map((label) =>
-        (adjacency[label] ?? []).map((other) => index.get(other)).filter((v): v is number => v !== undefined),
+        (adjacency[label] ?? [])
+            .map((other) => index.get(other))
+            .filter((v): v is number => v !== undefined),
     );
     const closed = neighbors.map((list, i) => [i, ...list]);
-    const upperBound = labels.length === 0 ? 0 : Math.min(...labels.map((label) => (adjacency[label] ?? []).length)) + 1;
+    const upperBound =
+        labels.length === 0
+            ? 0
+            : Math.min(...labels.map((label) => (adjacency[label] ?? []).length)) + 1;
 
     const blockOf = new Array<number>(n).fill(-1);
     const blocks: number[][] = [];
@@ -155,6 +160,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit("Read the graph and start an empty partition.", 0, meta());
 
+    if (allLabels.length > MAX_VERTICES) {
+        yield emit(
+            `Input has ${allLabels.length} vertices; the exact partition search is capped at ${MAX_VERTICES}, so the domatic number is undecided.`,
+            0,
+            meta({ best: null, capped: true }),
+        );
+        return;
+    }
+
     const canStillDominate = (v: number): boolean => {
         for (let b = 0; b < blocks.length; b += 1) {
             const members = new Set(blocks[b]);
@@ -181,12 +195,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield emit(`Partition ${partitionText()} is complete; test every block.`, 4, meta());
             const dominating = blocks.every((block) => {
                 const members = new Set(block);
-                return block.length > 0 && labels.every((_, u) => (closed[u] ?? []).some((w) => members.has(w)));
+                return (
+                    block.length > 0 &&
+                    labels.every((_, u) => (closed[u] ?? []).some((w) => members.has(w)))
+                );
             });
             if (dominating && blocks.length > best) {
                 best = blocks.length;
                 bestPartition = blocks.map((block) => [...block]);
-                yield emit(`All ${blocks.length} blocks dominate; record best = ${best}.`, 5, meta());
+                yield emit(
+                    `All ${blocks.length} blocks dominate; record best = ${best}.`,
+                    5,
+                    meta(),
+                );
                 if (best === upperBound) done = true;
             }
             return;
@@ -196,10 +217,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (b === blocks.length) blocks.push([]);
             blocks[b]!.push(v);
             blockOf[v] = b;
-            yield emit(`Place ${labels[v]} in block b${b}.`, 2, meta({ vertex: labels[v], block: b }));
+            yield emit(
+                `Place ${labels[v]} in block b${b}.`,
+                2,
+                meta({ vertex: labels[v], block: b }),
+            );
             if (!canStillDominate(v)) {
                 pruned += 1;
-                yield emit(`Block b${b} can no longer dominate; abandon this branch.`, 3, meta({ vertex: labels[v], block: b }));
+                yield emit(
+                    `Block b${b} can no longer dominate; abandon this branch.`,
+                    3,
+                    meta({ vertex: labels[v], block: b }),
+                );
             } else {
                 yield* search(v + 1);
             }
@@ -214,8 +243,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (n > 0) yield* search(0);
 
     current = -1;
-    const finalPartition = bestPartition.map((block) => block.map((v) => labels[v]).join("")).join(" | ");
-    yield emit(`The domatic number is ${best}: ${finalPartition}.`, 6, meta({ best, finalPartition }));
+    const finalPartition = bestPartition
+        .map((block) => block.map((v) => labels[v]).join(""))
+        .join(" | ");
+    yield emit(
+        `The domatic number is ${best}: ${finalPartition}.`,
+        6,
+        meta({ best, finalPartition }),
+    );
 }
 
 const module: AlgorithmModule = {

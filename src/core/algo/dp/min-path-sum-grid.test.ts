@@ -18,4 +18,9 @@ describe("MinPathSumGrid", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds the minimum path sum of seven", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta.answer).toBe(7);
+    });
 });

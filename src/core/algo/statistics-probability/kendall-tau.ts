@@ -97,12 +97,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, concordant: 0, discordant: 0, tiePairs: 0, tau: 0 },
     };
     let step = 1;
+    yield {
+        stepNumber: step++,
+        entities: makePoints(points),
+        edges: [],
+        description: `Pairs tied in x: ${n1}; pairs tied in y: ${n2}.`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: { n, n1, n2, concordant: 0, discordant: 0, tiePairs: 0, tau: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makePoints(points),
+        edges: [],
+        description: "Concordant, discordant, and tied counters start at zero.",
+        codeLineNumber: 2,
+        layout: "point",
+        meta: { n, concordant: 0, discordant: 0, tiePairs: 0, tau: 0 },
+    };
 
     for (let i = 0; i < n; i += 1) {
         for (let j = i + 1; j < n; j += 1) {
             const pi = points[i];
             const pj = points[j];
             const product = (pi[0] - pj[0]) * (pi[1] - pj[1]);
+            yield {
+                stepNumber: step++,
+                entities: makePoints(points, i, j, false),
+                edges: [],
+                description: `Pair (${i}, ${j}): coordinate differences multiplied give ${product.toFixed(2)}.`,
+                codeLineNumber: 3,
+                layout: "point",
+                meta: { n, concordant, discordant, tiePairs: tieCount, tau: 0 },
+            };
+            const verdict = product > 0 ? "concordant" : product < 0 ? "discordant" : "tied";
             if (product > 0) {
                 concordant += 1;
             } else if (product < 0) {
@@ -110,28 +138,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             } else {
                 tieCount += 1;
             }
-            const verdict = product > 0 ? "concordant" : product < 0 ? "discordant" : "tied";
             yield {
-                stepNumber: step,
+                stepNumber: step++,
                 entities: makePoints(points, i, j, false),
                 edges: [],
-                description: `Pair (${i}, ${j}) is ${verdict}: concordant ${concordant}, discordant ${discordant}.`,
-                codeLineNumber: 3,
+                description:
+                    verdict === "tied"
+                        ? `The pair is tied in a coordinate, so it is ignored; tie pairs ${tieCount}.`
+                        : `The pair is ${verdict}: concordant ${concordant}, discordant ${discordant}.`,
+                codeLineNumber: 4,
                 layout: "point",
                 meta: { n, concordant, discordant, tiePairs: tieCount, tau: 0 },
             };
-            step += 1;
         }
     }
 
     const denominator = Math.sqrt((n0 - n1) * (n0 - n2));
     const tau = denominator === 0 ? 0 : (concordant - discordant) / denominator;
     yield {
+        stepNumber: step++,
+        entities: makePoints(points),
+        edges: [],
+        description: `Normalize: (${concordant} - ${discordant}) / sqrt((${n0} - ${n1})(${n0} - ${n2})) = ${tau.toFixed(6)}.`,
+        codeLineNumber: 5,
+        layout: "point",
+        meta: { n, concordant, discordant, tiePairs: tieCount, tau },
+    };
+    yield {
         stepNumber: step,
         entities: makePoints(points, -1, -1, true),
         edges: [],
         description: `Kendall's tau-b = ${tau.toFixed(6)} from ${concordant} concordant and ${discordant} discordant pair(s).`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "point",
         meta: { n, concordant, discordant, tiePairs: tieCount, tau },
     };
@@ -184,8 +222,7 @@ const module: AlgorithmModule = {
         "count pairs tied in x and pairs tied in y",
         "set concordant and discordant counters to zero",
         "for every pair i less than j compare coordinate signs",
-        "increase concordant when the signs agree, discordant otherwise",
-        "ignore pairs tied in either coordinate",
+        "increase concordant when the signs agree, discordant when they oppose, and ignore pairs tied in a coordinate",
         "divide the net count by the untied-pair normalization",
         "done: report Kendall's tau-b",
     ],

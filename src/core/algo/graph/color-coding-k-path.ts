@@ -80,7 +80,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         adjacency[vertex] = (raw[vertex] ?? []).filter((target) => present.has(target));
     }
 
-    const requested = typeof task.k === "number" && Number.isFinite(task.k) ? Math.floor(task.k) : 4;
+    const requested =
+        typeof task.k === "number" && Number.isFinite(task.k) ? Math.floor(task.k) : 4;
     const k = Math.max(2, Math.min(6, requested, Math.max(2, vertices.length)));
     const seed = typeof task.seed === "number" && Number.isFinite(task.seed) ? task.seed : 20240607;
 
@@ -117,11 +118,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield snap(
-        `Read ${vertices.length} vertices and look for a path with k = ${k} vertices.`,
-        0,
-        { vertices: vertices.length, k },
-    );
+    yield snap(`Read ${vertices.length} vertices and look for a path with k = ${k} vertices.`, 0, {
+        vertices: vertices.length,
+        k,
+    });
     step += 1;
 
     let found: string[] = [];
@@ -132,10 +132,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         const tint = new Map<string, EntityState>();
         for (const vertex of vertices) {
-            tint.set(vertex, COLOR_STATES[(colors.get(vertex) ?? 0) % COLOR_STATES.length] ?? "visited");
+            tint.set(
+                vertex,
+                COLOR_STATES[(colors.get(vertex) ?? 0) % COLOR_STATES.length] ?? "visited",
+            );
         }
 
-        yield snap(`Round ${round + 1}: begin a fresh random coloring.`, 1, { round: round + 1 }, tint);
+        yield snap(
+            `Round ${round + 1}: begin a fresh random coloring.`,
+            1,
+            { round: round + 1 },
+            tint,
+        );
         step += 1;
         yield snap(
             `Coloring: ${vertices.map((vertex) => `${vertex}=${colors.get(vertex)}`).join(", ")}.`,
@@ -147,7 +155,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const full = (1 << k) - 1;
-        const dp: Array<Map<string, string | null>> = Array.from({ length: 1 << k }, () => new Map());
+        const dp: Array<Map<string, string | null>> = Array.from(
+            { length: 1 << k },
+            () => new Map(),
+        );
         yield snap(`Start the subset table with ${1 << k} color sets.`, 3, { round: round + 1 });
         step += 1;
 

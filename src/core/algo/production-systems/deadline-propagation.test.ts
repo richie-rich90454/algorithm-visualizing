@@ -21,7 +21,7 @@ function reference(
     let remaining = deadline;
     for (let index = 0; index < hops.length; index += 1) {
         const hop = hops[index]!;
-        const local = Math.min(deadline, now + hop.timeout);
+        const local = Math.min(now + remaining, now + hop.timeout);
         now += hop.work;
         remaining = local - now;
         if (remaining <= 0) {

@@ -51,7 +51,8 @@ describe("TiledMergeSort", () => {
             const values = Array.from({ length }, () => (rand() % 70) - 35);
             const tileSize = 1 + (rand() % 5);
             const frames = framesOf({ values, tileSize });
-            const finalValues = frames[frames.length - 1]?.entities.map((e) => e.value as number) ?? [];
+            const finalValues =
+                frames[frames.length - 1]?.entities.map((e) => e.value as number) ?? [];
             expect(finalValues).toEqual([...values].sort((a, b) => a - b));
             for (const frame of frames) {
                 const got = frame.entities.map((e) => e.value as number).sort((a, b) => a - b);
@@ -61,6 +62,10 @@ describe("TiledMergeSort", () => {
     });
 
     it("accepts a bare array and preserves multiset on duplicates", () => {
-        expect(framesOf([4, 2, 4, 1, 2]).at(-1)?.entities.map((e) => e.value)).toEqual([1, 2, 2, 4, 4]);
+        expect(
+            framesOf([4, 2, 4, 1, 2])
+                .at(-1)
+                ?.entities.map((e) => e.value),
+        ).toEqual([1, 2, 2, 4, 4]);
     });
 });

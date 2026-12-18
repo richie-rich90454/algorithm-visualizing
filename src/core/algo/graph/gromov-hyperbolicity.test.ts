@@ -69,11 +69,7 @@ function referenceDelta(adjacency: Adj): number {
                     const b = vertices[j] as string;
                     const c = vertices[k] as string;
                     const e = vertices[l] as string;
-                    const sums = [
-                        d(a, b) + d(c, e),
-                        d(a, c) + d(b, e),
-                        d(a, e) + d(b, c),
-                    ];
+                    const sums = [d(a, b) + d(c, e), d(a, c) + d(b, e), d(a, e) + d(b, c)];
                     if (sums.some((value) => !Number.isFinite(value))) continue;
                     sums.sort((x, y) => y - x);
                     best = Math.max(best, ((sums[0] as number) - (sums[1] as number)) / 2);

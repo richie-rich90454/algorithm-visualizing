@@ -457,7 +457,7 @@ export const MANIFEST: AlgorithmMeta[] = [
         id: "addition-chain-brauer-star",
         name: "Addition Chain (Brauer Star)",
         category: "math" as AlgorithmCategory,
-        complexity: { time: "O(e)", space: "O(e)" },
+        complexity: { time: "O(log e)", space: "O(log e)" },
         visualType: "grid" as LayoutType,
     },
     {
@@ -1930,7 +1930,7 @@ export const MANIFEST: AlgorithmMeta[] = [
         id: "banded-dp-approx-matching",
         name: "Banded DP Approx",
         category: "string" as AlgorithmCategory,
-        complexity: { time: "O(nk)", space: "O(nk)" },
+        complexity: { time: "O(nm)", space: "O(nm)" },
         visualType: "grid" as LayoutType,
     },
     {
@@ -7957,7 +7957,7 @@ export const MANIFEST: AlgorithmMeta[] = [
         id: "cube-sort",
         name: "Cube Sort",
         category: "sorting" as AlgorithmCategory,
-        complexity: { time: "O(n log n)", space: "O(n)" },
+        complexity: { time: "O(n log² n)", space: "O(n)" },
         visualType: "array" as LayoutType,
     },
     {
@@ -8909,7 +8909,7 @@ export const MANIFEST: AlgorithmMeta[] = [
         id: "deque-sortable-permutations",
         name: "Deque Sortable Permutations",
         category: "sorting" as AlgorithmCategory,
-        complexity: { time: "O(n)", space: "O(n)" },
+        complexity: { time: "O(2^n) worst case", space: "O(states)" },
         visualType: "array" as LayoutType,
     },
     {
@@ -9098,7 +9098,7 @@ export const MANIFEST: AlgorithmMeta[] = [
         id: "dice-coefficient",
         name: "Sørensen-Dice Coefficient",
         category: "string" as AlgorithmCategory,
-        complexity: { time: "O(n + m)", space: "O(n)" },
+        complexity: { time: "O(n * m) worst case", space: "O(n)" },
         visualType: "text" as LayoutType,
     },
     {
@@ -21862,7 +21862,7 @@ export const MANIFEST: AlgorithmMeta[] = [
         id: "mardia-test",
         name: "Mardia's Multivariate Normality Test",
         category: "statistics-probability" as AlgorithmCategory,
-        complexity: { time: "O(n * p^2 + p^3)", space: "O(n * p)" },
+        complexity: { time: "O(n^2 * p + n * p^2)", space: "O(n * p)" },
         visualType: "point" as LayoutType,
     },
     {
@@ -23381,7 +23381,7 @@ export const MANIFEST: AlgorithmMeta[] = [
         id: "min-cut-cactus",
         name: "Min-Cut Cactus",
         category: "flow" as AlgorithmCategory,
-        complexity: { time: "O(V^2 E)", space: "O(V^2)" },
+        complexity: { time: "O(2^V · E)", space: "O(V + E)" },
         visualType: "graph" as LayoutType,
     },
     {
@@ -25047,7 +25047,7 @@ export const MANIFEST: AlgorithmMeta[] = [
         id: "nagamochi-ibaraki-min-cut",
         name: "Nagamochi-Ibaraki Min Cut",
         category: "flow" as AlgorithmCategory,
-        complexity: { time: "O(V E + V^2 log V)", space: "O(V^2)" },
+        complexity: { time: "O(V^3)", space: "O(V^2)" },
         visualType: "graph" as LayoutType,
     },
     {
@@ -32439,7 +32439,7 @@ export const MANIFEST: AlgorithmMeta[] = [
         id: "runs-via-lyndon",
         name: "Runs via Lyndon",
         category: "string" as AlgorithmCategory,
-        complexity: { time: "O(n)", space: "O(n)" },
+        complexity: { time: "O(n^3)", space: "O(n)" },
         visualType: "text" as LayoutType,
     },
     {
@@ -32524,6 +32524,13 @@ export const MANIFEST: AlgorithmMeta[] = [
         name: "S5 Simplified State Space Layer",
         category: "ml-ai" as AlgorithmCategory,
         complexity: { time: "O(T * d)", space: "O(T * d)" },
+        visualType: "grid" as LayoutType,
+    },
+    {
+        id: "sS-inventory-policy-dp",
+        name: "Inventory Control with Fixed Order Cost (DP)",
+        category: "dynamic-programming" as AlgorithmCategory,
+        complexity: { time: "O(periods * levels * capacity)", space: "O(periods * levels)" },
         visualType: "grid" as LayoutType,
     },
     {
@@ -33601,7 +33608,7 @@ export const MANIFEST: AlgorithmMeta[] = [
         id: "shear-sort",
         name: "Shear Sort",
         category: "sorting" as AlgorithmCategory,
-        complexity: { time: "O(n log n)", space: "O(1)" },
+        complexity: { time: "O(n log² n)", space: "O(n)" },
         visualType: "array" as LayoutType,
     },
     {
@@ -35528,13 +35535,6 @@ export const MANIFEST: AlgorithmMeta[] = [
         category: "string" as AlgorithmCategory,
         complexity: { time: "O(n)", space: "O(n)" },
         visualType: "text" as LayoutType,
-    },
-    {
-        id: "sS-inventory-policy-dp",
-        name: "Inventory Control with Fixed Order Cost (DP)",
-        category: "dynamic-programming" as AlgorithmCategory,
-        complexity: { time: "O(periods * levels * capacity)", space: "O(periods * levels)" },
-        visualType: "grid" as LayoutType,
     },
     {
         id: "ssa-construction",
@@ -46700,6 +46700,7 @@ export const LOADERS: Record<string, () => Promise<{ default: AlgorithmModule }>
     "s3-fifo-cache": () => import("./algo/production-systems/s3-fifo-cache"),
     "s4-structured-state-space": () => import("./algo/ml-ai/s4-structured-state-space"),
     "s5-model": () => import("./algo/ml-ai/s5-model"),
+    "sS-inventory-policy-dp": () => import("./algo/dp/sS-inventory-policy-dp"),
     "sa-is-suffix-array": () => import("./algo/string/sa-is-suffix-array"),
     "saber-kem": () => import("./algo/cryptography-security/saber-kem"),
     "sabr-volatility-model": () => import("./algo/computational-finance/sabr-volatility-model"),
@@ -47129,7 +47130,6 @@ export const LOADERS: Record<string, () => Promise<{ default: AlgorithmModule }>
     sr1: () => import("./algo/numerical-optimization/sr1"),
     "srp-protocol": () => import("./algo/cryptography-security/srp-protocol"),
     "srt-subtitle-parsing": () => import("./algo/string/srt-subtitle-parsing"),
-    "sS-inventory-policy-dp": () => import("./algo/dp/sS-inventory-policy-dp"),
     "ssa-construction": () => import("./algo/compilers/ssa-construction"),
     ssao: () => import("./algo/computer-graphics/ssao"),
     "ssh-wire-protocol": () => import("./algo/cryptography-security/ssh-wire-protocol"),

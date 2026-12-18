@@ -138,8 +138,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 step++,
                 N(verts),
                 ME(list, new Map([[i, "comparing"]])),
-                `Non-tree edge ${e.a}–${e.b} (weight ${e.w}): heaviest tree-path edge is ${m}.`,
+                `Non-tree edge ${e.a}–${e.b} (weight ${e.w}): walking the tree path between its endpoints.`,
                 1,
+            ),
+            meta: { accepted: d.tree.length, totalWeight: 0 },
+        };
+        yield {
+            ...FR(
+                step++,
+                N(verts),
+                ME(list, new Map([[i, "comparing"]])),
+                `Heaviest tree-path edge on ${e.a}–${e.b} is ${m}.`,
+                2,
             ),
             meta: { accepted: d.tree.length, totalWeight: 0 },
         };
@@ -168,6 +178,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 new Map(d.tree.map((i) => [i, ok ? "sorted" : "swapped"] as [number, EntityState])),
             ),
             ok
+                ? "No cycle property failed, so the candidate tree is not flagged."
+                : "At least one cycle property failed, so the candidate tree is flagged as invalid.",
+            4,
+        ),
+        meta: { accepted: d.tree.length, totalWeight: weight, valid: ok },
+    };
+    yield {
+        ...FR(
+            step++,
+            N(verts),
+            ME(
+                list,
+                new Map(d.tree.map((i) => [i, ok ? "sorted" : "swapped"] as [number, EntityState])),
+            ),
+            ok
                 ? `Valid MST of weight ${weight}, total weight ${weight}: every non-tree edge is heaviest on its cycle.`
                 : `Invalid candidate of weight ${weight}, total weight ${weight}: a lighter tree edge exists.`,
             5,
@@ -177,26 +202,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "MST verification checks a candidate tree without rebuilding the minimum spanning tree. For every non-tree edge, the cycle property requires that edge to be the heaviest on the cycle it forms with the tree. If all such checks pass, the candidate is minimum.",
-        "invariants": [
+        intuition:
+            "MST verification checks a candidate tree without rebuilding the minimum spanning tree. For every non-tree edge, the cycle property requires that edge to be the heaviest on the cycle it forms with the tree. If all such checks pass, the candidate is minimum.",
+        invariants: [
             "Adding a non-tree edge to the tree creates exactly one cycle.",
             "A candidate is optimal only if every non-tree edge is heaviest on its cycle.",
-            "A single violation proves the candidate is not an MST."
+            "A single violation proves the candidate is not an MST.",
         ],
-        "correctness": "If a non-tree edge is lighter than some tree edge on its cycle, swapping them lowers total weight, so the candidate is not minimum. Conversely, when every non-tree edge is the heaviest on its cycle, the tree satisfies the cycle property that characterizes minimum spanning trees, so it is optimal.",
-        "complexityRationale": "Naive path-max queries cost O(E V), while Tarjan's offline method brings verification to O(E alpha(V)); the demo uses O(V + E) space for the tree and edge lists.",
-        "uses": [
+        correctness:
+            "If a non-tree edge is lighter than some tree edge on its cycle, swapping them lowers total weight, so the candidate is not minimum. Conversely, when every non-tree edge is the heaviest on its cycle, the tree satisfies the cycle property that characterizes minimum spanning trees, so it is optimal.",
+        complexityRationale:
+            "Naive path-max queries cost O(E V), while Tarjan's offline method brings verification to O(E alpha(V)); the demo uses O(V + E) space for the tree and edge lists.",
+        uses: [
             "Checking a proposed MST cheaply",
             "Validating results of distributed or approximated MST algorithms",
-            "A direct application of the MST cycle property"
+            "A direct application of the MST cycle property",
         ],
-        "references": [
+        references: [
             "Tarjan, Applications of Union and Find Algorithms (1979)",
-            "Dixon, Tarjan, and Weiss, A Linear-Time Algorithm to Find Minimum Spanning Trees (1992)"
+            "Dixon, Tarjan, and Weiss, A Linear-Time Algorithm to Find Minimum Spanning Trees (1992)",
         ],
-        "workedExample": "For the sample graph with candidate tree edges A-B 1, B-C 2, C-D 3, non-tree edge A-C of weight 4 forms a cycle whose heaviest edge is itself, so it passes. Edge A-D of weight 8 also passes; no lighter non-tree edge beats a tree edge, so the candidate is verified as the MST."
+        workedExample:
+            "For the sample graph with candidate tree edges A-B 1, B-C 2, C-D 3, non-tree edge A-C of weight 4 forms a cycle whose heaviest edge is itself, so it passes. Edge A-D of weight 8 also passes; no lighter non-tree edge beats a tree edge, so the candidate is verified as the MST.",
     },
     id: "mst-verification-tarjan",
     name: "MST Verification (Tarjan)",

@@ -48,9 +48,17 @@ function makeBars(vector: number[], state: EntityState): VisualEntity[] {
 
 /** Adapt an FIR filter with the recursive least squares recursion. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { order?: number; lambda?: number; delta?: number; inputs?: number[]; desired?: number[] } | null) ?? {};
+    const task =
+        (input as {
+            order?: number;
+            lambda?: number;
+            delta?: number;
+            inputs?: number[];
+            desired?: number[];
+        } | null) ?? {};
     const order = typeof task.order === "number" ? Math.max(1, Math.floor(task.order)) : 2;
-    const lambda = typeof task.lambda === "number" && task.lambda > 0 && task.lambda <= 1 ? task.lambda : 1;
+    const lambda =
+        typeof task.lambda === "number" && task.lambda > 0 && task.lambda <= 1 ? task.lambda : 1;
     const delta = typeof task.delta === "number" && task.delta > 0 ? task.delta : 1e-4;
 
     let inputs: number[] = Array.isArray(task.inputs) ? [...task.inputs] : [];
@@ -64,7 +72,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         inputs = raw;
         desired = raw.map((_, index) => {
             if (index < order) return 0;
-            return 1.5 * (raw[index] ?? 0) - 0.8 * (raw[index - 1] ?? 0) + 0.4 * (raw[index - 2] ?? 0);
+            return (
+                1.5 * (raw[index] ?? 0) - 0.8 * (raw[index - 1] ?? 0) + 0.4 * (raw[index - 2] ?? 0)
+            );
         });
     }
 
@@ -99,7 +109,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const gain = Pphi.map((value) => value / denominator);
         weights = weights.map((value, tap) => value + (gain[tap] ?? 0) * error);
         P = P.map((row, rowIndex) =>
-            row.map((value, colIndex) => (value - (gain[rowIndex] ?? 0) * (Pphi[colIndex] ?? 0)) / lambda),
+            row.map(
+                (value, colIndex) =>
+                    (value - (gain[rowIndex] ?? 0) * (Pphi[colIndex] ?? 0)) / lambda,
+            ),
         );
         processed += 1;
         errorSum += error * error;
@@ -108,9 +121,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(weights, "comparing"),
             edges: [],
             description: `Sample ${index}: prediction ${prediction.toFixed(4)}, error ${error.toFixed(4)}, tap 0 now ${(weights[0] ?? 0).toFixed(4)}.`,
-            codeLineNumber: 4,
+            codeLineNumber:
+                index === 3
+                    ? 1
+                    : index === 4
+                      ? 2
+                      : index === 5
+                        ? 3
+                        : index === 6
+                          ? 5
+                          : index === 7
+                            ? 6
+                            : 4,
             layout: "array",
-            meta: { sample: index, weights: [...weights], error, mse: errorSum / processed, processed },
+            meta: {
+                sample: index,
+                weights: [...weights],
+                error,
+                mse: errorSum / processed,
+                processed,
+            },
         };
         step += 1;
     }
@@ -122,7 +152,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `After ${processed} update(s) the final weights are [${weights.map((value) => value.toFixed(4)).join(", ")}].`,
         codeLineNumber: 7,
         layout: "array",
-        meta: { sample: inputs.length, weights: [...weights], error: 0, mse: errorSum / Math.max(1, processed), processed },
+        meta: {
+            sample: inputs.length,
+            weights: [...weights],
+            error: 0,
+            mse: errorSum / Math.max(1, processed),
+            processed,
+        },
     };
 }
 

@@ -148,15 +148,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     function* processSide(start: string, blocked: string): Generator<VisualFrame, void, unknown> {
         const par = new Map<string, string>([[start, blocked]]);
+        const visited = new Set<string>([start]);
         const kids = new Map<string, string[]>();
         const queue: string[] = [start];
         for (let i = 0; i < queue.length; i += 1) {
             const u = queue[i] as string;
             kids.set(u, []);
             for (const w of adj.get(u) ?? []) {
-                if (w === par.get(u)) {
+                if (w === par.get(u) || visited.has(w)) {
                     continue;
                 }
+                visited.add(w);
                 par.set(w, u);
                 kids.get(u)?.push(w);
                 queue.push(w);
@@ -167,11 +169,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             current = id;
             yield snap(`Post-order vertex ${id}.`, 2, { vertex: id });
             const childForms = (kids.get(id) ?? []).map((k) => form.get(k) ?? "");
-            yield snap(
-                `Child forms of ${id}: ${childForms.join(" ") || "none"}.`,
-                3,
-                { vertex: id },
-            );
+            yield snap(`Child forms of ${id}: ${childForms.join(" ") || "none"}.`, 3, {
+                vertex: id,
+            });
             const groups = new Map<string, string[]>();
             for (const child of kids.get(id) ?? []) {
                 const f = form.get(child) ?? "";
@@ -179,14 +179,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 members.push(child);
                 groups.set(f, members);
             }
-            yield snap(
-                `Group the children of ${id} into ${groups.size} class(es).`,
-                4,
-                { vertex: id, groups: groups.size },
-            );
+            yield snap(`Group the children of ${id} into ${groups.size} class(es).`, 4, {
+                vertex: id,
+                groups: groups.size,
+            });
             let value = 1;
             for (const members of groups.values()) {
-                value *= factorial(members.length) * Math.pow(aut.get(members[0] as string) ?? 1, members.length);
+                value *=
+                    factorial(members.length) *
+                    Math.pow(aut.get(members[0] as string) ?? 1, members.length);
             }
             aut.set(id, value);
             form.set(id, `(${childForms.slice().sort().join("")})`);
@@ -216,7 +217,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const total = isomorphic ? 2 * a * b : a * b;
     yield snap(
         `Two centers: ${a} × ${b} symmetries fixing both${
-            isomorphic ? `, doubled by swapping the halves` : ", with no swap because the halves differ"
+            isomorphic
+                ? `, doubled by swapping the halves`
+                : ", with no swap because the halves differ"
         }.`,
         6,
         { total },

@@ -60,9 +60,39 @@ interface Split {
 }
 
 const STOP = new Set([
-    "a", "an", "the", "of", "to", "and", "or", "in", "on", "at", "for", "from",
-    "with", "by", "as", "is", "are", "was", "were", "be", "been", "had", "has",
-    "have", "it", "its", "this", "that", "these", "those", "no", "not", "so",
+    "a",
+    "an",
+    "the",
+    "of",
+    "to",
+    "and",
+    "or",
+    "in",
+    "on",
+    "at",
+    "for",
+    "from",
+    "with",
+    "by",
+    "as",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "had",
+    "has",
+    "have",
+    "it",
+    "its",
+    "this",
+    "that",
+    "these",
+    "those",
+    "no",
+    "not",
+    "so",
 ]);
 
 function words(text: string): string[] {
@@ -161,12 +191,16 @@ function makeEntities(best: number[][], n: number, marks: Marks = {}): VisualEnt
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const edus = (task.edus ?? [
-        "The storm hit the coast at dawn.",
-        "Winds tore roofs from houses.",
-        "But residents had been evacuated.",
-        "So no lives were lost.",
-    ]).slice(0, 6).map((text) => String(text).slice(0, 200));
+    const edus = (
+        task.edus ?? [
+            "The storm hit the coast at dawn.",
+            "Winds tore roofs from houses.",
+            "But residents had been evacuated.",
+            "So no lives were lost.",
+        ]
+    )
+        .slice(0, 6)
+        .map((text) => String(text).slice(0, 200));
     const n = edus.length;
 
     const best: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(-Infinity));
@@ -193,9 +227,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows, cols, edus: n, ...meta },
     });
 
-    yield frame(0, `${n} EDU(s); best[i][j] will hold the best RST score for span i..j.`, {}, {
-        answer: n <= 1 ? 0 : -1,
-    });
+    yield frame(
+        0,
+        `${n} EDU(s); best[i][j] will hold the best RST score for span i..j.`,
+        {},
+        {
+            answer: n <= 1 ? 0 : -1,
+        },
+    );
 
     if (n === 0) {
         yield frame(9, "No EDUs: the empty discourse tree scores 0.", {}, { answer: 0, tree: "" });
@@ -205,43 +244,78 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (let i = 0; i < n; i += 1) {
         best[i]![i] = 0;
     }
-    yield frame(1, "Base: every single EDU is a leaf with score 0.", {
-        span: new Map<string, EntityState>(Array.from({ length: n }, (_, i) => [`${i},${i}`, "highlight"] as [string, EntityState])),
-    }, { length: 1 });
+    yield frame(
+        1,
+        "Base: every single EDU is a leaf with score 0.",
+        {
+            span: new Map<string, EntityState>(
+                Array.from(
+                    { length: n },
+                    (_, i) => [`${i},${i}`, "highlight"] as [string, EntityState],
+                ),
+            ),
+        },
+        { length: 1 },
+    );
 
     for (let length = 2; length <= n; length += 1) {
         yield frame(2, `Span length ${length}: solve every span of this size.`, {}, { length });
 
         for (let i = 0; i + length - 1 < n; i += 1) {
             const j = i + length - 1;
-            yield frame(3, `Span ${i}..${j}: try every split between the two ends.`, {
-                span: new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
-            }, { start: i, end: j });
+            yield frame(
+                3,
+                `Span ${i}..${j}: try every split between the two ends.`,
+                {
+                    span: new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
+                },
+                { start: i, end: j },
+            );
 
             for (let k = i; k < j; k += 1) {
-                yield frame(3, `Split at ${k}: left ${i}..${k}, right ${k + 1}..${j}.`, {
-                    span: new Map<string, EntityState>([
-                        [`${i},${j}`, "comparing"],
-                        [`${i},${k}`, "active"],
-                        [`${k + 1},${j}`, "active"],
-                    ]),
-                }, { start: i, split: k, end: j });
+                yield frame(
+                    3,
+                    `Split at ${k}: left ${i}..${k}, right ${k + 1}..${j}.`,
+                    {
+                        span: new Map<string, EntityState>([
+                            [`${i},${j}`, "comparing"],
+                            [`${i},${k}`, "active"],
+                            [`${k + 1},${j}`, "active"],
+                        ]),
+                    },
+                    { start: i, split: k, end: j },
+                );
 
                 const score = splitScore(edus, i, k, j);
-                yield frame(4, `Shared content words ${score.shared}; length imbalance penalty ${score.balance.toFixed(2)}.`, {
-                    span: new Map<string, EntityState>([
-                        [`${i},${k}`, "active"],
-                        [`${k + 1},${j}`, "active"],
-                    ]),
-                }, { start: i, split: k, end: j, shared: score.shared, balance: score.balance });
+                yield frame(
+                    4,
+                    `Shared content words ${score.shared}; length imbalance penalty ${score.balance.toFixed(2)}.`,
+                    {
+                        span: new Map<string, EntityState>([
+                            [`${i},${k}`, "active"],
+                            [`${k + 1},${j}`, "active"],
+                        ]),
+                    },
+                    { start: i, split: k, end: j, shared: score.shared, balance: score.balance },
+                );
 
-                yield frame(5, `Orientation ${score.orientation}: the ${score.orientation === "NS" ? "left" : "right"} span is the nucleus.`, {
-                    span: new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
-                }, { start: i, split: k, end: j, orientation: score.orientation });
+                yield frame(
+                    6,
+                    `Orientation ${score.orientation}: the ${score.orientation === "NS" ? "left" : "right"} span is the nucleus.`,
+                    {
+                        span: new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
+                    },
+                    { start: i, split: k, end: j, orientation: score.orientation },
+                );
 
-                yield frame(6, `Relation ${score.relation}: cue bonus ${score.bonus}.`, {
-                    span: new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
-                }, { start: i, split: k, end: j, relation: score.relation, bonus: score.bonus });
+                yield frame(
+                    7,
+                    `Relation ${score.relation}: cue bonus ${score.bonus}.`,
+                    {
+                        span: new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
+                    },
+                    { start: i, split: k, end: j, relation: score.relation, bonus: score.bonus },
+                );
 
                 const left = best[i]?.[k] ?? -Infinity;
                 const right = best[k + 1]?.[j] ?? -Infinity;
@@ -249,9 +323,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     continue;
                 }
                 const candidate = left + right + score.total;
-                yield frame(7, `Candidate ${left.toFixed(2)} + ${right.toFixed(2)} + ${score.total.toFixed(2)} = ${candidate.toFixed(2)}.`, {
-                    span: new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
-                }, { start: i, split: k, end: j, candidate });
+                yield frame(
+                    8,
+                    `Candidate ${left.toFixed(2)} + ${right.toFixed(2)} + ${score.total.toFixed(2)} = ${candidate.toFixed(2)}.`,
+                    {
+                        span: new Map<string, EntityState>([[`${i},${j}`, "comparing"]]),
+                    },
+                    { start: i, split: k, end: j, candidate },
+                );
 
                 const previous = best[i]?.[j] ?? -Infinity;
                 if (candidate > previous) {
@@ -259,9 +338,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     split[i]![j] = k;
                     relation[i]![j] = score.relation;
                     orientation[i]![j] = score.orientation;
-                    yield frame(8, `best[${i}][${j}] improves from ${fmt(previous)} to ${candidate.toFixed(2)} at split ${k}.`, {
-                        span: new Map<string, EntityState>([[`${i},${j}`, "highlight"]]),
-                    }, { start: i, split: k, end: j, best: candidate });
+                    yield frame(
+                        5,
+                        `best[${i}][${j}] improves from ${fmt(previous)} to ${candidate.toFixed(2)} at split ${k}.`,
+                        {
+                            span: new Map<string, EntityState>([[`${i},${j}`, "highlight"]]),
+                        },
+                        { start: i, split: k, end: j, best: candidate },
+                    );
                 }
             }
         }
@@ -315,10 +399,10 @@ const module: AlgorithmModule = {
         "for span length from 2 to n: consider every start i and end j = i + length - 1",
         "try every split k between i and j-1: left <- i..k, right <- k+1..j",
         "cohesion <- shared content words between left and right; balance <- |left size - right size|",
+        "if candidate > best[i][j]: store it with split k, orientation, and relation",
         "choose orientation: NS if the left span is at least as long, otherwise SN",
         "relation <- the discourse cue that matches the right span, else Elaboration or Background",
         "candidate <- best[i][k] + best[k+1][j] + cue bonus + cohesion - balance penalty",
-        "if candidate > best[i][j]: store it with split k, orientation, and relation",
         "answer <- best[0][n-1]; rebuild the tree by following the stored splits",
     ],
     education: {

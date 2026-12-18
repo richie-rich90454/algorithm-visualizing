@@ -45,7 +45,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const labels = [
-        ...new Set([...Object.keys(raw), ...Object.values(raw).flat().map((value) => String(value))]),
+        ...new Set([
+            ...Object.keys(raw),
+            ...Object.values(raw)
+                .flat()
+                .map((value) => String(value)),
+        ]),
     ].sort();
     const n = labels.length;
     const index = new Map(labels.map((label, i) => [label, i] as [string, number]));
@@ -89,7 +94,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const entities = nodes.map((node, i) => ({
             ...node,
-            state: states.get(i) ?? (numbers[i] !== undefined && numbers[i]! > 0 ? "sorted" : "unvisited"),
+            state:
+                states.get(i) ??
+                (numbers[i] !== undefined && numbers[i]! > 0 ? "sorted" : "unvisited"),
             metadata: { ...node.metadata, mcsNumber: numbers[i] ?? -1 },
         }));
         const order = labels
@@ -114,11 +121,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(`Testing chordality of a ${n}-vertex graph with maximum cardinality search.`, 0, new Map(), Array<number>(n).fill(-1), null, []);
+    yield frame(
+        `Testing chordality of a ${n}-vertex graph with maximum cardinality search.`,
+        0,
+        new Map(),
+        Array<number>(n).fill(-1),
+        null,
+        [],
+    );
     step += 1;
 
     if (n === 0) {
-        yield frame("An empty graph is chordal by definition.", 7, new Map(), [], true, []);
+        yield frame("An empty graph is chordal by definition.", 6, new Map(), [], true, []);
         step += 1;
         return;
     }
@@ -127,13 +141,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const numbers = Array<number>(n).fill(-1);
     const order: number[] = Array<number>(n).fill(-1);
 
+    yield frame(`Weights zero and all ${n} vertices unnumbered.`, 1, new Map(), numbers, null, []);
+    step += 1;
+
     for (let k = n; k >= 1; k -= 1) {
         let chosen = -1;
         for (let i = 0; i < n; i += 1) {
             if (numbers[i] !== -1) {
                 continue;
             }
-            if (chosen === -1 || weight[i]! > weight[chosen]! || (weight[i] === weight[chosen] && labels[i]! < labels[chosen]!)) {
+            if (
+                chosen === -1 ||
+                weight[i]! > weight[chosen]! ||
+                (weight[i] === weight[chosen] && labels[i]! < labels[chosen]!)
+            ) {
                 chosen = i;
             }
         }
@@ -153,6 +174,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 weight[j] = (weight[j] ?? 0) + 1;
             }
         }
+        yield frame(
+            `Gave ${labels[chosen]} number ${k} and raised the weights of its unnumbered neighbors.`,
+            3,
+            new Map([[chosen, "sorted" as EntityState]]),
+            numbers,
+            null,
+            [],
+        );
+        step += 1;
     }
 
     let chordal = true;
@@ -191,9 +221,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         chordal
+            ? `Every vertex passed: the graph is chordal.`
+            : `Not chordal: ${violations.length} vertex(es) violate the clique condition.`,
+        5,
+        new Map(),
+        numbers,
+        chordal,
+        violations,
+    );
+    step += 1;
+    yield frame(
+        chordal
             ? `Graph is chordal: the MCS order is a perfect elimination ordering.`
             : `Graph is not chordal: ${violations.length} vertex(es) violate the clique condition.`,
-        7,
+        6,
         new Map(),
         numbers,
         chordal,
@@ -247,9 +288,8 @@ const module: AlgorithmModule = {
         "for k from n down to 1 pick the unnumbered vertex of largest weight",
         "give that vertex number k and raise the weights of its unnumbered neighbors",
         "for each vertex examine its neighbors with a larger number",
-        "if those earlier neighbors are not pairwise adjacent, report failure",
-        "if every vertex passes, the graph is chordal",
-        "report the MCS order and the chordal verdict",
+        "if those earlier neighbors are not pairwise adjacent, it is not chordal; otherwise it is",
+        "done: report the MCS order and the chordal verdict",
     ],
 };
 

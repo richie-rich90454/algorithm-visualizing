@@ -61,7 +61,9 @@ describe("Power of Two Choices Load Balancing", () => {
             const first = expected.steps[i]!.first;
             const second = expected.steps[i]!.second;
             const chosen = expected.steps[i]!.chosen;
-            expect(priorLoads[chosen]!).toBeLessThanOrEqual(priorLoads[chosen === first ? second : first]!);
+            expect(priorLoads[chosen]!).toBeLessThanOrEqual(
+                priorLoads[chosen === first ? second : first]!,
+            );
         }
     });
 
@@ -76,6 +78,20 @@ describe("Power of Two Choices Load Balancing", () => {
         const maxLoad = Number(a[a.length - 1]!.meta["maxLoad"]);
         expect(maxLoad).toBeLessThanOrEqual(20);
         expect(maxLoad).toBeGreaterThanOrEqual(Math.ceil(input.balls / input.bins));
+    });
+
+    it("matches an inline LCG replay that does not use the module helper", () => {
+        let state = 12345 >>> 0;
+        const next = (): number => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0);
+        const loads = [0, 0, 0, 0];
+        for (let ball = 0; ball < 12; ball += 1) {
+            const first = next() % 4;
+            const second = next() % 4;
+            const chosen = loads[first]! <= loads[second]! ? first : second;
+            loads[chosen] = loads[chosen]! + 1;
+        }
+        const frames = [...mod.run({ balls: 12, bins: 4, seed: 12345 })];
+        expect(frames[frames.length - 1]!.meta["loads"]).toEqual(loads);
     });
 
     it("handles zero balls and one bin and terminates", () => {

@@ -157,6 +157,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const last = heap.pop() ?? 0;
     if (heap.length > 0) {
         heap[0] = last;
+        yield {
+            stepNumber: step,
+            entities: buildNodes(heap, d, 0),
+            edges: buildEdges(heap.length, d),
+            description: `Move the last element ${last} to the root before sifting down.`,
+            codeLineNumber: 3,
+            layout: "tree",
+            meta: { size: heap.length, degree: d },
+        };
+        step += 1;
         let i = 0;
         for (;;) {
             let smallest = i;
@@ -173,6 +183,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             heap[i] = heap[smallest] ?? 0;
             heap[smallest] = tmp;
             i = smallest;
+            yield {
+                stepNumber: step,
+                entities: buildNodes(heap, d, i),
+                edges: buildEdges(heap.length, d),
+                description: `Swap with the smaller child – ${i} now holds ${heap[i]} and the heap is [${heap.join(", ")}].`,
+                codeLineNumber: 4,
+                layout: "tree",
+                meta: { size: heap.length, degree: d },
+            };
+            step += 1;
         }
     }
 
@@ -182,7 +202,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: buildNodes([min], d, -1, true),
             edges: [],
             description: `Extracted min ${min} – the heap is now empty.`,
-            codeLineNumber: 3,
+            codeLineNumber: 5,
             layout: "tree",
             meta: { size: 0, degree: d, extractedMin: min },
         };
@@ -194,7 +214,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildNodes(heap, d, -1, true),
         edges: buildEdges(heap.length, d),
         description: `Extracted min ${min} – sifted down to [${heap.join(", ")}], a valid ${d}-ary min-heap.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "tree",
         meta: { size: heap.length, degree: d, extractedMin: min },
     };
@@ -202,26 +222,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The D-ary Heap module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A d-ary heap generalizes a binary heap to d children per node. Larger d makes the tree shallower, reducing the number of sift-down levels, but each level compares more children. With d = 4 the tradeoff often favors fewer array touches in practice.",
-        "invariants": [
-            "Each parent is at least all d of its children in this max-heap.",
+        intuition:
+            "A d-ary heap generalizes a binary heap to d children per node. Larger d makes the tree shallower, reducing the number of sift-down levels, but each level compares more children. With d = 4 the tradeoff often favors fewer array touches in practice.",
+        invariants: [
+            "Each parent is at most all d of its children in this min-heap.",
             "Children of i are indices d*i+1 through d*i+d.",
-            "The tree is complete and stored in a flat array."
+            "The tree is complete and stored in a flat array.",
         ],
-        "correctness": "Sift-down swaps a violating parent with its largest child, which fixes the local violation and cannot break order below because that child was maximal. Processing parents from the last up guarantees children are heaps first. Thus the root ends as the maximum and order holds everywhere.",
-        "complexityRationale": "Height is log_d n, so insertion is O(log_d n) and extraction compares d children per level, O(d log_d n). The array uses O(n) space with no pointers.",
-        "uses": [
+        correctness:
+            "Sift-down swaps a violating parent with its largest child, which fixes the local violation and cannot break order below because that child was maximal. Processing parents from the last up guarantees children are heaps first. Thus the root ends as the maximum and order holds everywhere.",
+        complexityRationale:
+            "Height is log_d n, so insertion is O(log_d n) and extraction compares d children per level, O(d log_d n). The array uses O(n) space with no pointers.",
+        uses: [
             "Priority queues tuned for cache locality",
             "Dijkstra implementations with fewer sift levels",
-            "Heap sort variants with adjustable fanout"
+            "Heap sort variants with adjustable fanout",
         ],
-        "references": [
+        references: [
             "CLRS, Introduction to Algorithms, Chapter 6 exercises",
-            "Robert Sedgewick and Kevin Wayne, Algorithms, Section 2.4"
+            "Robert Sedgewick and Kevin Wayne, Algorithms, Section 2.4",
         ],
-        "workedExample": "Build a 4-ary max-heap from [5, 9, 4, 7, 3, 2, 8]: children of index 0 are indices 1 through 4. The largest child 9 swaps with 5, placing 9 at the root; later sifts ensure every parent dominates children 4*i+1 through 4*i+4."
+        workedExample:
+            "Build a 4-ary min-heap from [5, 9, 4, 7, 3, 2, 8]: 4 sifts above 5, 3 rises above 4, and 2 rises twice to the root, leaving [2, 3, 5, 7, 4, 9, 8]. Extract-min removes 2, moves 8 to the root, and swaps it with the smaller child 3 to restore the heap property.",
     },
     id: "dary-heap",
     name: "D-ary Heap",
@@ -232,12 +255,11 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize array holding raw values with arity d",
-        "start heapify from last parent down to root",
-        "compare node against its d children at d*i+1 to d*i+d",
-        "swap with largest child if heap order violated",
-        "sift down repeatedly to restore d-ary heap property",
-        "track array after each sift operation",
-        "done: d-ary heap array holds values with maximum at root",
+        "insert value and sift up while it is smaller than its parent",
+        "read the minimum at the root for extract-min",
+        "move the last element to the root before sifting down",
+        "swap with the smaller child while heap order is violated",
+        "done: d-ary heap array holds values with minimum at root",
     ],
 };
 

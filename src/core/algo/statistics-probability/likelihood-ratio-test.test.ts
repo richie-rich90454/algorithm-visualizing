@@ -8,7 +8,7 @@ import mod from "./likelihood-ratio-test";
 import type { VisualFrame } from "@/types";
 
 function checkFrames(frames: VisualFrame[], k: number): void {
-    expect(frames.length).toBe(k + 3);
+    expect(frames.length).toBe(2 * k + 5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("array");
@@ -40,15 +40,21 @@ describe("LikelihoodRatioTest", () => {
     });
 
     it("reproduces the worked example", () => {
-        const final = [...mod.run({ logLikelihoods: [-10.2, -8.4, -5.1, -6.7, -9.3], nullIndex: 0 })].at(-1);
+        const final = [
+            ...mod.run({ logLikelihoods: [-10.2, -8.4, -5.1, -6.7, -9.3], nullIndex: 0 }),
+        ].at(-1);
         expect(Number(final?.meta["statistic"])).toBeCloseTo(10.2, 10);
     });
 
     it("is nonnegative and zero when the null is the best fit", () => {
         const values = [-8, -5, -9, -6];
-        const s1 = Number([...mod.run({ logLikelihoods: values, nullIndex: 0 })].at(-1)?.meta["statistic"]);
+        const s1 = Number(
+            [...mod.run({ logLikelihoods: values, nullIndex: 0 })].at(-1)?.meta["statistic"],
+        );
         expect(s1).toBeGreaterThanOrEqual(0);
-        const s2 = Number([...mod.run({ logLikelihoods: values, nullIndex: 1 })].at(-1)?.meta["statistic"]);
+        const s2 = Number(
+            [...mod.run({ logLikelihoods: values, nullIndex: 1 })].at(-1)?.meta["statistic"],
+        );
         expect(s2).toBeCloseTo(0, 12);
     });
 
@@ -58,7 +64,7 @@ describe("LikelihoodRatioTest", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(8);
+        expect(count).toBe(15);
         expect(generator.next().done).toBe(true);
     });
 });

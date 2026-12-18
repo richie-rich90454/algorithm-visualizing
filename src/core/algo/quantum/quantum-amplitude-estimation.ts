@@ -52,11 +52,7 @@ function magnitudeSquared(a: Complex): number {
 }
 
 /** Apply controlled powers of the Grover rotation to the work qubit. */
-function applyControlledGrover(
-    state: Complex[],
-    dimension: number,
-    theta: number,
-): void {
+function applyControlledGrover(state: Complex[], dimension: number, theta: number): void {
     for (let j = 0; j < Math.log2(dimension); j += 1) {
         const angle = 2 ** j * 2 * theta;
         const cos = Math.cos(angle);
@@ -95,8 +91,9 @@ function inverseQft(state: Complex[], dimension: number, t: number): Complex[] {
 
 /** Counting-outcome probability distribution of a joint state. */
 function probabilitiesOf(state: Complex[], dimension: number): number[] {
-    return Array.from({ length: dimension }, (_, y) =>
-        magnitudeSquared(state[y * 2]!) + magnitudeSquared(state[y * 2 + 1]!),
+    return Array.from(
+        { length: dimension },
+        (_, y) => magnitudeSquared(state[y * 2]!) + magnitudeSquared(state[y * 2 + 1]!),
     );
 }
 
@@ -129,7 +126,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { t?: number; k?: number } | null) ?? {};
     const t = Math.min(6, Math.max(1, typeof task.t === "number" ? Math.floor(task.t) : 5));
     const dimension = 1 << t;
-    const k = Math.min(dimension - 1, Math.max(1, typeof task.k === "number" ? Math.floor(task.k) : 2));
+    const k = Math.min(
+        dimension - 1,
+        Math.max(1, typeof task.k === "number" ? Math.floor(task.k) : 2),
+    );
     const theta = (Math.PI * k) / dimension;
     const trueAmplitude = Math.sin(theta) ** 2;
     const phase = theta / Math.PI;
@@ -159,7 +159,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: makeBars(phaseProbabilities, -1, false),
         edges: [],
-        description: "Controlled powers of the Grover operator imprint the eigenphase on the counting register.",
+        description:
+            "Controlled powers of the Grover operator imprint the eigenphase on the counting register.",
         codeLineNumber: 1,
         layout: "array",
         meta: { t, k, dimension, phase, amplitude: trueAmplitude, estimate: 0, probability: 0 },

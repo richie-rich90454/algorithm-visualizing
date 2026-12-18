@@ -2,13 +2,26 @@ import { describe, expect, it } from "vitest";
 import estrada from "./estrada-index";
 
 const VALID = new Set([
-    "idle", "active", "comparing", "swapped", "sorted",
-    "pivot", "visited", "path", "highlight", "error", "unvisited",
+    "idle",
+    "active",
+    "comparing",
+    "swapped",
+    "sorted",
+    "pivot",
+    "visited",
+    "path",
+    "highlight",
+    "error",
+    "unvisited",
 ]);
 
 const VERTICES = [0, 1, 2, 3, 4];
 const EDGES: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 4], [4, 0],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [4, 0],
 ];
 
 /** Independent oracle: trace(exp(A)) from the Taylor series sum A^k / k!. */
@@ -30,7 +43,9 @@ function oracle(): number {
         }
         return out;
     };
-    let power: number[][] = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+    let power: number[][] = Array.from({ length: n }, (_, i) =>
+        Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    );
     let factorial = 1;
     let total = 0;
     for (let k = 0; k <= 80; k += 1) {

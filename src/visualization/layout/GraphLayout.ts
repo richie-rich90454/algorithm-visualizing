@@ -20,6 +20,15 @@ const ITERATIONS = 100;
 const MARGIN = 40;
 
 /**
+ * Settled positions per topology. Force simulation is O(iterations * n^2), and
+ * consecutive frames of a run usually share the same graph, so remembering a
+ * few recent topologies turns replay into an O(n) lookup instead of re-running
+ * the whole simulation for every frame.
+ */
+const layoutCache = new Map<string, Map<string, { x: number; y: number }>>();
+const LAYOUT_CACHE_LIMIT = 8;
+
+/**
  * Lay out a graph using a short force-directed simulation.
  *
  * @param frame The frame with node and edge entities.
@@ -36,6 +45,25 @@ export function applyGraphLayout(frame: VisualFrame, width: number, height: numb
 
     const nodeById = new Map(entities.map((e) => [e.id, e]));
     const edges = frame.edges;
+
+    // Topology plus canvas size fully determines the settled layout.
+    const key = `${Math.round(width)}x${Math.round(height)}#${entities
+        .map((e) => e.id)
+        .join("|")}#${edges.map((e) => `${e.sourceId}>${e.targetId}`).join("|")}`;
+    const cached = layoutCache.get(key);
+    if (cached) {
+        // Refresh recency (Map keeps insertion order).
+        layoutCache.delete(key);
+        layoutCache.set(key, cached);
+        for (const entity of entities) {
+            const position = cached.get(entity.id);
+            if (position) {
+                entity.x = position.x;
+                entity.y = position.y;
+            }
+        }
+        return frame;
+    }
 
     // Prefer existing positions (from a previous layout) over fresh ones.
     const needsInit = entities.some((e) => e.x === 0 && e.y === 0);
@@ -150,6 +178,14 @@ export function applyGraphLayout(frame: VisualFrame, width: number, height: numb
 
         // --- Cool down: later iterations make smaller moves. ---
         temperature = k * (1 - (iter + 1) / ITERATIONS);
+    }
+
+    layoutCache.set(key, new Map(entities.map((e) => [e.id, { x: e.x, y: e.y }])));
+    if (layoutCache.size > LAYOUT_CACHE_LIMIT) {
+        const oldest = layoutCache.keys().next().value;
+        if (oldest !== undefined) {
+            layoutCache.delete(oldest);
+        }
     }
 
     return frame;

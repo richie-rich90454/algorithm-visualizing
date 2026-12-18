@@ -172,14 +172,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
         for (const event of events.filter((item) => item.row === row)) {
-            const line =
-                event.kind === "outside"
-                    ? 3
-                    : event.kind === "covered"
-                      ? 4
-                      : event.kind === "horizontal"
-                        ? 5
-                        : 6;
+            const line = event.kind === "outside" || event.kind === "covered" ? 3 : 4;
             const action =
                 event.kind === "outside"
                     ? "skip it because it lies outside the diamond"
@@ -206,7 +199,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `After row ${row}: ${rowTotals[row] ?? 0} partial tilings across ${
                 dp.size
             } profiles.`,
-            codeLineNumber: 7,
+            codeLineNumber: 5,
             layout: "grid",
             meta: { n, row, partial: rowTotals[row] ?? 0 },
         };
@@ -218,7 +211,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(n, height),
         edges: [],
         description: `The empty profile is reached ${answer} times.`,
-        codeLineNumber: 8,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { n, answer },
     };
@@ -228,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(n, height),
         edges: [],
         description: `Done: the Aztec diamond of order ${n} has ${answer} domino tilings.`,
-        codeLineNumber: 9,
+        codeLineNumber: 7,
         layout: "grid",
         meta: { n, answer },
     };
@@ -246,11 +239,9 @@ const module: AlgorithmModule = {
         "set up the order-n Aztec diamond and scan its cells row by row",
         "state <- bitmask of cells already covered by a domino from the row above",
         "for each cell (row, col) in row-major order",
-        "if the cell lies outside the diamond: skip it",
-        "if the cell is already covered: carry the state forward",
-        "otherwise place a horizontal domino and mark the next cell",
-        "or place a vertical domino and mark the cell below",
-        "add the ways of both branches into the next profile table",
+        "if the cell lies outside the diamond or is already covered: skip or carry the state forward",
+        "otherwise place a horizontal or vertical domino and mark the covered cells",
+        "add the ways of both branches into the next profile table; report the row totals",
         "the empty profile at the end counts every complete tiling",
         "done: T(n) domino tilings",
     ],

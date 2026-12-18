@@ -37,13 +37,15 @@ interface Pair {
 }
 
 function undirectedEdges(adjacency: Adj): Array<{ a: string; b: string; id: string }> {
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     const seen = new Set<string>();
     const result: Array<{ a: string; b: string; id: string }> = [];
     for (const a of vertices) {
         for (const raw of adjacency[a] ?? []) {
             const b = String(raw);
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             const key = [a, b].sort().join("|");
             if (seen.has(key)) continue;
             seen.add(key);
@@ -63,7 +65,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         E: ["A", "D", "F"],
         F: ["D", "E"],
     };
-    const vertices = Object.keys(adjacency).sort();
+    const vertices = [
+        ...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()]),
+    ].sort();
     if (vertices.length === 0) {
         yield {
             stepNumber: 0,
@@ -78,18 +82,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const edges = undirectedEdges(adjacency);
-    const neighbors = new Map<string, string[]>(vertices.map((v) => [v, adjacency[v] ?? []]));
+    const neighbors = new Map<string, string[]>(vertices.map((v) => [v, []]));
+    for (const [u, targets] of Object.entries(adjacency)) {
+        for (const v of targets.map(String)) {
+            if (u === v) continue;
+            if (!neighbors.get(u)?.includes(v)) neighbors.get(u)?.push(v);
+            if (!neighbors.get(v)?.includes(u)) neighbors.get(v)?.push(u);
+        }
+    }
     const weight = (a: string, b: string): number =>
         (adjacency[a] ?? []).includes(b) || (adjacency[b] ?? []).includes(a) ? 1 : 0;
 
     const side = new Map<string, 0 | 1>();
     vertices.forEach((v, index) => {
         const requested = task.partition?.[v];
-        side.set(v, requested === "A" || requested === "B" ? (requested === "A" ? 0 : 1) : index % 2 === 0 ? 0 : 1);
+        side.set(
+            v,
+            requested === "A" || requested === "B"
+                ? requested === "A"
+                    ? 0
+                    : 1
+                : index % 2 === 0
+                  ? 0
+                  : 1,
+        );
     });
-    // Keep the partition balanced for an odd vertex count.
-    const zeros = vertices.filter((v) => side.get(v) === 0);
-    if (zeros.length > Math.ceil(vertices.length / 2)) side.set(zeros[zeros.length - 1] as string, 1);
+    // Rebalance so the two sides differ by at most one.
+    const targetZeros = Math.ceil(vertices.length / 2);
+    let zeros = vertices.filter((v) => side.get(v) === 0);
+    for (let i = targetZeros; i < zeros.length; i += 1) side.set(zeros[i] as string, 1);
+    zeros = vertices.filter((v) => side.get(v) === 0);
+    if (zeros.length < targetZeros) {
+        const ones = vertices.filter((v) => side.get(v) === 1);
+        for (let i = 0; i < targetZeros - zeros.length; i += 1) side.set(ones[i] as string, 0);
+    }
 
     const cutSize = (): number => edges.filter((e) => side.get(e.a) !== side.get(e.b)).length;
     const external = (v: string): number =>
@@ -113,7 +139,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let passes = 0;
     let totalSwaps = 0;
 
-    const snap = (description: string, line: number, pair: Pair | null, final: boolean): VisualFrame => {
+    const snap = (
+        description: string,
+        line: number,
+        pair: Pair | null,
+        final: boolean,
+    ): VisualFrame => {
         for (const node of nodes) {
             node.state = side.get(String(node.value)) === 0 ? "sorted" : "active";
         }
@@ -147,7 +178,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield snap(`Loaded ${vertices.length} vertices and ${edges.length} edges; initial cut ${initialCut}.`, 0, null, false);
+    yield snap(
+        `Loaded ${vertices.length} vertices and ${edges.length} edges; initial cut ${initialCut}.`,
+        0,
+        null,
+        false,
+    );
     step += 1;
 
     for (;;) {
@@ -160,6 +196,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let bestPrefix = -1;
         let bestCumulative = 0;
         let improved = false;
+
+        yield snap(`Computed D(v) = external − internal for every vertex.`, 1, null, false);
+        step += 1;
+        yield snap(
+            `Pair loop: ${Math.floor(vertices.length / 2)} untried round(s) remain in this pass.`,
+            2,
+            null,
+            false,
+        );
+        step += 1;
 
         for (let round = 0; round < Math.floor(vertices.length / 2); round += 1) {
             let bestGain = -Infinity;
@@ -209,6 +255,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
         }
 
+        yield snap(`Locked ${chosen.length} pair(s); neighbor gains updated.`, 4, null, false);
+        step += 1;
+
         if (bestPrefix > 0) {
             for (let i = 0; i < bestPrefix; i += 1) {
                 const swap = chosen[i];
@@ -227,7 +276,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             step += 1;
         } else {
-            yield snap(`Pass ${passes}: no improving prefix, so the bisection is locally optimal.`, 6, null, false);
+            yield snap(
+                `Pass ${passes}: no improving prefix, so the bisection is locally optimal.`,
+                6,
+                null,
+                false,
+            );
             step += 1;
         }
         if (!improved) break;

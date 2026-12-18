@@ -64,7 +64,8 @@ function makeCells(
             const key = `${row}-${col}`;
             const msg = FLIGHTS[row]?.msgs[col];
             let state: EntityState = "idle";
-            if (row < currentFlight || (row === currentFlight && (acked[row]?.has(col) ?? false))) state = "sorted";
+            if (row < currentFlight || (row === currentFlight && (acked[row]?.has(col) ?? false)))
+                state = "sorted";
             else if (lost.has(key)) state = "error";
             else if (pending.has(key)) state = "comparing";
             entities.push({
@@ -86,12 +87,15 @@ function makeCells(
 
 /** The QUIC handshake generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { clientNonce?: string; serverNonce?: string; lossPattern?: boolean[] } | null) ?? {};
+    const task =
+        (input as { clientNonce?: string; serverNonce?: string; lossPattern?: boolean[] } | null) ??
+        {};
     const clientNonce = typeof task.clientNonce === "string" ? task.clientNonce : "client-random";
     const serverNonce = typeof task.serverNonce === "string" ? task.serverNonce : "server-random";
-    const lossPattern = Array.isArray(task.lossPattern) && task.lossPattern.length > 0
-        ? task.lossPattern.map(Boolean)
-        : [false];
+    const lossPattern =
+        Array.isArray(task.lossPattern) && task.lossPattern.length > 0
+            ? task.lossPattern.map(Boolean)
+            : [false];
     const acked = FLIGHTS.map(() => new Set<number>());
     let sent = 0;
     let lostCount = 0;
@@ -128,17 +132,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let f = 0; f < FLIGHTS.length; f += 1) {
         const flight = FLIGHTS[f] as Flight;
+        yield {
+            stepNumber: step,
+            entities: makeCells(acked, f, new Set(), new Set()),
+            edges: [],
+            description: `Flight ${f + 1} (${flight.label}) begins: ${flight.msgs.length} message(s) from ${flight.from === "C" ? "client" : "server"}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: meta(f, 0, new Set(), new Set()),
+        };
+        step += 1;
         let attempt = 0;
         while ((acked[f]?.size ?? 0) < flight.msgs.length && attempt < MAX_ATTEMPTS) {
             attempt += 1;
             const lost = new Set<string>();
             const pending = new Set<string>();
+            if (attempt > 1) {
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(acked, f, lost, pending),
+                    edges: [],
+                    description: `Flight ${f + 1} attempt ${attempt}: retransmitting ${flight.msgs.length - (acked[f]?.size ?? 0)} unacknowledged message(s).`,
+                    codeLineNumber: 4,
+                    layout: "grid",
+                    meta: meta(f, attempt, lost, pending),
+                };
+                step += 1;
+            }
             for (let m = 0; m < flight.msgs.length; m += 1) {
                 if (acked[f]?.has(m)) continue;
                 const key = `${f}-${m}`;
                 pending.add(key);
                 const isLost = lossPattern[sent % lossPattern.length] ?? false;
                 sent += 1;
+                yield {
+                    stepNumber: step,
+                    entities: makeCells(acked, f, lost, pending),
+                    edges: [],
+                    description: `Flight ${f + 1} (${flight.label}) attempt ${attempt}: sending ${flight.msgs[m]} from ${flight.from === "C" ? "client" : "server"}.`,
+                    codeLineNumber: 2,
+                    layout: "grid",
+                    meta: meta(f, attempt, lost, pending),
+                };
+                step += 1;
                 if (isLost) {
                     lostCount += 1;
                     lost.add(key);
@@ -149,14 +185,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     stepNumber: step,
                     entities: makeCells(acked, f, lost, pending),
                     edges: [],
-                    description: `Flight ${f + 1} (${flight.label}) attempt ${attempt}: ${flight.msgs[m]} sent from ${flight.from === "C" ? "client" : "server"}, ${isLost ? "lost in the network and queued for retransmission" : "delivered and acknowledged"}.`,
-                    codeLineNumber: isLost ? 3 : 2,
+                    description: `Flight ${f + 1} attempt ${attempt}: ${flight.msgs[m]} ${isLost ? "lost in the network and queued for retransmission" : "delivered and acknowledged"}.`,
+                    codeLineNumber: 3,
                     layout: "grid",
                     meta: meta(f, attempt, lost, pending),
                 };
                 step += 1;
             }
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(acked, f, new Set(), new Set()),
+            edges: [],
+            description: `Flight ${f + 1} (${flight.label}) finished: ${acked[f]?.size ?? 0} of ${flight.msgs.length} message(s) acknowledged.`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: meta(f, attempt, new Set(), new Set()),
+        };
+        step += 1;
         if (f === 1 && (acked[1]?.size ?? 0) === (FLIGHTS[1]?.msgs.length ?? 0)) {
             clientSecret = deriveSecret(clientNonce, serverNonce);
             serverSecret = deriveSecret(clientNonce, serverNonce);
@@ -172,9 +218,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: complete
             ? `Handshake complete in ${acked.length} flights after ${sent} packet(s) and ${lostCount} loss(es); shared secret ${clientSecret}.`
             : `Handshake incomplete: only ${acked.reduce((s, set) => s + set.size, 0)} of ${totalMsgs} packet(s) delivered within the retry limit.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "grid",
-        meta: { ...meta(FLIGHTS.length, 0, new Set(), new Set()), complete, secret: complete ? clientSecret : "" },
+        meta: {
+            ...meta(FLIGHTS.length, 0, new Set(), new Set()),
+            complete,
+            secret: complete ? clientSecret : "",
+        },
     };
 }
 
@@ -207,7 +257,11 @@ const module: AlgorithmModule = {
     name: "QUIC Handshake",
     category: "production-systems",
     complexity: { time: "O(packets sent)", space: "O(flights * messages)" },
-    defaultInput: { clientNonce: "client-random", serverNonce: "server-random", lossPattern: [true, false, false] },
+    defaultInput: {
+        clientNonce: "client-random",
+        serverNonce: "server-random",
+        lossPattern: [true, false, false],
+    },
     visualType: "grid",
     run,
     pseudocode: [

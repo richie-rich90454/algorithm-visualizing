@@ -37,7 +37,9 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 
 /** Default 10×10 image with a bright diagonal vessel. */
 const DEFAULT_IMAGE = Array.from({ length: 10 }, (_, row) =>
-    Array.from({ length: 10 }, (_, col) => (Math.abs(row - col) <= 1 ? 220 : 30 + ((row * 3 + col * 2) % 20))),
+    Array.from({ length: 10 }, (_, col) =>
+        Math.abs(row - col) <= 1 ? 220 : 30 + ((row * 3 + col * 2) % 20),
+    ),
 );
 /** Gaussian scales and Frangi constants. */
 const SIGMAS = [1, 1.6];
@@ -91,7 +93,8 @@ function gaussianBlur(image: number[][], sigma: number): number[][] {
         Array.from({ length: cols }, (_, col) => {
             let sum = 0;
             for (let k = -radius; k <= radius; k += 1) {
-                sum += (kernel[k + radius] ?? 0) * (horizontal[clamp(row + k, rows - 1)]?.[col] ?? 0);
+                sum +=
+                    (kernel[k + radius] ?? 0) * (horizontal[clamp(row + k, rows - 1)]?.[col] ?? 0);
             }
             return sum;
         }),
@@ -142,7 +145,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sigmas = task.sigmas ?? SIGMAS;
     const rows = image.length;
     const cols = image[0]?.length ?? 0;
-    const response: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
+    const response: number[][] = Array.from({ length: rows }, () =>
+        new Array<number>(cols).fill(0),
+    );
 
     let step = 0;
     let frames = 0;
@@ -173,13 +178,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     };
 
-    yield* emit(0, `Grayscale ${rows}×${cols} image with a bright diagonal vessel.`, image, new Map(), {}, (value) =>
-        String(Math.round(value)),
+    yield* emit(
+        0,
+        `Grayscale ${rows}×${cols} image with a bright diagonal vessel.`,
+        image,
+        new Map(),
+        {},
+        (value) => String(Math.round(value)),
     );
 
     for (const sigma of sigmas) {
-        yield* emit(1, `Scale σ = ${sigma}: smooth the image with a Gaussian.`, image, new Map(), { sigma }, (value) =>
-            String(Math.round(value)),
+        yield* emit(
+            1,
+            `Scale σ = ${sigma}: smooth the image with a Gaussian.`,
+            image,
+            new Map(),
+            { sigma },
+            (value) => String(Math.round(value)),
         );
         const blurred = gaussianBlur(image, sigma);
         yield* emit(1, `Smoothed image at σ = ${sigma}.`, blurred, new Map(), { sigma }, (value) =>
@@ -202,14 +217,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const upLeft = blurred[Math.max(0, r - 1)]?.[Math.max(0, c - 1)] ?? 0;
                 const upRight = blurred[Math.max(0, r - 1)]?.[Math.min(cols - 1, c + 1)] ?? 0;
                 const downLeft = blurred[Math.min(rows - 1, r + 1)]?.[Math.max(0, c - 1)] ?? 0;
-                const downRight = blurred[Math.min(rows - 1, r + 1)]?.[Math.min(cols - 1, c + 1)] ?? 0;
+                const downRight =
+                    blurred[Math.min(rows - 1, r + 1)]?.[Math.min(cols - 1, c + 1)] ?? 0;
                 hxx[r]?.push(left - 2 * center + right);
                 hyy[r]?.push(up - 2 * center + down);
                 hxy[r]?.push((downRight - downLeft - upRight + upLeft) / 4);
             }
         }
-        yield* emit(2, `Second derivatives computed at σ = ${sigma}.`, hxx, new Map(), { sigma }, (value) =>
-            value.toFixed(1),
+        yield* emit(
+            2,
+            `Second derivatives computed at σ = ${sigma}.`,
+            hxx,
+            new Map(),
+            { sigma },
+            (value) => value.toFixed(1),
         );
 
         const eigen: Array<{ r: number; c: number; l1: number; l2: number; s: number }> = [];
@@ -237,57 +258,116 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const rejected = eigen.find((entry) => entry.l2 >= 0);
         const accepted = eigen.find((entry) => entry.l2 < 0);
         for (const representative of [accepted, rejected]) {
-            if (representative && !shown.some((entry) => entry.r === representative.r && entry.c === representative.c)) {
+            if (
+                representative &&
+                !shown.some((entry) => entry.r === representative.r && entry.c === representative.c)
+            ) {
                 shown.push(representative);
             }
         }
 
         for (const entry of shown) {
             const key = `${entry.r},${entry.c}`;
-            yield* emit(3, `Pixel (${entry.r + 1}, ${entry.c + 1}): Hessian [${(hxx[entry.r]?.[entry.c] ?? 0).toFixed(2)}, ${(hxy[entry.r]?.[entry.c] ?? 0).toFixed(2)}; ${(hxy[entry.r]?.[entry.c] ?? 0).toFixed(2)}, ${(hyy[entry.r]?.[entry.c] ?? 0).toFixed(2)}].`, image, new Map([[key, "comparing"]]), {
-                sigma,
-                row: entry.r,
-                col: entry.c,
-            }, (value) => String(Math.round(value)));
-            yield* emit(4, `Eigenvalues λ1 = ${entry.l1.toFixed(3)}, λ2 = ${entry.l2.toFixed(3)} (ordered by magnitude).`, image, new Map([[key, "active"]]), {
-                sigma,
-                l1: entry.l1,
-                l2: entry.l2,
-            }, (value) => String(Math.round(value)));
-            if (entry.l2 >= 0) {
-                yield* emit(5, "Larger eigenvalue is not negative: reject this pixel.", image, new Map([[key, "error"]]), {
+            yield* emit(
+                3,
+                `Pixel (${entry.r + 1}, ${entry.c + 1}): Hessian [${(hxx[entry.r]?.[entry.c] ?? 0).toFixed(2)}, ${(hxy[entry.r]?.[entry.c] ?? 0).toFixed(2)}; ${(hxy[entry.r]?.[entry.c] ?? 0).toFixed(2)}, ${(hyy[entry.r]?.[entry.c] ?? 0).toFixed(2)}].`,
+                image,
+                new Map([[key, "comparing"]]),
+                {
                     sigma,
+                    row: entry.r,
+                    col: entry.c,
+                },
+                (value) => String(Math.round(value)),
+            );
+            yield* emit(
+                3,
+                `Eigenvalues λ1 = ${entry.l1.toFixed(3)}, λ2 = ${entry.l2.toFixed(3)} (ordered by magnitude).`,
+                image,
+                new Map([[key, "active"]]),
+                {
+                    sigma,
+                    l1: entry.l1,
                     l2: entry.l2,
-                }, (value) => String(Math.round(value)));
+                },
+                (value) => String(Math.round(value)),
+            );
+            if (entry.l2 >= 0) {
+                yield* emit(
+                    4,
+                    "Larger eigenvalue is not negative: reject this pixel.",
+                    image,
+                    new Map([[key, "error"]]),
+                    {
+                        sigma,
+                        l2: entry.l2,
+                    },
+                    (value) => String(Math.round(value)),
+                );
                 continue;
             }
             const rb = Math.abs(entry.l1) / (Math.abs(entry.l2) + 1e-9);
-            yield* emit(6, `Blobness ratio Rb = ${rb.toFixed(3)}.`, image, new Map([[key, "highlight"]]), {
-                sigma,
-                rb,
-            }, (value) => String(Math.round(value)));
+            yield* emit(
+                4,
+                `Blobness ratio Rb = ${rb.toFixed(3)}.`,
+                image,
+                new Map([[key, "highlight"]]),
+                {
+                    sigma,
+                    rb,
+                },
+                (value) => String(Math.round(value)),
+            );
             const s = entry.s;
-            yield* emit(7, `Structureness S = ${s.toFixed(3)}, c = ${c.toFixed(3)}.`, image, new Map([[key, "highlight"]]), {
-                sigma,
-                s,
-            }, (value) => String(Math.round(value)));
-            const vesselness = Math.exp(-(rb * rb) / (2 * BETA * BETA)) * (1 - Math.exp(-(s * s) / (2 * c * c)));
+            yield* emit(
+                4,
+                `Structureness S = ${s.toFixed(3)}, c = ${c.toFixed(3)}.`,
+                image,
+                new Map([[key, "highlight"]]),
+                {
+                    sigma,
+                    s,
+                },
+                (value) => String(Math.round(value)),
+            );
+            const vesselness =
+                Math.exp(-(rb * rb) / (2 * BETA * BETA)) * (1 - Math.exp(-(s * s) / (2 * c * c)));
             const targetRow = response[entry.r];
             if (targetRow) {
                 targetRow[entry.c] = Math.max(targetRow[entry.c] ?? 0, vesselness);
             }
-            yield* emit(8, `Vesselness V = ${vesselness.toFixed(3)}.`, response, new Map([[key, "sorted"]]), {
-                sigma,
-                vesselness,
-            }, (value) => (value * 9).toFixed(0));
+            yield* emit(
+                4,
+                `Vesselness V = ${vesselness.toFixed(3)}.`,
+                response,
+                new Map([[key, "sorted"]]),
+                {
+                    sigma,
+                    vesselness,
+                },
+                (value) => (value * 9).toFixed(0),
+            );
         }
 
-        yield* emit(9, `Scale σ = ${sigma} merged into the maximum response map.`, response, new Map(), { sigma }, (value) =>
-            (value * 9).toFixed(0),
+        yield* emit(
+            4,
+            `Scale σ = ${sigma} merged into the maximum response map.`,
+            response,
+            new Map(),
+            { sigma },
+            (value) => (value * 9).toFixed(0),
         );
     }
 
-    yield* emit(10, "Return the multi-scale vesselness map.", response, new Map(), {}, (value) => (value * 9).toFixed(0), true);
+    yield* emit(
+        5,
+        "Return the multi-scale vesselness map.",
+        response,
+        new Map(),
+        {},
+        (value) => (value * 9).toFixed(0),
+        true,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -328,13 +408,8 @@ const module: AlgorithmModule = {
         "set up the grayscale image and the scale list",
         "for each scale, smooth the image with a Gaussian",
         "compute the second derivatives of the smoothed image",
-        "for each pixel, build the 2×2 Hessian",
-        "find its two eigenvalues, ordered by magnitude",
-        "reject a pixel when the larger eigenvalue is not negative",
-        "compute the blobness ratio from the eigenvalues",
-        "compute the structureness from the eigenvalue magnitudes",
-        "combine both factors into the vesselness",
-        "keep the largest vesselness over all scales",
+        "for each pixel, build the 2×2 Hessian and order its eigenvalues by magnitude",
+        "reject when the larger eigenvalue is not negative; else score Rb, S, and vesselness, keeping the max",
         "return the vesselness map",
     ],
 };

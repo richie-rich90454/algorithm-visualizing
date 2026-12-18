@@ -70,16 +70,17 @@ function makeBars(values: number[], active: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as {
-        func?: string;
-        a?: number;
-        b?: number;
-        epsilon?: number;
-        n0?: number;
-        k1?: number;
-        k2?: number;
-        maxIterations?: number;
-    } | null) ?? {};
+    const task =
+        (input as {
+            func?: string;
+            a?: number;
+            b?: number;
+            epsilon?: number;
+            n0?: number;
+            k1?: number;
+            k2?: number;
+            maxIterations?: number;
+        } | null) ?? {};
     const name: FuncName = (task.func as FuncName) in FUNCTIONS ? (task.func as FuncName) : "x2-2";
     const f = FUNCTIONS[name];
 
@@ -89,9 +90,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const eps = Math.max(1e-15, typeof task.epsilon === "number" ? task.epsilon : 1e-12);
     const n0 = Math.max(0, Math.floor(typeof task.n0 === "number" ? task.n0 : 1));
     const width0 = hi - lo;
-    const k1 = typeof task.k1 === "number" && task.k1 > 0 ? task.k1 : width0 > 0 ? 0.2 / width0 : 0.1;
-    const k2 = Math.min(1 + (1 + Math.sqrt(5)) / 2 - 1e-9, Math.max(1, typeof task.k2 === "number" ? task.k2 : 2));
-    const maxIterations = Math.max(1, Math.floor(typeof task.maxIterations === "number" ? task.maxIterations : 100));
+    const k1 =
+        typeof task.k1 === "number" && task.k1 > 0 ? task.k1 : width0 > 0 ? 0.2 / width0 : 0.1;
+    const k2 = Math.min(
+        1 + (1 + Math.sqrt(5)) / 2 - 1e-9,
+        Math.max(1, typeof task.k2 === "number" ? task.k2 : 2),
+    );
+    const maxIterations = Math.max(
+        1,
+        Math.floor(typeof task.maxIterations === "number" ? task.maxIterations : 100),
+    );
 
     let step = 0;
     let iteration = 0;
@@ -131,13 +139,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let ya = f(lo);
     let yb = f(hi);
     const middle = (lo + hi) / 2;
-    yield emit(lo, hi, middle, middle, `Find a root of ${name} on [${lo}, ${hi}].`, 0, 3, { fa: ya, fb: yb });
+    yield emit(lo, hi, middle, middle, `Find a root of ${name} on [${lo}, ${hi}].`, 0, 3, {
+        fa: ya,
+        fb: yb,
+    });
 
     // A floating-point endpoint can be a root up to rounding, so accept it early.
     if (Math.abs(ya) <= 1e-12 || Math.abs(yb) <= 1e-12) {
         const exact = Math.abs(ya) <= Math.abs(yb) ? lo : hi;
         converged = true;
-        yield emit(exact, exact, exact, exact, `Endpoint is an exact root: ${exact}.`, 8, 3, { converged: true });
+        yield emit(exact, exact, exact, exact, `Endpoint is an exact root: ${exact}.`, 7, 3, {
+            converged: true,
+        });
         return;
     }
 
@@ -155,9 +168,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { fa: ya, fb: yb, bracketed },
     );
     if (!bracketed) {
-        yield emit(lo, hi, middle, middle, "Done: no root is claimed without a sign change.", 8, 3, {
-            converged: false,
-        });
+        yield emit(
+            lo,
+            hi,
+            middle,
+            middle,
+            "Done: no root is claimed without a sign change.",
+            1,
+            3,
+            {
+                converged: false,
+            },
+        );
         return;
     }
 
@@ -169,10 +191,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const n12 = Math.ceil(Math.log2(Math.max(Number.MIN_VALUE, (hi - lo) / (2 * eps))));
     const nmax = n12 + n0;
-    yield emit(lo, hi, middle, middle, `Bisection would need n1/2 = ${n12} steps; nmax = ${nmax}.`, 2, 3, {
-        n12,
-        nmax,
-    });
+    yield emit(
+        lo,
+        hi,
+        middle,
+        middle,
+        `Bisection would need n1/2 = ${n12} steps; nmax = ${nmax}.`,
+        2,
+        3,
+        {
+            n12,
+            nmax,
+        },
+    );
 
     let a = lo;
     let b = hi;
@@ -180,38 +211,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let xitp = middle;
 
     while (b - a > 2 * eps && iteration < maxIterations) {
-        yield emit(a, b, xf, xitp, `Iteration ${iteration + 1}: bracket width ${(b - a).toExponential(3)}.`, 3, 3, {
-            width: b - a,
-        });
+        yield emit(
+            a,
+            b,
+            xf,
+            xitp,
+            `Iteration ${iteration + 1}: bracket width ${(b - a).toExponential(3)}.`,
+            3,
+            3,
+            {
+                width: b - a,
+            },
+        );
 
         const xh = (a + b) / 2;
         const r = Math.max(0, eps * 2 ** (nmax - iteration) - (b - a) / 2);
         const rawDelta = k1 * (b - a) ** k2;
         const delta = Number.isFinite(rawDelta) ? rawDelta : Math.abs(xh - xf);
-        yield emit(a, b, xf, xitp, `Midpoint ${xh.toFixed(8)}, radius ${r.toExponential(3)}, delta ${delta.toExponential(3)}.`, 3, 3, {
-            xh,
-            r,
-            delta,
-        });
+        yield emit(
+            a,
+            b,
+            xf,
+            xitp,
+            `Midpoint ${xh.toFixed(8)}, radius ${r.toExponential(3)}, delta ${delta.toExponential(3)}.`,
+            3,
+            3,
+            {
+                xh,
+                r,
+                delta,
+            },
+        );
 
         xf = yb === ya ? xh : (yb * a - ya * b) / (yb - ya);
         if (!Number.isFinite(xf)) xf = xh;
-        yield emit(a, b, xf, xitp, `Interpolation gives the secant estimate xf = ${xf.toFixed(10)}.`, 4, 2, { xh });
+        yield emit(
+            a,
+            b,
+            xf,
+            xitp,
+            `Interpolation gives the secant estimate xf = ${xf.toFixed(10)}.`,
+            4,
+            2,
+            { xh },
+        );
 
         const sigma = xh - xf >= 0 ? 1 : -1;
         const xt = delta <= Math.abs(xh - xf) ? xf + sigma * delta : xh;
-        yield emit(a, b, xt, xitp, `Truncation pulls toward the midpoint: xt = ${xt.toFixed(10)}.`, 5, 2, {
-            xh,
+        yield emit(
+            a,
+            b,
             xt,
-            sigma,
-        });
+            xitp,
+            `Truncation pulls toward the midpoint: xt = ${xt.toFixed(10)}.`,
+            5,
+            2,
+            {
+                xh,
+                xt,
+                sigma,
+            },
+        );
 
         xitp = Math.abs(xt - xh) <= r ? xt : xh - sigma * r;
-        yield emit(a, b, xt, xitp, `Projection clamps into the minmax interval: xITP = ${xitp.toFixed(10)}.`, 6, 3, {
-            xh,
+        yield emit(
+            a,
+            b,
             xt,
-            r,
-        });
+            xitp,
+            `Projection clamps into the minmax interval: xITP = ${xitp.toFixed(10)}.`,
+            5,
+            3,
+            {
+                xh,
+                xt,
+                r,
+            },
+        );
 
         const yitp = g(xitp);
         if (yitp > 0) {
@@ -227,16 +303,35 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yb = 0;
         }
         iteration += 1;
-        yield emit(a, b, xf, xitp, `Evaluate f(xITP) = ${(flip * yitp).toExponential(6)} and keep the half that brackets the root.`, 7, 3, {
-            y: flip * yitp,
-        });
+        yield emit(
+            a,
+            b,
+            xf,
+            xitp,
+            `Evaluate f(xITP) = ${(flip * yitp).toExponential(6)} and keep the half that brackets the root.`,
+            6,
+            3,
+            {
+                y: flip * yitp,
+            },
+        );
         converged = b - a <= 2 * eps;
     }
 
     const root = (a + b) / 2;
-    yield emit(a, b, xf, root, `Done: root ${root.toFixed(12)} with residual ${Math.abs(f(root)).toExponential(3)}.`, 8, 3, {
-        converged,
-    });
+    converged = b - a <= 2 * eps;
+    yield emit(
+        a,
+        b,
+        xf,
+        root,
+        `Done: root ${root.toFixed(12)} with residual ${Math.abs(f(root)).toExponential(3)}.`,
+        7,
+        3,
+        {
+            converged,
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -244,7 +339,16 @@ const module: AlgorithmModule = {
     name: "ITP Method",
     category: "searching",
     complexity: { time: "O(iterations)", space: "O(1)" },
-    defaultInput: { func: "x2-2", a: 0, b: 2, epsilon: 1e-12, n0: 1, k1: 0.1, k2: 2, maxIterations: 100 },
+    defaultInput: {
+        func: "x2-2",
+        a: 0,
+        b: 2,
+        epsilon: 1e-12,
+        n0: 1,
+        k1: 0.1,
+        k2: 2,
+        maxIterations: 100,
+    },
     visualType: "array",
     run,
     pseudocode: [
@@ -253,8 +357,7 @@ const module: AlgorithmModule = {
         "n1/2 ← ceil(log2((b-a)/(2 epsilon))) and nmax ← n1/2 + n0",
         "while b - a > 2 epsilon: xh ← (a+b)/2; r ← epsilon 2^(nmax-j) - (b-a)/2; delta ← k1 (b-a)^k2",
         "interpolate: xf ← (yb a - ya b) / (yb - ya)",
-        "truncate: xt ← xf + sigma delta when delta ≤ |xh - xf|, otherwise xt ← xh",
-        "project: xITP ← xt when |xt - xh| ≤ r, otherwise xITP ← xh - sigma r",
+        "truncate and project: xt ← xf + sigma delta when delta ≤ |xh - xf| else xh; xITP ← xt when |xt - xh| ≤ r else xh - sigma r",
         "evaluate f(xITP) and replace a or b by xITP on the matching side",
         "done: return the midpoint of the final bracket",
     ],

@@ -81,6 +81,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
     const visited = new Set<string>();
     let frontier = [start];
+    let found = false;
     while (frontier.length > 0 && step < 13) {
         frontier.sort((x, y) => (H[x] as number) - (H[y] as number));
         const current = frontier.shift() as string;
@@ -92,6 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (v !== current) states.set(v, "highlight");
         }
         if (current === goal) {
+            found = true;
             yield {
                 stepNumber: step,
                 entities: makeNodes(new Map([[goal, "sorted"]])),
@@ -101,7 +103,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 layout: "graph",
                 meta: { expansions, start, goal },
             };
-            return;
+            step += 1;
+            break;
         }
         yield {
             stepNumber: step,
@@ -116,38 +119,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const nb of neighbors(current)) {
             if (!visited.has(nb)) frontier.push(nb);
         }
+        yield {
+            stepNumber: step,
+            entities: makeNodes(new Map(frontier.map((v) => [v, "highlight" as EntityState]))),
+            edges: [],
+            description: `Frontier re-sorted by h: ${[...frontier].sort((x, y) => (H[x] as number) - (H[y] as number)).join(", ") || "empty"}.`,
+            codeLineNumber: 3,
+            layout: "graph",
+            meta: { expansions, start, goal, frontier: [...frontier].join(",") },
+        };
+        step += 1;
     }
     yield {
         stepNumber: step,
         entities: makeNodes(),
         edges: [],
-        description: `Goal ${goal} is unreachable after ${expansions} expansions.`,
-        codeLineNumber: 5,
+        description: found
+            ? `Done: goal ${goal} reached after ${expansions} expansions.`
+            : `Done: goal ${goal} is unreachable after ${expansions} expansions.`,
+        codeLineNumber: 4,
         layout: "graph",
-        meta: { expansions, start, goal },
+        meta: { expansions, start, goal, found },
     };
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "Greedy best-first search orders its frontier only by a heuristic estimate of distance to the goal. It always expands the node that looks closest, ignoring the cost already paid, so it is fast but can be led astray.",
-        "invariants": [
+        intuition:
+            "Greedy best-first search orders its frontier only by a heuristic estimate of distance to the goal. It always expands the node that looks closest, ignoring the cost already paid, so it is fast but can be led astray.",
+        invariants: [
             "The frontier is ordered by heuristic value h.",
-            "Each expanded node is the current minimum-h node."
+            "Each expanded node is the current minimum-h node.",
         ],
-        "correctness": "Greedy best first is not optimal and not complete in general: it may follow a misleading heuristic into a dead end. It does guarantee expanding the locally best-looking node at each step.",
-        "complexityRationale": "In the worst case it may explore most of the graph, O(b^m) time where b is branching and m is maximum depth. The frontier and visited set use O(b^m) space.",
-        "uses": [
+        correctness:
+            "Greedy best first is not optimal and not complete in general: it may follow a misleading heuristic into a dead end. It does guarantee expanding the locally best-looking node at each step.",
+        complexityRationale:
+            "In the worst case it may explore most of the graph, O(b^m) time where b is branching and m is maximum depth. The frontier and visited set use O(b^m) space.",
+        uses: [
             "Route planning when a good heuristic is known",
             "Game AI pathfinding under time limits",
-            "Baseline for comparing with A star"
+            "Baseline for comparing with A star",
         ],
-        "references": [
+        references: [
             "Russell and Norvig, Artificial Intelligence: A Modern Approach, Chapter 3",
-            "Hart, Nilsson, and Raphael, A Formal Basis for the Heuristic Determination of Minimum Cost Paths, IEEE Transactions on Systems Science and Cybernetics, 1968"
+            "Hart, Nilsson, and Raphael, A Formal Basis for the Heuristic Determination of Minimum Cost Paths, IEEE Transactions on Systems Science and Cybernetics, 1968",
         ],
-        "workedExample": "From A with goal G, if node B has a lower heuristic than node C, expand B first even if the path to B is longer; if B is a dead end, the search backtracks to C only after wasted work."
+        workedExample:
+            "From A with goal G, if node B has a lower heuristic than node C, expand B first even if the path to B is longer; if B is a dead end, the search backtracks to C only after wasted work.",
     },
     id: "greedy-best-first-search",
     name: "Greedy Best-First Search",
@@ -159,10 +177,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with frontier ← {start} ordered by heuristic h",
         "while frontier is nonempty: pop the node with smallest h",
-        "if popped node = goal: return it as the found goal",
-        "else expand it and push each unvisited neighbor",
-        "re-sort the frontier by h so the closest-looking node is next",
-        "done: return goal or report that it was never reached",
+        "if popped node = goal: report it as the found goal",
+        "else expand it, push unvisited neighbors, and re-sort by h",
+        "done: report the goal or that it was never reached",
     ],
 };
 

@@ -84,14 +84,21 @@ function covers(polygon: Polygon, row: number, col: number): boolean {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as PainterInput | null) ?? {};
-    const polygons: Polygon[] = (task.polygons ?? [
-        { id: 0, rect: [0, 0, 6, 4], depth: 1 },
-        { id: 1, rect: [2, 1, 6, 5], depth: 3 },
-        { id: 2, rect: [1, 3, 5, 4], depth: 2 },
-        { id: 3, rect: [4, 0, 4, 3], depth: 4 },
-    ]).map((p) => ({
+    const polygons: Polygon[] = (
+        task.polygons ?? [
+            { id: 0, rect: [0, 0, 6, 4], depth: 1 },
+            { id: 1, rect: [2, 1, 6, 5], depth: 3 },
+            { id: 2, rect: [1, 3, 5, 4], depth: 2 },
+            { id: 3, rect: [4, 0, 4, 3], depth: 4 },
+        ]
+    ).map((p) => ({
         id: Number(p.id),
-        rect: [Number(p.rect[0]), Number(p.rect[1]), Number(p.rect[2]), Number(p.rect[3])] as [number, number, number, number],
+        rect: [Number(p.rect[0]), Number(p.rect[1]), Number(p.rect[2]), Number(p.rect[3])] as [
+            number,
+            number,
+            number,
+            number,
+        ],
         depth: Number(p.depth),
     }));
     const rows = Math.max(1, Math.floor(task.height ?? 6));
@@ -122,12 +129,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(
-        `Start with ${polygons.length} polygons, each tagged with a depth.`,
-        0,
-        new Map(),
-        { polygons: polygons.length },
-    );
+    yield emit(`Start with ${polygons.length} polygons, each tagged with a depth.`, 0, new Map(), {
+        polygons: polygons.length,
+    });
 
     for (let i = 0; i < polygons.length; i += 1) {
         yield emit(`Position ${i}: find the farthest remaining polygon.`, 1, new Map(), { i });
@@ -145,11 +149,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (dj > db) best = j;
         }
 
+        const moved = order[best]!;
         const tmp = order[i]!;
-        order[i] = order[best]!;
+        order[i] = moved;
         order[best] = tmp;
         yield emit(
-            `Swap P${order[best]} into position ${i}; the sorted prefix is [${order.slice(0, i + 1).map((k) => `P${k}`).join(", ")}].`,
+            `Swap P${moved} into position ${i}; the sorted prefix is [${order
+                .slice(0, i + 1)
+                .map((k) => `P${k}`)
+                .join(", ")}].`,
             3,
             new Map(),
             { i, best },

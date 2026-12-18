@@ -43,7 +43,14 @@ function makeBars(a: number, b: number, c: number, x: number): VisualEntity[] {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { func?: string; a?: number; b?: number; tol?: number; iterations?: number } | null) ?? {};
+    const task =
+        (input as {
+            func?: string;
+            a?: number;
+            b?: number;
+            tol?: number;
+            iterations?: number;
+        } | null) ?? {};
     const name: FuncName = (task.func as FuncName) in FUNCTIONS ? (task.func as FuncName) : "x2-2";
     const f = FUNCTIONS[name] as (x: number) => number;
     let a = typeof task.a === "number" ? task.a : 0;
@@ -57,48 +64,145 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let converged = false;
     let iteration = 0;
     let best = b;
+    let step = 0;
 
     yield {
-        stepNumber: 0,
+        stepNumber: step++,
         entities: makeBars(a, b, (a + b) / 2, (a + b) / 2),
         edges: [],
         description: `Bracket [${a}, ${b}] for ${name} ${signOk ? "straddles a root" : "does not straddle a root"}; applying Ridders interpolation.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { func: name, iteration: 0, bracket: [a, b], root: best, residual: Math.abs(fb), converged: false, valid: signOk },
+        meta: {
+            func: name,
+            iteration: 0,
+            bracket: [a, b],
+            root: best,
+            residual: Math.abs(fb),
+            converged: false,
+            valid: signOk,
+        },
     };
 
     if (!signOk) {
         yield {
-            stepNumber: 1,
+            stepNumber: step++,
             entities: makeBars(a, b, (a + b) / 2, (a + b) / 2),
             edges: [],
-            description: "The endpoint values share a sign, so no root is bracketed and Ridders' method cannot start.",
+            description:
+                "The endpoint values share a sign, so no root is bracketed and Ridders' method cannot start.",
             codeLineNumber: 1,
             layout: "array",
-            meta: { func: name, iteration: 0, bracket: [a, b], root: best, residual: Math.abs(fb), converged: false, valid: false, note: "invalid bracket" },
+            meta: {
+                func: name,
+                iteration: 0,
+                bracket: [a, b],
+                root: best,
+                residual: Math.abs(fb),
+                converged: false,
+                valid: false,
+                note: "invalid bracket",
+            },
         };
         return;
     }
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(a, b, (a + b) / 2, (a + b) / 2),
+        edges: [],
+        description: `Endpoint values f(${a}) = ${fa.toFixed(6)} and f(${b}) = ${fb.toFixed(6)} have opposite signs.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            func: name,
+            iteration: 0,
+            bracket: [a, b],
+            root: best,
+            fa,
+            fb,
+            converged: false,
+            valid: true,
+        },
+    };
+
     for (iteration = 0; iteration < maxIter; iteration += 1) {
+        const detailed = iteration === 0;
         const c = (a + b) / 2;
         const fc = f(c);
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(a, b, c, c),
+                edges: [],
+                description: `Midpoint ${c.toFixed(6)} has value ${fc.toFixed(6)}.`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    func: name,
+                    iteration: iteration + 1,
+                    bracket: [a, b],
+                    c,
+                    fc,
+                    converged: false,
+                    valid: true,
+                },
+            };
+        }
         const discriminant = fc * fc - fa * fb;
         const rootTerm = Math.sqrt(Math.max(0, discriminant));
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(a, b, c, c),
+                edges: [],
+                description: `Radicand fc^2 - fa*fb = ${discriminant.toFixed(6)}; square root ${rootTerm.toFixed(6)}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    func: name,
+                    iteration: iteration + 1,
+                    bracket: [a, b],
+                    discriminant,
+                    rootTerm,
+                    converged: false,
+                    valid: true,
+                },
+            };
+        }
         const direction = fa - fb >= 0 ? 1 : -1;
         const x = rootTerm > 0 ? c + (c - a) * ((direction * fc) / rootTerm) : c;
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(a, b, c, x),
+                edges: [],
+                description: `Normalized correction gives estimate ${x.toFixed(12)}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: {
+                    func: name,
+                    iteration: iteration + 1,
+                    bracket: [a, b],
+                    c,
+                    rootTerm,
+                    x,
+                    converged: false,
+                    valid: true,
+                },
+            };
+        }
         const fx = f(x);
         best = x;
 
         if (Math.abs(fx) < tol || Math.abs(b - a) < tol) converged = true;
 
         yield {
-            stepNumber: iteration + 1,
+            stepNumber: step++,
             entities: makeBars(a, b, c, x),
             edges: [],
             description: `Iteration ${iteration + 1}: estimate ${x.toFixed(12)} with residual ${Math.abs(fx).toExponential(2)} and bracket width ${Math.abs(b - a).toExponential(2)}.`,
-            codeLineNumber: converged ? 6 : 4,
+            codeLineNumber: converged ? 7 : 5,
             layout: "array",
             meta: {
                 func: name,
@@ -119,16 +223,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             a = x;
             fa = fx;
         }
+        if (detailed) {
+            yield {
+                stepNumber: step++,
+                entities: makeBars(a, b, (a + b) / 2, best),
+                edges: [],
+                description: `Kept the half interval [${a.toFixed(6)}, ${b.toFixed(6)}] that still brackets the root.`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: {
+                    func: name,
+                    iteration: iteration + 1,
+                    bracket: [a, b],
+                    root: best,
+                    converged: false,
+                    valid: true,
+                },
+            };
+        }
     }
 
     yield {
-        stepNumber: iteration + 2,
+        stepNumber: step++,
         entities: makeBars(a, b, (a + b) / 2, best),
         edges: [],
         description: `Ridders' method reports root ${best.toFixed(12)} after ${iteration + 1} iteration(s) with residual ${Math.abs(f(best)).toExponential(2)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 8,
         layout: "array",
-        meta: { func: name, iteration: iteration + 1, bracket: [a, b], root: best, residual: Math.abs(f(best)), converged, valid: true },
+        meta: {
+            func: name,
+            iteration: iteration + 1,
+            bracket: [a, b],
+            root: best,
+            residual: Math.abs(f(best)),
+            converged,
+            valid: true,
+        },
     };
 }
 

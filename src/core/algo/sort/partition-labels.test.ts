@@ -79,7 +79,10 @@ describe("PartitionLabels", () => {
     it("produces parts that never share a character", () => {
         const rnd = seeded(64);
         for (let t = 0; t < 40; t += 1) {
-            const text = Array.from({ length: 1 + Math.floor(rnd() * 12) }, () => "abcd"[Math.floor(rnd() * 4)]).join("");
+            const text = Array.from(
+                { length: 1 + Math.floor(rnd() * 12) },
+                () => "abcd"[Math.floor(rnd() * 4)],
+            ).join("");
             const sizes = finalSizes(collect(text));
             let offset = 0;
             const owners = new Map<string, number>();

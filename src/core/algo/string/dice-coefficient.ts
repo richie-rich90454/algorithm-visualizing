@@ -199,7 +199,7 @@ const module: AlgorithmModule = {
     id: "dice-coefficient",
     name: "Sørensen-Dice Coefficient",
     category: "string",
-    complexity: { time: "O(n + m)", space: "O(n)" },
+    complexity: { time: "O(n * m) worst case", space: "O(n)" },
     defaultInput: { a: "night", b: "nacht" },
     visualType: "text",
     run,
@@ -221,7 +221,7 @@ const module: AlgorithmModule = {
         correctness:
             "Scanning the second string and consuming one unused copy of each bigram from the first computes the multiset intersection exactly. Dividing twice that count by the total number of tokens is the Sørensen-Dice definition, so the returned value equals the intended coefficient.",
         complexityRationale:
-            "Counting the first string costs O(n); each bigram of the second string does one hash lookup and at most one scan for a free partner, giving O(n + m) overall. The hash map holds at most n distinct bigrams.",
+            "Counting the first string costs O(n); each bigram of the second string does one hash lookup and, while an unused partner remains, a scan of the first row, so the worst case is O(n * m) for lengths n and m. The hash map holds at most n distinct bigrams.",
         uses: [
             "Near-duplicate detection in text",
             "Name and address matching",

@@ -71,7 +71,9 @@ function jacobiEigen(matrix: Matrix): { values: number[]; vectors: Matrix; sweep
             for (let q = p + 1; q < n; q += 1) {
                 const apq = (a[p] as number[])[q] as number;
                 if (Math.abs(apq) < 1e-15) continue;
-                const theta = (((a[q] as number[])[q] as number) - ((a[p] as number[])[p] as number)) / (2 * apq);
+                const theta =
+                    (((a[q] as number[])[q] as number) - ((a[p] as number[])[p] as number)) /
+                    (2 * apq);
                 const sign = theta >= 0 ? 1 : -1;
                 const t = sign / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
                 const c = 1 / Math.sqrt(t * t + 1);
@@ -168,18 +170,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         new Map(),
         { energy: 0, partialEnergy: 0 },
     );
-    yield frame("Initialize the working matrix and the identity basis for the rotations.", 1, new Map(), {
-        energy: 0,
-        partialEnergy: 0,
-        sweeps: 0,
-    });
+    yield frame(
+        "Initialize the working matrix and the identity basis for the rotations.",
+        1,
+        new Map(),
+        {
+            energy: 0,
+            partialEnergy: 0,
+            sweeps: 0,
+        },
+    );
 
     const { values, vectors, sweeps } = jacobiEigen(matrix);
-    yield frame(`Run ${sweeps} Jacobi sweep(s) until the off-diagonal norm is below 1e-12.`, 2, new Map(), {
-        energy: 0,
-        partialEnergy: 0,
-        sweeps,
-    });
+    yield frame(
+        `Run ${sweeps} Jacobi sweep(s) until the off-diagonal norm is below 1e-12.`,
+        2,
+        new Map(),
+        {
+            energy: 0,
+            partialEnergy: 0,
+            sweeps,
+        },
+    );
 
     const spectrum = values
         .map((value, i) => ({ value, vector: vectors.map((row) => row[i] as number) }))
@@ -198,7 +210,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         partial += contribution;
         const states = new Map<number, EntityState>();
         entry.vector.forEach((component, vertex) => {
-            states.set(vertex, component > 1e-9 ? "active" : component < -1e-9 ? "visited" : "idle");
+            states.set(
+                vertex,
+                component > 1e-9 ? "active" : component < -1e-9 ? "visited" : "idle",
+            );
         });
         yield frame(
             `mu ${i + 1} = ${entry.value.toFixed(4)}; |mu - ${mean.toFixed(4)}| adds ${contribution.toFixed(4)} for a partial energy of ${partial.toFixed(4)}.`,
@@ -267,7 +282,7 @@ const module: AlgorithmModule = {
             "Mohar, The Laplacian spectrum of graphs, Graph Theory, Combinatorics, and Applications 1991",
         ],
         workedExample:
-            "A 5-cycle has Laplacian eigenvalues 0, 1.382, 1.382, 3.618, 3.618 and mean 2. The deviations are 2, 0.618, 0.618, 1.618, 1.618, summing to 2 + 2*sqrt(5) = 6.472. A 5-vertex path has spectrum 0, 0.382, 1.382, 2.618, 3.618 and the same mean, giving a different total, which shows that the energy distinguishes shapes with equal edge count.",
+            "A 5-cycle has Laplacian eigenvalues 0, 1.382, 1.382, 3.618, 3.618 and mean 2m/n = 2. The deviations are 2, 0.618, 0.618, 1.618, 1.618, summing to 2 + 2*sqrt(5) = 6.472. A 5-vertex path has spectrum 0, 0.382, 1.382, 2.618, 3.618 with mean 1.6, giving 1.6 + 1.218 + 0.218 + 1.018 + 2.018 = 6.072, so the energy distinguishes shapes even when vertex counts agree.",
     },
 };
 

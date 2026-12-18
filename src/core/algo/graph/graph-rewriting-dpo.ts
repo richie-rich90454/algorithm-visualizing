@@ -64,7 +64,13 @@ interface RewriteTask {
 
 const DEFAULT_HOST: RuleGraph = {
     vertices: ["A", "B", "C", "D", "E"],
-    edges: [["A", "B"], ["B", "C"], ["C", "A"], ["C", "D"], ["D", "E"]],
+    edges: [
+        ["A", "B"],
+        ["B", "C"],
+        ["C", "A"],
+        ["C", "D"],
+        ["D", "E"],
+    ],
 };
 const DEFAULT_RULE: RewriteRule = {
     left: { vertices: ["x", "y"], edges: [["x", "y"]] },
@@ -73,6 +79,9 @@ const DEFAULT_RULE: RewriteRule = {
 };
 
 const edgeKey = (u: string, v: string): string => (u < v ? `${u}|${v}` : `${v}|${u}`);
+
+const MAX_LEFT_VERTICES = 5;
+const MAX_HOST_VERTICES = 10;
 
 function normalize(graph: RuleGraph): RuleGraph {
     const vertices = [...new Set((graph.vertices ?? []).map((value) => String(value)))];
@@ -165,6 +174,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
 
+    if (left.vertices.length > MAX_LEFT_VERTICES || host.vertices.length > MAX_HOST_VERTICES) {
+        yield snapshot(
+            `Match search skipped: ${left.vertices.length} left vertices over ${host.vertices.length} host vertices exceeds the cap.`,
+            0,
+            {
+                hostVertices: host.vertices.length,
+                leftVertices: left.vertices.length,
+                rewritten: "undecided",
+                capped: true,
+            },
+        );
+        return;
+    }
+
     const matches: Array<Map<string, string>> = [];
     const match = new Map<string, string>();
     const used = new Set<string>();
@@ -210,7 +233,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nodeState.set(target, "comparing");
         }
         for (const [u, v] of left.edges) {
-            edgeState.set(edgeKey(candidate.get(u) as string, candidate.get(v) as string), "active");
+            edgeState.set(
+                edgeKey(candidate.get(u) as string, candidate.get(v) as string),
+                "active",
+            );
         }
         yield snapshot(
             `Match L: ${left.vertices.map((vertex) => `${vertex}->${candidate.get(vertex)}`).join(", ")}.`,
@@ -219,7 +245,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         const matchedEdges = new Set(
-            left.edges.map(([u, v]) => edgeKey(candidate.get(u) as string, candidate.get(v) as string)),
+            left.edges.map(([u, v]) =>
+                edgeKey(candidate.get(u) as string, candidate.get(v) as string),
+            ),
         );
         const deletedVertices = left.vertices
             .filter((vertex) => !keepVertices.has(vertex))
@@ -282,7 +310,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snapshot(
             `Keep the interface K: ${[...keepVertices].map((vertex) => candidate.get(vertex)).join(", ")}.`,
             4,
-            { interfaceVertices: [...keepVertices], kept: [...keepVertices].map((vertex) => candidate.get(vertex) ?? "") },
+            {
+                interfaceVertices: [...keepVertices],
+                kept: [...keepVertices].map((vertex) => candidate.get(vertex) ?? ""),
+            },
         );
 
         const fresh = new Map<string, string>();

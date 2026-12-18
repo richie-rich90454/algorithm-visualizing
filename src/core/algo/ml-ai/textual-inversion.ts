@@ -79,7 +79,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [1, 0.5],
         [0.2, 0.9],
     ];
-    const steps = typeof task.steps === "number" ? Math.max(1, task.steps) : 4;
+    const steps =
+        typeof task.steps === "number" ? Math.min(2000, Math.max(1, Math.floor(task.steps))) : 4;
     const lr = typeof task.learningRate === "number" ? task.learningRate : 0.1;
 
     const losses: number[] = [lossFor(embedding, model, target)];
@@ -96,9 +97,83 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let t = 0; t < steps; t += 1) {
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(embedding, "comparing"),
+                edges: [],
+                description: `Step 1: project the placeholder embedding through the frozen model.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: {
+                    step,
+                    iteration: t + 1,
+                    loss: losses[0] ?? 0,
+                    embedding: embedding.slice(),
+                    losses: losses.slice(),
+                },
+            };
+            step += 1;
+        } else if (t === 1) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(embedding, "comparing"),
+                edges: [],
+                description: `Repeat the embedding update for the remaining ${steps - 1} step(s).`,
+                codeLineNumber: 6,
+                layout: "array",
+                meta: {
+                    step,
+                    iteration: t + 1,
+                    loss: losses[losses.length - 1] ?? 0,
+                    embedding: embedding.slice(),
+                    losses: losses.slice(),
+                },
+            };
+            step += 1;
+        }
         const projected = matVec(model, embedding);
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(projected, "active", "p"),
+                edges: [],
+                description: `Projection A e = (${projected.map((v) => v.toFixed(4)).join(", ")}).`,
+                codeLineNumber: 2,
+                layout: "array",
+                meta: {
+                    step,
+                    iteration: t + 1,
+                    loss: losses[0] ?? 0,
+                    embedding: embedding.slice(),
+                    projected,
+                    losses: losses.slice(),
+                },
+            };
+            step += 1;
+        }
         const residual = projected.map((v, i) => v - (target[i] ?? 0));
         const gradient = matTransposeVec(model, residual);
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(gradient, "active", "g"),
+                edges: [],
+                description: `Residual (${residual.map((v) => v.toFixed(4)).join(", ")}) pushed back through A transpose gives gradient (${gradient.map((v) => v.toFixed(4)).join(", ")}).`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: {
+                    step,
+                    iteration: t + 1,
+                    loss: losses[0] ?? 0,
+                    embedding: embedding.slice(),
+                    residual,
+                    gradient,
+                    losses: losses.slice(),
+                },
+            };
+            step += 1;
+        }
         for (let i = 0; i < embedding.length; i += 1) {
             embedding[i] = (embedding[i] ?? 0) - lr * (gradient[i] ?? 0);
         }
@@ -111,9 +186,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Step ${t + 1}: model residual drove a gradient step; reconstruction loss is now ${loss.toFixed(6)}.`,
             codeLineNumber: 4,
             layout: "array",
-            meta: { step, iteration: t + 1, loss, embedding: embedding.slice(), losses: losses.slice() },
+            meta: {
+                step,
+                iteration: t + 1,
+                loss,
+                embedding: embedding.slice(),
+                losses: losses.slice(),
+            },
         };
         step += 1;
+        if (t === 0) {
+            yield {
+                stepNumber: step,
+                entities: makeBars(embedding, "active"),
+                edges: [],
+                description: `Recorded reconstruction loss ${loss.toFixed(6)} after the update.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: {
+                    step,
+                    iteration: t + 1,
+                    loss,
+                    embedding: embedding.slice(),
+                    losses: losses.slice(),
+                },
+            };
+            step += 1;
+        }
     }
 
     yield {

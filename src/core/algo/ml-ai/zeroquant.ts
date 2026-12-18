@@ -43,9 +43,10 @@ export function zeroQuantize(weights: number[], groupSize: number, bits: number)
         });
     }
 
-    const mse = weights.length > 0
-        ? weights.reduce((sum, w, i) => sum + (w - dequantized[i]) ** 2, 0) / weights.length
-        : 0;
+    const mse =
+        weights.length > 0
+            ? weights.reduce((sum, w, i) => sum + (w - dequantized[i]) ** 2, 0) / weights.length
+            : 0;
     return { levels, dequantized, scales, zeroPoints, meanSquaredError: mse };
 }
 
@@ -55,7 +56,11 @@ function makeBars(original: number[], result: ZeroQuantResult, current: number):
         type: "bar" as const,
         label: `${value.toFixed(2)}`,
         value,
-        state: (i === current ? "active" : Math.abs(value - original[i]) < 1e-9 ? "sorted" : "comparing") as EntityState,
+        state: (i === current
+            ? "active"
+            : Math.abs(value - original[i]) < 1e-9
+              ? "sorted"
+              : "comparing") as EntityState,
         x: 0,
         y: 0,
         width: 0,
@@ -65,10 +70,12 @@ function makeBars(original: number[], result: ZeroQuantResult, current: number):
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as Partial<{ weights: number[]; groupSize: number; bits: number }> | null) ?? {};
-    const weights: number[] = Array.isArray(task.weights) && task.weights.length > 0
-        ? task.weights
-        : [0.12, 0.31, -0.08, 0.55, -1.20, -0.95, 0.02, 0.44];
+    const task =
+        (input as Partial<{ weights: number[]; groupSize: number; bits: number }> | null) ?? {};
+    const weights: number[] =
+        Array.isArray(task.weights) && task.weights.length > 0
+            ? task.weights
+            : [0.12, 0.31, -0.08, 0.55, -1.2, -0.95, 0.02, 0.44];
     const groupSize = typeof task.groupSize === "number" ? Math.max(1, task.groupSize) : 4;
     const bits = typeof task.bits === "number" ? Math.max(1, Math.min(8, task.bits)) : 4;
     const result = zeroQuantize(weights, groupSize, bits);
@@ -93,13 +100,51 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    for (let g = 0; g < result.scales.length; g += 1) {
+        const group = weights.slice(g * groupSize, (g + 1) * groupSize);
+        const min = Math.min(...group);
+        const max = Math.max(...group);
+        yield {
+            stepNumber: step,
+            entities: makeBars(weights, result, -1),
+            edges: [],
+            description: `Group ${g}: minimum ${min.toFixed(3)}, maximum ${max.toFixed(3)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta: { ...baseMeta, group: g, dequantized: result.dequantized },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(weights, result, -1),
+            edges: [],
+            description: `Group ${g}: scale ${(result.scales[g] ?? 0).toFixed(4)}, zero point ${(result.zeroPoints[g] ?? 0).toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: { ...baseMeta, group: g, dequantized: result.dequantized },
+        };
+        step += 1;
+    }
+
     for (let i = 0; i < weights.length; i += 1) {
         yield {
             stepNumber: step,
             entities: makeBars(weights, result, i),
             edges: [],
-            description: `Weight ${i}: level ${result.levels[i]} in group ${Math.floor(i / groupSize)} gives ${result.dequantized[i].toFixed(3)}.`,
-            codeLineNumber: i === 0 ? 2 : 3,
+            description: `Weight ${i}: rounded to level ${result.levels[i]} in group ${Math.floor(i / groupSize)}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta: { ...baseMeta, current: i, dequantized: result.dequantized },
+        };
+        step += 1;
+
+        yield {
+            stepNumber: step,
+            entities: makeBars(weights, result, i),
+            edges: [],
+            description: `Weight ${i}: dequantized to ${result.dequantized[i].toFixed(3)}.`,
+            codeLineNumber: 4,
             layout: "array",
             meta: { ...baseMeta, current: i, dequantized: result.dequantized },
         };
@@ -147,7 +192,7 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n)", space: "O(n + g)" },
     defaultInput: {
-        weights: [0.12, 0.31, -0.08, 0.55, -1.20, -0.95, 0.02, 0.44],
+        weights: [0.12, 0.31, -0.08, 0.55, -1.2, -0.95, 0.02, 0.44],
         groupSize: 4,
         bits: 4,
     },

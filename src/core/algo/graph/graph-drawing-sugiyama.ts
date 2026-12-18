@@ -95,7 +95,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
-    const sweeps = typeof task.sweeps === "number" ? Math.max(0, Math.min(12, Math.floor(task.sweeps))) : 4;
+    const sweeps =
+        typeof task.sweeps === "number" ? Math.max(0, Math.min(12, Math.floor(task.sweeps))) : 4;
     const original = directedEdges(adjacency, labels);
     const arcs = breakCycles(labels, original);
     let step = 0;
@@ -133,10 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const order = new Map<number, string[]>();
     for (let l = 0; l <= maxLayer; l += 1) {
-        order.set(
-            l,
-            [...labels, ...dummyIds].filter((v) => layerOf.get(v) === l).sort(),
-        );
+        order.set(l, [...labels, ...dummyIds].filter((v) => layerOf.get(v) === l).sort());
     }
 
     const crossingCount = (): number => {
@@ -178,12 +176,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             height: 0,
             metadata: { layer: layerOf.get(id) ?? 0, dummy: dummyIds.has(id) },
         }));
-        const edges: VisualEdge[] = chains.flatMap((chain) =>
+        const edges: VisualEdge[] = chains.flatMap((chain, chainIndex) =>
             chain.slice(0, -1).map((u, i) => {
                 const v = chain[i + 1] as string;
-                const key = `${u}|${v}`;
+                const key = `${chainIndex}|${u}|${v}`;
                 const reversed = arcs.some((a) => a.reversed && a.to === u && a.from === v);
-                const state: EntityState = phase === "reverse" && reversed ? "error" : phase === "sweep" ? "comparing" : "idle";
+                const state: EntityState =
+                    phase === "reverse" && reversed
+                        ? "error"
+                        : phase === "sweep"
+                          ? "comparing"
+                          : "idle";
                 return {
                     id: `edge-${key}`,
                     sourceId: `node-${u}`,
@@ -207,27 +210,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 crossings: crossingCount(),
                 arcs: arcs.map((a) => `${a.from}>${a.to}${a.reversed ? "*" : ""}`),
                 layersOf: [...labels, ...dummyIds].map((v) => `${v}:${layerOf.get(v) ?? 0}`),
-                order: Array.from({ length: maxLayer + 1 }, (_, l) => `${l}:${(order.get(l) ?? []).join(",")}`),
+                order: Array.from(
+                    { length: maxLayer + 1 },
+                    (_, l) => `${l}:${(order.get(l) ?? []).join(",")}`,
+                ),
                 sweeps,
             },
         };
     };
 
-    yield snap(`Loaded ${labels.length} vertices and ${original.length} arcs for layered drawing.`, 0, "start");
+    yield snap(
+        `Loaded ${labels.length} vertices and ${original.length} arcs for layered drawing.`,
+        0,
+        "start",
+    );
     step += 1;
     const reversed = arcs.filter((a) => a.reversed).length;
     yield snap(`Broke ${reversed} directed cycle(s) by reversing back edges.`, 1, "reverse");
     step += 1;
     yield snap(`Longest-path layering placed vertices across ${maxLayer + 1} layers.`, 2, "layers");
     step += 1;
-    yield snap(`Inserted ${dummyIds.size} dummy vertices so every arc spans one layer.`, 3, "dummy");
+    yield snap(
+        `Inserted ${dummyIds.size} dummy vertices so every arc spans one layer.`,
+        3,
+        "dummy",
+    );
     step += 1;
 
     for (let s = 0; s < sweeps; s += 1) {
         const down = s % 2 === 0;
         const indices = down
             ? Array.from({ length: maxLayer + 1 }, (_, i) => i).slice(1)
-            : Array.from({ length: maxLayer + 1 }, (_, i) => i).slice(0, -1).reverse();
+            : Array.from({ length: maxLayer + 1 }, (_, i) => i)
+                  .slice(0, -1)
+                  .reverse();
         for (const l of indices) {
             const positions = new Map<string, number>();
             for (let k = 0; k <= maxLayer; k += 1) {
@@ -250,7 +266,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         }
                     }
                 }
-                return count === 0 ? positions.get(v) ?? 0 : sum / count;
+                return count === 0 ? (positions.get(v) ?? 0) : sum / count;
             };
             const next = [...(order.get(l) ?? [])].sort((a, b) => {
                 const diff = barycenter(a) - barycenter(b);
@@ -258,7 +274,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             });
             order.set(l, next);
         }
-        yield snap(`Barycenter sweep ${s + 1} (${down ? "downward" : "upward"}): ${crossingCount()} crossings.`, 4, "sweep");
+        yield snap(
+            `Barycenter sweep ${s + 1} (${down ? "downward" : "upward"}): ${crossingCount()} crossings.`,
+            4,
+            "sweep",
+        );
         step += 1;
     }
 

@@ -161,7 +161,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     removedStates,
                     `Remove the queen at (${row}, ${col}) and try the next row.`,
-                    6,
+                    2,
                     { row, col },
                 );
                 step += 1;
@@ -184,7 +184,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         new Map(),
         `Done: ${solutions} solution(s), ${placements} placements, ${backtracks} backtrack(s).`,
-        7,
+        6,
         { solutionCount: solutions },
     );
 }
@@ -225,13 +225,13 @@ const module: AlgorithmModule = {
     pseudocode: [
         "start with an empty n × n board and column ← 0",
         "if column = n: record a solution and return",
-        "try each row r in the current column",
+        "try each row r in the current column, undoing the previous queen",
         "check r against every placed queen (row and diagonals)",
         "if r is safe: place a queen and recurse on the next column",
         "if no row works: backtrack to the previous column",
-        "remove the queen and try the next row",
         "done: report every solution found",
     ],
+
 };
 
 export default module;

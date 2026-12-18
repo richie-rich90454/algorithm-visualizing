@@ -146,6 +146,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (let i = 0; i < n; i += 1) {
+        const foldMeta = {
+            rows: 4,
+            cols: n,
+            n,
+            heldOut: i,
+            predictions: [...predictions],
+            residuals: [...residuals],
+        };
+        yield {
+            stepNumber: step++,
+            entities: makeCells(points, predictions, residuals, i, false),
+            edges: [],
+            description: `Fold ${i + 1} of ${n}: hold out observation ${i}.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: foldMeta,
+        };
         const reduced: Point[] = [];
         for (let j = 0; j < n; j += 1) {
             if (j !== i) {
@@ -153,29 +170,43 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         const fit = fitLine(reduced);
+        yield {
+            stepNumber: step++,
+            entities: makeCells(points, predictions, residuals, i, false),
+            edges: [],
+            description: `Refit on the other ${n - 1} points: slope ${fit.slope.toFixed(3)}, intercept ${fit.intercept.toFixed(3)}.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: foldMeta,
+        };
         const heldOut = points[i] as Point;
         const pred = predict(fit, heldOut[0]);
+        yield {
+            stepNumber: step++,
+            entities: makeCells(points, predictions, residuals, i, false),
+            edges: [],
+            description: `Predict the held-out response at x=${heldOut[0].toFixed(2)}: ${pred.toFixed(3)}.`,
+            codeLineNumber: 3,
+            layout: "grid",
+            meta: { ...foldMeta, prediction: pred },
+        };
         predictions[i] = pred;
         residuals[i] = heldOut[1] - pred;
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeCells(points, predictions, residuals, i, false),
             edges: [],
-            description: `Fold ${i + 1}: refit without point ${i}, predict y=${heldOut[1].toFixed(2)} as ${pred.toFixed(3)}, residual ${residuals[i]?.toFixed(3)}.`,
-            codeLineNumber: 1,
+            description: `Record fold ${i + 1}: residual ${residuals[i]?.toFixed(3)}, squared ${((residuals[i] ?? 0) ** 2).toFixed(4)}.`,
+            codeLineNumber: 4,
             layout: "grid",
             meta: {
-                rows: 4,
-                cols: n,
-                n,
-                heldOut: i,
+                ...foldMeta,
                 prediction: pred,
                 residual: residuals[i] ?? 0,
                 predictions: [...predictions],
                 residuals: [...residuals],
             },
         };
-        step += 1;
     }
 
     let bruteMse = 0;
@@ -192,11 +223,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     shortcutMse /= n;
 
     yield {
+        stepNumber: step++,
+        entities: makeCells(points, predictions, residuals, -1, false),
+        edges: [],
+        description: `Leverage shortcut: each full-fit residual divided by one minus its leverage gives the same held-out residuals (MSE ${shortcutMse.toFixed(4)}).`,
+        codeLineNumber: 5,
+        layout: "grid",
+        meta: {
+            rows: 4,
+            cols: n,
+            n,
+            slope: full.slope,
+            intercept: full.intercept,
+            loocvMse: bruteMse,
+            shortcutMse,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeCells(points, predictions, residuals, -1, true),
         edges: [],
-        description: `LOOCV mean squared error ${bruteMse.toFixed(4)}; leverage shortcut gives ${shortcutMse.toFixed(4)}.`,
-        codeLineNumber: 5,
+        description: `Average the ${n} squared errors for the LOOCV estimate ${bruteMse.toFixed(4)}.`,
+        codeLineNumber: 6,
         layout: "grid",
         meta: {
             rows: 4,

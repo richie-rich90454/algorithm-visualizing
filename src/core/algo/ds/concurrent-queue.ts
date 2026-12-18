@@ -131,7 +131,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities,
             edges,
             description: `Thread ${thread}: ${op} ${op === "dequeue" ? "" : value} – queue is [${queue.join(", ")}].`,
-            codeLineNumber: 2,
+            codeLineNumber: op === "enqueue" ? 1 : 2,
             layout: "graph",
             meta: { size: queue.length, thread },
         };
@@ -156,7 +156,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ],
         edges: [],
         description: "All interleaved operations completed without data races.",
-        codeLineNumber: 6,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { size: queue.length },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: [
+            {
+                id: "sentinel",
+                type: "node" as const,
+                label: "S",
+                value: 0,
+                state: "unvisited",
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: { parentId: "root" },
+            },
+        ],
+        edges: [],
+        description: `Done: queue holds [${queue.join(", ")}] in FIFO order.`,
+        codeLineNumber: 4,
         layout: "graph",
         meta: { size: queue.length },
     };
@@ -164,26 +187,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
 /** The Concurrent Queue module, registered with the engine. */
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "A concurrent queue lets multiple threads enqueue and dequeue without locks. The Michael-Scott design uses a dummy head node, a tail pointer, and atomic compare-and-swap operations to swing pointers. If a thread lags, other threads help it finish, so the queue keeps making progress.",
-        "invariants": [
+        intuition:
+            "A concurrent queue lets multiple threads enqueue and dequeue without locks. The Michael-Scott design uses a dummy head node, a tail pointer, and atomic compare-and-swap operations to swing pointers. If a thread lags, other threads help it finish, so the queue keeps making progress.",
+        invariants: [
             "The head always points to a dummy node before the first real element.",
             "The tail is never behind the last reachable node.",
-            "The chain of next pointers stays singly linked and acyclic."
+            "The chain of next pointers stays singly linked and acyclic.",
         ],
-        "correctness": "Enqueue CAS-links a new node after tail; if the tail has moved, the loop retries, so no node is lost. Dequeue CAS-advances head past the dummy, returning the value that was behind it. Helping a lagging tail preserves the same linked order, so dequeue returns elements in FIFO order without locks.",
-        "complexityRationale": "Each successful operation is a constant number of CAS steps, O(1) amortized, with retries under contention. One node per queued value plus a dummy gives O(n) space.",
-        "uses": [
+        correctness:
+            "Enqueue CAS-links a new node after tail; if the tail has moved, the loop retries, so no node is lost. Dequeue CAS-advances head past the dummy, returning the value that was behind it. Helping a lagging tail preserves the same linked order, so dequeue returns elements in FIFO order without locks.",
+        complexityRationale:
+            "Each successful operation is a constant number of CAS steps, O(1) amortized, with retries under contention. One node per queued value plus a dummy gives O(n) space.",
+        uses: [
             "Work-stealing and thread pools",
             "Lock-free producer-consumer pipelines",
-            "Message passing in runtime systems"
+            "Message passing in runtime systems",
         ],
-        "references": [
-            "Maged M. Michael and Michael L. Scott, \"Simple, Fast, and Practical Non-Blocking and Blocking Concurrent Queue Algorithms\", PODC 1996",
-            "Herlihy and Shavit, The Art of Multiprocessor Programming, Chapter 7"
+        references: [
+            'Maged M. Michael and Michael L. Scott, "Simple, Fast, and Practical Non-Blocking and Blocking Concurrent Queue Algorithms", PODC 1996',
+            "Herlihy and Shavit, The Art of Multiprocessor Programming, Chapter 7",
         ],
-        "workedExample": "With a dummy head H and tail T, thread A enqueues 1 by CAS-linking node 1 after T and swinging T to node 1. Thread B enqueues 2 similarly. A dequeue CAS-advances H past node 1 and returns 1, leaving node 2 next in FIFO order."
+        workedExample:
+            "With a dummy head H and tail T, thread A enqueues 1 by CAS-linking node 1 after T and swinging T to node 1. Thread B enqueues 2 similarly. A dequeue CAS-advances H past node 1 and returns 1, leaving node 2 next in FIFO order.",
     },
     id: "concurrent-queue",
     name: "Concurrent Queue",
@@ -201,10 +227,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize lock-free queue with dummy head and tail",
-        "enqueue value by linking new node after tail with CAS",
-        "compare tail pointer and help advance lagging tail",
-        "dequeue by moving head forward with CAS",
-        "retry CAS loop on contention with other threads",
+        "enqueue by linking a new node after tail with CAS, helping a lagging tail",
+        "dequeue by moving head forward with CAS, retrying on contention",
         "count successful enqueues and dequeues",
         "done: queue holds remaining values in FIFO order",
     ],

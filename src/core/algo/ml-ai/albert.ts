@@ -41,15 +41,15 @@ interface AlbertInput {
 type Matrix = number[][];
 
 function embedFactor(token: number, component: number): number {
-    return ((token + 1) * (component + 3)) % 5 - 2;
+    return (((token + 1) * (component + 3)) % 5) - 2;
 }
 
 function projectionFactor(component: number, hidden: number): number {
-    return ((component + 2) * (hidden + 1)) % 5 - 2;
+    return (((component + 2) * (hidden + 1)) % 5) - 2;
 }
 
 function layerWeight(from: number, to: number): number {
-    return ((from + 1) * (to + 1)) % 3 - 1;
+    return (((from + 1) * (to + 1)) % 3) - 1;
 }
 
 function factorizedEmbedding(tokenIds: number[], E: number, H: number): Matrix {
@@ -106,7 +106,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Partial<AlbertInput> | null) ?? {};
     const tokenIds: number[] = task.tokenIds ?? [4, 7, 2, 9];
     const vocabSize = typeof task.vocabSize === "number" ? Math.max(5, task.vocabSize) : 1000;
-    const embeddingSize = typeof task.embeddingSize === "number" ? Math.max(1, task.embeddingSize) : 4;
+    const embeddingSize =
+        typeof task.embeddingSize === "number" ? Math.max(1, task.embeddingSize) : 4;
     const hiddenSize = typeof task.hiddenSize === "number" ? Math.max(1, task.hiddenSize) : 4;
     const layers = typeof task.layers === "number" ? Math.max(1, Math.min(6, task.layers)) : 3;
 
@@ -120,7 +121,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sharedEncoderParams = hiddenSize * hiddenSize;
     const unsharedEncoderParams = layers * hiddenSize * hiddenSize;
     const totalParams = factorizedEmbeddingParams + sharedEncoderParams;
-    const totalSaving = directEmbeddingParams - factorizedEmbeddingParams + unsharedEncoderParams - sharedEncoderParams;
+    const totalSaving =
+        directEmbeddingParams -
+        factorizedEmbeddingParams +
+        unsharedEncoderParams -
+        sharedEncoderParams;
 
     for (let depth = 0; depth < traces.length; depth += 1) {
         const matrix = traces[depth] ?? [];
@@ -133,7 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: embeddingFrame
                 ? `Factorized embedding: ${vocabSize} x ${embeddingSize} plus ${embeddingSize} x ${hiddenSize} parameters.`
                 : `Shared layer ${depth} of ${layers}: the same weight matrix is reused at every depth.`,
-            codeLineNumber: embeddingFrame ? 1 : 4,
+            codeLineNumber: embeddingFrame ? 0 : 1 + ((depth - 1) % 3),
             layout: "grid",
             meta: {
                 rows: matrix.length,
@@ -153,7 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(traces[traces.length - 1] ?? [], "sorted"),
         edges: [],
         description: `ALBERT uses ${totalParams} parameters here, saving ${totalSaving} against an unfactorized, unshared model.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             rows: tokenIds.length,
@@ -203,18 +208,21 @@ const module: AlgorithmModule = {
     name: "ALBERT (Factorized Embedding and Shared Weights)",
     category: "ml-ai",
     complexity: { time: "O(tokens * (E * H + N * H^2))", space: "O(tokens * H)" },
-    defaultInput: { tokenIds: [4, 7, 2, 9], vocabSize: 1000, embeddingSize: 4, hiddenSize: 4, layers: 3 },
+    defaultInput: {
+        tokenIds: [4, 7, 2, 9],
+        vocabSize: 1000,
+        embeddingSize: 4,
+        hiddenSize: 4,
+        layers: 3,
+    },
     visualType: "grid",
     run,
     pseudocode: [
-        "read the token ids and the embedding, hidden, and layer sizes",
-        "look up each token in the vocabulary by embedding factor",
-        "project the narrow embedding into the hidden space",
+        "look up each token by embedding factor and project it into the hidden space",
         "define a single encoder layer weight matrix",
         "apply that shared matrix at each depth over all tokens",
         "record each depth's hidden states in the shared trace",
-        "count embedding and encoder parameters after sharing",
-        "report the reduction against an unfactorized, unshared model",
+        "count parameters after sharing and report the reduction against an unshared model",
     ],
 };
 

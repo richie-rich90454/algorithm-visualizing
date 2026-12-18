@@ -83,7 +83,9 @@ interface PruningInput {
     risk: Record<string, number>;
 }
 
-function recordedThresholds(frames: VisualFrame[]): Array<{ alpha: number; leaves: string[]; riskSum: number }> {
+function recordedThresholds(
+    frames: VisualFrame[],
+): Array<{ alpha: number; leaves: string[]; riskSum: number }> {
     return frames
         .filter((frame) => frame.codeLineNumber === 5)
         .map((frame) => ({
@@ -154,6 +156,17 @@ describe("Cost-Complexity Tree Pruning", () => {
                 );
             }
         }
+    });
+
+    it("terminates on a cyclic parent map", () => {
+        const frames = [
+            ...mod.run({
+                ids: ["A", "B"],
+                parentMap: { A: "B", B: "A" },
+                risk: { A: 1, B: 2 },
+            }),
+        ];
+        expect(frames.length).toBeGreaterThan(0);
     });
 
     it("is deterministic and terminates", () => {

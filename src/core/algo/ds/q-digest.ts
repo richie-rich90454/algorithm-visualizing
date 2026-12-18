@@ -54,7 +54,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const values = (Array.isArray(task.values) ? task.values : [1, 2, 2, 3, 5, 6, 7]).map((value) =>
         Math.max(0, Math.floor(value)),
     );
-    const sigma = Math.max(2, task.sigma ?? 8);
+    const sigma = 2 ** Math.ceil(Math.log2(Math.max(2, Math.floor(task.sigma ?? 8))));
     const k = Math.max(1, Math.floor(task.k ?? 2));
     const quantile = Math.min(0.999, Math.max(0.001, task.quantile ?? 0.5));
 

@@ -75,7 +75,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield snap("Empty graph – nothing to explore.", 0);
         return;
     }
-    const deg = new Map(labels.map((v) => [v, (adjacency[v] ?? []).length]));
+    // Symmetrize so one-directional edge lists still give true degrees.
+    const neighborsOf = new Map(labels.map((v) => [v, new Set<string>()]));
+    for (const [u, list] of Object.entries(adjacency)) {
+        for (const v of list) {
+            if (u === v) continue;
+            neighborsOf.get(u)?.add(v);
+            neighborsOf.get(v)?.add(u);
+        }
+    }
+    const deg = new Map(labels.map((v) => [v, neighborsOf.get(v)!.size]));
     const core = new Map<string, number>();
     const alive = new Set(labels);
     yield snap("Peel minimum-degree vertices; removal round sets core numbers.", 0, {});
@@ -92,7 +101,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             minDegree: d,
         });
         step += 1;
-        for (const nb of adjacency[victim] ?? [])
+        for (const nb of neighborsOf.get(victim)!)
             if (alive.has(nb) && (deg.get(nb) as number) > d)
                 deg.set(nb, (deg.get(nb) as number) - 1);
         yield snap(`Lowered degrees of ${victim}'s surviving neighbors.`, 2, {
@@ -113,26 +122,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 
 const module: AlgorithmModule = {
-
     education: {
-        "intuition": "The k-core is the largest subgraph in which every vertex has degree at least k. Core decomposition assigns each vertex a core number by peeling minimum-degree vertices and stamping each with the degree at which it is removed. Later removal means the vertex belongs to a deeper, denser core.",
-        "invariants": [
+        intuition:
+            "The k-core is the largest subgraph in which every vertex has degree at least k. Core decomposition assigns each vertex a core number by peeling minimum-degree vertices and stamping each with the degree at which it is removed. Later removal means the vertex belongs to a deeper, denser core.",
+        invariants: [
             "Peeling always removes a vertex of current minimum degree.",
             "Core numbers are nondecreasing in removal order.",
-            "The maximum core number equals the graph degeneracy."
+            "The maximum core number equals the graph degeneracy.",
         ],
-        "correctness": "When a vertex is removed at degree d, the surviving subgraph contains no vertex of degree below the current level, so the vertex cannot belong to a (d+1)-core. Because it survives until all remaining vertices have degree at least d, it does belong to the d-core, making the stamped number exact.",
-        "complexityRationale": "With bucketed degrees each vertex and edge is touched once, O(V + E) time and O(V + E) space for degrees, core numbers, and the survivor set.",
-        "uses": [
+        correctness:
+            "When a vertex is removed at degree d, the surviving subgraph contains no vertex of degree below the current level, so the vertex cannot belong to a (d+1)-core. Because it survives until all remaining vertices have degree at least d, it does belong to the d-core, making the stamped number exact.",
+        complexityRationale:
+            "With bucketed degrees each vertex and edge is touched once, O(V + E) time and O(V + E) space for degrees, core numbers, and the survivor set.",
+        uses: [
             "Finding dense regions in social and biological networks",
             "Graph sparsification and visualization",
-            "Studying resilience through degeneracy"
+            "Studying resilience through degeneracy",
         ],
-        "references": [
+        references: [
             "Batagelj and Zaversnik, An O(m) Algorithm for Cores Decomposition of Networks (2003)",
-            "Matula and Beck, Smallest-Last Ordering and Graph Coloring (1983)"
+            "Matula and Beck, Smallest-Last Ordering and Graph Coloring (1983)",
         ],
-        "workedExample": "In the diamond A-B-C-D with A also joined to D, leaf-like D peels at degree 1 and gets core number 1. A, B, and C survive until each has degree 2, so they receive core number 2 and the degeneracy is 2."
+        workedExample:
+            "In the diamond A-B-C-D with A also joined to D, leaf-like D peels at degree 1 and gets core number 1. A, B, and C survive until each has degree 2, so they receive core number 2 and the degeneracy is 2.",
     },
     id: "k-core-decomposition",
     name: "K-Core Decomposition",

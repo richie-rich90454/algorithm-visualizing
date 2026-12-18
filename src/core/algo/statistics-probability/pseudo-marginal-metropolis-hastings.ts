@@ -96,7 +96,10 @@ function logPrior(mu: number, priorStd: number): number {
 const WINDOW = 40;
 
 /** Build the trace nodes for the most recent window of steps. */
-function makeNodes(trace: Array<{ mu: number; accepted: boolean }>, active: number): VisualEntity[] {
+function makeNodes(
+    trace: Array<{ mu: number; accepted: boolean }>,
+    active: number,
+): VisualEntity[] {
     const start = Math.max(0, trace.length - WINDOW);
     return trace.slice(start).map((entry, local) => {
         const index = start + local;
@@ -120,18 +123,16 @@ function makeNodes(trace: Array<{ mu: number; accepted: boolean }>, active: numb
 /** The PMMH generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
-        (
-            input as {
-                y?: number[];
-                steps?: number;
-                particles?: number;
-                tau?: number;
-                sigma?: number;
-                priorStd?: number;
-                proposalStd?: number;
-                seed?: number;
-            } | null
-        ) ?? {};
+        (input as {
+            y?: number[];
+            steps?: number;
+            particles?: number;
+            tau?: number;
+            sigma?: number;
+            priorStd?: number;
+            proposalStd?: number;
+            seed?: number;
+        } | null) ?? {};
     const settings: Settings = {
         y: Array.isArray(task.y) ? [...task.y] : [0.2, -0.1, 0.5],
         particles: typeof task.particles === "number" ? Math.max(1, task.particles) : 20,
@@ -196,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(trace, trace.length - 1),
             edges: [],
             description: `Weighted particles by the observation likelihood.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "point",
             meta: { step: t, proposed, logWeights: proposedSample.logWeights },
         };
@@ -208,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(trace, trace.length - 1),
             edges: [],
             description: `Unbiased log-likelihood estimate ${proposedLogEstimate.toFixed(4)} at mu'.`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "point",
             meta: { step: t, proposed, proposedLogEstimate, logEstimate },
         };
@@ -226,7 +227,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeNodes(trace, trace.length - 1),
             edges: [],
             description: `Compared log ratio ${logRatio.toFixed(4)} with log uniform ${Math.log(u).toFixed(4)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 3,
             layout: "point",
             meta: { step: t, proposed, logRatio, u, accepted },
         };
@@ -245,7 +246,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: accepted
                 ? `Accepted: mu is now ${mu.toFixed(4)}.`
                 : `Rejected: mu stays ${mu.toFixed(4)}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 4,
             layout: "point",
             meta: { step: t, mu, logEstimate, accepted },
         };
@@ -257,7 +258,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeNodes(trace, -1),
         edges: [],
         description: `Done: acceptance rate ${(acceptedCount / steps).toFixed(3)}, posterior mean ${(trace.reduce((sum, entry) => sum + entry.mu, 0) / trace.length).toFixed(4)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 5,
         layout: "point",
         meta: { steps, accepted: acceptedCount, acceptanceRate: acceptedCount / steps, mu },
     };
@@ -308,9 +309,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "initialize mu and its particle likelihood estimate",
         "propose mu' from a symmetric Gaussian random walk",
-        "draw K latent particles from the prior at mu'",
         "weight each particle by the observation likelihood",
-        "average the weights into an unbiased likelihood estimate",
         "compare the acceptance ratio with a uniform draw",
         "set the current parameter and estimate to the accepted or kept values",
         "done: report the acceptance rate and posterior mean of mu",

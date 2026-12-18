@@ -60,7 +60,8 @@ function lcg(seed: number): () => number {
 }
 
 function clampInt(value: unknown, fallback: number, low: number, high: number): number {
-    const number = typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
+    const number =
+        typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : fallback;
     return Math.max(low, Math.min(high, number));
 }
 
@@ -118,10 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     for (iteration = 1; iteration <= iterations; iteration += 1) {
-        const flameCount = Math.max(
-            1,
-            Math.round(moths - (iteration * (moths - 1)) / iterations),
-        );
+        const flameCount = Math.max(1, Math.round(moths - (iteration * (moths - 1)) / iterations));
         yield frame(
             new Map<number, EntityState>([[0, "sorted"]]),
             `Iteration ${iteration}: ${flameCount} flame(s) remain, so moths focus on the best ones.`,
@@ -158,8 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             step += 1;
 
             const before = positions[i] as number;
-            const candidate =
-                distance * Math.exp(theta) * Math.cos(2 * Math.PI * theta) + flame;
+            const candidate = distance * Math.exp(theta) * Math.cos(2 * Math.PI * theta) + flame;
             positions[i] = Math.max(low, Math.min(high, candidate));
             evaluations += 1;
             const improved = objective(positions[i] as number) < objective(before);
@@ -176,14 +173,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame(
             new Map<number, EntityState>([[0, "sorted"]]),
             `Flames refreshed; best is x = ${(flames[0] as number).toFixed(2)}, f = ${objective(flames[0] as number).toFixed(3)}.`,
-            6,
+            5,
         );
         step += 1;
 
         yield frame(
             new Map<number, EntityState>([[0, "sorted"]]),
             `Iteration ${iteration} complete.`,
-            7,
+            5,
         );
         step += 1;
     }
@@ -192,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame(
         new Map<number, EntityState>(positions.map((_, index) => [index, "sorted"])),
         `Finished after ${evaluations} evaluations; best is x = ${(flames[0] as number).toFixed(2)}, f = ${objective(flames[0] as number).toFixed(3)}.`,
-        8,
+        6,
     );
 }
 
@@ -234,9 +231,7 @@ const module: AlgorithmModule = {
         "for iteration t: flameCount ← round(N - t·(N-1)/T)",
         "for each moth i: j ← min(i, flameCount-1) so extra moths wrap to the best flame",
         "D ← |flame[j] - moth[i]|; θ ← rand in [-1, 1]",
-        "moth[i] ← clamp(D·e^θ·cos(2π·θ) + flame[j])",
-        "evaluate every moth; merge with the flames and keep the best N as the new flames",
-        "t ← t + 1; continue until the budget is spent",
+        "moth[i] ← clamp(D·e^θ·cos(2π·θ) + flame[j]); evaluate every moth, merge with the flames, keep the best N, and increment t",
         "done: return flame[0], the best position",
     ],
 };

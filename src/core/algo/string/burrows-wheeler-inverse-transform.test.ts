@@ -52,7 +52,7 @@ describe("BurrowsWheelerInverseTransform", () => {
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         const frames = [...generator];
-        expect(frames.length).toBe(2 + 7 + 1);
+        expect(frames.length).toBe(3 + 7 + 1);
         expect(generator.next().done).toBe(true);
     });
 });

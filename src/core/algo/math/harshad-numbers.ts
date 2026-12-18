@@ -79,7 +79,8 @@ function makeCells(
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { n?: number } | null) ?? {};
-    const limit = typeof task.n === "number" && task.n >= 1 ? Math.floor(task.n) : 36;
+    const limit =
+        typeof task.n === "number" && task.n >= 1 ? Math.min(500, Math.floor(task.n)) : 36;
 
     const found = new Set<number>();
     const checked = new Set<number>();
@@ -153,13 +154,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 /** The Harshad number module, registered with the engine. */
 const module: AlgorithmModule = {
     education: {
-        intuition: "A number is Harshad when its own digit sum divides it. So for each number, add up its digits and check the remainder. Single-digit numbers always pass because their digit sum is themselves.",
+        intuition:
+            "A number is Harshad when its own digit sum divides it. So for each number, add up its digits and check the remainder. Single-digit numbers always pass because their digit sum is themselves.",
         invariants: [
             "Every number before the current one has been classified and is in exactly one of the found or checked sets.",
             "The current digit sum is the sum of the decimal digits of the current number.",
         ],
-        correctness: "The test value % digitSum == 0 is exactly the definition of a Harshad number, and the loop visits every integer in the range once, so the final list contains precisely the qualifying numbers and nothing else.",
-        complexityRationale: "Testing a number with d digits costs O(d) work, and d is O(log n), so the full scan is O(n log n). The grid and the result list both hold O(n) entries.",
+        correctness:
+            "The test value % digitSum == 0 is exactly the definition of a Harshad number, and the loop visits every integer in the range once, so the final list contains precisely the qualifying numbers and nothing else.",
+        complexityRationale:
+            "Testing a number with d digits costs O(d) work, and d is O(log n), so the full scan is O(n log n). The grid and the result list both hold O(n) entries.",
         uses: [
             "Recreational number theory and digit puzzles",
             "Teaching divisibility and digit decomposition",
@@ -169,7 +173,8 @@ const module: AlgorithmModule = {
             "OEIS A005349: Niven (or Harshad) numbers",
             "Hardy and Wright, An Introduction to the Theory of Numbers",
         ],
-        workedExample: "For 18 the digit sum is 1 + 8 = 9, and 18 mod 9 = 0, so 18 is Harshad. For 19 the digit sum is 10 and 19 mod 10 = 9, so it is not.",
+        workedExample:
+            "For 18 the digit sum is 1 + 8 = 9, and 18 mod 9 = 0, so 18 is Harshad. For 19 the digit sum is 10 and 19 mod 10 = 9, so it is not.",
     },
     id: "harshad-numbers",
     name: "Harshad Numbers",

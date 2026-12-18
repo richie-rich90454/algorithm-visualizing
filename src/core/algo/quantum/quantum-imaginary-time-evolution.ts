@@ -68,7 +68,13 @@ function energy(v: number[], h: number): number {
 
 function makeBars(amplitudes: number[], best: number, final: boolean): VisualEntity[] {
     return amplitudes.map((amp, i) => {
-        const state: EntityState = final ? "sorted" : i === best ? "active" : amp === 0 ? "idle" : "comparing";
+        const state: EntityState = final
+            ? "sorted"
+            : i === best
+              ? "active"
+              : amp === 0
+                ? "idle"
+                : "comparing";
         return {
             id: `bar-${i}`,
             type: "bar" as const,
@@ -86,7 +92,8 @@ function makeBars(amplitudes: number[], best: number, final: boolean): VisualEnt
 
 /** Imaginary-time evolution toward the ground state. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { steps?: number; tau?: number; field?: number; start?: number } | null) ?? {};
+    const task =
+        (input as { steps?: number; tau?: number; field?: number; start?: number } | null) ?? {};
     const steps = clampInt(task.steps ?? 12, 1, 30, 12);
     const tau = Math.max(0.05, Math.min(1, Number(task.tau ?? 0.5)));
     const h = Math.max(0.1, Math.min(2, Number(task.field ?? 1)));
@@ -95,7 +102,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let v = [0, 0, 0, 0];
     v[start] = 1;
     const norm = () => Math.sqrt(v.reduce((s, x) => s + x * x, 0));
-    const bestIndex = () => v.reduce((best, x, i) => (Math.abs(x) > Math.abs(v[best]!) ? i : best), 0);
+    const bestIndex = () =>
+        v.reduce((best, x, i) => (Math.abs(x) > Math.abs(v[best]!) ? i : best), 0);
 
     let step = 0;
     const emit = (
@@ -111,7 +119,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "array",
-            meta: { steps, tau, field: h, amplitudes: v.slice(), probabilities: v.map((x) => x * x), energy: energy(v, h), ...meta },
+            meta: {
+                steps,
+                tau,
+                field: h,
+                amplitudes: v.slice(),
+                probabilities: v.map((x) => x * x),
+                energy: energy(v, h),
+                ...meta,
+            },
         };
         step += 1;
         return frame;
@@ -127,13 +143,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const raw = expmApply(v, tau, h, 24);
         v = raw;
         if (!shownTaylor) {
-            yield emit(`Taylor series applies exp(-tau H) with tau = ${tau}; the vector is no longer normalized.`, 2, { iteration: k + 1 });
+            yield emit(
+                `Taylor series applies exp(-tau H) with tau = ${tau}; the vector is no longer normalized.`,
+                2,
+                { iteration: k + 1 },
+            );
             shownTaylor = true;
         }
         const len = norm();
         v = v.map((x) => x / len);
         if (!shownNorm) {
-            yield emit(`Divide by the norm ${len.toFixed(4)} so the probabilities sum to one.`, 3, { iteration: k + 1 });
+            yield emit(`Divide by the norm ${len.toFixed(4)} so the probabilities sum to one.`, 3, {
+                iteration: k + 1,
+            });
             shownNorm = true;
         }
         const e = energy(v, h);

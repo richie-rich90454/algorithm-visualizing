@@ -38,7 +38,10 @@ describe("Leveled Compaction", () => {
 
     it("keeps every level within its table threshold", () => {
         for (let trial = 0; trial < 20; trial += 1) {
-            const writes = Array.from({ length: 20 }, (_, i) => ({ key: (i * 5 + trial) % 11, value: i }));
+            const writes = Array.from({ length: 20 }, (_, i) => ({
+                key: (i * 5 + trial) % 11,
+                value: i,
+            }));
             const threshold = 1 + (trial % 4);
             const levels = buildLevels(writes, threshold, 3);
             levels.forEach((level) => expect(level.length).toBeLessThanOrEqual(threshold));
@@ -46,7 +49,11 @@ describe("Leveled Compaction", () => {
     });
 
     it("emits well-formed frames and terminates", () => {
-        const input = mod.defaultInput as { writes: Array<{ key: number; value: number }>; threshold: number; fileSize: number };
+        const input = mod.defaultInput as {
+            writes: Array<{ key: number; value: number }>;
+            threshold: number;
+            fileSize: number;
+        };
         const generator = mod.run(input);
         const frames: VisualFrame[] = [];
         for (const frame of generator) frames.push(frame);

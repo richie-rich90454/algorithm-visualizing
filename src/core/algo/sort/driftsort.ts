@@ -202,11 +202,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield emit(new Map(), "Driftsort scans for natural runs before deciding what to sort.", 0);
 
-    const hadDescending = arr.some((value, index) => index > 0 && value < (arr[index - 1] as number));
+    const hadDescending = arr.some(
+        (value, index) => index > 0 && value < (arr[index - 1] as number),
+    );
     const runs = findRuns(arr);
     for (const run of runs) {
         const states = new Map<number, EntityState>();
-        for (let i = run.start; i < run.end; i += 1) states.set(i, run.sorted ? "sorted" : "highlight");
+        for (let i = run.start; i < run.end; i += 1)
+            states.set(i, run.sorted ? "sorted" : "highlight");
         yield emit(
             states,
             `Logical run [${run.start}, ${run.end}) is ${run.sorted ? "sorted" : "unsorted"}; short runs stay lazy.`,
@@ -218,7 +221,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield emit(new Map(), "Descending stretches were reversed during the scan.", 1);
     }
 
-    const mergeOne = function* (left: DriftRun, right: DriftRun): Generator<VisualFrame, DriftRun, unknown> {
+    const mergeOne = function* (
+        left: DriftRun,
+        right: DriftRun,
+    ): Generator<VisualFrame, DriftRun, unknown> {
         const mergeStates = new Map<number, EntityState>();
         for (let i = left.start; i < left.end; i += 1) mergeStates.set(i, "comparing");
         for (let i = right.start; i < right.end; i += 1) mergeStates.set(i, "highlight");
@@ -230,12 +236,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         if (!left.sorted && !right.sorted) {
-            yield emit(
-                mergeStates,
-                "Both runs are unsorted: concatenate and defer the work.",
-                3,
-                { leftStart: left.start, rightStart: right.start },
-            );
+            yield emit(mergeStates, "Both runs are unsorted: concatenate and defer the work.", 3, {
+                leftStart: left.start,
+                rightStart: right.start,
+            });
             return { start: left.start, end: right.end, sorted: false };
         }
 
@@ -244,12 +248,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stableQuickSort(arr, left.start, left.end);
             for (let i = left.start; i < left.end; i += 1) {
                 for (let j = left.start; j < i; j += 1) {
-                    if ((before[j - left.start] as number) > (before[i - left.start] as number)) comparisons += 1;
+                    if ((before[j - left.start] as number) > (before[i - left.start] as number))
+                        comparisons += 1;
                 }
             }
             yield emit(
                 new Map<number, EntityState>(
-                    Array.from({ length: left.end - left.start }, (_, i) => [left.start + i, "sorted"] as [number, EntityState]),
+                    Array.from(
+                        { length: left.end - left.start },
+                        (_, i) => [left.start + i, "sorted"] as [number, EntityState],
+                    ),
                 ),
                 `Stable quicksort finishes the unsorted left run [${left.start}, ${left.end}).`,
                 5,
@@ -261,12 +269,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stableQuickSort(arr, right.start, right.end);
             for (let i = right.start; i < right.end; i += 1) {
                 for (let j = right.start; j < i; j += 1) {
-                    if ((before[j - right.start] as number) > (before[i - right.start] as number)) comparisons += 1;
+                    if ((before[j - right.start] as number) > (before[i - right.start] as number))
+                        comparisons += 1;
                 }
             }
             yield emit(
                 new Map<number, EntityState>(
-                    Array.from({ length: right.end - right.start }, (_, i) => [right.start + i, "sorted"] as [number, EntityState]),
+                    Array.from(
+                        { length: right.end - right.start },
+                        (_, i) => [right.start + i, "sorted"] as [number, EntityState],
+                    ),
                 ),
                 `Stable quicksort finishes the unsorted right run [${right.start}, ${right.end}).`,
                 5,
@@ -278,10 +290,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         merges += 1;
         const merged = new Map<number, EntityState>();
         for (let i = left.start; i < right.end; i += 1) merged.set(i, "sorted");
-        yield emit(merged, `Physically merged into one sorted run [${left.start}, ${right.end}).`, 4, {
-            leftStart: left.start,
-            rightStart: right.start,
-        });
+        yield emit(
+            merged,
+            `Physically merged into one sorted run [${left.start}, ${right.end}).`,
+            4,
+            {
+                leftStart: left.start,
+                rightStart: right.start,
+            },
+        );
         return { start: left.start, end: right.end, sorted: true };
     };
 
@@ -295,7 +312,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (last) {
         yield emit(
             new Map<number, EntityState>(
-                Array.from({ length: last.end - last.start }, (_, i) => [last.start + i, last.sorted ? "sorted" : "highlight"] as [number, EntityState]),
+                Array.from(
+                    { length: last.end - last.start },
+                    (_, i) =>
+                        [last.start + i, last.sorted ? "sorted" : "highlight"] as [
+                            number,
+                            EntityState,
+                        ],
+                ),
             ),
             "Merge stack collapsed to one logical run.",
             6,
@@ -305,7 +329,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             stableQuickSort(arr, last.start, last.end);
             yield emit(
                 new Map<number, EntityState>(
-                    Array.from({ length: last.end - last.start }, (_, i) => [last.start + i, "sorted"] as [number, EntityState]),
+                    Array.from(
+                        { length: last.end - last.start },
+                        (_, i) => [last.start + i, "sorted"] as [number, EntityState],
+                    ),
                 ),
                 "The last lazy run had to be sorted before completion.",
                 5,

@@ -110,7 +110,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     /** Swap two positions and show the result. */
-    function* swap(i: number, j: number, description: string, line: number): Generator<VisualFrame, void, unknown> {
+    function* swap(
+        i: number,
+        j: number,
+        description: string,
+        line: number,
+    ): Generator<VisualFrame, void, unknown> {
         const left = arr[i] as number;
         const right = arr[j] as number;
         arr[i] = right;
@@ -135,7 +140,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     [j, "comparing"],
                     [j + 1, "comparing"],
                 ]);
-                yield* emit(states, `Insertion sort: compare ${left} with ${key}.`, 1);
+                yield* emit(states, `Insertion sort: compare ${left} with ${key}.`, 3);
                 if (left <= key) {
                     break;
                 }
@@ -165,7 +170,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const leftValue = left[i] as number;
             const rightValue = right[j] as number;
             const compareStates = new Map<number, EntityState>([[k, "comparing"]]);
-            yield* emit(compareStates, `Merge: compare ${leftValue} and ${rightValue}.`, 5);
+            yield* emit(compareStates, `Merge: compare ${leftValue} and ${rightValue}.`, 4);
 
             if (leftValue <= rightValue) {
                 arr[k] = leftValue;
@@ -176,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             swaps += 1;
             const writeStates = new Map<number, EntityState>([[k, "swapped"]]);
-            yield* emit(writeStates, `Merge: write ${arr[k]} at position ${k}.`, 5);
+            yield* emit(writeStates, `Merge: write ${arr[k]} at position ${k}.`, 6);
             k += 1;
         }
 
@@ -262,7 +267,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let k = lo; k < end; k += 1) {
                 runStates.set(k, "highlight");
             }
-            yield* emit(runStates, `Found a run of length ${runLength} – sorting the remainder.`, 2);
+            yield* emit(
+                runStates,
+                `Found a run of length ${runLength} – sorting the remainder.`,
+                2,
+            );
 
             yield* sort(end, hi);
             if (end < hi) {
@@ -286,7 +295,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(arr, sortedStates),
         edges: [],
         description: `Array sorted with ${comparisons} comparisons, ${swaps} writes and ${merges} merges.`,
-        codeLineNumber: 8,
+        codeLineNumber: 7,
         layout: "array",
         meta: { comparisons, swaps, merges, values: [...arr] },
     };
@@ -309,8 +318,7 @@ const module: AlgorithmModule = {
         "reverse a descending run",
         "if the run is long enough: sort the rest, then merge",
         "merge two sorted neighboring runs into one",
-        "otherwise: partition around a pivot (quicksort fallback)",
-        "sort both sides of the pivot",
+        "otherwise: partition around a pivot (quicksort fallback); sort both sides of the pivot",
         "done: the array is sorted",
     ],
     education: {

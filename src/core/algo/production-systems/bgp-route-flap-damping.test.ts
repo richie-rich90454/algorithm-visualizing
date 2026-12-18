@@ -82,9 +82,14 @@ describe("BGP route flap damping", () => {
         expect(decayPenalty(4000, HALF_LIFE_SECONDS)).toBeCloseTo(2000, 9);
         expect(decayPenalty(4000, 2 * HALF_LIFE_SECONDS)).toBeCloseTo(1000, 9);
         expect(decayPenalty(4000, 0)).toBe(4000);
-        const rapid: Event[] = Array.from({ length: 40 }, (_, index) => ({ time: index, type: index % 2 ? "down" : "up" }));
+        const rapid: Event[] = Array.from({ length: 40 }, (_, index) => ({
+            time: index,
+            type: index % 2 ? "down" : "up",
+        }));
         const records = damp(rapid);
-        expect(Math.max(...records.map((record) => record.penalty))).toBeLessThanOrEqual(MAX_PENALTY);
+        expect(Math.max(...records.map((record) => record.penalty))).toBeLessThanOrEqual(
+            MAX_PENALTY,
+        );
         expect(records[records.length - 1]!.penalty).toBe(MAX_PENALTY);
     });
 
@@ -93,7 +98,9 @@ describe("BGP route flap damping", () => {
         const suppressed = records.filter((record) => record.suppressed);
         expect(suppressed.length).toBeGreaterThan(0);
         const firstSuppressed = records.findIndex((record) => record.suppressed);
-        const firstReused = records.findIndex((record, index) => index > firstSuppressed && record.action === "reuse");
+        const firstReused = records.findIndex(
+            (record, index) => index > firstSuppressed && record.action === "reuse",
+        );
         expect(firstReused).toBeGreaterThan(firstSuppressed);
         expect(records[firstReused]!.suppressed).toBe(records[firstReused]!.penalty >= 2000);
     });
@@ -101,7 +108,7 @@ describe("BGP route flap damping", () => {
     it("keeps the record frames consistent and references every pseudocode line", () => {
         const frames = [...mod.run(mod.defaultInput)];
         checkFrames(frames, EVENTS.length);
-        const recordFrames = frames.filter((frame) => frame.codeLineNumber === 6);
+        const recordFrames = frames.filter((frame) => frame.codeLineNumber === 4);
         expect(recordFrames.length).toBe(EVENTS.length);
         const expected = oracle(EVENTS);
         recordFrames.forEach((frame, index) => {

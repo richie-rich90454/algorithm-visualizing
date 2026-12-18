@@ -57,16 +57,34 @@ function solveSystem(matrix: number[][], rhs: number[]): number[] | null {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { payoffA?: number[][]; payoffB?: number[][] } | null) ?? {};
-    const payoffA = (task.payoffA ?? [[2, 0], [0, 1]]).map((row) => row.slice());
-    const payoffB = (task.payoffB ?? [[1, 0], [0, 2]]).map((row) => row.slice());
+    const payoffA = (
+        task.payoffA ?? [
+            [2, 0],
+            [0, 1],
+        ]
+    ).map((row) => row.slice());
+    const payoffB = (
+        task.payoffB ?? [
+            [1, 0],
+            [0, 2],
+        ]
+    ).map((row) => row.slice());
     const n = payoffA.length;
     const m = n > 0 ? (payoffA[0]?.length ?? 0) : 0;
-    if (n < 1 || n > 2 || m < 1 || m > 2 || payoffB.length !== n || payoffB.some((r) => r.length !== m)) {
+    if (
+        n < 1 ||
+        n > 2 ||
+        m < 1 ||
+        m > 2 ||
+        payoffB.length !== n ||
+        payoffB.some((r) => r.length !== m)
+    ) {
         yield {
             stepNumber: 0,
             entities: [],
             edges: [],
-            description: "Correlated equilibrium enumeration requires two players with one or two actions each and matching payoff shapes.",
+            description:
+                "Correlated equilibrium enumeration requires two players with one or two actions each and matching payoff shapes.",
             codeLineNumber: 0,
             layout: "grid",
             meta: { rows: 1, cols: 1, converged: false, welfare: 0 },
@@ -85,7 +103,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let deviation = 0; deviation < n; deviation += 1) {
             if (deviation === i) continue;
             const coef = new Array<number>(total).fill(0);
-            for (let j = 0; j < m; j += 1) coef[index(i, j)] = (payoffA[deviation]?.[j] ?? 0) - (payoffA[i]?.[j] ?? 0);
+            for (let j = 0; j < m; j += 1)
+                coef[index(i, j)] = (payoffA[deviation]?.[j] ?? 0) - (payoffA[i]?.[j] ?? 0);
             constraints.push({ coef, rhs: 0 });
         }
     }
@@ -93,7 +112,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let deviation = 0; deviation < m; deviation += 1) {
             if (deviation === j) continue;
             const coef = new Array<number>(total).fill(0);
-            for (let i = 0; i < n; i += 1) coef[index(i, j)] = (payoffB[i]?.[deviation] ?? 0) - (payoffB[i]?.[j] ?? 0);
+            for (let i = 0; i < n; i += 1)
+                coef[index(i, j)] = (payoffB[i]?.[deviation] ?? 0) - (payoffB[i]?.[j] ?? 0);
             constraints.push({ coef, rhs: 0 });
         }
     }
@@ -101,7 +121,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let welfare = 0;
         for (let i = 0; i < n; i += 1) {
             for (let j = 0; j < m; j += 1) {
-                welfare += (p[index(i, j)] ?? 0) * ((payoffA[i]?.[j] ?? 0) + (payoffB[i]?.[j] ?? 0));
+                welfare +=
+                    (p[index(i, j)] ?? 0) * ((payoffA[i]?.[j] ?? 0) + (payoffB[i]?.[j] ?? 0));
             }
         }
         return welfare;
@@ -166,13 +187,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return entities;
     };
 
-    const makeFrame = (step: number, p: number[], candidateCount: number, indexLabel: string, codeLine: number, converged = false): VisualFrame => ({
+    const makeFrame = (
+        step: number,
+        p: number[],
+        candidateCount: number,
+        indexLabel: string,
+        codeLine: number,
+        converged = false,
+        note?: string,
+    ): VisualFrame => ({
         stepNumber: step,
         entities: makeEntities(p),
         edges: [],
-        description: converged
-            ? `Best correlated equilibrium pays welfare ${welfareOf(p).toFixed(2)} with probabilities ${p.map((x) => x.toFixed(2)).join("/")}; ${candidateCount} feasible vertices examined.`
-            : `Vertex ${indexLabel}: probabilities ${p.map((x) => x.toFixed(2)).join("/")}, welfare ${welfareOf(p).toFixed(2)}.`,
+        description:
+            note ??
+            (converged
+                ? `Best correlated equilibrium pays welfare ${welfareOf(p).toFixed(2)} with probabilities ${p.map((x) => x.toFixed(2)).join("/")}; ${candidateCount} feasible vertices examined.`
+                : `Vertex ${indexLabel}: probabilities ${p.map((x) => x.toFixed(2)).join("/")}, welfare ${welfareOf(p).toFixed(2)}.`),
         codeLineNumber: codeLine,
         layout: "grid",
         meta: {
@@ -188,13 +219,69 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     let step = 0;
-    yield makeFrame(step++, new Array<number>(total).fill(1 / total), 0, "setup", 0);
+    const uniform = new Array<number>(total).fill(1 / total);
+    yield makeFrame(
+        step++,
+        uniform,
+        0,
+        "setup",
+        0,
+        false,
+        "Build the incentive inequalities for both players: deviating must not raise a payoff.",
+    );
+    yield makeFrame(
+        step++,
+        uniform,
+        0,
+        "nonnegativity",
+        1,
+        false,
+        "Add nonnegativity for every joint outcome probability.",
+    );
+    yield makeFrame(
+        step++,
+        uniform,
+        0,
+        "normalization",
+        2,
+        false,
+        "Add the constraint that the joint probabilities sum to one.",
+    );
+    yield makeFrame(
+        step++,
+        uniform,
+        0,
+        "enumeration",
+        3,
+        false,
+        `Enumerate subsets of ${total - 1} active constraints out of ${constraints.length}.`,
+    );
+    yield makeFrame(
+        step++,
+        uniform,
+        0,
+        "elimination",
+        4,
+        false,
+        "Solve each active constraint system by Gaussian elimination.",
+    );
     const limit = Math.min(vertices.length, 12);
     for (let v = 0; v < limit; v += 1) {
         const vertex = vertices[v];
-        if (vertex) yield makeFrame(step++, vertex.p, v + 1, String(v + 1), 5);
+        if (vertex) yield makeFrame(step++, vertex.p, v + 1, String(v + 1), v % 2 === 0 ? 5 : 6);
     }
-    yield makeFrame(step++, answer, vertices.length, "final", 7, true);
+    yield makeFrame(
+        step++,
+        answer,
+        vertices.length,
+        "best",
+        7,
+        false,
+        best === null
+            ? "No feasible vertex was found; fall back to the first outcome."
+            : `Keep the best feasible vertex found, with welfare ${bestWelfare.toFixed(2)}.`,
+    );
+    yield makeFrame(step++, answer, vertices.length, "final", 8, true);
 }
 
 const module: AlgorithmModule = {
@@ -227,8 +314,14 @@ const module: AlgorithmModule = {
     category: "game",
     complexity: { time: "O(C^(N-1) * N^3)", space: "O(N^2)" },
     defaultInput: {
-        payoffA: [[2, 0], [0, 1]],
-        payoffB: [[1, 0], [0, 2]],
+        payoffA: [
+            [2, 0],
+            [0, 1],
+        ],
+        payoffB: [
+            [1, 0],
+            [0, 2],
+        ],
     },
     visualType: "grid",
     run,

@@ -38,7 +38,10 @@ describe("Parameter-Shift Rule", () => {
     it("agrees with a finite difference", () => {
         const final = [...mod.run({ theta: 0.7 })].at(-1)!;
         const check = [...mod.run({ theta: 0.7 })].find((f) => f.meta["analytic"] !== undefined)!;
-        expect(check.meta["finiteDifference"] as number).toBeCloseTo(check.meta["analytic"] as number, 5);
+        expect(check.meta["finiteDifference"] as number).toBeCloseTo(
+            check.meta["analytic"] as number,
+            5,
+        );
         expect(final.meta["theta"]).toBe(0.7);
     });
 

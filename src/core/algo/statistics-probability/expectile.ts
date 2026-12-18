@@ -34,7 +34,11 @@ function makeBars(values: number[], estimate: number, done: boolean): VisualEnti
         value,
         state: done
             ? "sorted"
-            : (value > estimate ? "active" : value < estimate ? "comparing" : "pivot"),
+            : value > estimate
+              ? "active"
+              : value < estimate
+                ? "comparing"
+                : "pivot",
         x: 0,
         y: 0,
         width: 0,
@@ -45,9 +49,10 @@ function makeBars(values: number[], estimate: number, done: boolean): VisualEnti
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { values?: number[]; tau?: number } | null) ?? {};
-    const values: number[] = Array.isArray(task.values) && task.values.length > 0
-        ? task.values.map((v) => Number(v) || 0)
-        : [1, 2, 3, 4, 10];
+    const values: number[] =
+        Array.isArray(task.values) && task.values.length > 0
+            ? task.values.map((v) => Number(v) || 0)
+            : [1, 2, 3, 4, 10];
     const tau = typeof task.tau === "number" && task.tau > 0 && task.tau < 1 ? task.tau : 0.8;
     const n = values.length;
     let estimate = values.reduce((total, v) => total + v, 0) / n;
@@ -64,6 +69,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { n, tau, estimate, iteration: 0, delta: 0 },
     };
     step += 1;
+
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, estimate, false),
+        edges: [],
+        description: `Starting expectile is the sample mean ${estimate.toFixed(4)}.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { n, tau, estimate, iteration: 0, delta: 0 },
+    };
+    yield {
+        stepNumber: step++,
+        entities: makeBars(values, estimate, false),
+        edges: [],
+        description: `Repeat the asymmetric least-squares update until the change is below ${tolerance}.`,
+        codeLineNumber: 2,
+        layout: "array",
+        meta: { n, tau, estimate, iteration: 0, delta: 0 },
+    };
 
     for (let iteration = 1; iteration <= 200; iteration += 1) {
         let excess = 0;
@@ -97,7 +121,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(values, estimate, true),
         edges: [],
         description: `Converged to the ${tau.toFixed(2)}-expectile ${estimate.toFixed(6)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "array",
         meta: { n, tau, expectile: estimate, iterations: step - 1 },
     };
@@ -139,10 +163,8 @@ const module: AlgorithmModule = {
         "read the values and the target level tau",
         "initialize the expectile to the sample mean",
         "repeat until the update is smaller than the tolerance",
-        "sum excess above and deficit below the expectile",
         "move the expectile by (tau excess minus (1-tau) deficit) over n",
-        "stop when the change falls below the tolerance",
-        "report the converged expectile",
+        "done: report the converged expectile",
     ],
 };
 

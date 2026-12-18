@@ -17,8 +17,14 @@
         // Include Node.js types and avoid accidentally including other `@types/*` packages.
         "types": ["node"],
 
-        // Disable emitting output during `vue-tsc --build`, which is used for type-checking only.
-        "noEmit": true,
+        // Build mode only marks a project up to date when its declared outputs
+        // exist, so a pure noEmit check re-checks every file on every run.
+        // Emitting declarations into a temp directory keeps the incremental
+        // cache valid: warm runs finish in seconds. Nothing ships from here.
+        "noEmit": false,
+        "declaration": true,
+        "emitDeclarationOnly": true,
+        "outDir": "./node_modules/.tmp/emit-node",
 
         // `vue-tsc --build` produces a .tsbuildinfo file for incremental type-checking.
         // Specified here to keep it out of the root directory.

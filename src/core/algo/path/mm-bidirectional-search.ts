@@ -342,7 +342,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 child,
             );
 
-            if (other.open.has(child)) {
+            if (other.open.has(child) || other.closed.has(child)) {
                 const candidate = tentative + (other.g.get(child) ?? Infinity);
                 if (candidate < U) {
                     U = candidate;

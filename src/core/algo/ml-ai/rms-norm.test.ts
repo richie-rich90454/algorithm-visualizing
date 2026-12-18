@@ -47,7 +47,11 @@ describe("RMSNorm", () => {
         const x = [1, -2, 3, 0.5];
         const gamma = [1, 1, 1, 1];
         const a = rmsNorm(x, gamma, 0).normalized;
-        const b = rmsNorm(x.map((v) => v * 3), gamma, 0).normalized;
+        const b = rmsNorm(
+            x.map((v) => v * 3),
+            gamma,
+            0,
+        ).normalized;
         a.forEach((v, i) => expect(v).toBeCloseTo(b[i] ?? 0, 9));
     });
 
@@ -55,7 +59,7 @@ describe("RMSNorm", () => {
         const input = mod.defaultInput as { x: number[]; gamma: number[]; eps: number };
         const frames = [...mod.run(input)];
         checkFrames(frames, input.x.length);
-        const expected = rmsNorm(input.x, input.gamma, input.eps).output;
+        const expected = reference(input.x, input.gamma, input.eps);
         const metaOutput = frames[frames.length - 1]?.meta["output"] as number[];
         expect(metaOutput).toHaveLength(expected.length);
         expected.forEach((v, i) => expect(metaOutput[i] ?? 0).toBeCloseTo(v, 6));

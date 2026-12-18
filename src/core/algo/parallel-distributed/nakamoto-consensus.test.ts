@@ -7,7 +7,11 @@ import { describe, expect, it } from "vitest";
 import mod from "./nakamoto-consensus";
 import type { VisualFrame } from "@/types";
 
-interface Block { id: string; parent: string | null; work: number }
+interface Block {
+    id: string;
+    parent: string | null;
+    work: number;
+}
 
 /** Enumerate every genesis-to-block path and return the heaviest tip and chain. */
 function bruteForce(blocks: Block[]) {
@@ -41,7 +45,7 @@ function bruteForce(blocks: Block[]) {
 }
 
 function checkFrames(frames: VisualFrame[], n: number): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(8);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("tree");
@@ -100,7 +104,10 @@ describe("NakamotoConsensus", () => {
             const final = frames[frames.length - 1];
             expect(final?.meta["tip"]).toBe(expected.tip);
             expect(final?.meta["chain"]).toEqual(expected.chain);
-            const cumulative = JSON.parse(String(final?.meta["cumulative"])) as Record<string, number>;
+            const cumulative = JSON.parse(String(final?.meta["cumulative"])) as Record<
+                string,
+                number
+            >;
             for (const [blockId, work] of expected.paths) {
                 expect(Number(cumulative[blockId])).toBe(work);
             }

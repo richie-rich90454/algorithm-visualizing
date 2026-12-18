@@ -80,15 +80,30 @@ function evaluate(coeffs: number[], x: number): number {
     return value;
 }
 
-function isolate(coeffs: number[], a: number, b: number, depth: number, maxDepth: number): Interval[] {
+function isolate(
+    coeffs: number[],
+    a: number,
+    b: number,
+    depth: number,
+    maxDepth: number,
+): Interval[] {
     const changes = signChanges(transform(coeffs, a, b));
     if (changes === 0) return [];
     if (changes === 1 || depth >= maxDepth) return [[a, b]];
     const mid = (a + b) / 2;
-    return [...isolate(coeffs, a, mid, depth + 1, maxDepth), ...isolate(coeffs, mid, b, depth + 1, maxDepth)];
+    return [
+        ...isolate(coeffs, a, mid, depth + 1, maxDepth),
+        ...isolate(coeffs, mid, b, depth + 1, maxDepth),
+    ];
 }
 
-function makeEntities(coeffs: number[], a: number, b: number, intervals: Interval[], active: number): VisualEntity[] {
+function makeEntities(
+    coeffs: number[],
+    a: number,
+    b: number,
+    intervals: Interval[],
+    active: number,
+): VisualEntity[] {
     const count = 41;
     const entities: VisualEntity[] = [];
     for (let i = 0; i < count; i += 1) {
@@ -113,17 +128,31 @@ function makeEntities(coeffs: number[], a: number, b: number, intervals: Interva
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as VincentInput | null) ?? {};
-    const roots = Array.isArray(task.roots) && task.roots.length > 0 ? task.roots : [-1, 0.5, 2];
-    const requested: Interval = Array.isArray(task.interval) && task.interval.length === 2
-        ? [task.interval[0] ?? -4, task.interval[1] ?? 4]
-        : [-4, 4];
+    const roots =
+        Array.isArray(task.roots) && task.roots.length > 0
+            ? task.roots
+                  .filter((value) => typeof value === "number" && Number.isFinite(value))
+                  .slice(0, 6)
+            : [];
+    const rootList = roots.length > 0 ? roots : [-1, 0.5, 2];
+    const requested: Interval =
+        Array.isArray(task.interval) && task.interval.length === 2
+            ? [task.interval[0] ?? -4, task.interval[1] ?? 4]
+            : [-4, 4];
     // Irrational nudges keep dyadic-ish roots off bisection midpoints, where a
     // zero endpoint coefficient would otherwise hide a root from Descartes.
-    const interval: Interval = [requested[0] + Math.SQRT2 / 1000, requested[1] - Math.sqrt(3) / 1000];
-    const maxDepth = typeof task.maxDepth === "number" && task.maxDepth >= 1 ? Math.trunc(task.maxDepth) : 32;
-    const coeffs = polynomialFromRoots(roots);
+    const interval: Interval = [
+        requested[0] + Math.SQRT2 / 1000,
+        requested[1] - Math.sqrt(3) / 1000,
+    ];
+    const maxDepth =
+        typeof task.maxDepth === "number" && task.maxDepth >= 1
+            ? Math.min(20, Math.trunc(task.maxDepth))
+            : 32;
+    const coeffs = polynomialFromRoots(rootList);
     const degree = coeffs.length - 1;
     const [a, b] = interval;
+    const initialChanges = signChanges(transform(coeffs, a, b));
     const intervals = isolate(coeffs, a, b, 0, maxDepth);
 
     let step = 0;
@@ -138,16 +167,72 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step,
+        entities: makeEntities(coeffs, a, b, [], -1),
+        edges: [],
+        description: `The transformed polynomial on [${a}, ${b}] has ${initialChanges} sign change(s).`,
+        codeLineNumber: 1,
+        layout: "point",
+        meta: {
+            rows: 1,
+            cols: 41,
+            degree,
+            a,
+            b,
+            signChanges: initialChanges,
+            intervalCount: 0,
+            intervals: [],
+        },
+    };
+    step += 1;
+
+    if (initialChanges > 1) {
+        yield {
+            stepNumber: step,
+            entities: makeEntities(coeffs, a, b, [], 20),
+            edges: [],
+            description: `More than one sign change, so split at the midpoint ${((a + b) / 2).toFixed(4)} and recurse on both halves.`,
+            codeLineNumber: 3,
+            layout: "point",
+            meta: {
+                rows: 1,
+                cols: 41,
+                degree,
+                a,
+                b,
+                midpoint: (a + b) / 2,
+                intervalCount: 0,
+                intervals: [],
+            },
+        };
+        step += 1;
+    }
+
     for (let i = 0; i < intervals.length; i += 1) {
         const pair = intervals[i] ?? [a, b];
         yield {
             stepNumber: step,
-            entities: makeEntities(coeffs, a, b, intervals.slice(0, i + 1), Math.floor(((pair[0] + pair[1]) / 2 - a) / (b - a) * 40)),
+            entities: makeEntities(
+                coeffs,
+                a,
+                b,
+                intervals.slice(0, i + 1),
+                Math.floor((((pair[0] + pair[1]) / 2 - a) / (b - a)) * 40),
+            ),
             edges: [],
             description: `Isolated root ${i + 1} inside [${pair[0].toFixed(4)}, ${pair[1].toFixed(4)}].`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
             layout: "point",
-            meta: { rows: 1, cols: 41, degree, a, b, intervalCount: i + 1, intervals: intervals.slice(0, i + 1).flat() },
+            meta: {
+                rows: 1,
+                cols: 41,
+                degree,
+                a,
+                b,
+                intervalCount: i + 1,
+                intervals: intervals.slice(0, i + 1).flat(),
+            },
         };
         step += 1;
     }
@@ -157,9 +242,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(coeffs, a, b, intervals, -1),
         edges: [],
         description: `Done: isolated ${intervals.length} real root(s) inside disjoint intervals.`,
-        codeLineNumber: 2,
+        codeLineNumber: 4,
         layout: "point",
-        meta: { rows: 1, cols: 41, degree, a, b, intervalCount: intervals.length, intervals: intervals.flat() },
+        meta: {
+            rows: 1,
+            cols: 41,
+            degree,
+            a,
+            b,
+            intervalCount: intervals.length,
+            intervals: intervals.flat(),
+        },
     };
 }
 
@@ -177,7 +270,7 @@ const module: AlgorithmModule = {
         "if there are no sign changes the interval contains no root; if there is one sign change the interval isolates one root",
         "otherwise split at the midpoint and recurse on both halves",
         "done: return the disjoint isolating intervals",
-        ],
+    ],
     education: {
         intuition:
             "A polynomial's coefficient signs bound how many positive roots it can have. By bending the interval into the positive axis with a fractional substitution, Descartes' rule can be applied to any interval. If the bent polynomial has a single sign change, that interval traps exactly one root; otherwise the interval is split and the test repeats.",

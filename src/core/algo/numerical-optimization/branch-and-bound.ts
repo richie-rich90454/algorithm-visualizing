@@ -37,7 +37,14 @@ export interface BranchBoundResult {
     bestTaken: boolean[];
     nodesExplored: number;
     prunes: number;
-    trace: Array<{ depth: number; bound: number; best: number; value: number; taken: boolean[]; pruned: boolean }>;
+    trace: Array<{
+        depth: number;
+        bound: number;
+        best: number;
+        value: number;
+        taken: boolean[];
+        pruned: boolean;
+    }>;
 }
 
 /** Fractional-knapsack upper bound for a set of items at a given capacity. */
@@ -103,11 +110,7 @@ export function branchAndBound(items: KnapsackItem[], capacity: number): BranchB
 }
 
 /** Bars for items, with selected items highlighted. */
-function makeBars(
-    items: KnapsackItem[],
-    taken: boolean[],
-    branching: number,
-): VisualEntity[] {
+function makeBars(items: KnapsackItem[], taken: boolean[], branching: number): VisualEntity[] {
     return items.map((item, index) => {
         const state: EntityState = taken[index]
             ? "sorted"
@@ -124,20 +127,24 @@ function makeBars(
             y: 0,
             width: 0,
             height: 0,
-            metadata: { index, weight: item.weight, value: item.value, taken: taken[index] ?? false },
+            metadata: {
+                index,
+                weight: item.weight,
+                value: item.value,
+                taken: taken[index] ?? false,
+            },
         };
     });
 }
 
 /** The branch-and-bound generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { items?: KnapsackItem[]; capacity?: number } | null
-    ) ?? {};
+    const task = (input as { items?: KnapsackItem[]; capacity?: number } | null) ?? {};
     const items: KnapsackItem[] = Array.isArray(task.items)
         ? task.items
               .filter((it) => typeof it?.weight === "number" && typeof it?.value === "number")
               .map((it) => ({ weight: Math.max(0, it.weight), value: it.value }))
+              .slice(0, 16)
         : [
               { weight: 2, value: 6 },
               { weight: 3, value: 10 },
@@ -166,8 +173,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     // Show a representative selection of search nodes: branch decisions and prunes.
+    let walk = 0;
+    let prunedSoFar = 0;
     for (let i = 0; i < result.trace.length; i += 1) {
         const node = result.trace[i]!;
+        if (node.pruned) prunedSoFar += 1;
         if (node.pruned && i % 2 === 1) continue;
         yield {
             stepNumber: step++,
@@ -176,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: node.pruned
                 ? `Node at depth ${node.depth}: bound ${node.bound.toFixed(2)} cannot beat best ${node.best}, so prune.`
                 : `Node at depth ${node.depth}: bound ${node.bound.toFixed(2)}, current best ${node.best}.`,
-            codeLineNumber: node.pruned ? 4 : 2,
+            codeLineNumber: walk < 6 ? [1, 2, 4, 3, 6, 5][walk]! : node.pruned ? 4 : 2,
             layout: "array",
             meta: {
                 items: items.length,
@@ -184,10 +194,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 best: node.best,
                 bound: node.bound,
                 nodes: i + 1,
-                prunes: result.trace.slice(0, i + 1).filter((n) => n.pruned).length,
+                prunes: prunedSoFar,
                 pruned: node.pruned,
             },
         };
+        walk += 1;
     }
 
     yield {

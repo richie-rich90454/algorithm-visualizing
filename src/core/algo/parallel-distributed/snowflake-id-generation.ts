@@ -79,22 +79,33 @@ function makeBars(ids: number[], current: number, done: boolean): VisualEntity[]
 /** The Snowflake simulation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SnowflakeInput | null) ?? {};
-    const workerBits = typeof task.workerBits === "number" ? Math.max(1, Math.min(10, Math.floor(task.workerBits))) : 5;
-    const seqBits = typeof task.seqBits === "number" ? Math.max(1, Math.min(12, Math.floor(task.seqBits))) : 12;
+    const workerBits =
+        typeof task.workerBits === "number"
+            ? Math.max(1, Math.min(10, Math.floor(task.workerBits)))
+            : 5;
+    const seqBits =
+        typeof task.seqBits === "number" ? Math.max(1, Math.min(12, Math.floor(task.seqBits))) : 12;
     const maxWorker = (1 << workerBits) - 1;
     const maxSeq = (1 << seqBits) - 1;
-    const workerId = typeof task.workerId === "number"
-        ? Math.max(0, Math.min(maxWorker, Math.floor(task.workerId)))
-        : 1;
+    const workerId =
+        typeof task.workerId === "number"
+            ? Math.max(0, Math.min(maxWorker, Math.floor(task.workerId)))
+            : 1;
     // A custom epoch near "now" keeps the millisecond delta small enough that the
     // packed id stays exact in JavaScript's double-precision number type.
     const epoch = typeof task.epoch === "number" ? task.epoch : 1699999999000;
-    const count = typeof task.count === "number" ? Math.max(1, Math.min(16, Math.floor(task.count))) : 5;
-    let now = typeof task.now === "number" && Number.isFinite(task.now) ? Math.floor(task.now) : 1700000000000;
+    const count =
+        typeof task.count === "number" ? Math.max(1, Math.min(16, Math.floor(task.count))) : 5;
+    let now =
+        typeof task.now === "number" && Number.isFinite(task.now)
+            ? Math.floor(task.now)
+            : 1700000000000;
 
     const workerShift = seqBits;
     const timeShift = seqBits + workerBits;
-    const maxDelta = Math.floor((2 ** 53 - 1 - maxWorker * 2 ** workerShift - maxSeq) / 2 ** timeShift);
+    const maxDelta = Math.floor(
+        (2 ** 53 - 1 - maxWorker * 2 ** workerShift - maxSeq) / 2 ** timeShift,
+    );
     let lastTimestamp = -1;
     let sequence = 0;
     const ids: number[] = [];
@@ -112,13 +123,65 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
+    yield {
+        stepNumber: step++,
+        entities: makeBars(ids, -1, false),
+        edges: [],
+        description: `Last timestamp starts at -1 and the sequence counter at 0.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: { workerId, workerBits, seqBits, epoch, count, ids: [], fields: [], wraps: 0 },
+    };
+
     let wraps = 0;
     for (let i = 0; i < count; i += 1) {
+        const frameMeta = () => ({
+            workerId,
+            workerBits,
+            seqBits,
+            epoch,
+            count,
+            ids: [...ids],
+            fields: JSON.stringify(fields),
+            wraps,
+            lastTimestamp,
+            sequence,
+        });
+        yield {
+            stepNumber: step++,
+            entities: makeBars(ids, i, false),
+            edges: [],
+            description: `Request ${i + 1} of ${count} at logical time ${now}.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: frameMeta(),
+        };
         if (now < lastTimestamp) {
             now = lastTimestamp;
         }
         if (now === lastTimestamp) {
             sequence += 1;
+            yield {
+                stepNumber: step++,
+                entities: makeBars(ids, i, false),
+                edges: [],
+                description: `Same millisecond as the last id, so the sequence increments to ${sequence}.`,
+                codeLineNumber: 3,
+                layout: "array",
+                meta: frameMeta(),
+            };
+            yield {
+                stepNumber: step++,
+                entities: makeBars(ids, i, false),
+                edges: [],
+                description:
+                    sequence > maxSeq
+                        ? `Sequence overflowed ${maxSeq}, so advance the clock and reset it.`
+                        : `Sequence ${sequence} is within the maximum ${maxSeq}.`,
+                codeLineNumber: 5,
+                layout: "array",
+                meta: frameMeta(),
+            };
             if (sequence > maxSeq) {
                 sequence = 0;
                 now += 1;
@@ -126,6 +189,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         } else {
             sequence = 0;
+            yield {
+                stepNumber: step++,
+                entities: makeBars(ids, i, false),
+                edges: [],
+                description: `A new millisecond, so the sequence resets to zero.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: frameMeta(),
+            };
         }
         lastTimestamp = now;
 
@@ -134,28 +206,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const id = delta * 2 ** timeShift + workerId * 2 ** workerShift + sequence;
         ids.push(id);
         fields.push(decode(id, workerBits, seqBits, epoch));
-
         yield {
-            stepNumber: step,
+            stepNumber: step++,
             entities: makeBars(ids, i, false),
             edges: [],
-            description: `Generated id ${id}: timestamp ${now}, worker ${workerId}, sequence ${sequence}${sequence === 0 && wraps > 0 ? " (sequence rolled over)" : ""}.`,
-            codeLineNumber: sequence === 0 && i > 0 ? 5 : 4,
+            description: `Pack delta ${delta}, worker ${workerId}, sequence ${sequence} into id ${id}.`,
+            codeLineNumber: 6,
             layout: "array",
-            meta: {
-                workerId,
-                workerBits,
-                seqBits,
-                epoch,
-                count,
-                ids: [...ids],
-                fields: JSON.stringify(fields),
-                wraps,
-                lastTimestamp,
-                sequence,
-            },
+            meta: frameMeta(),
         };
-        step += 1;
+        yield {
+            stepNumber: step++,
+            entities: makeBars(ids, i, false),
+            edges: [],
+            description: `Decoded id ${id}: timestamp ${now}, worker ${workerId}, sequence ${sequence}${sequence === 0 && wraps > 0 ? " (sequence rolled over)" : ""}.`,
+            codeLineNumber: 7,
+            layout: "array",
+            meta: frameMeta(),
+        };
     }
 
     const increasing = ids.every((id, index) => index === 0 || id > ids[index - 1]!);
@@ -163,8 +231,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(ids, count - 1, true),
         edges: [],
-        description: `Generated ${count} ids across worker ${workerId}; strictly increasing: ${increasing}.`,
-        codeLineNumber: 6,
+        description: `Done: generated ${count} ids across worker ${workerId}; strictly increasing: ${increasing}.`,
+        codeLineNumber: 8,
         layout: "array",
         meta: {
             workerId,
@@ -210,7 +278,14 @@ const module: AlgorithmModule = {
     name: "Snowflake ID Generation",
     category: "parallel-distributed",
     complexity: { time: "O(1) per id", space: "O(k)" },
-    defaultInput: { workerId: 1, workerBits: 5, seqBits: 12, epoch: 1699999999000, now: 1700000000000, count: 5 },
+    defaultInput: {
+        workerId: 1,
+        workerBits: 5,
+        seqBits: 12,
+        epoch: 1699999999000,
+        now: 1700000000000,
+        count: 5,
+    },
     visualType: "array",
     run,
     pseudocode: [

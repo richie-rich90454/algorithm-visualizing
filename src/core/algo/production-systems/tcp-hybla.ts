@@ -37,7 +37,12 @@ interface HyblaInput {
     lossAt?: number[];
 }
 
-function makeBars(trace: number[], acks: number, current: number, lossAt: number[]): VisualEntity[] {
+function makeBars(
+    trace: number[],
+    acks: number,
+    current: number,
+    lossAt: number[],
+): VisualEntity[] {
     return Array.from({ length: acks }, (_, index) => {
         const value = trace[index] ?? 0;
         const state: EntityState =
@@ -68,7 +73,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const rtt0 = Math.max(1, Number(task.rtt0 ?? 25));
     const rtt = Math.max(1, Number(task.rtt ?? 50));
     const acks = Math.max(1, Math.min(24, Math.floor(Number(task.acks ?? 12)) || 12));
-    const lossAt = Array.isArray(task.lossAt) ? task.lossAt.filter((i) => Number.isInteger(i) && i >= 0 && i < acks) : [5];
+    const lossAt = Array.isArray(task.lossAt)
+        ? task.lossAt.filter((i) => Number.isInteger(i) && i >= 0 && i < acks)
+        : [5];
     const rho = rtt / rtt0;
     const rhoSquared = rho * rho;
     let cwnd = 1;
@@ -76,7 +83,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const trace: number[] = [];
     let step = 0;
 
-    const emit = (description: string, codeLineNumber: number, phase: string, current = -1): VisualFrame => ({
+    const emit = (
+        description: string,
+        codeLineNumber: number,
+        phase: string,
+        current = -1,
+    ): VisualFrame => ({
         stepNumber: step++,
         entities: makeBars(trace, acks, current, lossAt),
         edges: [],
@@ -86,30 +98,67 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { cwnd, ssthresh, rho, phase, trace: [...trace] },
     });
 
-    yield emit("Start with a congestion window of one segment and a threshold of eight.", 0, "init");
-    yield emit(`rtt ${rtt} ms over the reference ${rtt0} ms gives rho = ${rho.toFixed(2)} and rho squared = ${rhoSquared.toFixed(2)}.`, 1, "init");
+    yield emit(
+        "Start with a congestion window of one segment and a threshold of eight.",
+        0,
+        "init",
+    );
+    yield emit(
+        `rtt ${rtt} ms over the reference ${rtt0} ms gives rho = ${rho.toFixed(2)} and rho squared = ${rhoSquared.toFixed(2)}.`,
+        1,
+        "init",
+    );
 
     for (let i = 0; i < acks; i += 1) {
-        yield emit(`Acknowledgment ${i + 1} arrives with window ${cwnd.toFixed(2)}.`, 2, "observe", i);
+        yield emit(
+            `Acknowledgment ${i + 1} arrives with window ${cwnd.toFixed(2)}.`,
+            2,
+            "observe",
+            i,
+        );
         if (lossAt.includes(i)) {
             yield emit(`Acknowledgment ${i + 1} reports a loss.`, 3, "loss", i);
             ssthresh = Math.max(cwnd / 2, 2);
             cwnd = 2;
             trace.push(cwnd);
-            yield emit(`Halve the threshold to ${ssthresh.toFixed(2)} and reset the window to ${cwnd.toFixed(2)}.`, 4, "loss", i);
+            yield emit(
+                `Halve the threshold to ${ssthresh.toFixed(2)} and reset the window to ${cwnd.toFixed(2)}.`,
+                4,
+                "loss",
+                i,
+            );
         } else if (cwnd < ssthresh) {
-            yield emit(`Window ${cwnd.toFixed(2)} is below the threshold ${ssthresh.toFixed(2)}.`, 5, "slow-start", i);
+            yield emit(
+                `Window ${cwnd.toFixed(2)} is below the threshold ${ssthresh.toFixed(2)}.`,
+                5,
+                "slow-start",
+                i,
+            );
             cwnd += rhoSquared;
             trace.push(cwnd);
-            yield emit(`Slow start adds rho squared, so the window becomes ${cwnd.toFixed(2)}.`, 6, "slow-start", i);
+            yield emit(
+                `Slow start adds rho squared, so the window becomes ${cwnd.toFixed(2)}.`,
+                5,
+                "slow-start",
+                i,
+            );
         } else {
             cwnd += rhoSquared / cwnd;
             trace.push(cwnd);
-            yield emit(`Congestion avoidance adds rho squared over the window, giving ${cwnd.toFixed(2)}.`, 7, "congestion-avoidance", i);
+            yield emit(
+                `Congestion avoidance adds rho squared over the window, giving ${cwnd.toFixed(2)}.`,
+                5,
+                "congestion-avoidance",
+                i,
+            );
         }
     }
 
-    yield emit(`Done: the window trace has ${trace.length} entries and ends at ${cwnd.toFixed(2)}.`, 8, "done");
+    yield emit(
+        `Done: the window trace has ${trace.length} entries and ends at ${cwnd.toFixed(2)}.`,
+        6,
+        "done",
+    );
 }
 
 const module: AlgorithmModule = {
@@ -152,9 +201,7 @@ const module: AlgorithmModule = {
         "for each acknowledgment",
         "if the packet was lost",
         "halve the slow-start threshold and reset the window",
-        "otherwise if the window is below the threshold",
-        "add rho squared to the window during slow start",
-        "otherwise add rho squared divided by the window",
+        "otherwise grow the window by rho squared during slow start, or rho squared over the window once the threshold is passed",
         "done: report the congestion window trace",
     ],
 };

@@ -56,8 +56,8 @@ function abstraction(puzzle: Puzzle): string {
     return puzzle.map((tile) => (TRACKED.includes(tile) ? tile : -1)).join(",");
 }
 
-function buildDatabase(): Map<string, number> {
-    const start = GOAL.map((tile) => (TRACKED.includes(tile) ? tile : -1)).join(",");
+function buildDatabase(goal: Puzzle): Map<string, number> {
+    const start = abstraction(goal);
     const distance = new Map<string, number>([[start, 0]]);
     const queue: Array<{ key: string; d: number }> = [{ key: start, d: 0 }];
     for (let head = 0; head < queue.length; head += 1) {
@@ -112,15 +112,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     step += 1;
 
-    const database = buildDatabase();
+    const database = buildDatabase(goal);
     yield {
         stepNumber: step,
         entities: makeCells(start),
         edges: [],
         description: `Built an exact database of ${database.size} abstract states by breadth-first search.`,
-        codeLineNumber: 2,
+        codeLineNumber: 1,
         layout: "grid",
-        meta: { abstractStates: database.size, expansions: 0, heuristic: database.get(abstraction(start)) ?? 0 },
+        meta: {
+            abstractStates: database.size,
+            expansions: 0,
+            heuristic: database.get(abstraction(start)) ?? 0,
+        },
     };
     step += 1;
 
@@ -135,6 +139,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     const open: Node[] = [{ puzzle: start, g: 0, f: heuristic(start), path: [start] }];
     const best = new Map<string, number>([[startKey, 0]]);
+    yield {
+        stepNumber: step,
+        entities: makeCells(start),
+        edges: [],
+        description: `Read the start lower bound ${heuristic(start)} from the pattern database.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { abstractStates: database.size, expansions: 0, heuristic: heuristic(start) },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeCells(start),
+        edges: [],
+        description: "Pushed the start onto the open list ordered by g plus h.",
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { abstractStates: database.size, expansions: 0, heuristic: heuristic(start) },
+    };
+    step += 1;
     let expansions = 0;
     let solution: Puzzle[] | null = null;
     const limit = 160;
@@ -144,7 +168,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 1; i < open.length; i += 1) {
             const candidate = open[i];
             const current = open[bestIndex];
-            if (candidate && current && (candidate.f < current.f || (candidate.f === current.f && candidate.g > current.g))) {
+            if (
+                candidate &&
+                current &&
+                (candidate.f < current.f || (candidate.f === current.f && candidate.g > current.g))
+            ) {
                 bestIndex = i;
             }
         }
@@ -177,9 +205,41 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const tentative = node.g + 1;
             if ((best.get(nextKey) ?? Number.POSITIVE_INFINITY) <= tentative) continue;
             best.set(nextKey, tentative);
-            open.push({ puzzle: next, g: tentative, f: tentative + heuristic(next), path: [...node.path, next] });
+            open.push({
+                puzzle: next,
+                g: tentative,
+                f: tentative + heuristic(next),
+                path: [...node.path, next],
+            });
         }
+        yield {
+            stepNumber: step,
+            entities: makeCells(node.puzzle, states),
+            edges: [],
+            description: `Relaxed legal moves; the open list now holds ${open.length} state(s).`,
+            codeLineNumber: 5,
+            layout: "grid",
+            meta: { abstractStates: database.size, expansions, heuristic: h, g: node.g, f: node.f },
+        };
+        step += 1;
     }
+
+    yield {
+        stepNumber: step,
+        entities: makeCells(solution ? (solution[solution.length - 1] ?? start) : start),
+        edges: [],
+        description: solution
+            ? "The goal left the open list; stopping."
+            : `Expansion limit ${limit} reached; stopping.`,
+        codeLineNumber: 6,
+        layout: "grid",
+        meta: {
+            abstractStates: database.size,
+            expansions,
+            solutionLength: solution ? solution.length - 1 : -1,
+        },
+    };
+    step += 1;
 
     if (solution) {
         let previous = solution[0] ?? start;
@@ -197,9 +257,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(puzzle, states),
                 edges: [],
                 description: `Solution step ${i}: move tile ${previous[now] ?? 0} into the blank at position ${blank}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 7,
                 layout: "grid",
-                meta: { abstractStates: database.size, expansions, solutionLength: solution.length - 1, step: i },
+                meta: {
+                    abstractStates: database.size,
+                    expansions,
+                    solutionLength: solution.length - 1,
+                    step: i,
+                },
             };
             step += 1;
             previous = puzzle;

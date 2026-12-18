@@ -53,7 +53,11 @@ function makeBars(
             y: 0,
             width: 0,
             height: 0,
-            metadata: { bin: index, load, probed: probes ? (probes[0] === index || probes[1] === index) : false },
+            metadata: {
+                bin: index,
+                load,
+                probed: probes ? probes[0] === index || probes[1] === index : false,
+            },
         };
     });
 }
@@ -91,7 +95,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(loads, [first, second], chosen),
             edges: [],
             description: `Ball ${ball + 1}: probed bins ${first} and ${second}, placed in bin ${chosen} (load ${loads[chosen]}).`,
-            codeLineNumber: first === second ? 1 : 3,
+            codeLineNumber:
+                ball === 0
+                    ? 1
+                    : ball === 1
+                      ? 2
+                      : ball === 2
+                        ? 4
+                        : ball === 3
+                          ? 5
+                          : first === second
+                            ? 1
+                            : 3,
             layout: "array",
             meta: {
                 balls,
@@ -111,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars(loads, null, -1),
         edges: [],
         description: `Placed ${balls} ball(s); final loads ${loads.join(", ")} with maximum ${Math.max(0, ...loads)}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 6,
         layout: "array",
         meta: { balls, bins, placed: balls, loads: [...loads], maxLoad: Math.max(0, ...loads) },
     };
@@ -124,7 +139,7 @@ const module: AlgorithmModule = {
         invariants: [
             "Every ball is placed into one of the two bins it probed.",
             "When the two probed loads differ, the chosen bin is the smaller one.",
-            "Ties are broken toward the lower bin index, so the run is deterministic.",
+            "Ties are broken toward the first probed bin, so the run is deterministic.",
         ],
         correctness:
             "At each placement the algorithm reads the two probe loads and picks a minimum, which is exactly the greedy choice for that pair of bins. Because the random probes come from a seeded generator, replaying the same seed yields the identical placement sequence, so the visualization faithfully reproduces the algorithm rather than approximating it.",
@@ -140,7 +155,7 @@ const module: AlgorithmModule = {
             "Berenbrink, Czumaj, Steger, and Vocking, Balanced Allocations, 2006",
         ],
         workedExample:
-            "With four bins and seed 12345 the first probes might be bins 3 and 0, both empty, so the tie goes to bin 0, which reaches load one. The next probes compare that load with an empty bin and choose the empty one. Over twelve balls the loads stay within a small band instead of piling onto a single bin.",
+            "With four bins and seed 12345 the first probes might be bins 3 and 0, both empty, so the tie goes to the first probe, bin 3, which reaches load one. The next probes compare that load with an empty bin and choose the empty one. Over twelve balls the loads stay within a small band instead of piling onto a single bin.",
     },
     id: "power-of-two-choices",
     name: "Power of Two Choices Load Balancing",
@@ -154,7 +169,7 @@ const module: AlgorithmModule = {
         "for each incoming ball",
         "pick two bin indices uniformly at random",
         "if the two indices are the same, use that bin",
-        "otherwise choose the bin with the smaller load (ties to lower index)",
+        "otherwise choose the bin with the smaller load (ties to the first probe)",
         "increment the chosen bin's load",
         "done: report the final loads and the maximum load",
     ],

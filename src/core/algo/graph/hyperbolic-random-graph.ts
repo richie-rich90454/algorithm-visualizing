@@ -73,13 +73,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (const node of nodes) {
             const index = Number(node.label.slice(1));
             const isPair = pair !== null && (node.label === pair[0] || node.label === pair[1]);
-            node.state = (isPair
-                ? "comparing"
-                : index < radii.length
-                  ? (degree.get(node.label) ?? 0) > 0
-                      ? "path"
-                      : "visited"
-                  : "unvisited") as EntityState;
+            node.state = (
+                isPair
+                    ? "comparing"
+                    : index < radii.length
+                      ? (degree.get(node.label) ?? 0) > 0
+                          ? "path"
+                          : "visited"
+                      : "unvisited"
+            ) as EntityState;
         }
         for (const e of edges) e.state = "path";
     };

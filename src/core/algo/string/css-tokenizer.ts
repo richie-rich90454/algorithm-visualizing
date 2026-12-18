@@ -64,7 +64,12 @@ function isName(char: string): boolean {
  * @param activeEnd One past the last source index to highlight.
  * @param result Compact summary shown after the arrow.
  */
-function view(source: string, activeStart: number, activeEnd: number, result: string): VisualEntity[] {
+function view(
+    source: string,
+    activeStart: number,
+    activeEnd: number,
+    result: string,
+): VisualEntity[] {
     const display = `${source} => ${result}`;
     return makeCharacters(display).map((char) => {
         const index = Number(char.metadata["index"]);
@@ -80,7 +85,11 @@ function view(source: string, activeStart: number, activeEnd: number, result: st
 
 /** Convert a token to a MetaValue-friendly record. */
 function tokenMeta(token: CssToken): Record<string, MetaValue> {
-    const record: Record<string, MetaValue> = { type: token.type, value: token.value, text: token.text };
+    const record: Record<string, MetaValue> = {
+        type: token.type,
+        value: token.value,
+        text: token.text,
+    };
     if (token.unit !== undefined) record["unit"] = token.unit;
     return record;
 }
@@ -99,7 +108,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const frames: VisualFrame[] = [];
     let step = 0;
-    const push = (description: string, codeLineNumber: number, meta: Record<string, MetaValue>, activeStart = -1, activeEnd = -1, result = ""): void => {
+    const push = (
+        description: string,
+        codeLineNumber: number,
+        meta: Record<string, MetaValue>,
+        activeStart = -1,
+        activeEnd = -1,
+        result = "",
+    ): void => {
         frames.push({
             stepNumber: step,
             entities: view(text, activeStart, activeEnd, result),
@@ -158,7 +174,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const startsNumber = (at: number): boolean => {
         const char = text[at] ?? "";
         if (/[0-9]/.test(char)) return true;
-        if (char === "." ) return /[0-9]/.test(text[at + 1] ?? "");
+        if (char === ".") return /[0-9]/.test(text[at + 1] ?? "");
         if (char === "+" || char === "-") {
             const next = text[at + 1] ?? "";
             return /[0-9]/.test(next) || (next === "." && /[0-9]/.test(text[at + 2] ?? ""));
@@ -174,16 +190,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             i += 2;
             while (i < n && !(text[i] === "*" && text[i + 1] === "/")) i += 1;
             i = Math.min(n, i + 2);
-            push("Skip a comment.", 1, { kind: "comment", start, end: i }, start, i, "comment");
+            push("Skip a comment.", 5, { kind: "comment", start, end: i }, start, i, "comment");
             continue;
         }
 
         if (/\s/.test(char)) {
             const start = i;
             while (i < n && /\s/.test(text[i] as string)) i += 1;
-            const token: CssToken = { type: "whitespace", value: text.slice(start, i), text: text.slice(start, i), start, end: i };
+            const token: CssToken = {
+                type: "whitespace",
+                value: text.slice(start, i),
+                text: text.slice(start, i),
+                start,
+                end: i,
+            };
             tokens.push(token);
-            push("Consume whitespace.", 1, { kind: "whitespace", ...tokenMeta(token) }, start, i, "whitespace");
+            push(
+                "Consume whitespace.",
+                5,
+                { kind: "whitespace", ...tokenMeta(token) },
+                start,
+                i,
+                "whitespace",
+            );
             continue;
         }
 
@@ -205,9 +234,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             i = Math.min(n, i + 1);
-            const token: CssToken = { type: "string", value, text: text.slice(start, i), start, end: i };
+            const token: CssToken = {
+                type: "string",
+                value,
+                text: text.slice(start, i),
+                start,
+                end: i,
+            };
             tokens.push(token);
-            push(`Read the string ${JSON.stringify(value)}.`, 2, { kind: "string", ...tokenMeta(token) }, start, i, "string");
+            push(
+                `Read the string ${JSON.stringify(value)}.`,
+                3,
+                { kind: "string", ...tokenMeta(token) },
+                start,
+                i,
+                "string",
+            );
             continue;
         }
 
@@ -237,13 +279,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 unit = consumeName();
                 type = "dimension";
             }
-            const token: CssToken = { type, value: numberText, unit, text: text.slice(start, i), start, end: i };
+            const token: CssToken = {
+                type,
+                value: numberText,
+                unit,
+                text: text.slice(start, i),
+                start,
+                end: i,
+            };
             tokens.push(token);
             push(
                 unit === undefined
                     ? `Read the ${type} ${numberText}.`
                     : `Read the dimension ${numberText}${unit}.`,
-                3,
+                1,
                 { kind: type, ...tokenMeta(token) },
                 start,
                 i,
@@ -267,19 +316,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     while (i < n && text[i] !== ")") i += 1;
                     const value = text.slice(valueStart, i).trim();
                     i = Math.min(n, i + 1);
-                    const token: CssToken = { type: "url", value, text: text.slice(start, i), start, end: i };
+                    const token: CssToken = {
+                        type: "url",
+                        value,
+                        text: text.slice(start, i),
+                        start,
+                        end: i,
+                    };
                     tokens.push(token);
-                    push(`Read the url token url(${value}).`, 4, { kind: "url", ...tokenMeta(token) }, start, i, "url");
+                    push(
+                        `Read the url token url(${value}).`,
+                        6,
+                        { kind: "url", ...tokenMeta(token) },
+                        start,
+                        i,
+                        "url",
+                    );
                 } else {
                     i += 1;
-                    const token: CssToken = { type: "function", value: name, text: text.slice(start, i), start, end: i };
+                    const token: CssToken = {
+                        type: "function",
+                        value: name,
+                        text: text.slice(start, i),
+                        start,
+                        end: i,
+                    };
                     tokens.push(token);
-                    push(`Read the function ${name}(.`, 4, { kind: "function", ...tokenMeta(token) }, start, i, "function");
+                    push(
+                        `Read the function ${name}(.`,
+                        6,
+                        { kind: "function", ...tokenMeta(token) },
+                        start,
+                        i,
+                        "function",
+                    );
                 }
             } else {
-                const token: CssToken = { type: "ident", value: name, text: text.slice(start, i), start, end: i };
+                const token: CssToken = {
+                    type: "ident",
+                    value: name,
+                    text: text.slice(start, i),
+                    start,
+                    end: i,
+                };
                 tokens.push(token);
-                push(`Read the identifier "${name}".`, 4, { kind: "ident", ...tokenMeta(token) }, start, i, "ident");
+                push(
+                    `Read the identifier "${name}".`,
+                    6,
+                    { kind: "ident", ...tokenMeta(token) },
+                    start,
+                    i,
+                    "ident",
+                );
             }
             continue;
         }
@@ -288,9 +376,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const start = i;
             i += 1;
             const name = consumeName();
-            const token: CssToken = { type: "at-keyword", value: name, text: text.slice(start, i), start, end: i };
+            const token: CssToken = {
+                type: "at-keyword",
+                value: name,
+                text: text.slice(start, i),
+                start,
+                end: i,
+            };
             tokens.push(token);
-            push(`Read the at-keyword @${name}.`, 4, { kind: "at-keyword", ...tokenMeta(token) }, start, i, "at-keyword");
+            push(
+                `Read the at-keyword @${name}.`,
+                6,
+                { kind: "at-keyword", ...tokenMeta(token) },
+                start,
+                i,
+                "at-keyword",
+            );
             continue;
         }
 
@@ -298,9 +399,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const start = i;
             i += 1;
             const name = consumeName();
-            const token: CssToken = { type: "hash", value: name, text: text.slice(start, i), start, end: i };
+            const token: CssToken = {
+                type: "hash",
+                value: name,
+                text: text.slice(start, i),
+                start,
+                end: i,
+            };
             tokens.push(token);
-            push(`Read the hash #${name}.`, 5, { kind: "hash", ...tokenMeta(token) }, start, i, "hash");
+            push(
+                `Read the hash #${name}.`,
+                2,
+                { kind: "hash", ...tokenMeta(token) },
+                start,
+                i,
+                "hash",
+            );
             continue;
         }
 
@@ -312,7 +426,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         tokens.push(token);
         push(
             type === "delim" ? `Read the delimiter "${char}".` : `Read the punctuation "${char}".`,
-            6,
+            4,
             { kind: type, ...tokenMeta(token) },
             start,
             i,
@@ -339,17 +453,19 @@ const module: AlgorithmModule = {
     category: "string",
     complexity: { time: "O(n)", space: "O(n)" },
     // At-rule, function, dimension, hash, string, and punctuation in one line.
-    defaultInput: { text: '@media (min-width: 600px) { .card { color: #ff8800; content: "hi"; } }' },
+    defaultInput: {
+        text: '@media (min-width: 600px) { .card { color: #ff8800; content: "hi"; } }',
+    },
     visualType: "text",
     run,
     pseudocode: [
         "start at the first character of the stylesheet",
-        "skip comments and whitespace",
-        "if a quote starts, read a string with escapes",
         "if a digit or sign starts, read a number, then a unit or percent",
-        "if a letter or dash starts, read an identifier or function",
         "if # begins a name, emit a hash token",
-        "otherwise emit the single character as a delimiter",
+        "if a quote starts, read a string with escapes",
+        "otherwise emit the single character as a delimiter or punctuation",
+        "skip comments and whitespace",
+        "if a letter or dash starts, read an identifier, function, or at-keyword",
         "done: return the token list",
     ],
     education: {

@@ -90,7 +90,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCases(b, c, i, false),
             edges: [],
             description: `Tallying discordant case ${i + 1} of ${n} as ${i < b ? "positive" : "negative"}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "array",
             meta: { b, c, n, statistic: 0, pValue: 1 },
         };
@@ -104,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCases(b, c, -1, true),
         edges: [],
         description: `Continuity-corrected chi-square statistic is ${statistic.toFixed(4)}.`,
-        codeLineNumber: 4,
+        codeLineNumber: 2,
         layout: "array",
         meta: { b, c, n, statistic, pValue: 1 },
     };
@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCases(b, c, -1, true),
         edges: [],
         description: `Exact two-sided binomial tail sums to ${tail.toFixed(6)}; p value ${pValue.toFixed(6)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 3,
         layout: "array",
         meta: { b, c, n, statistic, pValue, tail },
     };
@@ -128,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCases(b, c, -1, true),
         edges: [],
         description: `McNemar: statistic ${statistic.toFixed(4)}, exact p value ${pValue.toFixed(6)}.`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "array",
         meta: { b, c, n, statistic, pValue, tail },
     };
@@ -169,11 +169,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the four cells of the paired two by two table",
-        "let b and c be the two discordant cell counts",
-        "form n discordant cases, b of one type and c of the other",
         "for each discordant case tally its direction",
         "set the statistic to (abs(b minus c) minus 1) squared over n",
-        "sum binomial probabilities from zero to the smaller of b and c",
         "double the tail and cap it at one for the two sided p value",
         "done: report the McNemar statistic and exact p value",
     ],

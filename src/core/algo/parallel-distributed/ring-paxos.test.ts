@@ -49,7 +49,8 @@ describe("Ring Paxos", () => {
         const frames = [...mod.run({ replicas: 4, values: [7] })];
         const holders = frames
             .filter((frame) => frame.meta["phase"] === "accept")
-            .map((frame) => Number(frame.meta["holder"]));
+            .map((frame) => Number(frame.meta["holder"]))
+            .filter((holder, i, all) => i === 0 || holder !== all[i - 1]);
         expect(holders).toEqual([1, 2, 3]);
     });
 

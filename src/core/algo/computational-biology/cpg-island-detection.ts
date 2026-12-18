@@ -132,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     if (total === 0) {
         yield snap(
             "The sequence is shorter than the window, so there is nothing to scan.",
-            7,
+            4,
             -1,
             new Map(),
             {
@@ -171,20 +171,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             },
         );
 
-        yield snap(`Observed CG dinucleotides: ${observed}.`, 3, start, highlight, {
+        yield snap(`Observed CG dinucleotides: ${observed}.`, 2, start, highlight, {
             start,
             observed,
         });
 
         yield snap(
             `Expected CG if bases were independent: ${c} · ${g} / ${window} = ${expected.toFixed(3)}.`,
-            4,
+            2,
             start,
             highlight,
             { start, expected: Number(expected.toFixed(6)) },
         );
 
-        yield snap(`Observed/expected ratio is ${ratio.toFixed(3)}.`, 5, start, highlight, {
+        yield snap(`Observed/expected ratio is ${ratio.toFixed(3)}.`, 2, start, highlight, {
             start,
             ratio: Number(ratio.toFixed(6)),
         });
@@ -193,7 +193,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             qualifies
                 ? `Window ${start} qualifies: GC ${gc.toFixed(2)} ≥ 0.5 and ratio ${ratio.toFixed(2)} ≥ 0.6.`
                 : `Window ${start} does not qualify: GC ${gc.toFixed(2)}, ratio ${ratio.toFixed(2)}.`,
-            6,
+            3,
             start,
             new Map<number, EntityState>([[start, qualifies ? "sorted" : "error"]]),
             { start, qualifies },
@@ -226,7 +226,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     yield snap(
         `Done: ${islandRanges.length} CpG island(s): ${islandRanges.map(([from, to]) => `${from}..${to}`).join(", ") || "none"}.`,
-        7,
+        4,
         -1,
         finalStates,
         { islands: islandRanges.length, islandRanges },
@@ -244,10 +244,7 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read sequence S and window length w",
         "for each window start i from 0 to |S| − w",
-        "GC ← (count C + count G) / w",
-        "observed ← number of CG dinucleotides in the window",
-        "expected ← count C · count G / w",
-        "ratio ← observed / expected, or 0 when expected is 0",
+        "compute GC, observed CG, expected CG, and their ratio",
         "mark the window as an island when GC ≥ 0.5 and ratio ≥ 0.6",
         "merge consecutive marked windows; done: report the islands",
     ],

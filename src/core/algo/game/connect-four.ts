@@ -52,7 +52,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const cols = Math.max(4, Math.min(8, Math.floor(task.cols ?? 6)));
     const depth = Math.max(1, Math.min(6, Math.floor(task.depth ?? 4)));
     const columns: string[][] = Array.from({ length: cols }, () => []);
-    const initialMoves = Array.isArray(task.moves) ? task.moves.slice(0, rows * cols) : [0, 1, 0, 1, 0, 1];
+    const initialMoves = Array.isArray(task.moves)
+        ? task.moves.slice(0, rows * cols)
+        : [0, 1, 0, 1, 0, 1];
     let applied = 0;
     for (let i = 0; i < initialMoves.length; i += 1) {
         const col = Math.floor(Number(initialMoves[i]));
@@ -136,7 +138,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const scores: Array<number | null> = new Array<number | null>(cols).fill(null);
-    const meta = (phase: string, column: number, bestColumn: number, bestScore: number, done: boolean) => ({
+    const meta = (
+        phase: string,
+        column: number,
+        bestColumn: number,
+        bestScore: number,
+        done: boolean,
+    ) => ({
         rows,
         cols,
         depth,
@@ -226,9 +234,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: entities(),
         edges: [],
-        description: bestColumn >= 0
-            ? `Play column ${bestColumn}, the highest-scoring move with score ${bestScore}.`
-            : "Every column is full, so there is no move to play.",
+        description:
+            bestColumn >= 0
+                ? `Play column ${bestColumn}, the highest-scoring move with score ${bestScore}.`
+                : "Every column is full, so there is no move to play.",
         codeLineNumber: 5,
         layout: "grid",
         meta: meta("choose", bestColumn, bestColumn, bestScore, false),
@@ -237,9 +246,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: entities(),
         edges: [],
-        description: bestColumn >= 0
-            ? `Done: ${player} chooses column ${bestColumn} after scoring all ${cols} columns.`
-            : "Done: the board is full and the game is a draw.",
+        description:
+            bestColumn >= 0
+                ? `Done: ${player} chooses column ${bestColumn} after scoring all ${cols} columns.`
+                : "Done: the board is full and the game is a draw.",
         codeLineNumber: 6,
         layout: "grid",
         meta: meta("done", bestColumn, bestColumn, bestScore, true),

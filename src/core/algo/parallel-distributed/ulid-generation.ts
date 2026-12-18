@@ -86,9 +86,10 @@ function makeBars(
 /** The ULID generation generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { timestamps?: number[]; seed?: number } | null) ?? {};
-    const timestamps = Array.isArray(task.timestamps) && task.timestamps.length > 0
-        ? task.timestamps.map((t) => Math.max(0, Math.floor(Number(t))))
-        : [1600000000000, 1600000000000, 1600000000001, 1600000000002];
+    const timestamps =
+        Array.isArray(task.timestamps) && task.timestamps.length > 0
+            ? task.timestamps.map((t) => Math.max(0, Math.floor(Number(t))))
+            : [1600000000000, 1600000000000, 1600000000001, 1600000000002];
     const next32 = makeRandom(typeof task.seed === "number" ? task.seed : 42);
 
     const generated: Array<{ value: string; timestamp: number; random: bigint }> = [];
@@ -96,17 +97,86 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     for (let i = 0; i < timestamps.length; i += 1) {
         const timestamp = Math.min(timestamps[i] ?? 0, Number((1n << TIMESTAMP_BITS) - 1n));
-        const random = nextRandom(next32);
-        const value = encode(timestamp, random);
-        generated.push({ value, timestamp, random });
-
         const bars = generated.map((g) => ({ value: g.value, timestamp: g.timestamp }));
+        const meta = {
+            count: generated.length,
+            ulids: generated.map((g) => g.value),
+            timestamps: generated.map((g) => g.timestamp),
+            randoms: generated.map((g) => g.random.toString(16)),
+        };
         yield {
             stepNumber: step,
-            entities: makeBars(bars, i, "idle"),
+            entities: makeBars(bars, -1, "idle"),
             edges: [],
-            description: `Generated ULID ${i + 1} from timestamp ${timestamp} and 80 random bits: ${value}.`,
+            description: `Read millisecond timestamp ${timestamp} into the high 48 bits.`,
+            codeLineNumber: 0,
+            layout: "array",
+            meta,
+        };
+        step += 1;
+
+        const random = nextRandom(next32);
+        yield {
+            stepNumber: step,
+            entities: makeBars(bars, -1, "idle"),
+            edges: [],
+            description: `Draw 80 random bits from the seeded generator: ${random.toString(16)}.`,
+            codeLineNumber: 1,
+            layout: "array",
+            meta,
+        };
+        step += 1;
+
+        const combined = (BigInt(timestamp) << RANDOM_BITS) | (random & RANDOM_MASK);
+        yield {
+            stepNumber: step,
+            entities: makeBars(bars, -1, "idle"),
+            edges: [],
+            description: `Concatenate timestamp and random bits into the 128-bit value ${combined.toString(16)}.`,
             codeLineNumber: 2,
+            layout: "array",
+            meta,
+        };
+        step += 1;
+
+        const digits = Array.from({ length: 26 }, (_, d) =>
+            Number((combined >> (BigInt(25 - d) * 5n)) & 31n),
+        );
+        yield {
+            stepNumber: step,
+            entities: makeBars(bars, -1, "idle"),
+            edges: [],
+            description: `Split the 128-bit value into 26 five-bit groups: ${digits.join(",")}.`,
+            codeLineNumber: 3,
+            layout: "array",
+            meta,
+        };
+        step += 1;
+
+        const chars = digits.map((d) => ALPHABET[d]).join("");
+        yield {
+            stepNumber: step,
+            entities: makeBars(bars, -1, "idle"),
+            edges: [],
+            description: `Map each five-bit group to its Crockford base-32 character: ${chars}.`,
+            codeLineNumber: 4,
+            layout: "array",
+            meta,
+        };
+        step += 1;
+
+        const value = encode(timestamp, random);
+        generated.push({ value, timestamp, random });
+        yield {
+            stepNumber: step,
+            entities: makeBars(
+                generated.map((g) => ({ value: g.value, timestamp: g.timestamp })),
+                i,
+                "idle",
+            ),
+            edges: [],
+            description: `Emit identifier ${i + 1}: ${value}.`,
+            codeLineNumber: 5,
             layout: "array",
             meta: {
                 count: generated.length,
@@ -118,26 +188,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     }
 
-    const sorted = [...generated].sort((a, b) => (a.value < b.value ? -1 : a.value > b.value ? 1 : 0));
+    const sorted = [...generated].sort((a, b) =>
+        a.value < b.value ? -1 : a.value > b.value ? 1 : 0,
+    );
+    const sortedBars = sorted.map((g) => ({ value: g.value, timestamp: g.timestamp }));
+    const finalMeta = {
+        count: generated.length,
+        ulids: generated.map((g) => g.value),
+        timestamps: generated.map((g) => g.timestamp),
+        randoms: generated.map((g) => g.random.toString(16)),
+        sortedUlids: sorted.map((g) => g.value),
+    };
     yield {
         stepNumber: step,
-        entities: makeBars(
-            sorted.map((g) => ({ value: g.value, timestamp: g.timestamp })),
-            -1,
-            "sorted",
-        ),
+        entities: makeBars(sortedBars, -1, "sorted"),
         edges: [],
-        description: "Sorting ULIDs as strings puts them in timestamp order; the random part breaks ties.",
-        codeLineNumber: 5,
+        description:
+            "Sort the identifiers as plain strings: timestamp order first, random order for ties.",
+        codeLineNumber: 6,
         layout: "array",
-        meta: {
-            count: generated.length,
-            ulids: generated.map((g) => g.value),
-            timestamps: generated.map((g) => g.timestamp),
-            randoms: generated.map((g) => g.random.toString(16)),
-            sortedUlids: sorted.map((g) => g.value),
-            done: true,
-        },
+        meta: finalMeta,
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: makeBars(sortedBars, -1, "sorted"),
+        edges: [],
+        description: "Done: lexicographic order matches timestamp then random order.",
+        codeLineNumber: 7,
+        layout: "array",
+        meta: { ...finalMeta, done: true },
     };
 }
 
@@ -170,7 +250,10 @@ const module: AlgorithmModule = {
     name: "ULID Generation",
     category: "parallel-distributed",
     complexity: { time: "O(1) per ULID", space: "O(1)" },
-    defaultInput: { timestamps: [1600000000000, 1600000000000, 1600000000001, 1600000000002], seed: 42 },
+    defaultInput: {
+        timestamps: [1600000000000, 1600000000000, 1600000000001, 1600000000002],
+        seed: 42,
+    },
     visualType: "array",
     run,
     pseudocode: [

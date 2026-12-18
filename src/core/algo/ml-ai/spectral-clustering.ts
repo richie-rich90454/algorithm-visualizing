@@ -36,7 +36,7 @@ function nodes(vector: number[], clusters: number[], states: EntityState[]): Vis
     return vector.map((v, i) => ({
         id: `node-${i}`,
         type: "node" as const,
-        label: `${(clusters[i] ?? 0)}:${v.toFixed(2)}`,
+        label: `${clusters[i] ?? 0}:${v.toFixed(2)}`,
         value: v,
         state: states[i] ?? palette[clusters[i] ?? 0] ?? "idle",
         x: 0,
@@ -89,7 +89,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         [0, 0, 0, 1, 0, 1],
         [0, 0, 0, 1, 1, 0],
     ];
-    const iterations = typeof task.iterations === "number" ? Math.max(1, task.iterations) : 300;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.min(2000, Math.max(1, Math.floor(task.iterations)))
+            : 300;
     const n = adjacency.length;
     const degrees = adjacency.map((row) => row.reduce((a, v) => a + v, 0));
     const maxDegree = Math.max(0, ...degrees);
@@ -99,8 +102,31 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let vector = adjacency.map((_, i) => (i < n / 2 ? 1 : -1) + 0.1 * Math.cos(i));
 
     const clustersOf = (v: number[]): number[] => v.map((value) => (value >= 0 ? 0 : 1));
-    const milestones = new Set([0, Math.floor(iterations / 5), Math.floor(iterations / 2), iterations]);
+    const milestones = new Set([
+        0,
+        Math.floor(iterations / 5),
+        Math.floor(iterations / 2),
+        iterations,
+    ]);
     let step = 0;
+
+    yield {
+        stepNumber: step,
+        entities: nodes(vector, clustersOf(vector), new Array<EntityState>(n).fill("idle")),
+        edges: graphEdges(adjacency, "idle"),
+        description: `Read the ${n}-node similarity graph; degrees [${degrees.join(", ")}].`,
+        codeLineNumber: 1,
+        layout: "graph",
+        meta: {
+            n,
+            iteration: 0,
+            iterations,
+            fiedler: vector,
+            clusters: clustersOf(vector),
+            shifted: shifted.flat(),
+        },
+    };
+    step += 1;
 
     for (let it = 0; it <= iterations; it += 1) {
         if (milestones.has(it)) {
@@ -125,10 +151,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const clusters = clustersOf(vector);
     yield {
         stepNumber: step,
+        entities: nodes(vector, clusters, new Array<EntityState>(n).fill("idle")),
+        edges: graphEdges(adjacency, "idle"),
+        description: `Normalized Fiedler vector after ${iterations} multiplications: [${vector.map((v) => v.toFixed(2)).join(", ")}].`,
+        codeLineNumber: 3,
+        layout: "graph",
+        meta: { n, iterations, fiedler: vector, clusters },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
+        entities: nodes(vector, clusters, new Array<EntityState>(n).fill("sorted")),
+        edges: graphEdges(adjacency, "sorted"),
+        description: `Assign each node to a cluster by the sign of its entry: ${clusters.join(", ")}.`,
+        codeLineNumber: 4,
+        layout: "graph",
+        meta: { n, iterations, fiedler: vector, clusters },
+    };
+    step += 1;
+
+    yield {
+        stepNumber: step,
         entities: nodes(vector, clusters, new Array<EntityState>(n).fill("sorted")),
         edges: graphEdges(adjacency, "sorted"),
         description: `Fiedler vector splits ${n} nodes into clusters of sizes ${clusters.filter((c) => c === 0).length} and ${clusters.filter((c) => c === 1).length}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 5,
         layout: "graph",
         meta: { n, iterations, fiedler: vector, clusters, converged: true },
     };

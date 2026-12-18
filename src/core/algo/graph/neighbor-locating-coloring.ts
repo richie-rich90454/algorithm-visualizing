@@ -42,6 +42,9 @@ interface GraphTask {
     edges?: Array<[string | number, string | number]>;
 }
 
+const MAX_VERTICES = 12;
+const MAX_ATTEMPTS = 200_000;
+
 const DEFAULT_VERTICES = ["A", "B", "C", "D"];
 const DEFAULT_EDGES: Array<[string, string]> = [
     ["A", "B"],
@@ -49,7 +52,11 @@ const DEFAULT_EDGES: Array<[string, string]> = [
     ["C", "D"],
 ];
 
-function normalize(input: unknown): { vertices: string[]; edges: Array<[string, string]> } {
+function normalize(input: unknown): {
+    allVertices: string[];
+    vertices: string[];
+    edges: Array<[string, string]>;
+} {
     const task = (input as GraphTask | null) ?? {};
     const labels = new Set<string>();
     for (const value of task.vertices ?? DEFAULT_VERTICES) labels.add(String(value));
@@ -57,7 +64,8 @@ function normalize(input: unknown): { vertices: string[]; edges: Array<[string, 
         labels.add(String(a));
         labels.add(String(b));
     }
-    const vertices = [...labels].sort();
+    const allVertices = [...labels].sort();
+    const vertices = allVertices.slice(0, MAX_VERTICES);
     const present = new Set(vertices);
     const seen = new Set<string>();
     const edges: Array<[string, string]> = [];
@@ -70,11 +78,11 @@ function normalize(input: unknown): { vertices: string[]; edges: Array<[string, 
         seen.add(key);
         edges.push([u, v]);
     }
-    return { vertices, edges };
+    return { allVertices, vertices, edges };
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const { vertices, edges } = normalize(input);
+    const { allVertices, vertices, edges } = normalize(input);
     const n = vertices.length;
     const index = new Map(vertices.map((vertex, i) => [vertex, i]));
     const neighbors: number[][] = vertices.map(() => []);
@@ -91,6 +99,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let cursor = -1;
     let flagged = new Set<number>();
     let attempts = 0;
+    let exhausted = false;
     let collisions = 0;
     let step = 0;
 
@@ -190,6 +199,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const limit = Math.min(k, used + 1);
         for (let color = 1; color <= limit; color += 1) {
             attempts += 1;
+            if (attempts > MAX_ATTEMPTS) {
+                exhausted = true;
+                return false;
+            }
             let clash = false;
             for (const w of neighbors[v] ?? []) {
                 if (w < v && colors[w] === color) clash = true;
@@ -206,6 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             colors[v] = color;
             yield snapshot(`Try color ${color} on ${vertices[v]}.`, 3);
             if (yield* search(v + 1, k)) return true;
+            if (exhausted) return false;
             colors[v] = 0;
         }
         cursor = -1;
@@ -217,6 +231,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         edges: edges.length,
     });
 
+    if (allVertices.length > n) {
+        yield snapshot(
+            `Input has ${allVertices.length} vertices; the exact search is capped at ${MAX_VERTICES}, so the neighbor-locating chromatic number is undecided.`,
+            7,
+            { optimal: "undecided", capped: true },
+        );
+        return;
+    }
+
     for (let k = 1; k <= n; k += 1) {
         colors.fill(0);
         yield snapshot(`Try k = ${k} colors.`, 1, { trying: k });
@@ -224,9 +247,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             trying: k,
         });
         if (yield* search(0, k)) break;
+        if (exhausted) break;
     }
 
     cursor = -1;
+    if (exhausted && !best) {
+        yield snapshot(
+            `Search hit the ${MAX_ATTEMPTS}-attempt cap, so the neighbor-locating chromatic number is undecided.`,
+            7,
+            { optimal: "undecided", capped: true },
+        );
+        return;
+    }
     if (best) {
         for (let i = 0; i < n; i += 1) colors[i] = best[i] as number;
         yield snapshot(

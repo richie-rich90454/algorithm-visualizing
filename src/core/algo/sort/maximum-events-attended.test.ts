@@ -68,8 +68,25 @@ describe("MaximumEventsAttended", () => {
     it("handles empty, single, and fully overlapping event sets", () => {
         expect(finalAttended(collect([]))).toBe(0);
         expect(finalAttended(collect([[3, 5]]))).toBe(1);
-        expect(finalAttended(collect([[1, 1], [1, 1], [1, 1]]))).toBe(1);
-        expect(finalAttended(collect([[1, 4], [1, 4], [1, 4], [1, 4]]))).toBe(4);
+        expect(
+            finalAttended(
+                collect([
+                    [1, 1],
+                    [1, 1],
+                    [1, 1],
+                ]),
+            ),
+        ).toBe(1);
+        expect(
+            finalAttended(
+                collect([
+                    [1, 4],
+                    [1, 4],
+                    [1, 4],
+                    [1, 4],
+                ]),
+            ),
+        ).toBe(4);
     });
 
     it("emits well-formed frames and terminates on the default input", () => {

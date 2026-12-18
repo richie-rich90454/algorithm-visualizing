@@ -117,7 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     if (m === 0) {
         matches.push([]);
-        yield frame(9, "The pattern is empty, so the empty subsequence is the only occurrence.");
+        yield frame(3, "The pattern is empty, so the empty subsequence is the only occurrence.");
         return;
     }
 
@@ -142,27 +142,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         for (let index = start; index < safeText.length; index += 1) {
             candidate = index;
-            yield frame(4, `Try index ${index} (value ${safeText[index]}) for pattern position ${depth}.`);
+            yield frame(
+                4,
+                `Try index ${index} (value ${safeText[index]}) for pattern position ${depth}.`,
+            );
             comparisons += 1;
             const ok = consistent(index, depth);
-            yield frame(5, ok
-                ? `Value ${safeText[index]} agrees with pattern position ${depth} against the chosen ranks.`
-                : `Value ${safeText[index]} breaks the order required by pattern position ${depth}.`);
+            yield frame(
+                5,
+                ok
+                    ? `Value ${safeText[index]} agrees with pattern position ${depth} against the chosen ranks.`
+                    : `Value ${safeText[index]} breaks the order required by pattern position ${depth}.`,
+            );
             if (!ok) continue;
             chosen.push(index);
-            yield frame(6, `Push index ${index}; the partial subsequence is [${chosen.join(", ")}].`);
-            yield frame(7, `Recurse at depth ${depth + 1} after index ${index}.`);
+            yield frame(
+                5,
+                `Push index ${index}; the partial subsequence is [${chosen.join(", ")}].`,
+            );
+            yield frame(5, `Recurse at depth ${depth + 1} after index ${index}.`);
             yield* search(depth + 1, index + 1);
             chosen.pop();
             candidate = index;
-            yield frame(8, `Pop index ${index} and try the next candidate.`);
+            yield frame(5, `Pop index ${index} and try the next candidate.`);
         }
         candidate = -1;
     };
 
     yield* search(0, 0);
 
-    yield frame(9, `Done: ${matches.length} occurrence(s) of the pattern permutation.`);
+    yield frame(6, `Done: ${matches.length} occurrence(s) of the pattern permutation.`);
 }
 
 const module: AlgorithmModule = {
@@ -204,10 +213,7 @@ const module: AlgorithmModule = {
         "procedure SEARCH(depth, start):",
         "    if depth = m: append a copy of chosen to results; return",
         "    for i ← start to n-1:",
-        "        if A[i] has the same order as P[depth] against every chosen rank:",
-        "            push i onto chosen",
-        "            SEARCH(depth + 1, i + 1)",
-        "            pop chosen",
+        "        if A[i] has the same order as P[depth] against every chosen rank: push i onto chosen, SEARCH(depth + 1, i + 1), pop chosen",
         "return results",
     ],
 };

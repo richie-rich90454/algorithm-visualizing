@@ -22,4 +22,28 @@ describe("NearlySortedArraySearch", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("keeps scanning past the frame budget instead of stopping early", () => {
+        const arr = Array.from({ length: 20 }, (_, i) => i);
+        const frames = [...nearlySortedArraySearch.run({ array: arr, target: 19, k: 1 })];
+        const last = frames[frames.length - 1]!;
+        expect(last.meta.foundIndex).toBe(19);
+        expect(Number(last.meta.comparisons)).toBeGreaterThanOrEqual(arr.length);
+    });
+
+    it("finds the target in a k-sorted array for k > 1", () => {
+        const sorted = Array.from({ length: 12 }, (_, i) => i * 10);
+        const arr = [...sorted];
+        for (let i = 0; i + 3 < arr.length; i += 4) {
+            const tmp = arr[i] as number;
+            arr[i] = arr[i + 3] as number;
+            arr[i + 3] = tmp;
+        }
+        for (const target of [0, 30, 50, 110]) {
+            const frames = [...nearlySortedArraySearch.run({ array: arr, target, k: 3 })];
+            const last = frames[frames.length - 1]!;
+            if (last.meta.foundIndex === undefined) expect(arr).not.toContain(target);
+            else expect(arr[last.meta.foundIndex as number]).toBe(target);
+        }
+    });
 });

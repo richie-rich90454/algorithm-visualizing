@@ -23,7 +23,11 @@ function checkFrames(frames: VisualFrame[], pages: number, recordIds: Set<string
 
 describe("GiST-Style Signature Index", () => {
     it("finds exactly the matching records on the default index", () => {
-        const input = mod.defaultInput as { records: string[][]; groupSize: number; query: string[] };
+        const input = mod.defaultInput as {
+            records: string[][];
+            groupSize: number;
+            query: string[];
+        };
         const pages = Math.ceil(input.records.length / input.groupSize);
         const frames = [...mod.run(input)];
         checkFrames(frames, pages, new Set());
@@ -45,7 +49,14 @@ describe("GiST-Style Signature Index", () => {
             ["green", "sweet", "round"],
             ["blue", "round", "small"],
         ];
-        const queries = [["red"], ["blue", "sweet"], ["green", "round"], ["big", "round"], ["missing"], []];
+        const queries = [
+            ["red"],
+            ["blue", "sweet"],
+            ["green", "round"],
+            ["big", "round"],
+            ["missing"],
+            [],
+        ];
         for (const query of queries) {
             const input = { records, groupSize: 3, query };
             const frames = [...mod.run(input)];

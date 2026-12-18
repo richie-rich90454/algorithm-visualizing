@@ -119,8 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const start: GridPoint = task.start ?? [0, 0];
     const goal: GridPoint = task.goal ?? [width - 1, height - 1];
 
-    const inBounds = (x: number, y: number): boolean =>
-        x >= 0 && y >= 0 && x < width && y < height;
+    const inBounds = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < width && y < height;
     const keyOf = (x: number, y: number): string => `${x},${y}`;
     const costAt = (x: number, y: number): number => {
         const cx = Math.min(width - 1, Math.max(0, x));
@@ -139,10 +138,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const c01 = costAt(x0, y0 + 1);
         const c11 = costAt(x0 + 1, y0 + 1);
         return (
-            c00 * (1 - fx) * (1 - fy) +
-            c10 * fx * (1 - fy) +
-            c01 * (1 - fx) * fy +
-            c11 * fx * fy
+            c00 * (1 - fx) * (1 - fy) + c10 * fx * (1 - fy) + c01 * (1 - fx) * fy + c11 * fx * fy
         );
     };
 
@@ -268,7 +264,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Set(),
             new Set(),
             "Start or goal is outside the grid; no path can be planned.",
-            7,
+            0,
             { width, height, settled: 0, found: false, pathCost: -1 },
         );
         return;
@@ -285,6 +281,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     dist.set(keyOf(start[0], start[1]), 0);
     heap.push(0, keyOf(start[0], start[1]));
+    yield makeFrame(
+        initialStates,
+        new Set(),
+        new Set(),
+        new Set(),
+        `Start ${start.join(",")} pushed with distance 0; the heap always pops the smallest interpolated cost.`,
+        1,
+        { width, height, settled: 0, found: false },
+    );
+    step += 1;
 
     while (heap.size > 0) {
         const item = heap.pop();
@@ -327,11 +333,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         yield makeFrame(
             currentStates,
+            new Set(),
+            new Set(),
+            new Set(),
+            `Settled ${current} with interpolated cost ${(dist.get(current) as number).toFixed(2)}.`,
+            2,
+            { settled: settled.size, found: false, current },
+        );
+        step += 1;
+        yield makeFrame(
+            currentStates,
             relaxed,
             new Set(),
             new Set(),
-            `Settled ${current} with interpolated cost ${(dist.get(current) as number).toFixed(2)}; relaxed ${relaxed.size} neighbor edge(s).`,
-            4,
+            `Relaxed ${relaxed.size} neighbor edge(s) using interpolated edge costs.`,
+            3,
             { settled: settled.size, found: false, current },
         );
         step += 1;
@@ -366,7 +382,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         found
             ? `Path found with interpolated cost ${(dist.get(goalKey) as number).toFixed(2)} across ${pathNodes.size} point(s).`
             : "Goal is unreachable from the start.",
-        7,
+        4,
         {
             settled: settled.size,
             found,
@@ -420,14 +436,11 @@ const module: AlgorithmModule = {
     visualType: "point",
     run,
     pseudocode: [
-        "read the grid of cell traversal costs",
-        "define cost at a point by bilinear interpolation of nearby cells",
-        "charge each move by its length times interpolated midpoint cost",
+        "read the grid of cell traversal costs; edge cost by bilinear interpolation",
         "push the start with distance zero into a min-heap",
         "pop the nearest unsettled point and settle it",
         "relax all eight neighbors using interpolated edge costs",
-        "reconstruct the path from predecessor links at the goal",
-        "done: report the path and its interpolated total cost",
+        "done: reconstruct the path from predecessor links and report its interpolated total cost",
     ],
 };
 

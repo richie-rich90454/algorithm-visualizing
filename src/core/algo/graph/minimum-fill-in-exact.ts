@@ -49,7 +49,10 @@ const DEFAULT_GRAPH: Record<string, string[]> = {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Task | null) ?? {};
     const raw = task.graph ?? DEFAULT_GRAPH;
-    const labels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])].sort();
+    // shortcut: the search over elimination orders is n!, so only the first 8 vertices are
+    // searched; lift this when the engine can stream unbounded frames.
+    const allLabels = [...new Set([...Object.keys(raw), ...Object.values(raw).flat()])].sort();
+    const labels = allLabels.slice(0, 8);
     const adj = new Map<string, Set<string>>(labels.map((l) => [l, new Set<string>()]));
     for (const [u, targets] of Object.entries(raw)) {
         for (const v of targets) {
@@ -122,6 +125,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         { vertices: labels.length, fill: 0, best: -1 },
     );
 
+    if (allLabels.length > labels.length) {
+        yield snap(
+            `Input has ${allLabels.length} vertices; the exact order search is capped at ${labels.length}, so the minimum fill-in is undecided.`,
+            9,
+            { fill: "undecided", capped: true, bestOrder: "", fillEdges: [] },
+        );
+        return;
+    }
+
     if (labels.length === 0) {
         yield snap("Empty graph: no fill edge is needed.", 9, {
             fill: 0,
@@ -138,16 +150,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let improvementFrames = 0;
     const order: string[] = [];
 
-    function* search(rest: string[], cost: number, trace: boolean): Generator<VisualFrame, void, unknown> {
+    function* search(
+        rest: string[],
+        cost: number,
+        trace: boolean,
+    ): Generator<VisualFrame, void, unknown> {
         if (cost >= best) {
             if (!pruneShown) {
                 pruneShown = true;
                 remaining = [...rest];
-                yield snap(
-                    `Cost ${cost} cannot beat the best ${best}; prune this branch.`,
-                    2,
-                    { fill: cost, best },
-                );
+                yield snap(`Cost ${cost} cannot beat the best ${best}; prune this branch.`, 2, {
+                    fill: cost,
+                    best,
+                });
             }
             return;
         }

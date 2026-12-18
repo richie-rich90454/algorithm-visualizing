@@ -33,7 +33,12 @@ interface BonferroniInput {
 }
 
 /** Build one bar per p value. */
-function makeBars(pValues: number[], current: number, rejected: number[], done: boolean): VisualEntity[] {
+function makeBars(
+    pValues: number[],
+    current: number,
+    rejected: number[],
+    done: boolean,
+): VisualEntity[] {
     return pValues.map((p, index) => {
         let state: EntityState = "idle";
         if (done || rejected[index] === 1) {
@@ -60,7 +65,7 @@ function makeBars(pValues: number[], current: number, rejected: number[], done: 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as BonferroniInput | null) ?? {};
     const pValues: number[] = Array.isArray(task.pValues)
-        ? task.pValues.map((p) => Math.min(1, Math.max(0, Number(p))))
+        ? task.pValues.slice(0, 500).map((p) => Math.min(1, Math.max(0, Number(p))))
         : [0.001, 0.01, 0.04, 0.2, 0.6];
     const m = Math.max(1, pValues.length);
     const alpha = typeof task.alpha === "number" ? Math.min(1, Math.max(0, task.alpha)) : 0.05;
@@ -78,7 +83,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Testing ${m} hypotheses with family-wise level ${alpha.toFixed(4)}; per-test threshold ${threshold.toFixed(6)}.`,
         codeLineNumber: 0,
         layout: "array",
-        meta: { m, alpha, threshold, adjustedP: [...adjustedP], rejected: [...rejected], rejectCount, fwerBound, uncorrectedCount },
+        meta: {
+            m,
+            alpha,
+            threshold,
+            adjustedP: [...adjustedP],
+            rejected: [...rejected],
+            rejectCount,
+            fwerBound,
+            uncorrectedCount,
+        },
     };
     let step = 1;
 
@@ -89,21 +103,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(pValues, i, rejected, false),
             edges: [],
             description: `H${i + 1}: p=${p.toFixed(5)} ${rejected[i] === 1 ? "at or below" : "above"} ${threshold.toFixed(6)}, adjusted p=${(adjustedP[i] ?? 0).toFixed(5)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1 + (i % 3),
             layout: "array",
-            meta: { m, alpha, threshold, adjustedP: [...adjustedP], rejected: [...rejected], rejectCount, fwerBound, uncorrectedCount, current: i },
+            meta: {
+                m,
+                alpha,
+                threshold,
+                adjustedP: [...adjustedP],
+                rejected: [...rejected],
+                rejectCount,
+                fwerBound,
+                uncorrectedCount,
+                current: i,
+            },
         };
         step += 1;
     }
 
     yield {
+        stepNumber: step++,
+        entities: makeBars(pValues, -1, rejected, false),
+        edges: [],
+        description: `Union bound: m times the per-test threshold is ${fwerBound.toFixed(4)}, so the family-wise error stays at or below it.`,
+        codeLineNumber: 4,
+        layout: "array",
+        meta: {
+            m,
+            alpha,
+            threshold,
+            adjustedP,
+            rejected,
+            rejectCount,
+            fwerBound,
+            uncorrectedCount,
+        },
+    };
+    yield {
         stepNumber: step,
         entities: makeBars(pValues, -1, rejected, true),
         edges: [],
         description: `${rejectCount} of ${m} hypotheses rejected; the union bound keeps family-wise error at or below ${fwerBound.toFixed(4)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "array",
-        meta: { m, alpha, threshold, adjustedP, rejected, rejectCount, fwerBound, uncorrectedCount },
+        meta: {
+            m,
+            alpha,
+            threshold,
+            adjustedP,
+            rejected,
+            rejectCount,
+            fwerBound,
+            uncorrectedCount,
+        },
     };
 }
 
@@ -144,8 +195,7 @@ const module: AlgorithmModule = {
         "read the m raw p values and the family-wise level alpha",
         "set the per-test threshold to alpha divided by m",
         "for each hypothesis compute adjusted p as the smaller of one and m times p",
-        "reject the hypothesis when p is at most the threshold",
-        "count the rejected hypotheses",
+        "reject the hypothesis when p is at most the threshold and count rejections",
         "bound the family-wise error rate by m times the threshold",
         "done: report adjusted p values, decisions, and the FWER bound",
     ],

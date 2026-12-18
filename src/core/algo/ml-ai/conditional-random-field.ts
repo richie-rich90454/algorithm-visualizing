@@ -30,7 +30,13 @@ function logSumExp(values: number[]): number {
     return max + Math.log(values.reduce((sum, value) => sum + Math.exp(value - max), 0));
 }
 
-function makeCells(prefix: string, table: number[][], rows: number, highlightRow: number, chosen?: number[]): VisualEntity[] {
+function makeCells(
+    prefix: string,
+    table: number[][],
+    rows: number,
+    highlightRow: number,
+    chosen?: number[],
+): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < rows; row += 1) {
         for (let col = 0; col < STATES; col += 1) {
@@ -57,18 +63,27 @@ function makeCells(prefix: string, table: number[][], rows: number, highlightRow
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as CrfInput | null) ?? {};
-    const observations = Array.isArray(task.observations) && task.observations.length > 0
-        ? task.observations.map(Number)
-        : [1, 0.4, 0.9, 0.2, 0.7, 0.3];
-    const transition = Array.isArray(task.transition) && task.transition.length === STATES
-        ? task.transition.map((row) => (Array.isArray(row) ? row.map(Number) : [0, 0]))
-        : [[1.2, -0.8], [-0.5, 1.4]];
-    const emissionWeight = Array.isArray(task.emissionWeight) && task.emissionWeight.length === STATES
-        ? task.emissionWeight.map(Number)
-        : [0.2, 1.3];
+    const observations =
+        Array.isArray(task.observations) && task.observations.length > 0
+            ? task.observations.map(Number)
+            : [1, 0.4, 0.9, 0.2, 0.7, 0.3];
+    const transition =
+        Array.isArray(task.transition) && task.transition.length === STATES
+            ? task.transition.map((row) => (Array.isArray(row) ? row.map(Number) : [0, 0]))
+            : [
+                  [1.2, -0.8],
+                  [-0.5, 1.4],
+              ];
+    const emissionWeight =
+        Array.isArray(task.emissionWeight) && task.emissionWeight.length === STATES
+            ? task.emissionWeight.map(Number)
+            : [0.2, 1.3];
     const T = observations.length;
 
-    const emission: number[][] = observations.map((value) => [value * (emissionWeight[0] ?? 0), value * (emissionWeight[1] ?? 0)]);
+    const emission: number[][] = observations.map((value) => [
+        value * (emissionWeight[0] ?? 0),
+        value * (emissionWeight[1] ?? 0),
+    ]);
     const trans = (from: number, to: number): number => transition[from]?.[to] ?? 0;
 
     const alpha: number[][] = [];
@@ -80,7 +95,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 row.push(local);
             } else {
                 const previous = alpha[t - 1] ?? [];
-                row.push(local + logSumExp(Array.from({ length: STATES }, (_unused, sp) => (previous[sp] ?? 0) + trans(sp, s))));
+                row.push(
+                    local +
+                        logSumExp(
+                            Array.from(
+                                { length: STATES },
+                                (_unused, sp) => (previous[sp] ?? 0) + trans(sp, s),
+                            ),
+                        ),
+                );
             }
         }
         alpha.push(row);
@@ -92,7 +115,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let s = 0; s < STATES; s += 1) {
             const next = beta[t + 1] ?? [];
             beta[t]![s] = logSumExp(
-                Array.from({ length: STATES }, (_unused, sp) => trans(s, sp) + (emission[t + 1]?.[sp] ?? 0) + (next[sp] ?? 0)),
+                Array.from(
+                    { length: STATES },
+                    (_unused, sp) => trans(s, sp) + (emission[t + 1]?.[sp] ?? 0) + (next[sp] ?? 0),
+                ),
             );
         }
     }
@@ -100,7 +126,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const marginals: number[][] = [];
     for (let t = 0; t < T; t += 1) {
         const row: number[] = [];
-        for (let s = 0; s < STATES; s += 1) row.push(Math.exp((alpha[t]?.[s] ?? 0) + (beta[t]?.[s] ?? 0) - logZ));
+        for (let s = 0; s < STATES; s += 1)
+            row.push(Math.exp((alpha[t]?.[s] ?? 0) + (beta[t]?.[s] ?? 0) - logZ));
         marginals.push(row);
     }
 
@@ -132,7 +159,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         backpointer.push(backRow);
     }
     let bestFinal = 0;
-    for (let s = 1; s < STATES; s += 1) if ((delta[T - 1]?.[s] ?? 0) > (delta[T - 1]?.[bestFinal] ?? 0)) bestFinal = s;
+    for (let s = 1; s < STATES; s += 1)
+        if ((delta[T - 1]?.[s] ?? 0) > (delta[T - 1]?.[bestFinal] ?? 0)) bestFinal = s;
     const bestPath: number[] = Array.from({ length: T }, () => 0);
     bestPath[T - 1] = bestFinal;
     for (let t = T - 1; t > 0; t -= 1) bestPath[t - 1] = backpointer[t]?.[bestPath[t] ?? 0] ?? 0;
@@ -157,7 +185,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells("alpha", alpha, 1, 0),
         edges: [],
         description: `Initialize the forward pass at position 0 with emission scores [${(emission[0]?.[0] ?? 0).toFixed(3)}, ${(emission[0]?.[1] ?? 0).toFixed(3)}].`,
-        codeLineNumber: 1,
+        codeLineNumber: 0,
         layout: "grid",
         meta: { ...base, phase: "forward", alpha: alpha.slice(0, 1) },
     };
@@ -169,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells("alpha", alpha, t + 1, t),
             edges: [],
             description: `Forward position ${t}: alpha = [${(alpha[t]?.[0] ?? 0).toFixed(3)}, ${(alpha[t]?.[1] ?? 0).toFixed(3)}].`,
-            codeLineNumber: 2,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { ...base, phase: "forward", alpha: alpha.slice(0, t + 1) },
         };
@@ -181,7 +209,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells("alpha", alpha, T, -1),
         edges: [],
         description: `Forward complete: log partition Z = ${logZ.toFixed(4)}.`,
-        codeLineNumber: 3,
+        codeLineNumber: 2,
         layout: "grid",
         meta: { ...base, phase: "partition", alpha: alpha.map((row) => row.slice()) },
     };
@@ -193,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells("beta", beta, T, t),
             edges: [],
             description: `Backward position ${t}: beta = [${(beta[t]?.[0] ?? 0).toFixed(3)}, ${(beta[t]?.[1] ?? 0).toFixed(3)}].`,
-            codeLineNumber: 4,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { ...base, phase: "backward", beta: beta.map((row) => row.slice()) },
         };
@@ -205,7 +233,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells("marg", marginals, T, -1),
         edges: [],
         description: `Marginals from alpha + beta - Z; position 0 splits [${(marginals[0]?.[0] ?? 0).toFixed(3)}, ${(marginals[0]?.[1] ?? 0).toFixed(3)}].`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...base, phase: "marginals" },
     };
@@ -216,7 +244,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells("vit", delta, T, -1, bestPath),
         edges: [],
         description: `Viterbi path [${bestPath.join(", ")}] with score ${bestScore.toFixed(4)}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { ...base, phase: "viterbi", delta: delta.map((row) => row.slice()), done: true },
     };
@@ -256,21 +284,21 @@ const module: AlgorithmModule = {
     complexity: { time: "O(T * S^2)", space: "O(T * S)" },
     defaultInput: {
         observations: [1, 0.4, 0.9, 0.2, 0.7, 0.3],
-        transition: [[1.2, -0.8], [-0.5, 1.4]],
+        transition: [
+            [1.2, -0.8],
+            [-0.5, 1.4],
+        ],
         emissionWeight: [0.2, 1.3],
     },
     visualType: "grid",
     run,
     pseudocode: [
-        "read the observations, the transition scores and the emission weights",
-        "set the emission score of each state at each position",
+        "read the observations, the transition scores and the emission weights; set the emission score of each state at each position",
         "forward: alpha at position 0 is the emission",
         "for each later position add the log-sum-exp of alpha plus transition",
         "the log partition is the log-sum-exp of the last alpha row",
-        "backward: beta at the last position is zero",
-        "for each earlier position add the log-sum-exp of transition, emission and beta",
-        "marginal of a state is exp(alpha + beta - partition)",
-        "viterbi keeps the best predecessor of each state at each position; then report the partition, the marginals and the best path",
+        "backward: beta at the last position is zero; for each earlier position add the log-sum-exp of transition, emission and beta",
+        "marginal of a state is exp(alpha + beta - partition); viterbi keeps the best predecessor of each state at each position; then report the partition, the marginals and the best path",
     ],
 };
 

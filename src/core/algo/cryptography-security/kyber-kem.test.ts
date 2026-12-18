@@ -27,7 +27,7 @@ function reference(bit: number): { t: number[]; u: number[]; v: number; w: numbe
 }
 
 function checkFrames(frames: VisualFrame[]): void {
-    expect(frames.length).toBe(4);
+    expect(frames.length).toBe(5);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");

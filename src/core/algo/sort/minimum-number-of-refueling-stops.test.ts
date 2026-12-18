@@ -57,8 +57,13 @@ describe("MinimumRefuelingStops", () => {
             const target = 1 + Math.floor(rnd() * 25);
             const startFuel = Math.floor(rnd() * 9);
             const n = Math.floor(rnd() * 8);
-            const stations = Array.from({ length: n }, () => [1 + Math.floor(rnd() * 15), Math.floor(rnd() * 11)]);
-            expect(finalResult(collect({ target, startFuel, stations }))).toBe(oracle(target, startFuel, stations));
+            const stations = Array.from({ length: n }, () => [
+                1 + Math.floor(rnd() * 15),
+                Math.floor(rnd() * 11),
+            ]);
+            expect(finalResult(collect({ target, startFuel, stations }))).toBe(
+                oracle(target, startFuel, stations),
+            );
         }
     });
 

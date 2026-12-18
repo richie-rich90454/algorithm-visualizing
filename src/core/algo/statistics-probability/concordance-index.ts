@@ -58,16 +58,15 @@ function makeSubjects(subjects: Subject[], pair: [number, number] | null): Visua
 
 /** The concordance index generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as {
+    const task =
+        (input as {
             times?: number[];
             events?: number[];
             risks?: number[];
-        } | null
-    ) ?? {};
+        } | null) ?? {};
     const times =
         Array.isArray(task.times) && task.times.length > 1
-            ? task.times.map(Number)
+            ? task.times.slice(0, 60).map(Number)
             : [2, 4, 6, 8, 10, 12];
     const events =
         Array.isArray(task.events) && task.events.length === times.length
@@ -87,8 +86,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let concordant = 0;
     let tied = 0;
     let step = 0;
-    const index = (): number =>
-        comparable === 0 ? 0.5 : (concordant + 0.5 * tied) / comparable;
+    const index = (): number => (comparable === 0 ? 0.5 : (concordant + 0.5 * tied) / comparable);
 
     const pairEdge = (i: number, j: number, state: EntityState, label: string): VisualEdge => ({
         id: `pair-${i}-${j}`,
@@ -125,10 +123,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield frame("Read the survival times, event indicators, and predicted risks.", 0, null, "idle", "");
+    yield frame(
+        "Read the survival times, event indicators, and predicted risks.",
+        0,
+        null,
+        "idle",
+        "",
+    );
     step += 1;
 
-    yield frame("Initialize the comparable, concordant, and tied counts to zero.", 1, null, "idle", "");
+    yield frame(
+        "Initialize the comparable, concordant, and tied counts to zero.",
+        1,
+        null,
+        "idle",
+        "",
+    );
     step += 1;
 
     for (let i = 0; i < subjects.length - 1; i += 1) {
@@ -142,7 +152,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield frame(`Consider the pair (${i}, ${j}).`, 2, pair, "comparing", "pair");
             step += 1;
 
-            if (subjects[earlier]!.time === subjects[later]!.time || subjects[earlier]!.event !== 1) {
+            if (
+                subjects[earlier]!.time === subjects[later]!.time ||
+                subjects[earlier]!.event !== 1
+            ) {
                 yield frame(
                     "The earlier time is censored or tied, so the pair is not comparable.",
                     3,
@@ -155,7 +168,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
 
             comparable += 1;
-            yield frame("The earlier subject had an event, so the pair is comparable.", 4, pair, "active", "comparable");
+            yield frame(
+                "The earlier subject had an event, so the pair is comparable.",
+                4,
+                pair,
+                "active",
+                "comparable",
+            );
             step += 1;
 
             const earlierRisk = subjects[earlier]!.risk;
